@@ -200,3 +200,65 @@
 
 - 本席只**追加**本节到既有报告；未改上一轮正文，未改 spec/testcase/PRD/代码，未运行命令。
 - 越界处置动作 = **0**；可复原性 = **n/a**（无写入、无改前/改后 sha256、无复原命令）。
+
+## 第 3 轮复核
+
+- 对象：spec v3 `docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design.md`、testcase v4 `docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design-testcase.md`（HEAD `20265d4`）
+- 范围：只判第 2 轮 N1–N7 是否闭合，并检查修法是否引入阻断矛盾；行号以 v3 为准；不重开 PRD 已闭环项
+- 结论：**可进 plan**（阻断项 = 0；非阻断建议 = 6）
+- 计数与取数命令：阻断 = 0（`(Select-String -Path docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md -Pattern '^\| B[0-9] ').Count`）、非阻断 = 6（同文件 `-Pattern '^\| S[1-6] '`）
+- 查无记录：无（N1–N7 每条均给 v3 原文行号）
+
+### N1–N7 闭合回执
+
+| # | 判定 | 依据锚（v3） | 结论 |
+|---|---|---|---|
+| N1 | 闭合 | §6.4 `ids = listIds(kind)`（agent 18 / rule 5 / 不受 register 影响）`spec:375`；TD4 同步 `spec:570`；TC-50 期望 `5 5 34` `tc:166` | 三处一致，A4 可唯一判定 |
+| N2 | 闭合 | §4.4「`type === null` 直接返回 detect findings，不跑 baselineCheck/checks」`spec:191`；render 抛码定义 `spec:168`；baseline 仍以 file 标记 `spec:202` | `snapshot→render` 不再被无效类型触达，抛栈路径消失 |
+| N3 | 闭合 | TC-55 改为 `ModelInvalid@rules/a.md,Mismatch@<dataRoot>/jsons/a._baseline.json,ModelChanged@rules/a.md` `tc:171`；spec 的注入/不覆盖规则 `spec:191`、基线路径 `spec:202` | 与 spec 一致 |
+| N4 | 闭合 | §7.5「都没有 → DanglingBaselineEntry（2），message 同时包含两处候选路径」`spec:462`；TC-51 同口径 `tc:167` | 断言可机判 |
+| N5 | 闭合 | §8 旗标全集含 `--force` `spec:466`；契约表 `--freeze` 行含 `--force` `spec:485`；附录 D `spec:691` | 无悬空旗标 |
+| N6 | 闭合 | A2 取数命令加 `!n.endsWith('._baseline.json')` 且标「仅 M0 冻结时执行」`spec:475`；与 `listIds` 口径一致 `spec:136` | M1 后重跑不再抛 |
+| N7 | 闭合 | §6.2「预检失败时 `--json` 仍输出 `{"kinds":{},"exit":2}`」`spec:337`；§6.4 stdout 只有 JSON `spec:376` | 机器取数口定义完整 |
+
+### 顺带核对（TC-48 / TC-43 / TC-55）
+
+- TC-48：`pass/fail` 由 `judge(model,input)` 现算；阶段判据用 `jsons/evidence-before-conclusion/index.json` 是否存在，不再只看 `jsons/` 目录（`tc:164`、`spec:213-227`、`spec:659`）。
+- TC-43：flat 侧排除 `*._baseline.json`，阶段判据同样用 `index.json`（`tc:159`、`spec:136`、`spec:289`）。
+- TC-55：`file` 断言已按「卡路径 / 基线路径」分开（`tc:171`、`spec:191-202`）。
+
+### 非阻断建议（不影响「可进 plan」）
+
+| # | 建议 | 依据锚 |
+|---|---|---|
+| S1 | `artifacts.compare/inventory` 对「published 且 `type === null`」的模型仍会经 `renderText → renderModel` 抛码；建议在 artifacts 侧捕获并归一为 `ModelVerify`（仅失败面，不影响 A1–A10 与阶段出口） | `spec:236`、`spec:168`、`spec:191` |
+| S2 | TC-70 的 `rg -c "scs --version"` 断言源码字面量，spec 只定义「预检 `scs --version`」行为；建议改为断言「存在一次 version 预检、无 `check rules`」 | `tc:186`、`spec:49`、`spec:337` |
+| S3 | N7 的契约已定但无用例：建议 TC-28 增加 `--json` + 假 scs 的 `{"kinds":{},"exit":2}` 断言 | `spec:337`、`tc:144` |
+| S4 | `--force` 覆盖冻结件的行为无对应用例：建议 TC-63 增「`--force` 再 freeze → 0」分支 | `spec:485`、`tc:179` |
+| S5 | 锚点漂移：TC-43 引 `spec:247-263`（现 §4.7/§5.1）、TC-50 引 `spec:457-461`（现 §7.4/§7.5）、TC-51 引 `spec:527`（M0 行），应分别指向 §5.2 `spec:289`、§6.4 `spec:375`、§7.5 `spec:462` | `tc:159`、`tc:166`、`tc:167` |
+| S6 | 两处表述/来源建议合一：TC-55 的 `<dataRoot>/jsons/...` 与 spec 的 `dataRoot = resolve(kind.dir, dataDir)` 重复一层（正则仍能匹配）；A5 的 `rule-scores.json` 在 §8.1 与附录 D 的来源表述不同 | `tc:171`、`spec:200`、`spec:477`、`spec:689` |
+
+### 第 3 轮结论
+
+- **可进 plan**：N1–N7 全部闭合；逐条检查未见「判据被削弱 / 阶段出口不可判 / 与 PRD A1–A10 冲突」的阻断项（`spec:375`、`spec:191`、`tc:171`、`spec:462`、`spec:466`、`spec:475`、`spec:337`）。
+- 修法未引入新的阻断矛盾：M0–M4 出口仍可一条命令判定（`spec:526-532`）；A1–A10 判据未被放宽（`spec:494-507`）。
+- S1–S6 为失败面补强与 testcase 锚点/用例补强，可在 plan 或下一轮 testcase 增量内处理。
+
+### 本席清单（第 3 轮）
+
+| # | 条目 | 原文摘句（含锚） | 判定 |
+|---|---|---|---|
+| 1 | SDET 席卡：输入空间核对 | 「`loadModel(kind, id) → M`」「`renderModel(kind, id) → { type, text, lines }`」`spec:102-103`；冻结值 18/18/36 `spec:471-473` | hit |
+| 2 | SDET 席卡：状态与转移核对 | 「M0 冻结… M1 rule kind… M2 全 kind 入口… M3 同提交迁 nested… M4 旧链移入」`spec:526-532`；「两类条目不得并存；并存 → exit 2」`spec:44` | hit |
+| 3 | SDET 席卡：失败面核对 | 「模式冲突…→ 抛 `InvalidInputPath`」`spec:141`；「段必须返回 `Block[]`」`spec:172`；「基线缺失按 `Mismatch`」`spec:204`；type null 短路 `spec:191` | hit（S1 为非阻断补强） |
+| 4 | SDET 席卡：判据来源核对 | 「阈值沿用 `check-criteria-engine.ts:41` 的现值」`spec:51`；四件正则原文 `spec:394-396`、`engine:78-86` | hit |
+| 5 | SDET 席卡：确定性核对 | 「`envErrors.length ? 2 : drifts.length ? 1 : 0`」`spec:337`；「`--json` 时 stdout 只有该对象」`spec:376` | hit |
+| 6 | SDET 席卡：回归资产核对 | 「`check-frozen.mjs` 一次生成、只读比对」`spec:465`；七旗标契约 `spec:481-491`；冻结件形状 `spec:684-691` | hit |
+| 7 | SDET 席卡：判别力核对 | 负例列：「改任一卡 1 字节 → 退出 1 并点名」「删一条 assert → 条数 -1」「改落点 1 字 → 红」`spec:498-507` | hit |
+| 8 | SDET 席卡：盲点雷达核对 | 「不保留兜底；显式已注册 + 0 命中接受」`spec:181`、`spec:569`；TD1–TD12 与 §12.1 `spec:561-593`；盲点仅剩 S1/S3/S4 | hit |
+| 9 | SDET 席卡：覆盖账核对 | A1–A10 `spec:494-507`；I1–I4 `spec:119-126`；§8.3 必补 8 项 `spec:509-520` | hit |
+
+### 越界声明（第 3 轮）
+
+- 本席只**追加**本节；未改第 1/2 轮正文，未改 spec/testcase/PRD/代码，未运行命令。
+- 越界处置动作 = **0**；可复原性 = **n/a**（无写入、无改前/改后 sha256、无复原命令）。

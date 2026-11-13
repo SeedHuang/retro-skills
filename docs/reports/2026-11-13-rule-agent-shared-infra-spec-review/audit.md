@@ -132,3 +132,20 @@
   | P1-R1 | **P0-1 残留（修复引入的新假红口）**：TC-43 以 `fs.existsSync(d+"/jsons")` 判 M1/M3，而 D3 的 nested 谓词是「目录含 `index.json`」；若 M1 先建空 `jsons/`，TC-43 会误判 nested 并得到 `nested 0 0 false`。另 `spec:474` 的 A2 取数命令仍用旧 flat 过滤，M1 复用会数到 `._baseline.json`（冻结时点 M0 尚可） | `spec:44,136`；`tc:159`；`spec:474` |
 - 不阻断 ②：P1-11 gate-record 仍缺（`docs/devworkflows/` 下无本任务记录；现有仅上一任务 `docs/devworkflows/20261113161413-rule-agent-render-alignment/gate-record.md:14`）。判定：**不阻断 ② 签字**，属 ②→③ 计划门前置，进入 plan 前补申报人/签字人记录。
 - 文字残留（不阻断）：`spec:181` 仍写 `senior-sdet` 为「1 特征命中」；实测其 outputs 只有 `modelType`、无 `issueCard`，特征命中为 0。显式 0 命中已被接受，不影响 A1；建议改为 `0`。
+
+## 第 3 轮复核
+
+- 对象：HEAD `20265d4` 的 spec v3 与 testcase v4；只读复核，未运行命令。
+- 结论：**可进 plan；② 段审计结论：可签**。阻断项 0；P1-2 剩余锚点与新增覆盖建议均为非阻断。
+- 已闭合（逐条）：
+  - **P1-7**：`spec:388` 已改为「`publishedIds(kind).length`；以 ctx 的 `publishedIds` 为准，不读盘」，与 `tc:153`（TC-37 直调 `publishedIds`）一致；总量仍按 `spec:389` 观测项。
+  - **P1-R1**：`tc:159`（TC-43）与 `tc:164`（TC-48）均已用 `jsons/evidence-before-conclusion/index.json` 判阶段；`spec:475` 的 A2 取数命令已排除 `*._baseline.json`。
+  - **P1-2 点名锚**：`tc:119→spec:497`、`tc:137→spec:125`、`tc:138→spec:126,46`、`tc:141→spec:235`、`tc:145→spec:236`、`tc:148→spec:661`、`tc:162→spec:46,175`、`tc:163→spec:172`，逐条核过，指向内容均能支撑断言。
+- P1-2 同类仍错（**非阻断建议**；命令自足，不削弱判据、不影响阶段出口）：`tc:152`（TC-36）指 `spec:386`，单条字数在 `spec:387`；`tc:153`（TC-37）指 `spec:387`，条数在 `spec:388`；`tc:155`（TC-39）指 `spec:506`（A9），A10 在 `spec:507`；`tc:157`（TC-41）指 `spec:572`（TD6），A10 在 `spec:507`；`tc:167`（TC-51）指 `spec:527`（M0），§7.5 在 `spec:462`。
+- 新增检查：
+  - `ids = listIds(kind)`（`spec:375`）与 TD4（`spec:570`）、TC-50（`tc:166`，rule 5 个 id）一致；`ids` 含 dormant、`cases` 34 条，二者不冲突。
+  - `verifyModel` 在 `type===null` 时短路（`spec:191`）与 `renderModel` 的 `type===null` 抛码（`spec:168`）一致；未引入与 A1 的冲突。
+  - `--json` 预检失败输出 `{"kinds":{},"exit":2}`（`spec:337`）与 §6.2/§6.4 一致；未引入判据冲突。
+- 非阻断建议（3 类）：① P1-2 上述 5 处锚点回扫；② 补 TC-55 的 `type===null` 短路用例；③ 补 `--json` 预检失败的 JSON 输出用例（TC-28 现为非 `--json`）。
+- P1-11 gate-record：本任务 `docs/devworkflows/` 下仍无记录；判定 **不阻断 ②**，属 ②→③ 计划门前置，进 plan 前补申报人/签字人记录。
+- 收敛判定：未发现「判据被削弱 / 阶段出口不可判 / 与 PRD A1–A10 冲突」；结论维持 **可进 plan，② 段审计结论：可签**。
