@@ -1,0 +1,206 @@
+[
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 0,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 1,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 2,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 3,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 4,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 5,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 6,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 7,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 8,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 9,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 10,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 11,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "evidence-before-conclusion",
+    "index": 12,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "import-guard",
+    "index": 0,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "import-guard",
+    "index": 1,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "import-guard",
+    "index": 2,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "import-guard",
+    "index": 3,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "import-guard",
+    "index": 4,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "import-guard",
+    "index": 5,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "import-guard",
+    "index": 6,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "no-git-write",
+    "index": 0,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "no-git-write",
+    "index": 1,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "no-git-write",
+    "index": 2,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "no-git-write",
+    "index": 3,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "no-git-write",
+    "index": 4,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "no-git-write",
+    "index": 5,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "no-git-write",
+    "index": 6,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "no-unverified-number",
+    "index": 0,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "no-unverified-number",
+    "index": 1,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "no-unverified-number",
+    "index": 2,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "no-unverified-number",
+    "index": 3,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "observable-criteria",
+    "index": 0,
+    "expect": "pass",
+    "got": "pass"
+  },
+  {
+    "rule": "observable-criteria",
+    "index": 1,
+    "expect": "fail",
+    "got": "fail"
+  },
+  {
+    "rule": "observable-criteria",
+    "index": 2,
+    "expect": "fail",
+    "got": "fail"
+  }
+]

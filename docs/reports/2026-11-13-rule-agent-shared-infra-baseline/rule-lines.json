@@ -1,0 +1,35 @@
+{
+  "total": 13,
+  "rules": {
+    "evidence-before-conclusion": {
+      "asserts": 5,
+      "numbered": 5,
+      "trigger": "> 触发：输出结论前",
+      "landing": "落点：答案 / 交付账"
+    },
+    "import-guard": {
+      "asserts": 4,
+      "numbered": 4,
+      "trigger": "> 触发：编辑代码后",
+      "landing": "落点：edit-record"
+    },
+    "no-git-write": {
+      "asserts": 1,
+      "numbered": 1,
+      "trigger": "> 触发：命令执行",
+      "landing": "落点：command-record"
+    },
+    "no-unverified-number": {
+      "asserts": 2,
+      "numbered": 2,
+      "trigger": "> 触发：含统计数字",
+      "landing": "落点：answer"
+    },
+    "observable-criteria": {
+      "asserts": 1,
+      "numbered": 1,
+      "trigger": "> 触发：始终适用",
+      "landing": "落点：check-observable 输出"
+    }
+  }
+}
