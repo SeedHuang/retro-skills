@@ -81,30 +81,40 @@ function projectionFile(id) {
   return candidates.find((p) => existsSync(p)) ?? null
 }
 
-function analyzeProjection(id) {
-  const p = projectionFile(id)
-  if (!p) return null
-  const lines = readFileSync(p, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)
+function analyzeText(text) {
+  const lines = text.split(/\r?\n/)
   return {
     trigger: lines.find((l) => l.startsWith('> 触发：')) ?? '',
     landing: lines.find((l) => l.startsWith('落点：')) ?? '',
     numbered: lines.filter((l) => /^\d+\. /.test(l)).length,
-    file: p,
   }
 }
 
-/** A2/A3 实算：asserts 取当前数据，编号行数与触发/落点取当前投影 */
-export function collectLines() {
-  const rules = {}
-  let total = 0
-  for (const id of listRuleIds()) {
-    const rule = readJson(ruleFile(id))
-    const proj = analyzeProjection(id)
-    if (!proj) throw new Error(`MissingProjection: ${id}`)
-    rules[id] = { asserts: rule.assert.length, numbered: proj.numbered, trigger: proj.trigger, landing: proj.landing }
-    total += rule.assert.length
+/** 渲染器择路：新 infra（M3 后）→ 旧链 builders/rules（M4 前）→ bak_rule_workflow（M4 后） */
+async function resolveRender() {
+  const infra = join(REPO, 'tools', 'docgen', 'infra', 'render.mjs')
+  const ruleKind = join(REPO, 'tools', 'docgen', 'models', 'rules', 'kind.mjs')
+  if (existsSync(infra) && existsSync(ruleKind)) {
+    const [{ renderModel }, { kind }] = await Promise.all([import(pathToFileURL(infra).href), import(pathToFileURL(ruleKind).href)])
+    return (id) => renderModel(kind, id).text
   }
-  return { total, rules }
+  for (const dir of [join(REPO, 'tools', 'docgen', 'builders', 'rules'), join(REPO, 'tools', 'docgen', 'bak_rule_workflow')]) {
+    const p = join(dir, 'rules.mjs')
+    if (!existsSync(p)) continue
+    const m = await import(pathToFileURL(p).href)
+    return (id) => m.renderRuleData(readJson(ruleFile(id)))
+  }
+  throw new Error('InvalidInputPath: 未找到 rule 渲染器（infra / builders/rules / bak_rule_workflow）')
+}
+
+/** A2/A3 实算：asserts 取当前数据，编号行数与触发/落点取当前渲染文本（spec 附录 D 形状） */
+export async function collectLines() {
+  const render = await resolveRender()
+  return listRuleIds().map((id) => {
+    const rule = readJson(ruleFile(id))
+    const { trigger, landing, numbered } = analyzeText(render(id))
+    return { rule: id, asserts: rule.assert.length, numbered, triggerLine: trigger, landingLine: landing }
+  })
 }
 
 async function loadSchema() {
@@ -146,31 +156,32 @@ export function compareAgents(frozen, actual) {
 }
 
 export function compareObligations(frozen, actual) {
+  const a = new Map(actual.map((x) => [x.rule, x]))
+  const f = new Map(frozen.map((x) => [x.rule, x]))
   const out = []
-  for (const [id, f] of Object.entries(frozen.rules ?? {})) {
-    const a = actual.rules?.[id]
-    if (!a) { out.push(`${id} asserts=<absent> frozen=${f.asserts}`); continue }
-    if (a.asserts !== f.asserts) out.push(`${id} asserts=${a.asserts} frozen=${f.asserts}`)
-    if (a.numbered !== f.numbered) out.push(`${id} numbered=${a.numbered} frozen=${f.numbered}`)
+  for (const x of frozen) {
+    const y = a.get(x.rule)
+    if (!y) { out.push(`${x.rule} asserts=<absent> frozen=${x.asserts}`); continue }
+    if (y.asserts !== x.asserts) out.push(`${x.rule} asserts=${y.asserts} frozen=${x.asserts}`)
+    if (y.numbered !== x.numbered) out.push(`${x.rule} numbered=${y.numbered} frozen=${x.numbered}`)
   }
-  for (const [id, a] of Object.entries(actual.rules ?? {})) {
-    if (!(id in (frozen.rules ?? {}))) out.push(`${id} asserts=${a.asserts} frozen=<absent>`)
-  }
-  if (frozen.total !== actual.total) out.push(`total asserts=${actual.total} frozen=${frozen.total}`)
+  for (const y of actual) if (!f.has(y.rule)) out.push(`${y.rule} asserts=${y.asserts} frozen=<absent>`)
+  const sum = (arr) => arr.reduce((n, x) => n + x.asserts, 0)
+  if (sum(frozen) !== sum(actual)) out.push(`total asserts=${sum(actual)} frozen=${sum(frozen)}`)
   return out
 }
 
 export function compareLines(frozen, actual) {
+  const a = new Map(actual.map((x) => [x.rule, x]))
+  const f = new Map(frozen.map((x) => [x.rule, x]))
   const out = []
-  for (const [id, f] of Object.entries(frozen.rules ?? {})) {
-    const a = actual.rules?.[id]
-    if (!a) { out.push(`${id} projection missing`); continue }
-    if (a.trigger !== f.trigger) out.push(`${id} trigger mismatch`)
-    if (a.landing !== f.landing) out.push(`${id} landing mismatch`)
+  for (const x of frozen) {
+    const y = a.get(x.rule)
+    if (!y) { out.push(`${x.rule} projection missing`); continue }
+    if (y.triggerLine !== x.triggerLine) out.push(`${x.rule} trigger mismatch`)
+    if (y.landingLine !== x.landingLine) out.push(`${x.rule} landing mismatch`)
   }
-  for (const id of Object.keys(actual.rules ?? {})) {
-    if (!(id in (frozen.rules ?? {}))) out.push(`${id} unknown rule`)
-  }
+  for (const y of actual) if (!f.has(y.rule)) out.push(`${y.rule} unknown rule`)
   return out
 }
 
@@ -198,7 +209,7 @@ export function compareScores(frozen, actual) {
     const y = a.get(x.ruleId)
     if (!y) { out.push(`${x.ruleId} score=<absent> frozen=${x.score}`); continue }
     if (y.score < x.score) out.push(`${x.ruleId} score=${y.score} frozen=${x.score}`)
-    for (const red of y.reds ?? []) if (!(x.reds ?? []).includes(red)) out.push(`new red ${red}`)
+    for (const red of y.reds ?? []) if (!(x.reds ?? []).includes(red)) out.push(`${x.ruleId} new red ${red}`)
   }
   for (const y of actual) if (!f.has(y.ruleId)) out.push(`new rule ${y.ruleId}`)
   return out
@@ -233,12 +244,12 @@ function requireFrozen(file) {
   return readJson(file)
 }
 
-async function freeze() {
+async function freeze(force) {
   const existing = [FROZEN_AGENTS, FROZEN_LINES, FROZEN_CASES, FROZEN_SCORES].find((p) => existsSync(p))
-  if (existing) throw new Error(`FrozenExists: ${relPosix(existing)}（无 --force 不得覆盖）`)
+  if (existing && !force) throw new Error(`FrozenExists: ${relPosix(existing)}（无 --force 不得覆盖）`)
 
   const agents = collectAgents()
-  const lines = collectLines()
+  const lines = await collectLines()
   const cases = await collectCases()
 
   mkdirSync(PROJECTIONS_DIR, { recursive: true })
@@ -268,19 +279,20 @@ function report(okLine, failures) {
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   try {
-    if (args.mode === 'freeze') { console.log(await freeze()); return 0 }
+    if (args.mode === 'freeze') { console.log(await freeze(args.force)); return 0 }
     if (args.mode === 'agents') {
       const frozen = requireFrozen(FROZEN_AGENTS)
       return report(`agents ${frozen.length}/${frozen.length} bad 0`, compareAgents(frozen, collectAgents()))
     }
     if (args.mode === 'obligations') {
       const frozen = requireFrozen(FROZEN_LINES)
-      return report(`obligations ${frozen.total}/${frozen.total} bad 0`, compareObligations(frozen, collectLines()))
+      const n = frozen.reduce((s, x) => s + x.asserts, 0)
+      return report(`obligations ${n}/${n} bad 0`, compareObligations(frozen, await collectLines()))
     }
     if (args.mode === 'lines') {
       const frozen = requireFrozen(FROZEN_LINES)
-      const n = Object.keys(frozen.rules ?? {}).length * 2
-      return report(`lines ${n}/${n} bad 0`, compareLines(frozen, collectLines()))
+      const n = frozen.length * 2
+      return report(`lines ${n}/${n} bad 0`, compareLines(frozen, await collectLines()))
     }
     if (args.mode === 'cases') {
       const frozen = requireFrozen(FROZEN_CASES)

@@ -32,13 +32,10 @@ test('compareAgents：缺一份 / 多一份 → 点名', () => {
   assert.match(out[0], /actual=ZZZ/)
 })
 
-const frozenObligations = {
-  total: 13,
-  rules: {
-    'rule-a': { asserts: 5, numbered: 5 },
-    'rule-b': { asserts: 4, numbered: 4 },
-  },
-}
+const frozenObligations = [
+  { rule: 'rule-a', asserts: 5, numbered: 5 },
+  { rule: 'rule-b', asserts: 4, numbered: 4 },
+]
 
 test('compareObligations：全等 → []', () => {
   assert.deepEqual(compareObligations(frozenObligations, structuredClone(frozenObligations)), [])
@@ -46,28 +43,25 @@ test('compareObligations：全等 → []', () => {
 
 test('compareObligations：少一条 assert → 点名且总量变化', () => {
   const actual = structuredClone(frozenObligations)
-  actual.rules['rule-a'].asserts = 4
-  actual.rules['rule-a'].numbered = 4
-  actual.total = 12
+  actual[0].asserts = 4
+  actual[0].numbered = 4
   const out = compareObligations(frozenObligations, actual)
   assert.ok(out.some((x) => /rule-a asserts=4 frozen=5/.test(x)), out.join('\n'))
-  assert.ok(out.some((x) => /total asserts=12 frozen=13/.test(x)), out.join('\n'))
+  assert.ok(out.some((x) => /total asserts=8 frozen=9/.test(x)), out.join('\n'))
 })
 
 test('compareObligations：asserts 与渲染编号行数不等 → 点名', () => {
   const actual = structuredClone(frozenObligations)
-  actual.rules['rule-b'].numbered = 3
+  actual[1].numbered = 3
   const out = compareObligations(frozenObligations, actual)
   assert.equal(out.length, 1)
   assert.match(out[0], /rule-b numbered=3 frozen=4/)
 })
 
-const frozenLines = {
-  rules: {
-    'rule-a': { trigger: '> 触发：输出结论前', landing: '落点：答案 / 交付账' },
-    'rule-b': { trigger: '> 触发：始终适用', landing: '落点：check-observable 输出' },
-  },
-}
+const frozenLines = [
+  { rule: 'rule-a', triggerLine: '> 触发：输出结论前', landingLine: '落点：答案 / 交付账' },
+  { rule: 'rule-b', triggerLine: '> 触发：始终适用', landingLine: '落点：check-observable 输出' },
+]
 
 test('compareLines：10/10 全等 → []', () => {
   assert.deepEqual(compareLines(frozenLines, structuredClone(frozenLines)), [])
@@ -75,13 +69,13 @@ test('compareLines：10/10 全等 → []', () => {
 
 test('compareLines：改落点 1 字 → 点名 landing mismatch', () => {
   const actual = structuredClone(frozenLines)
-  actual.rules['rule-a'].landing = '落点：答案 / 交付记录'
+  actual[0].landingLine = '落点：答案 / 交付记录'
   const out = compareLines(frozenLines, actual)
   assert.deepEqual(out, ['rule-a landing mismatch'])
 })
 
 test('compareLines：缺投影 → 点名', () => {
-  const out = compareLines(frozenLines, { rules: { 'rule-b': frozenLines.rules['rule-b'] } })
+  const out = compareLines(frozenLines, [frozenLines[1]])
   assert.equal(out.length, 1)
   assert.match(out[0], /rule-a/)
 })
@@ -129,7 +123,7 @@ test('compareScores：新增红点 → 点名 new red', () => {
   const actual = structuredClone(frozenScores)
   actual[0].reds.push('执行力度/⑦触发机制')
   const out = compareScores(frozenScores, actual)
-  assert.deepEqual(out, ['new red 执行力度/⑦触发机制'])
+  assert.deepEqual(out, ['evidence-before-conclusion new red 执行力度/⑦触发机制'])
 })
 
 test('compareScores：新增 rule / 缺 rule → 点名', () => {
