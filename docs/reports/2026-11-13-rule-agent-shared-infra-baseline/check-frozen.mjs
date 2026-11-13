@@ -298,7 +298,7 @@ async function main() {
       const frozen = requireFrozen(FROZEN_CASES)
       let actual
       try { actual = readJson(resolve(process.cwd(), args.file)) } catch (e) { throw new Error(`InvalidJson: ${args.file}（${e.message}）`) }
-      const list = Array.isArray(actual) ? actual : actual.cases
+      const list = Array.isArray(actual) ? actual : (actual.cases ?? actual.kinds?.rule?.cases)
       if (!Array.isArray(list)) throw new Error(`InvalidJson: ${args.file} 缺 cases 数组`)
       return report(`cases ${frozen.length}/${frozen.length} bad 0`, compareCases(frozen, list))
     }

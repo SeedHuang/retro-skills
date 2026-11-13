@@ -16,6 +16,11 @@ import { exitCodeFor } from './cli/exitCodes.mjs';
 import { parseArgs, VALUE, BOOL } from './cli/args.mjs';
 import { dumpPolicy } from './agents/components/dumpPolicy.mjs';
 import { writeFileAtomic } from './agents/atomicWrite.mjs';
+import { kind as ruleKind } from '../models/rules/kind.mjs';
+import { casesOf } from '../models/rules/verify/checks.mjs';
+import { baselineWrite, baselineCheck } from '../infra/baseline.mjs';
+import { listIds } from '../infra/load.mjs';
+import { gate as runGate } from '../infra/gate.mjs';
 
 // 对外仍从 cli 导出（既有测试/调用方按 cli.mjs 取渲染器）；实现已移入 components/renderByName.mjs
 export { renderByName };
@@ -220,7 +225,19 @@ export function cmdPolicy() {
   return 0;
 }
 
-export function cmdGate() {
+export function cmdGate(args = {}) {
+  if (args.kind === 'rule') {
+    const ids = listIds(ruleKind)
+    const findings = runGate([ruleKind])
+    const cases = ids.flatMap((id) => casesOf(ruleKind, id))
+    const exit = findings.length ? 1 : 0
+    if (args.json) {
+      console.log(JSON.stringify({ kinds: { rule: { ids, findings, cases } }, exit }))
+    } else {
+      console.log(`rules ${ids.length}/${ids.length}`)
+    }
+    return exit
+  }
   gateChecks();
   console.log(`agents ${listSeats().length}/${listSeats().length}`);
   console.log(`baseline ${BASELINE_RULES.length + agentPaths().length}/${BASELINE_RULES.length + agentPaths().length}`);
@@ -259,6 +276,19 @@ export function cmdBaselineCheck() {
   if (!existsSync(p)) fail('DanglingBaselineEntry', { message: 'baseline.json 缺失', path: p });
   if (readFileSync(p, 'utf8') !== renderBaseline()) fail('BaselineDrift', { message: 'baseline.json 与清单不一致', path: p });
   console.log(`baseline.json 一致（${BASELINE_RULES.length + agentPaths().length} 条）`);
+  return 0;
+}
+
+export function cmdRuleBaseline(name, write) {
+  const ids = name ? [name] : listIds(ruleKind);
+  if (write) {
+    for (const id of ids) baselineWrite(ruleKind, id);
+    console.log(`rules baseline 已写入（${ids.length} 条）`);
+    return 0;
+  }
+  const bad = ids.filter((id) => baselineCheck(ruleKind, id).length);
+  if (bad.length) fail('BaselineDrift', { message: `rules 基线漂移：${bad.join(',')}` });
+  console.log(`rules baseline 一致（${ids.length} 条）`);
   return 0;
 }
 
@@ -331,6 +361,7 @@ const DUMP_FLAGS = { '--name': VALUE };
 const POLICY_FLAGS = { '--dump': BOOL };
 // baseline：清单写回 / 只读比对
 const BASELINE_FLAGS = { '--kind': VALUE, '--name': VALUE, '--all': BOOL, '--write': BOOL, '--check': BOOL };
+const GATE_FLAGS = { '--kind': VALUE, '--json': BOOL };
 
 export function main(argv) {
   try {
@@ -340,7 +371,10 @@ export function main(argv) {
       const a = parseArgs(rest, GENERATE_FLAGS, 'generate', fail);
       return cmdGenerate({ kind: a['--kind'], name: a['--name'], apply: a['--apply'] === true, preview: a['--preview'] === true, check: a['--check'] === true, force: a['--force'] === true });
     }
-    if (sub === 'gate') return cmdGate();
+    if (sub === 'gate') {
+      const a = parseArgs(rest, GATE_FLAGS, 'gate', fail);
+      return cmdGate({ kind: a['--kind'], json: a['--json'] === true });
+    }
     if (sub === 'dump') {
       const a = parseArgs(rest, DUMP_FLAGS, 'dump', fail);
       return cmdDump({ name: a['--name'] });
@@ -357,8 +391,9 @@ export function main(argv) {
     if (sub === 'check-agents') return cmdCheckAgents();
     if (sub === 'baseline') {
       const a = parseArgs(rest, BASELINE_FLAGS, 'baseline', fail);
-      if (a['--kind'] !== undefined && a['--kind'] !== 'agent') fail('UnsupportedKind', { sub, message: `UnsupportedKind: sub=baseline kind=${a['--kind']}` });
+      if (a['--kind'] !== undefined && !['agent', 'rule'].includes(a['--kind'])) fail('UnsupportedKind', { sub, message: `UnsupportedKind: sub=baseline kind=${a['--kind']}` });
       if (a['--write'] === a['--check']) fail('InvalidArgs', { sub, message: 'InvalidArgs: sub=baseline 必须且只能给 --write / --check 之一' });
+      if (a['--kind'] === 'rule') return cmdRuleBaseline(a['--name'], a['--write'] === true);
       return a['--write'] ? cmdBaselineWrite() : cmdBaselineCheck();
     }
     throw fail('UnsupportedKind', { sub, message: `UnsupportedKind: 未知子命令 ${sub}` });

@@ -1,0 +1,19 @@
+// rule 正文装配（spec §7.3）：返回 Block[]；尾换行由末尾 blank() 承载（D5 / I4）
+import { h1, blank, para, notes } from '../../../render/index.mjs'
+import { renderTrigger, renderObligation } from '../types/schema.mjs'
+
+export function renderBody(rule) {
+  const blocks = [
+    h1(rule.title),
+    blank(),
+    notes(`触发：${renderTrigger(rule)}`),
+    blank(),
+    para('义务（全部成立才合规；缺一件 = 不合格）：'),
+    ...rule.assert.map((a, i) => para(renderObligation(a, i))),
+    blank(),
+    ...(rule.refs?.length ? [para(`另见：${rule.refs.join('、')}`)] : []),
+    para(`落点：${rule.landing}`),
+    blank(),
+  ]
+  return blocks
+}
