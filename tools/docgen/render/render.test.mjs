@@ -23,7 +23,7 @@ const IDS = ['evidence-before-conclusion', 'observable-criteria', 'import-guard'
 
 test('5 份 rule 投影逐字节相等', () => {
   for (const id of IDS) {
-    const onDisk = readFileSync(join('tools', 'docgen', 'builders', 'rules', `${id}.md`), 'utf8')
+    const onDisk = readFileSync(join('tools', 'docgen', 'bak_rule_workflow', `${id}.md`), 'utf8')
     assert.equal(renderText(ruleKind, id), onDisk, `DIFF ${id}`)
   }
 })

@@ -70,7 +70,7 @@ function main() {
   for (const k of ['DOCGEN_RULES_DIR', 'DOCGEN_AGENTS_DIR', 'DOCGEN_BASELINE_PATH', 'DOCGEN_TMP_ROOT', 'DOCGEN_BUILD_DATA_DIR', 'DOCGEN_BUILD_OUT_DIR', 'DOCGEN_BUILD_RULES_DIR']) env[k] = process.env[k] ?? ''
 
   const records = toRecords(report, { exitCode: r.status, scsVersion, nodeVersion: process.version, annotationsSha256: sha256(readFileSync(ANNOTATIONS)) })
-  const manifest = buildManifest({ gitSha, rules: listSha(join(REPO, 'rules')), builders: listSha(join(REPO, 'tools', 'docgen', 'builders', 'rules')), env })
+  const manifest = buildManifest({ gitSha, rules: listSha(join(REPO, 'rules')), builders: listSha(join(REPO, 'tools', 'docgen', 'bak_rule_workflow')), env })
 
   mkdirSync(outDir, { recursive: true })
   writeFileSync(baselineFile, JSON.stringify(records, null, 2) + '\n')

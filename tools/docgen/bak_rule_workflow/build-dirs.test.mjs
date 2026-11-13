@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 
 const REPO = process.cwd()
-const BUILD = join(REPO, 'tools', 'docgen', 'builders', 'rules', 'build.mjs')
+const BUILD = join(REPO, 'tools', 'docgen', 'bak_rule_workflow', 'build.mjs')
 const RULE = {
   id: 'fixture-rule', impl: 'script', type: '持续适用', scope: 'global',
   title: '夹具判据', when: { field: 'g', op: 'eq', value: true },

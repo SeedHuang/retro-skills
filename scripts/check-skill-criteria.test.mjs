@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { check, judge } from '../tools/docgen/builders/rules/schema.mjs'
+import { check, judge } from '../tools/docgen/models/rules/types/schema.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SRC = join(ROOT, 'tools', 'docgen', 'models', 'skills')

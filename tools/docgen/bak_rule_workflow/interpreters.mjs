@@ -4,7 +4,7 @@
 // 阶段 2b：md / rule 共用同一份 §4.1 模板；都不渲染来源与残余
 // 2026-11-07：inject 投影无运行时消费者，已删除（解释器只剩 md / rule）
 import { renderTrigger, renderObligation } from './schema.mjs'
-import { h1, para, notes, blank, renderBlocks } from '../../render/index.mjs'
+import { h1, para, notes, blank, renderBlocks } from '../render/index.mjs'
 
 /** §4.1 模板：标题 → 触发 → 编号义务 → 另见（可选）→ 落点 */
 function renderBody(rule) {

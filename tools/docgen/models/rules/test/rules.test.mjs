@@ -12,7 +12,7 @@ import { casesOf } from '../verify/checks.mjs'
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..', '..')
 const projectionOf = (id) => {
-  for (const p of [join(REPO, 'rules', `${id}.md`), join(REPO, 'tools', 'docgen', 'builders', 'rules', `${id}.md`)]) {
+  for (const p of [join(REPO, 'rules', `${id}.md`), join(REPO, 'tools', 'docgen', 'bak_rule_workflow', `${id}.md`)]) {
     if (existsSync(p)) return p
   }
   throw new Error(`no projection ${id}`)

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { check, checkTestcase, judge } from '../tools/docgen/builders/rules/schema.mjs'
+import { check, checkTestcase, judge } from '../tools/docgen/models/rules/types/schema.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SKILLS_DIR = process.env.SKILL_CRITERIA_DIR

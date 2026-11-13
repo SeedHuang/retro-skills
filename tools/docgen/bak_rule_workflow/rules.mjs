@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url'
 import { interpreters } from './interpreters.mjs'
 
 const DIR = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(DIR, '..', '..', '..', '..') // copy-aware：在副本里跑时 REPO = 副本根
-// 判据数据与构建器分居两地：json 在 models/rules（唯一数据源），引擎与投影在 builders/rules
-export const DEFAULT_DATA_DIR = join(REPO, 'tools', 'docgen', 'models', 'rules')
+const REPO = resolve(DIR, '..', '..', '..') // copy-aware：在副本里跑时 REPO = 副本根（bak 位于 tools/docgen 下）
+// 判据数据与构建器分居两地：json 在 models/rules/jsons（M3 后唯一数据源），引擎与投影在本目录
+export const DEFAULT_DATA_DIR = join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
 export const DEFAULT_RULES_DIR = join(REPO, 'rules')
 const strip = (t) => t.replace(/^\uFEFF/, '')
 const RULE_PROJECTION = () => interpreters.find((i) => i.id === 'rule')
