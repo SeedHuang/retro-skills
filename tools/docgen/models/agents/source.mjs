@@ -4,7 +4,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { renderModel } from './render/index.mjs'
+import { renderText } from '../../infra/render.mjs'
+import { kind as agentKind } from './kind.mjs'
 import { expand, verify, anyError } from './verify-models.mjs'
 
 export const MODELS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'jsons')
@@ -62,7 +63,7 @@ export function modelWithShared(seat) {
 
 // 单席渲染文本；调用方负责与盘上 agents/<seat>.md 逐字节比对
 export function renderSeatText(seat) {
-  return renderModel(modelPathOf(seat), sharedOf()).text
+  return renderText(agentKind, seat)
 }
 
 export function renderAllSeats() {

@@ -6,7 +6,7 @@ import { raw, renderBlocks } from '../../../render/index.mjs'
 const CLASSES = [ReviewerModel, AuditorModel, RespondentModel]
 
 // 段的出现顺序；空段由 section 自己返回 [] 跳过
-const TYPE_SECTIONS = {
+export const TYPE_SECTIONS = {
   ReviewerModel: ['frontmatter', 'duty', 'must', 'never', 'conflict', 'checklist', 'outputFormat', 'outputs', 'permissions', 'ban', 'escalation', 'boundary'],
   AuditorModel: ['frontmatter', 'duty', 'must', 'never', 'conflict', 'checklist', 'outputFormat', 'outputs', 'permissions', 'ban', 'escalation', 'boundary'],
   RespondentModel: ['frontmatter', 'duty', 'must', 'never', 'conflict', 'checklist', 'outputFormat', 'outputs', 'permissions', 'ban', 'escalation', 'boundary'],
@@ -21,7 +21,7 @@ export function typeOf(m) {
 }
 
 // 已迁到 Block[] 的段；未迁的段整体走 raw 垫片
-const BLOCK_SECTIONS = new Set(['frontmatter', 'duty', 'must', 'never'])
+export const BLOCK_SECTIONS = new Set(['frontmatter', 'duty', 'must', 'never'])
 
 export function renderModel(ownPath, shared) {
   const M = { ...shared, ...expand(ownPath) }
