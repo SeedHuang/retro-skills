@@ -1,4 +1,6 @@
 // rule 领域校验（spec §7.4 / §6.5）：testcase 结构/判定 + A9 单条结构/预算（registered only）
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { listIds, loadModel, readAux } from '../../../infra/load.mjs'
 import { renderModel } from '../../../infra/render.mjs'
 import { judge, checkTestcase } from '../types/schema.mjs'
@@ -44,7 +46,33 @@ export function checks(ctx) {
   return out
 }
 
-/** kindChecks 占位：条数/总量与共享片段在 M2（Task 10）接入 */
-export function kindChecks() {
-  return []
+/** kindChecks（spec §6.5）：A9 条数/总量预算 + A10 共享片段复制（承接面不排除目录） */
+export function kindChecks(ctx) {
+  const out = []
+  const published = ctx.publishedIds
+  if (published.length > 9) out.push({ code: 'RuleCountOverBudget', message: `published=${published.length} > 9` })
+  const total = published.reduce((n, id) => n + nonSpace(ctx.renderText(id)), 0)
+  if (total > 26513) out.push({ code: 'RuleTotalOverBudget', message: `total=${total} > 26513` })
+
+  const terms = JSON.parse(readFileSync(join(ctx.kind.dir, 'vocab', 'observable-terms.json'), 'utf8'))
+  const phrases = terms.sharedPhrases ?? []
+  if (phrases.length === 0) return out
+  const surfaces = ['skills', 'tools/docgen'].map((d) => join(ctx.kind.repoRoot, d))
+  for (const file of surfaces.flatMap((d) => walkMd(d))) {
+    const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
+    const rel = ctx.rel(file)
+    for (const phrase of phrases) if (text.includes(phrase)) out.push({ code: 'SharedPhraseCopy', file: rel, message: `${rel}：${phrase}` })
+  }
+  return out
+}
+
+function walkMd(dir, out = []) {
+  if (!existsSync(dir)) return out
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isSymbolicLink()) continue
+    const p = join(dir, e.name)
+    if (e.isDirectory()) walkMd(p, out)
+    else if (e.name.endsWith('.md')) out.push(p)
+  }
+  return out
 }

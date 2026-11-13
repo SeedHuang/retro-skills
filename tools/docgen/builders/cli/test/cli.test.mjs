@@ -9,10 +9,10 @@ import { tmpdir } from 'node:os'
 const CLI = 'tools/docgen/builders/cli.mjs'
 const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
 
-test('gate：两行计数（agents 18/18 + baseline 19/19）', () => {
+test('gate：三行计数（agents 18/18 + rules 5/5 + baseline 19/19）', () => {
   const r = run(['gate'])
   assert.equal(r.status, 0, r.stdout + r.stderr)
-  assert.equal(r.stdout.trim(), 'agents 18/18\nbaseline 19/19')
+  assert.equal(r.stdout.trim(), 'agents 18/18\nrules 5/5\nbaseline 19/19')
 })
 
 test('未知旗标 / 缺值 → InvalidArgs exit 2', () => {
@@ -28,6 +28,31 @@ test('check-agents 别名 = gate --kind agent 的检查面', () => {
   const r = run(['check-agents'])
   assert.equal(r.status, 0, r.stderr)
   assert.match(r.stdout, /^OK：18 个 agent 已检查（全部由模型渲染）$/m)
+})
+
+test('gate --json：ids 全量、cases 34、exit 0', () => {
+  const r = run(['gate', '--json'])
+  assert.equal(r.status, 0, r.stderr)
+  const j = JSON.parse(r.stdout)
+  assert.deepEqual(j.kinds.agent.ids.length, 18)
+  assert.deepEqual(j.kinds.rule.ids, ['evidence-before-conclusion', 'import-guard', 'no-git-write', 'no-unverified-number', 'observable-criteria'])
+  assert.equal(j.kinds.rule.cases.length, 34)
+  assert.equal(j.exit, 0)
+})
+
+test('gate --kind bogus → InvalidKind exit 2', () => {
+  const r = run(['gate', '--kind', 'bogus'])
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /^InvalidKind: /)
+})
+
+test('scs 不可用 → gate --json 输出 {"kinds":{},"exit":2} 且退出 2', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cli-noscs-'))
+  try {
+    const r = spawnSync(process.execPath, [CLI, 'gate', '--json'], { encoding: 'utf8', env: { ...process.env, PATH: dir } })
+    assert.equal(r.status, 2, r.stderr)
+    assert.deepEqual(JSON.parse(r.stdout), { kinds: {}, exit: 2 })
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 test('baseline --write / --check 往返（DOCGEN_BASELINE_PATH 重定向）', () => {

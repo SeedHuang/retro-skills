@@ -57,6 +57,9 @@ test('改数据不重生成 → 红；generate --apply 重生成后绿', () => {
       assert.match(r.out, /Mismatch/)
       const w = runCli(['generate', '--kind', 'rule', '--name', NAME, '--apply'], copy)
       assert.equal(w.code, 0, w.out)
+      // 数据变了 → 投影与模型基线都需重建（M1 起基线含原文哈希与投影哈希）
+      const b = runCli(['baseline', '--kind', 'rule', '--name', NAME, '--write'], copy)
+      assert.equal(b.code, 0, b.out)
       const g = runCli(['gate'], copy)
       assert.equal(g.code, 0, g.out)
     },

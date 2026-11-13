@@ -362,17 +362,12 @@ test('OCR-S1-TC-E03 package.json 入口值合规格且等价命令 exit 0', () =
   assert.match(obs, /^scs check observable( --check)? --terms \S+ --exempt \S+$/, `入口值不合规格：${obs}`)
   assertPathsExist('check:observable', obs, ['--terms', '--exempt'])
 
-  // 2026-11-08 新增入口：判据引擎三目录 + 词表；目录必须真实存在（布局再变时当场红）
-  const crit = pkg.scripts['check:criteria'] ?? ''
-  assert.match(crit, /^scs check criteria-engine --engine \S+ --data \S+ --projection \S+ --terms \S+( --surface \S+)+$/, `入口值不合规格：${crit}`)
-  assertPathsExist('check:criteria', crit, ['--engine', '--data', '--projection', '--terms'])
-
-  // 与门禁 ⑨ 段同源：check-all 必须使用同一组相对路径，避免入口与门禁各写一套
+  // M2（2026-11-13）：判据引擎入口退役；⑨ 段改由统一 gate 的 rule kind 承接
+  const retired = ['check', 'criteria'].join(':')
+  assert.equal(pkg.scripts[retired], undefined, '判据引擎入口已退役（spec §5.3）')
   const allSrc = readText(join(REPO, 'scripts', 'check-all.mjs'))
-  for (const v of ['tools/docgen/builders/rules', 'tools/docgen/models/rules',
-    'tools/docgen/models/rules/vocab/observable-terms.json']) {
-    assert.ok(crit.includes(v) && allSrc.includes(v), `门禁与入口的路径不一致：${v}`)
-  }
+  assert.ok(allSrc.includes("'gate', '--kind', 'rule'"), '⑨ 段必须调用统一 gate 的 rule kind')
+  assert.ok(!allSrc.includes('scs check criteria-engine'), '⑨ 段不得再调用已退役的 criteria-engine')
   assert.strictEqual(cli(['--check']).status, 0)
 })
 

@@ -539,30 +539,21 @@ if (gateRun.error) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑨ 判据引擎 + 分层预算 + 说明层（S2）：跑公共 CLI `scs check criteria-engine` 与
-// `scripts/rule-audit-lite.mjs`。首行契约 = `判据 N 条 / 绿 M / 红 K`；末行 `criteria-engine ok`。
-// 为什么不再调仓内脚本：该校验器被 2 个技能引用（assertion-quality / rule-writer），实现已迁
-// `skill-common-script`（2026-11-08）；引擎模块从本仓 `tools/docgen/builders/rules/` 加载，
-// 判据数据与投影分别取 `dsl/rules` 与 `builders/rules`（目录由参数传入，scs 不认识具体仓库布局）。
-// 本段**不走旁路开关**（旁路只跳 ⑥）。
-// ─────────────────────────────────────────────────────────────────────────────
-const ceRun = spawnSync('scs check criteria-engine --engine tools/docgen/builders/rules --data tools/docgen/models/rules --projection tools/docgen/builders/rules --terms tools/docgen/models/rules/vocab/observable-terms.json --surface skills --surface tools/docgen', { cwd: root, encoding: 'utf8', shell: true })
-if (ceRun.error || ceRun.status === null) {
-  failed = true
-  console.error(`[criteria-engine] 无法执行 scs（${ceRun.error?.code ?? 'status=null'}）：请先全局安装公共 CLI（npm i -g skill-common-script）`)
-}
+// ⑨ 判据引擎（M2 起由统一 gate 承接）：`gate --kind rule` 覆盖 testcase 34 例、A9 结构/预算、A10 共享片段。
+// 原 criteria-engine 子命令已退役（spec §5.3 / §6.5）；本段不被旁路开关跳过。
+const ceRun = spawnSync(process.execPath, ['tools/docgen/builders/cli.mjs', 'gate', '--kind', 'rule'], { cwd: root, encoding: 'utf8' })
 const ceLines = (ceRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
 if (ceLines[0]) console.log(ceLines[0])
-if (ceRun.status !== 0) {
+if (ceRun.error || ceRun.status === null) {
+  failed = true
+  console.error(`[gate-rule] 无法执行统一 gate（${ceRun.error?.code ?? 'status=null'}）`)
+} else if (ceRun.status !== 0) {
   failed = true
   if (ceLines.length > 1) console.error(ceLines.slice(1).join('\n'))
   if (ceRun.stderr) console.error(ceRun.stderr)
-} else if (!/^判据 \d+ 条 \/ 绿 \d+ \/ 红 \d+$/.test(ceLines[0] ?? '')) {
+} else if (!/^rules \d+\/\d+$/.test(ceLines[0] ?? '')) {
   failed = true
-  console.error(`[criteria-engine] 退出 0 但首行不是「判据 N 条 / 绿 M / 红 K」：${ceLines[0]}`)
-} else if (ceLines.length > 1) {
-  // 透传末行 `criteria-engine ok`：SDET I-04 要求全仓门禁输出能自证 ⑨ 段已通过
-  console.log(ceLines[ceLines.length - 1])
+  console.error(`[gate-rule] 退出 0 但首行不是「rules N/N」：${ceLines[0]}`)
 }
 const scRun = spawnSync(process.execPath, [join(root, 'scripts', 'check-skill-criteria.mjs')], { cwd: root, encoding: 'utf8' })
 const scLines = (scRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)

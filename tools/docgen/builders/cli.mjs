@@ -21,6 +21,8 @@ import { casesOf } from '../models/rules/verify/checks.mjs';
 import { baselineWrite, baselineCheck } from '../infra/baseline.mjs';
 import { listIds } from '../infra/load.mjs';
 import { gate as runGate } from '../infra/gate.mjs';
+import { publishedIds } from '../infra/artifacts.mjs';
+import { spawnSync } from 'node:child_process';
 
 // 对外仍从 cli 导出（既有测试/调用方按 cli.mjs 取渲染器）；实现已移入 components/renderByName.mjs
 export { renderByName };
@@ -225,22 +227,65 @@ export function cmdPolicy() {
   return 0;
 }
 
+const EXIT2 = new Set(['InvalidInputPath', 'InvalidOutputPath', 'UnsupportedKind', 'InvalidKind', 'InvalidArgs', 'ScsUnavailable', 'MissingComponentData', 'EnvironmentEOL', 'DanglingBaselineEntry', 'UnregisteredHandwritten', 'BaselineDrift', 'InvalidBaseline', 'InvalidBaselinePath', 'DirtyWorkTree']);
+const exitOf = (findings) => (findings.length === 0 ? 0 : findings.some((f) => EXIT2.has(f.code)) ? 2 : 1);
+const scsAvailable = () => {
+  const r = spawnSync('scs --version', { encoding: 'utf8', shell: true });
+  return !r.error && r.status === 0;
+};
+
+function collectAgentFindings() {
+  const out = [];
+  for (const f of collectModelFindings()) out.push({ code: 'ModelVerify', file: f.file, message: f.message });
+  try { validatePolicy(); } catch (e) { out.push({ code: e.code ?? 'ModelVerify', path: e.path, message: e.message }); }
+  out.push(...collectGate());
+  return out;
+}
+
 export function cmdGate(args = {}) {
-  if (args.kind === 'rule') {
-    const ids = listIds(ruleKind)
-    const findings = runGate([ruleKind])
-    const cases = ids.flatMap((id) => casesOf(ruleKind, id))
-    const exit = findings.length ? 1 : 0
-    if (args.json) {
-      console.log(JSON.stringify({ kinds: { rule: { ids, findings, cases } }, exit }))
-    } else {
-      console.log(`rules ${ids.length}/${ids.length}`)
-    }
-    return exit
+  const want = args.kind ? [args.kind] : ['agent', 'rule'];
+  if (args.kind && !want.every((k) => k === 'agent' || k === 'rule')) {
+    fail('InvalidKind', { message: `InvalidKind: ${args.kind}` });
   }
-  gateChecks();
-  console.log(`agents ${listSeats().length}/${listSeats().length}`);
-  console.log(`baseline ${BASELINE_RULES.length + agentPaths().length}/${BASELINE_RULES.length + agentPaths().length}`);
+  // spec §6.2 / §12.2：gate 启动先预检 scs；不可用 → exit 2
+  if (!scsAvailable()) {
+    if (args.json) console.log(JSON.stringify({ kinds: {}, exit: 2 }));
+    else process.stderr.write('ScsUnavailable: scs --version 不可用\n');
+    return 2;
+  }
+
+  const results = {};
+  const findings = [];
+  if (want.includes('agent')) {
+    const f = collectAgentFindings();
+    results.agent = { ids: [...listSeats()].sort(), findings: f };
+    findings.push(...f);
+  }
+  if (want.includes('rule')) {
+    const ids = listIds(ruleKind);
+    const f = runGate([ruleKind]);
+    results.rule = { ids, findings: f, cases: ids.flatMap((id) => casesOf(ruleKind, id)) };
+    findings.push(...f);
+  }
+
+  const exit = exitOf(findings);
+  if (args.json) {
+    console.log(JSON.stringify({ kinds: results, exit }));
+    return exit;
+  }
+  if (exit !== 0) {
+    const first = findings[0];
+    const code = first.code ?? 'Mismatch';
+    const msg = first.message && first.message !== code ? first.message : (first.path ?? '产物漂移');
+    process.stderr.write(`${code}: ${msg}\n`);
+    return exit;
+  }
+  if (results.agent) console.log(`agents ${listSeats().length}/${listSeats().length}`);
+  if (results.rule) console.log(`rules ${results.rule.ids.length}/${results.rule.ids.length}`);
+  if (results.agent) {
+    const n = publishedIds(ruleKind).length + agentPaths().length;
+    console.log(`baseline ${n}/${n}`);
+  }
   return 0;
 }
 

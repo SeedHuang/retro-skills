@@ -357,9 +357,9 @@ test('S4S5-TC-32/33/35 门禁与独立入口接线', () => {
 })
 
 test('S4S5-TC-34 既有判据引擎零回归', () => {
-  const r = spawnSync('npm run check:criteria', { cwd: ROOT, encoding: 'utf8', shell: true })
+  const r = spawnSync(process.execPath, ['tools/docgen/builders/cli.mjs', 'gate', '--kind', 'rule'], { cwd: ROOT, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stdout + r.stderr)
-  assert.match(r.stdout, /criteria-engine ok/)
+  assert.match(r.stdout, /^rules 5\/5$/m)
 })
 
 test('S4S5-TC-36b skills 目录不存在 → SkillDirMissing', () => {

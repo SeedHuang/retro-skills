@@ -19,7 +19,7 @@ const EXIT = {
     'SubjectiveLabel', 'UnverifiableOutput'],
   2: ['UnregisteredHandwritten', 'InvalidBaseline', 'InvalidBaselinePath', 'DanglingBaselineEntry',
     'BaselineDrift', 'EnvironmentEOL', 'InvalidInputPath', 'InvalidOutputPath',
-    'MissingComponentData', 'UnsupportedKind', 'InvalidArgs', 'DirtyWorkTree'],
+    'MissingComponentData', 'UnsupportedKind', 'InvalidKind', 'ScsUnavailable', 'InvalidArgs', 'DirtyWorkTree'],
   3: ['GeneratedMissing', 'TemplateReadFailed', 'TargetReadFailed', 'WriteFailed'],
   4: ['NotAuthorized', 'UnapprovedChange'],
 }
