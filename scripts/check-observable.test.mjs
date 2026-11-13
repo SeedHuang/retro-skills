@@ -567,7 +567,7 @@ test('OCR-S1-TC-F09 gate baseline N/N 与 baseline.json 同源（阶段 1：规�
   const g = spawnSync(process.execPath, [join(REPO, 'tools', 'docgen', 'builders', 'agents', 'cli.mjs'), 'gate'], { cwd: REPO, encoding: 'utf8' })
   const bj = JSON.parse(readText(join(REPO, 'tools', 'docgen', 'builders', 'baseline.json')))
   assert.ok(new RegExp(`baseline ${bj.length}\\/${bj.length}`).test(g.stdout || ''), (g.stdout || '').slice(0, 300))
-  const rulesJson = JSON.parse(readText(join(REPO, 'tools', 'docgen', 'models', 'rules', 'rules.json')).replace(/^\uFEFF/, ''))
+  const rulesJson = JSON.parse(readText(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', 'rules.json')).replace(/^\uFEFF/, ''))
   const ids = rulesJson.rules ?? []
   assert.ok(BASELINE_RULES.length >= 1, 'BASELINE_RULES 必须非空（由 rules.json 派生）')
   assert.deepStrictEqual(BASELINE_RULES, ids.map((i) => `rules/${i}.md`), 'BASELINE_RULES 必须由 rules.json 派生')

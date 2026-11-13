@@ -8,14 +8,15 @@ import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { coldRepo, runCli } from './support/card-fixtures.mjs'
 import { RENDERED_RULES, renderedRuleAssets } from '../components/renderedAssets.mjs'
-import { renderRule } from '../../rules/rules.mjs'
+import { kind as ruleKind } from '../../../models/rules/kind.mjs'
+import { renderText } from '../../../infra/render.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..')
 const NAME = 'evidence-before-conclusion'
 const REL = `rules/${NAME}.md`
 
 test('渲染 rule 与磁盘逐字节相等，且非空白字符在 100–500 预算区', () => {
-  const rendered = renderRule(NAME)
+  const rendered = renderText(ruleKind, NAME)
   assert.equal(rendered, readFileSync(join(REPO, REL), 'utf8'), '渲染结果必须与磁盘逐字节相等')
   const n = rendered.replace(/\s/g, '').length
   assert.ok(n >= 100 && n <= 500, `非空白字符须在 100–500，实得 ${n}`)
@@ -47,7 +48,7 @@ test('删 rendered rule → gate DanglingBaselineEntry exit 2', () => {
 test('改数据不重生成 → 红；generate --apply 重生成后绿', () => {
   coldRepo({
     mutate: (copy) => {
-      const dataPath = join(copy, 'tools', 'docgen', 'models', 'rules', `${NAME}.json`)
+      const dataPath = join(copy, 'tools', 'docgen', 'models', 'rules', 'jsons', NAME, 'index.json')
       const d = JSON.parse(readFileSync(dataPath, 'utf8'))
       d.title = '改过的标题'
       writeFileSync(dataPath, JSON.stringify(d, null, 2) + '\n', 'utf8')

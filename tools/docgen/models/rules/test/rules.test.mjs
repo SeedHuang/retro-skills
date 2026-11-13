@@ -5,7 +5,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, rmSync, mkdtempSync
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { kind } from '../kind.mjs'
-import { listIds } from '../../../infra/load.mjs'
+import { listIds, loadModel } from '../../../infra/load.mjs'
 import { renderText } from '../../../infra/render.mjs'
 import { verifyModel } from '../../../infra/verify.mjs'
 import { casesOf } from '../verify/checks.mjs'
@@ -27,7 +27,7 @@ test('5/5 渲染与迁移前投影逐字节相等', () => {
 test('编号义务 = assert.length，合计 13', () => {
   let total = 0
   for (const id of listIds(kind)) {
-    const m = JSON.parse(readFileSync(join(kind.dir, `${id}.json`), 'utf8'))
+    const m = loadModel(kind, id)
     const n = (renderText(kind, id).match(/^\d+\. /gm) ?? []).length
     assert.equal(n, m.assert.length, id)
     total += m.assert.length

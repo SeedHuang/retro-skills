@@ -59,6 +59,10 @@ function ruleDataDir() {
 /** flat/nested 目录下的 rule id（排除 rules.json / *.testcase.json / *._baseline.json / _ 前缀） */
 export function listRuleIds() {
   const dir = ruleDataDir()
+  const nested = readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('_') && existsSync(join(dir, e.name, 'index.json')))
+    .map((e) => e.name)
+  if (nested.length) return nested.sort()
   return readdirSync(dir)
     .filter((n) => n.endsWith('.json') && n !== 'rules.json' && !n.endsWith('.testcase.json') && !n.endsWith('._baseline.json') && !n.startsWith('_'))
     .map((n) => n.replace(/\.json$/, ''))
@@ -67,9 +71,16 @@ export function listRuleIds() {
 
 function ruleFile(id) {
   const dir = ruleDataDir()
-  const p = join(dir, `${id}.json`)
+  const nested = join(dir, id, 'index.json')
+  const p = existsSync(nested) ? nested : join(dir, `${id}.json`)
   if (!existsSync(p)) throw new Error(`MissingComponentData: ${relPosix(p)}`)
   return p
+}
+
+function testcaseFile(id) {
+  const dir = ruleDataDir()
+  const nested = join(dir, id, 'testcase.json')
+  return existsSync(nested) ? nested : join(dir, `${id}.testcase.json`)
 }
 
 function projectionFile(id) {
@@ -127,11 +138,10 @@ async function loadSchema() {
 /** A4 实算：用现有 judge 跑 5 份 testcase，按 (rule,index) 升序 */
 export async function collectCases() {
   const { judge } = await loadSchema()
-  const dir = ruleDataDir()
   const out = []
   for (const id of listRuleIds()) {
     const rule = readJson(ruleFile(id))
-    const tcFile = join(dir, `${id}.testcase.json`)
+    const tcFile = testcaseFile(id)
     if (!existsSync(tcFile)) throw new Error(`MissingTestcase: ${relPosix(tcFile)}`)
     const tc = readJson(tcFile)
     tc.cases.forEach((c, index) => out.push({ rule: rule.id, index, expect: c.expect, got: judge(rule, c.input) }))

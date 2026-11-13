@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { h1, h2, h3, para, notes, bullets, ordered, blank, raw, renderBlocks } from './index.mjs'
-import { renderRule } from '../builders/rules/rules.mjs'
+import { kind as ruleKind } from '../models/rules/kind.mjs'
+import { renderText } from '../infra/render.mjs'
 
 test('块级渲染：标题/段落/引用/列表/空行/raw', () => {
   const text = renderBlocks([
@@ -23,6 +24,6 @@ const IDS = ['evidence-before-conclusion', 'observable-criteria', 'import-guard'
 test('5 份 rule 投影逐字节相等', () => {
   for (const id of IDS) {
     const onDisk = readFileSync(join('tools', 'docgen', 'builders', 'rules', `${id}.md`), 'utf8')
-    assert.equal(renderRule(id), onDisk, `DIFF ${id}`)
+    assert.equal(renderText(ruleKind, id), onDisk, `DIFF ${id}`)
   }
 })

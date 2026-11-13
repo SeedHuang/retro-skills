@@ -15,7 +15,7 @@ export const kind = {
   name: 'rule',
   dir,
   repoRoot: resolve(dir, '../../../..'),
-  dataDir: '.',
+  dataDir: 'jsons',
   shared: null,
   types: [RuleModel],
   checks: [checks],

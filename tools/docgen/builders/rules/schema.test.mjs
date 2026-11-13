@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { validate, RuleModel } from './schema.mjs'
 
-const read = (p) => JSON.parse(readFileSync(join('tools', 'docgen', 'models', 'rules', p), 'utf8').replace(/^\uFEFF/, ''))
-const validRule = () => read('evidence-before-conclusion.json')
-const validTc = () => read('evidence-before-conclusion.testcase.json')
+const read = (p) => JSON.parse(readFileSync(join('tools', 'docgen', 'models', 'rules', 'jsons', p), 'utf8').replace(/^\uFEFF/, ''))
+const validRule = () => read('evidence-before-conclusion/index.json')
+const validTc = () => read('evidence-before-conclusion/testcase.json')
 
 test('合法模型 + 合法 testcase → 0 条', () => {
   const r = validRule()
