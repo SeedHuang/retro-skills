@@ -4,7 +4,7 @@
 import { readFileSync, existsSync, realpathSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { join, resolve, dirname, relative, isAbsolute } from 'node:path';
+import { join, resolve, dirname, relative, isAbsolute, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listSeats, isSeat, renderSeatText, modelWithShared, collectModelFindings } from '../models/agents/source.mjs';
 import { BASELINE_RULES, agentPaths, renderBaseline } from './agents/components/baseline.mjs';
@@ -82,13 +82,15 @@ export function cmdGenerate(args) {
     console.log(`baseline ${BASELINE_RULES.length + agentPaths().length}/${BASELINE_RULES.length + agentPaths().length}`)
     return 0
   }
+  // 名字一律从路径 basename 取：`agents/`(7) 与 `rules/`(6) 前缀长度不同，写死 slice 会把 rule 名截错
+  const nameOf = (p) => basename(p, '.md');
   const objs = name
     ? [{ kind: kind === 'all' ? 'agent' : kind, name, path: `${kind === 'rule' ? 'rules' : 'agents'}/${name}.md` }]
     : kind === 'all'
-      ? [...BASELINE_RULES.map((p) => ({ kind: 'rule', path: p, name: p.slice(7, -3) })), ...agentPaths().map((p) => ({ kind: 'agent', path: p, name: p.slice(7, -3) }))]
+      ? [...BASELINE_RULES.map((p) => ({ kind: 'rule', path: p, name: nameOf(p) })), ...agentPaths().map((p) => ({ kind: 'agent', path: p, name: nameOf(p) }))]
       : kind === 'rule'
-        ? BASELINE_RULES.map((p) => ({ kind: 'rule', path: p, name: p.slice(7, -3) }))
-        : agentPaths().map((p) => ({ kind: 'agent', path: p, name: p.slice(7, -3) }));
+        ? BASELINE_RULES.map((p) => ({ kind: 'rule', path: p, name: nameOf(p) }))
+        : agentPaths().map((p) => ({ kind: 'agent', path: p, name: nameOf(p) }));
 
   const renderText = (o) => {
     if (o.kind === 'rule') {

@@ -2,12 +2,23 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, existsSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdtempSync, existsSync, rmSync, readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
 
 const CLI = 'tools/docgen/builders/cli.mjs'
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..')
 const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
+
+test('package.json：agent / rule 的通用子命令脚本镜像', () => {
+  const s = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).scripts
+  for (const sub of ['gate', 'check', 'preview', 'generate', 'baseline:check', 'baseline:update']) {
+    assert.equal(typeof s[`agents:${sub}`], 'string', `缺 agents:${sub}`)
+    assert.equal(typeof s[`rules:${sub}`], 'string', `缺 rules:${sub}`)
+  }
+  assert.equal(typeof s['rules:score'], 'string')
+})
 
 test('gate：三行计数（agents 18/18 + rules 5/5 + baseline 19/19）', () => {
   const r = run(['gate'])
