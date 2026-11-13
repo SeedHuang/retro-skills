@@ -1,0 +1,21 @@
+// docgen CLI 的严格参数解析（白名单外的 --xxx 一律 InvalidArgs）。
+export const VALUE = 'value'
+export const BOOL = 'bool'
+
+/** spec 形如 { '--kind': VALUE, '--preview': BOOL }；fail 由调用方注入（保持退出码与消息前缀单源） */
+export function parseArgs(rest, spec, sub, fail) {
+  const out = {}
+  for (let i = 0; i < rest.length; i += 1) {
+    const tok = rest[i]
+    if (!tok.startsWith('--')) fail('InvalidArgs', { sub, message: `InvalidArgs: sub=${sub} 不接受位置参数 ${tok}` })
+    const kind = spec[tok]
+    if (!kind) fail('InvalidArgs', { sub, message: `InvalidArgs: sub=${sub} 未知旗标 ${tok}（允许：${Object.keys(spec).join(' ')}）` })
+    if (kind === BOOL) { out[tok] = true; continue }
+    const value = rest[i + 1]
+    // `--kind --name` 这类「下一个 token 还是旗标」视为缺值，不许把旗标当值
+    if (value === undefined || value.startsWith('--')) fail('InvalidArgs', { sub, message: `InvalidArgs: sub=${sub} ${tok} 缺值` })
+    out[tok] = value
+    i += 1
+  }
+  return out
+}

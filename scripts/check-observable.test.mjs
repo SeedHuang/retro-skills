@@ -570,7 +570,7 @@ test('OCR-S1-TC-F08 R8 sweep ok + 基线表述日期注在位', () => {
 test('OCR-S1-TC-F09 gate baseline N/N 与 baseline.json 同源（阶段 1：规则清单 0 条、不写死总数）', () => {
   assert.strictEqual(cli(['--check']).status, 0)
   const g = spawnSync(process.execPath, [join(REPO, 'tools', 'docgen', 'builders', 'agents', 'cli.mjs'), 'gate'], { cwd: REPO, encoding: 'utf8' })
-  const bj = JSON.parse(readText(join(REPO, 'tools', 'docgen', 'builders', 'agents', 'baseline.json')))
+  const bj = JSON.parse(readText(join(REPO, 'tools', 'docgen', 'builders', 'baseline.json')))
   assert.ok(new RegExp(`baseline ${bj.length}\\/${bj.length}`).test(g.stdout || ''), (g.stdout || '').slice(0, 300))
   const rulesJson = JSON.parse(readText(join(REPO, 'tools', 'docgen', 'models', 'rules', 'rules.json')).replace(/^\uFEFF/, ''))
   const ids = rulesJson.rules ?? []
