@@ -118,3 +118,17 @@
 - **差异处置**：§11 的 #4（gate 不调 scs、删 `scs 不可用 → 2`）与 #6（A10 排除两目录）不是纯实现深化，需用户书面确认；否则按 PRD `:50` 退回 ① 重签。其余 5 条可作为实现深化保留。
 - **打回清单**：① 先修 P0-1/P0-2/P0-3；② 同批修 P1-1（check-frozen 契约）、P1-6（A9 来源/正则）、P1-4/P1-5（A7/A10 差异确认）、P1-7（TD6 空判据处置）；③ 全量回扫 testcase `spec:` 锚（P1-2）、补 TC-12 阶段择路（P1-3）、统一 TD2 数字（P1-10）、修 §5.1 树（P1-9）、补 D7 来源（P1-8）；④ ②→③ 计划门前补 gate-record（P1-11）。
 - **可进 plan 的最低条件**：P0 清零；A7/A10 差异有用户书面结论；A9 来源与总量判据二选一写死；testcase 锚点回扫通过。
+
+## 第 2 轮复核
+
+- 复核对象：HEAD `1e42ff7` 的 spec v2 与 testcase v3；只读复核，未运行命令，未改其他文件。
+- 结论：**需先修**（P0 仍为 0；未闭合 P1 = 3；P1-11 不阻断 ②）。
+- 闭合项一行汇总：P0-1（`listIds` flat 排除 `*._baseline.json`，nested 只认含 `index.json` 的目录；`spec:44,136`；TC-43 计数已改，`tc:159`）、P0-2（显式 `modelType` 注册且 0 命中接受；`spec:153,181`；TC-54 第五分支，`tc:170`）、P0-3（M1 交付 `gate --kind rule --json` 最小切片；`spec:528`）、P1-1（六旗标契约表；`spec:480-489`）、P1-3（TC-12 阶段择路；`tc:128`）、P1-4（`scs 不可用 → 2` 恢复且 §12.2 记录用户决策；`spec:333,599`）、P1-5（A10 无目录排除；`spec:397,506`；`tc:155,157`）、P1-6（A9 输入 `renderText`、正则含 `不得`；`spec:381,385`）、P1-8（D7 来源落 §12.2；`spec:598-600`）、P1-9（§5.1 树已把 policy/templates 留在 builders；`spec:263,274`）、P1-10（TD2 统一为 10；`tc:198,219`）。
+- 仍未闭合：
+  | # | 问题 | 证据（path:line） |
+  |---|---|---|
+  | P1-2 | **testcase 追溯锚仍有多处指向旧行号/错误章节**：P1-2 未闭合，不能以「已回扫」结案 | `tc:119` 指 `spec:605`（实为 §13 非目标；A1 应为 `spec:497`）、`tc:137` 指 `spec:115`（实为 §3.2 `publishedIds`；I3 应为 `spec:125`）、`tc:138` 指 `spec:116`（实为 `renderText`；I4/D5 应为 `spec:126,46`）、`tc:148` 指 `spec:555`（实为 §11 行；附录 B 应为 `spec:660-670`）、`tc:162` 指 `spec:159`（实为码值说明；尾换行应为 `spec:175,46`）、`tc:163` 指 `spec:156`（实为 detect 同名分支；InvalidArgs 应为 `spec:172`）；同类尚有 `tc:141`、`tc:145` |
+  | P1-7 | **A9 条数口径仍二义**：spec 写「`registered` 的份数（`rules/*.md` 数）」，但 `kindChecks.ctx` 传的是 `publishedIds`；TC-37 直调只给 `publishedIds` 10，按 `rules/*.md` 读盘会得到 1/0，不是 10 | `spec:387`、`spec:92-93`；`tc:153`（TC-37 直调）；总量已按观测写死（`spec:388`），本条仅余「条数」 |
+  | P1-R1 | **P0-1 残留（修复引入的新假红口）**：TC-43 以 `fs.existsSync(d+"/jsons")` 判 M1/M3，而 D3 的 nested 谓词是「目录含 `index.json`」；若 M1 先建空 `jsons/`，TC-43 会误判 nested 并得到 `nested 0 0 false`。另 `spec:474` 的 A2 取数命令仍用旧 flat 过滤，M1 复用会数到 `._baseline.json`（冻结时点 M0 尚可） | `spec:44,136`；`tc:159`；`spec:474` |
+- 不阻断 ②：P1-11 gate-record 仍缺（`docs/devworkflows/` 下无本任务记录；现有仅上一任务 `docs/devworkflows/20261113161413-rule-agent-render-alignment/gate-record.md:14`）。判定：**不阻断 ② 签字**，属 ②→③ 计划门前置，进入 plan 前补申报人/签字人记录。
+- 文字残留（不阻断）：`spec:181` 仍写 `senior-sdet` 为「1 特征命中」；实测其 outputs 只有 `modelType`、无 `issueCard`，特征命中为 0。显式 0 命中已被接受，不影响 A1；建议改为 `0`。

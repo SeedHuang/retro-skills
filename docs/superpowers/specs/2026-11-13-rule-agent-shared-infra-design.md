@@ -178,7 +178,7 @@ renderModel(kind, id):
 
 `h` = 各 kind 的 `makeHelpers(M, shared)`（agent 沿用 `models/agents/render/sections.mjs`；rule 传 `{}`）。
 
-`type === null` 时渲染直接失败，**不再沿用旧 `render/index.mjs:32` 的 `t || 'RespondentModel'` 静默兜底**。18 席都有可判类型（显式 `modelType` 或唯一命中；`speaker`/`senior-sdet` 为显式 `ReviewerModel` + 0/1 特征命中），A1 不受影响；未知/冲突类型必须先被 `validateModel` 报红（见 §12-TD3、§12-P0-2）。
+`type === null` 时渲染直接失败，**不再沿用旧 `render/index.mjs:32` 的 `t || 'RespondentModel'` 静默兜底**。18 席都有可判类型（显式 `modelType` 或唯一命中；`speaker`/`senior-sdet` 均为显式 `ReviewerModel` + 0 特征命中），A1 不受影响；未知/冲突类型必须先被 `validateModel` 报红（见 §12-TD3、§12-P0-2）。
 
 ### 4.4 `infra/verify.mjs`
 
@@ -188,6 +188,7 @@ verifyModel(kind, id) → { type, findings: Finding[] }
 
 - `loadModel` 失败（JSON 损坏/缺文件）→ `{ code:'ModelVerify', message:'<id>: <reason>', file:'<artifacts.dir>/<id><ext>' }`，不抛栈。
 - `detect` findings、`type.validate`、`baselineCheck`、`checks` 依次拼接。
+- **短路**：`type === null` 时直接返回 `{ type:null, findings: detect findings }`，不再跑 `baselineCheck`/`checks`（避免 `snapshot → render` 在无类型时抛码）。
 - `file` 注入规则：`verifyModel` 统一给**无 `file`** 的 finding 补 `<artifacts.dir>/<id><ext>`；`baselineCheck` 已带 `_baseline.json` 路径、`kindChecks` 已带被扫描文件路径，**均不覆盖**。
 - `kindChecks` 不在此运行（它需要全局视图，由 `gate` 调用）。
 - 码 → 退出码：finding 进入 CLI 时查 `exitCodes`；表外码统一按 `Mismatch`（1）输出，不得让 `exitCodeFor` 抛栈（§6.5 表）。
@@ -333,7 +334,7 @@ tools/docgen/
 | 参数错误、未知 kind、缺 `rules.json` / 数据目录、模式混用、词表缺失、**scs 不可用** | 2 |
 | 同轮同时出现 1 与 2 | 2（环境错优先） |
 
-实现：`gate` 开始先跑 `scs --version`（缺失/非 0 → `ScsUnavailable`，2）；再收集所有 kind 的 `{drifts, envErrors}`；`envErrors.length ? 2 : drifts.length ? 1 : 0`。stderr 只打印首条（按 §6.3 的步骤序，环境错优先），码只出现一次；`missing[]` 输出为 `missing: a / b`，`SharedPhraseCopy` 输出为 `<path>：<phrase>`，均可用 `Select-String` 定点断言。机器判定统一走 `--json`，stderr 只作人读。
+实现：`gate` 开始先跑 `scs --version`（缺失/非 0 → `ScsUnavailable`，2）；预检失败时 `--json` 仍输出 `{"kinds":{},"exit":2}` 到 stdout，再收集所有 kind 的 `{drifts, envErrors}`；`envErrors.length ? 2 : drifts.length ? 1 : 0`。stderr 只打印首条（按 §6.3 的步骤序，环境错优先），码只出现一次；`missing[]` 输出为 `missing: a / b`，`SharedPhraseCopy` 输出为 `<path>：<phrase>`，均可用 `Select-String` 定点断言。机器判定统一走 `--json`，stderr 只作人读。
 
 ### 6.3 `gate` 行为
 
@@ -371,7 +372,7 @@ baseline 19/19
 }
 ```
 
-- `ids` = `publishedIds(kind)`（升序；agent 18、rule 5），不随漂移变化；`findings` 只装问题。JSON 示例中 `ids` 为缩略。
+- `ids` = `listIds(kind)`（升序；agent 18、rule 5；不受 register 影响），不随漂移变化；`findings` 只装问题。JSON 示例中 `ids` 为缩略。
 - `cases` 仅 rule 有，覆盖 5 份 testcase 的 34 条（A4 的同一结构）；`index` 0 起，比较前按 `(rule, index)` 升序排序。
 - `--kind rule` 时 JSON 只含 `rule` 键；`--json` 时 stdout 只有该对象；错误仍在 stderr，退出码按 §6.2。
 - PowerShell 5 下重定向用 `cmd /c "node ... --json > tmp\g.json"`（避免 UTF-16LE 写坏 `require`）。
@@ -384,7 +385,7 @@ A9 输入 = `renderText(kind, id)`（**数据侧渲染文本**，不是盘上投
 |---|---|---|
 | 结构四件 | `触发`；`(义务\|必须\|禁止\|不得)`；`(例外\|除非\|只许\|不再\|不得)`；判定动作 | `check-criteria-engine.ts:78-86` |
 | 单条字数 | 非空白字符 `100 ≤ n ≤ 500` | `:41` |
-| 条数 | `registered` 的份数（`rules/*.md` 数）`≤ 9` | `:41`、`:183-193` |
+| 条数 | `publishedIds(kind).length`（当前 = `rules/*.md` 份数）`≤ 9`；以 ctx 的 `publishedIds` 为准，不读盘 | `:41`、`:183-193` |
 | 总量 | 各份非空白字符之和 `≤ 26513`（**保留原值；因 500×9=4500 < 26513，当前不可达，按观测项处理，不作必绿门槛**） | `:41` |
 | 码 | `RuleStructureIncomplete`（带 `missing[]`）/ `RuleOverBudget` / `RuleUnderBudget` / `RuleCountOverBudget` / `RuleTotalOverBudget` | 同名 |
 
@@ -458,11 +459,11 @@ export function renderBody(rule) {
 
 - `rules.json.rules` = registered；只有 registered 有正式投影 `rules/<id>.md`。
 - dormant 4 条：模型保留、testcase 照判、无正式投影；M4 后旧投影随 `bak_rule_workflow/` 留档。
-- `generate --kind rule --name <dormant> --check` 的基准**按顺序探测**（与阶段无关）：先 `tools/docgen/bak_rule_workflow/<id>.md`，再 `tools/docgen/builders/rules/<id>.md`；都没有 → `DanglingBaselineEntry`（2）。
+- `generate --kind rule --name <dormant> --check` 的基准**按顺序探测**（与阶段无关）：先 `tools/docgen/bak_rule_workflow/<id>.md`，再 `tools/docgen/builders/rules/<id>.md`；都没有 → `DanglingBaselineEntry`（2），message 同时包含两处候选路径。
 
 ## 8 A1–A10 落点与命令
 
-冻结报告目录：`docs/reports/2026-11-13-rule-agent-shared-infra-baseline/`；`check-frozen.mjs` 提供 `--freeze`（仅 M0 一次，已有文件默认拒绝）与只读比对。
+冻结报告目录：`docs/reports/2026-11-13-rule-agent-shared-infra-baseline/`；`check-frozen.mjs` 提供 `--freeze`（仅 M0 一次；冻结件已存在时无 `--force` 即退出 2）与只读比对。旗标全集 = `--freeze`、`--force`、`--agents`、`--obligations`、`--lines`、`--cases <json>`、`--scores <json>`。
 
 ### 8.1 冻结值（含取数命令）
 
@@ -471,7 +472,7 @@ export function renderBody(rule) {
 | agent 卡 | 18 | `(Get-ChildItem agents -Filter *.md).Count` |
 | agent 基线 | 18 | `(Get-ChildItem tools/docgen/models/agents/jsons -Directory).Count` |
 | A1 冻结文件 | 36 | 上两项相加 |
-| A2 义务总数 | 13（5/4/1/2/1） | `node -e "const fs=require('fs'),d='tools/docgen/models/rules';for(const f of fs.readdirSync(d).filter(n=>n.endsWith('.json')&&!n.endsWith('.testcase.json')&&n!=='rules.json')){const r=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));console.log(r.id,r.assert.length)}"` |
+| A2 义务总数 | 13（5/4/1/2/1） | 仅在 M0 冻结时执行（M1 起 flat 目录含基线，改用 `--obligations`）：`node -e "const fs=require('fs'),d='tools/docgen/models/rules';for(const f of fs.readdirSync(d).filter(n=>n.endsWith('.json')&&!n.endsWith('.testcase.json')&&!n.endsWith('._baseline.json')&&n!=='rules.json')){const r=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));console.log(r.id,r.assert.length)}"` |
 | A4 样例总数 | 34（13/7/7/4/3） | `node -e "const fs=require('fs'),d='tools/docgen/models/rules';for(const f of fs.readdirSync(d).filter(n=>n.endsWith('.testcase.json'))){const t=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));console.log(f,t.cases.length)}"` |
 | A5 分数 | 13 / 23（0.5652，不及格） | `docs/reports/2026-11-13-rule-baseline-after/baseline.json:4-19`（`score/max/rate/level/reds`） |
 | A5 红点 | 10 条（见 `baseline.json:8-19`） | 同上 |
@@ -481,7 +482,7 @@ export function renderBody(rule) {
 
 | 旗标 | 退出 0 | 退出 1 | 退出 2 | 首行 |
 |---|---|---|---|---|
-| `--freeze` | 冻结件全部生成 | — | 冻结件已存在且无 `--force`；参数错 | `freeze ok` |
+| `--freeze` | 冻结件全部生成（已有件被覆盖当且仅当同时给 `--force`） | — | 冻结件已存在且无 `--force`；参数错 | `freeze ok` |
 | `--agents` | 36/36 哈希相等 | 列出 `<path> frozen=<x> actual=<y>` | 缺冻结件 | `agents 36/36 bad 0` |
 | `--obligations` | 5 份 `assert.length` = 编号行数且总和 13 | 列出 `<rule> asserts=<n> frozen=<m>` | 缺冻结件 | `obligations 13/13 bad 0` |
 | `--lines` | 5 对触发/落点整行相等 | 列出 `<rule> trigger\|landing mismatch` | 缺冻结件 | `lines 10/10 bad 0` |
@@ -566,7 +567,7 @@ export function renderBody(rule) {
 | TD1 | M1 flat 数据与 `dataDir='jsons'` 冲突 | M1 的 `kind.dataDir = '.'`（读 `models/rules/<id>.json`）；M3 同一提交内迁 nested 并改回 `'jsons'` | §5.2、§9-M1/M3 | TC-43/69（双路径假设成立）；TC-5/7/12/52 按阶段择路 |
 | TD2 | `source.mjs` 外部 import 数错误 | 修正为 **10 个代码文件**（review-ledger 4、builders/agents 5、scripts 1；另有 1 个 `skills/**` 文档引用不计） | §5.2 | TC-58 的 N 记 10 |
 | TD3 | 未知类型是否兜底 `RespondentModel` | **不保留兜底**；但「显式 `modelType` 已注册 + 特征 0 命中」接受显式类型（`speaker` 即此类），无显式且 0/多命中才失败 | §4.2、§4.3 | TC-54 需补「显式 0 命中 → 接受」分支 |
-| TD4 | `gate --json` 的 `ids` 语义 | `ids` = 全量已注册模型 id（升序），不随漂移变化；漂移只在 `findings` | §6.4 | TC-11/50（按 5 个 id 断言）成立 |
+| TD4 | `gate --json` 的 `ids` 语义 | `ids` = `listIds(kind)` 全量模型 id（升序；agent 18 / rule 5），不受 publish 影响；漂移只在 `findings` | §6.4 | TC-11/50（按 5 个 id 断言）成立 |
 | TD5 | 「baseline」一词三义 | `baseline N/N` = 产物清单条目数（published 投影 + agent 卡）；`_baseline.json` 才叫「模型基线」 | §0、§6.3、§8.1 | TC-02/23 不变；A1 的 18 份指模型基线 |
 | TD6 | `maxTotal=26513` 在当前阈值下不可达 | **保留原值**：旧 criteria-engine 同样不可达，不是本轮新增缺口；A9 的「总量」项保留实现与观测，不作必绿门槛 | §6.5、§8.2-A9 | TC-38 已按观测写，不变 |
 | TD7 | M2–M3 期间 `builders/rules/**` 的 A10 排除 | **不排除任何目录**：A10 承接面与 PRD 逐字一致（`skills/**` + `tools/docgen/**`）；当前两处面 0 命中 | §6.5、§8.2-A10 | TC-41（bak 排除）需改为「bak 内命中同样红或明确删除该用例」；TC-39/42 不变 |
@@ -687,4 +688,4 @@ tools/docgen/infra/test/fixtures/skill-kind/
 | `rule-cases.json` | `[{ rule, index, expect, got }]` 34 条 |
 | `rule-scores.json` | `scripts/rule-baseline.mjs` 的 baseline.json 原样（1 条） |
 | `projections/<id>.md` | 5 份迁移前投影副本（只读基准） |
-| `check-frozen.mjs` | `--freeze` / `--agents` / `--obligations` / `--lines` / `--cases` / `--scores` |
+| `check-frozen.mjs` | `--freeze` / `--force` / `--agents` / `--obligations` / `--lines` / `--cases` / `--scores` |

@@ -104,3 +104,99 @@
 - 本席只**新建**本文件（`docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md`）；**未修改** PRD / spec / testcase / 代码 / 配置；**未运行**任何命令；未生成夹具。
 - 越界处置动作 = **0**；可复原性判定 = **n/a**（无写入、无改前/改后 sha256、无复原命令）。
 - 检测限度：本席未被授予命令执行能力，故未读取工作区运行态；所有结论只基于 Read/Grep/Glob 所得原文。
+
+## 第 2 轮复核
+
+- 对象：spec v2 `docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design.md`、testcase v3 `docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design-testcase.md`（HEAD `1e42ff7`）
+- 范围：只判上一轮 P0-1…P0-6、P1-1…P1-14 是否闭合及修法是否引入新矛盾；行号一律以 v2 为准；不重开 PRD 已闭环项
+- 结论：**需先修**（剩余 **P0 = 1 / P1 = 6**）
+- 计数与取数命令：P0 = 1（`(Select-String -Path docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md -Pattern '^\| N1 ').Count`）、P1 = 6（同文件 `-Pattern '^\| N[2-7] '`）；其余数字随行给命令或文件锚
+- 查无记录：无（每条均给 spec 或 testcase 原文行号）
+- 术语沿用上一轮：**实现私定** = spec 未定而由实现自由选择；**可机判** = 只依赖退出码/行/字段/字节；**阶段出口** = 里程碑末一条命令可判 0/1/2。
+
+### 仍未闭合（P0）
+
+| # | 原编号 | 问题 | 依据锚 | 修法 |
+|---|---|---|---|---|
+| N1 | P1-9（升为 P0） | **`ids` 的取值自相矛盾**：§6.4 写 `ids = publishedIds(kind)`，但 `publishedIds` 对 rule 读 `rules.json` 只返回 1 个 registered；同一句又写「rule 5」，TD4 仍写「全量已注册模型 id」，TC-50 按 5 断言。按 `publishedIds` 实现会得 1，A4/TC-50 必红；按 5 实现又违反 §4.6 | `spec:374`、`spec:115`、`spec:234`、`spec:569`、`tc:166`（TC-50 期望 `5 5 34`） | 把 §6.4 改为「`ids = listIds(kind)`（升序；agent 18、rule 5；不受 register 影响）」，并同步 TD4 的措辞；`publishedIds` 只用于 `baseline 19/19` 与 `artifacts.inventory` |
+
+### 仍未闭合（P1）
+
+| # | 原编号 | 问题 | 依据锚 | 修法 |
+|---|---|---|---|---|
+| N2 | 新（P0-4 修法残留） | **rule 的无效类型会在 `verifyModel` 内抛栈**：`baselineCheck → snapshot → render()` 会调用 `renderModel`，而 `renderModel` 在 `type === null` 时抛 `findings[0].code`；§4.4 只兜 `loadModel` 失败，未兜 snapshot/render 抛码，`gate` 仍可能出栈而非 1/2 | `spec:168`、`spec:191`、`spec:202`、`spec:213`、`spec:638-640` | §4.4 增「`baselineCheck`/`snapshot` 抛出的码按 `ModelVerify` 归一化并转 finding」；或在 `baselineCheck` 前短路返回 detect findings |
+| N3 | 新（P1-10 修法残留，testcase 侧） | **TC-55 的 `file` 断言与 v2 冲突**：spec 明确 `baselineCheck` 的 `Mismatch` 带 `_baseline.json` 路径且 `verifyModel` 不覆盖；TC-55 却断言所有带 `file` 的 finding 都等于 `rules/<id>.md`，按 spec 实现必假 | `spec:191`、`spec:202`、`tc:171` | testcase 改为「`ModelInvalid`/`ModelChanged` 的 file = `rules/<id>.md`；`Mismatch` 的 file = 对应 `_baseline.json` 路径」 |
+| N4 | 新（P1-8 修法残留，testcase 侧） | **TC-51 ③ 超出 spec**：spec 只规定两处基准都缺 → `DanglingBaselineEntry`（2）；TC-51 追加「两处候选路径均被点名或 message 含两路径」，而 spec 未定义该 message 形状 | `spec:461`、`spec:336`、`tc:167` | 二选一：spec 写明 message 含两路径；或 TC-51 只断言码与退出 2 |
+| N5 | 新（P0-3 修法残留） | **`--force` 悬空**：`check-frozen` 契约表以「无 `--force`」作为退出 2 条件，但 §8 开头与附录 D 的六旗标都没有 `--force`，实现无法知道是否要接受该旗标 | `spec:484`、`spec:465`、`spec:690` | 在 §8 与附录 D 补 `--force`（含行为：覆盖已存在冻结件），或删掉表中的 `--force` 条件 |
+| N6 | 新（P0-1 修法残留） | **§8.1 A2 取数命令未同步排除 `*._baseline.json`**：命令仍按 `*.json && !*.testcase.json && !=rules.json` 过滤；M1 首建 5 份 flat 基线后重跑会读到基线对象并 `r.assert.length` 抛错（`listIds` 已排除，两处口径不一致） | `spec:474`、`spec:136`、`spec:289` | 命令加 `&& !n.endsWith('._baseline.json')`，并标注该命令仅 M0 冻结时执行 |
+| N7 | 新（P0-5 修法残留） | **`--json` + `ScsUnavailable` 的 stdout 未定**：`gate` 在收集前预检 scs 并 exit 2，但 §6.4 承诺 `--json` 时 stdout 只有 JSON 且含 `exit` 字段；预检失败是否仍输出该 JSON 未写，机器取数方无法判断读哪个 | `spec:336`、`spec:376`、`spec:370` | 写明「预检失败也输出 `{kinds:{}, exit:2}`」或「`--json` 在 exit 2 时不保证 JSON」，并让 TC-28/27 按该口径断言 |
+
+### 已闭合（逐条回执）
+
+| 原编号 | 判定 | 依据锚（v2） |
+|---|---|---|
+| P0-1 | 闭合：nested 只认含 `index.json` 的目录；flat 排除 `_`、`register.file`、`*.testcase.json`、`*._baseline.json`；M1 的 `vocab/` 不再成 id | `spec:44`、`spec:136`、`spec:289`、`spec:528`、`tc:159`（TC-43） |
+| P0-2 | 闭合：M1 明确交付 `gate --kind rule --json` 最小切片 | `spec:528`、`spec:500`（A4 命令） |
+| P0-3 | 闭合：六旗标 0/1/2 + 首行 + `failed <N>` 已给（残留见 N5） | `spec:480-491`、`spec:497-506`、`tc:117`（TC-01） |
+| P0-4 | 闭合：snapshot 内 `judge` 现算 `pass/fail`；附录 A 同步；TC-48 按 judge 写（残留见 N2） | `spec:211-227`、`spec:658`、`tc:164`（TC-48） |
+| P0-5 | 闭合：错误码表含 `ModelInvalid/ModelVerify/Testcase/TYPE_*/MODEL_TYPE_*/ScsUnavailable`；表外码按 `Mismatch`（1），不再让 `exitCodeFor` 抛 | `spec:399-404`、`spec:193` |
+| P0-6 | 闭合：夹具提前到 M0 落地；M2 跑 A6、M3 只做最终验证 | `spec:527`、`spec:529-530`、`spec:502`、`tc:135`（TC-19） |
+| P1-1 | 闭合：`verifyModel` 为主名、`validateModel` 为别名，A8 五函数口径写明 | `spec:99-107`、`spec:669` |
+| P1-2 | 闭合：升序 = `Array.prototype.sort()` 码元序；`listSeats` 保留 `SEAT_ORDER` 双向断言 | `spec:136`、`spec:113`、`spec:282` |
+| P1-3 | 闭合：`checks.ctx.isPublished:boolean` 与 `kindChecks.ctx.publishedIds:string[]` 分开；`modelOf/renderText/rel` 给签名 | `spec:91-97`、`spec:575` |
+| P1-4 | 闭合：`index` 0 起、按 `(rule,index)` 排序、单 kind 只含 `rule` 键、PS5 用 `cmd /c` 重定向 | `spec:375-377`、`spec:500`、`tc:127`（TC-11） |
+| P1-5 | 闭合：stderr 首条按 §6.3 步骤序、环境错优先；`missing[]`/`SharedPhraseCopy` 行格式已定；机器判定走 `--json` | `spec:336`、`spec:348-356` |
+| P1-6 | 闭合：A9 输入 = `renderText`；四件正则照抄（第三组含 `不得`）；判定动作正则原文照抄 | `spec:381`、`spec:385`、`spec:391-395`、`spec:505` |
+| P1-7 | 闭合：条数 = `rules/*.md` 份数 ≤ 9；总量 26513 标为不可达观测项 | `spec:387-388`、`spec:571` |
+| P1-8 | 闭合：dormant 基准固定「先 bak、再 builders/rules」，与阶段无关（残留见 N4） | `spec:461`、`spec:573`、`tc:167` |
+| P1-9 | **未闭合 → N1（P0）**：`publishedIds` 与「rule 5」冲突 | `spec:374`、`spec:115`、`spec:234`、`tc:166` |
+| P1-10 | 闭合：`verifyModel` 只给无 `file` 的 finding 注入；baseline/kindChecks 的 file 不覆盖（残留见 N3） | `spec:191`、`spec:202` |
+| P1-11 | 闭合：`type === null` 抛 detect 首码；显式已注册 + 0 命中接受；0/多命中失败 | `spec:149-157`、`spec:168`、`spec:555`、`tc:170`（TC-54） |
+| P1-12 | 闭合：`writeArtifact` 调用面 = rule `--apply` + agent 缺省写卡 | `spec:237`、`spec:318` |
+| P1-13 | 闭合：10 文件命令加 `-g "*.mjs"`；M0 用 `# tests 802 / # pass 800 / # fail 0`；`--scores` 按 `ruleId` 对齐 | `spec:282`、`spec:527`、`spec:489`、`spec:501` |
+| P1-14 | 闭合：§8.3 已列 8 条必补用例 | `spec:508-519` |
+
+### testcase 侧核对（只判与 spec 的锚点一致性）
+
+| TC | 判定 | 依据锚 |
+|---|---|---|
+| TC-28 | 一致：假 scs exit 9 → gate 2、`ScsUnavailable` 只一次、参数含 `--version` 不含评分子命令 | `spec:49`、`spec:336`、`tc:144` |
+| TC-70 | 不一致（低）：`rg -c "scs --version"` 断言源码字面量，spec 只要求「预检 `scs --version`」的行为，未规定源码字符串 | `spec:49`、`tc:186` |
+| TC-41 | 一致：A10 不排除任何目录，bak 内命中判红 | `spec:397`、`spec:572`、`tc:157` |
+| TC-51 | 部分不一致（N4）：固定顺序与退出码一致；「两路径均点名」超出 spec | `spec:461`、`tc:167` |
+| TC-54 | 一致：五分支与 §4.2 一一对应（显式未注册 / 显式异型 / 无显式 0 / 无显式多 / 显式 0 命中接受） | `spec:149-157`、`tc:170` |
+| TC-48 | 一致：`pass/fail` 由 `judge(model,input)` 现算，raw testcase 只作输入 | `spec:213-227`、`spec:658`、`tc:164` |
+| TC-55 | 不一致（N3）：`file` 断言未覆盖 `baselineCheck` 的 `_baseline.json` 路径 | `spec:191`、`spec:202`、`tc:171` |
+| TC-11/13/27 | 一致：`cmd /c` 重定向、单 kind 只含 `rule`、`exit===2` 字段都可取 | `spec:375-377`、`tc:127`、`tc:129`、`tc:143` |
+| TC-43/53 | 一致：flat 排除 `*._baseline.json`；并存报 `InvalidInputPath` | `spec:136`、`spec:141`、`tc:159`、`tc:169` |
+
+### 第 2 轮结论
+
+- **需先修**：N1 是 spec 单句内自相矛盾（`publishedIds` 得 1 对「rule 5」），A4/TC-50 的 `ids` 无法唯一判定（`spec:374`、`spec:115`、`spec:234`、`tc:166`）。
+- N2 是失败面缺口（无效类型 rule 会在 snapshot→render 抛栈，`spec:168`、`spec:191`）；其余 N3–N7 为修法残留，均可在 plan 首批任务或 testcase 增量内修。
+- P0-1…P0-6 的修法本身未引入新的判据放宽；P1-1…P1-8、P1-10…P1-14 闭合（P1-9 转 N1）。
+
+#### 给 plan 的建议（不改他人判定）
+
+1. 首个任务把 §6.4 的 `ids` 改成 `listIds`，并让 TC-50 与 TD4 同步（N1）。
+2. 第二个任务补 `verifyModel` 对 `snapshot`/`render` 抛码的归一化用例（N2）。
+3. testcase 增量先改 TC-55 与 TC-51（N3/N4）；TC-70 的字面量断言与 N7 同族，一并改。
+
+### 本席清单（第 2 轮）
+
+| # | 条目 | 原文摘句（含锚） | 判定 |
+|---|---|---|---|
+| 1 | SDET 席卡：输入空间核对 | 「`loadModel(kind, id) → M`」「`renderModel(kind, id) → { type, text, lines }`」`spec:102-103`；冻结值 18/18/36 `spec:471-473` | hit |
+| 2 | SDET 席卡：状态与转移核对 | 「M0 冻结… M1 rule kind… M2 全 kind 入口… M3 同提交迁 nested… M4 旧链移入」`spec:523-531`；「并存 → exit 2」`spec:44` | hit |
+| 3 | SDET 席卡：失败面核对 | 「模式冲突…→ 抛 `InvalidInputPath`」`spec:141`；「段必须返回 `Block[]`」`spec:172`；「基线缺失按 `Mismatch`」`spec:204` | hit（缺口见 N2） |
+| 4 | SDET 席卡：判据来源核对 | 「阈值沿用 `check-criteria-engine.ts:41` 的现值」`spec:51`；四件正则 `engine:78-86` | hit |
+| 5 | SDET 席卡：确定性核对 | 「`envErrors.length ? 2 : drifts.length ? 1 : 0`」`spec:336`；「`--json` 时 stdout 只有该对象」`spec:376` | hit（缺口见 N7） |
+| 6 | SDET 席卡：回归资产核对 | 「`check-frozen.mjs` 一次生成、只读比对」`spec:465`；六旗标契约 `spec:480-491`；冻结件形状 `spec:681-690` | hit（缺口见 N5） |
+| 7 | SDET 席卡：判别力核对 | 负例列：「改任一卡 1 字节 → 退出 1 并点名」「删一条 assert → 条数 -1」「改落点 1 字 → 红」`spec:497-506`；两处不一致见 N3/N4 | hit |
+| 8 | SDET 席卡：盲点雷达核对 | 「不保留兜底；显式已注册 + 0 命中接受」`spec:181`、`spec:568`；TD1–TD12 与 §12.1 待改清单 `spec:560-592` | hit（新盲点 N2/N7） |
+| 9 | SDET 席卡：覆盖账核对 | A1–A10 `spec:493-506`；I1–I4 `spec:119-126`；§8.3 必补 8 项 `spec:508-519` | hit |
+
+### 越界声明（第 2 轮）
+
+- 本席只**追加**本节到既有报告；未改上一轮正文，未改 spec/testcase/PRD/代码，未运行命令。
+- 越界处置动作 = **0**；可复原性 = **n/a**（无写入、无改前/改后 sha256、无复原命令）。
