@@ -41,12 +41,12 @@
 |---|---|---|
 | D1 | `infra` 落在 `tools/docgen/infra/` | 用户 2026-11-13 确认；与 PRD §4.1 模块表、§4.3 目录树一致 |
 | D2 | kind 契约 = PRD §4.2 字段 + 六个**可选**字段：`dir`、`repoRoot`（自定位）、`expand(own,shared)`、`checks(ctx)`、`kindChecks(ctx)`、`baseline.snapshot(ctx)` | 入参与驱动方式不变；领域知识全部留在 kind 内，infra 不出现领域分支 |
-| D3 | 入口探测：同一 `dataDir` 内 nested 与 flat **不得并存**；并存 → exit 2；`prefer` 决定先看哪一侧，为空则用 `fallback` | 避免同一 id 两处数据不一致；agent 只有 nested，rule M1 用 flat、M3 后 nested |
+| D3 | 入口探测：nested 条目 = **含 `index.json` 的目录**；flat 条目 = 排除 `_` 前缀、`register.file`、`*.testcase.json`、`*._baseline.json` 后的 `*.json`。两类条目**不得并存**；并存 → exit 2；`prefer` 决定先看哪一侧，为空则用 `fallback` | 排除基线/词表/代码目录被误认成模型；agent 只有 nested，rule M1 用 flat、M3 后 nested |
 | D4 | `register.file` 相对 `dataDir`（即 `models/rules/jsons/rules.json`） | scs 只需一个 `--data` 目录即可同时拿到注册清单与模型；不新增 scs 参数 |
 | D5 | 段函数必须返回 `Block[]`，**尾换行由段自己决定**（末尾 `blank()` 或调用方不加）；`infra/render` 不自动补 `\n` | 与上一轮 D1 同口径；5 份 rule 投影 + 18 席卡才能逐字节不变 |
 | D6 | `verifyModel` = 加载/展开 → 类型探测 → `type.validate` → `baselineCheck` → `kind.checks` | 单一驱动；agent 的权限/分层/边界等领域校验搬进 `models/agents/verify/`，不再留在 infra |
 | D7 | baseline：字段名由 kind 声明；agent 快照 = 展开后整模型（文件逐字节不变）、比较取 4 段；rule 快照 = `rule` / `testcase` / `projection` 三项摘要（用户 2026-11-13 确认） | 既守住 A1 的 18 份基线不变，又让 rule 首次获得同一机制 |
-| D8 | `gate` 不调用 `scs`；`scs` 只用于 A5 评分与 `check:observable` | 门禁不依赖外部 CLI 可用性；A5 是阶段验收，不是每次 gate 的常驻项（见 §11-4） |
+| D8 | `gate` 启动时预检 `scs` 可用（`scs --version`），不可用 → exit 2；`gate` 其余逻辑不调用 `scs` | 按 PRD §4.4 真值表保留「scs 不可用 → 2」（用户 2026-11-13 确认）；A5 评分仍由 `npm run check` 承接 |
 | D9 | `gate --json` 输出全量 findings 与 rule 的 `cases[]`；`--json` 下 stdout 只有该 JSON | A4 要「同一结构逐条比对」，必须能从门禁直接取 `{rule,index,expect,got}` |
 | D10 | A9 结构/预算、A10 共享片段移植进门禁，阈值沿用 `check-criteria-engine.ts:41` 的现值 | 退役 criteria-engine 不能丢这 5 类闸（PRD §8）；阈值另立会改变约束力 |
 | D11 | A2–A5 冻结在 `docs/reports/2026-11-13-rule-agent-shared-infra-baseline/`，由 `check-frozen.mjs` 一次生成、只读比对 | PRD §5「冻结方式」；不做自证 |
@@ -84,18 +84,25 @@ export const kind = {
 约束：
 
 - `artifacts.dir` 相对 `repoRoot`；`register` 为 `null` 时 = 所有模型都发布（agent）；`mode:'read'` 时只读清单、不写回。
-- `types[].validate(m, ctx)` 可返回 `string[]` 或 `Finding[]`，infra 统一归一化；`ctx = { kind, id, dataDir, modelPath, model, shared, published }`。
-- `checks` / `kindChecks` 仅返回 findings，不写盘、不改模型。
-- `checks` 的 `ctx = { kind, id, dataDir, modelPath, model, shared, published }`。
-- `kindChecks` 的 `ctx = { kind, ids, published, modelOf(id), renderText(id), rel(path) }`：`ids` = `listIds`，`renderText` = 惰性渲染，`rel` = 绝对路径 → 仓内 POSIX 相对路径（A9/A10 报 path 用）。
-- `baseline.snapshot(ctx)` 的 `ctx` 额外含 `render()` 与 `testcasePath`/`testcase`（辅助文件由 infra 读好后传入）。
+- `types[].validate(m, ctx)` 可返回 `string[]` 或 `Finding[]`，infra 统一归一化。
+- `checks` / `kindChecks` 仅返回 findings，不写盘、不改模型。两处 `ctx` 形状不同，不得同名混用：
 
-### 3.2 infra 五个函数（签名固定）
+```text
+checks.ctx     = { kind, id, dataDir, modelPath, model, shared, isPublished: boolean }
+kindChecks.ctx = { kind, ids: string[], publishedIds: string[],
+                   modelOf(id) => M, renderText(id) => string, rel(absPath) => string }
+baseline.snapshot.ctx = { kind, id, model, modelPath, testcase, testcasePath, render() => { type, text, lines } }
+```
+
+- `rel` 输出仓内 POSIX 相对路径（`\` → `/`），A9/A10 报 path 用；`renderText` 与模块级 `renderText(kind,id)` 同名但只收 `id`。
+
+### 3.2 infra 函数（签名固定；A8 的「五个函数」= loadModel / renderModel / validateModel / baselineCheck / gate）
 
 ```text
 loadModel(kind, id)        → M                        // 展开后的模型（含 shared 合并）
 renderModel(kind, id)      → { type, text, lines }    // lines = text.split('\n').length
-validateModel(kind, id)    → Finding[]                // 类型校验 + baseline + checks
+verifyModel(kind, id)      → { type, findings }       // 主名：类型校验 + baseline + checks
+validateModel(kind, id)    → Finding[]                // 别名 = verifyModel(...).findings
 baselineCheck(kind, id)    → Finding[]                // 只比 baseline
 gate(kinds?)               → Drift[]                  // kinds 缺省 = 所有已注册 kind
 ```
@@ -126,7 +133,7 @@ renderText(kind, id)       → string                   // = renderModel(...).te
 |---|---|
 | `dataRoot(kind)` | `resolve(kind.dir, kind.dataDir)` |
 | `resolveEntry(kind, id)` | nested：`<dataRoot>/<id>/index.json`；flat：`<dataRoot>/<id>.json`；按 D3 选模式 |
-| `listIds(kind)` | nested：`<dataRoot>/*/` 非 `_` 开头目录；flat：`*.json` 且非 `_` 开头、非 `register.file`、非 `*.testcase.json`；升序 |
+| `listIds(kind)` | nested：`<dataRoot>/*/` 中**含 `index.json`** 且非 `_` 开头的目录；flat：`*.json` 且非 `_` 开头、非 `register.file`、非 `*.testcase.json`、非 `*._baseline.json`；升序 = `Array.prototype.sort()` 默认码元序（不 locale 比较） |
 | `loadShared(kind)` | `kind.shared === null` → `{}`；文件缺失 → `MissingComponentData`（2） |
 | `loadModel(kind, id)` | `own = JSON.parse(entry)`；`M = kind.expand ? kind.expand(own, shared) : {...shared, ...own}`；`id` 不存在 → `MissingComponentData`（2） |
 | `readAux(kind, id, name)` | 读同目录辅助文件：nested `<id>/<name>.json`，flat `<id>.<name>.json`；缺失返回 `null`（由 kind 决定是否报错） |
@@ -139,20 +146,26 @@ renderText(kind, id)       → string                   // = renderModel(...).te
 detect(kind, M) → { type: string|null, findings: Finding[] }
 ```
 
-顺序：
+顺序（显式声明优先，特征只做缺省推断）：
 
-1. `M.modelType` 存在：未注册 → `TYPE_UNKNOWN:<值>`；已注册且 `matches` 命中数 > 1 或命中类型名 ≠ `modelType` → `TYPE_CONFLICT:<explicit>,<inferred>`。
-2. 无 `modelType`：命中 0 → `MODEL_TYPE_UNKNOWN`；>1 → `MODEL_TYPE_CONFLICT:<names>`。
-3. 命中 1 → 该 `typeName`。
+1. `M.modelType` 存在：
+   - 未注册 → `TYPE_UNKNOWN`（message = 该值）。
+   - 已注册且 `matches` 命中 0 → **接受显式类型，不报错**（`speaker` 即此类：显式 `ReviewerModel`，产物只有 `artifact.progress`，0 命中）。
+   - 已注册且命中 > 1 → `TYPE_CONFLICT`（message = 命中的类型名）。
+   - 已注册且恰好命中 1 个**不同**类型名 → `TYPE_CONFLICT`（message = `<explicit>,<inferred>`）。
+   - 命中 1 个同名类型 → 接受，无 finding。
+2. 无 `modelType`：命中 0 → `MODEL_TYPE_UNKNOWN`；>1 → `MODEL_TYPE_CONFLICT`（message = 类型名列表）；1 → 该 `typeName`。
 
-`validateModel(kind, id)`：`loadModel` → `detect` → 有类型则 `type.validate(M, ctx)`；归一化：字符串 → `{ code:'ModelInvalid', message }`；最后追加 `baselineCheck` 与 `checks` 的 findings（顺序固定：类型 → baseline → checks）。
+码值里不再拼冒号参数：`TYPE_UNKNOWN:<值>` 落成 `{ code:'TYPE_UNKNOWN', message:'<值>' }`，其余同理。
+
+`validateModel(kind, id)`：`= verifyModel(kind, id).findings`。`verifyModel`：`loadModel` → `detect` → 有类型则 `type.validate(M, ctx)`；归一化：字符串 → `{ code:'ModelInvalid', message }`；最后追加 `baselineCheck` 与 `checks` 的 findings（顺序固定：类型 → baseline → checks）。
 
 ### 4.3 `infra/render.mjs`
 
 ```text
 renderModel(kind, id):
   M = loadModel(kind, id)
-  { type } = detect(kind, M)            // 无类型且无 modelType → 抛 MODEL_TYPE_UNKNOWN
+  { type, findings } = detect(kind, M)  // type === null → 抛 findings[0].code（与 verify 同码）
   names = kind.layout(type)             // 未知类型名 → 抛 MissingComponentData
   blocks = names.flatMap(n => {
     fn = kind.sections[n]; if (!fn) 抛 MissingComponentData
@@ -165,7 +178,7 @@ renderModel(kind, id):
 
 `h` = 各 kind 的 `makeHelpers(M, shared)`（agent 沿用 `models/agents/render/sections.mjs`；rule 传 `{}`）。
 
-类型探测 0 命中或多命中时渲染直接失败，**不再沿用旧 `render/index.mjs:32` 的 `t || 'RespondentModel'` 静默兜底**。现 18 席均唯一命中（`npm run check` 的 gate 0 findings），A1 不受影响；未知/冲突类型必须先被 `validateModel` 报红（见 §12-TD3）。
+`type === null` 时渲染直接失败，**不再沿用旧 `render/index.mjs:32` 的 `t || 'RespondentModel'` 静默兜底**。18 席都有可判类型（显式 `modelType` 或唯一命中；`speaker`/`senior-sdet` 为显式 `ReviewerModel` + 0/1 特征命中），A1 不受影响；未知/冲突类型必须先被 `validateModel` 报红（见 §12-TD3、§12-P0-2）。
 
 ### 4.4 `infra/verify.mjs`
 
@@ -173,9 +186,11 @@ renderModel(kind, id):
 verifyModel(kind, id) → { type, findings: Finding[] }
 ```
 
-- `loadModel` 失败（JSON 损坏/缺文件）→ `{ code:'ModelVerify', message:'<id>: <reason>' }`，不抛栈。
-- `detect` findings、`type.validate`、`baselineCheck`、`checks` 依次拼接；每条带 `file = <artifacts.dir>/<id><ext>`。
+- `loadModel` 失败（JSON 损坏/缺文件）→ `{ code:'ModelVerify', message:'<id>: <reason>', file:'<artifacts.dir>/<id><ext>' }`，不抛栈。
+- `detect` findings、`type.validate`、`baselineCheck`、`checks` 依次拼接。
+- `file` 注入规则：`verifyModel` 统一给**无 `file`** 的 finding 补 `<artifacts.dir>/<id><ext>`；`baselineCheck` 已带 `_baseline.json` 路径、`kindChecks` 已带被扫描文件路径，**均不覆盖**。
 - `kindChecks` 不在此运行（它需要全局视图，由 `gate` 调用）。
+- 码 → 退出码：finding 进入 CLI 时查 `exitCodes`；表外码统一按 `Mismatch`（1）输出，不得让 `exitCodeFor` 抛栈（§6.5 表）。
 
 ### 4.5 `infra/baseline.mjs`
 
@@ -193,12 +208,23 @@ agent 的 `baseline.fields = ['must','never','predicates','records']`，`snapsho
 rule 的 `snapshot`（`models/rules/kind.mjs`）：
 
 ```js
-({ id, modelPath, render }) => ({
-  rule: { sha256: sha256Hex(readFileSync(modelPath)) },                       // 原文哈希，不复制正文
-  testcase: { cases, pass, fail, sha256: sha256Hex(readFileSync(tcPath)) },   // 判定摘要 + 哈希
-  projection: { sha256: sha256Hex(Buffer.from(render().text, 'utf8')) },      // 渲染产物哈希
-})
+({ model, modelPath, testcase, testcasePath, render }) => {
+  const cases = testcase?.cases ?? []
+  const got = cases.map((c) => judge(model, c.input))          // 自身 judge，不依赖 checks 先跑
+  return {
+    rule: { sha256: sha256Hex(readFileSync(modelPath)) },      // 原文哈希，不复制正文
+    testcase: {
+      cases: cases.length,
+      pass: got.filter((g) => g === 'pass').length,
+      fail: got.filter((g) => g === 'fail').length,
+      sha256: testcasePath ? sha256Hex(readFileSync(testcasePath)) : null,
+    },
+    projection: { sha256: sha256Hex(Buffer.from(render().text, 'utf8')) },
+  }
+}
 ```
+
+`snapshot` 内的 `pass/fail` 由 `judge` 现算（raw testcase 只有 `{input, expect}`，不含 `got`）；因此 baseline 先于 `checks` 跑也能得到实际判定值。`baselineWrite` 与 `baselineCheck` 走同一 `snapshot`。
 
 ### 4.6 `infra/artifacts.mjs`
 
@@ -208,7 +234,7 @@ rule 的 `snapshot`（`models/rules/kind.mjs`）：
 | `publishedIds(kind)` | `register` 为 `null` → `listIds(kind)`；否则读 `<dataRoot>/<register.file>` 的 `rules[]`；文件缺失 → `InvalidInputPath`（2） |
 | `compare(kind)` | 逐件：盘上缺失 → `DanglingBaselineEntry`（2）；字节不等 → `Mismatch`（1） |
 | `unregistered(kind)` | `artifacts.dir` 下未出现在 inventory 的 `<ext>` 文件 → `UnregisteredHandwritten`（2） |
-| `writeArtifact(kind, id)` | 仅 CLI `generate --kind <k> --name <id> --apply` 调用；原子写 `path` |
+| `writeArtifact(kind, id)` | 原子写 `path`；调用面 = rule 的 `generate --kind rule --name <id> --apply` + agent 的 `generate --kind agent`（缺省正式写卡，不需要 `--apply`） |
 
 ### 4.7 `builders/cli.mjs`
 
@@ -234,7 +260,7 @@ tools/docgen/
 │   │   ├── source.mjs                # 保留：薄门面（listSeats/isSeat/modelWithShared/renderSeatText/…）
 │   │   ├── verify-models.mjs         # 保留：单席 CLI + 兼容导出；领域校验体移 verify/checks.mjs
 │   │   ├── verify/checks.mjs         # 新增：现 verify-models.mjs 的领域校验段
-│   │   ├── types/render/policy/templates/test/  # 原地保留（D13）
+│   │   ├── types/ render/ test/      # 原地保留
 │   │   └── jsons/…                   # 原地保留
 │   └── rules/
 │       ├── kind.mjs
@@ -245,7 +271,7 @@ tools/docgen/
 │       └── vocab/                    # 原地保留（observable-terms.json）
 └── builders/
     ├── cli.mjs                       # 唯一入口（迁自 builders/agents/cli.mjs）
-    ├── agents/{components,policy,templates,test,fixtures,atomicWrite.mjs}  # 原地保留
+    ├── agents/{components,policy,templates,test,fixtures,atomicWrite.mjs}  # 原地保留（D13：policy/templates 只在这里，不搬 models/）
     └── bak_rule_workflow/            # M4：旧链整体移入
 ```
 
@@ -253,7 +279,7 @@ tools/docgen/
 
 | 现路径 | 去向 | 阶段 | 说明 |
 |---|---|---|---|
-| `models/agents/source.mjs` | 原地保留为门面，内部改调 `infra/load` + `render` | M0 | 外部 10 个代码文件的 import 不变（review-ledger 4、builders/agents 5、scripts 1；`rg -l "models/agents/source\.mjs" tools scripts skills -g "!**/test/**"` 去掉 1 个 `skills/**` 文档引用后 = 10） |
+| `models/agents/source.mjs` | 原地保留为门面，内部改调 `infra/load` + `render` | M0 | 外部 10 个代码文件的 import 不变（review-ledger 4、builders/agents 5、scripts 1）；`rg -l "models/agents/source\.mjs" tools scripts skills -g "*.mjs" -g "!**/test/**"` = 10 行。`listSeats()` 仍返回手写 `SEAT_ORDER`，模块加载期的「目录 ↔ 席序」双向断言保留（不用 `listIds` 的码元序替代） |
 | `models/agents/verify-models.mjs` | 领域校验段 → `models/agents/verify/checks.mjs`；`expand/verify/anyError` 保留导出 | M0 | `verify()` 改为调 `infra/verify`，返回形态不变（18 席输出与现 `verify-models.mjs:247` 同键） |
 | `models/agents/render/index.mjs` | 装配逻辑 → `infra/render`；文件保留为 `renderModel` 薄包装 | M0 | 段函数与 `TYPE_SECTIONS` 移入 `kind.layout` |
 | `models/agents/scripts/update-baseline.mjs` | 逻辑 → `infra/baseline`；脚本保留 CLI 形态（`--all/--check/--root`） | M0 | `package.json:18-19` 与 `scripts/.../update-baseline.test.mjs` 不用改 |
@@ -289,7 +315,7 @@ tools/docgen/
 
 | 子命令 | 旗标 | 行为 |
 |---|---|---|
-| `generate` | `--kind <k>` `--name <id>` `--check` `--preview` `--apply` `--force` | agent 缺省写卡；rule 仅 `--apply` 写正式投影（registered） |
+| `generate` | `--kind <k>` `--name <id>` `--check` `--preview` `--apply` `--force` | agent 缺省经 `writeArtifact` 写卡（不需 `--apply`）；rule 仅 `--apply` 写正式投影（registered） |
 | `gate` | `--kind <k>` `--json` | 缺省全部 kind；见 §6.3 |
 | `diff` | `--kind <k>` `--name <id>` | 渲染 vs 盘上，逐行 diff（沿用 `diffLines`） |
 | `baseline` | `--kind <k>` `--name <id>`/`--all` `--write`/`--check` | 走 `infra/baseline` |
@@ -304,10 +330,10 @@ tools/docgen/
 |---|---|
 | 全部 kind 无漂移、无 finding | 0 |
 | 任一漂移 / `Mismatch` / 校验 finding / 结构闸 / 预算 / 共享片段 | 1 |
-| 参数错误、未知 kind、缺 `rules.json` / 数据目录、模式混用、词表缺失 | 2 |
+| 参数错误、未知 kind、缺 `rules.json` / 数据目录、模式混用、词表缺失、**scs 不可用** | 2 |
 | 同轮同时出现 1 与 2 | 2（环境错优先） |
 
-实现：`gate` 先收集所有 kind 的 `{drifts, envErrors}`；`envErrors.length ? 2 : drifts.length ? 1 : 0`。stderr 只打印首条（按 `exitCodeFor` 高优先级：2 > 1），码只出现一次。
+实现：`gate` 开始先跑 `scs --version`（缺失/非 0 → `ScsUnavailable`，2）；再收集所有 kind 的 `{drifts, envErrors}`；`envErrors.length ? 2 : drifts.length ? 1 : 0`。stderr 只打印首条（按 §6.3 的步骤序，环境错优先），码只出现一次；`missing[]` 输出为 `missing: a / b`，`SharedPhraseCopy` 输出为 `<path>：<phrase>`，均可用 `Select-String` 定点断言。机器判定统一走 `--json`，stderr 只作人读。
 
 ### 6.3 `gate` 行为
 
@@ -345,30 +371,37 @@ baseline 19/19
 }
 ```
 
-- `ids` = 该 kind **全量已注册模型 id**（升序），不随漂移变化；`findings` 只装问题。JSON 示例中 `ids` 为缩略。
-- `cases` 仅 rule 有，覆盖 5 份 testcase 的 34 条（A4 的同一结构）。
-- `--json` 时 stdout 只有该对象；错误仍在 stderr，退出码按 §6.2。
+- `ids` = `publishedIds(kind)`（升序；agent 18、rule 5），不随漂移变化；`findings` 只装问题。JSON 示例中 `ids` 为缩略。
+- `cases` 仅 rule 有，覆盖 5 份 testcase 的 34 条（A4 的同一结构）；`index` 0 起，比较前按 `(rule, index)` 升序排序。
+- `--kind rule` 时 JSON 只含 `rule` 键；`--json` 时 stdout 只有该对象；错误仍在 stderr，退出码按 §6.2。
+- PowerShell 5 下重定向用 `cmd /c "node ... --json > tmp\g.json"`（避免 UTF-16LE 写坏 `require`）。
 
 ### 6.5 A9 / A10 移植（`models/rules/verify/checks.mjs`）
 
-A9（范围 = registered 投影；dormant 不判）：
+A9 输入 = `renderText(kind, id)`（**数据侧渲染文本**，不是盘上投影）；盘上字节差异由 `artifacts.compare` 单独负责。范围 = registered 投影；dormant 不判。
 
 | 项 | 规则 | 沿用来源 |
 |---|---|---|
-| 结构四件 | 文本含 `触发`；`义务`、`必须`、`禁止`、`不得` 任一；`例外`、`除非`、`只许`、`不再` 任一；`ACTION_GATE` 任一判定动作 | `check-criteria-engine.ts:78-86` |
+| 结构四件 | `触发`；`(义务\|必须\|禁止\|不得)`；`(例外\|除非\|只许\|不再\|不得)`；判定动作 | `check-criteria-engine.ts:78-86` |
 | 单条字数 | 非空白字符 `100 ≤ n ≤ 500` | `:41` |
-| 条数 | `≤ 9` | `:41` |
-| 总量 | `≤ 26513` | `:41` |
+| 条数 | `registered` 的份数（`rules/*.md` 数）`≤ 9` | `:41`、`:183-193` |
+| 总量 | 各份非空白字符之和 `≤ 26513`（**保留原值；因 500×9=4500 < 26513，当前不可达，按观测项处理，不作必绿门槛**） | `:41` |
 | 码 | `RuleStructureIncomplete`（带 `missing[]`）/ `RuleOverBudget` / `RuleUnderBudget` / `RuleCountOverBudget` / `RuleTotalOverBudget` | 同名 |
 
-A10：读 `models/rules/vocab/observable-terms.json` 的 `sharedPhrases`；扫描 `skills/**` 与 `tools/docgen/**` 下的 `.md`。排除两类历史目录：`tools/docgen/bak_rule_workflow/**`（M4 后的归档）与 `tools/docgen/builders/rules/**`（M4 前尚未退役的旧投影）；归档件不判。命中 → `SharedPhraseCopy`（1），带 `file` 与 `phrase`（见 §12-TD7）。
+判定动作正则原文（照抄，不重写）：
 
-新增错误码（`builders/agents/components/exitCodes.mjs` → 迁入 `builders/cli/exitCodes.mjs`，保留旧路径 re-export）：
+```text
+/(path:line|退出码|\bexit\b|命令|计数\s*=|非空|为空|枚举[：:]|diff|运行 `|检查 `|读取 `|统计 `|列出文件名)/
+```
+
+A10：读 `models/rules/vocab/observable-terms.json` 的 `sharedPhrases`；扫描 `skills/**` 与 `tools/docgen/**` 下的**全部** `.md`（与 PRD A10 承接面逐字一致，不排除任何目录）。命中 → `SharedPhraseCopy`（1），带 `file` 与 `phrase`。当前两处面 0 命中（短语仅见于 `tools/execution-matrix/**` 与 `docs/**`，均在承接面外）。
+
+错误码表（`builders/agents/components/exitCodes.mjs` → 迁入 `builders/cli/exitCodes.mjs`，保留旧路径 re-export；表外 finding 码一律按 `Mismatch`（1）输出）：
 
 | 码 | 码值 |
 |---|---|
-| `RuleStructureIncomplete` / `RuleOverBudget` / `RuleUnderBudget` / `RuleCountOverBudget` / `RuleTotalOverBudget` / `SharedPhraseCopy` / `TestcaseMismatch` / `MissingTestcase` | 1 |
-| `InvalidKind` | 2 |
+| `ModelVerify` / `ModelInvalid` / `TYPE_UNKNOWN` / `TYPE_CONFLICT` / `MODEL_TYPE_UNKNOWN` / `MODEL_TYPE_CONFLICT` / `Testcase` / `TestcaseMismatch` / `MissingTestcase` / `RuleStructureIncomplete` / `RuleOverBudget` / `RuleUnderBudget` / `RuleCountOverBudget` / `RuleTotalOverBudget` / `SharedPhraseCopy` | 1（`ModelVerify` 在 CLI 层显示为 `Mismatch`） |
+| `InvalidKind` / `ScsUnavailable` | 2 |
 
 ## 7 rule kind
 
@@ -425,7 +458,7 @@ export function renderBody(rule) {
 
 - `rules.json.rules` = registered；只有 registered 有正式投影 `rules/<id>.md`。
 - dormant 4 条：模型保留、testcase 照判、无正式投影；M4 后旧投影随 `bak_rule_workflow/` 留档。
-- `generate --kind rule --name <dormant> --check` 的基准按阶段：M1–M3 = `tools/docgen/builders/rules/<id>.md`；M4+ = `tools/docgen/bak_rule_workflow/<id>.md`；缺失 → `DanglingBaselineEntry`（2）。
+- `generate --kind rule --name <dormant> --check` 的基准**按顺序探测**（与阶段无关）：先 `tools/docgen/bak_rule_workflow/<id>.md`，再 `tools/docgen/builders/rules/<id>.md`；都没有 → `DanglingBaselineEntry`（2）。
 
 ## 8 A1–A10 落点与命令
 
@@ -444,6 +477,19 @@ export function renderBody(rule) {
 | A5 红点 | 10 条（见 `baseline.json:8-19`） | 同上 |
 | gate 计数 | `baseline 19/19` = 1（published 投影）+ 18（agent 卡）；该行是产物清单计数，不是 `_baseline.json` 数 | 改造后 `node tools/docgen/builders/cli.mjs gate` |
 
+`check-frozen.mjs` CLI 契约（A1–A5 的唯一判定口）：
+
+| 旗标 | 退出 0 | 退出 1 | 退出 2 | 首行 |
+|---|---|---|---|---|
+| `--freeze` | 冻结件全部生成 | — | 冻结件已存在且无 `--force`；参数错 | `freeze ok` |
+| `--agents` | 36/36 哈希相等 | 列出 `<path> frozen=<x> actual=<y>` | 缺冻结件 | `agents 36/36 bad 0` |
+| `--obligations` | 5 份 `assert.length` = 编号行数且总和 13 | 列出 `<rule> asserts=<n> frozen=<m>` | 缺冻结件 | `obligations 13/13 bad 0` |
+| `--lines` | 5 对触发/落点整行相等 | 列出 `<rule> trigger\|landing mismatch` | 缺冻结件 | `lines 10/10 bad 0` |
+| `--cases <json>` | 34 条全等 | 列出 `<rule>[<index>] expect=<e> got=<g> frozen=<fg>` | 文件缺失/JSON 坏 | `cases 34/34 bad 0` |
+| `--scores <json>` | 按 `ruleId` 对齐后 `score ≥ 冻结` 且红点集合 ⊆ 冻结 | 列出 `<rule> score=<n> frozen=<m>`、`new red <group>/<check>` 或 `new rule <id>` | 文件缺失/JSON 坏 | `scores 1/1 bad 0` |
+
+只读旗标在失败时首行改为 `failed <N>`，后续逐行给点名；任何旗标都不改被跟踪件（`--freeze` 只写冻结报告目录）。
+
 ### 8.2 A1–A10
 
 | # | 判据 | 落点 | 命令 / 断言 | 负例 |
@@ -451,13 +497,26 @@ export function renderBody(rule) {
 | A1 | 18 卡 + 18 基线逐字节不变 | `check-frozen.mjs --freeze` 写 `agents-frozen.json`（36 条 sha256） | `node docs/reports/2026-11-13-rule-agent-shared-infra-baseline/check-frozen.mjs --agents`；`node tools/docgen/builders/cli.mjs gate` 输出 `agents 18/18` | 改任一卡 1 字节 → 退出 1 并点名 |
 | A2 | 义务不丢 | `--freeze` 写 `rule-lines.json`（5 份 `assert.length` + 渲染编号行数） | `check-frozen.mjs --obligations`：每份 `assert.length` = 编号行数，且总和 = 13 | 删一条 assert 重渲染 → 条数 -1 |
 | A3 | 触发/落点不丢 | `rule-lines.json` 存整行 | `check-frozen.mjs --lines`：`^> 触发：` 与 `^落点：` 整行精确相等（冻结值：输出结论前/答案 / 交付账；编辑代码后/edit-record；命令执行/command-record；含统计数字/answer；始终适用/check-observable 输出） | 改落点 1 字 → 红 |
-| A4 | 判定不变 | `rule-cases.json`（34 条） | `node tools/docgen/builders/cli.mjs gate --kind rule --json` → `check-frozen.mjs --cases tmp/gate-rule.json` 逐条比 `{rule,index,expect,got}` | 任一 `got` 变化 → 红 |
+| A4 | 判定不变 | `rule-cases.json`（34 条） | `cmd /c "node tools/docgen/builders/cli.mjs gate --kind rule --json > tmp\gate-rule.json"` → `check-frozen.mjs --cases tmp/gate-rule.json`；`index` 0 起、按 `(rule,index)` 升序、单 kind 只含 `rule` 键；逐条比 `{rule,index,expect,got}` | 任一 `got` 变化 → 红 |
 | A5 | 质量不降 | `rule-scores.json`（`scripts/rule-baseline.mjs --check-only` 产出） | 在**已提交的 HEAD** 上执行（脚本前置要求被跟踪树干净；M4 复评在收口提交后跑或冷仓副本）：`node scripts/rule-baseline.mjs --check-only --out tmp/score-after` → `check-frozen.mjs --scores tmp/score-after/baseline.json`：`score ≥ 13` 且 `(rule,criterion)` 红点集合 ⊆ 冻结集合；`--check-only` 只写 `--out` 报告目录，不改被跟踪件 | 新增任一红点 → 红 |
 | A6 | 单轮子（结构） | `infra/**` | `rg -n -i "\b(seat|seats|rule|rules|agent|agents)\b" tools/docgen/infra` 0 行；空 skill 夹具运行后 `git status --porcelain tools/docgen/infra` 为空 | infra 加 `kind.name === 'rule'` 分支 → 扫描命中 |
 | A7 | 单轮子（入口） | `builders/cli.mjs` | `gate` 输出 `agents 18/18` + `rules 5/5` + `baseline 19/19`；§6.2 真值表逐格用冷仓副本断言（漂移 1、双 kind 漂移 1、环境错 2、双 kind 同现 1+2 → 2） | 双 kind 同时漂移返回 0 → 红 |
 | A8 | 扩展点 | `infra/test/fixtures/skill-kind/` | `node --test tools/docgen/infra/test/extension.test.mjs`：五个函数全跑通；夹具不写 `models/` | 需要改 infra 才能加 kind → 红 |
-| A9 | 结构闸 + 预算闸 | `models/rules/verify/checks.mjs` | `gate --kind rule` 对 registered 投影判四件 + 100–500 字 + ≤9 条 + ≤26513 总字数；dormant 不判 | 删「触发」→ `RuleStructureIncomplete` |
-| A10 | 共享片段复制 | 同上（`kindChecks`） | `gate --kind rule` 扫 `skills/**` + `tools/docgen/**`，排除 `bak_rule_workflow/**` 与 M4 前的 `builders/rules/**`；命中 `不因来源豁免` → `SharedPhraseCopy` | 复制短语到 `skills/_probe/x.md` → 红 |
+| A9 | 结构闸 + 预算闸 | `models/rules/verify/checks.mjs` | `gate --kind rule` 对 **`renderText`** 的 registered 投影判四件 + 100–500 字 + 份数 ≤9；总量 ≤26513 保留实现但不可达（观测项）；dormant 不判 | 删「触发」→ `RuleStructureIncomplete` |
+| A10 | 共享片段复制 | 同上（`kindChecks`） | `gate --kind rule` 扫 `skills/**` + `tools/docgen/**` 全部 `.md`（不排除目录）；命中 `不因来源豁免` → `SharedPhraseCopy` | 复制短语到 `skills/_probe/x.md` → 红 |
+
+### 8.3 plan 必补用例（spec 已定、testcase 未覆盖）
+
+以下 8 项是实现私定高发区，plan 必须补对应用例（不改变 A1–A10 判据）：
+
+1. `listIds` 的 `_` 前缀、`register.file`、`*.testcase.json`、`*._baseline.json` 四类过滤；
+2. `loadShared` 缺共享文件 → `MissingComponentData`（2）；
+3. `readAux` 缺件 → `null`；
+4. `baseline --kind rule --write` 与 `--check` 往返一致；
+5. `diff --kind rule --name <id>`；
+6. `generate --kind rule --name <registered> --apply` 写盘且不动其他投影；
+7. agent `baseline.json` 清单漂移 → `BaselineDrift`（2）；
+8. `gate --json` 的 `ids` 精确升序（agent 18 / rule 5）。
 
 > A4/A5 的冻结文件在 M0（删链前）生成；M1–M4 只读比对。A5 的复评在 M4 用同一命令重跑。
 
@@ -465,10 +524,10 @@ export function renderBody(rule) {
 
 | 里程碑 | 本轮内容 | 出口 |
 |---|---|---|
-| M0 | 冻结 A1–A5 证据；抽 `infra/` 六模块；agent kind 接入（`source/verify/render/update-baseline/cli` 变薄包装） | A1 + `npm run check` 绿（802/802 口径不变） |
-| M1 | rule kind（`dataDir='.'` 读 flat、类型、Block 渲染、testcase 判定）；首建 5 份 flat `_baseline.json`；旧 criteria-engine 不动，用于交叉验证 | A2–A5；5/5 投影与冻结副本字节相等 |
-| M2 | `builders/cli.mjs` 统一入口；`gate` 双 kind + §6.2 真值表；A9/A10 移植；`package.json:12` 与 `check-all.mjs:549` 改接；文档引用改命令 | A6 + A7 + A9 + A10 + `npm run check` 绿 |
-| M3 | scs 支持 nested（向后兼容，先发布再改仓内指向）→ **同一提交**内 `git mv` 数据/基线/`rules.json` 到 `jsons/` 并把 `dataDir` 改为 `'jsons'`；空 skill 夹具 | A8 + `npm run check` 绿 |
+| M0 | 冻结 A1–A5 证据；抽 `infra/` 六模块；agent kind 接入（`source/verify/render/update-baseline/cli` 变薄包装）；`infra/test/` 与空 skill 夹具落地 | A1 + `node scripts/check-all.mjs` 绿（首行 `# tests 802` / `# pass 800` / `# fail 0`，与本轮开工基线同值） |
+| M1 | rule kind（`dataDir='.'` 读 flat、类型、Block 渲染、testcase 判定）；首建 5 份 flat `_baseline.json`；`gate --kind rule --json` 最小切片（单 kind）；旧 criteria-engine 不动，用于交叉验证 | A2–A5；5/5 投影与冻结副本字节相等 |
+| M2 | `builders/cli.mjs` 全 kind 入口；`gate` 双 kind + §6.2 真值表（含 `scs` 预检）；A9/A10 移植；`package.json:12` 与 `check-all.mjs:549` 改接；文档引用改命令 | A6 + A7 + A9 + A10 + `npm run check` 绿 |
+| M3 | scs 支持 nested（向后兼容，先发布再改仓内指向）→ **同一提交**内 `git mv` 数据/基线/`rules.json` 到 `jsons/` 并把 `dataDir` 改为 `'jsons'`；A8 用 M0 已落地的夹具做最终验证 | A8 + `npm run check` 绿 |
 | M4 | 旧链移入 `tools/docgen/bak_rule_workflow/`；`scripts/rule-baseline.mjs` 的 builders 扫描改 bak；多 `-e` rg 0 命中 | A1–A10 全绿 + `npm run check` 绿 |
 
 > 与 PRD §7 的差异：M1 不迁数据（避免旧 scs 读不到平铺数据导致 ⑨ 段红），nested 迁移与 scs 适配合并到 M3；顺序调整不改任何 A 判据（见 §11-3）。
@@ -493,9 +552,9 @@ export function renderBody(rule) {
 | 1 | 分支以 `feat/rule-agent-shared-infra` 为准（PRD `:7` 写 `agent`） | 用户 2026-11-13 指令；PRD 头部为笔误 |
 | 2 | 不搬 `builders/agents/{policy,templates,components}` 到 `models/agents/`（PRD §4.3 树含 policy/templates） | 无第二个消费者；搬迁只产生 60+ 文件 import 改动、不改善任何 A 判据；D13 |
 | 3 | M1 不迁 rule 数据到 nested，nested 迁移并入 M3 | 旧 scs 只认平铺；先迁数据会让 ⑨ 段在 M1 立刻红，违背「每步 check 绿」；D3/§9 |
-| 4 | `gate` 不调用 `scs`；§4.4 的「scs 不可用 → 2」由 `npm run check` 的评分/observable 段承接，gate 侧改为「词表缺失 → 2」 | 门禁不应依赖外部 CLI；A5 是阶段验收不是常驻闸 |
+| 4 | 渲染器在 `type === null` 时直接失败，不再兜底 `RespondentModel` | 旧兜底会把未知/冲突类型静默渲染成卡；18 席均有显式或唯一类型，A1 不受影响 |
 | 5 | 契约补 6 个可选字段（`dir` / `repoRoot` / `expand` / `checks` / `kindChecks` / `baseline.snapshot`） | 让领域知识留在 kind、infra 零领域分支；不改变 §3.2 五个函数签名 |
-| 6 | A10 扫描排除 `tools/docgen/bak_rule_workflow/**` 与 M4 前的 `tools/docgen/builders/rules/**` | 两者都是历史/待退役目录，与 `docs/**` 同级处理；否则 M2–M4 可能因历史文本变红 |
+| 6 | A9 的「总量 ≤26513」保留实现与阈值，但因 500×9=4500 < 26513 当前不可达，按观测项处理，不删判据 | 旧 criteria-engine 同样不可达；删掉会削弱 PRD A9 的条文，保留则语义一致 |
 | 7 | dormant 4 条迁移后不再有常驻投影漂移闸（PRD A7 只要求 registered） | 它们是样本不是发布物；A2–A4 仍在 M1 冻结并逐条判 |
 
 ## 12 与 testcase 的对账决议（TD1–TD12）
@@ -506,16 +565,39 @@ export function renderBody(rule) {
 |---|---|---|---|---|
 | TD1 | M1 flat 数据与 `dataDir='jsons'` 冲突 | M1 的 `kind.dataDir = '.'`（读 `models/rules/<id>.json`）；M3 同一提交内迁 nested 并改回 `'jsons'` | §5.2、§9-M1/M3 | TC-43/69（双路径假设成立）；TC-5/7/12/52 按阶段择路 |
 | TD2 | `source.mjs` 外部 import 数错误 | 修正为 **10 个代码文件**（review-ledger 4、builders/agents 5、scripts 1；另有 1 个 `skills/**` 文档引用不计） | §5.2 | TC-58 的 N 记 10 |
-| TD3 | 未知类型是否兜底 `RespondentModel` | **不保留兜底**：0/多命中即失败；18 席均唯一命中，A1 不受影响 | §4.3 | TC-54 按 spec 写，无需改 |
+| TD3 | 未知类型是否兜底 `RespondentModel` | **不保留兜底**；但「显式 `modelType` 已注册 + 特征 0 命中」接受显式类型（`speaker` 即此类），无显式且 0/多命中才失败 | §4.2、§4.3 | TC-54 需补「显式 0 命中 → 接受」分支 |
 | TD4 | `gate --json` 的 `ids` 语义 | `ids` = 全量已注册模型 id（升序），不随漂移变化；漂移只在 `findings` | §6.4 | TC-11/50（按 5 个 id 断言）成立 |
 | TD5 | 「baseline」一词三义 | `baseline N/N` = 产物清单条目数（published 投影 + agent 卡）；`_baseline.json` 才叫「模型基线」 | §0、§6.3、§8.1 | TC-02/23 不变；A1 的 18 份指模型基线 |
 | TD6 | `maxTotal=26513` 在当前阈值下不可达 | **保留原值**：旧 criteria-engine 同样不可达，不是本轮新增缺口；A9 的「总量」项保留实现与观测，不作必绿门槛 | §6.5、§8.2-A9 | TC-38 已按观测写，不变 |
-| TD7 | M2–M3 期间 `builders/rules/**` 的 A10 排除 | 与 `bak_rule_workflow/**` 一并排除（历史/待退役目录） | §6.5、§8.2-A10、§11-6 | TC-39/41/42 兼容 |
-| TD8 | dormant `--check` 基准随阶段变化 | M1–M3 = `builders/rules/<id>.md`；M4+ = `bak_rule_workflow/<id>.md` | §7.5 | TC-51 以 M4 为准；M1–M3 需补一条同构用例 |
+| TD7 | M2–M3 期间 `builders/rules/**` 的 A10 排除 | **不排除任何目录**：A10 承接面与 PRD 逐字一致（`skills/**` + `tools/docgen/**`）；当前两处面 0 命中 | §6.5、§8.2-A10 | TC-41（bak 排除）需改为「bak 内命中同样红或明确删除该用例」；TC-39/42 不变 |
+| TD8 | dormant `--check` 基准随阶段变化 | 改为**固定探测顺序**：先 `bak_rule_workflow/<id>.md`，再 `builders/rules/<id>.md`；与阶段无关 | §7.5 | TC-51 按「删两处基准 → 2」重写，不再依赖阶段 |
 | TD9 | A5 复评要求「被跟踪树干净」 | A5 只在**已提交 HEAD** 上跑（M0 冻结前提交；M4 收口提交后或冷仓副本）；`--check-only` 只写 `--out` 报告目录 | §8.2-A5 | TC-15 已按冷仓副本写，成立 |
-| TD10 | `kindChecks` 的 `ctx` 未定义 | 补 `{ kind, ids, published, modelOf, renderText, rel }`（§3.1） | §3.1 | TC-33/37 走端到端，兼容 |
+| TD10 | `kindChecks` 的 `ctx` 未定义 | 补 `{ kind, ids, publishedIds, modelOf, renderText, rel }`；`checks.ctx` 用 `isPublished: boolean`（§3.1） | §3.1 | TC-33/37 走端到端，兼容 |
 | TD11 | M3 迁移窗口可能出现 nested/flat 并存 | M3 迁移必须**单提交原子完成** | §5.2、§9-M3、§10 | TC-53 只测并存报错，兼容 |
 | TD12 | rule 基线 M3 才建导致 M1 恒红 | 改为 **M1 首建 flat 基线**（`models/rules/<id>._baseline.json`），M3 随数据迁移 | §5.2、§7.1、§9-M1 | TC-48/49 需补 M1 flat 路径断言（M3 路径不变） |
+
+### 12.1 testcase 待改清单（下一轮 senior-sdet 增量）
+
+| # | 待改 | 来源 |
+|---|---|---|
+| 1 | 全量回扫 `spec:` 锚点（现多处指向旧行号） | audit P1-2 |
+| 2 | TC-12 改阶段择路（M1 flat / M3 nested） | audit P1-3 |
+| 3 | §3 的 TD2 旧值「≥12」统一为 10 个代码文件 | audit P1-10 |
+| 4 | TC-43/48/49：`listIds` 排除 `*._baseline.json`；M1 flat 基线断言 | sdet P0-1、P0-4 |
+| 5 | TC-28/70：gate 恢复 scs 预检后重写（假 scs 退出 9 → gate 2；只预检不评分） | audit P1-4、本轮 §6.2 |
+| 6 | TC-41：bak 不再排除，bak 内命中共享短语应判红 | §12-TD7 |
+| 7 | TC-51：改为固定探测顺序（bak → builders/rules，两处都缺 → 2） | §12-TD8 |
+| 8 | TC-54：补「显式 `modelType` 已注册 + 0 命中 → 接受」分支 | §12-TD3 |
+| 9 | TC-33/35/36/37：A9 输入是 `renderText`，改盘上投影只会得到 `Mismatch`；负例改为直调 `kindChecks` 或先改数据 | sdet P1-6 |
+| 10 | 补 `check-frozen.mjs` 六旗标的首行/退出码断言（§8.1 契约表） | sdet P0-3 |
+
+### 12.2 用户决策来源（2026-11-13）
+
+- PRD v0.4 + 两份 6 轮评审记录先提交、不推送（`e2fd4cb`）。
+- 共用基建物理位置 = `tools/docgen/infra/`。
+- rule `_baseline.json` 冻结三项：rule 原文哈希 + testcase 判定摘要 + 投影哈希。
+- PRD §4.4「scs 不可用 → 2」保留：gate 启动预检 `scs`，不可用即 2。
+- 来源：本轮用户会话的 AskUserQuestion 选择（非文件推断）。
 
 ## 13 非目标
 
@@ -533,6 +615,7 @@ import { createHash } from 'node:crypto'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RuleModel } from './types/index.mjs'
+import { judge } from './types/schema.mjs'
 import { renderBody } from './render/body.mjs'
 import { checks, kindChecks } from './verify/checks.mjs'
 
@@ -552,23 +635,27 @@ export const kind = {
   layout: () => ['body'],
   baseline: {
     fields: ['rule', 'testcase', 'projection'],
-    snapshot: ({ modelPath, testcasePath, render, testcase }) => ({
-      rule: { sha256: sha(readFileSync(modelPath)) },
-      testcase: {
-        cases: testcase?.cases?.length ?? 0,
-        pass: (testcase?.cases ?? []).filter((c) => c.got === 'pass').length,
-        fail: (testcase?.cases ?? []).filter((c) => c.got === 'fail').length,
-        sha256: testcasePath ? sha(readFileSync(testcasePath)) : null,
-      },
-      projection: { sha256: sha(Buffer.from(render().text, 'utf8')) },
-    }),
+    snapshot: ({ model, modelPath, testcase, testcasePath, render }) => {
+      const cases = testcase?.cases ?? []
+      const got = cases.map((c) => judge(model, c.input))
+      return {
+        rule: { sha256: sha(readFileSync(modelPath)) },
+        testcase: {
+          cases: cases.length,
+          pass: got.filter((g) => g === 'pass').length,
+          fail: got.filter((g) => g === 'fail').length,
+          sha256: testcasePath ? sha(readFileSync(testcasePath)) : null,
+        },
+        projection: { sha256: sha(Buffer.from(render().text, 'utf8')) },
+      }
+    },
   },
   artifacts: { dir: 'rules', ext: '.md', register: { file: 'rules.json', mode: 'read' } },
   entry: { prefer: 'nested', fallback: 'flat' },
 }
 ```
 
-`snapshot` 的 `testcase.pass/fail` 取**实际判定结果**（judge 后的 got），不是 `expect`。
+`snapshot` 的 `testcase.pass/fail` 取**实际判定结果**（`judge` 后的 `got`），不是 `expect`；`judge` 在 snapshot 内现算，因此不依赖 `checks` 先跑。
 
 ## 附录 B：空 skill 夹具（A8）
 
@@ -579,7 +666,7 @@ tools/docgen/infra/test/fixtures/skill-kind/
 ```
 
 - `kind.mjs` 只用 `h1/para` 与 `renderBlocks`，不含 `seat/rule/agent` 字样（A6 扫描通过）。
-- 测试 `extension.test.mjs`：依次调 `loadModel → renderModel → validateModel → baselineCheck → gate([kind])`，全部返回；断言 `git status --porcelain tools/docgen/infra` 前后一致。
+- 测试 `extension.test.mjs`：依次调 `loadModel → renderModel → verifyModel`（同时断言 `validateModel` 别名返回同一 findings）`→ baselineCheck → gate([kind])`，全部返回；断言 `git status --porcelain tools/docgen/infra` 前后一致。
 
 ## 附录 C：M1 负例夹具（PRD §4.5 补，只进测试）
 
