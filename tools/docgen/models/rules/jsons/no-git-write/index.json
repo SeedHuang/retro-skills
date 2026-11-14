@@ -11,9 +11,11 @@
       "op": "notForbiddenCommand",
       "field": "command",
       "probe": { "kind": "manual" },
+      "mode": "both",
       "allow": ["git status", "git log", "git diff", "git show", "git branch", "git remote -v"],
       "forbid": ["git commit", "git push", "git pull", "git merge", "git rebase", "git reset", "git revert", "git cherry-pick", "git checkout", "git restore", "git clean", "git stash", "git tag", "git add", "git config", "git remote"],
-      "conflict": "longestAllowWins",
+      "default": "allow",
+      "precedence": "longest",
       "unless": { "field": "userNamed", "op": "eq", "value": true, "label": "用户点名" }
     }
   ],

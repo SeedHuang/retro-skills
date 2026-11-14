@@ -80,8 +80,8 @@ Run: `Select-String -Path docs/devworkflows/20261113161413-rule-agent-render-ali
 **Files:**
 - Create: `scripts/rule-baseline.mjs`
 - Create: `scripts/rule-baseline.test.mjs`
-- Create: `docs/reports/baseline/2026-11-13-rule-baseline/baseline.json`（运行产物）
-- Create: `docs/reports/baseline/2026-11-13-rule-baseline/manifest.json`（运行产物）
+- Create: `tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline/baseline.json`（运行产物）
+- Create: `tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline/manifest.json`（运行产物）
 
 **Interfaces:**
 - Consumes: `scs check rules --json` 的输出；`git rev-parse HEAD`
@@ -238,18 +238,18 @@ Expected: `# fail 0`、`# pass 2`
 
 - [x] **Step 5: 跑 M0a**
 
-Run: `node scripts/rule-baseline.mjs --check-only --out docs/reports/baseline/2026-11-13-rule-baseline`
+Run: `node scripts/rule-baseline.mjs --check-only --out tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline`
 Expected: 首行 `baseline 1 条；rules 1 份；builders 5 份`
 
 - [x] **Step 6: 核对产物**
 
-Run: `node --input-type=module -e "import {readFileSync} from 'node:fs'; const b=JSON.parse(readFileSync('docs/reports/baseline/2026-11-13-rule-baseline/baseline.json','utf8')); const m=JSON.parse(readFileSync('docs/reports/baseline/2026-11-13-rule-baseline/manifest.json','utf8')); console.log(b.length, Object.keys(b[0]).sort().join(',')); console.log(m.rulesSha256.length, m.buildersSha256.length, Boolean(m.gitSha))"`
+Run: `node --input-type=module -e "import {readFileSync} from 'node:fs'; const b=JSON.parse(readFileSync('tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline/baseline.json','utf8')); const m=JSON.parse(readFileSync('tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline/manifest.json','utf8')); console.log(b.length, Object.keys(b[0]).sort().join(',')); console.log(m.rulesSha256.length, m.buildersSha256.length, Boolean(m.gitSha))"`
 Expected: `1 annotationsSha256,exitCode,level,max,nodeVersion,rate,reds,ruleId,score,scsVersion` 与 `1 5 true`
 
 - [x] **Step 7: 提交**
 
 ```bash
-git add scripts/rule-baseline.mjs scripts/rule-baseline.test.mjs docs/reports/baseline/2026-11-13-rule-baseline
+git add scripts/rule-baseline.mjs scripts/rule-baseline.test.mjs tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline
 git commit -m "feat: add read-only rule baseline report (M0a)"
 ```
 
@@ -1219,12 +1219,12 @@ Expected: 首行仍为 `共 1 文件 / 13 行 / 205 字符，平均得分率 57%
 
 - [x] **Step 1: 重跑 M0a 脚本记录写盘前 sha256**
 
-Run: `node scripts/rule-baseline.mjs --check-only --out docs/reports/baseline/2026-11-13-rule-baseline-after`
+Run: `node scripts/rule-baseline.mjs --check-only --out tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline-after`
 Expected: `baseline 1 条；rules 1 份；builders 5 份`
 
 - [x] **Step 2: 对比前后 sha256**
 
-Run: `node --input-type=module -e "import {readFileSync} from 'node:fs'; const a=JSON.parse(readFileSync('docs/reports/baseline/2026-11-13-rule-baseline/manifest.json','utf8')); const b=JSON.parse(readFileSync('docs/reports/baseline/2026-11-13-rule-baseline-after/manifest.json','utf8')); console.log(JSON.stringify(a.rulesSha256)===JSON.stringify(b.rulesSha256), JSON.stringify(a.buildersSha256)===JSON.stringify(b.buildersSha256))"`
+Run: `node --input-type=module -e "import {readFileSync} from 'node:fs'; const a=JSON.parse(readFileSync('tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline/manifest.json','utf8')); const b=JSON.parse(readFileSync('tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline-after/manifest.json','utf8')); console.log(JSON.stringify(a.rulesSha256)===JSON.stringify(b.rulesSha256), JSON.stringify(a.buildersSha256)===JSON.stringify(b.buildersSha256))"`
 Expected: `true true`
 
 - [x] **Step 3: 同步 `docgen-index.md`**
@@ -1254,7 +1254,7 @@ Expected: `true true`
 - [x] **Step 6: 提交**
 
 ```bash
-git add docs/prd/docgen-index.md README.md skills/rule-writer/references/criteria-dsl.md docs/reports/baseline/2026-11-13-rule-baseline-after docs/devworkflows/20261113161413-rule-agent-render-alignment/gate-record.md
+git add docs/prd/docgen-index.md README.md skills/rule-writer/references/criteria-dsl.md tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline-after docs/devworkflows/20261113161413-rule-agent-render-alignment/gate-record.md
 git commit -m "docs: sync D19 status and build dir contract"
 ```
 

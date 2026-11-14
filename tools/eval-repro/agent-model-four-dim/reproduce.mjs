@@ -20,8 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url)) // tools/eval-repro/agent-model-four-dim
-const REPORT = resolve(SCRIPT_DIR, '..', '..', '..', 'docs', 'reports', 'evaluation', 'agent', '20261112115426-agent-model-p2-eval')
-const DATA_DIR = join(REPORT, 'raw')
+const DATA_DIR = join(SCRIPT_DIR, 'data')
 const args = process.argv.slice(2)
 const repoAt = args.indexOf('--repo')
 const REPO = resolve(repoAt >= 0 ? args[repoAt + 1] : resolve(SCRIPT_DIR, '..', '..', '..'))
@@ -79,7 +78,7 @@ function main() {
     }
     cpSync(BASE_CARDS, join(workRaw, 'cards-baseline'), { recursive: true })
     copyFileSync(join(SRC, 'perf-v2-bench.txt'), join(workRaw, 'perf-v2-bench.txt'))
-    copyFileSync(join(REPORT, 'blind-map.json'), join(work, 'blind-map.json'))
+    copyFileSync(join(DATA_DIR, 'blind-map.json'), join(work, 'blind-map.json'))
 
     // 3) 重跑评分；保留汇总行（留档 aggregate 含汇总行），仅去掉 `---` 分隔
     const score = (script, dir) => {

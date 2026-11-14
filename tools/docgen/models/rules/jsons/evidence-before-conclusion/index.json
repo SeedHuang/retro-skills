@@ -9,10 +9,15 @@
     {
       "label": "可核查锚",
       "probe": { "kind": "manual" },
-      "anyOf": [
-        { "field": "anchorPathLine", "op": "matches", "pattern": ":\\d+", "name": "path:line" },
-        { "field": "anchorCommandOutput", "op": "containsAny", "values": ["exit", "退出码", "→"], "name": "命令 + 输出首行" },
-        { "field": "anchorReference", "op": "containsAny", "values": ["/", "\\"], "name": "引用件路径" }
+      "allOf": [
+        { "name": "只给一个锚", "field": "anchor", "op": "notContains", "values": ["→", "（", "「"] },
+        {
+          "name": "三选一：path:line / 命令 + 输出首行 / 引用件路径",
+          "field": "anchor",
+          "op": "matches",
+          "pattern": "^(命令[:：][^；]+；输出首行[:：]\\S+|[^\\s;；→（）()]+:\\d+(-\\d+)?|[^\\s;；→（）()]+/[^\\s;；→（）()]+)$"
+        },
+        { "name": "锚必须支撑本结论", "field": "anchorSupportsClaim", "op": "eq", "value": true }
       ]
     },
     { "label": "适用范围", "field": "applicability", "op": "nonEmpty", "probe": { "kind": "manual" } },
@@ -30,7 +35,7 @@
   ],
   "residual": {
     "who": "reviewer-audit", "sample": 3,
-    "fields": ["anchorPathLine", "anchorCommandOutput", "anchorReference", "applicability", "target"],
+    "fields": ["anchor", "anchorSupportsClaim", "applicability", "target"],
     "objectivePath": "锚四件套可形式化后压回机判；范围/目标同题性由判例库样本收敛"
   },
   "refs": ["assertion-quality"],

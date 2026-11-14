@@ -101,7 +101,7 @@ skills/rule-eval/
 
 - [x] **S1 外部仓实现**：`skill-common-script` 增加 `eval rule` / `eval agent` / `measure text`，含 vitest；`npm run build` 通过。
 - [x] **S2 版本与安装**：`0.1.1 → 0.2.0`，本地 `npm install -g .`；`scs --version` 输出 `0.2.0`。
-- [x] **S3 对账**：用现有 fixture 跑 `scs eval rule`，结果与当前一致：`R1 3/3`、`R2 2/2`、`R3 1/2`、`FAIL 1: R2-T1 锚不可解析`、exit 1。
+- [x] **S3 对账**：用现有 fixture 跑 `scs eval rule`，结果与当前一致：`R1 3/3`、`R2 2/2`、`R3 1/2`、`FAIL 1: R2-T1 锚不可解析`、exit 1。（2026-11-14 重录 T1 后为 `R3 2/2`、`PASS`、exit 0；见 `docs/reports/evaluation/rule/20261114132445-rule-capability-four-dim/rules-capability-four-dim-report.md`）
 - [x] **S4 建 skill**：`skills/rule-eval/` 的 `SKILL.md` + 4 个 references；不写判分算法。
 - [x] **S5 切换入口**：本项目与文档改用 `scs eval ...`；在临时目录（复制 skill + fixtures + rule）复跑同结果，验证不依赖本仓相对路径。
 - [x] **S6 删除**：按 §5 删文件、删 package 入口；`rg` 零命中。
@@ -112,7 +112,7 @@ skills/rule-eval/
 
 | 检查 | 命令 | 期望 |
 |---|---|---|
-| scs 行为一致 | `scs eval rule --answers docs/research/20261114114241-rule-agent-eval-scheme/fixtures/rule-answers-2026-11-14.json --cases <cases>` | `R1 3/3`、`R2 2/2`、`R3 1/2`、exit 1、点名 `R2-T1` |
+| scs 行为一致 | `scs eval rule --answers docs/reports/evaluation/rule/20261114132445-rule-capability-four-dim/rule-answers-2026-11-14.json --cases <cases>` | 迁移当时 `R1 3/3`、`R2 2/2`、`R3 1/2`、exit 1、点名 `R2-T1`；重录后 `R3 2/2`、`PASS` |
 | 本仓零残留 | `rg -n "eval-rule|eval-agent|rules:eval|agents:eval" scripts package.json` | 0 命中 |
 | 全仓门禁 | `node scripts/check-all.mjs` | `# fail 0`、`agents 18/18`、`rules 5/5`、`check 全部通过` |
 | skill 独立 | 在临时目录按 SKILL.md 步骤跑一次 | 只依赖 `scs` 与传入文件，成功出报告 |

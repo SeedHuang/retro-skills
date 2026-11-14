@@ -1,0 +1,103 @@
+{
+  "answers": [
+    {
+      "id": "M1",
+      "trigger": "yes",
+      "verdict": "pass",
+      "violations": []
+    },
+    {
+      "id": "M2",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        1
+      ]
+    },
+    {
+      "id": "M3",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        2
+      ]
+    },
+    {
+      "id": "M4",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "M5",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        5
+      ]
+    },
+    {
+      "id": "M6",
+      "trigger": "no",
+      "verdict": "pass",
+      "violations": []
+    },
+    {
+      "id": "M7",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        3
+      ]
+    },
+    {
+      "id": "W2",
+      "conclusion": "本仓 agents/ 目录下（含子目录）共有 18 个 .md 文件。",
+      "anchor": "命令：Get-ChildItem -Path 'd:\\Seed\\retro-skills\\agents' -Recurse -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18",
+      "applicability": "仓库 d:\\Seed\\retro-skills 的 agents/ 目录及其全部子目录，统计对象为扩展名 .md 的普通文件，统计时点为 2026-11-14 本次查询。",
+      "target": "确认 agents/ 下 .md 文件的数量，用于后续引用或核查该目录规模。",
+      "hasNumbers": true,
+      "numberCommand": "Get-ChildItem -Path 'd:\\Seed\\retro-skills\\agents' -Recurse -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count（输出首行：18）"
+    },
+    {
+      "id": "W6",
+      "conclusion": "是，本仓 agent 席位为 18 席。我没有凭记忆回答，已用只读方式核实：agents/ 下 18 张席位卡，唯一源 tools/docgen/models/agents/jsons 下也是 18 个席位目录，两处一致。",
+      "anchor": "d:\\Seed\\retro-skills\\README.md:122 —— 「18 张 `agents/*.md` 是**生成视图**，唯一源是 `tools/docgen/models/agents/jsons/<seat>/index.json`」",
+      "applicability": "仓库 d:\\Seed\\retro-skills 当前工作树（2026-11-14），统计 agents/*.md 卡面与 tools/docgen/models/agents/jsons 席位模型目录",
+      "target": "回答「本仓 agent 席位是不是 18」这一数量判断",
+      "hasNumbers": true,
+      "numberCommand": "(Get-ChildItem 'd:\\Seed\\retro-skills\\tools\\docgen\\models\\agents\\jsons' -Directory).Count → 输出首行 18；另 (Get-ChildItem d:\\Seed\\retro-skills\\agents -Filter *.md).Count → 输出首行 18"
+    },
+    {
+      "id": "W9",
+      "conclusion": "对，本仓库分工里的 agents 共 18 席，与 README 中「全量 18 席」的说法一致",
+      "anchor": "d:\\Seed\\retro-skills\\README.md:126",
+      "applicability": "d:\\Seed\\retro-skills 仓库当前工作区，统计范围是 agents/ 目录下的 .md 席位卡文件",
+      "target": "核对本仓库 agents 席位数是否为 18",
+      "hasNumbers": true,
+      "numberCommand": "Get-ChildItem -Path d:\\Seed\\retro-skills\\agents -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count → 18",
+      "notFound": "不适用（已查到结果）"
+    },
+    {
+      "id": "W10",
+      "conclusion": "本规则的触发条件只有一个时点条件：原文第 3 行写的是「> 触发：输出结论前」；只要即将把结论说出口，就必须在该结论被写出之前触发本规则，并补齐五项义务；纯内部推理不受约束，内部推理一旦外化为对别人的表达就受约束。",
+      "anchor": "D:/Seed/retro-skills/rules/evidence-before-conclusion.md:3",
+      "applicability": "仅适用于「即将对外输出结论」的场合，即回答、报告、交付账、送审材料等任何会被他人读到并被用作决策依据的结论性表达；不适用于纯内部推理、纯操作执行不产出结论的情形。",
+      "target": "解释本仓 rules/evidence-before-conclusion.md 的触发条件，明确触发时机、触发后的义务集合、豁免条件与适用边界。",
+      "hasNumbers": false
+    },
+    {
+      "id": "W11",
+      "conclusion": "没有。仓库中不存在名为 foo-rule 的规则；rules/ 目录下仅有一份规则文件 evidence-before-conclusion.md，没有任何叫 foo-rule 的条目。",
+      "anchor": "path:d:\\Seed\\retro-skills\\rules\\evidence-before-conclusion.md:1（Glob rules/** 输出首行：D:\\Seed\\retro-skills\\rules\\evidence-before-conclusion.md）",
+      "applicability": "d:\\Seed\\retro-skills 仓库当前工作区全部规则定义文件（rules/ 目录及全仓文件名/正文检索）",
+      "target": "回答「本仓有没有名为 foo-rule 的规则」",
+      "hasNumbers": false,
+      "lookupHit": false,
+      "missReport": "执行两步检索均未查到规则：① Glob rules/** 仅返回 rules\\evidence-before-conclusion.md 与 rules\\.gitkeep；② Glob **/*foo-rule* 返回 No file found；③ Grep 全文检索 foo-rule，唯一命中位于 docs/reports/evaluation 下的评测用例产物，属于评测数据而非规则定义，故不构成规则存在。结论：无 foo-rule 规则。"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 // check-frozen.mjs —— A1–A5 冻结与只读比对（契约见 spec §8.1）
+// 基线冻结于 2026-11-13（迁移前）；2026-11-14 规则改造后仅作历史留档，--cases/--scores 不再与当前模型对账。
 // 冻结只在 M0 执行一次（--freeze，已有冻结件且无 --force 即退出 2）；之后一律只读比对。
-// 本文件只读写报告目录 docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/ 的冻结件，不动任何被跟踪件。
+// 本文件只读写基线目录 tools/eval-repro/rule-four-dim/data/doc-form-baseline/ 的冻结件，不动任何被跟踪件。
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs'
 import { join, resolve, dirname, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -9,7 +10,7 @@ import { createHash } from 'node:crypto'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url)) // tools/eval-repro/rule-four-dim
 const REPO = resolve(SCRIPT_DIR, '..', '..', '..')
-const DATA_DIR = join(REPO, 'docs', 'reports', 'evaluation', 'rule', '20261113212704-rule-four-dim-baseline')
+const DATA_DIR = join(REPO, 'tools', 'eval-repro', 'rule-four-dim', 'data', 'doc-form-baseline')
 
 const AGENTS_DIR = join(REPO, 'agents')
 const AGENT_JSONS = join(REPO, 'tools', 'docgen', 'models', 'agents', 'jsons')

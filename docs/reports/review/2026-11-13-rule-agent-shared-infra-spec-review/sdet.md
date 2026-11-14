@@ -26,7 +26,7 @@
 `pkg` = `package.json`；
 `terms` = `tools/docgen/models/rules/vocab/observable-terms.json`；
 `rulesJson` = `tools/docgen/models/rules/rules.json`；
-`score` = `docs/reports/baseline/2026-11-13-rule-baseline-after/baseline.json`；
+`score` = `tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline-after/baseline.json`；
 `cli` = `tools/docgen/builders/agents/cli.mjs`。
 
 ## P0（阻断 plan）

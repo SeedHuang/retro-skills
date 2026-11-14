@@ -1,9 +1,11 @@
 # rules 四维评分报告（2026-11-13）
 
+> 口径说明：本报告是**旧四维（文档形态：D1 头部 / D2 层级 / D3 来源 / D5 引用）**，不是能力四维（R1–R4）。能力四维报告见同级 `../20261114132445-rule-capability-four-dim/rules-capability-four-dim-report.md`；两套口径不可互换。
+
 - 对象：`rules/` 下的正式投影（当前 1 份：`evidence-before-conclusion.md`）
 - 口径：`scs check rules`（scs 0.1.1），词表 `tools/docgen/models/rules/vocab/observable-terms.json`，注解 `tools/quality/.inspector-annotations.json`
 - 取数日期：报告内 `measuredAt` = `2026-11-13`
-- 原始 JSON：`docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/rules-report-raw.json`
+- 原始 JSON：`tools/eval-repro/rule-four-dim/data/doc-form-baseline/rules-report-raw.json`
 - 生成前提：已用新管线重生成投影（`generate --kind rule --name evidence-before-conclusion --apply`，写盘后字节不变）
 
 ## 总分

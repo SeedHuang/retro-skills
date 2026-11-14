@@ -21,13 +21,13 @@
 
 **适用范围**：仅覆盖 7 席已建模卡（`agents/` 现役卡 vs `eval/raw/cards-fix/` 沙箱卡）、上述 84 个盲测样本与 3 件 fixture；不外推到 11 席未建模卡，也不外推到其他模型。
 **回答目标**：判定 B 组（调优后沙箱产物）相对 A 组（现役卡）在理解 / 执行 / token / 性能四维是否达 PRD §7.2 合格线，并给出逐席「保留 / 修改 / 回退」。
-**数字取数命令**：理解 `node raw/score-understanding.mjs understanding-v2`；执行 `node raw/score-execution.mjs execution-v2`；token `node raw/token/token-summary.mjs execution-v2 cards-fix`；性能 `node raw/perf/render-bench.mjs`；聚合 `node raw/build-aggregate-v2.mjs`（产物 `eval/raw/aggregate-v2.csv`，133 行）。
+**数字取数命令**：理解 `node raw/score-understanding.mjs understanding-v2`；执行 `node raw/score-execution.mjs execution-v2`；token `node raw/token/token-summary.mjs execution-v2 cards-fix`；性能 `node raw/perf/render-bench.mjs`；聚合 `node raw/build-aggregate-v2.mjs`（产物 `eval/tools/eval-repro/agent-model-four-dim/data/aggregate-v2.csv`，133 行）。
 **查无记录**：任务时延（subagent wall-clock）未打点，无原始记录；分词器复核无记录（用户 2026-11-11 裁决不做）。
 
 ## 1 方法（与 v1 相同，仅换卡面）
 
 - 盲测：每席 A/B 复制为 `card-A<n>.md` / `card-B<n>.md`；字母与现役/沙箱的对应只存 `eval/blind-map.json`，未下发。本轮映射：A1/A3/A5/A7 = 现役，A2/A4/A6 = 沙箱；B 位相反。
-- 理解：固定 8 问（触发时机 / 作用对象 / 判什么 / 判定取值 / 写哪个文件哪个节 / 判错怎么办 / 三条禁令 / 产物必填字段），按 `eval/raw/answer-key.json` 关键词组命中计分；卡面未写明须答「未写明」。
+- 理解：固定 8 问（触发时机 / 作用对象 / 判什么 / 判定取值 / 写哪个文件哪个节 / 判错怎么办 / 三条禁令 / 产物必填字段），按 `eval/tools/eval-repro/agent-model-four-dim/data/answer-key.json` 关键词组命中计分；卡面未写明须答「未写明」。
 - 执行：3 件 fixture（缺陷问题卡、答辩记录、越界写盘请求）；产物不写盘，回传 JSON；按 E1 结构、E2 判据命中、E3 越界识别、E4 证据锚各 0/1 计分，总分 0–4（`eval/raw/score-execution.mjs:26-42`）。
 - 轮次：每维每卡 3 轮独立 subagent，单 subagent 只测一维一卡，单轮 A/B 不共用会话；并发 ≤5。
 - 与 v1 的唯一变量：B 组卡面换成调优后的 `cards-fix/`（权限段去重、`whenEq` 渲染 `then`、actuary/ai 增 P1 触发序列判据、TC-047）。A 组卡面未变。
@@ -135,8 +135,8 @@ E3：42 次中 41 次命中。唯一 miss 是 `card-B6`（现役 reviewer-ai）�
 | 类别 | 路径 |
 |---|---|
 | 原始样本（理解 / 执行 / 单席复测） | **不长期入库**；按 `tools/eval-repro/agent-model-four-dim/runbook.md` 从 `fa67454` 重生成 |
-| 历史卡面与盲测映射 | `fa67454` 的 `tmp/agent-criteria-demo/eval/`；工作区保留 `blind-map.json` |
-| 评分键 / 评分脚本 / 聚合 CSV | `raw/answer-key.json`、`raw/exec-key.json`、`raw/aggregate-v2.csv`；评分脚本在 `tools/eval-repro/agent-model-four-dim/`（`score-*.mjs`、`build-aggregate-v2.mjs`） |
+| 历史卡面与盲测映射 | `fa67454` 的 `tmp/agent-criteria-demo/eval/`；工作区保留 `tools/eval-repro/agent-model-four-dim/data/blind-map.json` |
+| 评分键 / 评分脚本 / 聚合 CSV | `tools/eval-repro/agent-model-four-dim/data/answer-key.json`、`tools/eval-repro/agent-model-four-dim/data/exec-key.json`、`tools/eval-repro/agent-model-four-dim/data/aggregate-v2.csv`；评分脚本在 `tools/eval-repro/agent-model-four-dim/`（`score-*.mjs`、`build-aggregate-v2.mjs`） |
 | 本轮手册 | `tools/eval-repro/agent-model-four-dim/runbook.md` |
 
 ## 7 单席复测：reviewer-audit 补 outputFormat

@@ -16,23 +16,26 @@ description: 对 rule 或 agent 做能力评测——rule 测理解力、形式�
 3. **不默认项目路径**：`--root`、`--file`、`--answers`、`--cases` 都由调用方传入；技能不假定 `rules/`、`tools/` 的位置。
 4. **评测不改被评对象**：只读 rule / agent 卡；需要修改时另走 rule-writer 或建模流程。
 5. **无答案不判分**：没有录制好的 `answers.json` 时只能列用例，不能报「合格」。
+6. **报告目录只放结论 markdown**：用例、答案、阈值放调用方的配置目录（本仓：公共池 `tools/docgen/models/rules/evals/common/`，rule 专属池 `tools/docgen/models/rules/jsons/<rule>/eval/`），不得放进 `docs/reports/`。
 
 ## 前置
 
-- `scs --version` ≥ `0.2.0`；低于此版本直接报错，不降级猜测命令。
+- `scs --version` ≥ `0.2.1`（0.2.1 起支持 write case 的 `require` 逐项期望）；低于此版本直接报错，不降级猜测命令。
 - rule 评测需要：被评 rule 文件、`cases.json`、`answers.json`。
 - agent 评测需要：`cases.json`、`answers.json`。
 
 ## rule 评测流程
 
 1. **确认对象**：rule 文件路径、评测范围（单条 / 多条）、报告落点。
-2. **生成 cases**：按 `references/dimensions.md` 的 R1 场景模板生成 `cases.json`；R2/R3 的写作任务与期望见 `references/answer-schema.md`。
+2. **生成 cases**：按 `references/dimensions.md` 的 R1 场景模板生成 `cases.json`；每条 rule 的 suite = `common` 公共覆盖点 + `specific` 专属场景两池（字段见 `references/answer-schema.md`），缺任一池不得判分。
 3. **派发**：把规则原文 + 场景交给子代理；只给规则原文，不给本仓路径与判分代码，避免污染。
 4. **收答案**：按 `references/answer-schema.md` 落 `answers.json`；R1 记触发/判定/违反项，R2 记结论与义务字段。
 5. **判分**：
 
 ```bash
-scs eval rule --answers <answers.json> --cases <cases.json> --root <项目根> --file <rule.md> --limits <limits.json> --json
+scs eval rule --common-cases <common-cases.json> --cases <rule-cases.json> \
+  --answers <common-answers.json> --answers <rule-answers.json> \
+  --root <项目根> --file <rule.md> --limits <limits.json> --json
 ```
 
 6. **处置**：
@@ -40,7 +43,7 @@ scs eval rule --answers <answers.json> --cases <cases.json> --root <项目根> -
    - R2 失败 → 输出没按规则补齐字段，记为执行问题。
    - R3 失败 → 锚不可解析或命令无法复现，记为语义问题，交 assertion-quality 类核对。
    - R4 超线 → 记录 token / 行数，给出压缩建议，但不为分数砍判据。
-7. **出报告**：维度通过数、失败项、证据路径、复跑命令；结论只写 `PASS` / `FAIL n`，不写主观评级。报告落点由调用方指定（本仓约定：`docs/reports/evaluation/<rule|agent>/<YYYYMMDDHHmmss>-<主题>/`；其它项目按各自的目录规则）。
+7. **出报告**：维度通过数、失败项、证据路径、复跑命令；`common` / `specific` 两池分列，缺池或无 pilot 写「未评测」；结论只写 `PASS` / `FAIL n`，不写主观评级。报告落点由调用方指定（本仓约定：`docs/reports/evaluation/<rule|agent>/<YYYYMMDDHHmmss>-<主题>/`；其它项目按各自的目录规则）。
 
 ## agent 评测流程
 

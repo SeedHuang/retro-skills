@@ -32,7 +32,11 @@ Leaf := { field, op, value?, values?, pattern?, allow?, forbid?, conflict?, labe
 - 组合层数 ≤3（顶层组合 = 1，`not` 也计 1 层，叶子不计）→ 否则 `DepthExceeded`；
 - 叶子必须有 `field` 与已注册 `op`；
 - `values` 类算子必须给非空 `values`；`matches` / `notMatches` 必须给非空 `pattern`；
-- `notForbiddenCommand` 必须给 `allow` / `forbid`，且 `conflict: "longestAllowWins"`；
+- `notForbiddenCommand` 三档互斥：
+  - `mode: "allowOnly"`（白名单）：给非空 `allow`，不得带 `forbid` / `conflict` / `default` / `precedence`；未列出 = 拒绝；
+  - `mode: "denyOnly"`（黑名单）：给非空 `forbid`，不得带 `allow` / `conflict` / `default` / `precedence`；未列出 = 允许；
+  - `mode: "both"`（详细清单）：给非空 `allow` + `forbid` + `default: allow|deny` + `precedence: allow|deny|longest`；未列出按 `default`，冲突按 `precedence`（`longest` 等长时以禁止为准）；
+  - 历史形态（无 `mode`）：`allow` + `forbid` + `conflict: "longestAllowWins"` 三者齐备，渲染逐字保留；
 - `unless` 对任意节点生效，判定先于组合分支；有 `unless` 就必须有 `unless.label`。
 
 ## 3 label
@@ -67,7 +71,9 @@ label 只许名词短语（≤12 字符、不含逻辑词/情态词/标点）；
 | `countEq` / `countLte` / `countGte` | 计数比较 | `计数必须等于` / `计数必须 ≤` / `计数必须 ≥` |
 | `includesAll` | 数组含全部 values | `必须包含全部：A / B` |
 | `includesAny` | 数组含任一 values | `必须包含以下任一项：A / B` |
-| `notForbiddenCommand` | 命中 forbid 且无更长 allow 前缀则 fail | `必须不在禁止清单内` |
+| `notForbiddenCommand`（allowOnly） | 未命中 allow 则 fail | `必须只使用允许清单内的命令` |
+| `notForbiddenCommand`（denyOnly） | 命中 forbid 则 fail | `必须不在禁止清单内` |
+| `notForbiddenCommand`（both） | 按 `default` / `precedence` 判 | `必须在允许清单内且不在禁止清单内` |
 
 ## 5 probe
 
@@ -103,6 +109,7 @@ label 只许名词短语（≤12 字符、不含逻辑词/情态词/标点）；
 - `not`：`{label}（不得（{子节点 body}））`；
 - 子节点与父类型不同才加 `（）`；`not` 的括号由 `不得（…）` 自带；
 - `unless`：`（例外：{unless.label}）` 追加在义务行末；
+- `notForbiddenCommand` 续行：allowOnly 渲染「允许」+「未列出的命令一律不允许。」；denyOnly 渲染「禁止」+「未列出的命令一律允许。」；both 渲染「允许」「禁止」+「未列出的命令默认：…」+「冲突时：…」；无 `mode` 的历史形态逐字不变。
 - 正文不渲染来源、不渲染 residual、不渲染 `scope` / `type`。
 
 ## 7 校验闸

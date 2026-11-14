@@ -31,8 +31,8 @@
 | 文件 | 责任 | 动作 |
 |---|---|---|
 | `tools/eval-repro/rule-four-dim/check-frozen.mjs` | 冻结/比对 A1–A5，契约见 spec §8.1 | 新建 |
-| `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.test.mjs` | 纯比对函数单测 | 新建 |
-| `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/{agents-frozen,rule-lines,rule-cases,rule-scores}.json` + `projections/` | 冻结证据 | 运行产物 |
+| `tools/eval-repro/rule-four-dim/data/doc-form-baseline/check-frozen.test.mjs` | 纯比对函数单测 | 新建 |
+| `tools/eval-repro/rule-four-dim/data/doc-form-baseline/{agents-frozen,rule-lines,rule-cases,rule-scores}.json` + `projections/` | 冻结证据 | 运行产物 |
 | `tools/docgen/infra/load.mjs` | 入口探测、id 列表、shared 展开、辅助文件 | 新建 |
 | `tools/docgen/infra/types.mjs` | 类型注册与探测 | 新建 |
 | `tools/docgen/infra/render.mjs` | 段装配 → `Block[]` → 文本 | 新建 |
@@ -91,8 +91,8 @@ Expected: 末两行含 `criteria-engine ok`、`check 全部通过`；`# tests 80
 
 **Files:**
 - Create: `tools/eval-repro/rule-four-dim/check-frozen.mjs`
-- Create: `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.test.mjs`
-- Run: `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/{agents-frozen,rule-lines,rule-cases,rule-scores}.json`、`projections/*.md`
+- Create: `tools/eval-repro/rule-four-dim/data/doc-form-baseline/check-frozen.test.mjs`
+- Run: `tools/eval-repro/rule-four-dim/data/doc-form-baseline/{agents-frozen,rule-lines,rule-cases,rule-scores}.json`、`projections/*.md`
 
 **Interfaces:**
 - Consumes: `agents/*.md`、`jsons/*/_baseline.json`、`models/rules/*.json`、`builders/rules/schema.mjs` 的 `judge`、`scripts/rule-baseline.mjs`
@@ -110,7 +110,7 @@ Create `check-frozen.test.mjs`：覆盖 5 个 `compare*` 的「全等 → []」�
 
 - [ ] **Step 2: 跑测试确认红**
 
-Run: `node --test docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.test.mjs`
+Run: `node --test tools/eval-repro/rule-four-dim/data/doc-form-baseline/check-frozen.test.mjs`
 
 Expected: 失败（函数未实现）。
 
@@ -120,7 +120,7 @@ Expected: 失败（函数未实现）。
 - 5 份 `assert.length` + 渲染编号行数 + `^> 触发：`/`^落点：` 整行 → `rule-lines.json`。
 - 用旧 `builders/rules/schema.mjs` 的 `judge` 跑 5 份 testcase → `rule-cases.json`（34 条 `{rule,index,expect,got}`）。
 - 复制 5 份迁移前投影 → `projections/<id>.md`。
-- 跑 `node scripts/rule-baseline.mjs --check-only --out docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline` 得 `baseline.json`，复制为 `rule-scores.json`。
+- 跑 `node scripts/rule-baseline.mjs --check-only --out docs/reports/evaluation/rule/20261113212704-rule-doc-form-baseline` 得 `baseline.json`，复制为 `rule-scores.json`。
 - 已有冻结件且无 `--force` → exit 2。
 
 - [ ] **Step 4: 冻结并核对**
@@ -130,13 +130,13 @@ Run:
 `node tools/eval-repro/rule-four-dim/check-frozen.mjs --agents`
 `node tools/eval-repro/rule-four-dim/check-frozen.mjs --obligations`
 `node tools/eval-repro/rule-four-dim/check-frozen.mjs --lines`
-`node tools/eval-repro/rule-four-dim/check-frozen.mjs --cases docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/rule-cases.json`
+`node tools/eval-repro/rule-four-dim/check-frozen.mjs --cases tools/eval-repro/rule-four-dim/data/doc-form-baseline/rule-cases.json`
 
 Expected 首行依次：`freeze ok`、`agents 36/36 bad 0`、`obligations 13/13 bad 0`、`lines 10/10 bad 0`、`cases 34/34 bad 0`。
 
 - [ ] **Step 5: 提交**
 
-`git add docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline && git commit -m "test: 冻结 rule/agent 共用基建 A1–A5 证据"`
+`git add docs/reports/evaluation/rule/20261113212704-rule-doc-form-baseline && git commit -m "test: 冻结 rule/agent 共用基建 A1–A5 证据"`
 
 覆盖：TC-01–17、TC-63。
 

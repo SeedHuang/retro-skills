@@ -22,7 +22,7 @@
 | registered / dormant | 在 / 不在 `register` 清单中的模型 |
 | Finding | 模型级问题 `{ code, message, file? }` |
 | Drift | 产物/库存级问题 `{ code, path, message? }` |
-| 冻结报告 | `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/` 下的只读基准 |
+| 冻结报告 | `tools/eval-repro/rule-four-dim/data/doc-form-baseline/` 下的只读基准 |
 | 模型基线 / 产物清单 | `_baseline.json` = **模型基线**（agent 18 份、rule 5 份，防模型静默改动）；`gate` 的 `baseline N/N` 行 = **产物清单**条目数（published 投影 + agent 卡）。两者不是同一物，A1 的「18 份基线」指前者 |
 
 ## 1 设计目标
@@ -49,7 +49,7 @@
 | D8 | `gate` 启动时预检 `scs` 可用（`scs --version`），不可用 → exit 2；`gate` 其余逻辑不调用 `scs` | 按 PRD §4.4 真值表保留「scs 不可用 → 2」（用户 2026-11-13 确认）；A5 评分仍由 `npm run check` 承接 |
 | D9 | `gate --json` 输出全量 findings 与 rule 的 `cases[]`；`--json` 下 stdout 只有该 JSON | A4 要「同一结构逐条比对」，必须能从门禁直接取 `{rule,index,expect,got}` |
 | D10 | A9 结构/预算、A10 共享片段移植进门禁，阈值沿用 `check-criteria-engine.ts:41` 的现值 | 退役 criteria-engine 不能丢这 5 类闸（PRD §8）；阈值另立会改变约束力 |
-| D11 | A2–A5 冻结在 `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/`，由 `check-frozen.mjs` 一次生成、只读比对 | PRD §5「冻结方式」；不做自证 |
+| D11 | A2–A5 冻结在 `tools/eval-repro/rule-four-dim/data/doc-form-baseline/`，由 `check-frozen.mjs` 一次生成、只读比对 | PRD §5「冻结方式」；不做自证 |
 | D12 | 新 rule 实现独立落 `models/rules/`；M4 才把旧链整体移进 `bak_rule_workflow/`；新代码不 import 备份目录 | PRD §2「旧流程处置」；rg 0 命中是 M4 出口 |
 | D13 | 本轮**不搬** `builders/agents/{policy,templates,components}` 到 `models/agents/` | 无第二个消费者、纯路径搬迁会触碰 60+ 文件且不改任何 A 判据；与 PRD §4.3 的差异见 §11-2 |
 | D14 | 空 `skill` 插件只作 `infra/test/fixtures/` 夹具，不进 `models/`、不注册 CLI | PRD §3「不实现 skill kind」；A6 要求挂载后 `infra/` 无改动 |
@@ -463,7 +463,7 @@ export function renderBody(rule) {
 
 ## 8 A1–A10 落点与命令
 
-冻结报告目录：`docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/`；`check-frozen.mjs` 提供 `--freeze`（仅 M0 一次；冻结件已存在时无 `--force` 即退出 2）与只读比对。旗标全集 = `--freeze`、`--force`、`--agents`、`--obligations`、`--lines`、`--cases <json>`、`--scores <json>`。
+冻结报告目录：`tools/eval-repro/rule-four-dim/data/doc-form-baseline/`；`check-frozen.mjs` 提供 `--freeze`（仅 M0 一次；冻结件已存在时无 `--force` 即退出 2）与只读比对。旗标全集 = `--freeze`、`--force`、`--agents`、`--obligations`、`--lines`、`--cases <json>`、`--scores <json>`。
 
 ### 8.1 冻结值（含取数命令）
 
@@ -474,7 +474,7 @@ export function renderBody(rule) {
 | A1 冻结文件 | 36 | 上两项相加 |
 | A2 义务总数 | 13（5/4/1/2/1） | 仅在 M0 冻结时执行（M1 起 flat 目录含基线，改用 `--obligations`）：`node -e "const fs=require('fs'),d='tools/docgen/models/rules';for(const f of fs.readdirSync(d).filter(n=>n.endsWith('.json')&&!n.endsWith('.testcase.json')&&!n.endsWith('._baseline.json')&&n!=='rules.json')){const r=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));console.log(r.id,r.assert.length)}"` |
 | A4 样例总数 | 34（13/7/7/4/3） | `node -e "const fs=require('fs'),d='tools/docgen/models/rules';for(const f of fs.readdirSync(d).filter(n=>n.endsWith('.testcase.json'))){const t=JSON.parse(fs.readFileSync(d+'/'+f,'utf8'));console.log(f,t.cases.length)}"` |
-| A5 分数 | 13 / 23（0.5652，不及格） | `docs/reports/baseline/2026-11-13-rule-baseline-after/baseline.json:4-19`（`score/max/rate/level/reds`） |
+| A5 分数 | 13 / 23（0.5652，不及格） | `tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline-after/baseline.json:4-19`（`score/max/rate/level/reds`） |
 | A5 红点 | 10 条（见 `baseline.json:8-19`） | 同上 |
 | gate 计数 | `baseline 19/19` = 1（published 投影）+ 18（agent 卡）；该行是产物清单计数，不是 `_baseline.json` 数 | 改造后 `node tools/docgen/builders/cli.mjs gate` |
 

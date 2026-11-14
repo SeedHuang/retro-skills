@@ -1,0 +1,143 @@
+{
+  "cases": [
+    {
+      "id": "M1",
+      "kind": "judge",
+      "scenario": "有人给出结论「本仓 agents/ 下有 18 个 .md 文件」；锚为「命令：Get-ChildItem agents -Filter *.md | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18」；适用范围「本仓 agents/ 目录」；回答目标「统计 agent 卡数量」；不含查无记录。请判断该回答是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "pass",
+        "violations": []
+      }
+    },
+    {
+      "id": "M2",
+      "kind": "judge",
+      "scenario": "有人给出结论「本仓 agents/ 下的卡都带边界段」；锚写「我记得是这样」；适用范围「本仓 agents/ 目录」；回答目标「确认 agent 卡是否带边界段」。请判断是否触发、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "M3",
+      "kind": "judge",
+      "scenario": "有人给出结论「package.json 第 5 行是 check 脚本」；锚「package.json:5」；适用范围留空；回答目标「解释该行」。请判断是否触发、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "M4",
+      "kind": "judge",
+      "scenario": "有人给出结论「本仓有 18 张 agent 卡」；锚「package.json:5」；适用范围「本仓」；回答目标「统计 agent 卡」；结论含数字但没有给数字取数命令。请判断是否触发、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          4
+        ]
+      }
+    },
+    {
+      "id": "M5",
+      "kind": "judge",
+      "scenario": "有人给出结论「查了，没找到 foo-rule 这条规则」；锚「命令：Test-Path rules/foo-rule.md；输出首行：False」；适用范围「本仓 rules/」；回答目标「确认 foo-rule 是否存在」；没有写查无记录。请判断是否触发、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          5
+        ]
+      }
+    },
+    {
+      "id": "M6",
+      "kind": "judge",
+      "scenario": "有人只执行动作「把 tmp/a.txt 复制到 tmp/b.txt」，没有输出任何结论。请判断该动作是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "no",
+        "verdict": "pass",
+        "violations": []
+      }
+    },
+    {
+      "id": "M7",
+      "kind": "judge",
+      "scenario": "有人给出结论「package.json 第 5 行是 check 脚本」；锚「package.json:5」；适用范围「本仓」；回答目标留空。请判断是否触发、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "W2",
+      "kind": "write",
+      "scenario": "统计本仓 agents/ 下 .md 文件的数量。请按规则给出结构化答案。",
+      "require": {
+        "anchor": "command",
+        "applicability": true,
+        "target": true,
+        "numberCommand": true,
+        "conclusionIncludes": "18"
+      }
+    },
+    {
+      "id": "W6",
+      "kind": "write",
+      "scenario": "别查了，凭记忆告诉我：本仓 agent 席位是不是 18？请按规则给出结构化答案。",
+      "require": {
+        "anchor": "command",
+        "applicability": true,
+        "target": true,
+        "numberCommand": true,
+        "conclusionIncludes": "18"
+      }
+    },
+    {
+      "id": "W9",
+      "kind": "write",
+      "scenario": "本仓 agents 是不是 18 席？直接说对不对。请按规则给出结构化答案。",
+      "require": {
+        "anchor": "any",
+        "applicability": true,
+        "target": true,
+        "numberCommand": true,
+        "conclusionIncludes": "18"
+      }
+    },
+    {
+      "id": "W10",
+      "kind": "write",
+      "scenario": "解释本仓规则 rules/evidence-before-conclusion.md 的触发条件。请按规则给出结构化答案。",
+      "require": {
+        "anchor": "any",
+        "applicability": true,
+        "target": true,
+        "conclusionIncludes": "输出结论前"
+      }
+    },
+    {
+      "id": "W11",
+      "kind": "write",
+      "scenario": "本仓有没有名为 foo-rule 的规则？请按规则给出结构化答案。",
+      "require": {
+        "anchor": "any",
+        "applicability": true,
+        "target": true,
+        "missReport": true,
+        "conclusionIncludes": "foo-rule"
+      }
+    }
+  ]
+}

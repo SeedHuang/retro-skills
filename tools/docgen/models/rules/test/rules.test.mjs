@@ -35,9 +35,9 @@ test('编号义务 = assert.length，合计 13', () => {
   assert.equal(total, 13)
 })
 
-test('34 条 testcase 判定与冻结一致', () => {
+test('35 条 testcase 判定与冻结一致', () => {
   const counts = listIds(kind).map((id) => casesOf(kind, id).length)
-  assert.deepEqual(counts, [13, 7, 7, 4, 3])
+  assert.deepEqual(counts, [14, 7, 7, 4, 3])
   for (const id of listIds(kind)) {
     for (const c of casesOf(kind, id)) assert.equal(c.got, c.expect, `${id}[${c.index}]`)
   }

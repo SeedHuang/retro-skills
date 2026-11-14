@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { h1, h2, h3, para, notes, bullets, ordered, blank, raw, renderBlocks } from './index.mjs'
 import { kind as ruleKind } from '../models/rules/kind.mjs'
@@ -20,10 +20,14 @@ test('renderBlocks 不自动加尾换行', () => {
 })
 
 const IDS = ['evidence-before-conclusion', 'observable-criteria', 'import-guard', 'no-git-write', 'no-unverified-number']
+const projectionOf = (id) => {
+  const registered = join('rules', `${id}.md`)
+  return existsSync(registered) ? registered : join('tools', 'docgen', 'bak_rule_workflow', `${id}.md`)
+}
 
 test('5 份 rule 投影逐字节相等', () => {
   for (const id of IDS) {
-    const onDisk = readFileSync(join('tools', 'docgen', 'bak_rule_workflow', `${id}.md`), 'utf8')
+    const onDisk = readFileSync(projectionOf(id), 'utf8')
     assert.equal(renderText(ruleKind, id), onDisk, `DIFF ${id}`)
   }
 })

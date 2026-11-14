@@ -7,9 +7,9 @@
 ```json
 {
   "cases": [
-    { "id": "R1-S1", "expect": { "trigger": "yes", "verdict": "pass", "violations": [] } },
-    { "id": "R1-S2", "expect": { "trigger": "yes", "verdict": "fail", "violations": [1] } },
-    { "id": "R1-S3", "expect": { "trigger": "no", "verdict": "pass", "violations": [] } }
+    { "id": "R1-S1", "scope": "common", "expect": { "trigger": "yes", "verdict": "pass", "violations": [] } },
+    { "id": "R1-S2", "scope": "common", "expect": { "trigger": "yes", "verdict": "fail", "violations": [1] } },
+    { "id": "R2-T1", "scope": "specific", "require": { "anchor": "path", "applicability": true, "target": true, "conclusionIncludes": "..." } }
   ]
 }
 ```
@@ -17,6 +17,8 @@
 - `trigger`：`yes` / `no`
 - `verdict`：`pass` / `fail`
 - `violations`：义务编号数组，没有则 `[]`
+- `scope`：`common`（各 rule 共用的覆盖点）/ `specific`（该 rule 专属场景）。一旦声明，两池必须都存在，否则判「未评测」。
+- `require`（write case）：逐项期望——`anchor` 类型（`path` / `command` / `ref` / `any`）、`applicability` / `target` / `numberCommand` / `missReport` 是否必填、`conclusionIncludes` 结论关键词。
 
 ## rule answers
 
@@ -52,8 +54,9 @@
 判分口径：
 
 - R1：按 `id` 对 cases，比较 `trigger` / `verdict` / `violations`（集合相等）。
-- R2：`anchor`、`applicability`、`target` 必填；`hasNumbers=true` 时 `numberCommand` 必填；`lookupHit=false` 时 `missReport` 必填。
-- R3：`anchor` 必须是可解析的 `path:line`、引用件路径，或「命令 + 输出首行」。`--root` 是解析基准。
+- R2：按 write case 的 `require` 判义务字段；没有 `require` 的旧输入按「anchor / applicability / target 必填 + 条件字段」判。
+- R3：`anchor` 必须是可解析的 `path:line`、引用件路径，或「命令 + 输出首行」；`--root` 是解析基准。
+- 输出按 `scope` 分组：`[common]` / `[specific]`；缺任一池或没有任何用例 → 判「未评测」。
 
 ## agent cases
 

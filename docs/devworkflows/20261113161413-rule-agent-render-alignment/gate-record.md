@@ -25,7 +25,7 @@
 - 状态：已获授权（2026-11-13）。
 - 用户原话：「好的，执行吧」（回应「要开 Task 2 时告诉我一声，并把授权原话给我」）
 - 日期：2026-11-13
-- M0b 前后 sha256：`rules` 与 `builders` 两组前后逐项相同（`true true`）；见 `docs/reports/baseline/2026-11-13-rule-baseline{,-after}/manifest.json`。
+- M0b 前后 sha256：`rules` 与 `builders` 两组前后逐项相同（`true true`）；见 `tools/eval-repro/rule-four-dim/data/2026-11-13-rule-baseline{,-after}/manifest.json`。
 - `docgen-index.md` D19/P3/P4：已改（第 44 行，2026-11-13 恢复口径）。
 - 执行许可：2026-11-13 读取到用户原话「好的，执行吧」；本 plan Task 2+ 开始执行。
 

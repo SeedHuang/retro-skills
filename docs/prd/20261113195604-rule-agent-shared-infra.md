@@ -149,7 +149,7 @@ tools/docgen/
 
 ## 5 验收（rule 允许变，但能力不降；全部可机判）
 
-**冻结方式**：M0 开工前（**删除旧链之前**），把迁移前状态写入 `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/`，后续一律与冻结值比对，不做自证。
+**冻结方式**：M0 开工前（**删除旧链之前**），把迁移前状态写入 `tools/eval-repro/rule-four-dim/data/doc-form-baseline/`，后续一律与冻结值比对，不做自证。
 
 - A4 取数：用旧 `judge` 对 5 份 testcase 逐条重算，落 `rule-cases.json`（`{rule,index,expect,got}`）。
 - A5 取数：`scs check rules --root . --terms tools/docgen/models/rules/vocab/observable-terms.json --annotations tools/quality/.inspector-annotations.json --json`，落 `rule-scores.json`；范围仅 registered 投影（当前 1 条），4 条 dormant 标 N/A。

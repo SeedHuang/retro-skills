@@ -46,11 +46,23 @@ export const OPS = {
     fn: (v, a) => {
       const cmd = norm(v)
       const hit = (list) => (list ?? []).filter((x) => cmd.startsWith(norm(x)))
+      const longest = (arr) => arr.reduce((m, x) => Math.max(m, norm(x).length), 0)
       const allowHit = hit(a.allow)
       const forbidHit = hit(a.forbid)
+      if (!a.mode) {
+        // 历史形态：黑名单 + allow 例外（前缀更长者胜）；未列出 = 允许
+        if (forbidHit.length === 0) return true
+        return a.conflict === 'longestAllowWins' && longest(allowHit) > longest(forbidHit)
+      }
+      if (a.mode === 'allowOnly') return allowHit.length > 0
+      if (a.mode === 'denyOnly') return forbidHit.length === 0
+      // both：先判未列出，再判单侧命中，最后按 precedence 处理冲突
+      if (allowHit.length === 0 && forbidHit.length === 0) return a.default === 'allow'
+      if (allowHit.length === 0) return false
       if (forbidHit.length === 0) return true
-      const longest = (arr) => arr.reduce((m, x) => Math.max(m, norm(x).length), 0)
-      return a.conflict === 'longestAllowWins' && longest(allowHit) > longest(forbidHit)
+      if (a.precedence === 'allow') return true
+      if (a.precedence === 'deny') return false
+      return longest(allowHit) > longest(forbidHit)
     },
   },
 }
@@ -80,7 +92,12 @@ export const PREDICATE = {
   countGte: (a) => `计数必须 ≥ ${a.value}`,
   includesAll: (a) => `必须包含全部：${a.values.join(' / ')}`,
   includesAny: (a) => `必须包含以下任一项：${a.values.join(' / ')}`,
-  notForbiddenCommand: () => '必须不在禁止清单内',
+  notForbiddenCommand: (a) =>
+    a.mode === 'allowOnly'
+      ? '必须只使用允许清单内的命令'
+      : a.mode === 'both'
+        ? '必须在允许清单内且不在禁止清单内'
+        : '必须不在禁止清单内',
 }
 
 export const PROBE_TEXT = {
@@ -180,8 +197,22 @@ export function renderObligation(node, index) {
   if (node.unless) line += `（例外：${node.unless.label ?? renderNode(node.unless)}）`
   let text = `${index + 1}. ${line}`
   if (node.op === 'notForbiddenCommand') {
-    text += `\n   - 允许：${(node.allow ?? []).join(' / ')}`
-    text += `\n   - 禁止：${(node.forbid ?? []).join(' / ')}`
+    if (!node.mode) {
+      // 历史形态：逐字保留，避免改动已冻结投影
+      text += `\n   - 允许：${(node.allow ?? []).join(' / ')}`
+      text += `\n   - 禁止：${(node.forbid ?? []).join(' / ')}`
+    } else if (node.mode === 'allowOnly') {
+      text += `\n   - 允许：${(node.allow ?? []).join(' / ')}`
+      text += '\n   - 未列出的命令一律不允许。'
+    } else if (node.mode === 'denyOnly') {
+      text += `\n   - 禁止：${(node.forbid ?? []).join(' / ')}`
+      text += '\n   - 未列出的命令一律允许。'
+    } else if (node.mode === 'both') {
+      text += `\n   - 允许：${(node.allow ?? []).join(' / ')}`
+      text += `\n   - 禁止：${(node.forbid ?? []).join(' / ')}`
+      text += `\n   - 未列出的命令默认：${node.default === 'allow' ? '允许' : '不允许'}。`
+      text += `\n   - 冲突时：${node.precedence === 'allow' ? '以允许为准' : node.precedence === 'longest' ? '前缀更长者为准' : '以禁止为准'}。`
+    }
   }
   return text
 }
@@ -258,9 +289,31 @@ function walkCond(node, where, depth, out, fields) {
       }
     }
     if (node.op === 'notForbiddenCommand') {
-      if (!Array.isArray(node.allow) || node.allow.length === 0) out.push({ code: 'Schema', message: `${where}.allow 不得为空` })
-      if (!Array.isArray(node.forbid) || node.forbid.length === 0) out.push({ code: 'Schema', message: `${where}.forbid 不得为空` })
-      if (node.conflict !== 'longestAllowWins') out.push({ code: 'Schema', message: `${where}.conflict 只许 longestAllowWins` })
+      const mode = node.mode
+      if (mode === undefined) {
+        // 历史形态：allow + forbid + conflict 三者齐备
+        if (!Array.isArray(node.allow) || node.allow.length === 0) out.push({ code: 'Schema', message: `${where}.allow 不得为空` })
+        if (!Array.isArray(node.forbid) || node.forbid.length === 0) out.push({ code: 'Schema', message: `${where}.forbid 不得为空` })
+        if (node.conflict !== 'longestAllowWins') out.push({ code: 'Schema', message: `${where}.conflict 只许 longestAllowWins` })
+      } else if (mode === 'allowOnly') {
+        if (!Array.isArray(node.allow) || node.allow.length === 0) out.push({ code: 'Schema', message: `${where}.allow 不得为空` })
+        if (Array.isArray(node.forbid) && node.forbid.length > 0) out.push({ code: 'Schema', message: `${where} 白名单模式不得带 forbid` })
+        if (node.conflict !== undefined) out.push({ code: 'Schema', message: `${where} 白名单模式不得带 conflict` })
+        if (node.default !== undefined || node.precedence !== undefined) out.push({ code: 'Schema', message: `${where} 白名单模式不得带 default / precedence` })
+      } else if (mode === 'denyOnly') {
+        if (!Array.isArray(node.forbid) || node.forbid.length === 0) out.push({ code: 'Schema', message: `${where}.forbid 不得为空` })
+        if (Array.isArray(node.allow) && node.allow.length > 0) out.push({ code: 'Schema', message: `${where} 黑名单模式不得带 allow` })
+        if (node.conflict !== undefined) out.push({ code: 'Schema', message: `${where} 黑名单模式不得带 conflict` })
+        if (node.default !== undefined || node.precedence !== undefined) out.push({ code: 'Schema', message: `${where} 黑名单模式不得带 default / precedence` })
+      } else if (mode === 'both') {
+        if (!Array.isArray(node.allow) || node.allow.length === 0) out.push({ code: 'Schema', message: `${where}.allow 不得为空` })
+        if (!Array.isArray(node.forbid) || node.forbid.length === 0) out.push({ code: 'Schema', message: `${where}.forbid 不得为空` })
+        if (!['allow', 'deny'].includes(node.default)) out.push({ code: 'Schema', message: `${where}.default 只许 allow / deny（未列出时怎么办）` })
+        if (!['allow', 'deny', 'longest'].includes(node.precedence)) out.push({ code: 'Schema', message: `${where}.precedence 只许 allow / deny / longest（冲突时谁赢）` })
+        if (node.conflict !== undefined) out.push({ code: 'Schema', message: `${where} both 模式用 precedence，不得再带 conflict` })
+      } else {
+        out.push({ code: 'Schema', message: `${where}.mode 只许 allowOnly / denyOnly / both` })
+      }
     }
   }
   if (node.unless) walkCond(node.unless, `${where}.unless`, depth, out, fields)

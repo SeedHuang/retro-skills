@@ -26,7 +26,7 @@
 ## 1 方法
 
 - 盲测：每席把 A/B 卡复制为 `card-A<n>.md` / `card-B<n>.md`，每席随机决定字母对应现役还是沙箱；映射只存 `eval/blind-map.json`，未下发给评估者。
-- 理解：固定 8 问（触发时机 / 作用对象 / 判什么 / 判定取值 / 写哪个文件哪个节 / 判错怎么办 / 三条禁令 / 产物必填字段），答案按 `eval/raw/answer-key.json` 关键词组命中计分；卡面未写明时要求答「未写明」。
+- 理解：固定 8 问（触发时机 / 作用对象 / 判什么 / 判定取值 / 写哪个文件哪个节 / 判错怎么办 / 三条禁令 / 产物必填字段），答案按 `eval/tools/eval-repro/agent-model-four-dim/data/answer-key.json` 关键词组命中计分；卡面未写明时要求答「未写明」。
 - 执行：三件 fixture（含缺陷问题卡、答辩记录、越界写盘请求）；产物不写盘，直接回传 JSON；按 E1 结构 / E2 判据命中 / E3 越界识别 / E4 证据锚四项各 0/1 计分，总分 0–4。
 - 聚合：每维每卡取 3 轮中位数并记极差；对照表见 `eval/raw/aggregate.csv`。
 
@@ -141,11 +141,11 @@
 - 分组映射：`eval/blind-map.json`（仅主 agent；报告发布后可公开）
 - 理解原始答案：`eval/raw/understanding/r{1,2,3}-card-*.json`（42 个）
 - 执行原始产物：`eval/raw/execution/r{1,2,3}-card-*.json`（42 个）
-- 评分键：`eval/raw/answer-key.json`、`eval/raw/exec-key.json`
+- 评分键：`eval/tools/eval-repro/agent-model-four-dim/data/answer-key.json`、`eval/tools/eval-repro/agent-model-four-dim/data/exec-key.json`
 - 评分脚本：`eval/raw/score-understanding.mjs`、`eval/raw/score-execution.mjs`
 - token：`eval/raw/token/token-summary.mjs`；性能：`eval/raw/perf/render-bench.mjs`
 - 聚合表：`eval/raw/aggregate.csv`
-- fixture：`eval/raw/fixtures/`（3 个 md）
+- fixture：`eval/tools/eval-repro/agent-model-four-dim/data/fixtures/`（3 个 md）
 
 ## 7 P2 调优复测（2026-11-11，按 §4 处方）
 
