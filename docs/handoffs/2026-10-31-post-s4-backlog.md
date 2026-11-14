@@ -66,7 +66,7 @@
 - R8 回扫只用裸命令 `node scripts/scope-sweep.mjs --check`（**禁用** `npm run doc:sweep -- --check`，PowerShell + npm 10.9 会吞掉 `--` 后参数）；改判据级口径须同批登记 `tools/scope-sweep/keywords.json` + 冻结基线 + 当次 `impact-sheet.md`。
 - `gate` 的 `baseline 37/37` 一字不变；`docs/agents/**` 只由 `generate --readme --apply` 落盘（15 席 + index = 16 份）。
 - 卡面 = 6 段 + 第 7 段「输出格式」，单源 = `tools/docgen/card-model/vocab/card-must-fields.mjs`（PRD §3.7 `:229-238`）。
-- 缺口表已迁 `docs/reports/2026-10-31-agent-card-s4-tc-gap-table.md`（③ 段 P2-③ 闭合）；`docs/superpowers/reviews/` 是 observation 归档面，非 observation 账本迁入会触发 `ArtifactMissing` / `UnclassifiedArtifact`（`tools/observation-check/gate-scan.mjs` 的 23–25 行）。
+- 缺口表已迁 `docs/reports/research/2026-10-31-agent-card-s4-tc-gap-table.md`（③ 段 P2-③ 闭合）；`docs/superpowers/reviews/` 是 observation 归档面，非 observation 账本迁入会触发 `ArtifactMissing` / `UnclassifiedArtifact`（`tools/observation-check/gate-scan.mjs` 的 23–25 行）。
 
 ## 遗留裁决与留观项
 

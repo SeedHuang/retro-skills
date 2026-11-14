@@ -27,13 +27,13 @@
 
 ## 4 来源与复算
 
-- 议会卡原文：`docs/reports/2026-11-04-s-c-card-shape-evidence/parliament/cards.md` 的 `P-1`（2026-11-04 S-D T3 由 `.session/reviews/2026-11-04-0840-sc-card-shape-spec-parliament/cards.md` 迁入 git；映射见该目录 `README.md` §1）
+- 议会卡原文：`docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/parliament/cards.md` 的 `P-1`（2026-11-04 S-D T3 由 `.session/reviews/2026-11-04-0840-sc-card-shape-spec-parliament/cards.md` 迁入 git；映射见该目录 `README.md` §1）
 - spec 侧裁定：`docs/superpowers/specs/2026-11-03-s-c-card-shape-design.md` §11.12（「D6 的『逐项返回文案重写』延后」）
 - 取数：`(Select-String -Path tools\docgen\data\seats\*.json -Pattern '"criterion"').Count` → 97 条
 
 ## 5 形状改造的已知限制（⑤ 段落点，2026-11-04 追加）
 
-来源：④ 段结论表 `docs/reports/2026-11-04-s-c-card-shape-evidence/quality/quality-4.md` §5（12 条 G1–G12；2026-11-04 S-D T3 由 `.session/reviews/2026-11-04-1328-s-c-quality/quality-4.md` 迁入 git）。本表只给**触发与谁兜**；级别、漏检哪类、该做什么见该表原文。
+来源：④ 段结论表 `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/quality/quality-4.md` §5（12 条 G1–G12；2026-11-04 S-D T3 由 `.session/reviews/2026-11-04-1328-s-c-quality/quality-4.md` 迁入 git）。本表只给**触发与谁兜**；级别、漏检哪类、该做什么见该表原文。
 
 | 事项 | 触发 | 谁兜 |
 |---|---|---|

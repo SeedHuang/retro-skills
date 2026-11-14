@@ -6,7 +6,7 @@
 > - 六轮议会评审账：`.session/reviews/2026-10-17-2151-systematic-repair-spec/` 下 `progress.md`、`problems.md`、`cards.md`、`cards-2.md`
 > - 被审对象：`docs/superpowers/specs/2026-10-17-systematic-repair-design.md`（v5，195 行，未提交）
 > - 交接词：`docs/handoffs/2026-10-17-systematic-repair-mvp-spike.md`
-> - 历史同形态：`docs/reports/2026-10-16-2-over-10-rounds-reviews-accounting/`（12 轮 + 14 轮两次长审查）
+> - 历史同形态：`docs/reports/review/2026-10-16-over-10-rounds-reviews-accounting/`（12 轮 + 14 轮两次长审查）
 > - 仓库现状：`Glob` / `Grep` 实跑（见附录 A）
 > **口径**：本文数字都能用附录 A 的命令复算；凡属判断而非事实的，一律标「判断（待验证）」。
 
@@ -74,7 +74,7 @@
 #### Q4 同类问题在其他场景也在发生（不是本 spec 独有）
 
 - **现象**：2026-10-16 的报告里，两次长审查（12 轮 / 14 轮）有同一形态：同一文件连吃 23 条评论、连改 5 轮；「修一半」连环复发；验证不足升级成「假验证」。
-- **证据**：`docs/reports/2026-10-16-2-over-10-rounds-reviews-accounting/problems.md` §2.1、§三·3.2、§五（A1/A2/A3）。
+- **证据**：`docs/reports/review/2026-10-16-over-10-rounds-reviews-accounting/problems.md` §2.1、§三·3.2、§五（A1/A2/A3）。
 - **待决点**：这两个场景（改代码 vs 改文档）是不是**同一个根因**？如果是，治法可以一次做一套；如果不是，两套分开做，别硬统一。
 - **候选项（未定）**：a) 按「改动对象」分两套；b) 先统一成一套「修复影响面」机制，再看代码场景需不需要特化。
 - **裁决**：（未讨论）
@@ -150,7 +150,7 @@
 #### Q12 已有方案落地状态不明，可能重复造轮子
 
 - **现象**：2026-10-16 的 `solution.md` 已排了任务 0–6（含 `review-audit.mjs` 审查对账机）。实测 `Glob **/review-audit*` → **0 命中**；仓库 `scripts/` 只有 `skill-dir.mjs`、`check-all.mjs`。其余任务（验证闸门、范围封板等）是否落地，本轮未逐项核对。
-- **证据**：附录 A 命令 ③④；`docs/reports/2026-10-16-2-over-10-rounds-reviews-accounting/solution.md` 任务 0–6。
+- **证据**：附录 A 命令 ③④；`docs/reports/review/2026-10-16-over-10-rounds-reviews-accounting/solution.md` 任务 0–6。
 - **待决点**：这次讨论的产出，是**接在旧方案上继续**，还是**另起一套**？接上则要先核旧任务现状；另起则会重复。
 - **候选项（未定）**：a) 先花一步核旧方案现状，再决定；b) 旧方案作废，重来；c) 只挑旧方案里没落地的部分。
 - **裁决**：（未讨论）

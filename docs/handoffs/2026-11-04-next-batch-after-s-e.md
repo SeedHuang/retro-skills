@@ -30,10 +30,10 @@
 ## 过程记录
 
 - `docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md`（**本批 plan 也是完整施工记录**：§1 旁路自证 / §2 任务表 / §2.1 六节（`check-plan deps` 的机械证据位）/ §3 白名单 21 行 / §4 不改清单 / §5 红绿取证 / §5.1 **R8 处置摘要（进 git 的可核副本）** / §6 五行已知限制 / §7 执行记录）
-- `docs/reports/2026-11-04-s-e-bypass-audit.md`（①② 旁路判定独立审计；首轮即抓出 **7 条真问题**，含 P1「`check-plan deps` 对本 plan 判 `nodes 0 / edges 0 => fail`」）
-- `docs/reports/2026-11-04-s-e-plan-gate.md`（计划门两轮；首轮 P1-A 曾使全仓 `# fail 3`（门行里带了技能名前缀的自引用路径 + 主观词），已闭）
-- `docs/reports/2026-11-04-s-e-quality-evidence/`（**④ / ⑤ 段证据账 5 件**：`quality-4.md` / `quality-4-audit.md` / `step-3-audit.md`（③ 段审计，由 `.session` 迁入）/ `delivery-5-claim.md` / `delivery-5-audit.md`）
-- `docs/reports/2026-11-04-s-d-evidence/`（S-D 的 impact-sheet 迁档 + 映射 README；本批 Task 0 建的）
+- `docs/reports/evidence/2026-11-04-s-e-bypass-audit.md`（①② 旁路判定独立审计；首轮即抓出 **7 条真问题**，含 P1「`check-plan deps` 对本 plan 判 `nodes 0 / edges 0 => fail`」）
+- `docs/reports/evidence/2026-11-04-s-e-plan-gate.md`（计划门两轮；首轮 P1-A 曾使全仓 `# fail 3`（门行里带了技能名前缀的自引用路径 + 主观词），已闭）
+- `docs/reports/evidence/2026-11-04-s-e-quality-evidence/`（**④ / ⑤ 段证据账 5 件**：`quality-4.md` / `quality-4-audit.md` / `step-3-audit.md`（③ 段审计，由 `.session` 迁入）/ `delivery-5-claim.md` / `delivery-5-audit.md`）
+- `docs/reports/evidence/2026-11-04-s-d-evidence/`（S-D 的 impact-sheet 迁档 + 映射 README；本批 Task 0 建的）
 - `.session/reviews/2026-11-04-s-e/impact-sheet.md`（本批 R8 正本：33 口径 + 22 命中文件 + 4 处判据级改动 + 13 条 touch 记录；**`.session/` 不进 git**）
 - `skills/dev-workflow/references/gate-record.md`（**先读 6 条 S-E 门行**；`⑤@S-E` 行含残余 4 条）
 - `docs/after/20261104101304-s-c-checkitem-returns-deferral-open-decisions.md`（§1–§4 = D6 押后；§5 主表 **8 行未闭合**（G2/G3/G7/G8/G9/G10/G11/G12）+ §5.1 **6 行已闭合**（G4/G5/G6/时限炸弹/G1））
@@ -42,7 +42,7 @@
 
 ## 本次任务
 
-下一批开工：**先迁 S-E 的 R8 正本（`.session/reviews/2026-11-04-s-e/impact-sheet.md` → `docs/reports/2026-11-04-s-e-quality-evidence/impact-sheet.md` + 映射 README），再按用户在「开放问题 1」里选的功能项走五段主干**。
+下一批开工：**先迁 S-E 的 R8 正本（`.session/reviews/2026-11-04-s-e/impact-sheet.md` → `docs/reports/evidence/2026-11-04-s-e-quality-evidence/impact-sheet.md` + 映射 README），再按用户在「开放问题 1」里选的功能项走五段主干**。
 流程：①选批次 / 定范围 → ②spec + 独立 `senior-sdet` testcase + 计划门（不设议会）→ ③施工（每任务一 commit）→ ④质量（独立 sdet 结论表 + 独立审计核对）→ ⑤交付（交付审计 + 用户终签）。
 **是否走 PRD §4.2 旁路**由独立审计判（`docs/prd/20261024073606-dev-workflow-mainline/index.md:313-337`），不许主 agent 自判（`:335`）。
 起点：**①（选批次）**；已闭环前置环节 = S-A / S-B / S-C / S-D / S-E 全部段，勿重做。
@@ -80,7 +80,7 @@
 
 ## 遗留裁决与留观项
 
-- **S-E 残余 ①**：`impact-sheet.md` 仍住 `.session/reviews/2026-11-04-s-e/` → 收敛时机 = **下一批开工时**，整目录迁 `docs/reports/2026-11-04-s-e-quality-evidence/`，迁移 README 写明「复算需 `--impact` 显式指定」（理由：迁走后 `findImpactSheet()` 返回 null，`sweep --check` 会红）。
+- **S-E 残余 ①**：`impact-sheet.md` 仍住 `.session/reviews/2026-11-04-s-e/` → 收敛时机 = **下一批开工时**，整目录迁 `docs/reports/evidence/2026-11-04-s-e-quality-evidence/`，迁移 README 写明「复算需 `--impact` 显式指定」（理由：迁走后 `findImpactSheet()` 返回 null，`sweep --check` 会红）。
 - **S-E 残余 ②**：T0 曾在已终签的 `⑤@S-D` 行「结论」格尾追加兑付句 → **不回滚**，规则见「既定约束」第 9 条（用户 2026-11-04 裁定）。
 - **S-E 残余 ③**：一次**未归因**的 `# fail 1`（⑤ 交付审计 14 次复跑中 2 次：1 次未取到 `not ok` 行名、1 次为审计席自身临时日志 / 表格列数所致；末次门禁绿）。**触发**：再次出现；**谁兜** = 拿到 `not ok` 行名的人（先打印行名再过滤）。
 - **S-E 残余 ④**：旁路 ④ 不新增用例，三处改判只有「既有回归 + 注入取证」→ 触发：后续批复核；谁兜 = 复核者按 plan §5 复算红绿两档。
@@ -91,7 +91,7 @@
 
 1. `git status --porcelain`（期望 0 行）+ 复跑 `npm run check` 并记录实际数字（期望 `# tests 1541 / # pass 1534 / # fail 0 / # skipped 7` + `baseline 38/38` + 末行 `check 全部通过`）；数字与元信息表不符先查清再动。
 2. `Select-String -Path skills\dev-workflow\references\gate-record.md -Pattern '^\| [①②③④⑤]@S-E|^\| ②→③@S-E'` 打印 6 行真实行号（G10：LF / CRLF 混用会让行号差 1）并通读 `⑤@S-E` 行六列。
-3. 迁 S-E 的 R8 正本：`Copy-Item .session\reviews\2026-11-04-s-e\impact-sheet.md docs\reports\2026-11-04-s-e-quality-evidence\impact-sheet.md` → 先算 `git hash-object` 前后相等 → 写映射 README（照 `docs/reports/2026-11-04-s-d-evidence/README.md` 的 §1–§3 格式）→ 删 `.session/reviews/2026-11-04-s-e/`；**若本批要做任何 `sweep` 判定，须在同一步先建新批 `.session/reviews/<新批>/impact-sheet.md`**，否则 `findImpactSheet()` 找不到当次清单。
+3. 迁 S-E 的 R8 正本：`Copy-Item .session\reviews\2026-11-04-s-e\impact-sheet.md docs\reports\2026-11-04-s-e-quality-evidence\impact-sheet.md` → 先算 `git hash-object` 前后相等 → 写映射 README（照 `docs/reports/evidence/2026-11-04-s-d-evidence/README.md` 的 §1–§3 格式）→ 删 `.session/reviews/2026-11-04-s-e/`；**若本批要做任何 `sweep` 判定，须在同一步先建新批 `.session/reviews/<新批>/impact-sheet.md`**，否则 `findImpactSheet()` 找不到当次清单。
 4. 读 `docs/after/20261104101304-…md` §5 主表 8 行 + §5.1 6 行，确认哪几条要本批闭合。
 5. 核对 `docs/handoffs/2026-10-31-post-s4-backlog.md:57` 的候选：现有效 = `(b)` / `(d)`；`(a)` 已完成（`scripts/check-all.mjs:433` 为 `collectCardFindings()` 实算）、`(c)` 已删、`(e)` 本批已完成（`docs/agents/README.md:19` 维度格已非空）。
 

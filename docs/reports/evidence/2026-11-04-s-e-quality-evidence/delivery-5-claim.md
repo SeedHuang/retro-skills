@@ -16,8 +16,8 @@
 | D7 | `tools/scope-sweep/keywords.json` + `baseline.json` | `I34` 在位（words 三条旧写法）；`counts.I34 = 0` | `sweep --check` → `sweep ok`；`--freeze` 已于 2026-11-04 执行 |
 | D8 | `docs/after/20261104101304-…md` | G1 行从 §5 主表移入 **§5.1 已闭合**（闭合依据 = 本批 T2） | 该件 §5.1 末行 |
 | D9 | `docs/after/20261031165047-…md` | S4-L4 条按「闭合即删条」**整节删除**；头部计数 4 → 3 条限制 | 该件 `:3` 与 §一（现已 3 节） |
-| D10 | Task 0 迁账 2 件 | `docs/reports/2026-11-04-s-d-evidence/{impact-sheet.md, README.md}` 在位；`.session/reviews/2026-11-04-s-d/` 已删 | `git hash-object` 前后相等 `c9740b50…`；`Test-Path` False |
-| D11 | 证据账 3 件（进 git） | `docs/reports/2026-11-04-s-e-quality-evidence/{quality-4.md, quality-4-audit.md, step-3-audit.md}` | `step-3-audit.md` 迁移 `git hash-object` 前后相等 `a872d6fd…` |
+| D10 | Task 0 迁账 2 件 | `docs/reports/evidence/2026-11-04-s-d-evidence/{impact-sheet.md, README.md}` 在位；`.session/reviews/2026-11-04-s-d/` 已删 | `git hash-object` 前后相等 `c9740b50…`；`Test-Path` False |
+| D11 | 证据账 3 件（进 git） | `docs/reports/evidence/2026-11-04-s-e-quality-evidence/{quality-4.md, quality-4-audit.md, step-3-audit.md}` | `step-3-audit.md` 迁移 `git hash-object` 前后相等 `a872d6fd…` |
 | D12 | 门行 5 条 + 交接词 | `①@S-E` / `②@S-E` / `②→③@S-E` / `③@S-E` / `④@S-E` 五行在位；`⑤@S-E` 待用户签；`docs/handoffs/2026-11-04-next-batch-after-s-e.md` 待建 | `node scripts/check-gate-record.mjs` → `rows 84 bad 0` |
 
 ## 数字签字项（N1–N12，审计须逐条自跑）

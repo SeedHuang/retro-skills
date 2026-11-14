@@ -53,7 +53,7 @@
 | T0 | 落 ⑤ 收口 2 件（已暂存未提交） | `docs/handoffs/2026-11-04-next-batch-kickoff.md`、`tools/docgen/test/sc-card-shape.test.mjs` | — |
 | T1 | 解卡点：`SC-TC-62` 改闭区间 + 冻结 `$BASE_HEAD` | `tools/docgen/test/sc-card-shape.test.mjs` | T0（需其提交哈希） |
 | T2 | G6：`SC-TC-45` / `SC-TC-46` 改 `t.skip()` | `tools/docgen/test/sc-card-shape.test.mjs`、`scripts/test-skip-allowlist.mjs`、`docs/superpowers/specs/2026-10-27-s3-gate-wiring-design.md` | T1（同文件，顺序写） |
-| T3 | 迁 11 件证据账 + 补 12 处裸指针 + 更新活指针 | 新建 `docs/reports/2026-11-04-s-c-card-shape-evidence/`（11 件 + `README.md`）；改 `skills/dev-workflow/references/gate-record.md`、`docs/after/20261104101304-s-c-checkitem-returns-deferral-open-decisions.md` | **T1 必须先完成**（否则 A 面超白名单，`# fail` 变 1） |
+| T3 | 迁 11 件证据账 + 补 12 处裸指针 + 更新活指针 | 新建 `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/`（11 件 + `README.md`）；改 `skills/dev-workflow/references/gate-record.md`、`docs/after/20261104101304-s-c-checkitem-returns-deferral-open-decisions.md` | **T1 必须先完成**（否则 A 面超白名单，`# fail` 变 1） |
 | T4 | 删死代码 2 件 + 行号豁免登记 + 闭合线 G | 删 `tools/docgen/components/renderAgent.mjs`、`tools/docgen/components/sharedBlocks.mjs`；改 `skills/managing-lessons-store/scripts/lessons.test.mjs`、`docs/after/20261024174253-dev-workflow-mainline-open-items.md` | — |
 | T5 | 收口：四道门 + 六行门行 | `skills/dev-workflow/references/gate-record.md` | T1–T4 |
 
@@ -100,7 +100,7 @@
 - **Consumes:** Task 1
 - **落点**（`⑤@S-C` 残余第 4 条的原文口径：`docs/reports/<主题>-evidence/`）：
   ```
-  docs/reports/2026-11-04-s-c-card-shape-evidence/
+  docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/
     README.md            （映射表：原 .session 路径 → 新路径；迁移理由；12 处指针修法）
     quality/             （5 件：progress.md / quality-4.md / quality-4-audit.md / delivery-5-claim.md / delivery-5-audit.md）
     parliament/          （6 件：progress.md / cards.md / problems.md / detective-round1.md / submission.md / impact-sheet.md）
@@ -160,8 +160,8 @@
 | 2 | `tools/docgen/test/sc-card-shape.test.mjs` | M | T0/T1/T2 |
 | 3 | `scripts/test-skip-allowlist.mjs` | M | T2 |
 | 4 | `docs/superpowers/specs/2026-10-27-s3-gate-wiring-design.md` | M | T2 |
-| 5 | `docs/reports/2026-11-04-s-c-card-shape-evidence/README.md` | A | T3 |
-| 6–16 | `docs/reports/2026-11-04-s-c-card-shape-evidence/{quality,parliament}/*.md`（11 件） | A（搬迁） | T3 |
+| 5 | `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/README.md` | A | T3 |
+| 6–16 | `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/{quality,parliament}/*.md`（11 件） | A（搬迁） | T3 |
 | 17 | `skills/dev-workflow/references/gate-record.md` | M | T3/T5 |
 | 18 | `docs/after/20261104101304-s-c-checkitem-returns-deferral-open-decisions.md` | M | T3 |
 | 19 | `docs/superpowers/plans/2026-11-04-s-d-residuals-and-dead-code.md` | A | 本件 |
@@ -169,11 +169,11 @@
 | 21 | `docs/after/20261024174253-dev-workflow-mainline-open-items.md` | M | T4 |
 | 22 | `tools/docgen/components/renderAgent.mjs` | D | T4 |
 | 23 | `tools/docgen/components/sharedBlocks.mjs` | D | T4 |
-| 24 | `docs/reports/2026-11-04-s-d-bypass-audit.md` | A（审计记录，非交付物） | ① / ② 段 |
+| 24 | `docs/reports/evidence/2026-11-04-s-d-bypass-audit.md` | A（审计记录，非交付物） | ① / ② 段 |
 | 25 | `tools/docgen/test/s3-predicates.test.mjs` | M（T4 施工期新增：`S3-TC-K07` 加 `S3_HEAD` 冻结上界） | T4 |
 | 26 | `tools/docgen/test/card-render.test.mjs` | M（T5 收口期新增：`S4-TC-H03` 的「改动行数」取增+删两列） | T5 |
 
-**第 24 行的来历**：独立审计实例在本批 ①② 判据产出中生成（`PRD §4.2 :333` 强制要求 ①② 行带两样证据，落成文件才可核）。它属**审计记录**，不属「spec / testcase / 载体文件」→ 不破坏旁路判据二；已由该审计实例在 `docs/reports/2026-11-04-s-d-bypass-audit.md` §2.3 里计数留痕。
+**第 24 行的来历**：独立审计实例在本批 ①② 判据产出中生成（`PRD §4.2 :333` 强制要求 ①② 行带两样证据，落成文件才可核）。它属**审计记录**，不属「spec / testcase / 载体文件」→ 不破坏旁路判据二；已由该审计实例在 `docs/reports/evidence/2026-11-04-s-d-bypass-audit.md` §2.3 里计数留痕。
 
 **白名单外一律不做**。尤禁：`docs/prd/**`（F 集合）、S-A/S-B/S-C 已签件正文、`agents/**` 与 `docs/agents/**`（只能经 `generate --readme --apply` 生成，本批不触发生成）。
 
@@ -217,7 +217,7 @@ T4（独立，可与 T1/T2 并行，但与 T3 不相干）──► T5
 | # | 任务 | 状态 | 实跑证据 |
 |---|---|---|---|
 | T0 | 落 ⑤ 收口 2 件 | **完成** | 提交 `cda896f`（2 files / +92）；落库后 `npm run check` → `# tests 1541 / # pass 1536 / # fail 0 / # skipped 5` + 末行 `check 全部通过`；`git status --porcelain` 0 行 |
-| T1 | `SC-TC-62` 闭区间 | **完成** | 提交 `e153d33`；`BASE_HEAD` 默认 = `cda896f`。绿 = `name-status: rows 85 / A 5 / A-outside 0 / nonA-outside 0`；拆炸弹取证 = 新建 `docs/reports/2026-11-04-probe/rogue.md` 后复跑仍 `rows 85 / A 5 / A-outside 0`（随后删探针，`probe-removed=True`）；判据未架空 = 临时删 `NEW_PATHS` 一项 → `A 面出现白名单外路径：docs/handoffs/2026-11-04-s-c-card-shape-impl.md`、exit 1 |
+| T1 | `SC-TC-62` 闭区间 | **完成** | 提交 `e153d33`；`BASE_HEAD` 默认 = `cda896f`。绿 = `name-status: rows 85 / A 5 / A-outside 0 / nonA-outside 0`；拆炸弹取证 = 新建 `docs/reports/2026-11-04-probe/rogue.md`（临时探针目录，取数后已删；按现行分类重建应落 `docs/reports/research/`）后复跑仍 `rows 85 / A 5 / A-outside 0`（随后删探针，`probe-removed=True`）；判据未架空 = 临时删 `NEW_PATHS` 一项 → `A 面出现白名单外路径：docs/handoffs/2026-11-04-s-c-card-shape-impl.md`、exit 1 |
 | T2 | G6 `t.skip` | **完成** | 提交 `93c78cd`；单文件 `# tests 60 / # pass 58 / # skipped 2`；全仓 `# skipped 5 → 7`。红档 = 抽掉 `SKIP_ALLOWLIST` 一条 → `[测试] 名单外 skip：SC-TC-45 行口径 vs 次数口径（17 行 / 18 处）——整条归一次性档` + `check 未通过` + exit 1 |
 | T3 | 迁 11 件证据账 | **完成** | 提交 `148f82c`（14 files / +1492 −4）；另修 **2 处 `cli.mjs` ambiguous**（`tools/docgen/cli.mjs` vs `tools/observation-check/cli.mjs`，判据 = 被引上下文 `replace --yes` + 行号 543 只在 685 行那份内）与 **1 处表格列数**（`splitRow` 在「反引号内再转义反引号」处吞竖线，改「」引号，语义不变）；行号守卫 `校对 1061 / missing 0`（**现值注**：T4 删两件死代码后该读数为 `校对 1055 / 结构替换豁免 43`——差的 6 处正是转入了豁免，不是丢失）；`npm run check` → `④ markdown 417 文件 / 1808 表`、末行 `check 全部通过`；`SC-TC-62` 仍绿（T1 兑付证明）；`.session` 两目录已删 |
 | T4 | 删死代码 2 件 | **完成** | 提交 `9f83862` + `42705fa`（−77）；`structSkipped 37 → 43`（+6）；`# fail 0`。**两处计划外修正见 §2 的「施工期实情 1 / 2」**（豁免判定前移、`S3-TC-K07` 闭区间） |

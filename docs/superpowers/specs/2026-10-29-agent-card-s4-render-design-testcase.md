@@ -314,7 +314,7 @@ const APPEND_ONE_BYTE = (rel) => (copy) => {
 | S4-TC-G05 | V-7 / §9 V-7 `:207` / §5.1 `:127-128` | `must` 行判 criterion + landing；**`never` 行只判 objects + criterion** | 正 | 单元 | 机器 | 同上 | P0 |
 | S4-TC-G06 | V-7 / §9 V-7 `:207` | P-B 负例：删 must 的 landing / 置空 criterion 必红 | 负 | 单元 | 机器 | 同上 | P0 |
 | S4-TC-G07 | §5.1 `:145`（三类各 ≥1 反例 + 假阳性守卫）/ §9 V-4 `:204` | 三类反例各只命中本类；「遇意见冲突/可见/参考周围人的意见」→ 指针词类 0 命中 | 负 | 单元 | 机器 | 同上 | P0 |
-| S4-TC-H01 | §8 步 1 `:190`（**归档副本**落 `docs/reports/`）/ A-4 `:55` | `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md` 在位、7 段逐段对照 + 差异清单 | 边界 | 静态 | 机器 | 同上 | P1 |
+| S4-TC-H01 | §8 步 1 `:190`（**归档副本**落 `docs/reports/`）/ A-4 `:55` | `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md` 在位、7 段逐段对照 + 差异清单 | 边界 | 静态 | 机器 | 同上 | P1 |
 | S4-TC-H02 | §8 步 3 `:192` / PRD `:416` | 全集口径 = 落地时点 `agents/*.md` 全集（派生 = 席集，不写死 15） | 正 | 静态 | 机器 | 同上 | P0 |
 | S4-TC-H03 | §8 步 2 `:191` / D-07 `:502` | `git log -1 --numstat -- agents/ tools/docgen/` 可跑且单席改动行数 > 0 | 边界 | 静态 | 机器 | 同上 | P1 |
 | S4-TC-I01 | §10-D6 `:219` / §11-2 `:232` / §3 `:69` | D6 三条证据逐条可核：域不同 / `CHECK_ITEMS` 无导出载体 / 反向 import 禁令 | 正 | 静态 | 机器 | 同上 | P0 |
@@ -1809,7 +1809,7 @@ assert.match(r2.out, /不得带人读投影/, '必须命中中期子集判据文
 
 ### S4-TC-H01 试点先行：**归档副本**（`docs/reports/`）在位且 7 段逐段对照
 
-- **覆盖**：spec §8 步 1 `:190`（对照稿落 `.session/reviews/<次>/`，**归档副本**落 `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md`）/ PRD A-4 `:55` / F-11
+- **覆盖**：spec §8 步 1 `:190`（对照稿落 `.session/reviews/<次>/`，**归档副本**落 `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md`）/ PRD A-4 `:55` / F-11
 - **来源**：spec 推导 + 实现观察（补充）：`.session/` 不进 git → 常驻测试只能断归档副本
 - **前置**：归档文件已生成。
 - **步骤**：① 断归档副本存在且非空；② 7 段名逐段出现；③ 含差异清单标记；④ 点名试点席。
@@ -2232,7 +2232,7 @@ assert.equal(L[hj].includes('…'), false, `subject 枚举行不得再含 '…' 
 | 9 | spec §1 `:20` / §7① `:179` / §7③ `:181` | 生成物 16 vs 比对面 31 | 两个数字都在 spec 里，读者容易只看一处 | **【v4 §1 :20 已采纳】** 明写两数口径；守方 = F02 / F04 派生式 | — |
 | 10 | spec §10-D6 `:219` | 「= 0」与实测 2 处注释不符 | 结论对（无导出载体），证据写法没人复核 | **【v4 已采纳】** 改成「2 处命中、均为注释、无 `export` 载体」；守方 = I01 ② | — |
 | 11 | spec §7⑥ `:184` | 「全仓扫描 = 0」扫描面未定义 | 「历史文档除外」被当成「其余全扫」 | **【v4 已采纳】** 收窄为「`templates/` 存在性 + `tools/docgen/**/*.mjs` 代码引用」；守方 = F08 / F09 | — |
-| 12 | spec §8 步 1 `:190` | 工作副本落 `.session/` 不可跨机复核 | `.session/` 规则在 `docs-convention` 里，写 spec 时没回看 | **【v4 已采纳归档副本】** 同时落 `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md`；守方 = H01；**余项**：试点时序（缺口 10） | **P2（余项）** |
+| 12 | spec §8 步 1 `:190` | 工作副本落 `.session/` 不可跨机复核 | `.session/` 规则在 `docs-convention` 里，写 spec 时没回看 | **【v4 已采纳归档副本】** 同时落 `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md`；守方 = H01；**余项**：试点时序（缺口 10） | **P2（余项）** |
 | 13 | spec §4 `:82` / `:95` | `buildEnv` 入参 `cards` / `writeAll` 的 `artifacts` 形状未写死（缺口 12） | 「装配唯一入口」写了 `renderAll/renderSeat`，但测试侧要 env 才能调 S1 校验器 | 补「`buildEnv(seat, cards)` 的 `cards` 必传（单元素数组 = 本席）」+ `writeAll` 的 artifacts 形状；**验收** = G01 的 11 键断言 | **P2** |
 | 14 | spec §6 `:162` | `checks[]` 元素形状未写死（缺口 13） | 结构化合同外层写死了、内层没有 | 补 `checks[] = { id, command, failsWhen }`；**验收** = D02 命令正则 | **P2** |
 | 15 | spec §5 `:116` | 覆盖表 `changed` 取值形态未写死（缺口 14） | 「changed 字段」读起来像已经定了 | 补「`changed ⊆ OVERRIDABLE_FIELDS` 的字段名」；**验收** = B06 加集合包含断言 | **P2** |

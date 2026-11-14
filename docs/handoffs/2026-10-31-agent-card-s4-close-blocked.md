@@ -14,7 +14,7 @@
 ## 本次已完成（全部已提交，逐提交可回滚）
 
 1. `32ef1e8` Task 2–4：7 段模板 / `renderCard` / `renderReadme` / `cardPipeline`（唯一装配点）/ `cardTemplate`；`renderByName` 双形态分支；`cli.mjs` 的 `dump` / `generate --readme --apply` / `collectGate` 扩面（`docs/agents` 用独立派生面，`baseline 37/37` 不变）；`EXIT` 表从 S1 码表派生承接 36 脚本码 + 3 合并码；`touchedSemanticKeys` 认「职责」；`criteria.md` A1 判定对象迁「职责」段；PRD §3.7 段表内插「输出格式」行（6→7 段）、`:293` 省略号收敛；`docs-convention` 补 `docs/agents/`。
-2. `bf161c9` + `2a7a4ea` Task 5：试点席 `detective-observer` 迁移（draft → 独立实例重判 A1/A2/B3 → `replace --expect-change --rejudge` → `generate --readme --apply`）；对照稿归档 `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md`；修 `renderCard` 的边界取值（席条目自带 `boundary` 优先）。
+2. `bf161c9` + `2a7a4ea` Task 5：试点席 `detective-observer` 迁移（draft → 独立实例重判 A1/A2/B3 → `replace --expect-change --rejudge` → `generate --readme --apply`）；对照稿归档 `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md`；修 `renderCard` 的边界取值（席条目自带 `boundary` 优先）。
 3. `bbd531f` + `8181164` Task 6：**13 席批量迁移**（audit 手写字面卡 + 其余 `cardOf` 构造），逐席 `replace --rejudge A1,A2,B3`（独立实例 `reviewer-ai-2026-10-31-s4-task6-batch`，42/42 pass）；`docs/agents` 14 席 README + index；旧数据常驻测试同步为等价面（**未删断言**）。
 
 ## 阻塞（唯一）：`senior-sdet` 的 B3 冲突

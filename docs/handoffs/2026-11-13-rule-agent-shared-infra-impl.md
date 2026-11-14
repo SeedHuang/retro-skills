@@ -6,7 +6,7 @@
 |---|---|
 | 交接时间 | 2026-11-13 21:24（Asia/Shanghai） |
 | 项目根 | `d:\Seed\retro-skills` |
-| HEAD | `3bbb6717547d1ee53f8e528a391a30f427b29cba`；工作树：`M docs/devworkflows/20261113211416-rule-agent-shared-infra/gate-record.md`（新增 ②→③ 行）、`?? docs/reports/2026-11-13-rule-agent-shared-infra-plan-review/`、`?? docs/handoffs/2026-11-13-rule-agent-shared-infra-impl.md`（本文件）；其余干净 |
+| HEAD | `3bbb6717547d1ee53f8e528a391a30f427b29cba`；工作树：`M docs/devworkflows/20261113211416-rule-agent-shared-infra/gate-record.md`（新增 ②→③ 行）、`?? docs/reports/review/2026-11-13-rule-agent-shared-infra-plan-review/`、`?? docs/handoffs/2026-11-13-rule-agent-shared-infra-impl.md`（本文件）；其余干净 |
 | 验证基线 | typecheck 无（纯 ESM，无独立 typecheck）+ build 无（无构建步骤）+ unit 802/802（pass 800 + skipped 2，fail 0）+ e2e 无；另：`markdown 587 个文件 / 2515 张表`、`gate` 输出 `agents 18/18` + `baseline 19/19`、`gate-record tasks 7 rows 36 bad 0`、`check 全部通过`（2026-11-13 21:24 实跑） |
 | 继任自 | `docs/handoffs/2026-11-13-rule-agent-shared-infra-spec.md` |
 | 状态 | 可直开工（前置：先提交本文件「提交状态」列出的三项） |
@@ -20,19 +20,19 @@
 - 已完成：
   - ① PRD v0.4：`docs/prd/20261113195604-rule-agent-shared-infra.md`；6 轮评审闭环（`:229-237` 评审记录表末轮「可」）。
   - ② spec v3：`docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design.md`；testcase v5（75 条）：`docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design-testcase.md`（计数口径见 testcase `:29`）。
-  - ② 三轮互审：`docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/audit.md:136`（「可进 plan；② 段审计结论：可签」）、同目录 `sdet.md:204`（「可进 plan」，阻断 0）。
+  - ② 三轮互审：`docs/reports/review/2026-11-13-rule-agent-shared-infra-spec-review/audit.md:136`（「可进 plan；② 段审计结论：可签」）、同目录 `sdet.md:204`（「可进 plan」，阻断 0）。
   - plan：`docs/superpowers/plans/2026-11-13-rule-agent-shared-infra.md`（Task 0–12；Task 0 在 `:61`、Task 1 在 `:90`）。
-  - 计划门：`docs/reports/2026-11-13-rule-agent-shared-infra-plan-review/audit.md:5`（「可进 ③」，P0=0 / P1=9 均非阻断），并已在账本追加 ②→③ 行。
+  - 计划门：`docs/reports/review/2026-11-13-rule-agent-shared-infra-plan-review/audit.md:5`（「可进 ③」，P0=0 / P1=9 均非阻断），并已在账本追加 ②→③ 行。
   - ③ 未开始：`Test-Path` 实测 `tools/docgen/infra`、`models/agents/kind.mjs`、`models/rules/kind.mjs`、`builders/cli.mjs`、`bak_rule_workflow`、冻结报告目录均为 False；`git log --oneline -- tools/docgen/infra` 无输出（2026-11-13 21:24 实查）。
 - 验证证据：见元信息表「验证基线」（单源）。
-- 提交状态：未提交三项，由下个 session 先 commit（`docs:` 前缀，不推送）——`M gate-record.md`（②→③ 行）、`?? docs/reports/2026-11-13-rule-agent-shared-infra-plan-review/`、`?? docs/handoffs/2026-11-13-rule-agent-shared-infra-impl.md`（本文件）；其余已提交（`3bbb671` plan/testcase/账本初版、`4da572c` 第 3 轮复核、`20265d4` 第 2 轮修复、`1e42ff7` 第 1 轮修复、`b13e40d` spec+testcase、`e2fd4cb` PRD+评审）。
+- 提交状态：未提交三项，由下个 session 先 commit（`docs:` 前缀，不推送）——`M gate-record.md`（②→③ 行）、`?? docs/reports/review/2026-11-13-rule-agent-shared-infra-plan-review/`、`?? docs/handoffs/2026-11-13-rule-agent-shared-infra-impl.md`（本文件）；其余已提交（`3bbb671` plan/testcase/账本初版、`4da572c` 第 3 轮复核、`20265d4` 第 2 轮修复、`1e42ff7` 第 1 轮修复、`b13e40d` spec+testcase、`e2fd4cb` PRD+评审）。
 - 工作树异常：无（仅上述三项未提交）。
 
 ## 过程记录
 
 - `docs/devworkflows/20261113211416-rule-agent-shared-infra/gate-record.md`（先读尾部：① 用户签、② 审计签、②→③ 审计签）
-- `docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/audit.md`（先读第 3 轮 `:136`）；同目录 `sdet.md`（第 3 轮 `:204`）
-- `docs/reports/2026-11-13-rule-agent-shared-infra-plan-review/audit.md`（先读头部与 P1 表）
+- `docs/reports/review/2026-11-13-rule-agent-shared-infra-spec-review/audit.md`（先读第 3 轮 `:136`）；同目录 `sdet.md`（第 3 轮 `:204`）
+- `docs/reports/review/2026-11-13-rule-agent-shared-infra-plan-review/audit.md`（先读头部与 P1 表）
 - `docs/superpowers/plans/2026-11-13-rule-agent-shared-infra.md`（Task 0 `:61`、Task 1 `:90`、Task 2–12 `:145-378`、Rollback `:379`）
 - `docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design.md`（§2 `:38`、§3 `:57`、§4 `:128`、§5 `:250`、§6 `:313`、§7 `:407`、§8 `:464`、§9 `:524`、§11 `:549`、§12 `:561`）
 - 历史交接词：`docs/handoffs/2026-11-13-rule-agent-prd-review.md` → `docs/handoffs/2026-11-13-rule-agent-m0a.md` → `docs/handoffs/2026-11-13-rule-agent-shared-infra-spec.md` → 本文件
@@ -72,14 +72,14 @@
 
 ## 遗留裁决与留观项
 
-- plan-review 的 9 条 P1 均非阻断：Task 9 覆盖补 TC-68/71/72、TC-74 归 Task 5、Task 12 调用点补 `builders/agents/test/rule-render.test.mjs` —— 来源：`docs/reports/2026-11-13-rule-agent-shared-infra-plan-review/audit.md` P1 表；收敛时机：执行对应 Task 时顺手补。
+- plan-review 的 9 条 P1 均非阻断：Task 9 覆盖补 TC-68/71/72、TC-74 归 Task 5、Task 12 调用点补 `builders/agents/test/rule-render.test.mjs` —— 来源：`docs/reports/review/2026-11-13-rule-agent-shared-infra-plan-review/audit.md` P1 表；收敛时机：执行对应 Task 时顺手补。
 - A9 总量闸（`maxTotal=26513`）在当前 `500×9` 下不可达，按观测项保留，不作必绿门槛 —— 来源：spec §12-TD6（`:571`）；收敛时机：M2 实现时保留并标注。
 - dormant 4 条迁移后无常驻投影漂移闸，A2–A4 仍逐条判 —— 来源：spec §11-7（`:558`）；收敛时机：M4 终验。
 - gate-record 的 `③` 行待实现与实跑后补（申报人 主 agent，签字人 审计）—— 来源：`docs/devworkflows/20261113211416-rule-agent-shared-infra/gate-record.md` 出口签字表；收敛时机：④ 段前。
 
 ## 开工前先做
 
-1. `git status --porcelain`（应仅 `M docs/devworkflows/20261113211416-rule-agent-shared-infra/gate-record.md`、`?? docs/reports/2026-11-13-rule-agent-shared-infra-plan-review/`、`?? docs/handoffs/2026-11-13-rule-agent-shared-infra-impl.md`）；`npm run check`（应 `# tests 802 / pass 800 / fail 0`、`agents 18/18`、`baseline 19/19`、`check 全部通过`）；先提交这三项。
+1. `git status --porcelain`（应仅 `M docs/devworkflows/20261113211416-rule-agent-shared-infra/gate-record.md`、`?? docs/reports/review/2026-11-13-rule-agent-shared-infra-plan-review/`、`?? docs/handoffs/2026-11-13-rule-agent-shared-infra-impl.md`）；`npm run check`（应 `# tests 802 / pass 800 / fail 0`、`agents 18/18`、`baseline 19/19`、`check 全部通过`）；先提交这三项。
 2. 读 plan Task 0（`:61-89`）与 Task 1（`:90-144`），以及 spec §8.1 的 `check-frozen` 契约（`:468-491`）。
 3. 读 gate-record 末尾，确认 ②→③ 行结论为「过 —— plan 覆盖 A1–A10，可进 ③」。
 4. 跑 Task 0 三条命令，记录 HEAD 与基线数字到 Task 1 提交说明。

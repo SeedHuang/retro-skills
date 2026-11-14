@@ -12,7 +12,7 @@
 | 1 | plan 每条执行步骤都有对应产出（没有「计划里有、盘上没有」） | `hit` | T1 → `paths.mjs:9`（`id: 'code.src'` 项对象）/ `writeScopes.mjs:4-17` / `seats.mjs:20`；T2 → `boundary.md.tpl:3`（`{{WRITE_SCOPE}}`）/ `:5`（`{{HOST_RULE}}`）、`renderBoundary.mjs:24`（`SLOTS` 15）/ `:99`（`forbiddenPaths(seat)`）；T3 → `patternRegistry.mjs:30`（`SDET_BOUNDARY` 已删注释）、`validatePolicy.mjs:204-259`；T4 → 5 个测试文件 diff（`git diff --stat`：`policy-pure-source 100` / `sb-contract-layer 30` / `tool-tiers 7` / `sa-data-layer 4` / `sdet-render 4` 行）+ `boundary-golden.json`；T5 → `agents/senior-sdet.md`（边界段 = 渲染，见 §4）；T6 → 本文件 + `gate-record.md` 的 ②→③ 行（`gate-record.md:124`）。**T6 的 ③ 行待申报方按本文件转录**（auditor 不代填签名格） |
 | 2 | 全仓检查绿：`npm run check` exit 0，`# fail 0`、`0 findings`、markdown 通过、gate 计数一致 | `hit` | 见 §2 #1–#2 |
 | 3 | 每份改动可指回 spec 一节或 R 编号；plan 阶段新增设计决策为零 | `hit`（指回）/ `hit`（R4） | 指回抽 6 处见 §3；R4 = `^## 新增设计决策` 命中 **0**（`Select-String` 计数 0） |
-| 4 | 交付物只落在 plan 声明的路径白名单内；白名单外改动必须在记录里写明理由 | **`miss`**（首轮）→ **`hit`**（复核轮，见 §5A / §8.2） | 首轮：27 行状态中 **24 行**落 plan §3，**3 行白名单外且无理由**：`tools/docgen/fixtures/senior-sdet.evidence.json`（M，工具写入台账）、`docs/reports/2026-11-05-s6-b-plan-gate.md`（未跟踪，② 段审计记录）、`docs/reports/2026-11-05-s6-b-step-3-audit.md`（未跟踪，本审计报告）；且 `gate-record.md:124` 的 ②→③ 行写「白名单外真实变更 0」→ 与实测冲突。复核轮：plan §3 补 #23–#25 后 **27/27 全落白名单、白名单外 0** |
+| 4 | 交付物只落在 plan 声明的路径白名单内；白名单外改动必须在记录里写明理由 | **`miss`**（首轮）→ **`hit`**（复核轮，见 §5A / §8.2） | 首轮：27 行状态中 **24 行**落 plan §3，**3 行白名单外且无理由**：`tools/docgen/fixtures/senior-sdet.evidence.json`（M，工具写入台账）、`docs/reports/evidence/2026-11-05-s6-b-plan-gate.md`（未跟踪，② 段审计记录）、`docs/reports/evidence/2026-11-05-s6-b-step-3-audit.md`（未跟踪，本审计报告）；且 `gate-record.md:124` 的 ②→③ 行写「白名单外真实变更 0」→ 与实测冲突。复核轮：plan §3 补 #23–#25 后 **27/27 全落白名单、白名单外 0** |
 
 ## 2 命令实跑（首行 / 末行 / 退出码）
 
@@ -83,8 +83,8 @@
 | `M tools/scope-sweep/baseline.json` | #20 |
 | `M skills/dev-workflow/references/gate-record.md` | #21 |
 | **`M tools/docgen/fixtures/senior-sdet.evidence.json`** | **无（白名单外；工具写入台账）** |
-| **`?? docs/reports/2026-11-05-s6-b-plan-gate.md`** | **无（白名单外；② 段审计记录）** |
-| **`?? docs/reports/2026-11-05-s6-b-step-3-audit.md`** | **无（白名单外；本审计报告，审计实例产物）** |
+| **`?? docs/reports/evidence/2026-11-05-s6-b-plan-gate.md`** | **无（白名单外；② 段审计记录）** |
+| **`?? docs/reports/evidence/2026-11-05-s6-b-step-3-audit.md`** | **无（白名单外；本审计报告，审计实例产物）** |
 
 > `.session/reviews/2026-11-04-2134-s6-b-boundary-convergence/impact-sheet.md`（§3 #22）不进 git（`.gitignore`），不出现在 porcelain，按登记视为在位。
 > 归类：**施工交付物 = 24/24 落白名单**；白名单外 3 件均非 T1–T5 施工产物（1 件工具台账 + 2 件审计记录），但 plan §3 未登记、`gate-record.md:124` 又写「白名单外真实变更 0」→ 首轮出口判据 4 不成立（P1-1）。
@@ -111,7 +111,7 @@
 
 | # | 级别 | 发现 | 建议解法 | 复核轮（2026-11-05 11:20） |
 |---|---|---|---|---|
-| P1-1 | **P1** | 白名单外 3 件未登记且无理由（`senior-sdet.evidence.json` M / `docs/reports/2026-11-05-s6-b-plan-gate.md` ?? / `docs/reports/2026-11-05-s6-b-step-3-audit.md` ??），与 `gate-record.md:124` 的「白名单外真实变更 0」矛盾 → 出口判据 4 不成立 | plan §3 补 3 行（`senior-sdet.evidence.json` 标「工具写出的证据台账」、两份 `docs/reports/*.md` 标「审计记录」+ 各自理由）；同批在 ②→③ 行「核了什么」格追加本轮复算（白名单外 = 3 且已登记）。**不得改结论格** | **已闭合**：plan §3 新增 #23 / #24 / #25（plan `:101-103`），实测 27/27 落白名单、白名单外 **0**（§5A） |
+| P1-1 | **P1** | 白名单外 3 件未登记且无理由（`senior-sdet.evidence.json` M / `docs/reports/evidence/2026-11-05-s6-b-plan-gate.md` ?? / `docs/reports/evidence/2026-11-05-s6-b-step-3-audit.md` ??），与 `gate-record.md:124` 的「白名单外真实变更 0」矛盾 → 出口判据 4 不成立 | plan §3 补 3 行（`senior-sdet.evidence.json` 标「工具写出的证据台账」、两份 `docs/reports/*.md` 标「审计记录」+ 各自理由）；同批在 ②→③ 行「核了什么」格追加本轮复算（白名单外 = 3 且已登记）。**不得改结论格** | **已闭合**：plan §3 新增 #23 / #24 / #25（plan `:101-103`），实测 27/27 落白名单、白名单外 **0**（§5A） |
 | P2-1 | P2 | 槽数口径残留 3 处与「15」冲突：spec `:17`「槽集恰合 14」、spec `:189`「槽集 ≠ 14」、plan `:13`「槽集 14」 | 三处改成 15（spec 属已签件？——本 spec 尚未终签，可直接改；plan 同步） | **已闭合（三验）**：plan `:13` / spec D8 `:206` 已改 15；三验 spec `:17` / `:189` 也已改——两文件「槽集 14 / ≠ 14 / 恰合 14 / 12→14」命中 **0**，`槽集 15` 式 **6** 处 |
 | P2-2 | P2 | 53 条 testcase 尚无对应测试块：`test('S6B-TC-` 在 `tools/docgen/test/*.test.mjs` 命中 **0**；`# tests` 仍 1541（施工前同值）→ ③ 红绿只能靠审计副本构造 | ④ 段入口前由 sdet 落地 53 块（本批不改判据极性；本条只登记为 ④ 的前置） | **改判为候选**：testcase §0 已把判据定义为 `PROBE` / `COPY` / `COUNT` / `DUMP` 命令形态（不要求 53 个 `test(` 块），用例由 ④ 段逐条执行并留结论。**触发 = ④ 段逐条结论**（届时若某条无结论或无命令输出，才升级） |
 | P2-3 | P2 | plan SHA 与 ② 增量复签声明不符（`10D6F99E…4BC7` vs 实测 `DCE7C33A…7670`） | 见 `delivery-audit.md`「签后增量复签」A-6：以盘上现值重取并重签 | **已闭合**：该笔误值已撤回；三验现值 = `CEAEAA17…5C2B`（见 A-6，声明 `D32A99BB…` 需同步为该值） |

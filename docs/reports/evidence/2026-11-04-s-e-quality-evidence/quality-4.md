@@ -51,7 +51,7 @@
 | **④ 改判二（`S4-TC-B04` 维度格非空）** | **过（绿红两档齐）** | 绿 = `✔ S4-TC-B04 index 表头五列齐 + 每席维度格非空`、`ℹ pass 1 / ℹ fail 0`、README 维度格 **15/15** 非空；红 = 副本删键 + 副本内重生成 → `not ok 1 …`、错误信息 `index 席「senior-sdet」的「维度」格为空（spec :80 的 seatEntry 含 dimension）`。明细 §4 第 2 组 |
 | **⑤ 改判三（`dimension` 值 = `测试设计`）** | **过（绿红两档齐）** | 绿 = `node --test tools/docgen/test/sdet-data.test.mjs` → `ℹ tests 3 / ℹ pass 3 / ℹ fail 0`；红 = 副本改值为 `测试` → `not ok 1 - TC-002(a)…`、`'测试' !== '测试设计'`。明细 §4 第 3 组 |
 | **⑥ RS 面（`sweep` 与 `I34`）** | **过** | `node scripts/scope-sweep.mjs --check` → 末行 `sweep ok（命中未超基线、清单齐、scope 齐）`，exit 0；`counts` 含 `"I34":0` |
-| ⑦ 无越界副作用 | 过 | 三个注入副本全删（`Test-Path` 全 `False`、`%TEMP%\se-red*` 残留 0）；收尾 `git status --porcelain` 仅本件 1 行（`?? docs/reports/2026-11-04-s-e-quality-evidence/quality-4.md`），真仓其它文件 0 行改动 |
+| ⑦ 无越界副作用 | 过 | 三个注入副本全删（`Test-Path` 全 `False`、`%TEMP%\se-red*` 残留 0）；收尾 `git status --porcelain` 仅本件 1 行（`?? docs/reports/evidence/2026-11-04-s-e-quality-evidence/quality-4.md`），真仓其它文件 0 行改动 |
 | ⑧ 本件不破门禁 | 过 | 本件写入后重跑 `npm run check` → `# tests 1541` / `# pass 1534` / `# fail 0` / `# skipped 7` + `baseline 38/38` + 末行 `check 全部通过`（exit 0）；`④ markdown 检查通过（424 个文件 / 1850 张表）`（本件 +1 文件 / +10 表、表全部闭合）；`[行号守卫] 校对 1100 处、锚定 3 处`（无 `missing` / `ambiguous`）；`npm run doc:name` → `命名检查通过（docs）` |
 
 ## §3 两向自证（用例数与块数，前后值）

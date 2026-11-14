@@ -58,7 +58,7 @@
 |---|---|
 | 词表 / 标记表 / 正反例 | `tools/quality/observable-terms.json` |
 | 豁免条目 | `tools/quality/observable-exempt.json` |
-| 最近一次分诊结论（S1 首日基线） | `docs/reports/2026-10-31-observable-s1-triage.md` |
+| 最近一次分诊结论（S1 首日基线） | `docs/reports/research/2026-10-31-observable-s1-triage.md` |
 | 判定实现 | `scripts/check-observable.mjs`（唯一实现点） |
 | 门禁接入 | `scripts/check-all.mjs` 第 ⑦ 段（不可经 `CHECK_BYPASS` 旁路） |
 ## 承接对照表

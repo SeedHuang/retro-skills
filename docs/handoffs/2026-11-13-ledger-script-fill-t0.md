@@ -60,7 +60,7 @@ d:\Seed\retro-skills —— 把开发过程踩过的错沉淀成自动生效规�
 - 列的唯一真相 = kind 级注册表（`{id,label}`）；行键 = `checklist.items[].no`（1 起） —— spec D1/D2。
 - 卡面「输出格式」与模板列同源属**独立前置需求**，本期不改卡面 —— PRD §3、spec §3。
 - P0 blocker（行列正文三源一致）未解除不得进 T2 —— plan §1。
-- 落点：代码 `tools/review-ledger/`；夹具 `tmp/fixtures/`；试点记录 `docs/reports/2026-11-13-ledger-script-fill-pilot/`；不落 `.session` —— plan §5。
+- 落点：代码 `tools/review-ledger/`；夹具 `tmp/fixtures/`；试点记录 `docs/reports/research/2026-11-13-ledger-script-fill-pilot/`；不落 `.session` —— plan §5。
 - 测试命令用 Node（Windows 无 `sha256sum`/`sed`）；`scs` 版本与输出首行契约按 spec §7 —— testcase TC-15/TC-23、spec §7。
 
 ## 遗留裁决与留观项

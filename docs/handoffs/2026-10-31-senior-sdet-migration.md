@@ -19,7 +19,7 @@
 
 - 已完成（本批 6 个提交，`git log --oneline -6` 实查）：
   - `32ef1e8` **Task 2–4**：新增 `templates/agent-card.md.tpl`、`components/renderCard.mjs`、`components/renderReadme.mjs`、`components/cardPipeline.mjs`（唯一装配点：`buildCards` / `buildEnv` / `renderSeat` / `renderAll` / `writeAll` / `expectedDocs`）、`components/cardTemplate.mjs`；`renderByName.mjs` 加双形态分支（`agent.card` → `renderSeat`，否则旧模板）；`cli.mjs` 新增 `dump --name`、`generate --readme --apply`，`collectGate` 扩 `docs/agents` 比对面（独立派生面，`baseline 37/37` 未变）；`validateAgentData.mjs` 的 `EXIT` 表从 `CARD_MODEL_CODES` + `MERGE_CODES` **派生**承接 36 脚本码 + 3 合并码（exit 1），`BASE_KEYS` 容 `card`、断言 8 只判未迁移席；`touchedSemanticKeys` 认「职责」；`criteria.md` A1 判定对象迁「职责」段；PRD §3.7 表内插「输出格式」行（6→7 段）、`:293` 省略号收敛；`docs-convention` 补 `docs/agents/` 行。
-  - `bf161c9` + `2a7a4ea` **Task 5**：试点席 `detective-observer` 迁移（`draft` → 独立实例重判 A1/A2/B3 → `replace --expect-change A74541F1… --rejudge A1,A2,B3` → `generate --readme --apply`）；对照稿归档 `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md`；修 `renderCard` 边界取值（席条目自带 `boundary` 优先，`renderCard.mjs:67-71`）。
+  - `bf161c9` + `2a7a4ea` **Task 5**：试点席 `detective-observer` 迁移（`draft` → 独立实例重判 A1/A2/B3 → `replace --expect-change A74541F1… --rejudge A1,A2,B3` → `generate --readme --apply`）；对照稿归档 `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md`；修 `renderCard` 边界取值（席条目自带 `boundary` 优先，`renderCard.mjs:67-71`）。
   - `bbd531f` + `8181164` **Task 6**：**13 席**批量迁移（`reviewer-audit` 为手写字面卡，其余 12 席由 `agentData.mjs` 的 `cardOf()` 构造），逐席 `replace --expect-change --rejudge A1,A2,B3`，判者 `reviewer-ai-2026-10-31-s4-task6-batch`（42/42 pass）；`docs/agents/**` 共 **15 份**（14 席 README + index，`(Get-ChildItem docs\agents -Filter *.md).Count` = 15 实跑）；旧数据常驻测试全部改成等价面（未删断言，清单见 `.session/reviews/2026-10-31-s4-task2-impl/impact-sheet.md` §五/§六）。
 - 数据现状（实跑 `agentData` 过滤）：**14 席有 `card`**（`reviewer-audit` / `product` / `interaction` / `ui` / `frontend` / `backend` / `ops` / `qa` / `ai` / `security` / `actuary` / `reader` / `detective-observer` / `evidence-reader`）；**未迁移 1 席 = `senior-sdet`**。
 - 验证证据：见元信息表『验证基线』（单源，此处不重复）。
@@ -30,7 +30,7 @@
 
 - `.session/reviews/2026-10-31-s4-task2-impl/impact-sheet.md`（**先读** §五「Task 5 追加」与 §六「Task 6 追加」；§一~四 是 Task 2–4 的 R8 回扫账）
 - `.session/reviews/2026-10-31-s4-task2-impl/pilot-contrast.md`（试点工作副本，只有指针；正文在归档副本）
-- `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md`（试点对照稿**归档副本**，7 段逐段对照 + 差异清单 + 出数）
+- `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md`（试点对照稿**归档副本**，7 段逐段对照 + 差异清单 + 出数）
 - `docs/after/20261031111000-senior-sdet-boundary-conflict-open-decisions.md`（**阻塞项未决单，唯一入口**，含 3 个处置选项）
 - 历史交接词：`docs/handoffs/2026-10-30-agent-card-s4-plan.md` → `…/2026-10-31-agent-card-s4-task2-impl.md` → `…/2026-10-31-agent-card-s4-close-blocked.md` → **本文件**
 

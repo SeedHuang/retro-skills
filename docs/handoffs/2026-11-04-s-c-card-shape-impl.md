@@ -50,7 +50,7 @@
   - `docs/superpowers/specs/2026-11-03-s-c-card-shape-design-testcase.md` —— §0（`PROBE` / `COPY` / `COPY-取数` / `COUNT` / `SHAPE` 约定）、§1 覆盖总表、§2 各条 `SC-TC-*`、§5 差异清单
   - `docs/prd/20261102212627-card-data-contract-and-proof/index.md` —— §2 D1–D6·D16、§3 Q1/Q4/Q5、§4 V1–V3·V9–V12、§5 全表、§8 S-C 行（`:121`）、§9（`:137`·`:145`·`:147`）
   - 现盘实现（判改动点与既有断言）：`tools/docgen/card-model/vocab/card-contract.mjs`、`tools/docgen/components/renderCard.mjs`、`tools/docgen/components/cardFaceIds.mjs`、`tools/docgen/components/seatLoader.mjs`、`tools/docgen/components/cardPipeline.mjs`、`tools/docgen/card-model/enums.mjs`、`tools/docgen/data/shared.json` + `data/seats/*.json`、`tools/docgen/cli.mjs:540-582`、`scripts/check-all.mjs:136-216`
-- 勿重做（S-A / S-B 已实现，文件级）：`tools/docgen/data/**` 的 `@` 展开机制、`components/seatLoader.mjs`（注入 + 拒载码，**只加 `kind` 透传，不改其它**）、`components/cardKeys.mjs`、`check-shared-refs.mjs`、`outputFormats.mjs` 的 `issue-card` 三列、`components/renderBoundary.mjs` 的 5 槽指针化、`check-quotes.mjs`、`check-case-assert.mjs`、`docs/reports/2026-11-03-s-b-card-sha-baseline.md`
+- 勿重做（S-A / S-B 已实现，文件级）：`tools/docgen/data/**` 的 `@` 展开机制、`components/seatLoader.mjs`（注入 + 拒载码，**只加 `kind` 透传，不改其它**）、`components/cardKeys.mjs`、`check-shared-refs.mjs`、`outputFormats.mjs` 的 `issue-card` 三列、`components/renderBoundary.mjs` 的 5 槽指针化、`check-quotes.mjs`、`check-case-assert.mjs`、`docs/reports/baseline/2026-11-03-s-b-card-sha-baseline.md`
 - 勿改（已签三件 + PRD）：`docs/superpowers/specs/2026-11-03-s-c-card-shape-design.md` / 其 testcase / plan —— **要动必须回 ② 段重签并在 `gate-record.md:99` 做「签后增量登记」**；PRD 正文 0 改动（D16 / D17 只引用编号，PRD `:147`）
 
 ## 开放问题

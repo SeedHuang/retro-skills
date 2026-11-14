@@ -9,7 +9,7 @@
 
 | # | 核对项 | 结果 | 证据（本席自跑） |
 |---|---|---|---|
-| 1 | ③① 执行步骤 ↔ 产出（T0） | 成立 | `docs/reports/2026-11-04-s-d-evidence/impact-sheet.md` 与同目录 `README.md` 均在；`git hash-object docs/reports/2026-11-04-s-d-evidence/impact-sheet.md` → `c9740b500df9db93d5310f08794afbfbabe85045`（与 plan §7 T0 宣称值逐字相等）；`Test-Path .session/reviews/2026-11-04-s-d` → `False`（§1.1） |
+| 1 | ③① 执行步骤 ↔ 产出（T0） | 成立 | `docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md` 与同目录 `README.md` 均在；`git hash-object docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md` → `c9740b500df9db93d5310f08794afbfbabe85045`（与 plan §7 T0 宣称值逐字相等）；`Test-Path .session/reviews/2026-11-04-s-d` → `False`（§1.1） |
 | 2 | ③① 执行步骤 ↔ 产出（T1） | 成立 | `tools/docgen/data/seats/senior-sdet.json:4` = `"dimension": "测试设计",`；`tools/docgen/test/sdet-data.test.mjs:9` 的 `KEYS` 含 `dimension`、`:17` = `assert.equal(e.dimension, '测试设计')`；`docs/agents/senior-sdet.md:4` = `- 维度：测试设计`、`docs/agents/README.md:19` 维度格 = `测试设计`；单跑 `ℹ tests 3 / pass 3 / fail 0`（§1.2） |
 | 3 | ③① 执行步骤 ↔ 产出（T2） | 成立 | `tools/docgen/data/seats/senior-sdet.json:144` 的 `rationale` 首句 = 「测试开发工程师。」；`tools/docgen/test/sc-card-shape.test.mjs:605` = `const words = ['资深', '20 年', '十年']`、`:649` 同三词面；`docs/superpowers/specs/2026-11-03-s-c-card-shape-design.md:108` 与 `:151` 已回填三词面；单跑 `ℹ tests 60 / pass 58 / fail 0 / skipped 2`（§1.3） |
 | 4 | ③① 执行步骤 ↔ 产出（T3） | 成立 | `tools/docgen/test/card-render.test.mjs:619` 块名已含「每席维度格非空」、`:632` 为新增断言；`docs/superpowers/specs/2026-10-29-agent-card-s4-render-design-testcase.md:279` / `:710` / `:730` / `:2332` 四处同步；绿档单跑 `✔ S4-TC-B04 … / tests 1 / pass 1 / fail 0`；红档实复现（§1.4、§5.3） |
@@ -39,8 +39,8 @@
 
 | 核什么 | 命令 | 输出 |
 |---|---|---|
-| 迁账件在 git 内 | `git diff --name-status a495656..HEAD` | `A docs/reports/2026-11-04-s-d-evidence/README.md`、`A docs/reports/2026-11-04-s-d-evidence/impact-sheet.md` |
-| 逐字复制 | `git hash-object docs/reports/2026-11-04-s-d-evidence/impact-sheet.md` | `c9740b500df9db93d5310f08794afbfbabe85045`（与 plan §7 T0 写的同一串） |
+| 迁账件在 git 内 | `git diff --name-status a495656..HEAD` | `A docs/reports/evidence/2026-11-04-s-d-evidence/README.md`、`A docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md` |
+| 逐字复制 | `git hash-object docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md` | `c9740b500df9db93d5310f08794afbfbabe85045`（与 plan §7 T0 写的同一串） |
 | 源目录已删 | `Test-Path .session/reviews/2026-11-04-s-d` | `False` |
 | `⑤@S-D` 兑付登记 | js 行索引定位后打印行尾 | 含「**（2026-11-04 S-E T0 已兑付：1 件 → …`impact-sheet.md` + `README.md` 映射；`git hash-object` 迁移前后相等 `c9740b50…`；`.session/reviews/2026-11-04-s-d/` 已删）**」 |
 
@@ -154,10 +154,10 @@ git diff --name-status a495656..HEAD   → 19 行
 | 2 | `M docs/after/20261104101304-s-c-checkitem-returns-deferral-open-decisions.md` | 第 13 行（M） | 白名单内 |
 | 3 | `M docs/agents/README.md` | 第 9 行（M） | 白名单内 |
 | 4 | `M docs/agents/senior-sdet.md` | 第 8 行（M） | 白名单内 |
-| 5 | `A docs/reports/2026-11-04-s-d-evidence/README.md` | 第 15 行（A） | 白名单内 |
-| 6 | `A docs/reports/2026-11-04-s-d-evidence/impact-sheet.md` | 第 16 行（A） | 白名单内 |
-| 7 | `A docs/reports/2026-11-04-s-e-bypass-audit.md` | 第 18 行（A） | 白名单内 |
-| 8 | `A docs/reports/2026-11-04-s-e-plan-gate.md` | 第 19 行（A） | 白名单内 |
+| 5 | `A docs/reports/evidence/2026-11-04-s-d-evidence/README.md` | 第 15 行（A） | 白名单内 |
+| 6 | `A docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md` | 第 16 行（A） | 白名单内 |
+| 7 | `A docs/reports/evidence/2026-11-04-s-e-bypass-audit.md` | 第 18 行（A） | 白名单内 |
+| 8 | `A docs/reports/evidence/2026-11-04-s-e-plan-gate.md` | 第 19 行（A） | 白名单内 |
 | 9 | `A docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md` | 第 17 行（A） | 白名单内 |
 | 10 | `M docs/superpowers/specs/2026-10-29-agent-card-s4-render-design-testcase.md` | 第 7 行（M） | 白名单内 |
 | 11 | `M docs/superpowers/specs/2026-11-03-s-c-card-shape-design-testcase.md` | 第 6 行（M） | 白名单内 |
@@ -172,7 +172,7 @@ git diff --name-status a495656..HEAD   → 19 行
 
 - **白名单外真实变更 = 0**（19 行 100% 命中 §3 行号）。
 - 形态与 §3 声明逐件相符：§3 这 19 行声明 M 14 / A 5；实测 M **14**（上表第 1 / 2 / 3 / 4 / 10 / 11 / 12 / 13 / 14 / 15 / 16 / 17 / 18 / 19 行）、A **5**（上表第 5 / 6 / 7 / 8 / 9 行），无「声明 M 实为 A」的不一致。
-- §3 尚未兑现的 2 行 = 第 20 行（`docs/reports/2026-11-04-s-e-quality-evidence/` 4 件，属 ④ / ⑤ 段）与第 21 行（`docs/handoffs/2026-11-04-next-batch-after-s-e.md`，属 T5 收口）——与 plan §7 T5「进行中」一致，不是漏项（同 §6 F-3 的可核性建议）。
+- §3 尚未兑现的 2 行 = 第 20 行（`docs/reports/evidence/2026-11-04-s-e-quality-evidence/` 4 件，属 ④ / ⑤ 段）与第 21 行（`docs/handoffs/2026-11-04-next-batch-after-s-e.md`，属 T5 收口）——与 plan §7 T5「进行中」一致，不是漏项（同 §6 F-3 的可核性建议）。
 - **协作边界（审计须写明）**：本判只成立到「此刻已发生的变更 + §3 声明的白名单」。④ / ⑤ 段落件后，若出现第 20 / 21 行以外的文件，须按 `docs/prd/20261024073606-dev-workflow-mainline/index.md:328` 第②条在 `④@S-E` 前重核一遍。
 
 ### 4.2 `.session` 过程账不计入变更清单
@@ -227,8 +227,8 @@ TEST_EXIT=1
 | # | 级别 | 问题 | 证据 | 建议解法 |
 |---|---|---|---|---|
 | F-1 | P2 | **R8 的处置证明只在 `.session/`（不进 git、不在本批 `diff` 内）**：R8 要求「必须在本批 `diff` 内给出该口径在上游签字件与同族文档中的全部命中的处置」。本批 V9 词面加严触到两处**既有** `十年` 命中，处置（「历史保留不改」+ 理由）只写在本批 `impact-sheet.md` §2 第 1 行；该件在 `.session/reviews/2026-11-04-s-e/`，`git check-ignore` 命中 `.session/` → ③ 出口时刻**不满足「在 `diff` 内」** | `.session/reviews/2026-11-04-s-e/impact-sheet.md:64`（登记两处 + 「历史保留不改」理由）；两处实体仍在：`docs/superpowers/specs/2026-10-19-docgen-agent-senior-sdet-design.md:64`、`docs/superpowers/specs/2026-10-21-docgen-replace-intent-change-design-testcase.md:1047`；`tools/scope-sweep/keywords.json:329` 的 `I34.scope` 4 文件**不含**这两件 → 机械面无覆盖 | ⑤ 段收口时把 `impact-sheet.md` 迁进 `docs/superpowers/reviews/2026-11-04-s-e/`（`findImpactSheet` 认该根，进 git 即在 `diff` 内），并在 `⑤@S-E` 的「核了什么」写明「两处历史件的处置见该件 §2 #1」；不要只迁到 `docs/reports/…-evidence/`（脚本不扫该根，见 F-2） |
-| F-2 | P3 | **改判证据的收口落点与回扫脚本的搜索根不一致（计划门 P3-B 仍 OPEN）**：`impact-sheet.md` 第 5 行写「收口时整单迁 `docs/reports/2026-11-04-s-e-evidence/`」，而 `findImpactSheet` 只扫 `.session/reviews/` 与 `docs/superpowers/reviews/` → 迁后对 `sweep --check` 不可见，复核退化为人工读；plan §3 末行（第 97 行）只说明「不落 `docs/`」，未写收口去向 | `.session/reviews/2026-11-04-s-e/impact-sheet.md:5`；`docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md:97`；`scripts/scope-sweep.mjs` 的 `findImpactSheet` 两根（计划门 §7.1 已复算） | plan §3 末行补一句「收口去向 = `docs/superpowers/reviews/2026-11-04-s-e/`（脚本搜索根内）」，或保留 `docs/reports/` 但在 `⑤@S-E` 行明写「不在脚本搜索根内，靠人工读该件」。二选一，落 plan 后再收口 |
-| F-3 | P3 | **plan §7 的「T5 进行中」未点明剩余项全貌**：§3 21 行里第 20 行（`docs/reports/2026-11-04-s-e-quality-evidence/` 4 件）与第 21 行（`docs/handoffs/2026-11-04-next-batch-after-s-e.md`）同样未产出，§7 只写「门行 `③@S-E` 起待独立审计」 | `docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md:135`（T5 行）与 `:94-95`（§3 第 20 / 21 行）；`git diff --name-status a495656..HEAD` 19 行里无这两项 | T5 行余项改为「门行 `③④⑤` + §3 第 20 / 21 行两件（质量证据账 4 件 / 交接件）」，让 ④ / ⑤ 段照单收口、不靠记忆补 |
+| F-2 | P3 | **改判证据的收口落点与回扫脚本的搜索根不一致（计划门 P3-B 仍 OPEN）**：`impact-sheet.md` 第 5 行写「收口时整单迁 `docs/reports/2026-11-04-s-e-evidence/`」（该目录不存在，在盘实为 `docs/reports/evidence/2026-11-04-s-e-quality-evidence/`），而 `findImpactSheet` 只扫 `.session/reviews/` 与 `docs/superpowers/reviews/` → 迁后对 `sweep --check` 不可见，复核退化为人工读；plan §3 末行（第 97 行）只说明「不落 `docs/`」，未写收口去向 | `.session/reviews/2026-11-04-s-e/impact-sheet.md:5`；`docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md:97`；`scripts/scope-sweep.mjs` 的 `findImpactSheet` 两根（计划门 §7.1 已复算） | plan §3 末行补一句「收口去向 = `docs/superpowers/reviews/2026-11-04-s-e/`（脚本搜索根内）」，或保留 `docs/reports/` 但在 `⑤@S-E` 行明写「不在脚本搜索根内，靠人工读该件」。二选一，落 plan 后再收口 |
+| F-3 | P3 | **plan §7 的「T5 进行中」未点明剩余项全貌**：§3 21 行里第 20 行（`docs/reports/evidence/2026-11-04-s-e-quality-evidence/` 4 件）与第 21 行（`docs/handoffs/2026-11-04-next-batch-after-s-e.md`）同样未产出，§7 只写「门行 `③@S-E` 起待独立审计」 | `docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md:135`（T5 行）与 `:94-95`（§3 第 20 / 21 行）；`git diff --name-status a495656..HEAD` 19 行里无这两项 | T5 行余项改为「门行 `③④⑤` + §3 第 20 / 21 行两件（质量证据账 4 件 / 交接件）」，让 ④ / ⑤ 段照单收口、不靠记忆补 |
 | F-4 | P3 | **`--freeze` 同批下调 3 个无关基线，plan §7 未留取证命令**：`I27 7→6`、`I31 10→0`、`I33 1→0` 只写「系实况下降」，无「这三处 scope 文件本批零改动」的证据。本席已独立复算属实（最后一次改动早于本批），但这句断言本身在 ③ 出口时刻**不可复算** | `tools/scope-sweep/baseline.json` 的 `diff`（`I27` / `I31` / `I33` 三行）；plan §7 第 134 行原文「另 `I27 7→6` / `I31 10→0` / `I33 1→0` 系实况下降」；本席取证：`git log --oneline -1 -- docs/superpowers/specs/2026-11-03-s-a-data-layer-design.md` → `5ffe400`、`-- tools/docgen/test/tool-tiers.test.mjs` → `9687281` | plan §7 T4 行补三行取证（每个下调项一条 `git log --oneline -1 -- <scope 文件>`），落进 `④@S-E` 前的复核证据位；不改数字，只补「为什么降」的可复算依据 |
 | F-5 | P3 | **B04 红档构造缺「无 BOM 写回」一步**：plan §5 与 S4 testcase 的红档写法只写「删 `dimension` 键」，实际用 PowerShell 5 `Set-Content` 写回会带 UTF-8 BOM → 数据解析当场 `SyntaxError`，红档变成「加载失败红」而非「断言红」，判别力被旁路 | 本席首次构造 `GEN_EXIT=1` + `SyntaxError: Unexpected token '﻿'`；改 node `fs.writeFileSync(…, 'utf8')` 后才得到 `AssertionError … 席「senior-sdet」的「维度」格为空`；落点：`docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md:113` 与 `docs/superpowers/specs/2026-10-29-agent-card-s4-render-design-testcase.md:730` 的红档注 | 两处红档写法各补半句「键删改必须用无 BOM 写回（`fs.writeFileSync(path, text, 'utf8')`）；用 `Set-Content` 会引入 BOM 使红档失真」；④ 段按此复算即可拿到「断言红」而非「解析红」 |
 

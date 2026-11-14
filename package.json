@@ -28,7 +28,7 @@
     "baseline:update": "node tools/docgen/models/agents/scripts/update-baseline.mjs --all",
     "measure:ledger": "node tools/review-ledger/scripts/measure-token-efficiency.mjs",
     "measure:ledger:check": "node tools/review-ledger/scripts/measure-token-efficiency.mjs --check",
-    "reproduce:p2-eval": "node docs/reports/2026-11-12-agent-model-p2-eval/raw/reproduce-p2-eval.mjs"
+    "reproduce:p2-eval": "node docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/raw/reproduce-p2-eval.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -20,7 +20,7 @@
 - **已完成**：
   - **S-A 数据层** 五段全闭环（`skills/dev-workflow/references/gate-record.md:81`–`:85`，`②@S-A`…`⑤@S-A` 全签「过」）。
   - **S-B 契约层** 五段全闭环（同文件 `:89`–`:97`）：`②@S-B`（含三次签后增量）/ `②→③@S-B` / `③@S-B` / `④@S-B` / `⑤@S-B`（用户终签原话逐字转录 = `S-B ⑤ 交付审计通过`）。
-  - S-B 交付物：`agents/*.md` 15 张重生成 + `tools/docgen/fixtures/*.evidence.json` 15 份（判者 = 独立实例 `reviewer-ai-sb-task6-a1-20261103`）；新脚本 `tools/docgen/check-quotes.mjs`、`tools/docgen/check-case-assert.mjs`；冻结基线 `docs/reports/2026-11-03-s-b-card-sha-baseline.md`；三件已签（spec 245 行 / testcase 867 行 / plan 290 行、52 Step 全勾）。
+  - S-B 交付物：`agents/*.md` 15 张重生成 + `tools/docgen/fixtures/*.evidence.json` 15 份（判者 = 独立实例 `reviewer-ai-sb-task6-a1-20261103`）；新脚本 `tools/docgen/check-quotes.mjs`、`tools/docgen/check-case-assert.mjs`；冻结基线 `docs/reports/baseline/2026-11-03-s-b-card-sha-baseline.md`；三件已签（spec 245 行 / testcase 867 行 / plan 290 行、52 Step 全勾）。
 - **验证证据**：见元信息表『验证基线』（单源，勿在此重复）。
 - **提交状态**：S-B 施工批已全部 commit（末四条 = `2cdc600`（Task 8）→ `b21a2eb`（④ 补测）→ `d4c3ebb`/`2eab213`/`d0431ff`（④⑤ 门行校正）→ `a18b56c`（⑤ 终签行））。**本交接词本身尚未 commit**（工作树唯一未跟踪件 `docs/handoffs/2026-11-04-s-c-card-shape.md`），是否提交由用户决定。
 - **工作树异常**：无。
@@ -46,7 +46,7 @@
   - `docs/superpowers/specs/2026-11-03-s-b-contract-layer-design.md` **§11.6（`:212`–`:215`）**：S-C 遗留清单（三态 5 行 / `trigger.kind` 四值 / 斜杠串清零 / 删人设 / `HOST_TERM` / `needs` 槽）
   - `docs/superpowers/specs/2026-11-03-s-b-contract-layer-design-testcase.md` **§0 判据约定**（`PROBE` / `COPY` / `GATE` / `COUNT` 各是什么）+ `:555` 的「单批性声明」（S-C 一改卡面，`SB-TC-06` / `SB-TC-32` 的一次性档与 `SB_BASE` 必须按新 BASE 重算）
   - `tools/docgen/components/renderCard.mjs`、`tools/docgen/templates/*.tpl`、`tools/docgen/card-model/validateCardModel.mjs`、`tools/docgen/test/s2-card-rewrite.test.mjs`（五处冻结断言所在处）、`tools/docgen/test/card-model.test.mjs`（`S1-TC-G09` 行）
-- 勿重做（S-A / S-B 已实现，文件级）：`tools/docgen/data/**`（拆 JSON + `@` 引用）、`components/seatLoader.mjs`（注入 + 3 个拒载码）、`components/cardKeys.mjs`、`check-shared-refs.mjs`、`outputFormats.mjs` 的 `issue-card` 三列、`components/renderBoundary.mjs` 的 5 槽指针化、`check-quotes.mjs`、`check-case-assert.mjs`、`docs/reports/2026-11-03-s-b-card-sha-baseline.md`
+- 勿重做（S-A / S-B 已实现，文件级）：`tools/docgen/data/**`（拆 JSON + `@` 引用）、`components/seatLoader.mjs`（注入 + 3 个拒载码）、`components/cardKeys.mjs`、`check-shared-refs.mjs`、`outputFormats.mjs` 的 `issue-card` 三列、`components/renderBoundary.mjs` 的 5 槽指针化、`check-quotes.mjs`、`check-case-assert.mjs`、`docs/reports/baseline/2026-11-03-s-b-card-sha-baseline.md`
 - 勿改（已签三件）：S-B 的 spec / testcase / plan —— 要动必须回 ② 段重签并在 `gate-record.md` 做「签后增量登记」（S-B 做过三次，样式见 `:89`）
 
 ## 开放问题

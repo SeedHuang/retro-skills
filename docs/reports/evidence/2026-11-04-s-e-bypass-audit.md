@@ -36,7 +36,7 @@ Select-String -Path docs/prd/20261102212627-card-data-contract-and-proof/index.m
 **实际输出（首行 / 计数）**
 
 - `git log --oneline -1` → `a495656 docs(handoff): 基线数字校正 + HEAD 取法说明 + 一条未复现红的留观`
-- `git status --porcelain -uall` → **4 行**：`M skills/dev-workflow/references/gate-record.md`、`?? docs/reports/2026-11-04-s-d-evidence/README.md`、`?? docs/reports/2026-11-04-s-d-evidence/impact-sheet.md`、`?? docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md`——**无一行落在 `docs/prd/`**
+- `git status --porcelain -uall` → **4 行**：`M skills/dev-workflow/references/gate-record.md`、`?? docs/reports/evidence/2026-11-04-s-d-evidence/README.md`、`?? docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md`、`?? docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md`——**无一行落在 `docs/prd/`**
 - `git diff -U0 -- <两份 PRD>` → 输出 **0 行**、`diff_exit=0`（`-U0` = 不输出上下文行，故空输出即「无改动」）
 - 第一份 PRD 的 `^\| F-\d+` → **48 行 / 去重 24 个 ID**（`F-01`…`F-24`；48 = §10 表 24 行 + 路线图表 24 行，同一 ID 在两表各出现一次）
 - 第二份 PRD 的 `^\| F-\d+` → **0 行 / 0 个 ID**（该 PRD 无 §10、无 F 编号，换载体登记见 `skills/dev-workflow/references/gate-record.md`）
@@ -61,12 +61,12 @@ plan §3 白名单共 **21 行**（第 1 至 14 行形态 M、第 15 至 21 行�
 | # | 路径 | 状态 | `git cat-file -e HEAD:<path>` | 对应 plan §3 行 | 判定 |
 |---|---|---|---|---|---|
 | 1 | `skills/dev-workflow/references/gate-record.md` | M | exit 0（HEAD 存在） | 第 12 行（M） | 白名单内 |
-| 2 | `docs/reports/2026-11-04-s-d-evidence/README.md` | A | exit 128（HEAD 无此件） | 第 15 行（A） | 白名单内 |
-| 3 | `docs/reports/2026-11-04-s-d-evidence/impact-sheet.md` | A | exit 128（HEAD 无此件） | 第 16 行（A） | 白名单内 |
+| 2 | `docs/reports/evidence/2026-11-04-s-d-evidence/README.md` | A | exit 128（HEAD 无此件） | 第 15 行（A） | 白名单内 |
+| 3 | `docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md` | A | exit 128（HEAD 无此件） | 第 16 行（A） | 白名单内 |
 | 4 | `docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md` | A | exit 128（HEAD 无此件） | 第 17 行（A） | 白名单内 |
 
 - **白名单外真实变更 = 0**。白名单其余 17 行（第 1 至 11、13、14 行与第 18 至 21 行）属 T1–T5 施工产出，当前**尚未开工**（plan §7 执行记录：T0 完成、T1–T5 未开工），故此刻不存在对应变更——这不是漏项，是批次尚在 ① 段。
-- 本件 `docs/reports/2026-11-04-s-e-bypass-audit.md` 已在白名单第 18 行登记（S-D 批曾被记为「白名单外 1 件」，本批已提前登记，该缺口不再复现）。
+- 本件 `docs/reports/evidence/2026-11-04-s-e-bypass-audit.md` 已在白名单第 18 行登记（S-D 批曾被记为「白名单外 1 件」，本批已提前登记，该缺口不再复现）。
 - 当前变更行数 = 4，全部来自 T0（迁账）与 plan 建档；**gate-record 的改动实测量 = 1 行**（`git diff --stat` → `1 file changed, 1 insertion(+), 1 deletion(-)`），内容为 `⑤@S-D` 行尾的兑付登记。
 
 ### 2.2 按变更类型计数
@@ -144,7 +144,7 @@ plan §3 白名单共 **21 行**（第 1 至 14 行形态 M、第 15 至 21 行�
 
 **建议落进 `①@S-E` / `②@S-E` 门行的「核了什么」首行证据句（可直接转录，一行）**
 
-`旁路（PRD §4.2 第 319 / 320 / 333 行）；F 集合差集 = 空（git diff -U0 -- docs/prd/20261024073606-dev-workflow-mainline/index.md docs/prd/20261102212627-card-data-contract-and-proof/index.md → 输出 0 行、exit 0；两侧计数 = 48 行 / 24 个唯一 ID（F-01…F-24）与 0 行 / 0 个 ID；双向差集 0 / 0）；变更清单 = git status --porcelain -uall 4 行逐行落 plan §3 白名单第 12 / 15 / 16 / 17 行、白名单外 0；新增 spec 0 / 新增 testcase 0 / 新增载体（规则 / 技能 / 角色卡 / 新脚本）0；审计记录 docs/reports/2026-11-04-s-e-bypass-audit.md`
+`旁路（PRD §4.2 第 319 / 320 / 333 行）；F 集合差集 = 空（git diff -U0 -- docs/prd/20261024073606-dev-workflow-mainline/index.md docs/prd/20261102212627-card-data-contract-and-proof/index.md → 输出 0 行、exit 0；两侧计数 = 48 行 / 24 个唯一 ID（F-01…F-24）与 0 行 / 0 个 ID；双向差集 0 / 0）；变更清单 = git status --porcelain -uall 4 行逐行落 plan §3 白名单第 12 / 15 / 16 / 17 行、白名单外 0；新增 spec 0 / 新增 testcase 0 / 新增载体（规则 / 技能 / 角色卡 / 新脚本）0；审计记录 docs/reports/evidence/2026-11-04-s-e-bypass-audit.md`
 
 **本件对后续段的约束（必须被下游读到）**
 

@@ -189,7 +189,7 @@ export function checkGateRecord(text) {
 
   // 单份体积上限
   const bytes = Buffer.byteLength(String(text ?? ''), 'utf8')
-  if (bytes > LIMITS.fileBytes) fileIssues.push(`文件 ${bytes} 字节 > ${LIMITS.fileBytes}（长证据外迁到 docs/reports/<批次>-evidence/）`)
+  if (bytes > LIMITS.fileBytes) fileIssues.push(`文件 ${bytes} 字节 > ${LIMITS.fileBytes}（长证据外迁到 docs/reports/evidence/<批次>-evidence/）`)
 
   reasons.push(...fileIssues, ...rowsWithIssues.flatMap((x) => x.issues))
   return { rows: data.length, splitting, reasons, rowsWithIssues, fileIssues }

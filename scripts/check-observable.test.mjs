@@ -24,7 +24,7 @@ const TERMS_FILE = join(REPO, 'tools', 'docgen', 'models', 'rules', 'vocab', 'ob
 const EXEMPT_FILE = join(REPO, 'tools', 'docgen', 'models', 'rules', 'vocab', 'observable-exempt.json')
 const TC_FILE = join(REPO, 'docs', 'superpowers', 'specs', '2026-10-31-observable-criteria-rollout-design-testcase.md')
 const PRD = join(REPO, 'docs', 'prd', '20261031202331-observable-criteria-rollout', 'index.md')
-const TRIAGE = join(REPO, 'docs', 'reports', '2026-10-31-observable-s1-triage.md')
+const TRIAGE = join(REPO, 'docs', 'reports', 'research', '2026-10-31-observable-s1-triage.md')
 // 阶段 1 起规则文档已退出 `rules/`：测试取原文改读留底（`docs/bak/rules/observable-criteria.md`）
 const RULE_DOC = join(REPO, 'docs', 'bak', 'rules', 'observable-criteria.md')
 // bak 含状态头 + 承接对照表：取「原文段」= 状态头之后、`## 承接对照表` 之前的正文块

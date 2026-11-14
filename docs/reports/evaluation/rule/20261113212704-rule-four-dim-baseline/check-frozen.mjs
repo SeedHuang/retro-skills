@@ -1,6 +1,6 @@
 // check-frozen.mjs —— A1–A5 冻结与只读比对（契约见 spec §8.1）
 // 冻结只在 M0 执行一次（--freeze，已有冻结件且无 --force 即退出 2）；之后一律只读比对。
-// 本文件只读写 docs/reports/2026-11-13-rule-agent-shared-infra-baseline/，不动任何被跟踪件。
+// 本文件只读写 docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/，不动任何被跟踪件。
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs'
 import { join, resolve, dirname, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..', '..', '..')
+const REPO = resolve(HERE, '..', '..', '..', '..', '..')
 
 const AGENTS_DIR = join(REPO, 'agents')
 const AGENT_JSONS = join(REPO, 'tools', 'docgen', 'models', 'agents', 'jsons')

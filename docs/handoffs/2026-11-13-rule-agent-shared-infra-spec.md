@@ -20,7 +20,7 @@
 - 已完成：
   - 上一轮「rule/agent 渲染拉齐」Task 0–11 全部完成并已合并 master：`d8bebcc`（TC-04 收口）、`4fed9cf`（勾选 plan 全部步骤）；③ 已由 reviewer-audit 签字（`docs/devworkflows/20261113161413-rule-agent-render-alignment/gate-record.md` 第 14 行）。
   - 本轮 PRD v0.4 已写完：`docs/prd/20261113195604-rule-agent-shared-infra.md`；核心是 §4.2 统一入参契约、§5 A1–A10 验收、§7 M0–M4 里程碑。
-  - 三角色 6 轮评审闭环：`senior-sdet` 与 `reviewer-audit` 均给出「可进 spec」，记录在 `docs/reports/2026-11-13-rule-agent-shared-infra-prd-review/{sdet.md,audit.md}`（先读尾部第 6 轮）。
+  - 三角色 6 轮评审闭环：`senior-sdet` 与 `reviewer-audit` 均给出「可进 spec」，记录在 `docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/{sdet.md,audit.md}`（先读尾部第 6 轮）。
   - 旧 rule 生产链处置已定：M4 移入 `tools/docgen/bak_rule_workflow/`，不删除（PRD §2「旧流程处置」）。
 - 验证证据：见元信息表「验证基线」（单源）。
 - 提交状态：未提交；PRD 与评审记录两个未跟踪路径由用户决定是否 commit。
@@ -29,8 +29,8 @@
 ## 过程记录
 
 - `docs/prd/20261113195604-rule-agent-shared-infra.md`（先读 §11 评审记录表与 §5 A1–A10）
-- `docs/reports/2026-11-13-rule-agent-shared-infra-prd-review/sdet.md`（先读尾部第 6 轮）
-- `docs/reports/2026-11-13-rule-agent-shared-infra-prd-review/audit.md`（先读尾部第 6 轮）
+- `docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/sdet.md`（先读尾部第 6 轮）
+- `docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/audit.md`（先读尾部第 6 轮）
 - `docs/devworkflows/20261113161413-rule-agent-render-alignment/gate-record.md`（上一轮 ③ 签字，勿改）
 - 历史交接词链：`docs/handoffs/2026-11-13-rule-agent-prd-review.md` → `docs/handoffs/2026-11-13-rule-agent-m0a.md` → 本文件
 
@@ -77,9 +77,9 @@
 
 ## 开工前先做
 
-1. `git status --porcelain`（应仅 `docs/prd/20261113195604-rule-agent-shared-infra.md` 与 `docs/reports/2026-11-13-rule-agent-shared-infra-prd-review/` 两项）；`npm run check`（应 `# tests 802 / pass 800 / fail 0`、`agents 18/18`、`baseline 19/19`）。
+1. `git status --porcelain`（应仅 `docs/prd/20261113195604-rule-agent-shared-infra.md` 与 `docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/` 两项）；`npm run check`（应 `# tests 802 / pass 800 / fail 0`、`agents 18/18`、`baseline 19/19`）。
 2. 读 PRD `§2 / §4.1–§4.5 / §5 / §7 / §8`。
-3. 读 `docs/reports/2026-11-13-rule-agent-shared-infra-prd-review/sdet.md` 与 `audit.md` 的第 6 轮。
+3. 读 `docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/sdet.md` 与 `audit.md` 的第 6 轮。
 4. 决策开放问题 1（是否先提交 PRD 与评审记录）并执行。
 5. 起草 spec：`docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design.md`，至少覆盖 §4.2 契约的类型定义、`infra` 六模块接口、目录迁移映射、A1–A10 的落点与命令。
 

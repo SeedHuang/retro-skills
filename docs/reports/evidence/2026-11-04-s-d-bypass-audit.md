@@ -13,8 +13,8 @@
 | 2 | 判据二：无 spec 增量 | hit（成立） | 白名单 23 件中 `spec` 新增 0（`docs/superpowers/specs/2026-10-27-s3-gate-wiring-design.md` 为 M，非 A） |
 | 3 | 判据二：无 testcase 增量 | hit（成立） | 白名单内 testcase 类新增 0；`tools/docgen/test/sc-card-shape.test.mjs` 为 M |
 | 4 | 判据二：无载体增量（规则 / 技能 / 角色卡 / 新脚本） | hit（成立） | `scripts/test-skip-allowlist.mjs` 与 `skills/managing-lessons-store/scripts/lessons.test.mjs` 均为 M（`git cat-file -e HEAD:<path>` → 存在）；新脚本 0、新规则 0、`agents/**` 0 改动 |
-| 5 | 判据二：搬迁 11 件是否「同内容换路径」 | na（本轮不能当场机械证） | 目标目录 `docs/reports/2026-11-04-s-c-card-shape-evidence/` 尚未建（`Test-Path` → False）；本席先按下表 §2.2 冻结 11 个 blob 指纹（git 按文件内容算出的指纹），交 ④ / ⑤ 比对 |
-| 6 | 变更清单是否覆盖全部变更面 | miss（未覆盖 1 件） | 本件 `docs/reports/2026-11-04-s-d-bypass-audit.md` 不在 plan §3 白名单 → 见 §4 R1 |
+| 5 | 判据二：搬迁 11 件是否「同内容换路径」 | na（本轮不能当场机械证） | 目标目录 `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/` 尚未建（`Test-Path` → False）；本席先按下表 §2.2 冻结 11 个 blob 指纹（git 按文件内容算出的指纹），交 ④ / ⑤ 比对 |
+| 6 | 变更清单是否覆盖全部变更面 | miss（未覆盖 1 件） | 本件 `docs/reports/evidence/2026-11-04-s-d-bypass-audit.md` 不在 plan §3 白名单 → 见 §4 R1 |
 | 7 | 审计时点全仓门禁实况（不作 ①② 判据，只记基线） | hit（实跑记录） | `npm run check` → `# tests 1541 / # pass 1535 / # fail 1 / # skipped 5`、末行 `check 未通过`（exit 1）；红因 = plan `:105` 自身引用的裸名 `test.mjs` → 见 §4 R6 |
 
 ## 1 ① 旁路判据一：F 集合差集
@@ -58,8 +58,8 @@ Select-String -Path docs\prd\20261102212627-card-data-contract-and-proof\index.m
 | 2 | `tools/docgen/test/sc-card-shape.test.mjs` | M | 改既有测试文件 | T1 改窗口常量、T2 改两条用例的 skip 分支；用例块不增（白名单按名核），非新增 testcase |
 | 3 | `scripts/test-skip-allowlist.mjs` | M | 改既有脚本 | `git cat-file -e HEAD:<path>` → 存在；只增 2 条名单项，非「新增脚本」 |
 | 4 | `docs/superpowers/specs/2026-10-27-s3-gate-wiring-design.md` | M | 改既有 spec 的计数句 | 「现 2 条」→ 实况值；非新增 spec；属「改已签件正文」，见 §4 R2 |
-| 5 | `docs/reports/2026-11-04-s-c-card-shape-evidence/README.md` | A | 纯流程文档（迁移映射表） | 非三类；先例同款：`2026-11-01-s2-card-comprehension-baseline-evidence/README.md`（`c015673` 迁移批所建） |
-| 6–16 | `docs/reports/2026-11-04-s-c-card-shape-evidence/{quality,parliament}/*.md`（11 件） | A（搬迁） | 同内容换路径 | 源 11 件在 `.session/reviews/` 两目录（实测 5 + 6 件），内容不重写；机械判据见 §2.2 |
+| 5 | `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/README.md` | A | 纯流程文档（迁移映射表） | 非三类；先例同款：`2026-11-01-s2-card-comprehension-baseline-evidence/README.md`（`c015673` 迁移批所建） |
+| 6–16 | `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/{quality,parliament}/*.md`（11 件） | A（搬迁） | 同内容换路径 | 源 11 件在 `.session/reviews/` 两目录（实测 5 + 6 件），内容不重写；机械判据见 §2.2 |
 | 17 | `skills/dev-workflow/references/gate-record.md` | M | 改既有（门行载体） | 只改路径字符串 + 落门行，结论与判断逐字保留 |
 | 18 | `docs/after/20261104101304-s-c-checkitem-returns-deferral-open-decisions.md` | M | 改既有 | G6 行移入 §5.1（已闭合）+ 增卡点闭合一行 |
 | 19 | `docs/superpowers/plans/2026-11-04-s-d-residuals-and-dead-code.md` | A | 纯流程文档（plan） | 旁路本身要求 plan 白名单（§4.2 `:328`），plan 不属三类 |
@@ -67,7 +67,7 @@ Select-String -Path docs\prd\20261102212627-card-data-contract-and-proof\index.m
 | 21 | `docs/after/20261024174253-dev-workflow-mainline-open-items.md` | M | 改既有 | 线 G 两行「做完即删条」整行移出 |
 | 22 | `tools/docgen/components/renderAgent.mjs` | D | 删除 | 整文件删除，非新增 |
 | 23 | `tools/docgen/components/sharedBlocks.mjs` | D | 删除 | 整文件删除，非新增 |
-| 24 | `docs/reports/2026-11-04-s-d-bypass-audit.md` | A | 纯流程文档（审计记录） | 由 PRD §4.2 `:333` 强制产生的审计证据，非三类；**未进 plan §3 白名单** → §4 R1 |
+| 24 | `docs/reports/evidence/2026-11-04-s-d-bypass-audit.md` | A | 纯流程文档（审计记录） | 由 PRD §4.2 `:333` 强制产生的审计证据，非三类；**未进 plan §3 白名单** → §4 R1 |
 
 ### 2.2 搬迁 11 件的基线 blob 指纹（`git hash-object`，交 ④ / ⑤ 逐件比对）
 

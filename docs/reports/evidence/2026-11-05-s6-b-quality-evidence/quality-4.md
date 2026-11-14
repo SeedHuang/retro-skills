@@ -62,7 +62,7 @@
 | S6B-TC-37 | 正 | 通过 | `CHECK` exit 0；末行 `check 全部通过`；全文含 `# fail 0` | `npm run check` → **exit 0**、`# tests 1541` / `# pass 1534` / `# fail 0` / `# skipped 7`、`④ markdown 检查通过（437 个文件 / 1935 张表）`、`[observable] 扫描 107 个 .md / 未豁免命中 0 行 / 已豁免 6 行 / stale 0 条`、末行 **`check 全部通过`** |
 | S6B-TC-38 | 正 | 通过 | `GATE` + `SWEEP` 各 exit 0，末行对位 | `GATE` → `baseline 38/38`（exit 0）；`SWEEP` → **exit 0**，末行 `sweep ok（命中未超基线、清单齐、scope 齐）`。当次 `impact-sheet.md` 已刷新（LastWriteTime `11:51:45`，晚于 spec `11:41:57` / testcase `11:45:08`），自动发现不再报「早于被扫文件」 |
 | S6B-TC-39 | 负 | 通过 | `roleKind = ''` → exit 1；首行 `UnknownPolicyRef: writeScope=spec.testcase:empty`；不含 `TemplateImpure` | exit 1；首行全等 `UnknownPolicyRef: writeScope=spec.testcase:empty`（`:228`）；无 `TemplateImpure` |
-| S6B-TC-40 | 边 | 通过 | 施工后 `# tests` ≥ `BASE` | 现 `# tests 1541`；`BASE` 施工前同值 1541（`docs/reports/2026-11-05-s6-b-step-3-audit.md:21` / `:116`）→ `A = B` |
+| S6B-TC-40 | 边 | 通过 | 施工后 `# tests` ≥ `BASE` | 现 `# tests 1541`；`BASE` 施工前同值 1541（`docs/reports/evidence/2026-11-05-s6-b-step-3-audit.md:21` / `:116`）→ `A = B` |
 | S6B-TC-41 | 正 | 通过 | `id` 形态 / 非保留名 / `text` 非空 / 唯一 / 组键序不变 | 违规项 = `[]` / `[]` / `[]`；`uniqueCount 19 = total 19`；组序 `code / governance / docs.input / build / ledger / workspace` |
 | S6B-TC-42 | 负 | 通过 | 跨组撞 `id` / 原型链保留名 → 各 exit 1、前缀 `UnknownPolicyRef:` | `paths:item=code.test:duplicate` / `paths:item=constructor`（`:208-217`） |
 | S6B-TC-43 | 正 | 通过 | `senior-sdet` 显式声明；其余未声明；三者 `WRITE_SCOPE == review.ledger.label` | `hasOwn` = true；RA/DO/`__default__` 键集无该字段；三者逐字相等（`seats.mjs:17-23`） |

@@ -85,7 +85,7 @@
 | `tools/docgen/test/support/dev-workflow-checks.mjs` | 修改 | `withRepoCopy` 的副本清单补 `tools/quality`（否则副本内 `card-model/vocab/*` import 时 ENOENT） |
 | `tools/docgen/test/cli-gate.test.mjs` | 修改 | 同上（最小仓副本补 `tools/quality`） |
 | `tools/docgen/baseline.json` | 修改（`baseline --write` 产物） | 37 → **38** 条 |
-| `docs/reports/2026-10-31-observable-s1-triage.md` | 新建 | 21 行分诊表（6 列表头，一次性产出、写完封存） |
+| `docs/reports/research/2026-10-31-observable-s1-triage.md` | 新建 | 21 行分诊表（6 列表头，一次性产出、写完封存） |
 | `docs/after/<时刻>-observable-exempt-expiry-open-decisions.md` | 新建 | `E-5b` 到期触发日 `2027-11-01`（D12 / D20） |
 | `rules/**` / `skills/**` 的 21 行命中处 | 修改（M 类改文案） | 能换成可判表述的改文案，不入豁免（分诊表逐行记 `path:line`） |
 
@@ -445,7 +445,7 @@ node --test --test-reporter=tap scripts/check-observable.test.mjs
 ## Task 5: 21 行逐行分诊（改文案 / 豁免 / 分诊表）+ `E-5b` 到期记录
 
 **Files:**
-- Create: `docs/reports/2026-10-31-observable-s1-triage.md`
+- Create: `docs/reports/research/2026-10-31-observable-s1-triage.md`
 - Create: `docs/after/<时刻>-observable-exempt-expiry-open-decisions.md`
 - Modify: `tools/quality/observable-exempt.json`（L 类入豁免）
 - Modify: `rules/**` / `skills/**` 的 M 类命中行（改文案）
@@ -471,7 +471,7 @@ node --test --test-reporter=tap scripts/check-observable.test.mjs
 | **P**（已合格） | 最小语义块内已有 marker → 不改不豁免（**这一档保证「不为本来合格的行补空转豁免」**） |
 | **L**（合法保留） | **只许术语引用 / 词表自身**（如「自省」作规则概念名、「宽松词」作术语）→ 入豁免，`reason` 必须写「这是术语引用，不是评价」+ **该术语出处**（`path:line`）；预期 **L ≤ 8** |
 
-- [x] **Step 3: 落分诊表 `docs/reports/2026-10-31-observable-s1-triage.md`**
+- [x] **Step 3: 落分诊表 `docs/reports/research/2026-10-31-observable-s1-triage.md`**
 
 表头**固定 6 列**：`| path:line | 命中词 | 块内 marker（有/无） | 分类（改文案 / 已合格 / 合法保留） | 处置 | 豁免 reason |`；每行一条命中；文末写对账行 `M + P + L = 21`、`exemptedLines = L`、`stale = 0`、`L ≤ 8`。**写成一次性产出，写完封存**（不被后续课题续写，故落 `docs/reports/` 而非 `docs/research/`）。
 
@@ -706,7 +706,7 @@ node --test --test-reporter=tap scripts/check-observable.test.mjs
 |---|---|---|
 | 1 | 词表单源与派生：`tools/quality/observable-terms.json` / `observable-exempt.json`(初版空) + 两 `vocab/` 派生 + `tools/docgen/test/card-model.test.mjs` + `docs/prd/20261026205821-agent-card-contract.md:271` 日期注 | `card-model.test.mjs` 58/58 + `gate 37/37` |
 | 2 | 校验器与常驻测试：`scripts/check-observable.mjs` + `scripts/check-observable.test.mjs`（**终态 78 条**；施工中曾为 52 条的中间态，该中间态**不单独成提交、不可复现**，一律以 78 条为准） | `node --test --test-reporter=tap scripts/check-observable.test.mjs` → `# tests 78 / # pass 78 / # fail 0` |
-| 3 | 分诊与豁免：`tools/quality/observable-exempt.json`（6 条）+ 8 处 M 类改文案（`skills/parliament/assets/agent-template.md` / `skills/parliament/references/host-duties.md` / `skills/retro-collect/SKILL.md`×2 / `skills/retro-collect/assets/facts-template.md` / `skills/retro-collect/assets/userwords-template.md` / `skills/review-loop/references/loop.md` / `skills/writing-after-docs/assets/after-template.md`）+ `docs/reports/2026-10-31-observable-s1-triage.md` + `docs/after/` 的两份记录（`…exempt-expiry…` / `…s1-open-items…`） | 真实仓 `node scripts/check-observable.mjs --check` exit 0 |
+| 3 | 分诊与豁免：`tools/quality/observable-exempt.json`（6 条）+ 8 处 M 类改文案（`skills/parliament/assets/agent-template.md` / `skills/parliament/references/host-duties.md` / `skills/retro-collect/SKILL.md`×2 / `skills/retro-collect/assets/facts-template.md` / `skills/retro-collect/assets/userwords-template.md` / `skills/review-loop/references/loop.md` / `skills/writing-after-docs/assets/after-template.md`）+ `docs/reports/research/2026-10-31-observable-s1-triage.md` + `docs/after/` 的两份记录（`…exempt-expiry…` / `…s1-open-items…`） | 真实仓 `node scripts/check-observable.mjs --check` exit 0 |
 | 4 | 规则文档与接线：`rules/observable-criteria.md` + `scripts/check-all.mjs`（⑦ 段）+ `package.json`（`check:observable`）+ `tools/docgen/components/baseline.mjs` / `baseline.json`（37→38）+ `tools/docgen/test/support/dev-workflow-checks.mjs` / `tools/docgen/test/cli-gate.test.mjs`（最小仓副本补 `tools/quality`） | `npm run check` 绿 + `sweep ok` + `gate 38/38` |
 | 5 | 流程与文档面（可与任一提交合并）：`docs/superpowers/plans/2026-11-01-observable-s1.md` + `docs/superpowers/specs/2026-10-31-observable-criteria-rollout-design.md`（P-1 两态 + 两处 pattern 增量注）+ 其 `-testcase.md`（两态 4 处 + 常量 3 增量注）+ `docs/prd/20261031202331-observable-criteria-rollout/index.md`（§8 F→S 表 + 两处日期注）+ `skills/dev-workflow/references/gate-record.md`（② 行增量登记 + ②→③ / ③ / ④ 三行） | `node scripts/check-gate-record.mjs` → `rows 42 bad 0` |
 

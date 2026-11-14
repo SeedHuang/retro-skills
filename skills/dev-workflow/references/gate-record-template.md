@@ -42,5 +42,5 @@
 |---|---|
 | 1 | 进 ① 时建任务目录 `docs/devworkflows/<YYYYMMDDHHmmss>-<任务名>/`，把本文件复制为 `gate-record.md` |
 | 2 | 每段收口后把 `[[...]]` 行替换为真实行；同任务增量追加新行，不改原行 `结论` |
-| 3 | 单份超 40 KB 时把长证据外迁到 `docs/reports/<批次>-evidence/`，格内只留短锚 |
+| 3 | 单份超 40 KB 时把长证据外迁到 `docs/reports/evidence/<批次>-evidence/`，格内只留短锚 |
 | 4 | 落行后跑 `node scripts/check-gate-record.mjs`，末行 `gate-record ok` 且 exit 0 |

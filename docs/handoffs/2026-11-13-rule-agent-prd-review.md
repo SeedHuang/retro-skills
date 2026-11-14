@@ -63,7 +63,7 @@ d:\Seed\retro-skills —— 把开发过程踩过的错沉淀成自动生效规�
 ## 遗留裁决与留观项
 
 - rule 基线尚未取数：当前仓库没有 per-rule 的 rule-inspector 分数报告；PRD §6.1 要求实施前跑 `scs check rules` 冻结分数 —— 来源：PRD §6.1、`migration-baseline.json:15`；收敛时机：评审后、实施前。
-- P4 原始样本不可恢复，P4 只能读报告聚合表 —— 来源：`docs/reports/2026-11-12-agent-model-p4-eval/README.md`；收敛时机：若评审要引用四维对比时。
+- P4 原始样本不可恢复，P4 只能读报告聚合表 —— 来源：`docs/reports/evaluation/agent/20261112113441-agent-model-p4-eval/README.md`；收敛时机：若评审要引用四维对比时。
 - 账本试点基线 M=0（8 列重建夹具） —— 来源：`docs/handoffs/2026-11-13-ledger-script-fill-t8.md`；与本次 PRD 无直接关系，不列为评审输入。
 
 ## 开工前先做

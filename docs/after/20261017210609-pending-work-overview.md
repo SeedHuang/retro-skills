@@ -7,7 +7,7 @@
 
 议会验收抓出两技能 41 个问题（6 严重 / 10 中 / 25 轻）。**不逐条修**，按病根归 6 类、一类一类修：①词表与检查规则对不上 ②草稿评分与命令不完整 ③判断结果没留档 ④同物多名 / 数字对不上 ⑤文档模板旧内容（含一条教违规 git 操作） ⑥测试覆盖不全。
 
-- 修法方案：`docs/reports/2026-10-16-1-rule-writer-rule-inspector-深度评审报告/soluation.md`（六簇）
+- 修法方案：`docs/reports/review/2026-10-16-rule-writer-rule-inspector-deep-review/soluation.md`（六簇）
 - 触发：动手修这一批时，顺带看线 D-2 的「按病根分组修复编排」要不要落载体
 
 ## 线 D：两个留观（不急）

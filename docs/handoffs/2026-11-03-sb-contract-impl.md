@@ -50,7 +50,7 @@
   - `docs/superpowers/specs/2026-11-03-s-b-contract-layer-design.md` §11.2.1–§11.2.8（机制）、**§11.2.6（必红断言清单，施工最容易漏）**、§11.4（十条硬约束）、§11.3（15 卡变更面）
   - `docs/superpowers/specs/2026-11-03-s-b-contract-layer-design-testcase.md` §0 判据约定（`PROBE` / `COPY` / `GATE` / `COUNT` 各是什么）+ §1 覆盖总表（41 行）
   - `skills/dev-workflow/references/gate-record.md:89` 与 `:91`（两条已签门行）
-- 勿重做（S-A 已实现，文件级）：`tools/docgen/data/**`、`components/seatLoader.mjs`、`components/cardKeys.mjs`、`check-shared-refs.mjs`、`components/agentData.mjs`（9 行薄壳）、`components/validateAgentData.mjs`（已含 S-A 4 码）、`card-model/enums.mjs` + `validateCardModel.mjs`（`description` 已进扫描面）、`policy/definitions/paths.mjs`（Q8 三项已删）、`tools/docgen/test/sa-data-layer.test.mjs`、`docs/reports/2026-11-03-s-a-card-sha-baseline.md`
+- 勿重做（S-A 已实现，文件级）：`tools/docgen/data/**`、`components/seatLoader.mjs`、`components/cardKeys.mjs`、`check-shared-refs.mjs`、`components/agentData.mjs`（9 行薄壳）、`components/validateAgentData.mjs`（已含 S-A 4 码）、`card-model/enums.mjs` + `validateCardModel.mjs`（`description` 已进扫描面）、`policy/definitions/paths.mjs`（Q8 三项已删）、`tools/docgen/test/sa-data-layer.test.mjs`、`docs/reports/baseline/2026-11-03-s-a-card-sha-baseline.md`
 - 勿改（已签三件）：S-B 的 spec / testcase / plan —— 要动必须回 ② 段重签并在 `gate-record.md` 做「签后增量登记」
 
 ## 开放问题

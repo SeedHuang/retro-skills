@@ -99,11 +99,11 @@
 | 21 | `skills/dev-workflow/references/gate-record.md` | M（`②@S6-B` 已落；本门加 `②→③@S6-B`） | T6 |
 | 22 | `.session/reviews/2026-11-04-2134-s6-b-boundary-convergence/impact-sheet.md` | M（过程账，不进 git） | T6 |
 | 23 | `tools/docgen/fixtures/senior-sdet.evidence.json` | M（`replace` 写回凭证） | T5 |
-| 24 | `docs/reports/2026-11-05-s6-b-plan-gate.md` | A（计划门审计） | ②→③ |
-| 25 | `docs/reports/2026-11-05-s6-b-step-3-audit.md` | A（③ 段审计） | T6 |
-| 26 | `docs/reports/2026-11-05-s6-b-quality-evidence/quality-4.md` | A（④ 结论表） | ④ |
-| 27 | `docs/reports/2026-11-05-s6-b-quality-evidence/quality-4-audit.md` | A（④ 核对表） | ④ |
-| 28 | `docs/reports/2026-11-05-s6-b-quality-evidence/delivery-5-audit.md` | A（⑤ 交付审计） | ⑤ |
+| 24 | `docs/reports/evidence/2026-11-05-s6-b-plan-gate.md` | A（计划门审计） | ②→③ |
+| 25 | `docs/reports/evidence/2026-11-05-s6-b-step-3-audit.md` | A（③ 段审计） | T6 |
+| 26 | `docs/reports/evidence/2026-11-05-s6-b-quality-evidence/quality-4.md` | A（④ 结论表） | ④ |
+| 27 | `docs/reports/evidence/2026-11-05-s6-b-quality-evidence/quality-4-audit.md` | A（④ 核对表） | ④ |
+| 28 | `docs/reports/evidence/2026-11-05-s6-b-quality-evidence/delivery-5-audit.md` | A（⑤ 交付审计） | ⑤ |
 | 29 | `docs/after/20261031111000-senior-sdet-boundary-conflict-open-decisions.md` | M（§六 加「S6-B 已落地」状态注） | T6 |
 
 ## 4 不改清单（动了即返工）

@@ -33,6 +33,7 @@ flowchart TB
 
     subgraph QA["质检"]
         SI["skill-inspector<br/>体检技能"]
+        RE["rule-eval<br/>能力评测"]
     end
 
     DR["dry-refactor-newadd<br/>单次提交 DRY 清理"]
@@ -65,6 +66,7 @@ flowchart TB
     style PL fill:#fff3e0,color:#e65100
     style DP fill:#fff3e0,color:#e65100
     style SI fill:#f3e5f5,color:#7b1fa2
+    style RE fill:#f3e5f5,color:#7b1fa2
     style DR fill:#eceff1,color:#263238
 ```
 
@@ -77,7 +79,7 @@ flowchart TB
 | 流程主干 | `dev-workflow`、`parliament`、`prd-to-specs` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现 | `dev-workflow` 的五段主干；`prd-to-specs` 在其前做拆分 |
 | 规则作坊 | `use-rule-skills`、`rule-writer`、`rule-inspector` | 围绕 rule 的「入口 → 起草 → 评分 → 验收」闭环 | `use-rule-skills`（唯一入口） |
 | 载体写作底座 | `carrier-conventions`、`assertion-quality`、`plain-language`、`docs-placement` | 管文件/文字的「写对、说真、讲人话、放对位置」 | 无统一入口，按任务被其他技能引用 |
-| 质检 | `skill-inspector` | 技能体检；不自动触发 | 独立触发 |
+| 质检 | `skill-inspector`、`rule-eval` | 体检技能形态 / 评测 rule 与 agent 的能力；均不自动触发 | 独立触发 |
 | 独立工具 | `dry-refactor-newadd` | 只审最近一次提交新增的重复代码，不进入上述套系 | 用户显式触发 |
 
 ### 依赖关系（源 → 目标）
@@ -121,6 +123,7 @@ flowchart TB
 | `tools/docgen/**` | 工具链 | 角色卡生成、gate、baseline | 见 `skills/parliament/SKILL.md` 与 `dev-workflow` 的验证命令 |
 | 平台沟通 / 执行模式 | 仓外全局机制 | 副作用动作前的确认纪律 | 由平台会话模式控制；本仓 `rules/` 不装该类规则 |
 | `systematic-debugging` | 外部技能/流程 | 缺陷定位 | 在 SKILL.md 中以「走 X」形式划界 |
+| `scs` | 外部 CLI | 判分与度量内核（`eval rule` / `eval agent` / `measure text`） | `skills/rule-eval/SKILL.md` |
 
 ### 维护本图
 
@@ -211,3 +214,9 @@ flowchart TB
 - **什么时候用**：要把 `agents/<seat>.md` 拆成模型 JSON、从一句职责描述生成 agent 草稿、或校验模型展开后是否与基线等价时。
 - **做什么**：七阶流程（归位 → 拆解 → 定义 → 判据化 → 重写 → 验证 → 收口）；缺口四元组、四型断点、四态终止；两个脚本：单模型校验与单卡渲染，草稿只写 `drafts/`。
 - **不做什么**：评审席卡质量（走 `parliament`）；起草规则（走 `rule-writer`）；改渲染器实现（直接改 `tools/docgen/models/agents/`）。
+
+### 15. `rule-eval` — rule 与 agent 的能力评测
+
+- **什么时候用**：要给 rule 跑四维能力评测、给 agent 做行为回放，或复算「理解力 / 执行 / 语义可核 / 成本」时。
+- **做什么**：生成用例与答案 → 派子代理回放 → 调 `scs eval rule` / `scs eval agent` 判分 → 按失败项分类出报告；阈值与用例由调用方提供。
+- **不做什么**：文档形态体检（走 `rule-inspector` / `skill-inspector`）；新建规则（走 `rule-writer`）；判分逻辑不在本技能内自实现（走 `scs`）。

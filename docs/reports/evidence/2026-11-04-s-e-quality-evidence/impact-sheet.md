@@ -2,7 +2,7 @@
 
 > 状态：**执行中（2026-11-04 建，逐任务追加）**
 > 用途：`node scripts/scope-sweep.mjs --check` 判红第 ③ 条（口径 ID / 命中文件必须在当次清单内）；R8 的 mtime 判据（本文件必须不早于被扫 scope 文件）。
-> 落点说明：本文件在 `.session/reviews/2026-11-04-s-e/`（过程账，不进 git）；S-E 收口时整单迁 `docs/reports/2026-11-04-s-e-evidence/`。
+> 落点说明：本文件在 `.session/reviews/2026-11-04-s-e/`（过程账，不进 git）；S-E 收口时整单迁 `docs/reports/evidence/2026-11-04-s-e-quality-evidence/`（原句误写为 `docs/reports/2026-11-04-s-e-evidence/`，`Test-Path` = False；更正依据见 `step-3-audit.md:230` F-2）。
 > 本批范围（用户 2026-11-04 确认）：Task 0 清 S-D 遗留 P3 ／ `(e)` `senior-sdet` 补 `dimension='测试设计'` ／ G1（改 `rationale` 文案 + V9 加词面 + B04 每格非空断言）。
 
 ## 0 全貌确认
@@ -61,7 +61,7 @@
 
 | # | 改动 | 载体 | R8 处置 | 回扫结论 |
 |---|---|---|---|---|
-| 1 | **V9 人设词面由 `资深` + `20 年` 扩为 `资深` + `20 年` + `十年`**（判据加严，方向只收不放） | `tools/docgen/test/sc-card-shape.test.mjs`（`SC-TC-29` 词面数组 + `SC-TC-31` 循环字面量）+ `docs/superpowers/specs/2026-11-03-s-c-card-shape-design.md` §11.8 两处 + 其 testcase 对应行 | **改**（同批 4 处）+ `keywords.json` 新增 `I34`（旧写法登记）并 `--freeze` | 同族回扫：三面扫描面与 `SC-TC-29` 同宽（`data/seats/**` 全文含外层 `role` / `agents/*.md` / `docs/agents/*.md`）；改前现盘三面合计 **2**（data 1 + `docs/agents` 投影 1）→ 改文案 + 重生成后归 **0**。上游 PRD 不动（V9 词面原词面 `资深` / `20 年经验` 仍 0，属「加严不放松」）。历史件 `docs/reports/2026-11-04-s-c-card-shape-evidence/**` 与 `④@S-C` / `⑤@S-C` 行记的是当时值 → **历史保留不改**。另两处含旧句 `十年` 的已定稿历史件同批登记：`docs/superpowers/specs/2026-10-19-docgen-agent-senior-sdet-design.md:64`（旧 `identity` 逐字转录）与 `docs/superpowers/specs/2026-10-21-docgen-replace-intent-change-design-testcase.md`（§3.3 `:855` 的注入夹具字符串；覆盖行 `:1039`）→ 二者**不在 V9 三面扫描面内**，按 `docs-convention` 硬约束 4 **历史保留不改**（改即重写历史） |
+| 1 | **V9 人设词面由 `资深` + `20 年` 扩为 `资深` + `20 年` + `十年`**（判据加严，方向只收不放） | `tools/docgen/test/sc-card-shape.test.mjs`（`SC-TC-29` 词面数组 + `SC-TC-31` 循环字面量）+ `docs/superpowers/specs/2026-11-03-s-c-card-shape-design.md` §11.8 两处 + 其 testcase 对应行 | **改**（同批 4 处）+ `keywords.json` 新增 `I34`（旧写法登记）并 `--freeze` | 同族回扫：三面扫描面与 `SC-TC-29` 同宽（`data/seats/**` 全文含外层 `role` / `agents/*.md` / `docs/agents/*.md`）；改前现盘三面合计 **2**（data 1 + `docs/agents` 投影 1）→ 改文案 + 重生成后归 **0**。上游 PRD 不动（V9 词面原词面 `资深` / `20 年经验` 仍 0，属「加严不放松」）。历史件 `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/**` 与 `④@S-C` / `⑤@S-C` 行记的是当时值 → **历史保留不改**。另两处含旧句 `十年` 的已定稿历史件同批登记：`docs/superpowers/specs/2026-10-19-docgen-agent-senior-sdet-design.md:64`（旧 `identity` 逐字转录）与 `docs/superpowers/specs/2026-10-21-docgen-replace-intent-change-design-testcase.md`（§3.3 `:855` 的注入夹具字符串；覆盖行 `:1039`）→ 二者**不在 V9 三面扫描面内**，按 `docs-convention` 硬约束 4 **历史保留不改**（改即重写历史） |
 | 2 | **`S4-TC-B04` 增「README 维度列 15 格非空」断言**（既有用例块体内加断言，不新增用例块） | `tools/docgen/test/card-render.test.mjs` + `docs/superpowers/specs/2026-10-29-agent-card-s4-render-design-testcase.md`（B04 行预期 + 覆盖列补锚到 S4 spec `:80`） | **改** | 同族：S4 spec 正文**逐字不动**（锚点 = 该件 `:80` 的 `seatEntry` 结构行，属既有判据，非新增需求）；`docs/after/20261031165047-…` 的 S4-L4 条随本批闭合删除 |
 | 3 | **`senior-sdet` 的 `dimension` 键由「缺」→ `测试设计`**（补数据，并把「不得有该键」的断言翻转为「值 = 测试设计」） | `tools/docgen/data/seats/senior-sdet.json` + `tools/docgen/test/sdet-data.test.mjs` | **改** | 同族：`validateAgentData.mjs:111` 的 `BASE_KEYS` 本就含 `dimension`（可选、未要求非空）→ 不动校验器；`docs/agents/**` 16 份由 `generate` 重生成（内容差异只 2 份） |
 | 4 | **G1 文案**：`rationale` 首句「有十年以上经验的测试开发工程师。」→「测试开发工程师。」 | `tools/docgen/data/seats/senior-sdet.json` | **改** | 与 #1 同批（只加词面不改文案 = 当场红）；`agents/` 源卡无该句（实跑 `Select-String -Pattern '十年'` 命中 0）→ 不动 |
@@ -101,7 +101,7 @@
 |---|---|---|
 | 2026-11-04 Task 0 建单 | 建本文件（开口径全集 + 命中文件全集） | 见下行 |
 | 2026-11-04 Task 0 迁账 | 改 `⑤@S-D` 残余 ③（兑付登记 + 新路径串）→ 本文件再 touch | 见下两行 |
-| 2026-11-04 Task 0 收口 | `docs/reports/2026-11-04-s-d-evidence/` 建目录（`impact-sheet.md` 逐字复制 + `README.md` 映射），`.session/reviews/2026-11-04-s-d/` 整目录删 | `sweep ok`（exit 0） |
+| 2026-11-04 Task 0 收口 | `docs/reports/evidence/2026-11-04-s-d-evidence/` 建目录（`impact-sheet.md` 逐字复制 + `README.md` 映射），`.session/reviews/2026-11-04-s-d/` 整目录删 | `sweep ok`（exit 0） |
 | 2026-11-04 ①② 段落行 | 落 `①@S-E` / `②@S-E` 两行 → 本文件 touch | `sweep ok`（exit 0） |
 | 2026-11-04 ②→③ 返工 | 改 `②@S-E` 两处文字（去 `skills/` 前缀、`严格`→`逐字`）+ plan 四处（S4 spec 定位 / S-C testcase `:506` 例外 / B04 红档补重生成 / 门行 6 条）→ 本文件再 touch | `sweep ok`（exit 0） |
 | 2026-11-04 ②→③ 落行 | 落 `②→③@S-E` 一行（审计复核轮判过）+ 复核轮 3 条 P3 的文案闭合（S-C spec 节号 / 历史件锚 / 六条门行）→ 本文件再 touch | `sweep ok`（exit 0） |

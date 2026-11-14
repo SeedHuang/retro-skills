@@ -21,7 +21,7 @@ const HERE = dirname(fileURLToPath(import.meta.url)) // docs/reports/.../p2-eval
 const REPORT = resolve(HERE, '..')
 const args = process.argv.slice(2)
 const repoAt = args.indexOf('--repo')
-const REPO = resolve(repoAt >= 0 ? args[repoAt + 1] : resolve(HERE, '..', '..', '..', '..'))
+const REPO = resolve(repoAt >= 0 ? args[repoAt + 1] : resolve(HERE, '..', '..', '..', '..', '..', '..'))
 const KEEP = args.includes('--keep')
 const BASELINE = 'd678028' // 2026-11-11
 const ARCHIVE = 'fa67454' // 11-12 样本归档

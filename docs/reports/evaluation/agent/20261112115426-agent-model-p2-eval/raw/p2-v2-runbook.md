@@ -30,7 +30,7 @@ tar -xf $tar -C $T
 $CARDS_DIR = Join-Path $T 'tmp/agent-criteria-demo/eval/raw/cards-fix'
 
 # 2) fixture 随仓保留（3 件）
-$FIXTURES_DIR = 'docs/reports/2026-11-12-agent-model-p2-eval/raw/fixtures'
+$FIXTURES_DIR = 'docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/raw/fixtures'
 
 # 3) 原始输出写到临时目录，评分后只留聚合表；不要提交逐轮 JSON
 $OUT_DIR = Join-Path $T 'out'

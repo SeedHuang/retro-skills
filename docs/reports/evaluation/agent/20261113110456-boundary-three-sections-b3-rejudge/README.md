@@ -47,5 +47,5 @@
 | 要证明 | 命令 | 期望 |
 |---|---|---|
 | 18 席非 pending | `Select-String -Path tools/quality/.inspector-annotations.json -Pattern ':B3": "pending"'` | 0 命中 |
-| 留痕 18 份 | `Get-ChildItem docs/reports/2026-11-13-boundary-three-sections-b3-rejudge/rejudge-*-B3.md` | 18 个文件 |
+| 留痕 18 份 | `Get-ChildItem docs/reports/evaluation/agent/20261113110456-boundary-three-sections-b3-rejudge/rejudge-*-B3.md` | 18 个文件 |
 | 门禁全绿 | `npm run check` | 末行 `check 全部通过`（702 tests / 700 pass / 0 fail / 2 skipped，agents 18/18，baseline 19/19） |

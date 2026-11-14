@@ -437,7 +437,7 @@ Run: `aas sync --rm-old` → 清理失效链接（**只删运行时链接，不�
 - Modify: `D:\Seed\lessons\skills\parliament\ledger.md`（验收结论回填）
 
 **Interfaces:**
-- Consumes: 建成的议会技能（走路径 B：Builder 会话 Task 派子代理）；`docs/reports/2026-10-16-1-rule-writer-rule-inspector-深度评审报告/problems.md`（标准答案卷：P0-1/2/3、P1-1~5）
+- Consumes: 建成的议会技能（走路径 B：Builder 会话 Task 派子代理）；`docs/reports/review/2026-10-16-rule-writer-rule-inspector-deep-review/problems.md`（标准答案卷：P0-1/2/3、P1-1~5）
 - Produces: 议会判据质量的实测证据；漏抓项回填判据
 
 - [x] **Step 1: 走完整议会流程**——按新 SKILL.md 组队（纯文档仓库矩阵：读者代表+审计+测试+AI+后端，用户确认名单）审 `skills/rule-writer` + `skills/rule-inspector`，产出问题卡、答辩记录、两档审计表。

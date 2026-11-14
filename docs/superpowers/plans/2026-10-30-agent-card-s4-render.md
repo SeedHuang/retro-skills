@@ -454,7 +454,7 @@ Expected：`# fail 0`；`test('S4-TC-` 累计 = **39**；`sweep ok`；`check 全
 - Modify: 引用该席数据的常驻测试（清单见 Step 1）
 - Modify: `agents/detective-observer.md`（重生成）
 - Create: `docs/agents/detective-observer.md` + `docs/agents/README.md`（生成物）
-- Create: `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md`（**归档副本**）
+- Create: `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md`（**归档副本**）
 - Create: `.session/reviews/<本次>/pilot-contrast.md`（工作副本，不进 git）
 - Modify: `tools/docgen/test/card-render.test.mjs`（+ 4 条，含 `F02` 的单席原子半）
 
@@ -477,7 +477,7 @@ Get-ChildItem tools\docgen\test -Filter *.test.mjs | Select-String -Pattern 'det
 
 - [x] **Step 3: 出对照稿（工作副本 + 归档副本）**
 
-`renderSeat('detective-observer')` → 与旧卡逐段对照（7 段 × 旧 6 段映射表 + 差异清单：删了什么、搬到 `rationale` 的什么、共享句上移了哪几条）。**工作副本**落 `.session/reviews/<本次>/pilot-contrast.md`（不跨机）；**归档副本**同步落 `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md`（`docs-convention`：`.session/` 不进 git，归档副本才是可跨机复核的，`spec:190`）。
+`renderSeat('detective-observer')` → 与旧卡逐段对照（7 段 × 旧 6 段映射表 + 差异清单：删了什么、搬到 `rationale` 的什么、共享句上移了哪几条）。**工作副本**落 `.session/reviews/<本次>/pilot-contrast.md`（不跨机）；**归档副本**同步落 `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md`（`docs-convention`：`.session/` 不进 git，归档副本才是可跨机复核的，`spec:190`）。
 
 - [x] **Step 4: 落盘（授权链，`K-12`）**
 
@@ -505,7 +505,7 @@ git log -1 --numstat -- agents/ tools/docgen/
 | ID | 断言（判据出处） |
 |---|---|
 | S4-TC-C06 | 该席卡面「议长」= 0 且「主持人」在位（`testcase:928` / `spec:154`） |
-| S4-TC-H01 | `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md` 在位，且含 7 段逐段对照 + 差异清单（`testcase:1708` / `spec:190`） |
+| S4-TC-H01 | `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md` 在位，且含 7 段逐段对照 + 差异清单（`testcase:1708` / `spec:190`） |
 | S4-TC-H03 | `git log -1 --numstat -- agents/ tools/docgen/` 可跑且单席改动行数 > 0（`testcase:1747` / `spec:191`） |
 | S4-TC-F02（单席原子半） | 构造该席坏卡 → 该席被拒（`renderSeat` 抛 S1 码）、其它席照常；`generate`（无 `--readme`）不写任何文件（`testcase:1216` / `spec:179`） |
 

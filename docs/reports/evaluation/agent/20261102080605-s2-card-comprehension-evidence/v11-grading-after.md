@@ -34,4 +34,4 @@
 | `reviewer-audit` | 15 | 4 | 4 ≤ 7 且 11 ≥ 1 → 达成 |
 | `detective-observer` | 16 | 4 | 4 ≤ 8 且 12 ≥ 1 → 达成 |
 
-三席全部达成；结论已写进 `docs/reports/2026-11-01-s2-card-comprehension-baseline.md` §7。
+三席全部达成；结论已写进 `docs/reports/evaluation/agent/20261101161548-s2-card-comprehension-baseline.md` §7。

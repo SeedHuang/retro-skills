@@ -26,7 +26,7 @@
 | P1-6 | **Task 12 把 `②→③` 签字放在 M4 之后**：Step 5 在实现收口时才追加 ②→③，阶段顺序倒置；本次已按计划门追加，Task 12 应只追加 ③ 实现行 | `plan:371-375`；PRD `:176`；本报告 `:1-10` |
 | P1-7 | **Task 8/10/11/12 缺 `Interfaces` 段**：Task 0–7、9 有 Files/Interfaces/验证/提交；8/10/11/12 只有 Files/步骤，未写消费/产出接口，执行粒度不齐 | `plan:274-283`（Task 8）、`plan:315-329`（Task 10）、`plan:333-348`（Task 11）、`plan:352-375`（Task 12） |
 | P1-8 | **回滚范围不完整**：Rollback 只 restore `tools scripts package.json skills rules`、clean `infra` 与 `models/rules`，未覆盖 Task 1 的 `docs/reports/...`、新 `builders/cli.mjs`、`models/agents/kind.mjs` 等未跟踪产物；失败后可能残留 | `plan:379-383`；`plan:33-57`（File Structure） |
-| P1-9 | **gate-record ② 行锚点只指向章节标题**：`audit.md#L136` 是「第 3 轮复核」标题，结论在 `#L139`；`sdet.md#L204` 是标题，结论在 `#L208`；可追到章节但非结论行 | `gate-record.md:10`；`docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/audit.md:136,139`；同目录 `sdet.md:204,208` |
+| P1-9 | **gate-record ② 行锚点只指向章节标题**：`audit.md#L136` 是「第 3 轮复核」标题，结论在 `#L139`；`sdet.md#L204` 是标题，结论在 `#L208`；可追到章节但非结论行 | `gate-record.md:10`；`docs/reports/review/2026-11-13-rule-agent-shared-infra-spec-review/audit.md:136,139`；同目录 `sdet.md:204,208` |
 
 ## 已核无问题项
 

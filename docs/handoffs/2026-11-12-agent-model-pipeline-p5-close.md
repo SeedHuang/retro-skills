@@ -21,7 +21,7 @@
   - P1–P5 全链：18 席模型、共享层、渲染、`verify-models` 基线、18 卡重出。
   - P5 替换面 1–8：旧 `agentData` / `cardPipeline` / `card-model` / `dsl/agents` / `docs/agents` 已删除；gate 改比模型渲染；`tmp/agent-criteria-demo/` 已清空。
   - C5 单测矩阵：`tools/agent-model/test/c5-matrix.test.mjs` 覆盖 `VALUE_CHECKS`、`renderObs`、`renderRule`、段装配、verify 主要失败面。
-  - P2 评测留档：`docs/reports/2026-11-12-agent-model-p2-eval/`（报告 + runbook + fixtures + 评分脚本 + `aggregate-v2.csv`）；逐轮原始 JSON 不入库，按 runbook 从 `fa67454` 重生成。
+  - P2 评测留档：`docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/`（报告 + runbook + fixtures + 评分脚本 + `aggregate-v2.csv`）；逐轮原始 JSON 不入库，按 runbook 从 `fa67454` 重生成。
   - PRD 状态已改为 `P5 已落地（待评审）`（`docs/prd/20261111145723-agent-model-pipeline.md:3`）。
 - 验证证据：见元信息表「验证基线」（单源，勿重复）。
 - 提交状态：已 commit；HEAD `d0568ed`（P2 留档 + C5 + PRD 状态），前一提交 `0299610`（P5 迁移 + 审查修复）。
@@ -31,9 +31,9 @@
 
 - `docs/prd/20261111145723-agent-model-pipeline.md`（§6 P5 行 242–267；§7 四维协议行 268–293；状态行 3）
 - `docs/prd/docgen-index.md`（§1 P5 行；§4 评审规则）
-- `docs/reports/2026-11-12-agent-model-p2-eval/README.md`（留档范围）
-- `docs/reports/2026-11-12-agent-model-p2-eval/raw/p2-v2-runbook.md`（准备数据 / prompt / 评分 / 判定线）
-- `docs/reports/2026-11-12-agent-model-p4-eval/report-round2.md`（P4 复评）
+- `docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/README.md`（留档范围）
+- `docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/raw/p2-v2-runbook.md`（准备数据 / prompt / 评分 / 判定线）
+- `docs/reports/evaluation/agent/20261112113441-agent-model-p4-eval/report-round2.md`（P4 复评）
 - `tools/agent-model/test/c5-matrix.test.mjs`（C5 矩阵）
 - 历史交接链：`docs/handoffs/2026-11-11-agent-model-pipeline-p1.md` → `…-p2.md` → `…-p3.md` → `docs/handoffs/2026-11-12-agent-model-pipeline-p5.md`（P4 无独立 handoff）
 
@@ -47,7 +47,7 @@ P5 收口评审与交付：确认实现、验收与文档收口，决定是否�
   - `docs/prd/20261111145723-agent-model-pipeline.md` §6 P5（行 242–267）、§7（行 268–293）、状态行 3
   - `docs/prd/docgen-index.md` §1 P5 行、§4 评审规则
   - `docs/handoffs/2026-11-12-agent-model-pipeline-p5.md`（开工前版）
-  - `docs/reports/2026-11-12-agent-model-p2-eval/report-p2-v2.md` §2.2 执行力、§7 单席复测；`docs/reports/2026-11-12-agent-model-p4-eval/report-round2.md`
+  - `docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/report-p2-v2.md` §2.2 执行力、§7 单席复测；`docs/reports/evaluation/agent/20261112113441-agent-model-p4-eval/report-round2.md`
   - `tools/agent-model/source.mjs`（`SEAT_ORDER` 双向校验、`renderSeatText`、`validateSeatModel`、`collectModelFindings`）
   - `tools/docgen/builders/agents/cli.mjs`（`cmdGenerate` / `collectGate` / `gateChecks` / `cmdDump`）
   - `tools/agent-model/test/c5-matrix.test.mjs`
@@ -74,14 +74,14 @@ P5 收口评审与交付：确认实现、验收与文档收口，决定是否�
 
 - 任务时延未打点、token 无分词器复核 —— 来源：`docs/handoffs/2026-11-11-agent-model-pipeline-p3.md` 开放问题 4；收敛时机：下次性能维复测
 - `p5-pre-switch` tag 仅本地，无 `p5-landed` —— 来源：12:03 `git tag --list 'p5*'`；收敛时机：评审通过后
-- P2 原始逐轮样本只在 `fa67454`，工作区只留方法包 —— 来源：`docs/reports/2026-11-12-agent-model-p2-eval/README.md`；收敛时机：需要复核时按 runbook 重生成
+- P2 原始逐轮样本只在 `fa67454`，工作区只留方法包 —— 来源：`docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/README.md`；收敛时机：需要复核时按 runbook 重生成
 - `docs/` 历史引用 247 处（12:03 `grep` 实测）—— 按「历史记录不改」保留；不收敛
 
 ## 开工前先做
 
 1. `git status --short` + `git log -1 --oneline` 确认 clean / HEAD；跑 `npm run check` 复核 `# pass 693` / `# fail 0` 与末行 `check 全部通过`（约 11s）。
 2. 读 `docs/prd/20261111145723-agent-model-pipeline.md` §6 P5（行 242–267）与 §7（行 268–293），确认 8 条替换面与 4 条验收。
-3. 读 `docs/handoffs/2026-11-12-agent-model-pipeline-p5.md`（开工前版）与本文件；读 `docs/reports/2026-11-12-agent-model-p2-eval/report-p2-v2.md` §2.2 / §7 与 `docs/reports/2026-11-12-agent-model-p4-eval/report-round2.md`。
+3. 读 `docs/handoffs/2026-11-12-agent-model-pipeline-p5.md`（开工前版）与本文件；读 `docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/report-p2-v2.md` §2.2 / §7 与 `docs/reports/evaluation/agent/20261112113441-agent-model-p4-eval/report-round2.md`。
 4. 核对 `tools/agent-model/source.mjs` 的 `SEAT_ORDER` 双向校验、`tools/docgen/builders/agents/cli.mjs` 的 gate/generate、`tools/agent-model/test/c5-matrix.test.mjs`。
 5. 先回答「开放问题」1（评审方式），再开评审。
 

@@ -6,7 +6,7 @@
 - 结论：**需先修**（P0 = 6 / P1 = 14）→ 不可进 plan
 - 适用范围：`tools/docgen/infra/**`、`tools/docgen/models/{agents,rules}/**`、`tools/docgen/builders/{cli.mjs,rules/**,agents/**}`、`scripts/{check-all,rule-baseline}.mjs`、`package.json`、`rules/*.md`、`agents/*.md`；不含代码实现与 testcase 质量
 - 回答目标：判定 spec 的每条行为是否给了**可机判的输入 / 输出 / 错误码**，并找出阶段出口（M0–M4）与 A1–A10 命令中不可判定或实现私定的位置
-- 计数与取数命令：P0/P1 条数由本文件行首计数——`(Select-String -Path docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md -Pattern '^\| P0-').Count`（P0）与 `-Pattern '^\| P1-'`（P1）；其余数字均随行给命令或文件锚
+- 计数与取数命令：P0/P1 条数由本文件行首计数——`(Select-String -Path docs/reports/review/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md -Pattern '^\| P0-').Count`（P0）与 `-Pattern '^\| P1-'`（P1）；其余数字均随行给命令或文件锚
 - 查无记录：无（每条结论均查到 spec 原文并尽量配代码锚；未查项 = 无）
 - 术语（中文解释，全部非空）：
   - **实现私定**：spec 未规定、由实现者自由选择，从而同一 spec 可长出两种互不兼容行为的点。
@@ -26,7 +26,7 @@
 `pkg` = `package.json`；
 `terms` = `tools/docgen/models/rules/vocab/observable-terms.json`；
 `rulesJson` = `tools/docgen/models/rules/rules.json`；
-`score` = `docs/reports/2026-11-13-rule-baseline-after/baseline.json`；
+`score` = `docs/reports/baseline/2026-11-13-rule-baseline-after/baseline.json`；
 `cli` = `tools/docgen/builders/agents/cli.mjs`。
 
 ## P0（阻断 plan）
@@ -101,7 +101,7 @@
 
 ## 附录 B：越界声明
 
-- 本席只**新建**本文件（`docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md`）；**未修改** PRD / spec / testcase / 代码 / 配置；**未运行**任何命令；未生成夹具。
+- 本席只**新建**本文件（`docs/reports/review/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md`）；**未修改** PRD / spec / testcase / 代码 / 配置；**未运行**任何命令；未生成夹具。
 - 越界处置动作 = **0**；可复原性判定 = **n/a**（无写入、无改前/改后 sha256、无复原命令）。
 - 检测限度：本席未被授予命令执行能力，故未读取工作区运行态；所有结论只基于 Read/Grep/Glob 所得原文。
 
@@ -110,7 +110,7 @@
 - 对象：spec v2 `docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design.md`、testcase v3 `docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design-testcase.md`（HEAD `1e42ff7`）
 - 范围：只判上一轮 P0-1…P0-6、P1-1…P1-14 是否闭合及修法是否引入新矛盾；行号一律以 v2 为准；不重开 PRD 已闭环项
 - 结论：**需先修**（剩余 **P0 = 1 / P1 = 6**）
-- 计数与取数命令：P0 = 1（`(Select-String -Path docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md -Pattern '^\| N1 ').Count`）、P1 = 6（同文件 `-Pattern '^\| N[2-7] '`）；其余数字随行给命令或文件锚
+- 计数与取数命令：P0 = 1（`(Select-String -Path docs/reports/review/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md -Pattern '^\| N1 ').Count`）、P1 = 6（同文件 `-Pattern '^\| N[2-7] '`）；其余数字随行给命令或文件锚
 - 查无记录：无（每条均给 spec 或 testcase 原文行号）
 - 术语沿用上一轮：**实现私定** = spec 未定而由实现自由选择；**可机判** = 只依赖退出码/行/字段/字节；**阶段出口** = 里程碑末一条命令可判 0/1/2。
 
@@ -206,7 +206,7 @@
 - 对象：spec v3 `docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design.md`、testcase v4 `docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design-testcase.md`（HEAD `20265d4`）
 - 范围：只判第 2 轮 N1–N7 是否闭合，并检查修法是否引入阻断矛盾；行号以 v3 为准；不重开 PRD 已闭环项
 - 结论：**可进 plan**（阻断项 = 0；非阻断建议 = 6）
-- 计数与取数命令：阻断 = 0（`(Select-String -Path docs/reports/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md -Pattern '^\| B[0-9] ').Count`）、非阻断 = 6（同文件 `-Pattern '^\| S[1-6] '`）
+- 计数与取数命令：阻断 = 0（`(Select-String -Path docs/reports/review/2026-11-13-rule-agent-shared-infra-spec-review/sdet.md -Pattern '^\| B[0-9] ').Count`）、非阻断 = 6（同文件 `-Pattern '^\| S[1-6] '`）
 - 查无记录：无（N1–N7 每条均给 v3 原文行号）
 
 ### N1–N7 闭合回执

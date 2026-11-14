@@ -149,7 +149,7 @@ node -e "const L=require('fs').readFileSync('tools/docgen/components/agentData.m
 
 **但这两个码各自依赖「段」**（照抄会踩空，`2026-11-03` r2 测试席实测）：`EvidenceInvalid` 只在 `phase === 'migration'` 分支（`tools/docgen/cli.mjs:483-494`）；`TargetDrift`（`:534`）排在**幂等分支**（`:525-532`）之后——若盘上已等于渲染值，幂等分支先返回 0，`TargetDrift` 永不触发；`change` 段还必填 `--expect-change`（`:543`）。所以「基线不更新会不会炸」这条判据必须按段构造（evidence 哈希、`state.json` 相位、target 字节三者一起摆好），不能只改 `lastWrittenHash`。
 
-**拆 JSON 前的 15 卡冻结基线记在哪**（TC-005 判据③要用，施工者不得靠猜）：取数 = `git show HEAD:agents/<seat>.md | node -e "…sha256…"`（或直接读 `tools/docgen/fixtures/<seat>.evidence.json` 的 `renderSha256` 现值，两者必须相等——`gate` 已在判）。名单落进当次 `impact-sheet.md`（`2026-11-03` T6 实测改判：`docs/superpowers/reviews/<次>/` 只认 8 类文件名且必须带 `observation-rN` 产物（`tools/observation-check/gate-scan.mjs:5` / `:23`），而 `impact-sheet.md` 这个名会被 `scripts/scope-sweep.mjs:80-94` 按 mtime 自动抓成「当次改判清单」——两处门禁都不容它；故本段落点 = 一次性记录 `docs/reports/2026-11-03-s-a-card-sha-baseline.md`，R8 清单仍留 `.session/reviews/2026-11-03-s-a-plan-gate/impact-sheet.md`）。
+**拆 JSON 前的 15 卡冻结基线记在哪**（TC-005 判据③要用，施工者不得靠猜）：取数 = `git show HEAD:agents/<seat>.md | node -e "…sha256…"`（或直接读 `tools/docgen/fixtures/<seat>.evidence.json` 的 `renderSha256` 现值，两者必须相等——`gate` 已在判）。名单落进当次 `impact-sheet.md`（`2026-11-03` T6 实测改判：`docs/superpowers/reviews/<次>/` 只认 8 类文件名且必须带 `observation-rN` 产物（`tools/observation-check/gate-scan.mjs:5` / `:23`），而 `impact-sheet.md` 这个名会被 `scripts/scope-sweep.mjs:80-94` 按 mtime 自动抓成「当次改判清单」——两处门禁都不容它；故本段落点 = 一次性记录 `docs/reports/baseline/2026-11-03-s-a-card-sha-baseline.md`，R8 清单仍留 `.session/reviews/2026-11-03-s-a-plan-gate/impact-sheet.md`）。
 
 ### 10.2.8 斜杠串（V12）不在本段验收
 

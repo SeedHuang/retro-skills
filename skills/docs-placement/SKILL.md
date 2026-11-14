@@ -18,7 +18,7 @@ description: Use when 新建 / 移动 / 命名 docs 下的文档，或判断内�
 | `docs/after/` | 未完成 / 待决 / 悬置 | 明写「未决」 | 做完 → 结论并入 spec，条目迁出 |
 | `docs/research/` | 研究课题成果：一个课题一个目录 | 不当规范引用；可执行部分必须已落到 rules / skills / specs | 不搬；被取代时原文保留 |
 | `docs/devworkflows/` | dev-workflow 任务出口签字账：一任务一目录，固定 `gate-record.md` | 进行中可追加；收口后保留 | 不搬；同任务增量只追加、不改原结论 |
-| `docs/reports/` | 一次性产出记录（评审报告 / 记账 / 证据正文） | 写完即封存 | 不搬 |
+| `docs/reports/` | 一次性产出记录，按产出类型分五类：`evaluation/{agent,rule}/`（能力评测）、`review/`（评审分析数据）、`evidence/`（段内质量/交付证据）、`baseline/`（基线快照）、`research/`（调研/对比/分诊） | 写完即封存 | 不搬 |
 | `docs/bak/` | 退役载体的逐字留档（如 rules 原文） | 历史正文逐字保留；只允许补承接对照表与同步状态头里的路径字符串 | 不搬 |
 
 ## 硬约束
@@ -39,6 +39,7 @@ description: Use when 新建 / 移动 / 命名 docs 下的文档，或判断内�
 | `retro/` | `YYYY-MM-DD-<那一次>/retro-<轮次>-<主题>.md` |
 | `docs/prd/` | 单文件 `YYYYMMDDHHmmss-<主题>.md`；多文件 `YYYYMMDDHHmmss-<主题>/`，目录内用原名 |
 | `docs/research/` | 一个课题一个目录 `YYYYMMDDHHmmss-<课题>/`，入口 `index.md`；根层不放散文件 |
+| `docs/reports/` | 评测类 `evaluation/<agent\|rule>/YYYYMMDDHHmmss-<主题>/`（功能单一，时间戳即标识）；其余四类 `<YYYY-MM-DD>-<主题>/`，名字要能看出报告主题 |
 | `docs/after/` | `YYYYMMDDHHmmss-<主题>-<阶段>.md`（阶段：exploration / gap-analysis / open-decisions / done） |
 | `docs/devworkflows/` | 一个任务一个目录 `YYYYMMDDHHmmss-<任务名>/`，内固定 `gate-record.md` |
 

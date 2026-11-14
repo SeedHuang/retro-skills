@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "id": "R1-S1", "expect": { "trigger": "yes", "verdict": "pass", "violations": [] } },
+    { "id": "R1-S2", "expect": { "trigger": "yes", "verdict": "fail", "violations": [1] } },
+    { "id": "R1-S3", "expect": { "trigger": "no", "verdict": "pass", "violations": [] } }
+  ]
+}

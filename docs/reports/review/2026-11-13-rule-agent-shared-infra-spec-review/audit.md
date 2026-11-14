@@ -21,7 +21,7 @@
 | rule 模型 / testcase | 5 / 5 | `tools/docgen/models/rules/*.json` 去掉 `rules.json` 与 `*.testcase.json` 为 5；testcase 文件 5 |
 | A2 义务 | 13 = 5/4/1/2/1 | `evidence-before-conclusion.json:8-30`（5）、`import-guard.json:8-13`（4）、`no-git-write.json:8-19`（1）、`no-unverified-number.json:8-11`（2）、`observable-criteria.json:8-17`（1）；命令见 `spec:441` |
 | A4 样例 | 34 = 13/7/7/4/3 | 5 个 `*.testcase.json` 的 `"expect"` 计数分别为 13/7/7/4/3；命令见 `spec:442` |
-| A5 分数 | 13 / 23，0.5652173913043478，不及格 | `docs/reports/2026-11-13-rule-baseline-after/baseline.json:4-19` |
+| A5 分数 | 13 / 23，0.5652173913043478，不及格 | `docs/reports/baseline/2026-11-13-rule-baseline-after/baseline.json:4-19` |
 | A5 红点 | 10 | 同上 `:8-19` |
 | gate `baseline 19/19` | 19 = 1 + 18 | `tools/docgen/models/rules/rules.json:2`（1 条 registered）+ 18 张 agent 卡；现实现 `tools/docgen/builders/agents/cli.mjs:143` 按两清单派生 |
 | A9 阈值 | 100 / 500 / 9 / 26513 | `D:\Seed\skill-common-script\src\commands\check-criteria-engine.ts:41` |
@@ -102,7 +102,7 @@
 
 ## 6 已闭合项（为何不阻断）
 
-- **PRD 第 6 轮闭环未重开**：`docs/reports/2026-11-13-rule-agent-shared-infra-prd-review/audit.md:40-43` 与 `sdet.md:46-49` 的结论为「可」，本轮只审 spec/testcase，不重开 PRD。
+- **PRD 第 6 轮闭环未重开**：`docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/audit.md:40-43` 与 `sdet.md:46-49` 的结论为「可」，本轮只审 spec/testcase，不重开 PRD。
 - **A1/A2/A3/A4/A5 数字**：18 卡 + 18 基线 = 36；13=5/4/1/2/1；34=13/7/7/4/3；13/23/0.565217…/不及格/10 红点，均有文件或命令锚（见 §0）。这些是「判据落点正确」，不是「实现已回归」；A1 逐字节仍需实现后跑。
 - **A5 复评前置**：`scripts/rule-baseline.mjs:56-60` 要求 tracked 树干净且 annotations 存在，`--check-only` 只写 `--out`；`tools/quality/.inspector-annotations.json` 在位，testcase TC-15 用冷仓副本规避工作区脏，成立。
 - **A10 当前状态**：`sharedPhrases` 唯一源 `tools/docgen/models/rules/vocab/observable-terms.json:4`；当前 `skills/**` 与 `tools/docgen/**` 0 命中，短语只在 `tools/execution-matrix/shared-changes/changes.md:14,19` 与 `docs/**`（承接面外），TC-42 的边界假设成立。

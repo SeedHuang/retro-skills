@@ -24,7 +24,7 @@
 | `COPY` | 仓副本注入坏值 | 用既有支撑 `tools/docgen/test/support/dev-workflow-checks.mjs` 导出的 `withRepoCopy(dst => …)`；**不得在真仓就地注入**（例外见各用例「前置」明确写出的语料注入） |
 | `REPLACE` | `node tools/docgen/cli.mjs replace --kind agent --name <seat> --draft <草稿路径> --yes` | 写盘替换；判据锚 = `tools/docgen/cli.mjs` 抛出的 `EvidenceInvalid` / `TargetDrift` 两码 |
 | `BASE` | `git rev-parse HEAD`（**在动模板之前**执行，把输出记进当次账本） | spec §11.4-6 / §11.2.7 第 4 步：渲染一致的比较基准 = **改前提交哈希**，不是工作区瞬时状态 |
-| `SHA15` | `Get-ChildItem agents\*.md \| ForEach-Object { "$($_.Name) " + (Get-FileHash $_.FullName -Algorithm SHA256).Hash }` | 15 席 SHA256；与 `docs/reports/2026-11-03-s-a-card-sha-baseline.md` 的「一、15 席冻结基线」表逐行比 |
+| `SHA15` | `Get-ChildItem agents\*.md \| ForEach-Object { "$($_.Name) " + (Get-FileHash $_.FullName -Algorithm SHA256).Hash }` | 15 席 SHA256；与 `docs/reports/baseline/2026-11-03-s-a-card-sha-baseline.md` 的「一、15 席冻结基线」表逐行比 |
 
 **口径声明**（本文件出现的数字，全部可复算）：
 - **15 席 / 15 卡** = `(Get-ChildItem agents -File).Count`；**2 卡** = 边界段指针化的那 2 席（`agents/reviewer-audit.md` + `agents/detective-observer.md`，spec §11.3 头）；**卡面变更面 = 15 files**（spec §11.3「卡面变更面 = 15 张卡（不是 2 张）」）。**别把「2 卡」当变更面**——议会第 1 轮 BE 的 B-01 / AI 的 Q-1 就纠这一处；
@@ -554,7 +554,7 @@
 - **红绿证据**：红 = 按旧稿判「13 席 SHA 不变 + 2 files」→ 金态即红（15 席都变）；红 = 指针化波及 `DEFAULT_BOUNDARY` / `SDET_BOUNDARY` / `evidence-reader` 自有句 → Ⅱ 出现「边界」段以外的增删、断言红；红 = 漏删某席「关注类别：」→ Ⅰ 红；绿 = 15 files + Ⅰ 15/15 + Ⅱ 13/13 + Ⅲ 2/2
 - **单批性声明**：Ⅰ–Ⅲ 的**形态**只对本批 `$BASE` 成立（实测 `0/−1` 2 席、`+7/−6` 11 席、`+4/−5` 2 席）。后续批次（如 S-C）改卡面时需按新 `$BASE` 重算；**常驻测试只保留不变量**（`关注类别：` = 0 + `类别：` ≥ 席数 + `gate` exit 0 + 15 份 evidence `renderSha256` == 盘上），Ⅰ–Ⅲ 与 `15 files` 归 `SB_SHAPE_ONESHOT=1` 的一次性核对（BASE 由 `SB_BASE` 覆盖、默认冻结为本批提交）
 - **对应测试**：建议 `tools/docgen/test/sb-contract-layer.test.mjs::SB-TC-32`
-- **不覆盖**：`docs/agents/**` 面（本段不涉）；基线表本身是否过期（它是 S-A 收口时落的终态快照，`docs/reports/2026-11-03-s-a-card-sha-baseline.md` 的说明段已写明取数口径 = `c01ccf3`）
+- **不覆盖**：`docs/agents/**` 面（本段不涉）；基线表本身是否过期（它是 S-A 收口时落的终态快照，`docs/reports/baseline/2026-11-03-s-a-card-sha-baseline.md` 的说明段已写明取数口径 = `c01ccf3`）
 
 ### SB-TC-33 注入而非删除：loader 产物 `duty.categories` 仍在且仍是 8 键，`buildCards()` 仍 12 键
 
@@ -728,7 +728,7 @@
 | `tools/docgen/components/renderCard.mjs` 的 `dutyBlock` | SB-TC-08、**37**、06 | 删「关注类别：」行属渲染面改动，必须重生成 15 卡并过 `gate`；两向计数是它唯一的验收锚 |
 | `tools/docgen/check-case-assert.mjs` | SB-TC-09、21、**38** | `ids` / `hollow` / `missing` 三段是同一首行，改一段会同时影响三条判据 |
 | `scripts/check-all.mjs` / `package.json` scripts | SB-TC-11、14 | 门禁段落与脚本清单是「不进总门禁」判据的观测面 |
-| `docs/reports/2026-11-03-s-a-card-sha-baseline.md`（S-A 冻结基线表） | 不再作为判据输入（SB-TC-06 / 32 已改为「15 files + 位置型三段」，不再比 SHA 逐行相同——那与 R8 互斥） | 该表是 S-A 收口时的**历史**快照；S-B 需要自己落一张新冻结基线（spec §11.2.7 第 1 步：15 席 SHA256 入当次账本） |
+| `docs/reports/baseline/2026-11-03-s-a-card-sha-baseline.md`（S-A 冻结基线表） | 不再作为判据输入（SB-TC-06 / 32 已改为「15 files + 位置型三段」，不再比 SHA 逐行相同——那与 R8 互斥） | 该表是 S-A 收口时的**历史**快照；S-B 需要自己落一张新冻结基线（spec §11.2.7 第 1 步：15 席 SHA256 入当次账本） |
 | 已签 spec `2026-11-03-s-a-data-layer-design.md`（「删后该段仍有 2 处命中属预期」那句的注）与已签 testcase（`TC-006` / `TC-025`） | SB-TC-12、36；外加 `scripts/check-gate-record.mjs`（签后增量登记的 6 列面） | 改已签件必须留有登记，且改写后断言不得变成恒真 |
 
 ## 5 只手动验证

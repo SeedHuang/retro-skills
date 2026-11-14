@@ -6,7 +6,7 @@
 |---|---|
 | 交接时间 | 2026-10-19 23:10（本机时区） |
 | 项目根 | `d:\Seed\retro-skills` |
-| HEAD | `376d692`；工作树：**8 个未跟踪文件**（`docs/handoffs/2026-10-19-docgen-p2-s2-parliament.md`、`docs/handoffs/2026-10-19-docgen-p2-s2-execute.md`（本文件）、`docs/reports/2026-10-19-docgen-existing-solutions-comparison.md`、`docs/superpowers/plans/2026-10-19-docgen-agent-pilot.md`、S3/S4 两对 spec+testcase），无已跟踪改动 |
+| HEAD | `376d692`；工作树：**8 个未跟踪文件**（`docs/handoffs/2026-10-19-docgen-p2-s2-parliament.md`、`docs/handoffs/2026-10-19-docgen-p2-s2-execute.md`（本文件）、`docs/reports/research/2026-10-19-docgen-existing-solutions-comparison.md`、`docs/superpowers/plans/2026-10-19-docgen-agent-pilot.md`、S3/S4 两对 spec+testcase），无已跟踪改动 |
 | 验证基线 | `npm run check` → **323 tests（323 pass / 0 fail / 0 skip）/ baseline 35/35 / 0 findings / markdown 207 文件 690 表 / exit 0**（23:12 实跑，含本交接文件） |
 | 继任自 | `docs/handoffs/2026-10-19-docgen-p2-s2-parliament.md` |
 | 状态 | 可直开工（1 个开放问题：执行方式；见"开放问题"节） |
@@ -55,7 +55,7 @@
   - S1 能力地基（CLI 六子命令 / 草稿箱 / 守卫迁移 / 五档退出码 / baseline 35 条）——已提交 `9ad91cb`；本计划只在其上扩展，不重建。
   - S2 spec/testcase 的评审与定稿——已提交 `376d692`；**不要重开议会评审**，除施工发现 spec 缺陷才按流程回炉。
   - dc-translator / W5 新增席旅程——按 PRD 依赖图延后到 S2/S3/S4 之后；本计划所有席位数按 14 席快照（余下 12 席、13 席共用模板、11 席未拆槽、baseline 35）。
-  - `docs/reports/2026-10-19-docgen-existing-solutions-comparison.md`（子代理离题产物）——与本任务无关，不要引用。
+  - `docs/reports/research/2026-10-19-docgen-existing-solutions-comparison.md`（子代理离题产物）——与本任务无关，不要引用。
 
 ## 开放问题
 

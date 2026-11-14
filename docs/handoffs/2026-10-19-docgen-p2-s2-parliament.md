@@ -6,7 +6,7 @@
 |---|---|
 | 交接时间 | 2026-10-19 19:38（本机时区） |
 | 项目根 | `d:\Seed\retro-skills` |
-| HEAD | `6c9110e`；工作树：**7 个未跟踪文件**（`docs/superpowers/specs/2026-10-19-docgen-agent-{pilot,senior-sdet,batch}-design.md` + 同名 `-testcase.md`，即 S2/S3/S4 三份 spec+testcase，未送审未提交）+ `docs/reports/2026-10-19-docgen-existing-solutions-comparison.md`（子代理离题产物，待用户定夺） |
+| HEAD | `6c9110e`；工作树：**7 个未跟踪文件**（`docs/superpowers/specs/2026-10-19-docgen-agent-{pilot,senior-sdet,batch}-design.md` + 同名 `-testcase.md`，即 S2/S3/S4 三份 spec+testcase，未送审未提交）+ `docs/reports/research/2026-10-19-docgen-existing-solutions-comparison.md`（子代理离题产物，待用户定夺） |
 | 验证基线 | `npm run check` → **323 tests（323 pass / 0 fail / 0 skip）** / gate `baseline 35/35` / ③ 守卫 `0 findings` / ④ markdown `204 文件 / 670 表` / exit 0（**19:37 实跑**） |
 | 继任自 | `docs/handoffs/2026-10-19-docgen-p2-s1-execute.md` |
 | 状态 | **可直开工**（S2 议会送审材料已就绪，评审未开；下一步 = 派发评委） |
@@ -75,7 +75,7 @@
   - check-all.mjs L63 剥离清单未含 `DOCGEN_AGENTS_DIR`（Fix 引入的对称性遗漏）——下次顺手补。
   - TRAE J2 已按方案「可接受」处理（未映射码兜底 exit 2，stderr 保留提示）——不重开。
 - S1 遗留能力（S2 必须实现，已入 S2 spec R9/R6）——来源：S1 S17/S18；收敛时机：S2 施工。
-- 待用户定夺：`docs/reports/2026-10-19-docgen-existing-solutions-comparison.md`（子代理离题产物，保留/提交与否由用户定）。
+- 待用户定夺：`docs/reports/research/2026-10-19-docgen-existing-solutions-comparison.md`（子代理离题产物，保留/提交与否由用户定）。
 
 ## 开工前先做
 

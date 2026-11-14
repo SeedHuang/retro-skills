@@ -22,7 +22,7 @@
     `Select-String -Path skills\dev-workflow\references\gate-record.md -Pattern '^\| [①②③④⑤]@S-D|^\| ②→③@S-D'`
   - 本批提交区间 `git log --oneline cda896f^..HEAD` → **11 行**（`cda896f` T0 → `e977b54` ⑤ 终签）；数字取法 = `... | Measure-Object -Line`。
   - `⑤@S-D` 签字人 = 用户，结论 = `过（2026-11-04，用户终签）`，用户原话 `通过（按审计结论终签）` 已逐字转录在该行结论列。
-  - **五条残账兑付**：T0 ⑤ 收口 2 件进库（`cda896f`）／T1 `SC-TC-62` 开区间→闭区间（`e153d33`，上界冻结 `cda896f`）／T2 G6 `SC-TC-45/46` 改 `t.skip()`（`93c78cd`，全仓 `# skipped 5→7`）／T3 S-C 证据账 11 件迁 `docs/reports/2026-11-04-s-c-card-shape-evidence/`（`148f82c`，含映射 README）／T4 死代码两件删除（`9f83862` + `42705fa`，−77 行）。
+  - **五条残账兑付**：T0 ⑤ 收口 2 件进库（`cda896f`）／T1 `SC-TC-62` 开区间→闭区间（`e153d33`，上界冻结 `cda896f`）／T2 G6 `SC-TC-45/46` 改 `t.skip()`（`93c78cd`，全仓 `# skipped 5→7`）／T3 S-C 证据账 11 件迁 `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/`（`148f82c`，含映射 README）／T4 死代码两件删除（`9f83862` + `42705fa`，−77 行）。
   - **施工中额外修掉 3 处真缺陷**（原不在 plan 内，均当场红绿取证，详见 plan §2「施工期实情 1 / 2」与 §5）：① 行号守卫的 `STRUCT_REPLACED` 命中判定原先在「解析成功之后」才生效 → 表达不了「整文件删除」（实测 6 处历史引用落 `missing`），已**前移到解析前**（`skills/managing-lessons-store/scripts/lessons.test.mjs:1800-1812`）；② `S3-TC-K07 不改面` 是第二枚同根炸弹（开区间判「历史件不许改」→ 任何批次改 `docs/after` 就红），已冻结 `S3_HEAD=90083cd`（`tools/docgen/test/s3-predicates.test.mjs:50`）；③ `S4-TC-H03` 只累加 numstat 新增列 → 纯删除提交判 0，已改「改动行数 = 增 + 删」（`tools/docgen/test/card-render.test.mjs:357-363`）。
 - **验证证据**：见元信息表『验证基线』（单源，勿重复）。
 - **提交状态**：全部已 commit（HEAD 见元信息表）；本 session 无未提交改动。
@@ -32,8 +32,8 @@
 ## 过程记录
 
 - `docs/superpowers/plans/2026-11-04-s-d-residuals-and-dead-code.md`（**本批 plan 也是本批的完整施工记录**：§1 旁路自证 / §2 任务表含两条「施工期实情」/ §3 白名单 26 行 / §5 每处改判的红绿取证要求 / §6 已知限制 8 行 / §7 执行记录 6 行）
-- `docs/reports/2026-11-04-s-d-bypass-audit.md`（①② 旁路判定的独立审计记录，127 行；判「旁路成立」并当场抓出 3 条真问题）
-- `docs/reports/2026-11-04-s-c-card-shape-evidence/`（S-C 的 ④/⑤ 段与议会证据账 **11 件 + `README.md` 映射表**，已进 git；先读 `README.md` §1 映射与 §2「同批只改了哪几处路径字符串」）
+- `docs/reports/evidence/2026-11-04-s-d-bypass-audit.md`（①② 旁路判定的独立审计记录，127 行；判「旁路成立」并当场抓出 3 条真问题）
+- `docs/reports/evidence/2026-11-04-s-c-card-shape-evidence/`（S-C 的 ④/⑤ 段与议会证据账 **11 件 + `README.md` 映射表**，已进 git；先读 `README.md` §1 映射与 §2「同批只改了哪几处路径字符串」）
 - `.session/reviews/2026-11-04-s-d/impact-sheet.md`（本批 R8 改判影响清单：33 口径 + 22 命中文件 + 6 处判据级改动逐条处置；**`.session/` 不进 git**）
 - `skills/dev-workflow/references/gate-record.md`（**先读 6 条 S-D 门行**；`⑤@S-D` 行含 D1–D6 逐交付物核验与 P3 三条）
 - `docs/after/20261104101304-s-c-checkitem-returns-deferral-open-decisions.md`（§1–§4 = D6 押后；**§5 主表 9 行未闭合**（G1/G2/G3/G7/G8/G9/G10/G11/G12）+ **§5.1 4 行已闭合**（G4/G5/G6/时限炸弹））

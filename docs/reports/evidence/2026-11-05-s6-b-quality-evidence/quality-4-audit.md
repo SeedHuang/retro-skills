@@ -1,7 +1,7 @@
 # S6-B ④ 段质量保证：核对席独立审计（对着结论表实跑复算）
 
 > 判者标识：`reviewer-audit@s6-b-quality-4-2026-11-05`
-> 审计对象：`docs/reports/2026-11-05-s6-b-quality-evidence/quality-4.md`（④ 段 53 条逐条结论表）
+> 审计对象：`docs/reports/evidence/2026-11-05-s6-b-quality-evidence/quality-4.md`（④ 段 53 条逐条结论表）
 > 核对对象：`docs/superpowers/specs/2026-11-04-s6-b-boundary-convergence-design-testcase.md`（53 条）、`docs/superpowers/specs/2026-11-04-s6-b-boundary-convergence-design.md`、`docs/superpowers/plans/2026-11-05-s6-b-boundary-convergence.md`
 > 批次基准：`BASE`（批次基准提交）= `2eb0b5bf62ec50ec1458fa023a67923b670db1b9`（本次 `git rev-parse HEAD` 取）；结论表称施工产物全在工作区、未提交——复核为真（`git status --porcelain` 21 `M` + 7 `??`）
 > 判据形态：只认退出码、`sha256`（哈希指纹）、`node:assert` 以外的实测输出与计数；**每一条都由本席本次自跑**，未采信结论表数值
@@ -11,7 +11,7 @@
 | 项 | 内容 |
 |---|---|
 | 独立性 | **未参与** spec 写作、**未参与** testcase 编写、**未参与** ③ 施工、**未参与** ④ 结论表撰写；本文件只读 + 实跑 |
-| 写入范围 | 本文件一处（由派工指定落点 `docs/reports/2026-11-05-s6-b-quality-evidence/`）。角色卡本席的封闭清单原为「评审账本目录」，与派工冲突 → 按角色卡「冲突裁决：用户 > 规则 > 本席」**采纳派工指定的落点**，并记此声明行 |
+| 写入范围 | 本文件一处（由派工指定落点 `docs/reports/evidence/2026-11-05-s6-b-quality-evidence/`）。角色卡本席的封闭清单原为「评审账本目录」，与派工冲突 → 按角色卡「冲突裁决：用户 > 规则 > 本席」**采纳派工指定的落点**，并记此声明行 |
 | 未做的事 | 未改源码 / spec / plan / 规则 / testcase；未执行任何 git 写操作（无 `add` / `commit` / `checkout` / `restore`） |
 | 注入边界 | 负例注入只在 `%TEMP%` 全仓副本内（`s6b-audit/copy*`，含 `tools` / `agents` / `rules` / `skills` / `docs/agents`；无 `.git`）；跑完删副本 |
 | 取数脚本 | `%TEMP%/s6b-audit/` 三个只读取数脚本（渲染哈希与槽值 / 计数 / 副本注入），收尾删除 |
@@ -96,7 +96,7 @@
 | A2 P0/P1 清零 | 按本席问题清单看 P0 / P1 | 不成立 | P0 = 0；**P1 = 1**（P1-1）→ 未清零 |
 | A3 落点抽查 ≥3 | 抽查被引 `path:line` 是否真实存在且含被引摘句 | 成立 | `validatePolicy.mjs:228` 含 `writeScope=${scope}:empty`；`:233` 含 `excludePathItem=${e}`；`:248` 含 `${seat}:writeScope=`；`paths.mjs:8-11` 为 `code.src` / `code.test` 两项；`writeScopes.mjs:15` 为 `excludePathItems: ['code.test']`；`spec:186` 含 scope 级报文 |
 | A4 P2 三态齐 | 每条 P2 是否写明「现象 / 影响 / 建议解法」 | 成立 | P2-1 / P2-2 / P2-3 三列齐 |
-| A5 数字一致 | 结论表 §2 的 22 / 18 / 13 / 53 / 31 与本席现算比 | 成立 | 全等；另 `# tests 1541` 与 `docs/reports/2026-11-05-s6-b-step-3-audit.md:21` 记录值一致 |
+| A5 数字一致 | 结论表 §2 的 22 / 18 / 13 / 53 / 31 与本席现算比 | 成立 | 全等；另 `# tests 1541` 与 `docs/reports/evidence/2026-11-05-s6-b-step-3-audit.md:21` 记录值一致 |
 | A6 升级项终裁 | 结论表把上轮 P1（R8 清单时效）判「已闭合」是否成立 | 成立 | `impact-sheet.md` 修改时间 `11:51:45` 晚于 spec `11:41:57` / testcase `11:45:08`；`sweep` exit 0 |
 
 ## 5 B 节 按完成判据逐交付物核对

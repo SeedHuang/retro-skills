@@ -19,14 +19,14 @@
 - T4：校验器 `verify.mjs`（10 类 red code、账本必需列守卫）
 - T5：夹具集 `tmp/fixtures/ledger-fill/` 11 份 + `manifest.json` sha256 冻结；生成脚本 `scripts/make-fixtures.mjs`
 - T6：单测与集成（parse/fill/query/verify/fixtures/integration 共 54 条）
-- T7：试点 3 轮，记录落 `docs/reports/2026-11-13-ledger-script-fill-pilot/{baseline,after,observe}.md`
+- T7：试点 3 轮，记录落 `docs/reports/research/2026-11-13-ledger-script-fill-pilot/{baseline,after,observe}.md`
 
 ## 交付物
 
 - 代码：`tools/review-ledger/{fill,query,verify}.mjs`、`lib/parse.mjs`、`test/*.test.mjs`
 - 脚本：`tools/review-ledger/scripts/{make-fixtures,run-pilot}.mjs`
 - 夹具：`tmp/fixtures/ledger-fill/`（gitignored，可重建）
-- 试点记录：`docs/reports/2026-11-13-ledger-script-fill-pilot/`
+- 试点记录：`docs/reports/research/2026-11-13-ledger-script-fill-pilot/`
 - 签字账：`docs/devworkflows/20261113133400-ledger-script-fill/gate-record.md`
   - `node scripts/check-gate-record.mjs` → `tasks 5 rows 27 bad 0` + `gate-record ok`
 
@@ -39,7 +39,7 @@
 ## 未提交清单
 
 - 修改：`docs/superpowers/plans/2026-11-13-ledger-script-fill.md`、`scripts/check-all.mjs`、`tools/review-ledger/lib/parse.mjs`
-- 新增：`docs/devworkflows/20261113133400-ledger-script-fill/`、`docs/reports/2026-11-13-ledger-script-fill-pilot/`、`tools/review-ledger/{query,verify}.mjs`、`tools/review-ledger/scripts/`、`tools/review-ledger/test/{query,verify,fixtures,integration}.test.mjs`
+- 新增：`docs/devworkflows/20261113133400-ledger-script-fill/`、`docs/reports/research/2026-11-13-ledger-script-fill-pilot/`、`tools/review-ledger/{query,verify}.mjs`、`tools/review-ledger/scripts/`、`tools/review-ledger/test/{query,verify,fixtures,integration}.test.mjs`
 
 ## 验证命令
 

@@ -1,7 +1,7 @@
 # S2 卡面理解度复测 · 冻结计分表（V-11 题面）
 
 > 状态：**冻结**（2026-11-01 定稿，之后不得改条目、不得改判定串、不得改题面）
-> 口径来源：spec `docs/superpowers/specs/2026-11-01-s2-card-rewrite-design.md` §5 `V-11`（①题面固定 / ②改前基线 / ③合成规则 / ④判据）与 §5 `V-11-b`（测量隔离）；改前基线：`docs/reports/2026-11-01-s2-card-comprehension-baseline.md` §1（题面 5 题 34 项）与 §6（3 席合计 59/102）
+> 口径来源：spec `docs/superpowers/specs/2026-11-01-s2-card-rewrite-design.md` §5 `V-11`（①题面固定 / ②改前基线 / ③合成规则 / ④判据）与 §5 `V-11-b`（测量隔离）；改前基线：`docs/reports/evaluation/agent/20261101161548-s2-card-comprehension-baseline.md` §1（题面 5 题 34 项）与 §6（3 席合计 59/102）
 > 出题实例独立性声明：本文件由**未参与 S2 卡面写作与施工**的独立实例产出；条目只描述「卡面上该有 / 不该有什么」，不含任何本仓库规则、门禁或命令的知识。
 
 ## 0 用法（三条）

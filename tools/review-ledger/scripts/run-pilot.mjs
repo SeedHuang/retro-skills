@@ -2,7 +2,7 @@
 // T7 试点：reviewer-audit round-check 3 轮。
 // 产出：
 //   tmp/fixtures/ledger-fill-pilot/{baseline,after}/round{1,2,3}/round-check.md
-//   docs/reports/2026-11-13-ledger-script-fill-pilot/{baseline,after,observe}.md
+//   docs/reports/research/2026-11-13-ledger-script-fill-pilot/{baseline,after,observe}.md
 //
 // 口径：
 //   - 机械错填 M = parse_failed / duplicate_keys / machine_empty / machine_overwritten 的 red 数
@@ -27,7 +27,7 @@ const rootAt = args.indexOf('--root')
 const root = resolve(rootAt >= 0 ? args[rootAt + 1] : REPO)
 const FIX = join(root, 'tmp', 'fixtures', 'ledger-fill')
 const PILOT = join(root, 'tmp', 'fixtures', 'ledger-fill-pilot')
-const OUT = join(root, 'docs', 'reports', '2026-11-13-ledger-script-fill-pilot')
+const OUT = join(root, 'docs', 'reports', 'research', '2026-11-13-ledger-script-fill-pilot')
 const KIND = 'round-check'
 const MODEL = modelWithShared('reviewer-audit')
 const CMD = 'node -e "console.log(\'ok\')"'

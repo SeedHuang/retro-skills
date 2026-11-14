@@ -2,7 +2,7 @@
 
 > 状态：**执行中（2026-11-04 建，逐任务追加）**
 > 用途：`node scripts/scope-sweep.mjs --check` 的判红第 ③ 条（口径 ID / 命中文件必须在当次清单内）；R8 的 mtime 判据（本文件必须不早于被扫 scope 文件）。
-> 落点说明：本文件在 `.session/reviews/2026-11-04-s-d/`（过程账，不进 git）；S-D 收口时整单迁 `docs/reports/2026-11-04-s-d-evidence/`。
+> 落点说明：本文件在 `.session/reviews/2026-11-04-s-d/`（过程账，不进 git）；S-D 收口时整单迁 `docs/reports/evidence/2026-11-04-s-d-evidence/`。
 > 本批只有 **3 处判据级改动**（见 §2），其余任务不触达改判词表 scope。
 
 ## 1 口径全集（33 个 ID，无一遗漏）

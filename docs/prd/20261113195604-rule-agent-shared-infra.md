@@ -1,7 +1,7 @@
 # rule / agent 共用基建（PRD）
 
 > 状态：草案 v0.4（2026-11-13，吸收 sdet/审计 5 轮意见；旧 rule 生产链可废弃，只保产出意图）
-> 类型：**技术改造**（F1–F6 功能点集合不变）→ 按 dev-workflow 例外二免议会 #1 / #2；② 由审计签，同批附 sdet 与审计结论，落 `docs/reports/2026-11-13-rule-agent-shared-infra-prd-review/`
+> 类型：**技术改造**（F1–F6 功能点集合不变）→ 按 dev-workflow 例外二免议会 #1 / #2；② 由审计签，同批附 sdet 与审计结论，落 `docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/`
 > 来源：用户 2026-11-13 指令（新分支开发、三角色小评审、抽基建而非镜像目录；允许 rule 产物变化但能力不降；**旧 rule 生产流程可摒弃，5 份现有产出作为开发样本与回归基准**）
 > 关联：上一轮 `docs/prd/20261113160000-rule-agent-render-alignment.md`（只拉齐块渲染）；本轮拉齐「模型流水线」本身
 > 分支：`agent`（验证通过后合并 master）
@@ -149,7 +149,7 @@ tools/docgen/
 
 ## 5 验收（rule 允许变，但能力不降；全部可机判）
 
-**冻结方式**：M0 开工前（**删除旧链之前**），把迁移前状态写入 `docs/reports/2026-11-13-rule-agent-shared-infra-baseline/`，后续一律与冻结值比对，不做自证。
+**冻结方式**：M0 开工前（**删除旧链之前**），把迁移前状态写入 `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/`，后续一律与冻结值比对，不做自证。
 
 - A4 取数：用旧 `judge` 对 5 份 testcase 逐条重算，落 `rule-cases.json`（`{rule,index,expect,got}`）。
 - A5 取数：`scs check rules --root . --terms tools/docgen/models/rules/vocab/observable-terms.json --annotations tools/quality/.inspector-annotations.json --json`，落 `rule-scores.json`；范围仅 registered 投影（当前 1 条），4 条 dormant 标 N/A。
@@ -228,8 +228,8 @@ tools/docgen/
 
 | 轮 | 角色 | 结论 | 落点 |
 |---|---|---|---|
-| 1 | senior-sdet | 需先修（4 P0 / 4 P1） | `docs/reports/2026-11-13-rule-agent-shared-infra-prd-review/sdet.md` |
-| 1 | reviewer-audit | 需先修（2 P0 / 5 P1） | `docs/reports/2026-11-13-rule-agent-shared-infra-prd-review/audit.md` |
+| 1 | senior-sdet | 需先修（4 P0 / 4 P1） | `docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/sdet.md` |
+| 1 | reviewer-audit | 需先修（2 P0 / 5 P1） | `docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/audit.md` |
 | 2 | senior-sdet | 可进 spec（S1–S8 全闭合；A6 改 `git status`、A8 补 baseline/gate 已吸收） | 同目录 `sdet.md`（第 2 轮） |
 | 2 | reviewer-audit | 可进 spec（A1–A7 全闭合） | 同目录 `audit.md`（第 2 轮） |
 | 3 | senior-sdet / reviewer-audit | 仍需修（A4/A5 取数命令、§4.5 负例、§8 门禁承接清单） | 同目录（第 3 轮） |

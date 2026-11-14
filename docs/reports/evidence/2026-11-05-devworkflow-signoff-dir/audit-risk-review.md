@@ -21,7 +21,7 @@
 | 7 | P2 | `SKILL.md` 的 `description` 未写签字账落点 | **改**：description 加「签字账落 `docs/devworkflows/<任务目录>/gate-record.md`（模板在 `references/gate-record-template.md`）」 |
 | 8 | P2 | `stage-4-quality.md:57` 仍写「impact-sheet 在 I11 scope 内」（错口径） | **改**：改写为「impact-sheet 的 mtime 不得早于任一被扫文件（`scope-sweep` 自动发现规则）；它自身不在 I11 scope 内」 |
 | 9 | P2 | `keywords.json` 新登记了 `gate-record-template.md`，与 PRD「不登记新路径」相反 | **改**：删掉该登记，I11 scope 回到 8 个存量文件 |
-| 10 | P2 | `docs/reports/2026-10-31-observable-s1-triage.md` 的 21→20 改动未进当次 impact-sheet | **改**：impact-sheet 追加该文件的处置（与 observables 分诊对账） |
+| 10 | P2 | `docs/reports/research/2026-10-31-observable-s1-triage.md` 的 21→20 改动未进当次 impact-sheet | **改**：impact-sheet 追加该文件的处置（与 observables 分诊对账） |
 | 11 | P2 | ① 行证据指 PRD 标题行（`:1`），不是 ① 出口的实质内容 | **改**：① 行证据改指 `docs/prd/20261105160504-devworkflow-signoff-dir/index.md:21`（技改口径与 ① 走法） |
 | 12 | P2 | `tools/docgen/test/sc-card-shape.test.mjs` / `s2-card-rewrite.test.mjs` 仍留旧路径 | **不改**：两处是该批（S-C / S2）专属断言里的**白名单 / 豁免项**，绑定的是那一批 diff 的真实路径；改成新路径会让用例失去对象（且本批未改那两批的交付事实） |
 

@@ -19,7 +19,7 @@
 
 - **已完成（S-A 数据层五段全闭环）**：
   - 门账：`skills/dev-workflow/references/gate-record.md` 五条行全签「过」——`②@S-A`（`:81`）、`②→③@S-A`（`:82`）、`③@S-A`（`:83`）、`④@S-A`（`:84`）、`⑤@S-A`（`:85`）。
-  - 交付物（均在 `tools/docgen/` 下）：`data/shared.json` + `data/seats/<seat>.json` ×15；`components/seatLoader.mjs`（104 行，唯一读盘与装配点）；`components/cardKeys.mjs`（12 键叶模块，破 TDZ 环）；`check-shared-refs.mjs`；`components/agentData.mjs` 降为 9 行薄壳；`components/validateAgentData.mjs` 追加 4 码（`DanglingSharedRef` / `EmptySharedValue` / `NestedSharedRef` / `CardKeySetMismatch`）；`card-model/enums.mjs` + `card-model/validateCardModel.mjs` 纳入 `description` 扫描面；`policy/definitions/paths.mjs` 删 3 项 Q8 路径。测试：`tools/docgen/test/sa-data-layer.test.mjs`（35 个 test 块）。冻结基线：`docs/reports/2026-11-03-s-a-card-sha-baseline.md`（15 席 SHA 15/15 相等）。
+  - 交付物（均在 `tools/docgen/` 下）：`data/shared.json` + `data/seats/<seat>.json` ×15；`components/seatLoader.mjs`（104 行，唯一读盘与装配点）；`components/cardKeys.mjs`（12 键叶模块，破 TDZ 环）；`check-shared-refs.mjs`；`components/agentData.mjs` 降为 9 行薄壳；`components/validateAgentData.mjs` 追加 4 码（`DanglingSharedRef` / `EmptySharedValue` / `NestedSharedRef` / `CardKeySetMismatch`）；`card-model/enums.mjs` + `card-model/validateCardModel.mjs` 纳入 `description` 扫描面；`policy/definitions/paths.mjs` 删 3 项 Q8 路径。测试：`tools/docgen/test/sa-data-layer.test.mjs`（35 个 test 块）。冻结基线：`docs/reports/baseline/2026-11-03-s-a-card-sha-baseline.md`（15 席 SHA 15/15 相等）。
   - 三件已签件（现值）：spec `docs/superpowers/specs/2026-11-03-s-a-data-layer-design.md` 240 行 / `DD2FD00361B4BD8C21DA461F99B8F0B76F4B92E9A97EA7459DB63B6429D26D74`；testcase 718 行 / `0F14D6FFACE2E5B5A8989B7899282075FF8B44AFA292D9B29A49B21E1AE88ED7`；plan 1093 行 / `FCAE6F64E7BCACAE457219860E172787435B1A500917115663EC241B72CC5640`（三处现值的唯一记账处 = `gate-record.md:81` 与 `:82` 的「签后增量登记」段）。
   - 未完成项：**7 条**，全部在 `docs/after/20261103164513-s-a-quality-open-items-open-decisions.md:10-16`（S-A-Q-1…S-A-Q-7，每条「现状 / 触发 / 该做 / 谁兜」四列齐）。
 - **验证证据**：见元信息表『验证基线』（单源，勿在此重复）。
@@ -49,7 +49,7 @@
   - `skills/dev-workflow/references/stage-1-prd.md:8-30`（① 出口判据 / 谁签 / 申报-核对分工；`:12` 是「§0 四栏」判据、`:13` 是「清单 ↔ 流程图双向」判据）
   - `skills/dev-workflow/references/stage-2-tech-design.md`（② 段出口判据与谁签）
   - `rules/dev-workflow-mainline.md`（R1–R8 义务句；R3 议会只在 ①、② 两插点）
-- 勿重做（S-A 已实现，文件级）：`tools/docgen/data/**`、`components/seatLoader.mjs`、`components/cardKeys.mjs`、`check-shared-refs.mjs`、`components/agentData.mjs`（薄壳）、`components/validateAgentData.mjs`（4 码）、`card-model/enums.mjs` + `validateCardModel.mjs`（`description` 扫描面）、`policy/definitions/paths.mjs`（Q8 三项已删）、`test/sa-data-layer.test.mjs`、`docs/reports/2026-11-03-s-a-card-sha-baseline.md`
+- 勿重做（S-A 已实现，文件级）：`tools/docgen/data/**`、`components/seatLoader.mjs`、`components/cardKeys.mjs`、`check-shared-refs.mjs`、`components/agentData.mjs`（薄壳）、`components/validateAgentData.mjs`（4 码）、`card-model/enums.mjs` + `validateCardModel.mjs`（`description` 扫描面）、`policy/definitions/paths.mjs`（Q8 三项已删）、`test/sa-data-layer.test.mjs`、`docs/reports/baseline/2026-11-03-s-a-card-sha-baseline.md`
 - 勿改（已签三件）：spec / testcase / plan 三件现值见「现状」；要动它们必须回 ② 段重签并在 `gate-record.md` 做「签后增量登记」
 
 ## 开放问题

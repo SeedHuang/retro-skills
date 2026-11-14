@@ -24,7 +24,7 @@
 - 验证证据：见元信息表『验证基线』（单源，勿在此重复填写）。
 - 提交状态：`82fc41e` 之后的所有工作**未提交**，由下个 session 或用户自行 commit；工作树即真实状态。
 - 工作树异常（`git status --short` 实得）：
-  - 已跟踪改动：`README.md`、`docs/prd/20261105182104-rule-refactor/criteria-engine/README.md`、`docs/prd/20261105182104-rule-refactor/prd/index.md`、`docs/reports/2026-11-05-rule-refactor-stage-2/verification.md`、`rules/evidence-before-conclusion.md`、`scripts/check-criteria-engine.mjs`、`scripts/check-criteria-engine.test.mjs`、`scripts/rule-audit-lite.mjs`、`skills/rule-inspector/references/criteria.md`、`skills/rule-inspector/references/recipes.md`、`skills/rule-inspector/scripts/score.mjs`、`tools/docgen/components/renderedAssets.mjs`、`tools/docgen/test/rule-render.test.mjs`、`tools/quality/criteria-engine/build.mjs`、`tools/quality/criteria-engine/interpreters.mjs`。
+  - 已跟踪改动：`README.md`、`docs/prd/20261105182104-rule-refactor/criteria-engine/README.md`、`docs/prd/20261105182104-rule-refactor/prd/index.md`、`docs/reports/evidence/2026-11-05-rule-refactor-stage-2/verification.md`、`rules/evidence-before-conclusion.md`、`scripts/check-criteria-engine.mjs`、`scripts/check-criteria-engine.test.mjs`、`scripts/rule-audit-lite.mjs`、`skills/rule-inspector/references/criteria.md`、`skills/rule-inspector/references/recipes.md`、`skills/rule-inspector/scripts/score.mjs`、`tools/docgen/components/renderedAssets.mjs`、`tools/docgen/test/rule-render.test.mjs`、`tools/quality/criteria-engine/build.mjs`、`tools/quality/criteria-engine/interpreters.mjs`。
   - 已跟踪删除：`tools/quality/criteria-engine/anchor-present.*`、`materials-four.*`、`target-present.*`（三组共 12 文件）、`carriers.mjs`、`carriers/evidence-before-conclusion.json` —— 语义已并入 `evidence-before-conclusion`（13 条样例）。
   - 未跟踪：`tools/quality/criteria-engine/rules.mjs`、`rules.json`、`evidence-before-conclusion.json` / `.testcase.json` / `.md` / `.inject.md`、`docs/prd/20261105182104-rule-refactor/rule-dsl/`（整个 pilot 目录）、阶段 2b 四份文档。
   - `check-all` 的 4 红全部来自 `scope-sweep --check`：输出 `FAIL: impact-sheet 早于被扫文件（.session/reviews/2026-11-05-2130-rule-refactor-stage-2/impact-sheet.md）`；`scripts\scope-sweep.mjs --check` 单跑同报 exit 1。与 2b 设计无关，属阶段 2 收口未补清单。
@@ -36,7 +36,7 @@
 - `docs/prd/20261105182104-rule-refactor/prd/stage-2b-spec.md` —— 实现规格（逐字文案、18 算子语义、求值与渲染契约、16+ 个 code、13 条 evidence 样例的新字段）。
 - `docs/prd/20261105182104-rule-refactor/prd/stage-2b-testcase-sdet.md` —— 验收合同 170 条（A~K 组）；先读 §7（执行与判定口径）与 §6（OD-1~OD-13 已裁定项）。
 - `docs/prd/20261105182104-rule-refactor/prd/stage-2b-plan.md` —— **施工计划**，6 任务 3 绿点，逐步骤带命令。
-- `docs/reports/2026-11-05-rule-refactor-stage-2/verification.md` —— 阶段 2 交付账（先读尾部）。
+- `docs/reports/evidence/2026-11-05-rule-refactor-stage-2/verification.md` —— 阶段 2 交付账（先读尾部）。
 - `.session/reviews/2026-11-05-2130-rule-refactor-stage-2/impact-sheet.md` —— 4 红对应的改判清单，需刷新。
 - 历史交接词链：`docs/handoffs/2026-11-05-rule-refactor-stage-1.md` → 本文件。
 
@@ -88,7 +88,7 @@
 - `F-16` `observable-criteria` 逐字节样例 —— 来源：spec §9 X-2；需把 spec §4.3 逐字文案回写需求稿 §7 示例后激活，当前为弱断言。
 - `matches` 正则复杂度不可机判 —— 来源：spec §9 X-3；归 `residual`，`reviewer-audit` 抽检。
 - 「label 是否真为名词短语」不可机判 —— 来源：spec §9 X-4；禁词表 + 长度只能拦大部分，其余归 `reviewer-audit` 抽检。
-- 阶段 2 遗留：`V-12` 签收窗、`V-20` 复发点清单 —— 来源：`docs/reports/2026-11-05-rule-refactor-stage-2/verification.md`；收敛时机：2b 结束后一并收口。
+- 阶段 2 遗留：`V-12` 签收窗、`V-20` 复发点清单 —— 来源：`docs/reports/evidence/2026-11-05-rule-refactor-stage-2/verification.md`；收敛时机：2b 结束后一并收口。
 
 ## 开工前先做
 

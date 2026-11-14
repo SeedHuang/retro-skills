@@ -3,7 +3,7 @@
 - 对象：`rules/` 下的正式投影（当前 1 份：`evidence-before-conclusion.md`）
 - 口径：`scs check rules`（scs 0.1.1），词表 `tools/docgen/models/rules/vocab/observable-terms.json`，注解 `tools/quality/.inspector-annotations.json`
 - 取数日期：报告内 `measuredAt` = `2026-11-13`
-- 原始 JSON：`docs/reports/2026-11-13-rule-agent-shared-infra-baseline/rules-report-raw.json`
+- 原始 JSON：`docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/rules-report-raw.json`
 - 生成前提：已用新管线重生成投影（`generate --kind rule --name evidence-before-conclusion --apply`，写盘后字节不变）
 
 ## 总分

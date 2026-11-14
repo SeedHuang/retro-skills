@@ -1,6 +1,6 @@
 # S-E 旁路批：R8 改判影响清单（迁入 git 的存档）
 
-> 迁入时间：2026-11-04（S-E+1 批开工第一步）｜来源 = `⑤@S-E` 门行结论列残余第 1 条的指派（「触发：换机 / S-E+1 开工；谁兜 = S-E+1 批开工时整目录迁 `docs/reports/2026-11-04-s-e-quality-evidence/`，迁移 README 写明『复算需 `--impact` 显式指定』」）
+> 迁入时间：2026-11-04（S-E+1 批开工第一步）｜来源 = `⑤@S-E` 门行结论列残余第 1 条的指派（「触发：换机 / S-E+1 开工；谁兜 = S-E+1 批开工时整目录迁 `docs/reports/evidence/2026-11-04-s-e-quality-evidence/`，迁移 README 写明『复算需 `--impact` 显式指定』」）
 > 为什么迁：`.session/` 在 `.gitignore` 内，换机器 / 重新克隆即全失；S-E 的改判结论虽已进 `skills/dev-workflow/references/gate-record.md`，但「哪 33 个口径、哪 22 个命中文件、4 处判据级改动各怎么处置」的逐条证据只在这里，丢了 R8 不可复算。
 
 ## 1 映射表（原 → 新）
@@ -24,5 +24,5 @@
 ## 3 引用入口与用法
 
 - 结论侧唯一权威 = `skills/dev-workflow/references/gate-record.md` 的 `⑤@S-E` 行。
-- **本件不会被自动发现**：`scripts/scope-sweep.mjs` 的 `findImpactSheet()` 只扫 `.session/reviews/` 与 `docs/superpowers/reviews/`；本件在 `docs/reports/`，故不会冒充当后续批次的「当次清单」。需要复算 S-E 的 R8 时用显式参数：`node scripts/scope-sweep.mjs --check --impact docs/reports/2026-11-04-s-e-quality-evidence/impact-sheet.md`。
+- **本件不会被自动发现**：`scripts/scope-sweep.mjs` 的 `findImpactSheet()` 只扫 `.session/reviews/` 与 `docs/superpowers/reviews/`；本件在 `docs/reports/`，故不会冒充当后续批次的「当次清单」。需要复算 S-E 的 R8 时用显式参数：`node scripts/scope-sweep.mjs --check --impact docs/reports/evidence/2026-11-04-s-e-quality-evidence/impact-sheet.md`。
 - 后续批次必须自建当次 `impact-sheet.md`（落 `.session/reviews/<新批>/`），不得复用本件。

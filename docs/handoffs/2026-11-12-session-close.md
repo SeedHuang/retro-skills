@@ -32,8 +32,8 @@
 - `.session/reviews/2026-11-12-1240-p5-close-r2/delivery-audit.md:34`（「有条件通过」原文）
 - `docs/prd/20261111145723-agent-model-pipeline.md:3`（状态行）；同文件 §6 P5 行 248–268、§7 行 270–306
 - `docs/prd/docgen-index.md:14`（P5 行）、`:76-81`（§6 变更规则与终签记录）
-- `docs/reports/2026-11-12-agent-model-p2-eval/report-p2-v2.md`、同目录 `README.md:17`（口径说明）
-- `docs/reports/2026-11-12-agent-model-p4-eval/report-round2.md`、同目录 `README.md`
+- `docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/report-p2-v2.md`、同目录 `README.md:17`（口径说明）
+- `docs/reports/evaluation/agent/20261112113441-agent-model-p4-eval/report-round2.md`、同目录 `README.md`
 - 历史交接词链：`docs/handoffs/2026-11-11-agent-model-pipeline-p1.md` → `…-p2.md` → `…-p3.md` → `docs/handoffs/2026-11-12-agent-model-pipeline-p5.md` → `docs/handoffs/2026-11-12-agent-model-pipeline-p5-close.md` → 本文件
 
 ## 本次任务
@@ -50,7 +50,7 @@
   - P1–P5 模型与 `tools/agent-model/models/_baseline/*.json`：18 席 verify 全 `EQUIVALENT`
   - P5 旧链删除与 `tmp/` 清理：已完成，勿重新引入兼容层
   - C5 测试矩阵（`tools/agent-model/test/c5-matrix.test.mjs` 等）：已覆盖，勿重复造同类测试
-  - P2/P4 原始逐轮 JSON：不入库；P2 可按 `docs/reports/2026-11-12-agent-model-p2-eval/raw/p2-v2-runbook.md` 从 `fa67454` 重生成，P4 原始数据不可恢复（见 P4 README）
+  - P2/P4 原始逐轮 JSON：不入库；P2 可按 `docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/raw/p2-v2-runbook.md` 从 `fa67454` 重生成，P4 原始数据不可恢复（见 P4 README）
 
 ## 开放问题
 
@@ -67,7 +67,7 @@
 
 ## 遗留裁决与留观项
 
-- C-3：PRD `:339` 的 `token` 行写「+ 分词器复核」属协议规定（应然），P2 实然未做（`docs/reports/2026-11-12-agent-model-p2-eval/report-p2-v2.md:81`、`:127`） —— 来源：评审账本 `problems.md` 第 2 轮 §五；收敛时机：下次 token 维复测或用户要求收紧协议措辞时
+- C-3：PRD `:339` 的 `token` 行写「+ 分词器复核」属协议规定（应然），P2 实然未做（`docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/report-p2-v2.md:81`、`:127`） —— 来源：评审账本 `problems.md` 第 2 轮 §五；收敛时机：下次 token 维复测或用户要求收紧协议措辞时
 - C-4：`skills/parliament/references/doc-taxonomy.md:7-14` 八类无 PRD 行 —— 来源：同上；收敛时机：下次修订判据表或新 PRD 立项时
 - `p5-pre-switch` tag 仅本地（= commit `fa67454`），`p5-landed` 未打 —— 来源：`docs/prd/20261111145723-agent-model-pipeline.md:253`、`:268`；收敛时机：用户决定推送 / 打 tag 时
 - 机器证据 4 项（`npm run check` / gate / verify-models / 两件 SHA256）无审计独立重放，账本标「记录比对」（审计命令白名单限制） —— 来源：`delivery-audit.md:7`；收敛时机：用户指定独立复算方时

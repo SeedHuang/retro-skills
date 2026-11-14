@@ -24,7 +24,7 @@
 | T4 | 校验器 `verify.mjs`：表头/行集合/待判/空值/机算/red code 封闭集 | T2、T3 | `tools/review-ledger/verify.mjs` | 单测：6 类判红各有 code；无误时 `reds:[]` 且 exit 0 | TC-05/11/12/18/22/24 |
 | T5 | 夹具集 | T1 | `tmp/fixtures/ledger-fill/{clean,round1..3,long,bad-row,dup-key,fenced,crlf,bom,escaped-pipe}` | 夹具清单与 sha256 冻结记录 | TC-09/10/16（作为输入） |
 | T6 | 单测与集成测试 | T2、T3、T4、T5 | `tools/review-ledger/test/*.test.mjs` | `node --test "tools/review-ledger/test/*.test.mjs"` 全绿（Node 24 不支持目录形式）；`npm run check` 含入 | TC-01..25（可自动化部分） |
-| T7 | 试点：reviewer-audit `round-check` 3 轮 | T6 | 记录落 `docs/reports/2026-11-13-ledger-script-fill-pilot/`（`baseline.md` / `after.md` / `observe.md`）；夹具副本在 `tmp/fixtures/ledger-fill-pilot/`（与冻结集 `ledger-fill/` 分离） | 基线/试点后各 3 轮 `errors=0`；观测项出数 | TC-09/10/16/17 |
+| T7 | 试点：reviewer-audit `round-check` 3 轮 | T6 | 记录落 `docs/reports/research/2026-11-13-ledger-script-fill-pilot/`（`baseline.md` / `after.md` / `observe.md`）；夹具副本在 `tmp/fixtures/ledger-fill-pilot/`（与冻结集 `ledger-fill/` 分离） | 基线/试点后各 3 轮 `errors=0`；观测项出数 | TC-09/10/16/17 |
 | T8 | 收口 | T7 | 交接 `docs/handoffs/2026-11-13-ledger-script-fill-t8.md`；签字 `docs/devworkflows/20261113133400-ledger-script-fill/gate-record.md`；plan 勾选 | `npm run check` 全绿；工作树 clean（提交待用户） | — |
 
 ## 3 依赖与无环
@@ -58,7 +58,7 @@ T1 → T5 → T6
 | 功能点全覆盖 | F1–F8 均有任务，见 §4 | 过（审计项 1，plan:43-52） |
 | 任务与 TC 一一映射 | 25 条 TC 均有归属，见 §2 | 过（审计项 2，25/25） |
 | 依赖无环 | §3 图 | 过（审计项 3） |
-| 落点合规 | 代码 → `tools/review-ledger/`；夹具 → `tmp/fixtures/`；试点记录 → `docs/reports/2026-11-13-ledger-script-fill-pilot/`；交接 → `docs/handoffs/`；签字 → `docs/devworkflows/20261113-ledger-script-fill/gate-record.md`；**不落 `.session`** | 过（复审项 4，plan:27-28、:61） |
+| 落点合规 | 代码 → `tools/review-ledger/`；夹具 → `tmp/fixtures/`；试点记录 → `docs/reports/research/2026-11-13-ledger-script-fill-pilot/`；交接 → `docs/handoffs/`；签字 → `docs/devworkflows/20261113-ledger-script-fill/gate-record.md`；**不落 `.session`** | 过（复审项 4，plan:27-28、:61） |
 | 独立审计签字 | 由非本计划作者的 reviewer-audit 实例核对本表并签署 | 已签（reviewer-audit 独立实例，2026-11-13，计划门通过） |
 
 ## 6 风险

@@ -12,11 +12,11 @@
 |---|---|
 | 判者标识 | `reviewer-audit@s6-b-delivery-5-2026-11-05` |
 | 独立性 | **未参与** ① / ② 申报、**未参与** plan 撰写、**未参与** ③ 施工、**未参与** ④ 结论表（`quality-4.md`）与 ④ 核对表（`quality-4-audit.md`）；本表所有数字由本席本次实跑取得，未采信转述值 |
-| 写入范围 | 只写本文件（派工指定落点 `docs/reports/2026-11-05-s6-b-quality-evidence/delivery-5-audit.md`）；未改源码 / spec / testcase / plan / 规则 / 门行；未执行任何 git 写操作（无 `add` / `commit` / `checkout` / `restore`） |
+| 写入范围 | 只写本文件（派工指定落点 `docs/reports/evidence/2026-11-05-s6-b-quality-evidence/delivery-5-audit.md`）；未改源码 / spec / testcase / plan / 规则 / 门行；未执行任何 git 写操作（无 `add` / `commit` / `checkout` / `restore`） |
 | 注入边界 | 本表**未做**破坏性注入；负例红绿由 ③ / ④ 的既有取证（`step-3-audit.md` §4、`quality-4.md` §3.1）承担，本席只复算其绿档与命令首行 |
 | 术语 | `BASE`（批次基准提交）= `2eb0b5bf62ec50ec1458fa023a67923b670db1b9`（`git rev-parse HEAD`）；`gate`（卡面一致性门）；`sweep`（R8 改判回扫）；`P0/P1/P2`（阻断 / 必修 / 建议）；`hit/miss/na/reason/evidence/verdict` 为角色卡规定词表 |
 
-`git status --porcelain` 现值 = **28 行**（21 `M` + 6 `??` 文件 + 1 `??` 目录 `docs/reports/2026-11-05-s6-b-quality-evidence/`），与 ③ 段记录的 27 行差 **1 行**（该目录由 ④ / ⑤ 产生，见 P2-6）。
+`git status --porcelain` 现值 = **28 行**（21 `M` + 6 `??` 文件 + 1 `??` 目录 `docs/reports/evidence/2026-11-05-s6-b-quality-evidence/`），与 ③ 段记录的 27 行差 **1 行**（该目录由 ④ / ⑤ 产生，见 P2-6）。
 
 ## 1 B 节：按完成判据逐交付物核对（D1–D9）
 
@@ -30,7 +30,7 @@
 | D6 | 黄金 + 卡面 | 黄金只追加 `senior-sdet@1`、旧键不删、值 = 现渲染；`agents/senior-sdet.md` 边界段 = 渲染；两评审席卡与 `docs/agents/**` 零 diff | **成立** | `boundary-golden.json` diff = `+1/−1`（新增 `"senior-sdet@1": "54924fbb…bc97"`，`senior-sdet-boundary` 仍在）；键集 8；`sha(renderBoundary('senior-sdet'))` = `54924fbbd16265bf1de14ab9e718a7b1ff1fba47a3a8a9eae28a991567f5bc97`；三席卡面=渲染比对 `reviewer-audit eqDisk=true` / `detective-observer eqDisk=true` / `senior-sdet eqDisk=true`；`git diff -- agents/reviewer-audit.md agents/detective-observer.md` = **0 行**、`git diff -- docs/agents` = **0 行**、`git diff -- agents/senior-sdet.md` = 24 行（预期重出） |
 | D7 | R8 登记 | `keywords.json` 有 I35 / `baseline.json` 有冻结值 / `impact-sheet` 当次刷新生效 / `sweep ok` | **成立**（词表口径异值） | `keywords.json:340-346`（`I35`，words 四条 × 2 文件）；`baseline.json` → `"I35": 2`；`node scripts/scope-sweep.mjs --check` → `sweep ok（命中未超基线、清单齐、scope 齐）`（exit 0，`counts.I35 = 2`）；`impact-sheet.md` `LastWriteTime` = `2026/11/5 12:13:33`，晚于 spec `12:06:32` / testcase `11:45:08`。**I35 的 `title` 仍写「现行 = 槽集 14」，与 spec §3.8「15」冲突**（见 P2-4） |
 | D8 | 门行 `②` / `②→③` / `③` / `④`（`gate-record.md:123-126`） | 逐行六列齐 / 申报 ∩ 签字 = ∅ / 证据位可复算 | **部分成立** | `node scripts/check-gate-record.mjs` → `rows 89 bad 0` + `gate-record ok（R1/R2/R6 全过；splitting 0）`；四行单元格实读：`②` 申报「主 agent、sdet」∩ 签字「审计」= ∅；`②→③` 「主 agent」∩「审计」= ∅；`③` 「开发（主 agent）」∩「审计」= ∅；`④` 「开发（主 agent 执行）」∩「sdet」= ∅。**证据链两处不同源 → P1-1**；`⑤@S6-B` 行**尚不存在**（`has-5-row=false`，符合「审计先出表、申报人后落行」） |
-| D9 | 证据账 3 份 | ③ 审计、④ 结论表、④ 核对表在位且可复算 | **成立**（未登记白名单，见 P2-6） | `docs/reports/2026-11-05-s6-b-step-3-audit.md`（165 行）/ `…/quality-4.md`（209 行，§1 表实取 **53** 行）/ `…/quality-4-audit.md`（230 行）；另 `docs/reports/2026-11-05-s6-b-plan-gate.md`（84 行）为计划门记录 |
+| D9 | 证据账 3 份 | ③ 审计、④ 结论表、④ 核对表在位且可复算 | **成立**（未登记白名单，见 P2-6） | `docs/reports/evidence/2026-11-05-s6-b-step-3-audit.md`（165 行）/ `…/quality-4.md`（209 行，§1 表实取 **53** 行）/ `…/quality-4-audit.md`（230 行）；另 `docs/reports/evidence/2026-11-05-s6-b-plan-gate.md`（84 行）为计划门记录 |
 
 **逐交付物结论**：D1–D9 **成立 8 / 部分成立 1 / 不成立 0**（唯一「部分」= D8 的证据链）。
 
@@ -102,7 +102,7 @@
 ### P1-1｜门行证据链与议会签署件不同源（`②` / `②→③` 两行）
 
 - 现象：`gate-record.md:123`（`②@S6-B`）写 spec `E5C6AA36…1A30` / testcase `F1AF952D…BD39`，并把「议会 #2 账本」列为证据位；但该账本的签署结论（`delivery-audit.md:82`，三验 11:21）记的是 spec `E0276855…DCA3` / testcase `5D4B4268…DD7E`。差异来自**签后判据级改动**：spec §5 报文口径按 D-16 改、testcase 轮 6（D-16 / D-17 期望与构造）——两者 mtime（spec `12:06:32`、testcase `11:45:08`）晚于签署（`delivery-audit.md` `11:23:04`）。`delivery-audit.md` 的「签后增量复签」只覆盖 A-1～A-8（含 D-15 的 `HOST_RULE`），**没有 D-16 / D-17 的复签条目**。
-- 另一处同源问题：`gate-record.md:124`（`②→③`）写 `map cases 53` / `size spec 228/350 tc 53/80`，而它引用的 `docs/reports/2026-11-05-s6-b-plan-gate.md:16` 实记 **52 条**、`:25` 实记 `spec 225/350`（该报告取数早于 D-15 加 TC-53）。
+- 另一处同源问题：`gate-record.md:124`（`②→③`）写 `map cases 53` / `size spec 228/350 tc 53/80`，而它引用的 `docs/reports/evidence/2026-11-05-s6-b-plan-gate.md:16` 实记 **52 条**、`:25` 实记 `spec 225/350`（该报告取数早于 D-15 加 TC-53）。
 - 为什么是 P1：R1 要求「议会列非空的段，签字前必须先有该次议会通过记录」；当前交付版本的判据面（§5 报文口径 / TC-28 判据）**没有对应的议会签署**。⑤ 的签字依据要写「审计结论行 + 复算输出」，D8 是其中之一，其证据位现不可复算。
 - 建议解法（只追加，不动结论格，遵用户 2026-11-04 裁定）：① 在 `②@S6-B` 行「核了什么」格追加「签后增量（2026-11-05，④ 回流）：spec §5 D-16 报文口径 / testcase 轮 6（D-16 / D-17）；现值 spec `E5C6AA36…` / testcase `F1AF952D…`」，并由**议会审计实例**在 `delivery-audit.md` 增量节补 A-9 / A-10 两行复签；② 在 `②→③@S6-B` 行「核了什么」格追加复跑时点与现值（`map 53/53`、`size 228/350 · 53/80 · 3/3`，2026-11-05 复跑），或给 `plan-gate.md` 加「现值注」。
 - 改判判据：两行「核了什么」出现上述现值 + 对应审计件含同值，即本席改判该条为闭合。
@@ -116,7 +116,7 @@
 | P2-3 | 交付面计数：「7 个源文件 + 1 个 fixture」（`plan:17`）与 spec §1 影响面枚举，均漏 `dumpPolicy.mjs` 与 `senior-sdet.evidence.json`；实测 8 源 / 2 fixture | 数字签字项异值（N17 / N18） | `plan:17` 改「8 个源文件 + 2 个 fixture」；spec §1 影响面枚举补 `dumpPolicy.mjs`（`D1'` 已写其投影，仅计数未含） |
 | P2-4 | `keywords.json:341`（`I35` 的 `title`）写「现行 = 槽集 14 / 19·20·20」，而 spec §3.8 与 `SLOTS` 现值均为 **15** | R8 词表自身口径未同批回扫；`sweep` 只吃 `words` / `scope` 故不判红，但下一轮按标题判会误判 | 把 `title` 的「槽集 14」改「槽集 15」（只改数字，不动 `words` / `scope`，`I35` 命中数不变） |
 | P2-5 | 未完成项落点不全：G-1（无 S6B 常驻 test 块）无持久落点；`plan:127` 的已知限制缺 `hostRule`（承 ④ 核对表 P2-b，现仍开） | ⑤ 出口判据 ③「未完成项有明确落点」在两条上只到「评审动作」 | `plan §6` 增一行「S6B 用例无常驻测试块 → 触发 = 下次改 `renderBoundary` / `validatePolicy` / `paths` / `writeScopes`；谁兜 = 下批施工者」；`plan:127` 补 `hostRule` 一词 |
-| P2-6 | ④ / ⑤ 的三份账（`quality-4.md` / `quality-4-audit.md` / 本表）落在 `docs/reports/2026-11-05-s6-b-quality-evidence/`，**未登记** plan §3 白名单（28 条） | `③` 段「交付物在白名单内」对现值不成立（N16 异值） | plan §3 补 #26–#28 三行（形态 A、由谁写 = ④ sdet / ④ 核对 / ⑤ 审计），或在 §3 未尾加「审计产物类」声明行 |
+| P2-6 | ④ / ⑤ 的三份账（`quality-4.md` / `quality-4-audit.md` / 本表）落在 `docs/reports/evidence/2026-11-05-s6-b-quality-evidence/`，**未登记** plan §3 白名单（28 条） | `③` 段「交付物在白名单内」对现值不成立（N16 异值） | plan §3 补 #26–#28 三行（形态 A、由谁写 = ④ sdet / ④ 核对 / ⑤ 审计），或在 §3 未尾加「审计产物类」声明行 |
 | P2-7 | `docs/after/20261031111000-…-open-decisions.md:38` / `:40` 仍称「S6-B 结构收敛欠账」，`:44` 仍引用**已删除**的 `patternRegistry.mjs` `SDET_BOUNDARY` 注释 | 唯一入口与落地事实相反；下一轮会按「欠账」重开 | 该文 §六 改为「已收口（2026-11-05，见 spec `2026-11-04-s6-b-…`，`SDET_BOUNDARY` 已删）」，保留历史原文于 git |
 
 **观察 1 条（不计数）**：门禁快照数字随文件数漂移（`quality-4.md:188` 记 `437 个文件 / 1935 张表`；本席实测本文件落盘前 `438 / 1948`、落盘后 `439 / 1958`）——判据三项（`# tests 1541` / `# fail 0` / 末行 `check 全部通过`）全等，属正常快照，不需改。

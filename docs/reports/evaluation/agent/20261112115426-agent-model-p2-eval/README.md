@@ -12,7 +12,7 @@
 
 **为什么不留原始样本**：42×4 份逐轮 JSON 会随每次评测累积；报告结论、聚合表与评分脚本已足够复核。需要原样样本时，用 `raw/p2-v2-runbook.md` 的「准备数据」从 `fa67454` 取回。
 
-P4 的复评报告在同批 `docs/reports/2026-11-12-agent-model-p4-eval/`。
+P4 的复评报告在同批 `docs/reports/evaluation/agent/20261112113441-agent-model-p4-eval/`。
 
 > 口径说明（合规议会复核 2026-11-12）：报告结论「四维全部达线」按 PRD §7.4（`docs/prd/20261111145723-agent-model-pipeline.md:304`、`:306`）应读作：理解 / 执行 / token 三维达线，性能维任务时延未判定。
 
@@ -26,7 +26,7 @@ P4 的复评报告在同批 `docs/reports/2026-11-12-agent-model-p4-eval/`。
 - 回归守卫：[reproduce-p2-eval.test.mjs](raw/reproduce-p2-eval.test.mjs)
 
 ```bash
-node docs/reports/2026-11-12-agent-model-p2-eval/raw/reproduce-p2-eval.mjs
+node docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/raw/reproduce-p2-eval.mjs
 ```
 
 - 成功输出：`p2 eval reproduce ok：baseline d678028 / archive fa67454；84 轮原始样本 → raw/aggregate-v2.csv 一致`。

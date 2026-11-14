@@ -23,7 +23,7 @@
 
 | 项 | 内容 | 结果 | 证据 |
 |---|---|---|---|
-| A1 终态对账 | 与 `docs/reports/2026-11-04-s-e-bypass-audit.md` §4 的 R1–R7 七条逐条对账 | hit | R1（P1，`deps` 曾 `nodes 0 / edges 0`）**已闭**：复跑 `nodes 6 / edges 6 => ok`；R2 / R3 / R4（P2）已改：plan 第 17 行写「三面合计 2」、第 111 行写「T1 前 14/15 → T1 后 15/15」、§3 第 7 行只列 S4 testcase + §4 第 102 行「S4 spec 正文逐字不动」；R5–R7（P3）归 ④ / ⑤ 段登记，本门不作判 |
+| A1 终态对账 | 与 `docs/reports/evidence/2026-11-04-s-e-bypass-audit.md` §4 的 R1–R7 七条逐条对账 | hit | R1（P1，`deps` 曾 `nodes 0 / edges 0`）**已闭**：复跑 `nodes 6 / edges 6 => ok`；R2 / R3 / R4（P2）已改：plan 第 17 行写「三面合计 2」、第 111 行写「T1 前 14/15 → T1 后 15/15」、§3 第 7 行只列 S4 testcase + §4 第 102 行「S4 spec 正文逐字不动」；R5–R7（P3）归 ④ / ⑤ 段登记，本门不作判 |
 | A2 P0P1 清零 | 本门是否挂 P0 / P1 | miss | 本门判据项 **P0 0**；**P1 1 条**（P1-A：现盘 `npm run check` 红 3 条，全部由 `gate-record.md:119` 的 ②@S-E 行文本引起）——不是 ②→③ 四条判据的反例，但按 `:329` 会阻断 ③ 段 |
 | A3 落点抽查 ≥3 | 抽查 plan 指向的关键落点是否真实存在且内容相符 | hit | 4 处全实：`docs/superpowers/specs/2026-10-29-agent-card-s4-render-design.md:80` = `seatEntry = { name, role, dimension, outputKind, tools, card }`；`tools/docgen/test/sc-card-shape.test.mjs:605` = `const words = ['资深', '20 年']`、同件 `:649` = `for (const w of ['20 年经验', '20 年'])`；`tools/docgen/test/sdet-data.test.mjs:9` 的 `KEYS` 无 `dimension`、`:17` = `assert.equal('dimension' in e, false)`；`tools/docgen/components/validateAgentData.mjs:111` 的 `BASE_KEYS` 已含 `dimension` |
 | A4 P2 三态齐 | 本门每条 P2 是否带「触发 / 谁兜 / 建议解法」 | hit | §5 三条 P2 均三样齐（P2-A 归申报方 + ③ 段、P2-B 归申报方、P2-C 归申报方 T4） |
@@ -72,7 +72,7 @@ git diff --stat
 
 **实际输出（首行 / 计数）**
 
-- `git status --porcelain -uall` → **5 行**：`M` 1 件（plan §3 第 12 行的 `gate-record.md`）+ `??` 4 件（`docs/reports/2026-11-04-s-d-evidence/README.md`、同目录 `impact-sheet.md`、`docs/reports/2026-11-04-s-e-bypass-audit.md`、plan 本身）。
+- `git status --porcelain -uall` → **5 行**：`M` 1 件（plan §3 第 12 行的 `gate-record.md`）+ `??` 4 件（`docs/reports/evidence/2026-11-04-s-d-evidence/README.md`、同目录 `impact-sheet.md`、`docs/reports/evidence/2026-11-04-s-e-bypass-audit.md`、plan 本身）。
 - `git cat-file -e HEAD:<path>` → M 件 **exit 0**（HEAD 存在）；4 件 A **exit 128**（HEAD 无此件）。与 plan §3 声明的形态**逐件一致**（第 12 行 M；第 15 / 16 / 17 / 18 行 A）。
 - `git diff --stat` → `1 file changed, 3 insertions(+), 1 deletion(-)`（唯一 M 件；3 增 1 删 = `⑤@S-D` 兑付句 + `①@S-E` / `②@S-E` 两行）。
 - `git log --oneline -1` → `a495656 docs(handoff): 基线数字校正 + HEAD 取法说明 + 一条未复现红的留观`。
@@ -82,9 +82,9 @@ git diff --stat
 | 变更件 | 形态（实测） | 对应 plan §3 行 | 判定 |
 |---|---|---|---|
 | `gate-record.md` | M（`cat-file` exit 0） | 第 12 行（M） | 白名单内 |
-| `docs/reports/2026-11-04-s-d-evidence/README.md` | A（exit 128） | 第 15 行（A） | 白名单内 |
-| `docs/reports/2026-11-04-s-d-evidence/impact-sheet.md` | A（exit 128） | 第 16 行（A） | 白名单内 |
-| `docs/reports/2026-11-04-s-e-bypass-audit.md` | A（exit 128） | 第 18 行（A） | 白名单内 |
+| `docs/reports/evidence/2026-11-04-s-d-evidence/README.md` | A（exit 128） | 第 15 行（A） | 白名单内 |
+| `docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md` | A（exit 128） | 第 16 行（A） | 白名单内 |
+| `docs/reports/evidence/2026-11-04-s-e-bypass-audit.md` | A（exit 128） | 第 18 行（A） | 白名单内 |
 | plan 本身 | A（exit 128） | 第 17 行（A） | 白名单内 |
 
 **判定**：**成立**。白名单外真实变更 **0**；形态声明与实际逐件相符，无「声明 M 实为 A」这类不一致。白名单其余 16 行属 T1–T5 施工产出，`plan` 第 128–133 行的执行记录显示 T0 完成、T1–T5 未开工 → 此刻不存在对应变更是**批次尚在计划门**，不是漏项。
@@ -170,7 +170,7 @@ Select-String -Path tools/docgen/data/seats/*.json,agents/*.md,docs/agents/*.md 
 | P2-B | P2 | plan §5「B04 每格非空」的红档不可重跑：它写「副本在 T1 后状态上删 `senior-sdet.json` 的 `dimension` 键 → **README 该格空** → 断言红」，但 B04 断言读的是**盘上** `docs/agents/README.md`（`tools/docgen/test/card-render.test.mjs:620`），只删数据键而不在副本内重生成，README 该格仍是 `测试设计` → 断言**不会红**（红档形同虚设） | `tools/docgen/test/card-render.test.mjs:619-626`；plan 第 111 行原文 | 红档补一步「副本内 `node tools/docgen/cli.mjs generate --readme --apply` 后再断言」；或把断言面改为渲染器返回值（`renderReadme` 的输出串）而非盘上文件——二选一写进 §5，并把「错误信息须点名席名与列名」保留 | **ADDRESSED（§7 复核）** |
 | P2-C | P2 | R8（改判回扫）的扫描面漏两处**既有** `十年` 命中：`docs/superpowers/specs/2026-10-19-docgen-agent-senior-sdet-design.md:64`（`identity: '有十年以上经验的测试开发工程师（SDET）。...'`）与 `docs/superpowers/specs/2026-10-21-docgen-replace-intent-change-design-testcase.md:1047`（注入用的旧人设字面量）。这两件都是**已签件**，且 `docs/superpowers/specs/` 不在回扫脚本的「历史类」前缀内，不会被自动放过 | `scripts/scope-sweep.mjs:21-27` 的 `HISTORY_PREFIXES`（只含 handoffs / plans / reviews / retro / after / research）；上述两处 `Select-String` 命中 | T4 把 `I34` 的 `scope` 显式列上这两条路径（该配置禁通配、必须显式列文件），并在本批 `impact-sheet.md` §2 对两处逐条写处置（「改」/「改引用」/「标历史保留 + 理由」）；若判「历史保留」，须写明为何这两处属历史而非活口径 | **PARTIALLY（§7 复核）** |
 | P3-A | P3 | plan §0「同族」栏把校验器写成 `validateAgentData.mjs:111`，实路径为 `tools/docgen/components/validateAgentData.mjs:111`；缺 `components/` 一层，③ 段按字面搜会找不到 | `Get-ChildItem tools/docgen -Recurse -Filter 'validateAgentData*'` → 唯一命中 `tools/docgen/components/validateAgentData.mjs` | 改为全相对路径 `tools/docgen/components/validateAgentData.mjs:111` | **ADDRESSED（§7 复核）** |
-| P3-B | P3 | R8 证据的落点与回扫脚本的搜索根不一致：`findImpactSheet` 只扫 `.session/reviews/` 与 `docs/superpowers/reviews/`，而 S-D 的既有做法是迁到 `docs/reports/<主题>-evidence/`（本批 T0 刚照做）。若 S-E 收口后照此迁，则本批 `impact-sheet.md` 对 `scope-sweep --check` **不可见**，复核只能人工读 | `scripts/scope-sweep.mjs:80-95`；plan §3 末行与 plan 第 30 行 T0 | 收口时二选一：① 迁 `docs/superpowers/reviews/2026-11-04-s-e/`（脚本认该根）；② 保留在 `docs/reports/2026-11-04-s-e-quality-evidence/` 但须在 `gate-record.md` 的 ⑤ 行写明「不在脚本搜索根内，故 ④ 段复核靠人工读该件」。选哪条都写进 plan §3 末行 | **OPEN（§7 复核）** |
+| P3-B | P3 | R8 证据的落点与回扫脚本的搜索根不一致：`findImpactSheet` 只扫 `.session/reviews/` 与 `docs/superpowers/reviews/`，而 S-D 的既有做法是迁到 `docs/reports/<主题>-evidence/`（本批 T0 刚照做）。若 S-E 收口后照此迁，则本批 `impact-sheet.md` 对 `scope-sweep --check` **不可见**，复核只能人工读 | `scripts/scope-sweep.mjs:80-95`；plan §3 末行与 plan 第 30 行 T0 | 收口时二选一：① 迁 `docs/superpowers/reviews/2026-11-04-s-e/`（脚本认该根）；② 保留在 `docs/reports/evidence/2026-11-04-s-e-quality-evidence/` 但须在 `gate-record.md` 的 ⑤ 行写明「不在脚本搜索根内，故 ④ 段复核靠人工读该件」。选哪条都写进 plan §3 末行 | **OPEN（§7 复核）** |
 | P3-C | P3 | plan §2 T5 写「五段门行 **5 条**」，同一括号里却列 **6** 个 ID（`①@S-E` / `②@S-E` / `②→③@S-E` / `③@S-E` / `④@S-E` / `⑤@S-E`）；plan §2.1 T5 同样列 6 个 | plan 第 35 行与第 66 行原文 | 改为「6 条（五段 + 计划门）」，与 `gate-record.md` 的既有行数指认一致；`check-gate-record.mjs` 只数行数不查这一句，故只能靠文案自查 | **PARTIALLY（§7 复核）** |
 
 **本席未裁决的技术分歧**：`十年` 该不该进词面、B04 该断在渲染层还是盘上文件层、`I34` 的 `scope` 具体取哪些文件——归申报方与 ③ 段，本席只给「可核性」层面的解法。
@@ -196,12 +196,12 @@ Select-String -Path tools/docgen/data/seats/*.json,agents/*.md,docs/agents/*.md 
 2. `docs/prd/20261024073606-dev-workflow-mainline/index.md:285`——本段「议会 = 无」，故本门无需议会记录（R3 对旁路批无对象）。
 3. `docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md:37-67`——§2.1 六个任务小节与 `Consumes:` 行，是 `nodes 6 / edges 6` 的唯一来源。
 4. `docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md:73-93`——§3 白名单 21 行，本席逐行比对变更清单。
-5. `docs/reports/2026-11-04-s-e-bypass-audit.md:117`——前批 R1 的原始失败输出（与本席复跑对照，证明 R1 已闭而非假绿）。
+5. `docs/reports/evidence/2026-11-04-s-e-bypass-audit.md:117`——前批 R1 的原始失败输出（与本席复跑对照，证明 R1 已闭而非假绿）。
 6. `scripts/scope-sweep.mjs:21-27` 与 `:80-95`——历史类前缀清单与 `findImpactSheet` 搜索根，是 P2-C / P3-B 的取数来源。
 
 **建议落进 `②→③@S-E` 门行「核了什么」的首行证据句（一行，可直接转录，本席不代填签字）**
 
-`旁路（PRD §4.2 :328）；① 依赖无环 = node scripts/check-plan.mjs deps --plan docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md → deps: cycle 0 dangling 0（nodes 6 / edges 6） => ok（exit 0）；② 变更范围 = git status --porcelain -uall 5 行，逐行落 plan §3 白名单第 12 / 15 / 16 / 17 / 18 行、白名单外真实变更 0，形态 git cat-file -e HEAD:<path> 为 1 M（exit 0）+ 4 A（exit 128）与 §3 声明逐件一致；③ R4 = Select-String -Path <plan> -Pattern '^## 新增设计决策' → 0 命中；④ 另两条「不适用（无功能块）」成立 = 变更清单内新增 spec 0 / 新增 testcase 0、plan 无功能点↔testcase 映射；四条核对成立 4 / 不成立 0；问题 P0 0 / P1 1 / P2 3 / P3 3（P1 = 现盘 npm run check # fail 3，三条全由 gate-record.md 的 ②@S-E 行文本引起，进 ③ 前须由申报人清零）；审计记录 docs/reports/2026-11-04-s-e-plan-gate.md`
+`旁路（PRD §4.2 :328）；① 依赖无环 = node scripts/check-plan.mjs deps --plan docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md → deps: cycle 0 dangling 0（nodes 6 / edges 6） => ok（exit 0）；② 变更范围 = git status --porcelain -uall 5 行，逐行落 plan §3 白名单第 12 / 15 / 16 / 17 / 18 行、白名单外真实变更 0，形态 git cat-file -e HEAD:<path> 为 1 M（exit 0）+ 4 A（exit 128）与 §3 声明逐件一致；③ R4 = Select-String -Path <plan> -Pattern '^## 新增设计决策' → 0 命中；④ 另两条「不适用（无功能块）」成立 = 变更清单内新增 spec 0 / 新增 testcase 0、plan 无功能点↔testcase 映射；四条核对成立 4 / 不成立 0；问题 P0 0 / P1 1 / P2 3 / P3 3（P1 = 现盘 npm run check # fail 3，三条全由 gate-record.md 的 ②@S-E 行文本引起，进 ③ 前须由申报人清零）；审计记录 docs/reports/evidence/2026-11-04-s-e-plan-gate.md`
 
 **本门「过」的边界**：＝「可进 ③」，不等于 ③ 已施工、不等于 §3 白名单后续不被突破。T1–T5 落地后若出现第 12 / 15 / 16 / 17 / 18 行以外的文件，`③@S-E` 须按 `:328` 第②条重核。
 
@@ -224,7 +224,7 @@ Select-String -Path tools/docgen/data/seats/*.json,agents/*.md,docs/agents/*.md 
 | P2-3（首轮 P2-C） | 本批 `impact-sheet.md` §2 第 1 行登记两处历史件，处置 = 历史保留不改 | 两处实体确在且含旧句：`docs/superpowers/specs/2026-10-19-docgen-agent-senior-sdet-design.md:64` 含 `十年`（`identity` 逐字转录）、`docs/superpowers/specs/2026-10-21-docgen-replace-intent-change-design-testcase.md:1047` 含 `十年`（`Inject … '有十年以上经验的测试开发工程师（SDET）'`）；二者均在 `docs/superpowers/specs/` 下，而 V9 三面 = `data/seats/**` / `agents/*.md` / `docs/agents/*.md` → **确不在扫描面内**，处置与口径相符。**残留**：该行引的锚「`:128` 覆盖行指向 `:1047`」不实——`:128` 是块结束的 `}`；该 Inject 属 §3.3（节头 `:855`）内、覆盖行为 `:1039` | **PARTIALLY** |
 | P3-① | plan T5 由「五段门行 5 条」改「六条段门行（6 个 ID）」 | 第 35 行（§2 任务表 T5）已改「六条段门行（`①@S-E` … `⑤@S-E`）」✓；**第 66 行（§2.1 T5）仍写「五段门行 5 条」+ 6 个 ID**、**第 84 行（§3 第 12 行）仍写「M（T0 兑付 + 5 条门行）」** | **PARTIALLY** |
 | P3-② | plan §0 校验器路径补全 | 第 12 行现为 `tools/docgen/components/validateAgentData.mjs:111`（`BASE_KEYS` 已含 `dimension`，实测该文件在该路径存在且该行确为 `BASE_KEYS` 定义） | **ADDRESSED** |
-| P3-B（未被要求处置，本席补记） | —（申报方未处置，但 `impact-sheet.md` 已写「收口时整单迁 `docs/reports/2026-11-04-s-e-evidence/`」） | `findImpactSheet` 的两根 = `.session/reviews/` 与 `docs/superpowers/reviews/`；`docs/reports/…-evidence/` **不在其中** → 若按该计划迁，本批证据对 `scope-sweep --check` 不可见（复核只能人工读） | **OPEN** |
+| P3-B（未被要求处置，本席补记） | —（申报方未处置，但 `impact-sheet.md` 已写「收口时整单迁 `docs/reports/2026-11-04-s-e-evidence/`」；该目录不存在，在盘实为 `docs/reports/evidence/2026-11-04-s-e-quality-evidence/`） | `findImpactSheet` 的两根 = `.session/reviews/` 与 `docs/superpowers/reviews/`；`docs/reports/…-evidence/` **不在其中** → 若按该计划迁，本批证据对 `scope-sweep --check` 不可见（复核只能人工读） | **OPEN** |
 
 ### 7.2 返工是否引入新红（四道自查 + 全仓门禁）
 
@@ -243,10 +243,10 @@ Select-String -Path tools/docgen/data/seats/*.json,agents/*.md,docs/agents/*.md 
 | # | 变更件 | 形态 | plan §3 行 | 判定 |
 |---|---|---|---|---|
 | 1 | `gate-record.md` | M（`git cat-file -e HEAD:<path>` → exit 0） | 第 12 行（M） | 白名单内 |
-| 2 | `docs/reports/2026-11-04-s-d-evidence/README.md` | A（exit 128） | 第 15 行（A） | 白名单内 |
-| 3 | `docs/reports/2026-11-04-s-d-evidence/impact-sheet.md` | A（exit 128） | 第 16 行（A） | 白名单内 |
-| 4 | `docs/reports/2026-11-04-s-e-bypass-audit.md` | A（exit 128） | 第 18 行（A） | 白名单内 |
-| 5 | `docs/reports/2026-11-04-s-e-plan-gate.md`（**本件**） | A（exit 128） | **第 19 行（A）** | 白名单内（**已被覆盖**，不需补行） |
+| 2 | `docs/reports/evidence/2026-11-04-s-d-evidence/README.md` | A（exit 128） | 第 15 行（A） | 白名单内 |
+| 3 | `docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md` | A（exit 128） | 第 16 行（A） | 白名单内 |
+| 4 | `docs/reports/evidence/2026-11-04-s-e-bypass-audit.md` | A（exit 128） | 第 18 行（A） | 白名单内 |
+| 5 | `docs/reports/evidence/2026-11-04-s-e-plan-gate.md`（**本件**） | A（exit 128） | **第 19 行（A）** | 白名单内（**已被覆盖**，不需补行） |
 | 6 | `docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md` | A（exit 128） | 第 17 行（A） | 白名单内 |
 
 - **白名单外真实变更 = 0**。
@@ -270,4 +270,4 @@ Select-String -Path tools/docgen/data/seats/*.json,agents/*.md,docs/agents/*.md 
 
 **建议落进 `②→③@S-E` 门行「核了什么」的一行证据句（复核轮版，可直接转录；本席不代填签字）**
 
-`旁路（PRD §4.2 :328）；复核轮（2026-11-04，首轮 P1-A 已闭）——① 依赖无环 = node scripts/check-plan.mjs deps --plan docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md → deps: cycle 0 dangling 0（nodes 6 / edges 6） => ok（exit 0）；② 变更范围 = git status --porcelain -uall 6 行，逐行落 plan §3 白名单第 12 / 15 / 16 / 17 / 18 / 19 行、白名单外真实变更 0，形态 git cat-file -e HEAD:<path> 为 1 M（exit 0）+ 5 A（exit 128）与 §3 声明逐件一致；③ R4 = plan 内 '^## 新增设计决策' 0 命中；④ 另两条「不适用（无功能块）」成立 = 新增 spec 0 / 新增 testcase 0；返工未引入新红 = node scripts/scope-sweep.mjs --check → sweep ok、node scripts/check-gate-record.mjs → rows 81 bad 0、node scripts/check-observable.mjs --check → check-observable ok、npm run check → # tests 1541 / # fail 0 / 末行 check 全部通过；四条核对成立 4 / 不成立 0；状态 ADDRESSED 3 / PARTIALLY 3 / OPEN 1（P3 级，均不阻断）；审计记录 docs/reports/2026-11-04-s-e-plan-gate.md（§7）`
+`旁路（PRD §4.2 :328）；复核轮（2026-11-04，首轮 P1-A 已闭）——① 依赖无环 = node scripts/check-plan.mjs deps --plan docs/superpowers/plans/2026-11-04-s-e-dimension-and-persona-wordface.md → deps: cycle 0 dangling 0（nodes 6 / edges 6） => ok（exit 0）；② 变更范围 = git status --porcelain -uall 6 行，逐行落 plan §3 白名单第 12 / 15 / 16 / 17 / 18 / 19 行、白名单外真实变更 0，形态 git cat-file -e HEAD:<path> 为 1 M（exit 0）+ 5 A（exit 128）与 §3 声明逐件一致；③ R4 = plan 内 '^## 新增设计决策' 0 命中；④ 另两条「不适用（无功能块）」成立 = 新增 spec 0 / 新增 testcase 0；返工未引入新红 = node scripts/scope-sweep.mjs --check → sweep ok、node scripts/check-gate-record.mjs → rows 81 bad 0、node scripts/check-observable.mjs --check → check-observable ok、npm run check → # tests 1541 / # fail 0 / 末行 check 全部通过；四条核对成立 4 / 不成立 0；状态 ADDRESSED 3 / PARTIALLY 3 / OPEN 1（P3 级，均不阻断）；审计记录 docs/reports/evidence/2026-11-04-s-e-plan-gate.md（§7）`

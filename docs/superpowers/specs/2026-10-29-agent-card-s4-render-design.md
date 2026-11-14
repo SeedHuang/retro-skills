@@ -187,7 +187,7 @@ outputFormats = { audit: { fields: [...], checks: [...] }, 'issue-card': {...},
 
 | 步 | 内容 | 出数 / 门 |
 |---|---|---|
-| 1（试点） | 侦探席 `detective-observer` 先行：出**对照稿**（旧卡 vs 新卡逐段对照 + 差异清单），落 `.session/reviews/<次>/pilot-contrast.md`，**归档副本**同步落 `docs/reports/2026-10-30-agent-card-s4-pilot-contrast.md`（`.session/` 不进 git，归档副本才是可跨机复核的那一份） | PRD A-4 `:55` / D-05 `:500` / D-07 `:502`；`docs-convention`（`.session/` 不进 git） |
+| 1（试点） | 侦探席 `detective-observer` 先行：出**对照稿**（旧卡 vs 新卡逐段对照 + 差异清单），落 `.session/reviews/<次>/pilot-contrast.md`，**归档副本**同步落 `docs/reports/evaluation/agent/20261031102133-agent-card-s4-pilot-contrast.md`（`.session/` 不进 git，归档副本才是可跨机复核的那一份） | PRD A-4 `:55` / D-05 `:500` / D-07 `:502`；`docs-convention`（`.session/` 不进 git） |
 | 2（量） | 试点合并后跑 `git diff --numstat agents/ tools/docgen/` 量**单席改动行数**；剩余工期 = 单席 × 14 + 20% 缓冲（数字由实测产生，spec 不填） | D-07 `:502`；取数命令随数字写出 |
 | 3（铺满） | 其余 14 席逐席一提交；每席落地即 `gate` 按**已迁移子集**绿（未迁移席全不放行，见 §7-④） | PRD `:416`（15 卡豁免到期 = S4 首次重生成） |
 | 4（收口） | `renderAll()` 全量一次；状态全 `replaced`、豁免置 true、旧模板删除、README index 齐 | §7 的 ①③④⑤⑥ |

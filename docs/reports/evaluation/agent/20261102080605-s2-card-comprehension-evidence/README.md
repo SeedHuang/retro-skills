@@ -1,6 +1,6 @@
 # V-11 改后复测证据（S2 卡面重构）
 
-> 用途：`docs/reports/2026-11-01-s2-card-comprehension-baseline.md` §7「改后复测」的可复核证据。这些文件原先落在 `.session/reviews/2026-11-01-2200-s2-d17-increment/`（不进 git，换机器即失），④ 段审计判「报告引用了不可复核的证据」→ 收口前迁到本目录（进 git）。
+> 用途：`docs/reports/evaluation/agent/20261101161548-s2-card-comprehension-baseline.md` §7「改后复测」的可复核证据。这些文件原先落在 `.session/reviews/2026-11-01-2200-s2-d17-increment/`（不进 git，换机器即失），④ 段审计判「报告引用了不可复核的证据」→ 收口前迁到本目录（进 git）。
 
 ## 文件
 

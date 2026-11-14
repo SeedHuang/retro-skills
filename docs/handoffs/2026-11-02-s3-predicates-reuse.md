@@ -33,7 +33,7 @@
 - `.session/reviews/2026-11-02-s2-d19-increment/audit.md`（D19 落点改判：`cardFaceIds` → `components/`）
 - `.session/reviews/2026-11-02-s2-d20-d21-increment/audit.md`（D20 `I06` 改内容级 + D21 基锚）
 - `.session/reviews/2026-11-02-s2-d22-increment/audit.md`（D22 基锚再修，含锚算术）
-- 进 git 的 V-11 证据（**权威副本**）：`docs/reports/2026-11-01-s2-card-comprehension-baseline-evidence/README.md` + 7 份证据
+- 进 git 的 V-11 证据（**权威副本**）：`docs/reports/evaluation/agent/20261102080605-s2-card-comprehension-evidence/README.md` + 7 份证据
 - 门行总账：`skills/dev-workflow/references/gate-record.md`（搜 `S2-card-rewrite` 与 `observable-criteria-rollout`）
 - 历史交接词链：`docs/handoffs/2026-11-01-s2-impl.md` → 本文件
 

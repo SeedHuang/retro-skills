@@ -29,7 +29,7 @@ d:\Seed\retro-skills —— 个人「规则 + 技能 + 复盘」自我改进体�
 
 - 活账本（四条线现状 + 下一步）：`.session/temp/2026-10-17-待办总览.md`（**先读**——不进 git，本机可见）
 - 议会验收过程账（41 族问题来源）：`.session/reviews/2026-10-17-1707-parliament-acceptance/progress.md` + `problems.md`
-- 41 问题清单与修复方案：`docs/reports/2026-10-16-1-rule-writer-rule-inspector-深度评审报告/problems.md` + `soluation.md`（§〇「六个修复簇与依赖顺序」）
+- 41 问题清单与修复方案：`docs/reports/review/2026-10-16-rule-writer-rule-inspector-deep-review/problems.md` + `soluation.md`（§〇「六个修复簇与依赖顺序」）
 - 历史交接词：`docs/handoffs/2026-10-17-parliament-build.md` → 本文件
 
 ## 本次任务

@@ -23,5 +23,5 @@
 ## 3 引用入口与用法
 
 - 结论侧唯一权威 = `skills/dev-workflow/references/gate-record.md` 的 `⑤@S-D` 行（残余 ③ 已记「兑付」）。
-- **本件不会被自动发现**：`scripts/scope-sweep.mjs` 的 `findImpactSheet()` 只扫 `.session/reviews/` 与 `docs/superpowers/reviews/`；本件在 `docs/reports/`，故不会冒充当后续批次的「当次清单」。需要复算 S-D 的 R8 时用显式参数：`node scripts/scope-sweep.mjs --check --impact docs/reports/2026-11-04-s-d-evidence/impact-sheet.md`。
+- **本件不会被自动发现**：`scripts/scope-sweep.mjs` 的 `findImpactSheet()` 只扫 `.session/reviews/` 与 `docs/superpowers/reviews/`；本件在 `docs/reports/`，故不会冒充当后续批次的「当次清单」。需要复算 S-D 的 R8 时用显式参数：`node scripts/scope-sweep.mjs --check --impact docs/reports/evidence/2026-11-04-s-d-evidence/impact-sheet.md`。
 - 后续批次必须自建当次 `impact-sheet.md`（落 `.session/reviews/<新批>/`），不得复用本件。
