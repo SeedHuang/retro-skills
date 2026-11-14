@@ -2,7 +2,7 @@
 
 > 归属：`docs/prd/20261111145723-agent-model-pipeline.md` §6 P2、§7.1–§7.4
 > 上一版：`tmp/agent-criteria-demo/eval/report.md`（保留不覆盖）
-> 执行手册：`tmp/agent-criteria-demo/eval/raw/p2-v2-runbook.md`
+> 执行手册：`tools/eval-repro/agent-model-four-dim/runbook.md`（原 `tmp/agent-criteria-demo/eval/raw/p2-v2-runbook.md`）
 > 结论：**7 席四维全部达线**——v2 主测时 `reviewer-audit` 是唯一未达线席，按 §4 补 `outputFormat` 后已按 §7 单席复测通过；无整席回退；是否进入 P3 待用户裁决。
 
 ## 0 元信息与取证锚
@@ -134,10 +134,10 @@ E3：42 次中 41 次命中。唯一 miss 是 `card-B6`（现役 reviewer-ai）�
 
 | 类别 | 路径 |
 |---|---|
-| 原始样本（理解 / 执行 / 单席复测） | **不长期入库**；按 `raw/p2-v2-runbook.md` 从 `fa67454` 重生成 |
+| 原始样本（理解 / 执行 / 单席复测） | **不长期入库**；按 `tools/eval-repro/agent-model-four-dim/runbook.md` 从 `fa67454` 重生成 |
 | 历史卡面与盲测映射 | `fa67454` 的 `tmp/agent-criteria-demo/eval/`；工作区保留 `blind-map.json` |
-| 评分键 / 评分脚本 / 聚合 CSV | `raw/answer-key.json`、`raw/exec-key.json`、`raw/score-*.mjs`、`raw/build-aggregate-v2.mjs`、`raw/aggregate-v2.csv` |
-| 本轮手册 | `raw/p2-v2-runbook.md` |
+| 评分键 / 评分脚本 / 聚合 CSV | `raw/answer-key.json`、`raw/exec-key.json`、`raw/aggregate-v2.csv`；评分脚本在 `tools/eval-repro/agent-model-four-dim/`（`score-*.mjs`、`build-aggregate-v2.mjs`） |
+| 本轮手册 | `tools/eval-repro/agent-model-four-dim/runbook.md` |
 
 ## 7 单席复测：reviewer-audit 补 outputFormat
 

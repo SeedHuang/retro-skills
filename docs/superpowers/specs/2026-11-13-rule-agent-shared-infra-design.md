@@ -495,7 +495,7 @@ export function renderBody(rule) {
 
 | # | 判据 | 落点 | 命令 / 断言 | 负例 |
 |---|---|---|---|---|
-| A1 | 18 卡 + 18 基线逐字节不变 | `check-frozen.mjs --freeze` 写 `agents-frozen.json`（36 条 sha256） | `node docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.mjs --agents`；`node tools/docgen/builders/cli.mjs gate` 输出 `agents 18/18` | 改任一卡 1 字节 → 退出 1 并点名 |
+| A1 | 18 卡 + 18 基线逐字节不变 | `check-frozen.mjs --freeze` 写 `agents-frozen.json`（36 条 sha256） | `node tools/eval-repro/rule-four-dim/check-frozen.mjs --agents`；`node tools/docgen/builders/cli.mjs gate` 输出 `agents 18/18` | 改任一卡 1 字节 → 退出 1 并点名 |
 | A2 | 义务不丢 | `--freeze` 写 `rule-lines.json`（5 份 `assert.length` + 渲染编号行数） | `check-frozen.mjs --obligations`：每份 `assert.length` = 编号行数，且总和 = 13 | 删一条 assert 重渲染 → 条数 -1 |
 | A3 | 触发/落点不丢 | `rule-lines.json` 存整行 | `check-frozen.mjs --lines`：`^> 触发：` 与 `^落点：` 整行精确相等（冻结值：输出结论前/答案 / 交付账；编辑代码后/edit-record；命令执行/command-record；含统计数字/answer；始终适用/check-observable 输出） | 改落点 1 字 → 红 |
 | A4 | 判定不变 | `rule-cases.json`（34 条） | `cmd /c "node tools/docgen/builders/cli.mjs gate --kind rule --json > tmp\gate-rule.json"` → `check-frozen.mjs --cases tmp/gate-rule.json`；`index` 0 起、按 `(rule,index)` 升序、单 kind 只含 `rule` 键；逐条比 `{rule,index,expect,got}` | 任一 `got` 变化 → 红 |

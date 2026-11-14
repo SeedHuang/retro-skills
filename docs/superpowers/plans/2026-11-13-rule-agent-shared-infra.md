@@ -30,7 +30,7 @@
 
 | 文件 | 责任 | 动作 |
 |---|---|---|
-| `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.mjs` | 冻结/比对 A1–A5，契约见 spec §8.1 | 新建 |
+| `tools/eval-repro/rule-four-dim/check-frozen.mjs` | 冻结/比对 A1–A5，契约见 spec §8.1 | 新建 |
 | `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.test.mjs` | 纯比对函数单测 | 新建 |
 | `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/{agents-frozen,rule-lines,rule-cases,rule-scores}.json` + `projections/` | 冻结证据 | 运行产物 |
 | `tools/docgen/infra/load.mjs` | 入口探测、id 列表、shared 展开、辅助文件 | 新建 |
@@ -90,7 +90,7 @@ Expected: 末两行含 `criteria-engine ok`、`check 全部通过`；`# tests 80
 ## Task 1: M0 冻结 A1–A5
 
 **Files:**
-- Create: `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.mjs`
+- Create: `tools/eval-repro/rule-four-dim/check-frozen.mjs`
 - Create: `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.test.mjs`
 - Run: `docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/{agents-frozen,rule-lines,rule-cases,rule-scores}.json`、`projections/*.md`
 
@@ -126,11 +126,11 @@ Expected: 失败（函数未实现）。
 - [ ] **Step 4: 冻结并核对**
 
 Run:
-`node docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.mjs --freeze`
-`node docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.mjs --agents`
-`node docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.mjs --obligations`
-`node docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.mjs --lines`
-`node docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.mjs --cases docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/rule-cases.json`
+`node tools/eval-repro/rule-four-dim/check-frozen.mjs --freeze`
+`node tools/eval-repro/rule-four-dim/check-frozen.mjs --agents`
+`node tools/eval-repro/rule-four-dim/check-frozen.mjs --obligations`
+`node tools/eval-repro/rule-four-dim/check-frozen.mjs --lines`
+`node tools/eval-repro/rule-four-dim/check-frozen.mjs --cases docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/rule-cases.json`
 
 Expected 首行依次：`freeze ok`、`agents 36/36 bad 0`、`obligations 13/13 bad 0`、`lines 10/10 bad 0`、`cases 34/34 bad 0`。
 
@@ -244,7 +244,7 @@ Expected: `# fail 0`；`check 全部通过`。
 - [ ] **Step 2: 搬领域校验**：`verify-models.mjs` 的权限/分层/边界/path/trigger 段整体移入 `verify/checks.mjs`，导出 `checks(ctx)`。
 - [ ] **Step 3: 改薄门面**：`source/render/update-baseline` 内部改调 infra；CLI 旧路径保留。
 - [ ] **Step 4: 验证**
-Run: `node docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/check-frozen.mjs --agents`；`node tools/docgen/models/agents/scripts/update-baseline.mjs --check --all`；`node tools/docgen/builders/cli.mjs gate`（旧入口）；`node scripts/check-all.mjs | Select-Object -Last 3`
+Run: `node tools/eval-repro/rule-four-dim/check-frozen.mjs --agents`；`node tools/docgen/models/agents/scripts/update-baseline.mjs --check --all`；`node tools/docgen/builders/cli.mjs gate`（旧入口）；`node scripts/check-all.mjs | Select-Object -Last 3`
 Expected: `agents 36/36 bad 0`、`update-baseline: 18 席一致`、`agents 18/18` / `baseline 19/19`、`check 全部通过`。
 - [ ] **Step 5: 提交** `feat(agents): 接入 infra 驱动`
 

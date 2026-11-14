@@ -9,19 +9,22 @@
 // 它验证的是「固定原始样本 → score-understanding/execution/token → aggregate」这条链路。
 //
 // 用法：
-//   node reproduce-p2-eval.mjs [--repo <仓根>] [--keep]
+//   node tools/eval-repro/agent-model-four-dim/reproduce.mjs [--repo <仓根>] [--keep]
 //   退出码：0 = 与留档一致；1 = 不一致 / 缺少历史样本。
+// 数据（评分键 / fixtures / aggregate-v2.csv / blind-map.json）留在报告目录：
+//   docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, copyFileSync, cpSync, existsSync, rmSync, readdirSync } from 'node:fs'
 import { join, dirname, resolve, basename } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
-const HERE = dirname(fileURLToPath(import.meta.url)) // docs/reports/.../p2-eval/raw
-const REPORT = resolve(HERE, '..')
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url)) // tools/eval-repro/agent-model-four-dim
+const REPORT = resolve(SCRIPT_DIR, '..', '..', '..', 'docs', 'reports', 'evaluation', 'agent', '20261112115426-agent-model-p2-eval')
+const DATA_DIR = join(REPORT, 'raw')
 const args = process.argv.slice(2)
 const repoAt = args.indexOf('--repo')
-const REPO = resolve(repoAt >= 0 ? args[repoAt + 1] : resolve(HERE, '..', '..', '..', '..', '..', '..'))
+const REPO = resolve(repoAt >= 0 ? args[repoAt + 1] : resolve(SCRIPT_DIR, '..', '..', '..'))
 const KEEP = args.includes('--keep')
 const BASELINE = 'd678028' // 2026-11-11
 const ARCHIVE = 'fa67454' // 11-12 样本归档
@@ -62,11 +65,15 @@ function main() {
     const BASE_CARDS = join(tmpBase, 'tmp', 'agent-criteria-demo', 'eval', 'raw', 'cards-fix')
     if (!existsSync(BASE_CARDS)) throw new Error(`基线卡面缺 cards-fix（${BASELINE}）`)
 
-    // 2) 临时工作区：仓内留档的脚本 / 评分键 / fixtures + 历史样本
+    // 2) 临时工作区：脚本（tools/eval-repro/agent-model-four-dim）+ 评分键 / fixtures（报告目录 raw/）+ 历史样本
     const work = join(tmp, 'eval')
     const workRaw = join(work, 'raw')
     mkdirSync(workRaw, { recursive: true })
-    for (const f of readdirSync(HERE)) cpSync(join(HERE, f), join(workRaw, f), { recursive: true })
+    for (const f of readdirSync(SCRIPT_DIR)) {
+      if (f === 'runbook.md' || f.endsWith('.test.mjs')) continue
+      cpSync(join(SCRIPT_DIR, f), join(workRaw, f), { recursive: true })
+    }
+    for (const f of readdirSync(DATA_DIR)) cpSync(join(DATA_DIR, f), join(workRaw, f), { recursive: true })
     for (const d of ['understanding-v2', 'execution-v2']) {
       cpSync(join(SRC, d), join(workRaw, d), { recursive: true })
     }
@@ -86,7 +93,7 @@ function main() {
 
     // 4) 重建聚合表并比对
     run(process.execPath, ['build-aggregate-v2.mjs'], { cwd: workRaw })
-    const expected = norm(readFileSync(join(HERE, 'aggregate-v2.csv'), 'utf8'))
+    const expected = norm(readFileSync(join(DATA_DIR, 'aggregate-v2.csv'), 'utf8'))
     const actual = norm(readFileSync(join(workRaw, 'aggregate-v2.csv'), 'utf8'))
     if (actual !== expected) {
       const a = expected.split('\n')
@@ -98,7 +105,7 @@ function main() {
       process.exitCode = 1
       return
     }
-    console.log(`p2 eval reproduce ok：baseline ${BASELINE} / archive ${ARCHIVE}；84 轮原始样本 → ${basename(HERE)}/aggregate-v2.csv 一致`)
+    console.log(`agent-model four-dim reproduce ok：baseline ${BASELINE} / archive ${ARCHIVE}；84 轮原始样本 → raw/aggregate-v2.csv 一致`)
   } finally {
     if (!KEEP) rmSync(tmp, { recursive: true, force: true })
     else console.log(`work kept：${tmp}`)

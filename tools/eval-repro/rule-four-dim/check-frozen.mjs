@@ -1,14 +1,15 @@
 // check-frozen.mjs —— A1–A5 冻结与只读比对（契约见 spec §8.1）
 // 冻结只在 M0 执行一次（--freeze，已有冻结件且无 --force 即退出 2）；之后一律只读比对。
-// 本文件只读写 docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/，不动任何被跟踪件。
+// 本文件只读写报告目录 docs/reports/evaluation/rule/20261113212704-rule-four-dim-baseline/ 的冻结件，不动任何被跟踪件。
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs'
 import { join, resolve, dirname, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..', '..', '..', '..', '..')
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url)) // tools/eval-repro/rule-four-dim
+const REPO = resolve(SCRIPT_DIR, '..', '..', '..')
+const DATA_DIR = join(REPO, 'docs', 'reports', 'evaluation', 'rule', '20261113212704-rule-four-dim-baseline')
 
 const AGENTS_DIR = join(REPO, 'agents')
 const AGENT_JSONS = join(REPO, 'tools', 'docgen', 'models', 'agents', 'jsons')
@@ -21,11 +22,11 @@ const RULE_SCHEMA_CANDIDATES = [
   join(REPO, 'tools', 'docgen', 'bak_rule_workflow', 'schema.mjs'),
 ]
 
-const FROZEN_AGENTS = join(HERE, 'agents-frozen.json')
-const FROZEN_LINES = join(HERE, 'rule-lines.json')
-const FROZEN_CASES = join(HERE, 'rule-cases.json')
-const FROZEN_SCORES = join(HERE, 'rule-scores.json')
-const PROJECTIONS_DIR = join(HERE, 'projections')
+const FROZEN_AGENTS = join(DATA_DIR, 'agents-frozen.json')
+const FROZEN_LINES = join(DATA_DIR, 'rule-lines.json')
+const FROZEN_CASES = join(DATA_DIR, 'rule-cases.json')
+const FROZEN_SCORES = join(DATA_DIR, 'rule-scores.json')
+const PROJECTIONS_DIR = join(DATA_DIR, 'projections')
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex').toUpperCase()
 const relPosix = (p) => relative(REPO, p).replace(/\\/g, '/')
@@ -273,9 +274,9 @@ async function freeze(force) {
   writeJson(FROZEN_LINES, lines)
   writeJson(FROZEN_CASES, cases)
 
-  const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'rule-baseline.mjs'), '--check-only', '--out', HERE], { cwd: REPO, encoding: 'utf8' })
+  const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'rule-baseline.mjs'), '--check-only', '--out', DATA_DIR], { cwd: REPO, encoding: 'utf8' })
   if (r.status !== 0) throw new Error(`BaselineFailed: rule-baseline 退出 ${r.status}${r.stderr ? `：${r.stderr.trim()}` : ''}`)
-  writeFileSync(FROZEN_SCORES, readFileSync(join(HERE, 'baseline.json')))
+  writeFileSync(FROZEN_SCORES, readFileSync(join(DATA_DIR, 'baseline.json')))
   return 'freeze ok'
 }
 

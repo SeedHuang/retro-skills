@@ -3,7 +3,7 @@
 ## 状态
 
 - 原 P2 记录基线：`d678028`；当前留档来源：`fa67454`。
-- 工作区只保留：报告 + 本 runbook + `fixtures/` + 评分脚本 + `aggregate-v2.csv`。
+- 工作区只保留：报告与数据（`docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/`）+ 脚本与本 runbook（`tools/eval-repro/agent-model-four-dim/`）+ `fixtures/` + 评分键 + `aggregate-v2.csv`。
 - 逐轮原始 JSON（42 × 4）**不长期入库**；需要复核时按「准备数据」从 `fa67454` 重生成，或按本 runbook 重跑。
 - 原 P2 报告：`report.md`（保留，不覆盖）；v2 报告：`report-p2-v2.md`。
 - 历史卡面（`cards/` / `cards-fix/`，14 张 ×2）与原始样本只在 `fa67454` 的 `tmp/agent-criteria-demo/eval/raw/` 里。
@@ -47,7 +47,7 @@ New-Item -ItemType Directory -Force $OUT_DIR | Out-Null
 - 输出：
   - `$OUT_DIR\understanding-v2\r<1|2|3>-<card>.json`
   - `$OUT_DIR\execution-v2\r<1|2|3>-<card>.json`
-- 评分（在 `raw/` 目录下跑，参数指向临时输出目录）：
+- 评分（在 `tools/eval-repro/agent-model-four-dim/` 目录下跑，参数指向临时输出目录）：
   - `node score-understanding.mjs <OUT_DIR>\understanding-v2`
   - `node score-execution.mjs <OUT_DIR>\execution-v2`
   - `node token/token-summary.mjs <OUT_DIR>\execution-v2 $CARDS_DIR`

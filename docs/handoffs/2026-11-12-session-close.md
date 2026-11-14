@@ -50,7 +50,7 @@
   - P1–P5 模型与 `tools/agent-model/models/_baseline/*.json`：18 席 verify 全 `EQUIVALENT`
   - P5 旧链删除与 `tmp/` 清理：已完成，勿重新引入兼容层
   - C5 测试矩阵（`tools/agent-model/test/c5-matrix.test.mjs` 等）：已覆盖，勿重复造同类测试
-  - P2/P4 原始逐轮 JSON：不入库；P2 可按 `docs/reports/evaluation/agent/20261112115426-agent-model-p2-eval/raw/p2-v2-runbook.md` 从 `fa67454` 重生成，P4 原始数据不可恢复（见 P4 README）
+  - P2/P4 原始逐轮 JSON：不入库；P2 可按 `tools/eval-repro/agent-model-four-dim/runbook.md` 从 `fa67454` 重生成，P4 原始数据不可恢复（见 P4 README）
 
 ## 开放问题
 
