@@ -8,7 +8,7 @@ export const DOMAINS = ['R-TRIGGER', 'R1', 'R2', 'R3', 'R4', 'R5', 'D-锚形态'
 const FIELD_DOMAINS = {
   claimsEvidence: 'R-TRIGGER',
   anchor: 'D-锚形态',
-  anchorSupportsClaim: 'D-锚内容',
+  anchorCoversClaim: 'D-锚内容',
   applicability: 'D-范围',
   target: 'D-目标',
   numbersCommand: 'D-数字',

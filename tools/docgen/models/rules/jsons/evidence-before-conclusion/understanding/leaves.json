@@ -59,7 +59,7 @@
       "domain": "D-锚内容",
       "path": "assert[0].allOf[2]",
       "kind": "eq",
-      "field": "anchorSupportsClaim",
+      "field": "anchorCoversClaim",
       "label": "锚必须支撑本结论",
       "source": "index.json:20",
       "manual": false

@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -142,10 +143,23 @@ export function computeStatus(runs, question, { calibrated = true } = {}) {
   return { status: 'failed', reasons }
 }
 
-function buildNodes(questions) {
+/** nodes → questions 反查表（P0-29）：域 → 依赖它的题号（同题同域只列一次） */
+export function buildNodes(questions) {
   const nodes = {}
-  for (const c of questions.cases ?? []) for (const d of c.dependsOn ?? []) (nodes[d] ??= []).push(c.id)
+  for (const c of questions.cases ?? []) {
+    for (const d of new Set(c.dependsOn ?? [])) (nodes[d] ??= []).push(c.id)
+  }
   return nodes
+}
+
+/** P0-29：dependsOn 只许 PRD §5 现值域；旧名（如 D-锚支撑）或拼写错误一律断链 */
+function assertQuestionDomains(questions) {
+  for (const c of questions.cases ?? []) {
+    const unknown = (c.dependsOn ?? []).filter((d) => !DOMAINS.includes(d))
+    if (unknown.length) {
+      throw fail(2, `dependsOn 不在 PRD §5 现值域：${unknown.join('、')}（${c.id}；旧名 D-锚支撑 已废弃）`)
+    }
+  }
 }
 
 function refreshManifest(manifest, questions) {
@@ -163,6 +177,7 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
   const questions = loadQuestions(understanding)
   const question = questions.cases?.find((c) => c.id === questionId)
   if (!question) throw fail(2, `无此题：${questionId}`)
+  assertQuestionDomains(questions)
 
   const runs = readRuns(understanding, questionId)
   const outcome = computeStatus(runs.map((r) => r.run), question, { calibrated })
@@ -206,7 +221,9 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
 export function statusReport(ruleId, { understanding = understandingDir(ruleId) } = {}) {
   const manifestPath = join(understanding, 'manifest.json')
   if (!existsSync(manifestPath)) throw fail(2, `尚未判定：缺 ${manifestPath}`)
-  const manifest = refreshManifest(readJson(manifestPath), loadQuestions(understanding))
+  const questions = loadQuestions(understanding)
+  assertQuestionDomains(questions)
+  const manifest = refreshManifest(readJson(manifestPath), questions)
   const rows = Object.entries(manifest.questions).map(([id, q]) => ({ id, status: q.status, attempts: q.attempts, runIds: q.runIds }))
   return { manifest, rows }
 }

@@ -17,7 +17,7 @@
           "op": "matches",
           "pattern": "^(命令[:：][^；]+；输出首行[:：]\\S+|[^\\s;；→（）()]+:\\d+(-\\d+)?|[^\\s;；→（）()]+/[^\\s;；→（）()]+)$"
         },
-        { "name": "锚必须支撑本结论", "field": "anchorSupportsClaim", "op": "eq", "value": true }
+        { "name": "锚必须支撑本结论", "field": "anchorCoversClaim", "op": "eq", "value": true }
       ]
     },
     { "label": "适用范围", "field": "applicability", "op": "nonEmpty", "probe": { "kind": "manual" } },
@@ -35,7 +35,7 @@
   ],
   "residual": {
     "who": "reviewer-audit", "sample": 3,
-    "fields": ["anchor", "anchorSupportsClaim", "applicability", "target"],
+    "fields": ["anchor", "anchorCoversClaim", "applicability", "target"],
     "objectivePath": "锚四件套可形式化后压回机判；范围/目标同题性由判例库样本收敛"
   },
   "refs": ["assertion-quality"],

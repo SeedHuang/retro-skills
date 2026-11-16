@@ -207,6 +207,25 @@ $env:RULE_QUESTIONS_HARD_GATE="1"; node scripts/check-all.mjs
 
 预期：check 仅剩未签署错误；默认软门只报告 E_KEY_SIGN，其它错误仍红；设 `RULE_QUESTIONS_HARD_GATE=1` 后 ⑪ 为全量硬门；check-all 只余与本计划无关的既有失败。回滚：⑪ 段开关可关；试点数据可删。
 
+### S9 §12-1 收口：节点改名 + 字段回写 + P0-29 补测
+
+交付：
+
+- 模型 `index.json` / `testcase.json` / `eval/answers.json` / `evals/common/answers.json` 字段 `anchorSupportsClaim` → `anchorCoversClaim`
+- 叶子提取器字段映射同步（`D-锚内容`）
+- `rule-run.mjs` 对 `dependsOn` 做现值域校验：旧名（如 `D-锚支撑`）断链 exit 2
+- `rule-run.test.mjs` 补 P0-29：nodes → questions 双向一致 + 旧名断链反例
+
+验证：
+
+```powershell
+node scripts/rule-questions.mjs matrix --rule evidence-before-conclusion
+node --test scripts/rule-run.test.mjs
+npm run check
+```
+
+预期：`leaves.json` 仍 13 叶、域名不变；P0-29 用例全绿；全仓只余既有 `OCR-S1-TC-F08`。
+
 ## 3 用例映射
 
 | 计划步 | testcase |

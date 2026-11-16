@@ -7,7 +7,7 @@
 ## 0 前置与范围
 
 - 本 spec 交付「评测机制」：叶子提取、题库校验、运行记录、判定、状态机、报告接入。
-- 前置（不属本 spec 交付）：§12-1 的模型节点改名与字段回写。未完成时 P0-29 不执行、不标状态，§12-1 完成后补测。
+- 前置（已完成 2026-11-16）：§12-1 的模型节点改名与字段回写（`anchorSupportsClaim` → `anchorCoversClaim`）；P0-29 已补测。
 - 不手改 `agents/**`、`rules/**`；agent 卡只经由模型渲染。
 - 不覆盖 `matrix.md`（现有 72 态矩阵）；新生成的视图名为 `matrix-leaves.md`。
 
@@ -342,11 +342,11 @@ model index.json
 | # | 风险 | 处理 |
 |---|---|---|
 | 1 | 叶子 `leafId` 与 PRD `dependsOn` 域是两套 | `leaves.json` 提供 `leafId → domain` 映射；题只用 domain |
-| 2 | `anchorSupportsClaim` 自报布尔 | 判例项 3 个 agent 判；未校准不计 pass |
+| 2 | `anchorCoversClaim` 自报布尔 | 判例项 3 个 agent 判；未校准不计 pass |
 | 3 | 12 题重出还是补丁 | 先补丁；C06 重写事实并重签；不足叶子另出新题 |
 | 4 | token 估算 | 字段落 `token`，口径标「估算」；分词器另开任务 |
 | 5 | 执行性能计时对象未定 | 先记 `duration_ms`；p50/p99 口径待定 |
-| 6 | P0-29 依赖 §12-1 | 未完成时不执行、不标状态；§12-1 完成后补测 |
+| 6 | P0-29 依赖 §12-1 | 已完成 2026-11-16：字段回写 + 旧名断链报错；P0-29 已补测 |
 | 7 | ⑪ 接入时点 | 放 S8；迁移期 `--allow-incomplete` 只报告 |
 
 ## 8 非目标

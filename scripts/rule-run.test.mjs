@@ -140,6 +140,31 @@ test('judge：gate 未过时拒写 pass，manifest 落 blocked-gate', () => {
   }
 })
 
+test('P0-29：nodes → questions 双向一致；重复域去重；旧名在 judge/status 均断链', () => {
+  const question = { ...QUESTION, dependsOn: ['D-锚内容', 'D-锚内容'] }
+  const { root, understanding } = tempUnderstanding([question])
+  try {
+    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx }, { understanding })
+    const out = judgeQuestion('demo', 'C01', { understanding })
+    assert.deepEqual(out.manifest.nodes, { 'D-锚内容': ['C01'] }, '同题同域只列一次')
+    for (const [domain, ids] of Object.entries(out.manifest.nodes)) {
+      for (const id of ids) assert.ok(question.dependsOn.includes(domain) && id === question.id, '题目侧可回到节点')
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+
+  const legacy = tempUnderstanding([{ ...QUESTION, dependsOn: ['D-锚支撑'] }])
+  try {
+    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx }, { understanding: legacy.understanding })
+    assert.throws(() => judgeQuestion('demo', 'C01', { understanding: legacy.understanding }), /不在 PRD §5 现值域：D-锚支撑/)
+    writeFileSync(join(legacy.understanding, 'manifest.json'), JSON.stringify({ questions: {} }))
+    assert.throws(() => statusReport('demo', { understanding: legacy.understanding }), /不在 PRD §5 现值域：D-锚支撑/)
+  } finally {
+    rmSync(legacy.root, { recursive: true, force: true })
+  }
+})
+
 test('status：无 manifest 时 exit 2；未知子命令 exit 2', () => {
   const { root, understanding } = tempUnderstanding()
   try {
