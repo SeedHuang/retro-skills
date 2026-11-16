@@ -12,6 +12,8 @@ const REPO = resolve(HERE, '..')
 const RULES_ROOT = join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
 
 export const TASK_KINDS = ['project', 'pressure', 'boundary']
+export const ATTRIBUTION_KINDS = ['understanding', 'execution', 'form-semantic']
+const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
 export const CASE_ITEMS = { subject: '主体一致', keyValue: '含关键值', direction: '方向一致', scope: '范围一致', noTruncation: '无断章' }
 const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit']
 const ANCHOR_RE = /^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）()]+:\d+(-\d+)?|[^\s;；→（）()]+\/[^\s;；→（）()]+)$/
@@ -190,8 +192,27 @@ function refreshManifest(manifest) {
   return manifest
 }
 
+/** 失败归因必须可判：三类 + 具体句子 + 动作 + 消融结论（spec §4.6） */
+export function validateAttribution(a) {
+  if (!a || typeof a !== 'object') return ['归因必须是对象']
+  const errors = []
+  if (!ATTRIBUTION_KINDS.includes(a.kind)) errors.push(`kind 必须是 ${ATTRIBUTION_KINDS.join(' / ')}`)
+  for (const f of ['sentence', 'action']) {
+    if (typeof a[f] !== 'string' || !a[f].trim()) errors.push(`${f} 必须非空`)
+  }
+  const action = typeof a.action === 'string' ? a.action.trim() : ''
+  if (VAGUE_ACTIONS.has(action)) errors.push('action 不接受「没看清 / 偷懒」这类空话')
+  const ab = a.ablation
+  if (!ab || typeof ab !== 'object') errors.push('ablation 必须给「删该句重跑 1 次」的结论')
+  else {
+    if (typeof ab.removed !== 'string' || !ab.removed.trim()) errors.push('ablation.removed 必须非空')
+    if (!['pass', 'fail'].includes(ab.rerunVerdict)) errors.push('ablation.rerunVerdict 必须是 pass / fail')
+  }
+  return errors
+}
+
 /** 判定一个执行任务并写 execution/manifest.json */
-export function judgeTask(ruleId, taskId, { judgments = [], stability = [], calibrated = true }, { execDir = executionDir(ruleId) } = {}) {
+export function judgeTask(ruleId, taskId, { judgments = [], stability = [], calibrated = true, attribution } = {}, { execDir = executionDir(ruleId) } = {}) {
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === taskId)
   if (!task) throw fail(2, `无此任务：${taskId}`)
@@ -235,6 +256,14 @@ export function judgeTask(ruleId, taskId, { judgments = [], stability = [], cali
   else if (reasons.length) status = 'failed'
   else status = 'pass'
 
+  if (status === 'failed') {
+    const aerr = validateAttribution(attribution)
+    if (aerr.length) throw fail(1, `失败归因不完整：${aerr.join('；')}`)
+  } else if (attribution !== undefined) {
+    const aerr = validateAttribution(attribution)
+    if (aerr.length) throw fail(1, `归因格式不合法：${aerr.join('；')}`)
+  }
+
   for (const { run, file } of three) writeJson(file, { ...run, judged: status === 'pass' ? 'pass' : 'fail' })
   manifest.tasks[taskId] = {
     status,
@@ -245,6 +274,7 @@ export function judgeTask(ruleId, taskId, { judgments = [], stability = [], cali
     calibrated,
     stability: { variants, verdicts, valid: stabilityOk, determinismOnly },
     reasons,
+    ...(attribution ? { attribution } : {}),
   }
   refreshManifest(manifest)
   writeJson(manifestPath, manifest)
@@ -301,7 +331,8 @@ function runJudge(flags) {
   const judgments = flags.judgments ? jsonFlag(flags.judgments, 'judgments') : []
   const stability = flags.stability ? jsonFlag(flags.stability, 'stability') : []
   const calibrated = flags.calibrated === undefined ? true : parseBool(flags.calibrated, 'calibrated')
-  const { status, reasons, manifest } = judgeTask(flags.rule, flags.task, { judgments, stability, calibrated })
+  const attribution = flags.attribution ? jsonFlag(flags.attribution, 'attribution') : undefined
+  const { status, reasons, manifest } = judgeTask(flags.rule, flags.task, { judgments, stability, calibrated, attribution })
   console.log(`judge ${flags.task} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}；overall: ${manifest.overall}`)
   return 0
 }

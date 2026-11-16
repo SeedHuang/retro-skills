@@ -251,6 +251,8 @@ modelId ────────────────────────
 
 要求给出具体句子和动作，不接受「没看清 / 偷懒」；归因由判定 agent 交给 sdet，不直接指挥执行者；回补题由 sdet 执行；用消融（删该句重跑 1 次）验证归因，消融不计入 §3.7 的 3 次预算。
 
+**可判形态**（2026-11-16 落地）：`execution/manifest.json` 的 `attribution` 字段，`status = failed` 时必填，形状 = `kind`（`understanding` / `execution` / `form-semantic`）+ `sentence` + `action` + `ablation{removed, rerunVerdict}`；`action` 写「没看清 / 偷懒」这类空话直接拒。入口 = `node scripts/rule-exec.mjs judge --rule <id> --task <id> --attribution '<json>'`；校验函数 `validateAttribution`。
+
 ### 4.7 稳定性
 
 - 原样重复只测确定性，不作为稳定性证据；

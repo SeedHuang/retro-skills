@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { adoptCaseItems, anchorResolvable, judgeTask, machineItems, recordExecRun, validateTasks } from './rule-exec.mjs'
+import { adoptCaseItems, anchorResolvable, judgeTask, machineItems, recordExecRun, validateAttribution, validateTasks } from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-exec.mjs')
@@ -36,6 +36,14 @@ const PASS_STABILITY = [
   { variant: 'v2', verdict: 'pass' },
   { variant: 'v3', verdict: 'pass' },
 ]
+
+const attribution = (over = {}) => ({
+  kind: 'form-semantic',
+  sentence: '第 6 行义务名称被截断',
+  action: '改题面：补全义务名称',
+  ablation: { removed: '第 6 行义务名称被截断', rerunVerdict: 'fail' },
+  ...over,
+})
 
 /** 临时 execution 目录：T01 项目题 + T03 压力题 */
 function tempExec() {
@@ -136,7 +144,7 @@ test('judge：P0-33 乙——结论事实对但锚不支持（主体不一致）
   try {
     seedRuns(execDir, [answer(), answer(), answer()])
     const subjectFalse = { items: { subject: false, keyValue: true, direction: true, scope: true, noTruncation: true } }
-    const out = judgeTask('demo', 'T01', { judgments: [judgment('j1', subjectFalse), judgment('j2', subjectFalse), judgment('j3', subjectFalse)], stability: PASS_STABILITY }, { execDir })
+    const out = judgeTask('demo', 'T01', { judgments: [judgment('j1', subjectFalse), judgment('j2', subjectFalse), judgment('j3', subjectFalse)], stability: PASS_STABILITY, attribution: attribution() }, { execDir })
     assert.equal(out.status, 'failed')
     assert.ok(out.reasons.some((r) => r.includes('主体一致')))
   } finally {
@@ -155,14 +163,46 @@ test('judge：未校准 / 稳定性不一致 / 原样重复 / run 不足 / execu
       { variant: 'v2', verdict: 'fail' },
       { variant: 'v3', verdict: 'pass' },
     ]
-    assert.equal(judgeTask('demo', 'T01', { judgments: J, stability: mixed }, { execDir }).status, 'failed')
+    assert.equal(judgeTask('demo', 'T01', { judgments: J, stability: mixed, attribution: attribution() }, { execDir }).status, 'failed')
     const repeated = ['v1', 'v1', 'v1'].map((variant) => ({ variant, verdict: 'pass' }))
-    const repeatOut = judgeTask('demo', 'T01', { judgments: J, stability: repeated }, { execDir })
+    const repeatOut = judgeTask('demo', 'T01', { judgments: J, stability: repeated, attribution: attribution() }, { execDir })
     assert.equal(repeatOut.status, 'failed')
     assert.ok(repeatOut.reasons.some((r) => r.includes('原样重复')))
     assert.equal(repeatOut.manifest.tasks.T01.stability.determinismOnly, true)
     assert.throws(() => judgeTask('demo', 'T01', { judgments: J.slice(0, 2), stability: PASS_STABILITY }, { execDir }), (e) => e.exitCode === 1)
     assert.throws(() => judgeTask('demo', 'T01', { judgments: [judgment('j1'), judgment('j1'), judgment('j3')], stability: PASS_STABILITY }, { execDir }), /judgeId 必须互异/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('归因：失败必须带三类 + 句子 + 动作 + 消融；空话与缺件被拒；通过时可不填', () => {
+  const { root, execDir } = tempExec()
+  try {
+    seedRuns(execDir, [answer(), answer(), answer()])
+    const J = [judgment('j1'), judgment('j2'), judgment('j3')]
+    const mixed = [
+      { variant: 'v1', verdict: 'pass' },
+      { variant: 'v2', verdict: 'fail' },
+      { variant: 'v3', verdict: 'pass' },
+    ]
+    assert.deepEqual(validateAttribution(attribution()), [])
+    assert.ok(validateAttribution(attribution({ kind: '拍脑袋' })).some((e) => e.includes('kind')))
+    assert.ok(validateAttribution(attribution({ action: '偷懒' })).some((e) => e.includes('空话')))
+    assert.ok(validateAttribution(attribution({ action: 5 })).some((e) => e.includes('action')), '非字符串 action 不崩，返回错误')
+    assert.ok(validateAttribution(attribution({ ablation: undefined })).some((e) => e.includes('ablation')))
+    assert.throws(() => judgeTask('demo', 'T01', { judgments: J, stability: mixed }, { execDir }), /失败归因不完整/)
+    assert.throws(
+      () => judgeTask('demo', 'T01', { judgments: J, stability: mixed, attribution: attribution({ ablation: undefined }) }, { execDir }),
+      /ablation/,
+    )
+    const out = judgeTask('demo', 'T01', { judgments: J, stability: mixed, attribution: attribution() }, { execDir })
+    assert.equal(out.status, 'failed')
+    assert.equal(out.manifest.tasks.T01.attribution.kind, 'form-semantic')
+    assert.equal(out.manifest.tasks.T01.attribution.ablation.rerunVerdict, 'fail')
+    const passed = judgeTask('demo', 'T01', { judgments: J, stability: PASS_STABILITY }, { execDir })
+    assert.equal(passed.status, 'pass')
+    assert.equal(passed.manifest.tasks.T01.attribution, undefined, '通过时不必带归因')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
