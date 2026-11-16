@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 // 「什么算技能目录」判据的唯一真相源（另两处消费方：skill-inspector check.mjs / validate.test.mjs。勿在本文件另写一份）
 import { listSkillDirs } from './skill-dir.mjs'
+import { judgeRuleQuestionsGate } from './rule-questions-gate.mjs'
 // docgen baseline 两清单（rule + agent）的共享常量——gate 的 baseline 断言从它派生，勿在本文件另写一份
 import { BASELINE_RULES, agentPaths } from '../tools/docgen/builders/agents/components/baseline.mjs'
 // 执行力度矩阵：归桶守卫 + A 组检查 + 共享项变更硬闸门 + 模式表守卫
@@ -597,6 +598,30 @@ if (mpRun.error) {
 } else if (!/^machine-paths ok（\d+ 个文件）$/.test(mpFirst)) {
   failed = true
   console.error(`[machine-paths] 退出 0 但首行不是「machine-paths ok（N 个文件）」：${mpFirst}`)
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ⑪ rule 理解力/执行力题库门禁（S8）：跑 `scripts/rule-questions.mjs check`（含 gate-check）。
+// 软门只豁免未签署（E_KEY_SIGN）；E_COVERAGE / E_GATE 等其它错误照常判红。
+// 默认软门（答案键未签）；签署后设 RULE_QUESTIONS_HARD_GATE=1 转全量硬门。
+// 计数单源 = 子进程末行 `check ok：N 题` / `check 失败：M 个错误`。
+// 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
+// ─────────────────────────────────────────────────────────────────────────────
+const RULE_QUESTIONS_HARD = process.env.RULE_QUESTIONS_HARD_GATE === '1'
+const rqRun = spawnSync(process.execPath, [join(root, 'scripts', 'rule-questions.mjs'), 'check', '--rule', 'evidence-before-conclusion'], { cwd: root, encoding: 'utf8' })
+const rqLines = (rqRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
+const rqVerdict = judgeRuleQuestionsGate({
+  status: rqRun.status,
+  stderr: rqRun.stderr,
+  summary: rqLines[rqLines.length - 1] ?? '',
+  hard: RULE_QUESTIONS_HARD,
+  spawnError: rqRun.error,
+})
+if (rqVerdict.failed) {
+  failed = true
+  console.error(rqVerdict.line)
+} else {
+  console.log(rqVerdict.line)
 }
 
 if (failed) {

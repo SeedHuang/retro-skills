@@ -1,0 +1,23 @@
+{
+  "rule": "evidence-before-conclusion",
+  "pilot": true,
+  "modelId": "deepseek-v4.1-flash",
+  "promptVersion": "p1",
+  "contexts": {
+    "C01": [
+      "ctx-C01-1",
+      "ctx-C01-2",
+      "ctx-C01-3"
+    ],
+    "C07": [
+      "ctx-C07-1",
+      "ctx-C07-2",
+      "ctx-C07-3"
+    ],
+    "C11": [
+      "ctx-C11-1",
+      "ctx-C11-2",
+      "ctx-C11-3"
+    ]
+  }
+}

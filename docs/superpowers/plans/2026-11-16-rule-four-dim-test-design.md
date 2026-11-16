@@ -185,27 +185,27 @@ node --test scripts/rule-report.test.mjs
 
 交付：
 
-- `scripts/check-all.mjs` ⑪ 段（`rule-questions check` + `gate-check`；`--allow-incomplete`）
+- `scripts/check-all.mjs` ⑪ 段（`rule-questions check` + `gate-check`）
 - 3 题试点 `runs/` 与报告
-- `scripts/check-all.test.mjs` 增补
+- `scripts/rule-questions-gate.test.mjs`（⑪ 软/硬门判定用例；原计划的 `check-all.test.mjs` 因 check-all 是执行体、无法 import，改为抽纯函数测试）
 
 动作：
 
 1. S2 已补存量 12 题 `dependsOn`；本步只给未覆盖叶子补新题并补新题 `dependsOn`；答案键由出题人以外签署。
 2. 3 题各跑 3 个独立子代理，逐条 `rule-run record` 写 9 份 run（`contextId` 必须互异，清单留在 `runs/contexts.json`）；`rule-run judge` 写 manifest。
 3. 跑 `matrix` 并判覆盖率 100%。
-4. ⑪ 段接入；迁移期用 `RULE_QUESTIONS_ALLOW_INCOMPLETE=1` 只报告，S8 末去掉该环境变量切硬门。
+4. ⑪ 段接入；默认软门只豁免未签署（`E_KEY_SIGN`），`E_COVERAGE` / `E_GATE` 等其它错误仍判红；答案键签署后设 `RULE_QUESTIONS_HARD_GATE=1` 切全量硬门（原计划的 `RULE_QUESTIONS_ALLOW_INCOMPLETE` 更名为单向硬门开关，默认软门由用户确认）。
 
 验证：
 
 ```powershell
 node scripts/rule-questions.mjs matrix --rule evidence-before-conclusion
 node scripts/rule-questions.mjs check --rule evidence-before-conclusion
-$env:RULE_QUESTIONS_ALLOW_INCOMPLETE="1"; node scripts/check-all.mjs
-$env:RULE_QUESTIONS_ALLOW_INCOMPLETE=""; node scripts/check-all.mjs
+node scripts/check-all.mjs
+$env:RULE_QUESTIONS_HARD_GATE="1"; node scripts/check-all.mjs
 ```
 
-预期：check exit 0；带环境变量时 check-all 只报告 ⑪，去掉后 ⑪ 为硬门；check-all 只余与本计划无关的既有失败。回滚：⑪ 段开关可关；试点数据可删。
+预期：check 仅剩未签署错误；默认软门只报告 E_KEY_SIGN，其它错误仍红；设 `RULE_QUESTIONS_HARD_GATE=1` 后 ⑪ 为全量硬门；check-all 只余与本计划无关的既有失败。回滚：⑪ 段开关可关；试点数据可删。
 
 ## 3 用例映射
 

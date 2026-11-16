@@ -1,0 +1,154 @@
+{
+  "rule": "evidence-before-conclusion",
+  "version": "v2",
+  "overall": "fail",
+  "skipped": [],
+  "statusCounts": {
+    "blocked-gate": 3
+  },
+  "questions": {
+    "C01": {
+      "status": "blocked-gate",
+      "runIds": [
+        "C01-20261116-01",
+        "C01-20261116-02",
+        "C01-20261116-03"
+      ],
+      "statusEvidence": {
+        "blocked-gate": "runs/C01-20261116-03.json"
+      },
+      "attempts": 3,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": [
+        "零追问门未过"
+      ]
+    },
+    "C07": {
+      "status": "blocked-gate",
+      "runIds": [
+        "C07-20261116-01",
+        "C07-20261116-02",
+        "C07-20261116-03"
+      ],
+      "statusEvidence": {
+        "blocked-gate": "runs/C07-20261116-03.json"
+      },
+      "attempts": 3,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": [
+        "零追问门未过"
+      ]
+    },
+    "C11": {
+      "status": "blocked-gate",
+      "runIds": [
+        "C11-20261116-01",
+        "C11-20261116-02",
+        "C11-20261116-03"
+      ],
+      "statusEvidence": {
+        "blocked-gate": "runs/C11-20261116-03.json"
+      },
+      "attempts": 3,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": [
+        "零追问门未过"
+      ]
+    }
+  },
+  "stale": [],
+  "nodes": {
+    "D-锚形态": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10"
+    ],
+    "D-锚内容": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10"
+    ],
+    "D-范围": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C12"
+    ],
+    "D-目标": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10"
+    ],
+    "D-数字": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10"
+    ],
+    "D-查无": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06",
+      "C07",
+      "C08",
+      "C09",
+      "C10",
+      "C12"
+    ],
+    "R-TRIGGER": [
+      "C11"
+    ]
+  }
+}
