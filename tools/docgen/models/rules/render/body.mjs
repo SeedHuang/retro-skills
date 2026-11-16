@@ -10,9 +10,12 @@ export function renderBody(rule) {
     blank(),
     para('义务（全部成立才合规；缺一件 = 不合格）：'),
     ...rule.assert.map((a, i) => para(renderObligation(a, i))),
-    blank(),
-    ...(rule.refs?.length ? [para(`另见：${rule.refs.join('、')}`)] : []),
-    para(`落点：${rule.landing}`),
+    ...(rule.definitions?.length
+      ? [blank(), para('定义（读判据前先看）：'), ...rule.definitions.map((d) => para(`- ${d.term}：${d.meaning}`))]
+      : []),
+    ...(rule.renderMeta === false
+      ? []
+      : [blank(), ...(rule.refs?.length ? [para(`另见：${rule.refs.join('、')}`)] : []), para(`落点：${rule.landing}`)]),
     blank(),
   ]
   return blocks

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { listIds, loadModel, readAux } from '../../../infra/load.mjs'
 import { renderModel } from '../../../infra/render.mjs'
-import { judge, checkTestcase } from '../types/schema.mjs'
+import { judge, checkTestcase, RULE_MIN_CHARS, RULE_MAX_CHARS } from '../types/schema.mjs'
 
 const STRUCTURE = [
   ['触发', /触发/],
@@ -40,8 +40,8 @@ export function checks(ctx) {
     const missing = STRUCTURE.filter(([, re]) => !re.test(text)).map(([name]) => name)
     if (missing.length) out.push({ code: 'RuleStructureIncomplete', message: `${ctx.id}: 缺 ${missing.join(' / ')}` })
     const n = nonSpace(text)
-    if (n < 100) out.push({ code: 'RuleUnderBudget', message: `${ctx.id}: ${n} < 100` })
-    if (n > 500) out.push({ code: 'RuleOverBudget', message: `${ctx.id}: ${n} > 500` })
+    if (n < RULE_MIN_CHARS) out.push({ code: 'RuleUnderBudget', message: `${ctx.id}: ${n} < ${RULE_MIN_CHARS}` })
+    if (n > RULE_MAX_CHARS) out.push({ code: 'RuleOverBudget', message: `${ctx.id}: ${n} > ${RULE_MAX_CHARS}——建议改用 skill，保留与否由用户决定` })
   }
   return out
 }

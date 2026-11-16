@@ -5,6 +5,8 @@
 // 口径（PRD 原文）：说明层 = 不含「义务 / 判定动作 / 边界与例外 / 来源锚」四类句的行；
 //   占比 = 说明层字符 / 该文件总字符。本脚本用**非空白字符**做分子分母（空白不进语义体积）。
 // 闸值：全仓 ≤ 10%；单条 ≤ 20%。输出一行结论 + 末行 `rule-audit-lite ok`（exit 0 才算过）。
+// 定义段按结构件处理：`定义（读判据前先看）：` 及其下属 `- 名词：解释` 行不计说明层——
+// 名词解释是读义务的前置；单条定义的长度另有 `DefinitionOverBudget`（≤100 字）单独管，本脚本不重复判。
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, resolve, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +17,8 @@ const RULES = join(ROOT, 'rules')
 // 结构行不计说明层：标题行（索引）与 `> 触发`（V-4 结构闸的件）、`另见：` / `落点：`
 // （§4.1 渲染元数据）、`残余（抽检）：` / `产物：` 都不是「说明」。阶段 2b 起 `> 来源` 已从渲染正文删除。
 const STRUCT = /^(#{1,6}\s|>\s*触发|另见：|落点：|残余（抽检）：|产物：)/
+// 定义段头：从这里到下一个空行为止的 `- ` 条目都算结构件（见文件头注）
+const DEF_HEAD = /^定义（读判据前先看）：$/
 const OBLIGATION = /义务|必须|禁止|不得|不许|缺一|不合格|写「|加载|执行|附|跑/
 const ACTION = /path:line|退出码|\bexit\b|命令|计数\s*=|非空|为空|枚举[：:]|diff/
 const BOUNDARY = /例外|除非|只许|不再|不适用/
@@ -25,6 +29,22 @@ const isExplain = (line) => {
   if (STRUCT.test(t)) return false
   if (OBLIGATION.test(t) || ACTION.test(t) || BOUNDARY.test(t)) return false
   return true
+}
+// 剔除定义段（头 + 下属 `- ` 条目）后再算说明层
+const explainLines = (lines) => {
+  const out = []
+  let inDef = false
+  for (const line of lines) {
+    const t = line.trim()
+    if (DEF_HEAD.test(t)) { inDef = true; continue }
+    if (inDef) {
+      if (t === '') { inDef = false; continue }
+      if (t.startsWith('- ')) continue
+      inDef = false
+    }
+    if (isExplain(line)) out.push(line)
+  }
+  return out
 }
 
 if (!existsSync(RULES)) {
@@ -40,7 +60,7 @@ if (!existsSync(RULES)) {
     const text = readFileSync(join(RULES, f), 'utf8').replace(/^\uFEFF/, '')
     const lines = text.split(/\r?\n/)
     const total = nonWs(text).length
-    const explain = nonWs(lines.filter(isExplain).join('')).length
+    const explain = nonWs(explainLines(lines).join('')).length
     const pct = total === 0 ? 0 : explain / total
     sumExplain += explain
     sumTotal += total

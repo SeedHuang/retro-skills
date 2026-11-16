@@ -1,19 +1,17 @@
 ---
 name: agent-modeling
-description: 把 agent 卡面 markdown 拆成模型 JSON、再由确定性渲染回卡面的七阶建模流程；在分支上产出模型改动与预览，不写 agents/。当用户要「给某席建模 / 把卡面拆成模型 / 新增 agent / 校验模型等价」时使用。Do not use for 评测席卡质量（走 parliament）、起草规则（走 rule-writer）。
+description: 把 agent 需求文档（新席）或现有卡面（存量席）拆成模型 JSON，再由确定性渲染产出 agents/<seat>.md 的七阶建模流程；新增与修改 agent 都走这里，在分支上产出模型改动与预览，不手写 agents/。当用户要「新增 agent / 修改 agent / 给某席建模 / 修改职责或权限 / 校验模型等价」时使用。Do not use for 评测席卡质量（走 parliament）、起草规则（走 rule-modeling）。
 ---
 
 # agent-modeling：卡面 ↔ 模型
 
-把一张 `agents/<seat>.md`（或用户口述的职责）拆成 `jsons/<seat>/index.json`，再用引擎渲染回卡面；拆解中的每个缺口都要落到可判字段，落不下就回退改文案。
+把一份 agent 需求文档（或存量卡面 `agents/<seat>.md`）拆成 `jsons/<seat>/index.json`，再用引擎渲染出 `agents/<seat>.md`；拆解中的每个缺口都要落到可判字段，落不下就回退改文案。
 
-## 触发条件
+## 适用边界
 
-- 用户给一份卡面/职责描述，要产出或修订模型 JSON。
-- 用户要对某个模型做等价校验（展开后是否与基线一致）或单卡渲染预览。
-- 用户要为未建模的新席产出模型（在新分支上做）。
-
-**不触发**：评审席卡写得好不好（走 `parliament`）；写规则文件（走 `rule-writer`）；只改渲染器代码（直接改 `tools/docgen/models/agents/render/`）。
+- 输入是需求文档（新席）或现有卡面（存量席）；新增与修改同一条链路。
+- `agents/*.md` 不手写，正式卡面由 docgen 生成（见「硬约束」）。
+- 只改渲染器代码 → 直接改 `tools/docgen/models/agents/render/`，不走建模流程。
 
 ## 七阶流程
 
@@ -44,13 +42,15 @@ node scripts/verify.mjs <model.json> [--ref <model.json>] [--shared <shared.json
 node scripts/render.mjs <model.json> [--out <dir>] [--shared <shared.json>]
 ```
 
+落正式卡面走仓库根 `node tools/docgen/builders/cli.mjs generate --kind agent --name <seat>`；`agents/*.md` 禁止手写。
+
 状态词：`EQUIVALENT` = 有 `_baseline` 且展开后与基线相等；`CHECKS_PASS` = 显式 `--allow-no-baseline` 时无基线只过校验码；`FAIL` = 有码。缺基线默认 exit 1（不静默降级）。`--shared` 会真正替换共享层参与展开与比对。
 
 退出码：`verify` 无码且（若给 `--ref`）等价 → 0，否则 1；`render` 成功 → 0，抛错 → 1。逐码含义与复现手法见 `references/checks.md`。
 
 ## 硬约束
 
-1. **变更走 git 分支，不建草稿区**：新建 / 批量新建 agent 一律开分支（如 `agent/<seat>`），在分支上直接改 `jsons/<seat>/index.json` 并登记 `SEAT_ORDER` + `SEAT_POLICY`；`verify` + `gate` + `npm run check` 全绿后合并。禁止写 `agents/**`；不设独立草稿目录。
+1. **变更走 git 分支，不建草稿区**：新增 / 修改 / 批量新增 agent 一律开分支（如 `agent/<seat>`），在分支上直接改 `jsons/<seat>/index.json` 并登记 `SEAT_ORDER` + `SEAT_POLICY`；`verify` + `gate` + `npm run check` 全绿后合并。禁止手写 `agents/**`；正式卡面由 docgen 生成，不设独立草稿目录。
 2. **不改引擎**：渲染/校验逻辑只有 `tools/docgen/models/agents/` 一份；发现要改，先改引擎再回到本流程。
 3. **不手写派生文本**：`outputFormat.checks[].text`、`checkCriteria.summary` 这类派生文本禁止手写，由 `observable` 派生（否则引擎报 `OUTPUT_TEXT_HANDWRITTEN` / `TitleDrift`）。
 
@@ -59,6 +59,7 @@ node scripts/render.mjs <model.json> [--out <dir>] [--shared <shared.json>]
 1. 跑 `verify.mjs`，首行含 `EQUIVALENT`，退出码 0。
 2. 跑 `render.mjs`，`preview.md` 生成且 `## ` 段顺序与现役卡一致。
 3. 若本席已建模，加 `--ref` 指向现模型，首行含 `REF_EQUIVALENT`。
+4. 跑 `node tools/docgen/builders/cli.mjs generate --kind agent --name <seat>` 落 `agents/<seat>.md`，再跑 `npm run agents:check` 退出 0。
 
 ## 参考文件
 

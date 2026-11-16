@@ -24,14 +24,13 @@ test('toRecords：10 字段与 reds', () => {
   assert.deepEqual(r.reds, ['头部规范/来源行三字段（类型/日期/落地）'])
 })
 
-test('buildManifest：三数组 + env', () => {
+test('buildManifest：两数组 + env', () => {
   const m = buildManifest({
     gitSha: 'abc', rules: [{ path: 'rules/a.md', sha: '1' }],
-    builders: [{ path: 'builders/rules/b.md', sha: '2' }],
     env: { DOCGEN_RULES_DIR: '' },
   })
   assert.equal(m.gitSha, 'abc')
   assert.deepEqual(m.rulesSha256, [{ path: 'rules/a.md', sha: '1' }])
-  assert.deepEqual(m.buildersSha256, [{ path: 'builders/rules/b.md', sha: '2' }])
+  assert.deepEqual(Object.keys(m).sort(), ['env', 'gitSha', 'rulesSha256'])
   assert.equal(m.env.DOCGEN_RULES_DIR, '')
 })

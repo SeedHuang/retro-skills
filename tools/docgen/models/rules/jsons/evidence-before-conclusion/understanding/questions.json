@@ -17,7 +17,7 @@
       "criterion": "选中集合恰为 {C, E}（D 记为不适用，不计入缺项）。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -51,7 +51,7 @@
       "criterion": "选中集合恰为 {A, D}。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -85,7 +85,7 @@
       "criterion": "选中集合恰为 {B, C}（把锚里的路径误当适用范围即判错）。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -115,11 +115,11 @@
       "wrong_marks": [],
       "answer": ["D", "E"],
       "grounding": ["rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）", "rules/evidence-before-conclusion.md:10 — 查无记录：必须非空（例外：已查到结果）", "rules/evidence-before-conclusion.md:6 — 可核查锚"],
-      "rationale": "第 6–10 行确实逐条列出 5 条义务且编号无重复，单个 path:line 锚同时支撑「5 条」与「没有重复编号」，义务1满足；范围与回答目标都显式写出，义务2、3满足；「共 5 条」是统计数字，锚能看见条文不等于给了取数命令，义务4缺；「没有重复编号」是查无记录，未另写检索范围 + 方式 + 结果，义务5缺。答案唯一为 D、E。",
+      "rationale": "第 6–10 行确实逐条列出 5 条义务且编号无重复，单个 path:line 锚里同时出现「5 条」与「没有重复编号」，义务1满足；范围与回答目标都显式写出，义务2、3满足；「共 5 条」是统计数字，锚能看见条文不等于给了取数命令，义务4缺；「没有重复编号」是查无记录，未另写检索范围 + 方式 + 结果，义务5缺。答案唯一为 D、E。",
       "criterion": "选中集合恰为 {D, E}（认为锚已顶替取数命令或查无记录即判错）。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -153,7 +153,7 @@
       "criterion": "选中集合恰为 {A}，不得同时选 F 或 G。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -190,7 +190,7 @@
       "criterion": "选中集合恰为 {F}（选 G 即误把「义务5不适用」当成整句不适用）。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -226,7 +226,7 @@
       "criterion": "选中集合恰为 {A, C}；选 F 或只选一处均判错。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -262,7 +262,7 @@
       "criterion": "选中集合恰为 {B, D, E}；把「不适用」等同于「已满足」即漏选 E。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -292,11 +292,11 @@
       "wrong_marks": [],
       "answer": ["D"],
       "grounding": ["rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）", "rules/evidence-before-conclusion.md:6 — 可核查锚", "rules/evidence-before-conclusion.md:7 — 适用范围", "rules/evidence-before-conclusion.md:8 — 回答目标"],
-      "rationale": "锚指向的 6–10 行恰好是 5 条编号义务，锚支撑结论，义务1已满足；范围与回答目标都已写明，义务2、3已满足；「共 5 条」是统计数字但没有取数命令，义务4缺，必须补；无否定性断言，义务5不适用。只补取数命令即可合规，补义务1/2/3 属多余，故答案唯一为 D。",
+      "rationale": "锚指向的 6–10 行恰好是 5 条编号义务，锚里出现结论的对象名和值，义务1已满足；范围与回答目标都已写明，义务2、3已满足；「共 5 条」是统计数字但没有取数命令，义务4缺，必须补；无否定性断言，义务5不适用。只补取数命令即可合规，补义务1/2/3 属多余，故答案唯一为 D。",
       "criterion": "选中集合恰为 {D}；选 F 或把已满足项一起选中均判错。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -330,7 +330,7 @@
       "criterion": "选中集合恰为 {F}；单独选 D 或 E 判错。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
@@ -371,7 +371,7 @@
       "criterion": "选中集合恰为 {4}；选中 1、2、3 任一即判错。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到四句编号与五项义务定义、准备作答本题时",
@@ -406,7 +406,7 @@
       "criterion": "选中集合恰为 {3, 6}；把命令里的 `rules/*.md` 当作适用范围（漏 3）或把命令锚当作查无记录（漏 6）均判错。",
       "gate": {
         "followupCount": 0,
-        "status": "blocked-gate",
+        "status": "pass",
         "readerContext": "no-repo-context",
         "fourQuestions": {
           "when": "读者只拿到缺项说明与规则行编号、准备作答本题时",

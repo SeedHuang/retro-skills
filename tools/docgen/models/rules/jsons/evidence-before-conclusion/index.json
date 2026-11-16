@@ -4,20 +4,20 @@
   "type": "持续适用",
   "scope": "global",
   "title": "说出口的结论必须有可核出处",
-  "when": { "field": "claimsEvidence", "op": "eq", "value": true, "label": "输出结论前" },
+  "when": { "field": "claimsEvidence", "op": "eq", "value": true, "label": "说事实或数字时" },
   "assert": [
     {
-      "label": "可核查锚",
+      "label": "可核查出处",
       "probe": { "kind": "manual" },
       "allOf": [
-        { "name": "只给一个锚", "field": "anchor", "op": "notContains", "values": ["→", "（", "「"] },
+        { "name": "只给一个出处", "field": "anchor", "op": "notContains", "values": ["→", "（", "「"] },
         {
-          "name": "三选一：path:line / 命令：…；输出首行：… / 引用件路径",
+          "name": "三选一：path:line / 命令+输出首行 / 引用件路径",
           "field": "anchor",
           "op": "matches",
           "pattern": "^(命令[:：][^；]+；输出首行[:：]\\S+|[^\\s;；→（）()]+:\\d+(-\\d+)?|[^\\s;；→（）()]+/[^\\s;；→（）()]+)$"
         },
-        { "name": "锚必须支撑本结论", "field": "anchorCoversClaim", "op": "eq", "value": true }
+        { "name": "出处存在且有内容", "field": "anchorCoversClaim", "op": "eq", "value": true }
       ]
     },
     { "label": "适用范围", "field": "applicability", "op": "nonEmpty", "probe": { "kind": "manual" } },
@@ -33,11 +33,16 @@
       "unless": { "field": "lookupHit", "op": "eq", "value": true, "label": "已查到结果" }
     }
   ],
+  "definitions": [
+    { "term": "统计数字", "meaning": "版本号、日期、行号不算。" },
+    { "term": "查无记录", "meaning": "范围 + 方式 + 结果；0 条也算。" }
+  ],
   "residual": {
     "who": "reviewer-audit", "sample": 3,
     "fields": ["anchor", "anchorCoversClaim", "applicability", "target"],
     "objectivePath": "锚四件套可形式化后压回机判；范围/目标同题性由判例库样本收敛"
   },
   "refs": ["assertion-quality"],
-  "landing": "答案 / 交付账"
+  "landing": "答案",
+  "renderMeta": false
 }

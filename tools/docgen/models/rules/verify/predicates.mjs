@@ -56,30 +56,30 @@ const MANUAL_LEAVES = {
 export const UNRESOLVED_WORDS = [
   {
     word: '支撑',
-    status: '未决',
+    status: '已改',
     followupQuote: '指向同一行算吗？输出含关键词算吗？',
-    disposition: '换成「锚指向的内容须含结论的主体与关键值」或补定义',
+    disposition: '已改为「锚里出现结论的对象名和值」，并补「值」定义（须在锚里原样出现）',
     affects: ['D-锚内容'],
   },
   {
     word: '统计数字',
-    status: '未决',
+    status: '已改',
     followupQuote: '版本号、日期、行号算吗？',
-    disposition: '在判据里列明不含项',
+    disposition: '已在定义段列明「版本号、日期、行号不算统计数字」',
     affects: ['D-数字'],
   },
   {
     word: '查无记录',
-    status: '未决',
+    status: '已改',
     followupQuote: '写「查过了」算吗？要几样？',
-    disposition: '明确「检索范围 + 方式 + 结果」',
+    disposition: '已在定义段写明「检索范围 + 方式 + 结果三样；0 条也算」',
     affects: ['D-查无'],
   },
   {
     word: '触发',
-    status: '未决',
+    status: '已改',
     followupQuote: '建议、推测、提问算吗？',
-    disposition: '明确只含事实 / 数据 / 状态 / 存在性',
+    disposition: '已改为「对现实作可判真假的陈述；建议、推测、提问不算」',
     affects: ['R-TRIGGER'],
   },
 ]

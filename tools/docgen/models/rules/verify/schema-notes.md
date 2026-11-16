@@ -1,4 +1,4 @@
-# 理解力题库 schema 说明（rule 四维评测，spec §4.3）
+# 理解力题库与 rule 建模 schema 说明（rule 四维评测，spec §4.3）
 
 > 三字段语义与 `dependsOn` 口径；随 questions.json 同目录维护，防语义漂移。
 
@@ -31,4 +31,15 @@
 ## 4 后续步骤才落地的字段
 
 - `gate`（零追问门）与 `keySignature`（答案键签署）在 S5 落地；S2 只补 `type` / `dependsOn` / `interpretation` / `wrong_marks` / `facts`，无签署记录的题按未签署处理，不计 `pass`。
+
+## 5 rule 正文与定义预算
+
+阈值只在 `types/schema.mjs` 定义，校验器引用常量，不在别处复制数字：
+
+| 常量 | 值 | 判定 | 超限处理 |
+|---|---|---|---|
+| `RULE_MIN_CHARS` / `RULE_MAX_CHARS` | 100 / 500 | `RuleUnderBudget` / `RuleOverBudget` | 超 500 只提示「建议改用 skill」，是否迁移由用户决定，工具不改写正文 |
+| `DEFINITION_MAX_CHARS` | 100 | `DefinitionOverBudget` | 定义写不短，说明该名词应删掉或换词 |
+
+口径：字数 = 渲染正文去掉空白后的字符数；定义字数 = `definitions[].meaning` 去空白后的字符数。
 

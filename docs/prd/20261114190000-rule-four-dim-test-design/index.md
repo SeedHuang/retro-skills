@@ -363,7 +363,7 @@ skills/
 
 共享判据：违反后会「全坏」的进 common；只「一处坏」的进 domain。
 
-迁移：`agent-modeling` → `modeling-writer/domain/agent`；`rule-writer` → `domain/rule`；`rule-eval` 只管评测，不放写作规范。`rule-writer` / `rule-inspector` 可归档，但须经 sdet 与主 agent 多轮评审 PRD 达成一致后执行。
+迁移：`agent-modeling` → `modeling-writer/domain/agent`；`rule-writer` → `domain/rule`；`rule-eval` 只管评测，不放写作规范。`rule-writer` / `rule-inspector` / `use-rule-skills` 已于 2026-11-16 归档到 `bak_skill/`（依赖清单同迁 `bak_skill/_deps/`）。
 
 ## 10 规范与决策记录
 
@@ -401,6 +401,7 @@ skills/
 | 9 | 执行性能计时对象 | 未定 |
 | 10 | 决策记录（ADR） | 未开始 |
 | 11 | `runs/` 与 `manifest.json` 结构落地 | 未开始 |
-| 12 | 归档 `rule-writer` / `rule-inspector`（待评审） | 待评审 |
+| 12 | 归档 `rule-writer` / `rule-inspector` / `use-rule-skills` | 已完成（2026-11-16：迁至 `bak_skill/`，依赖清单迁 `bak_skill/_deps/`） |
 | 13 | 消除 §3.0 四词未决（含模型回写） | 未开始 |
 | 14 | 出题校验脚本（分支覆盖 / `dependsOn` / 答案键签署） | 未开始 |
+| 15 | 退役旧 rule 生产链与迁移期冻结校验 | 已完成（2026-11-16：投影迁 `tools/docgen/models/rules/golden/`；`bak_rule_workflow/` 与 `check-frozen` 已删） |

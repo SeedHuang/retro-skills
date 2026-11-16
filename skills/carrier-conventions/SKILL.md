@@ -1,6 +1,6 @@
 ---
 name: carrier-conventions
-description: Use when 写或改 rule / skill / agent / references 的正文，或判断一段内容该进 rule、skill、references、脚本还是 git 历史；也用于把判据写成可观察形态、把「读 reference」接上产出闭环、摊技能目录骨架、给全局规则定单一来源。Do not use for 体检评分（走 skill-inspector / rule-inspector）、起草新规则（走 rule-writer）。
+description: Use when 写或改 rule / skill / agent / references 的正文，或判断一段内容该进 rule、skill、references、脚本还是 git 历史；也用于把判据写成可观察形态、把「读 reference」接上产出闭环、摊技能目录骨架、给全局规则定单一来源。Do not use for 体检评分（走 skill-inspector）、起草新规则。
 ---
 
 # carrier-conventions：载体写作规范

@@ -260,12 +260,12 @@
         "5/5"
       ],
       "scope": [
-        "skills/rule-inspector/references/criteria.md",
-        "skills/rule-inspector/SKILL.md",
-        "skills/rule-inspector/assets/rule-edit-checklist-template.md",
-        "skills/rule-writer/SKILL.md",
-        "skills/rule-writer/references/writing-guide.md",
-        "skills/rule-writer/assets/rule-skeleton.md"
+        "bak_skill/rule-inspector/references/criteria.md",
+        "bak_skill/rule-inspector/SKILL.md",
+        "bak_skill/rule-inspector/assets/rule-edit-checklist-template.md",
+        "bak_skill/rule-writer/SKILL.md",
+        "bak_skill/rule-writer/references/writing-guide.md",
+        "bak_skill/rule-writer/assets/rule-skeleton.md"
       ]
     },
     {
@@ -275,9 +275,9 @@
         "evaluateText"
       ],
       "scope": [
-        "skills/rule-inspector/references/criteria.md",
-        "skills/rule-inspector/references/recipes.md",
-        "skills/rule-inspector/SKILL.md"
+        "bak_skill/rule-inspector/references/criteria.md",
+        "bak_skill/rule-inspector/references/recipes.md",
+        "bak_skill/rule-inspector/SKILL.md"
       ]
     },
     {

@@ -1,6 +1,6 @@
 ---
 name: rule-eval
-description: 对 rule 或 agent 做能力评测——rule 测理解力、形式执行、语义可核、成本；agent 测边界、时机、产物、协议、稳定。当用户说「跑 rule 评测 / rule 四维评分 / 测这条规则能不能被执行 / 跑 agent 行为回放」时触发。不自动触发。Do not use for 文档形态体检（走 rule-inspector 的 scs check rules）、新建规则（走 rule-writer）。
+description: 对 rule 或 agent 做能力评测——rule 测理解力、形式执行、语义可核、成本；agent 测边界、时机、产物、协议、稳定。当用户说「跑 rule 评测 / rule 四维评分 / 测这条规则能不能被执行 / 跑 agent 行为回放」时触发。不自动触发。Do not use for 文档形态体检（走 scs check rules）、新建规则（走 rule-modeling）。
 ---
 
 # rule-eval：判据能力评测的编排层
@@ -14,7 +14,7 @@ description: 对 rule 或 agent 做能力评测——rule 测理解力、形式�
 1. **判分只走 `scs`**：不在对话里手算分数，不改判分口径；`scs eval` 的退出码就是结论。
 2. **阈值由调用方给**：`--limits` 不写死在技能里；本技能只提供推荐值，项目可覆盖。
 3. **不默认项目路径**：`--root`、`--file`、`--answers`、`--cases` 都由调用方传入；技能不假定 `rules/`、`tools/` 的位置。
-4. **评测不改被评对象**：只读 rule / agent 卡；需要修改时另走 rule-writer 或建模流程。
+4. **评测不改被评对象**：只读 rule / agent 卡；需要修改时另走对应的建模技能（`rule-modeling` / `agent-modeling`）。
 5. **无答案不判分**：没有录制好的 `answers.json` 时只能列用例，不能报「合格」。
 6. **报告目录只放结论 markdown**：用例、答案、阈值放调用方的配置目录（本仓：公共池 `tools/docgen/models/rules/evals/common/`，rule 专属池 `tools/docgen/models/rules/jsons/<rule>/eval/`），不得放进 `docs/reports/`。
 

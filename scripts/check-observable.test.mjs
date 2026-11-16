@@ -10,7 +10,7 @@
 import test from 'node:test'
 import assert from 'node:assert'
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, symlinkSync, rmSync, readdirSync, existsSync } from 'node:fs'
-import { join, dirname, resolve } from 'node:path'
+import { join, dirname, resolve, basename } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -420,23 +420,26 @@ test('OCR-S1-TC-E11 同行 ≥2 词枚举 → exit 1', () => {
   assert.ok(/check-observable fail/.test(r.last))
 })
 
-test('OCR-S1-TC-E08 分诊表 19 行（历史快照）/ 现役行（排除已清空的 rules/）对账 / exemptedLines=L / stale=0 / L≤8 / hits=0', () => {
+// 分诊表行的 path 单元格 → 仓库相对路径（去反引号、去 `:行号`、反斜杠归一）
+const cellPath = (row) => (row.split('|')[1] ?? '').trim().replace(/^`|`$/g, '').replace(/:\d+$/, '').replace(/\\/g, '/')
+
+test('OCR-S1-TC-E08 分诊表 19 行（历史快照）/ 现役行（载体仍在 rules/ 或 skills/）对账 / exemptedLines=L / stale=0 / L≤8 / hits=0', () => {
   const CATS = ['改文案', '已合格', '合法保留']
   const rows = readText(TRIAGE)
     .split(/\r?\n/)
     .filter((l) => l.startsWith('| `'))
     .filter((l) => CATS.includes((l.split('|')[4] ?? '').trim()))
   assert.strictEqual(rows.length, 19, `分诊表在册行应 19（首日 21，2 行退役），实得 ${rows.length}`)
-  // 现役行 = 分诊表里路径仍在 `rules/` 之外的行：阶段 1 清空 `rules/` 后，指向 rules/ 的 2 行随载体消失
-  const live = rows.filter((l) => !(l.split('|')[1] ?? '').includes('`rules/'))
+  // 现役行 = 分诊表里载体仍在 `rules/` 或 `skills/` 内的行：已清空的 `rules/`、已归档到 `bak_skill/` 的
+  // 技能（rule-inspector / rule-writer / use-rule-skills / retro-* 等）都不再被校验器扫描，随之退出对账
+  const live = rows.filter((l) => existsSync(join(REPO, cellPath(l))))
   const liveCats = live.map((l) => l.split('|')[4].trim())
   const M = liveCats.filter((c) => c === '改文案').length
   const P = liveCats.filter((c) => c === '已合格').length
   const L = liveCats.filter((c) => c === '合法保留').length
   // 第二源（非表格自证）：独立按「9 词 + 排除标题行」数一遍**当次分诊表在册文件**里仍含主观词的行
   // （阶段 2 起新增 skills 不在分诊表内，按文件限定，避免把新内容混进这张历史对账表）
-  const triageFiles = new Set(rows
-    .map((l) => (l.split('|')[1] ?? '').trim().replace(/^`|`$/g, '').replace(/:\d+$/, '').replace(/\\/g, '/')))
+  const triageFiles = new Set(rows.map((l) => cellPath(l)))
   const raw = rawHitLines(triageFiles).length
   const r = jsonOf(['--check', '--json'])
   assertTriage({ M, P, L, hits: r.json.hits.length, raw, total: live.length })
@@ -447,6 +450,7 @@ test('OCR-S1-TC-E08 分诊表 19 行（历史快照）/ 现役行（排除已清
 })
 
 // 原始命中行（「9 词 + 排除标题行」口径，按行计）——与分诊表各自的独立来源
+// 只扫现役载体（`rules/`、`skills/`）：归档件不再被校验器扫描，也不进这张对账表。
 function rawHitLines(onlyFiles = null) {
   const out = []
   const relOf = (p) => p.slice(REPO.length).replace(/^[\\/]+/, '').split('\\').join('/')
@@ -553,9 +557,24 @@ test('OCR-S1-TC-F07 tools/docgen/builders/agents/policy/** 只许登记的 9 个
 })
 
 test('OCR-S1-TC-F08 R8 sweep ok + 基线表述日期注在位', () => {
-  const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'scope-sweep.mjs'), '--check'], { cwd: REPO, encoding: 'utf8' })
-  assert.strictEqual(r.status, 0, (r.stdout || '') + (r.stderr || ''))
-  assert.ok((r.stdout || '').includes('sweep ok'))
+  // 这条守卫不依赖本地 `.session/reviews/`：那是个人评审过程账（gitignored），旧 impact-sheet 会让
+  // 自动发现把「当次」判错，测试随机器状态红/绿。这里先扫出完整 ID / 文件清单，再用显式 --impact
+  // 喂给 --check——判的仍是「命中未超基线 + 清单齐 + scope 齐」，与本地残留解耦。
+  const sweep = spawnSync(process.execPath, [join(REPO, 'scripts', 'scope-sweep.mjs'), '--json'], { cwd: REPO, encoding: 'utf8' })
+  assert.strictEqual(sweep.status, 0, (sweep.stdout || '') + (sweep.stderr || ''))
+  const { counts, hits } = JSON.parse(sweep.stdout)
+  const dir = mkdtempSync(join(tmpdir(), 'scope-impact-'))
+  try {
+    const impact = join(dir, 'impact-sheet.md')
+    const ids = Object.keys(counts)
+    const files = [...new Set(hits.map((h) => basename(h.file)))]
+    writeFileSync(impact, `# 当次 impact-sheet（测试自建）\n\n口径：${ids.join('、')}\n文件：${files.join('、')}\n`)
+    const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'scope-sweep.mjs'), '--check', '--impact', impact], { cwd: REPO, encoding: 'utf8' })
+    assert.strictEqual(r.status, 0, (r.stdout || '') + (r.stderr || ''))
+    assert.ok((r.stdout || '').includes('sweep ok'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
   const prd = readText(PRD).split(/\r?\n/)
   // 按**内容**断两处基线日期注（不按行号：PRD 加行会让行号漂）；要求「§0.3-6b + 2026-10-31 + 21」同现且 ≥2 处
   const baseNotes = prd.filter((l) => /§0\.3-6b/.test(l) && /2026-10-31/.test(l) && /\*\*21\*\*|21 行/.test(l))

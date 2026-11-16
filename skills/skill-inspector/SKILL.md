@@ -1,6 +1,6 @@
 ---
 name: skill-inspector
-description: 体检 skills/ 里的技能——按本技能 ①–⑦ 判据评分（实现 = 公共 CLI `scs check skills`）、出报告、给处方、修复优化。当用户说『体检 skills / 优化 skill / 检查技能』时触发。不自动触发。Do not use for 新建规则（那走 use-rule-skills）。
+description: 体检 skills/ 里的技能——按本技能 ①–⑦ 判据评分（实现 = 公共 CLI `scs check skills`）、出报告、给处方、修复优化。当用户说『体检 skills / 优化 skill / 检查技能』时触发。不自动触发。Do not use for 新建规则。
 ---
 
 # skill-inspector：判据驱动的技能检察员

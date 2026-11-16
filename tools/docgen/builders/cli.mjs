@@ -71,9 +71,9 @@ export function cmdGenerate(args) {
   }
   if (args.apply && (preview || check)) fail('InvalidArgs', { message: 'InvalidArgs: --apply 不能与 --preview / --check 同用' });
   if (name !== undefined && !/^[a-z][a-z0-9-]{0,49}$/.test(name)) fail('InvalidName', { name });
-  // 非 registered 的 rule --check：基准按固定顺序探测 bak → builders/rules（与阶段无关）
+  // 非 registered 的 rule --check：基准按固定顺序探测 golden → builders/rules（与阶段无关）
   if (check && kind === 'rule' && typeof name === 'string' && !RENDERED_RULES.includes(name)) {
-    const rels = [`tools/docgen/bak_rule_workflow/${name}.md`, `tools/docgen/builders/rules/${name}.md`]
+    const rels = [`tools/docgen/models/rules/golden/${name}.md`, `tools/docgen/builders/rules/${name}.md`]
     const p = rels.map((r) => join(REPO_ROOT, r)).find((x) => existsSync(x))
     if (!p) fail('DanglingBaselineEntry', { message: rels.join(' / '), path: rels.join(' / ') })
     let rendered

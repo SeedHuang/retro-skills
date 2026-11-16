@@ -2,7 +2,10 @@
 // 这是数据的唯一语义（基类）：判定实现只有这一份，任何解释器只消费、不定义判据
 // 判据与测试分离：rule json 只装判据，cases 在 <id>.testcase.json
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
-export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'residual', 'refs', 'landing']
+export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'definitions', 'renderMeta', 'residual', 'refs', 'landing']
+export const RULE_MIN_CHARS = 100
+export const RULE_MAX_CHARS = 500
+export const DEFINITION_MAX_CHARS = 100
 export const CRITERION_TYPES = ['持续适用', '条件触发', '模式门控']
 
 const COMBO_KEYS = ['anyOf', 'allOf', 'oneOf', 'not']
@@ -355,6 +358,14 @@ export function check(rule, file, out) {
   if (typeof rule.title === 'string' && rule.title.includes('——')) out.push({ code: 'Schema', message: 'title 不得含「——」（不许把判据复述进标题）' })
   if (rule.refs !== undefined && (!Array.isArray(rule.refs) || rule.refs.some((x) => typeof x !== 'string'))) {
     out.push({ code: 'Schema', message: 'refs 必须是字符串数组' })
+  }
+  if (rule.definitions !== undefined) {
+    if (!Array.isArray(rule.definitions)) out.push({ code: 'Schema', message: 'definitions 必须是数组' })
+    else for (const d of rule.definitions) {
+      const n = String(d?.meaning ?? '').replace(/\s/g, '').length
+      if (!d?.term || n === 0) out.push({ code: 'Schema', message: 'definitions 每项须有 term 与 meaning' })
+      else if (n > DEFINITION_MAX_CHARS) out.push({ code: 'DefinitionOverBudget', message: `定义「${d.term}」${n} > ${DEFINITION_MAX_CHARS}` })
+    }
   }
 
   if (rule.type === undefined) out.push({ code: 'TypeMissing', message: `缺字段 type（只许 ${CRITERION_TYPES.join(' / ')}）` })

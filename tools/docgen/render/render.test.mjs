@@ -22,7 +22,7 @@ test('renderBlocks 不自动加尾换行', () => {
 const IDS = ['evidence-before-conclusion', 'observable-criteria', 'import-guard', 'no-git-write', 'no-unverified-number']
 const projectionOf = (id) => {
   const registered = join('rules', `${id}.md`)
-  return existsSync(registered) ? registered : join('tools', 'docgen', 'bak_rule_workflow', `${id}.md`)
+  return existsSync(registered) ? registered : join('tools', 'docgen', 'models', 'rules', 'golden', `${id}.md`)
 }
 
 test('5 份 rule 投影逐字节相等', () => {

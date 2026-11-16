@@ -38,10 +38,9 @@ test('F-04 旧脚本与随源测试已删除，用户面改指新命令', () => 
     'skills/rule-inspector/scripts/score.mjs',
     'skills/rule-inspector/scripts/score.test.mjs',
   ]) assert.equal(existsSync(join(ROOT, p)), false, `${p} 应已删除（spec §3.7）`)
-  for (const p of ['skills/skill-inspector/SKILL.md', 'skills/rule-inspector/SKILL.md']) {
-    const t = readFileSync(join(ROOT, p), 'utf8')
-    assert.match(t, /scs check (skills|rules)/, `${p} 未改指新命令`)
-  }
+  // rule-inspector 技能已归档到 bak_skill/（2026-11-16），用户面只剩 skill-inspector
+  const t = readFileSync(join(ROOT, 'skills/skill-inspector/SKILL.md'), 'utf8')
+  assert.match(t, /scs check (skills|rules)/, 'skills/skill-inspector/SKILL.md 未改指新命令')
 })
 
 test('F-04 skill-dir 单源门禁通过（兜底副本随旧脚本删除）', () => {

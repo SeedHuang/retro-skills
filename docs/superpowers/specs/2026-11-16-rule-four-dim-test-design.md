@@ -16,7 +16,7 @@
 已有：
 
 - 规则模型 `tools/docgen/models/rules/jsons/<rule>/index.json`；`rules/<rule>.md` 是投影。
-- 报告数据段 `scripts/rule-report.mjs`；基线 `scripts/rule-baseline.mjs`；历史冻结校验 `tools/eval-repro/rule-four-dim/check-frozen.mjs`。
+- 报告数据段 `scripts/rule-report.mjs`；基线 `scripts/rule-baseline.mjs`（2026-11-16 起迁移期冻结校验 `check-frozen` 与旧生产链已退役）。
 - 题库 `.../understanding/questions.json`（12 题）与 `matrix.md`（72 态）。
 
 缺口（对应 testcase P0-17 至 P0-33）：

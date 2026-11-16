@@ -94,26 +94,26 @@ test('批量 --kind rule --preview：写出正式投影的预览件', () => {
   })
 })
 
-test('dormant rule --check：与 bak 投影逐字节一致 → exit 0', () => {
+test('dormant rule --check：与 golden 投影逐字节一致 → exit 0', () => {
   const r = runCli(['generate', '--kind', 'rule', '--name', 'import-guard', '--check'])
   assert.equal(r.code, 0, r.out)
   assert.doesNotMatch(r.out, /Mismatch/)
 })
 
-test('dormant rule --check：手改 bak 投影 → stderr Mismatch + exit 1', () => {
+test('dormant rule --check：手改 golden 投影 → stderr Mismatch + exit 1', () => {
   const r = coldRepo({
-    mutate: (c) => appendFileSync(join(c, 'tools', 'docgen', 'bak_rule_workflow', 'import-guard.md'), '手改一行\n'),
+    mutate: (c) => appendFileSync(join(c, 'tools', 'docgen', 'models', 'rules', 'golden', 'import-guard.md'), '手改一行\n'),
     args: ['generate', '--kind', 'rule', '--name', 'import-guard', '--check'],
   })
   assert.equal(r.code, 1)
-  assert.match(r.out, /Mismatch: tools\/docgen\/bak_rule_workflow\/import-guard\.md/)
+  assert.match(r.out, /Mismatch: tools\/docgen\/models\/rules\/golden\/import-guard\.md/)
 })
 
 test('dormant rule --check：两处基准都缺 → DanglingBaselineEntry + exit 2', () => {
   const r = coldRepo({
-    mutate: (c) => rmSync(join(c, 'tools', 'docgen', 'bak_rule_workflow', 'import-guard.md')),
+    mutate: (c) => rmSync(join(c, 'tools', 'docgen', 'models', 'rules', 'golden', 'import-guard.md')),
     args: ['generate', '--kind', 'rule', '--name', 'import-guard', '--check'],
   })
   assert.equal(r.code, 2)
-  assert.match(r.out, /DanglingBaselineEntry: .*bak_rule_workflow\/import-guard\.md/)
+  assert.match(r.out, /DanglingBaselineEntry: .*models\/rules\/golden\/import-guard\.md/)
 })
