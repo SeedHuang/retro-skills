@@ -12,7 +12,7 @@
       "allOf": [
         { "name": "只给一个锚", "field": "anchor", "op": "notContains", "values": ["→", "（", "「"] },
         {
-          "name": "三选一：path:line / 命令 + 输出首行 / 引用件路径",
+          "name": "三选一：path:line / 命令：…；输出首行：… / 引用件路径",
           "field": "anchor",
           "op": "matches",
           "pattern": "^(命令[:：][^；]+；输出首行[:：]\\S+|[^\\s;；→（）()]+:\\d+(-\\d+)?|[^\\s;；→（）()]+/[^\\s;；→（）()]+)$"

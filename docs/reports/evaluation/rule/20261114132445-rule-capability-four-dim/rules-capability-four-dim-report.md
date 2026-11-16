@@ -3,8 +3,8 @@
 > **已被取代**：本报告是 3+2 子集；正式四维报告见 `../20261114133602-rule-behavior-pilot/rule-four-dim-report.md`（20 条，含 common / specific 分列）。本件只保留为历史子集，不再作为评分依据。
 > 状态：一次性评测记录（n=3 场景 / 2 写作任务）｜取数：2026-11-14 13:24:45；R2-T1 同日重录
 > 对象：`rules/evidence-before-conclusion.md`（当前唯一正式投影；4 份 dormant 未评）
-> 口径：`scs eval rule`（scs 0.2.0）的 R1–R4；阈值由 `eval/legacy-3-2/limits.json` 传入
-> 证据（不在本目录）：`tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/legacy-3-2/{cases,answers,answers-before-rerecord,limits}.json`
+> 口径：`scs eval rule`（scs 0.2.0）的 R1–R4；阈值 250（原由 `eval/legacy-3-2/limits.json` 传入）
+> 证据：3+2 子集配置（cases / answers / answers-before-rerecord / limits）已于 2026-11-14 随子集退役删除；本报告保留结论，命令不再可复跑。
 
 ## 1 结论
 
@@ -32,22 +32,12 @@
 | 同日重录 | `tools/docgen/models/rules/jsons/`（含子目录与顶层索引说明） | `tools/docgen/models/rules/jsons/rules.json:2`（在盘，行内容为 `"rules": ["evidence-before-conclusion"]`） | R3 2/2、`PASS`、exit 0 |
 
 - 修复方式：**不改判分器、不放宽阈值、不改被评规则**；按同一任务重新录制答案，锚必须真实可解析。
-- 首录件保留为 `eval/legacy-3-2/answers-before-rerecord.json`，作为"rule 只约束有没有锚、不约束锚是否真实"的证据，不删除。
+- 首录件曾保留为 `eval/legacy-3-2/answers-before-rerecord.json`，作为"rule 只约束有没有锚、不约束锚是否真实"的证据；该子集已于 2026-11-14 退役删除，结论留档于此段。
 - 重录答案的结论与锚由子代理读仓核实后给出；报告不对其做人工改写（仅按 schema 把锚归一为 `path:line` 形式）。
 
 ## 4 复跑
 
-在仓库根执行：
-
-```bash
-scs eval rule \
-  --answers tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/legacy-3-2/answers.json \
-  --cases  tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/legacy-3-2/cases.json \
-  --limits tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/legacy-3-2/limits.json \
-  --root . --file rules/evidence-before-conclusion.md
-```
-
-首行输出应为 `R1 3/3`，末行 `PASS`，退出码 0。
+> 已不可复跑：3+2 子集的 `answers` / `cases` / `limits` 于 2026-11-14 删除。正式口径见 `../20261114133602-rule-behavior-pilot/rule-four-dim-report.md` 的 20 条 suite。
 
 ## 5 局限
 

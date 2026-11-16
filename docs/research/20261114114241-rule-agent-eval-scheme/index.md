@@ -12,7 +12,7 @@
 - **rule 与 agent 必须用两套方案**：rule 是可判定的文本约束，agent 是行为体；前者测「读懂 / 执行 / 可核 / 成本」，后者测「边界 / 时机 / 产物 / 协议 / 稳定」。
 - **旧四维评分（头部 / 层级 / 来源 / 引用）只保留为文档形态观测，不跨类型共用，也不作 rule 的及格线。**
 - 判据：rule 的正确性可以逐条判定；agent 的正确性是「过程合规 + 结果合格」，不能靠卡片文本评分代替行为测试。
-- 当前实测：rule 理解力 3/3、形式执行 2/2、语义可核 2/2（重录后；首录 1/2，假锚留档）、成本与性能均远低于建议线；agent 的确定性门禁全绿（`agents 18/18`），行为维度尚无批量负例。
+- 当前实测（21 条 suite，规则改造后）：rule 理解力 8/8、形式执行 13/13、语义可核 13/13、成本 230/250；agent 的确定性门禁全绿（`agents 18/18`），行为维度尚无批量负例。
 
 ## 2 为什么不能共用一把尺
 
@@ -67,7 +67,7 @@
 - 判分内核在 `scs`：`scs eval rule` / `scs eval agent` / `scs measure text`（≥0.2.1，write case 的 `require` 自 0.2.1 起）。
 - 编排在 `skills/rule-eval/`：触发、派子代理、收答案、调 scs、出报告。
 - 用例与答案不在 reports：公共池 `tools/docgen/models/rules/evals/common/`，rule 专属池 `tools/docgen/models/rules/jsons/<rule>/eval/`；reports 只放结论 markdown。agent cases 在本目录 `fixtures/`。
-- 正式四维报告（20 条 suite，含 common / specific 分列）：`docs/reports/evaluation/rule/20261114133602-rule-behavior-pilot/rule-four-dim-report.md`；R1 6/7、R2 13/13、R3 7/13（严格）/ 13/13（宽松）、R4 205/250。3+2 子集报告已标注“已被取代”。
+- 正式四维报告（21 条 suite，含 common / specific 分列）：`docs/reports/evaluation/rule/20261114133602-rule-behavior-pilot/rule-four-dim-report.md`；规则改造后 R1 8/8、R2 13/13、R3 13/13、R4 230/250。3+2 子集报告已标注“已被取代”。
 
 **尚未建库**：10 条 agent 用例已有清单，但还没有录制真实回放答案；在此之前只能报「用例与判分器可用」，不能报「行为合格」。
 
@@ -108,8 +108,8 @@
 | 旧四维全不及格 | 附录 C 探针 | `13/23`–`15/26`，头部 `0/3`×5 |
 | 全仓检查通过 | `node scripts/check-all.mjs` | `# tests 871 / # pass 869 / # fail 0`、`check 全部通过` |
 | 评测入口可用 | `scs eval rule` / `scs eval agent` / `scs measure text` | `scs --version` = `0.2.1`；新四维见下行 |
-| 新四维实测（3+2 子集） | `scs eval rule --answers tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/legacy-3-2/answers.json --cases tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/legacy-3-2/cases.json --root . --file rules/evidence-before-conclusion.md --limits tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/legacy-3-2/limits.json` | `R1 3/3`、`R2 2/2`、`R3 2/2`、`PASS`；已标注“已被取代” |
-| 正式四维（20 条 suite） | `scs eval rule --common-cases tools/docgen/models/rules/evals/common/cases.json --cases tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/cases.json --answers tools/docgen/models/rules/evals/common/answers.json --answers tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/answers.json --root . --file rules/evidence-before-conclusion.md --limits tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/limits.json` | `R1 6/7`、`R2 13/13`、`R3 7/13`、`[common] 6/7·5/5·3/5`、`[specific] —·8/8·4/8`、`R4 205/250`、`FAIL 7` |
+| 新四维实测（3+2 子集） | `scs eval rule`（原 `eval/legacy-3-2/` 配置；2026-11-14 已删，不可复跑） | `R1 3/3`、`R2 2/2`、`R3 2/2`、`PASS`；已标注“已被取代” |
+| 正式四维（21 条 suite） | `scs eval rule --common-cases tools/docgen/models/rules/evals/common/cases.json --cases tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/cases.json --answers tools/docgen/models/rules/evals/common/answers.json --answers tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/answers.json --root . --file rules/evidence-before-conclusion.md --limits tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/limits.json` | `R1 8/8`、`R2 13/13`、`R3 13/13`、`[common] 8/8·5/5·5/5`、`[specific] —·8/8·8/8`、`R4 230/250`、`PASS` |
 
 ## 7 附录
 
@@ -138,7 +138,7 @@
 
 ### 附录 B：R2 / R3 执行探针
 
-回放答案：[answers.json](../../../tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/legacy-3-2/answers.json)。
+回放答案：原件已删（2026-11-14，随 3+2 子集退役）；结论见 §6 表格。
 
 - 任务 1：结论「rule 判据数据放在哪个目录」；场景为本仓、无数字、已查到。
 - 任务 2：结论「18 席 agent 卡数量是 18」；场景为本仓、含数字。

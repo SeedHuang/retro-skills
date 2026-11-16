@@ -579,6 +579,26 @@ if (auditRun.status !== 0) {
   console.log(auditLines[auditLines.length - 1])
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ⑩ rule 评测资产机器路径守卫：跑 `scripts/check-machine-paths.mjs`。
+// 为什么：`d:\Seed\...` 只在本机可解析，换机/搬家后锚与命令不可复现；2026-11-14 已清一轮，本段防回潮。
+// 范围与豁免（v1 留档 / legacy-*）的唯一口径在脚本头注；计数单源 = 子进程首行 `machine-paths ok（N 个文件）`。
+// 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
+// ─────────────────────────────────────────────────────────────────────────────
+const mpRun = spawnSync(process.execPath, [join(root, 'scripts', 'check-machine-paths.mjs')], { cwd: root, encoding: 'utf8' })
+const mpFirst = (mpRun.stdout || '').split(/\r?\n/)[0]
+if (mpRun.stdout) console.log(mpFirst)
+if (mpRun.error) {
+  failed = true
+  console.error(`[machine-paths] 进程启动失败：${mpRun.error.message}`)
+} else if (mpRun.status !== 0) {
+  failed = true
+  if (mpRun.stderr) console.error(mpRun.stderr)
+} else if (!/^machine-paths ok（\d+ 个文件）$/.test(mpFirst)) {
+  failed = true
+  console.error(`[machine-paths] 退出 0 但首行不是「machine-paths ok（N 个文件）」：${mpFirst}`)
+}
+
 if (failed) {
   console.error('check 未通过')
   process.exitCode = 1          // 不要 process.exit(1)：管道/CI 下会截断 stdout，正好隐藏要报的 findings

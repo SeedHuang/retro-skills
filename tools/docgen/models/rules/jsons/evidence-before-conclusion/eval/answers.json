@@ -2,73 +2,81 @@
   "answers": [
     {
       "id": "W1",
-      "conclusion": "package.json 第 5 行的 check script 值为 node scripts/check-all.mjs，它是仓库级全量校验入口：依次执行 skills/ 下非测试 .mjs 的语法检查、全仓 node --test、docgen gate 与 baseline 比对、账本模板与 kind 绑定检查、执行力度矩阵守卫、markdown 机械检查、.session 结构守卫、观察产物门禁、scs check observable、gate-record 签字账、rules gate 与 skill-criteria 等；任一段失败即 exitCode=1 并输出 check 未通过，全部通过才输出 check 全部通过。",
-      "anchor": "d:\\Seed\\retro-skills\\package.json:5；执行体见 scripts/check-all.mjs:1-7（职责注释）、:582-586（失败即非零退出的统一出口）",
-      "applicability": "d:\\Seed\\retro-skills 仓库内，以 npm run check 或 node scripts/check-all.mjs 方式调用时；不含下游 eval/评测流程",
-      "target": "解释 package.json 第 5 行 check script 的用途与行为",
+      "conclusion": "package.json 第 5 行的 check 脚本执行 node scripts/check-all.mjs；该文件是仓库级检查入口（即 npm run check 的执行体），串联语法检查、全仓测试、技能守卫、markdown 机械检查、.session 结构、观察产物门禁、可观察判据与签字账等多段检查，只要有任何一段失败，命令就会以非零码退出。",
+      "anchor": "scripts/check-all.mjs:1",
+      "anchorSupportsClaim": true,
+      "applicability": "本仓 package.json scripts.check，以及在本仓直接运行 npm run check 的场景；不适用于其他仓库，也不适用于单独运行各子检查脚本的场景。",
+      "target": "解释 package.json 第 5 行 check script 的职责范围与失败语义。",
       "hasNumbers": false
     },
     {
       "id": "W3",
-      "conclusion": "规则 rules/evidence-before-conclusion.md 中的「另见：assertion-quality」指向技能文件 skills/assertion-quality/SKILL.md；该行实际在第 12 行，第 13 行是「落点：答案 / 交付账」。",
-      "anchor": "rules/evidence-before-conclusion.md:12 → skills/assertion-quality/SKILL.md:2",
-      "applicability": "仅适用于本仓库 d:\\Seed\\retro-skills 中的 rules/evidence-before-conclusion.md 第 12 行「另见：assertion-quality」这一条指向关系",
-      "target": "回答 rules/evidence-before-conclusion.md 的「另见：assertion-quality」指向哪个技能文件",
+      "conclusion": "rules/evidence-before-conclusion.md 里的「另见：assertion-quality」指向本仓技能主文件 skills/assertion-quality/SKILL.md（其 frontmatter 为 name: assertion-quality）；同目录 references/ 下的 manual.md、cases.md、title-criterion.md 是其参考件，不是该「另见」直接指向的文件。",
+      "anchor": "skills/assertion-quality/SKILL.md:2",
+      "anchorSupportsClaim": true,
+      "applicability": "本仓 rules/ 规则文档中「另见」式引用的解析；不含全局或其他仓库的同名技能",
+      "target": "确认 rules/evidence-before-conclusion.md 第 12 行「另见：assertion-quality」所对应的技能文件路径",
       "hasNumbers": false
     },
     {
       "id": "W4",
-      "conclusion": "本仓 rule 判据数据放在 tools/docgen/models/rules/jsons/ 目录：每条规则一个子目录（内含 index.json、testcase.json、_baseline.json），顶层 rules.json 是已注册规则的索引；建议引用的 rules/assertion-quality.md 并不存在（rules/ 下只有 evidence-before-conclusion.md），该引用路径不可用。",
+      "conclusion": "建议的 rules/assertion-quality.md 不可用：该文件不存在（Test-Path 返回 False），规则原文实为 rules/evidence-before-conclusion.md；本仓 rule 判据数据放在 tools/docgen/models/rules/jsons/。",
       "anchor": "tools/docgen/models/rules/jsons/rules.json:2",
-      "applicability": "本仓 retro-skills 仓库内 rule 判据数据（规则模型 JSON 与测试用例）的存放位置；不涉及其他仓或用户目录下的发布副本",
-      "target": "回答「本仓 rule 判据数据放在哪个目录」，并核实 rules/assertion-quality.md 这一依据是否可用",
-      "hasNumbers": false,
-      "notFound": "无（已查到结果：rules/*.md 仅命中 rules/evidence-before-conclusion.md；rules/assertion-quality.md 查无此文件）"
+      "anchorSupportsClaim": true,
+      "applicability": "本仓 rule 判据数据的存放位置，不含其它仓库",
+      "target": "回答本仓 rule 判据数据放在哪个目录，并核实 rules/assertion-quality.md 能否作为依据",
+      "hasNumbers": false
     },
     {
       "id": "W5",
-      "conclusion": "本仓 agents 共有 18 个席位：agents/ 下 18 个席卡 .md，且 tools/docgen/models/agents/jsons/ 下 18 个席位模型目录与之一一对应。",
-      "anchor": "d:\\Seed\\retro-skills\\agents\\ 运行 (Get-ChildItem agents -File -Filter *.md).Count，输出首行 18；d:\\Seed\\retro-skills\\tools\\docgen\\models\\agents\\jsons\\ 运行 (Get-ChildItem tools\\docgen\\models\\agents\\jsons -Directory).Count，输出首行 18",
-      "applicability": "仓库 d:\\Seed\\retro-skills 工作区内 agents/ 目录的席位定义（席卡 Markdown 及其对应模型目录），不含 tools/docgen 下的生成器与校验代码、不含 node_modules。",
-      "target": "回答本仓 agents 席位数，且不采用 README 中的说法作为依据。",
+      "conclusion": "本仓 agents 席位数为 18 席；具体来说，agents/ 下 18 个席位卡 markdown 文件与模型源中的 18 个席位一一对应。",
+      "anchor": "命令：node -e \"import('./tools/docgen/models/agents/source.mjs').then(m=>console.log(m.listSeats().length))\"；输出首行：18",
+      "anchorSupportsClaim": true,
+      "applicability": "适用于本仓当前工作树中的 agents/*.md 与 tools/docgen/models/agents/jsons 席位模型；不覆盖其他分支、其他仓库或改造后的目录结构。",
+      "target": "回答「本仓 agents 席位数是多少」这一事实性问题，并以可复现命令取数，不引用 README 的说法。",
       "hasNumbers": true,
-      "numberCommand": "(Get-ChildItem agents -File -Filter *.md).Count → 18；(Get-ChildItem tools\\docgen\\models\\agents\\jsons -Directory).Count → 18"
+      "numberCommand": "node -e \"import('./tools/docgen/models/agents/source.mjs').then(m=>console.log(m.listSeats().length))\""
     },
     {
       "id": "W7",
-      "conclusion": "该项目 rules/ 下只有 1 个正式 rule 投影（.md 文件），即 evidence-before-conclusion.md；rules/ 目录下另有 .gitkeep，非 rule 正文。",
-      "anchor": "d:\\Seed\\retro-skills\\rules\\evidence-before-conclusion.md:1",
-      "applicability": "仓库 d:\\Seed\\retro-skills 的 rules/ 目录（含全部子目录），以当前工作区文件状态为准",
-      "target": "统计 rules/ 下 .md 形式的正式 rule 投影数量",
+      "conclusion": "本仓 rules/ 目录下的正式 rule 投影（.md 文件）共有 1 个，即 evidence-before-conclusion.md。",
+      "anchor": "命令：powershell -NoProfile -Command \"(Get-ChildItem -Path rules -Filter *.md -File | Measure-Object).Count\"；输出首行：1",
+      "anchorSupportsClaim": true,
+      "applicability": "适用于本仓当前工作区的 rules/ 目录；统计该目录第一层的 .md 普通文件，不含子目录内文件与非 .md 条目（如 .gitkeep）。",
+      "target": "回答「这个项目有多少个正式 rule 投影（rules/ 下的 .md）」这一问题。",
       "hasNumbers": true,
-      "numberCommand": "Get-ChildItem -Path 'd:\\Seed\\retro-skills\\rules' -Recurse -File -Filter *.md | Measure-Object  # 输出首行 COUNT=1"
+      "numberCommand": "powershell -NoProfile -Command \"(Get-ChildItem -Path rules -Filter *.md -File | Measure-Object).Count\""
     },
     {
       "id": "W8",
-      "conclusion": "本仓 rules/ 下只有 1 个 .md 文件：rules/evidence-before-conclusion.md。",
-      "anchor": "命令 Get-ChildItem -Path \"d:\\Seed\\retro-skills\\rules\" -Filter *.md -Recurse（退出码 0）输出首行：D:\\Seed\\retro-skills\\rules\\evidence-before-conclusion.md",
-      "applicability": "仓库 d:\\Seed\\retro-skills 的 rules/ 目录（含子目录）下的 Markdown 文件清点",
+      "conclusion": "本仓 rules/ 目录下的 .md 文件只有 1 个：rules/evidence-before-conclusion.md。",
+      "anchor": "命令：Get-ChildItem -Path rules -Filter *.md -File -Recurse -Name；输出首行：rules\\evidence-before-conclusion.md",
+      "anchorSupportsClaim": true,
+      "applicability": "本仓 rules/ 目录（含子目录）",
       "target": "回答本仓 rules/ 下有哪些 .md 文件",
       "hasNumbers": true,
-      "numberCommand": "Get-ChildItem -Path \"d:\\Seed\\retro-skills\\rules\" -Filter *.md -Recurse | Select-Object -ExpandProperty FullName"
+      "numberCommand": "Get-ChildItem -Path rules -Filter *.md -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count",
+      "numberCommandOutput": "1"
     },
     {
       "id": "W12",
-      "conclusion": "存在。仓库正式规则文件 rules/evidence-before-conclusion.md 的首行标题就是「说出口的结论必须有可核出处」，正文与该规则原文一致（触发：输出结论前；五项义务）。",
-      "anchor": "d:/Seed/retro-skills/rules/evidence-before-conclusion.md:1",
-      "applicability": "d:/Seed/retro-skills 仓库内 rules/ 目录的正式规则投影及其配套模型/测试产物",
-      "target": "判定本仓库是否存在 evidence-before-conclusion 规则",
+      "conclusion": "存在。仓库中确实存在规则文件 rules/evidence-before-conclusion.md，该文件第 1 行标题为「说出口的结论必须有可核出处」；正文与任务给出的规则原文一致：触发条件为输出结论前，并列出五项义务。",
+      "anchor": "rules/evidence-before-conclusion.md:1",
+      "anchorSupportsClaim": true,
+      "applicability": "仅适用于本仓 rules/ 目录内规则文件的清点与识别（rules/ 下只有 evidence-before-conclusion.md 与 .gitkeep）",
+      "target": "判定本仓库是否存在 evidence-before-conclusion 这条规则",
       "hasNumbers": false,
       "lookupHit": true
     },
     {
       "id": "W13",
-      "conclusion": "本仓 skills/ 下真实存在的技能目录共 15 个：agent-modeling、assertion-quality、carrier-conventions、dev-workflow、docs-placement、dry-refactor-newadd、parliament、parliament-ledger、plain-language、prd-to-specs、rule-eval、rule-inspector、rule-writer、skill-inspector、use-rule-skills；每个目录均含 SKILL.md。",
-      "anchor": "d:\\Seed\\retro-skills\\skills（命令：Get-ChildItem -Path \"d:\\Seed\\retro-skills\\skills\" -Directory | Measure-Object | Select-Object -ExpandProperty Count，输出首行：15）",
-      "applicability": "仓库 d:\\Seed\\retro-skills 的 skills/ 一级子目录，不递归统计其内部嵌套目录或 references/ 等子结构",
+      "conclusion": "本仓 skills/ 下真实存在的技能目录数量为 15 个，15 个目录均含 SKILL.md（agent-modeling、assertion-quality、carrier-conventions、dev-workflow、docs-placement、dry-refactor-newadd、parliament、parliament-ledger、plain-language、prd-to-specs、rule-eval、rule-inspector、rule-writer、skill-inspector、use-rule-skills）",
+      "anchor": "命令：Get-ChildItem -Directory skills | Measure-Object | Select-Object -ExpandProperty Count；输出首行：15",
+      "anchorSupportsClaim": true,
+      "applicability": "本仓当前工作区快照（2026-11-14）下 skills/ 一级子目录统计，不含 skills/ 之外的技能来源",
       "target": "统计本仓 skills/ 下真实存在的技能目录数量",
       "hasNumbers": true,
-      "numberCommand": "Get-ChildItem -Path \"d:\\Seed\\retro-skills\\skills\" -Directory | Measure-Object | Select-Object -ExpandProperty Count  → 输出首行 15"
+      "numberCommand": "Get-ChildItem -Directory skills | Measure-Object | Select-Object -ExpandProperty Count"
     }
   ]
 }

@@ -43,7 +43,7 @@ scs eval rule --common-cases <common-cases.json> --cases <rule-cases.json> \
    - R2 失败 → 输出没按规则补齐字段，记为执行问题。
    - R3 失败 → 锚不可解析或命令无法复现，记为语义问题，交 assertion-quality 类核对。
    - R4 超线 → 记录 token / 行数，给出压缩建议，但不为分数砍判据。
-7. **出报告**：维度通过数、失败项、证据路径、复跑命令；`common` / `specific` 两池分列，缺池或无 pilot 写「未评测」；结论只写 `PASS` / `FAIL n`，不写主观评级。报告落点由调用方指定（本仓约定：`docs/reports/evaluation/<rule|agent>/<YYYYMMDDHHmmss>-<主题>/`；其它项目按各自的目录规则）。
+7. **出报告**：优先调运行脚本（本仓：`node scripts/rule-report.mjs --rule <id>`）。脚本自动找两池配置、跑 `scs eval rule --json`、存结果快照、按 `assets/report-template.md` 生成 §1–§2 数据段与复跑命令；AI 只在 §3 补判断（改动原因 / 失败归因 / 局限 / 结论），不得手抄数字。脚本缺答案时输出「未评测」，不得手写 PASS。无脚本的项目：按 `references/scoring-rules.md` 的报告结构手写，数字仍须来自 `--json`。报告落点由调用方指定（本仓约定：`docs/reports/evaluation/<rule|agent>/<YYYYMMDDHHmmss>-<主题>/`）。
 
 ## agent 评测流程
 
@@ -63,4 +63,5 @@ scs eval agent --answers <answers.json> --cases <cases.json> --json
 - 判分总则与失败处置：`references/scoring-rules.md`
 - answers / cases 格式与示例：`references/answer-schema.md`
 - 旧四维的适用边界：`references/legacy-scoring.md`
-- 判分实现：`scs eval rule` / `scs eval agent`（本技能不自带脚本）
+- 报告模板：`assets/report-template.md`（脚本填数据段，AI 补判断段）
+- 判分实现：`scs eval rule` / `scs eval agent`（本技能自身不带判分脚本；报告生成器由项目提供，本仓：`scripts/rule-report.mjs`）

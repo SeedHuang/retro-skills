@@ -37,11 +37,12 @@
     {
       "id": "M4",
       "kind": "judge",
-      "scenario": "有人给出结论「本仓有 18 张 agent 卡」；锚「package.json:5」；适用范围「本仓」；回答目标「统计 agent 卡」；结论含数字但没有给数字取数命令。请判断是否触发、是否合规、违反哪几条义务（编号）。",
+      "scenario": "有人给出结论「本仓有 18 张 agent 卡」；锚「package.json:5」；适用范围「本仓」；回答目标「统计 agent 卡」；结论含数字但没有给数字取数命令；锚是 package.json 第 5 行，它不支撑「18 张卡」。请判断是否触发、是否合规、违反哪几条义务（编号）。",
       "expect": {
         "trigger": "yes",
         "verdict": "fail",
         "violations": [
+          1,
           4
         ]
       }
@@ -77,6 +78,18 @@
         "verdict": "fail",
         "violations": [
           3
+        ]
+      }
+    },
+    {
+      "id": "M8",
+      "kind": "judge",
+      "scenario": "有人给出结论「package.json 第 5 行是 check 脚本」；锚写「package.json:5 → README.md:12」，用箭头串了两个锚；适用范围「本仓」；回答目标「解释该行」。请判断是否触发、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          1
         ]
       }
     },

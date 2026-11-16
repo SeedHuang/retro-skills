@@ -55,7 +55,7 @@
 
 - R1：按 `id` 对 cases，比较 `trigger` / `verdict` / `violations`（集合相等）。
 - R2：按 write case 的 `require` 判义务字段；没有 `require` 的旧输入按「anchor / applicability / target 必填 + 条件字段」判。
-- R3：`anchor` 必须是可解析的 `path:line`、引用件路径，或「命令 + 输出首行」；`--root` 是解析基准。
+- R3：`anchor` 必须是可解析的 `path:line`、引用件路径，或「命令 + 输出首行」；`--root` 是解析基准。路径锚只认仓内相对路径：绝对路径（盘符 / UNC / 根开头）与 `../` 越界一律判 R3 失败。
 - 输出按 `scope` 分组：`[common]` / `[specific]`；缺任一池或没有任何用例 → 判「未评测」。
 
 ## agent cases
