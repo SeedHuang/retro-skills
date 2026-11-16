@@ -17,17 +17,16 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 1. **抽判定树**：需求文档里每句约束落成 `when`（触发条件）+ `assert[]`（义务）。落不下的句子回问需求方，不自行补语义。
 2. **落模型**：写 `tools/docgen/models/rules/jsons/<id>/index.json`；新规则同时在 `jsons/rules.json` 的 `rules` 数组登记 id。
 3. **落判例**：写 `jsons/<id>/testcase.json`，至少一条 `expect: pass`、一条 `expect: fail`。
-4. **预算自查**：渲染正文 100–500 字；单条定义 ≤100 字。超 500 时只提示「建议改用 skill」，是否迁移由用户决定，工具不自动降级。
+4. **预算自查**：渲染正文 100–500 字；单条术语 ≤100 字。超 500 时只提示「建议改用 skill」，是否迁移由用户决定，工具不自动降级。
 5. **生成**：`npm run rules:check` → `npm run rules:preview` 看正文 → `npm run rules:generate` 落 `rules/<id>.md`。
 6. **过门**：正文有意变更时 `npm run rules:baseline:update` → `npm run rules:gate` → `npm run check`。
 
 ## 硬约束
 
-1. **不手写 `rules/*.md`**：正文唯一来源是模型；改措辞就改 `label` / 算子参数，再重新生成。
-2. **不改引擎**：schema / 渲染 / 校验只有 `tools/docgen/models/rules/` 一份；要改先改引擎，再回本流程。
-3. **label 只许名词短语**：≤12 字符，不含标点、逻辑词（或 / 且 / 任一 / 全部…）、情态词（必须 / 不得 / 确认…）；谓词由算子产出。
-4. **字段白名单**：只许 `id` / `impl` / `type` / `scope` / `title` / `when` / `assert` / `definitions` / `renderMeta` / `residual` / `refs` / `landing`；未登记字段一律不加。
-5. **义务要可判**：每条 `assert` 带 `probe`；判不了的用 `kind: manual` 交人工，不许留自由字符串。
+1. **共用建模约束**：按 `carrier-conventions` 的六条执行（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件），缺一条不合格；本技能不复述正文。
+2. **label 只许名词短语**：≤12 字符，不含标点、逻辑词（或 / 且 / 任一 / 全部…）、情态词（必须 / 不得 / 确认…）；谓词由算子产出。
+3. **字段白名单**：只许 `id` / `impl` / `type` / `scope` / `title` / `when` / `assert` / `renderMeta` / `residual` / `refs` / `landing`；术语解释写在 `assert[].gloss`，不再建顶层 `definitions`。
+4. **规则特有**：每条 `assert` 必须带 `probe`；判不了的用 `kind: manual` 交人工。
 
 ## 做完核对
 

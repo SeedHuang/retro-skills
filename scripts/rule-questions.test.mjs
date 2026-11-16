@@ -43,6 +43,29 @@ test('matrix 子命令：落 leaves.json / matrix.json / matrix-leaves.md，不�
   }
 })
 
+test('prompt 子命令：渲染 question.md，含规则正文与 12 题，不含答案字段', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rule-prompt-'))
+  try {
+    const r = spawnSync(process.execPath, [CLI, 'prompt', '--rule', RULE, '--out', dir], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    const md = readFileSync(join(dir, 'question.md'), 'utf8')
+    assert.match(md, /# 说出口的结论必须有可核出处/)
+    assert.match(md, /### C01（缺项多选）/)
+    assert.match(md, /### C12（归因多选）/)
+    assert.match(md, /confidence 只能是「确定」或「犹豫」/)
+    for (const leak of ['assertion', 'wrong_marks', 'keySignature', 'grounding', 'rationale', 'criterion']) {
+      assert.ok(!md.includes(leak), `题面泄漏：${leak}`)
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('仓库 question.md 与题库/规则同步（prompt --check）', () => {
+  const r = spawnSync(process.execPath, [CLI, 'prompt', '--rule', RULE, '--check'], { encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr || r.stdout)
+})
+
 test('题按 dependsOn 的域挂到叶子；缺 dependsOn 记 unassigned，覆盖率实算', () => {
   const leavesDoc = {
     rule: 'r',

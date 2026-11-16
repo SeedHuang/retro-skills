@@ -101,6 +101,64 @@ export function writeMatrixArtifacts(ruleId, outDir = join(ruleDir(ruleId), 'und
   return { leavesDoc, matrix }
 }
 
+/**
+ * 题面 markdown（答题者视角）：规则正文 + 题目 + 选项。
+ * 只读投影：answer / assertion / wrong_marks / grounding / rationale / criterion / gate / keySignature 一律不写入。
+ */
+export function renderPromptText(ruleId) {
+  const TYPE_LABEL = {
+    'missing-multi': '缺项多选',
+    assertion: '断言判断',
+    'repair-multi': '修复多选',
+    exemption: '豁免反例',
+    trigger: '触发判断',
+    attribution: '归因多选',
+  }
+  const questions = readJson(join(ruleDir(ruleId), 'understanding', 'questions.json'))
+  const ruleText = readFileSync(join(REPO, 'rules', `${ruleId}.md`), 'utf8').trim()
+  const out = [
+    `# ${ruleId} 理解力测试题`,
+    '',
+    '> 只根据下面的规则正文与题目作答；不要读取仓库，不要查找答案。',
+    '',
+    '## 规则正文',
+    '',
+    '```markdown',
+    ruleText,
+    '```',
+    '',
+    '## 题目',
+    '',
+  ]
+  for (const c of questions.cases ?? []) {
+    out.push(`### ${c.id}（${TYPE_LABEL[c.type] ?? c.type}）`, '')
+    if (Array.isArray(c.sentences)) {
+      out.push(...c.sentences, '')
+    } else {
+      out.push(c.conclusion ?? '', '')
+    }
+    out.push(`问：${c.question}`, '', '选项：')
+    for (const [k, v] of Object.entries(c.options ?? {})) out.push(`- ${k}. ${v}`)
+    out.push('')
+  }
+  out.push(
+    '## 输出',
+    '',
+    '只输出 JSON：`{"answers":[{"id":"C01","answer":["<选项编号>"],"confidence":"确定"}]}`。',
+    'confidence 只能是「确定」或「犹豫」；犹豫时加 `"readings":["读法1","读法2"],"originalSentence":"原句","suggestion":"建议"`。',
+    '',
+  )
+  return out.join('\n')
+}
+
+export function renderPromptMd(ruleId, outDir = join(ruleDir(ruleId), 'understanding')) {
+  const text = renderPromptText(ruleId)
+  mkdirSync(outDir, { recursive: true })
+  const file = join(outDir, 'question.md')
+  writeFileSync(file, text)
+  return { file, text }
+}
+
 /** 事实分支按 id 定位（缺 id 时回落到题号小写） */
 export function findFact(questions, factId) {
   for (const c of questions.cases ?? []) {
@@ -146,12 +204,34 @@ export function recordFact(ruleId, factId, { outDir = join(ruleDir(ruleId), 'und
 const BOOLEAN_FLAGS = { 'allow-incomplete': 'allowIncomplete' }
 
 function parseArgs(argv) {
-  const args = { sub: argv[0], rule: null, fact: null, allowIncomplete: false }
+  const args = { sub: argv[0], rule: null, fact: null, out: null, check: false, allowIncomplete: false }
   if (!args.sub) {
-    console.error('InvalidArgs: 缺子命令（leaves / matrix / fact / check）')
+    console.error('InvalidArgs: 缺子命令（leaves / matrix / fact / check / prompt）')
     process.exit(2)
   }
   for (let i = 1; i < argv.length; i += 1) {
+    if (argv[i] === '--check') {
+      if (args.sub !== 'prompt') {
+        console.error(`InvalidArgs: ${args.sub} 不接受 --check`)
+        process.exit(2)
+      }
+      args.check = true
+      continue
+    }
+    if (argv[i] === '--out') {
+      if (args.sub !== 'prompt') {
+        console.error(`InvalidArgs: ${args.sub} 不接受 --out`)
+        process.exit(2)
+      }
+      const v = argv[i + 1]
+      if (!v || v.startsWith('--')) {
+        console.error('InvalidArgs: --out 缺值')
+        process.exit(2)
+      }
+      args.out = v
+      i += 1
+      continue
+    }
     if (argv[i] === '--rule' || argv[i] === '--fact') {
       const key = argv[i] === '--rule' ? 'rule' : 'fact'
       if (key === 'fact' && args.sub !== 'fact') {
@@ -189,6 +269,22 @@ function parseArgs(argv) {
 
 export function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv)
+  if (args.sub === 'prompt') {
+    const outDir = args.out ?? join(ruleDir(args.rule), 'understanding')
+    if (args.check) {
+      const file = join(outDir, 'question.md')
+      const current = existsSync(file) ? readFileSync(file, 'utf8') : null
+      if (current !== renderPromptText(args.rule)) {
+        console.error(`prompt 漂移：${file}（重跑 prompt --rule ${args.rule}）`)
+        return 1
+      }
+      console.log(`prompt ok：${file}`)
+      return 0
+    }
+    const { file } = renderPromptMd(args.rule, outDir)
+    console.log(`prompt: ${file}`)
+    return 0
+  }
   if (args.sub === 'leaves') {
     console.log(JSON.stringify(loadLeaves(args.rule), null, 2))
     return 0

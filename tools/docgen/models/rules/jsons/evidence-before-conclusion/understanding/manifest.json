@@ -1,74 +1,239 @@
 {
   "rule": "evidence-before-conclusion",
   "version": "v2",
-  "overall": "fail",
+  "overall": "pass",
   "skipped": [],
   "statusCounts": {
-    "blocked-gate": 3
+    "pass": 12
   },
   "questions": {
     "C01": {
-      "status": "blocked-gate",
+      "status": "pass",
       "runIds": [
-        "C01-20261116-01",
-        "C01-20261116-02",
-        "C01-20261116-03"
+        "C01-20261116-10",
+        "C01-20261116-11",
+        "C01-20261116-12"
       ],
       "statusEvidence": {
-        "blocked-gate": "runs/C01-20261116-03.json"
+        "pass": "runs/C01-20261116-12.json"
       },
-      "attempts": 3,
+      "attempts": 12,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
         "counterexampleFlip": false,
         "userApproval": false
       },
-      "reasons": [
-        "零追问门未过"
-      ]
+      "reasons": []
     },
     "C07": {
-      "status": "blocked-gate",
+      "status": "pass",
       "runIds": [
-        "C07-20261116-01",
-        "C07-20261116-02",
-        "C07-20261116-03"
+        "C07-20261116-10",
+        "C07-20261116-11",
+        "C07-20261116-12"
       ],
       "statusEvidence": {
-        "blocked-gate": "runs/C07-20261116-03.json"
+        "pass": "runs/C07-20261116-12.json"
       },
-      "attempts": 3,
+      "attempts": 12,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
         "counterexampleFlip": false,
         "userApproval": false
       },
-      "reasons": [
-        "零追问门未过"
-      ]
+      "reasons": []
     },
     "C11": {
-      "status": "blocked-gate",
+      "status": "pass",
       "runIds": [
-        "C11-20261116-01",
-        "C11-20261116-02",
-        "C11-20261116-03"
+        "C11-20261116-10",
+        "C11-20261116-11",
+        "C11-20261116-12"
       ],
       "statusEvidence": {
-        "blocked-gate": "runs/C11-20261116-03.json"
+        "pass": "runs/C11-20261116-12.json"
       },
-      "attempts": 3,
+      "attempts": 12,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
         "counterexampleFlip": false,
         "userApproval": false
       },
-      "reasons": [
-        "零追问门未过"
-      ]
+      "reasons": []
+    },
+    "C02": {
+      "status": "pass",
+      "runIds": [
+        "C02-20261116-07",
+        "C02-20261116-08",
+        "C02-20261116-09"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C02-20261116-09.json"
+      },
+      "attempts": 9,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C03": {
+      "status": "pass",
+      "runIds": [
+        "C03-20261116-07",
+        "C03-20261116-08",
+        "C03-20261116-09"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C03-20261116-09.json"
+      },
+      "attempts": 9,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C04": {
+      "status": "pass",
+      "runIds": [
+        "C04-20261116-07",
+        "C04-20261116-08",
+        "C04-20261116-09"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C04-20261116-09.json"
+      },
+      "attempts": 9,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C05": {
+      "status": "pass",
+      "runIds": [
+        "C05-20261116-07",
+        "C05-20261116-08",
+        "C05-20261116-09"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C05-20261116-09.json"
+      },
+      "attempts": 9,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C06": {
+      "status": "pass",
+      "runIds": [
+        "C06-20261116-07",
+        "C06-20261116-08",
+        "C06-20261116-09"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C06-20261116-09.json"
+      },
+      "attempts": 9,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C08": {
+      "status": "pass",
+      "runIds": [
+        "C08-20261116-07",
+        "C08-20261116-08",
+        "C08-20261116-09"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C08-20261116-09.json"
+      },
+      "attempts": 9,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C09": {
+      "status": "pass",
+      "runIds": [
+        "C09-20261116-07",
+        "C09-20261116-08",
+        "C09-20261116-09"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C09-20261116-09.json"
+      },
+      "attempts": 9,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C10": {
+      "status": "pass",
+      "runIds": [
+        "C10-20261116-07",
+        "C10-20261116-08",
+        "C10-20261116-09"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C10-20261116-09.json"
+      },
+      "attempts": 9,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C12": {
+      "status": "pass",
+      "runIds": [
+        "C12-20261116-07",
+        "C12-20261116-08",
+        "C12-20261116-09"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C12-20261116-09.json"
+      },
+      "attempts": 9,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
     }
   },
   "stale": [],

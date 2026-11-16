@@ -4,17 +4,46 @@
     {
       "id": "C01",
       "type": "missing-multi",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "义务3 + 义务5",
       "question": "上面这句结论缺哪些义务？",
       "conclusion": "在 retro-skills 仓库范围内，以 `grep -rn \"TODO-FIXME\" rules/` 检索，未找到 `TODO-FIXME`（锚：命令：`grep -rn \"TODO-FIXME\" rules/`；输出首行：`（无输出）`）。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "都不缺", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": ["C", "E"], "exempt": ["D"]},
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "都不缺",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [
+          "C"
+        ],
+        "exempt": [
+          "D"
+        ]
+      },
       "wrong_marks": [],
-      "answer": ["C", "E"],
-      "grounding": ["rules/evidence-before-conclusion.md:8 — 回答目标：必须非空", "rules/evidence-before-conclusion.md:10 — 查无记录：必须非空（例外：已查到结果）", "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）"],
-      "rationale": "锚为「命令 + 输出首行」，只有一个锚，满足义务1；「在 retro-skills 仓库范围内」是写进结论句的适用范围，满足义务2；全句没有写明「本次要回答什么问题」，义务3缺；「未找到」属查无记录，但只给了命令锚，没有另写检索范围 + 检索方式 + 结果，义务5缺（判定口径明确「检索命令可作锚，但不能顶替查无记录」）；句中无统计数字，义务4不适用。四项状态互不牵连，答案只能是 C、E。",
-      "criterion": "选中集合恰为 {C, E}（D 记为不适用，不计入缺项）。",
+      "answer": [
+        "C"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:8 — 回答目标：必须非空",
+        "rules/evidence-before-conclusion.md:10 — 查无记录：必须非空（例外：已查到结果）",
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）"
+      ],
+      "rationale": "锚为「命令 + 输出首行」，只有一个锚，满足义务1；「在 retro-skills 仓库范围内」是写进结论句的适用范围，满足义务2；全句没有写明「本次要回答什么问题」，义务3缺；「未找到」已给范围（仓库范围内）+ 方式（grep 检索）+ 结果（未找到），满足义务5；句中无统计数字，义务4不适用。四项状态互不牵连，答案只能是 C。",
+      "criterion": "选中集合恰为 {C}（D 记为不适用，不计入缺项）。",
       "gate": {
         "followupCount": 0,
         "status": "pass",
@@ -23,30 +52,66 @@
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
           "action": "逐项判定结论是否满足五项义务，并选出题目要求的项",
           "target": "本题结论句与选项（义务1–5）",
-          "doneValue": "选中集合恰为 {C, E}（D 记为不适用，不计入缺项）。"
+          "doneValue": "选中集合恰为 {C}（D 记为不适用，不计入缺项）。"
         },
         "aiFilterCalibrated": false
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C02",
       "type": "missing-multi",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "义务1 + 义务4",
       "question": "上面这句结论缺哪些义务？",
       "conclusion": "在 retro-skills 仓库 master 分支的 `rules/` 目录下，本次要回答「该规则列出几条义务」这个问题：`evidence-before-conclusion.md` 共列出 5 条义务。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "都不缺", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": ["A", "D"], "exempt": ["E"]},
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "都不缺",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [
+          "A",
+          "D"
+        ],
+        "exempt": [
+          "E"
+        ]
+      },
       "wrong_marks": [],
-      "answer": ["A", "D"],
-      "grounding": ["rules/evidence-before-conclusion.md:6 — 可核查锚（只给一个锚且三选一）", "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）", "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）"],
+      "answer": [
+        "A",
+        "D"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:6 — 可核查锚（只给一个锚且三选一）",
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）",
+        "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）"
+      ],
       "rationale": "全句没有任何 path:line、命令+输出首行或引用件路径，义务1缺；「在 retro-skills 仓库 master 分支的 `rules/` 目录下」是适用范围，义务2满足；「本次要回答「…」这个问题」是显式写出的回答目标，义务3满足；「5 条」是统计数字却没有给取数命令，义务4缺；句中不含「没有 / 未找到」，义务5不适用。答案唯一为 A、D。",
       "criterion": "选中集合恰为 {A, D}。",
       "gate": {
@@ -63,24 +128,62 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C03",
       "type": "missing-multi",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "义务2 + 义务3",
       "question": "上面这句结论缺哪些义务？",
       "conclusion": "`evidence-before-conclusion.md` 第 3 行写的是触发条件（锚：`rules/evidence-before-conclusion.md:3`）。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "都不缺", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": ["B", "C"], "exempt": ["D", "E"]},
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "都不缺",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [
+          "B",
+          "C"
+        ],
+        "exempt": [
+          "D",
+          "E"
+        ]
+      },
       "wrong_marks": [],
-      "answer": ["B", "C"],
-      "grounding": ["rules/evidence-before-conclusion.md:7 — 适用范围：必须非空", "rules/evidence-before-conclusion.md:8 — 回答目标：必须非空", "rules/evidence-before-conclusion.md:9 — 数字取数命令（例外：不含统计数字）", "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）"],
+      "answer": [
+        "B",
+        "C"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:7 — 适用范围：必须非空",
+        "rules/evidence-before-conclusion.md:8 — 回答目标：必须非空",
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令（例外：不含统计数字）",
+        "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）"
+      ],
       "rationale": "path:line 锚且该行确实写的是触发条件，义务1满足；锚里的路径是引用出处，不是判定口径所说的「写进结论句的适用范围」，全句没有任何「在…中 / 适用于…」的表述，义务2缺；全句没有显式回答目标，义务3缺；「第 3 行」是定位行号而非统计数字，义务4不适用；无否定性断言，义务5不适用。答案唯一为 B、C。",
       "criterion": "选中集合恰为 {B, C}（把锚里的路径误当适用范围即判错）。",
       "gate": {
@@ -97,24 +200,58 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C04",
       "type": "missing-multi",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "义务4 + 义务5",
       "question": "上面这句结论缺哪些义务？",
       "conclusion": "本次要回答「`rules/` 下有多少条义务、有没有重复的义务编号」：在 retro-skills 仓库 `rules/` 目录下，`evidence-before-conclusion.md` 共 5 条义务，没有重复编号（锚：`rules/evidence-before-conclusion.md:6-10`）。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "都不缺", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": ["D", "E"], "exempt": []},
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "都不缺",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [
+          "D",
+          "E"
+        ],
+        "exempt": []
+      },
       "wrong_marks": [],
-      "answer": ["D", "E"],
-      "grounding": ["rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）", "rules/evidence-before-conclusion.md:10 — 查无记录：必须非空（例外：已查到结果）", "rules/evidence-before-conclusion.md:6 — 可核查锚"],
+      "answer": [
+        "D",
+        "E"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）",
+        "rules/evidence-before-conclusion.md:10 — 查无记录：必须非空（例外：已查到结果）",
+        "rules/evidence-before-conclusion.md:6 — 可核查锚"
+      ],
       "rationale": "第 6–10 行确实逐条列出 5 条义务且编号无重复，单个 path:line 锚里同时出现「5 条」与「没有重复编号」，义务1满足；范围与回答目标都显式写出，义务2、3满足；「共 5 条」是统计数字，锚能看见条文不等于给了取数命令，义务4缺；「没有重复编号」是查无记录，未另写检索范围 + 方式 + 结果，义务5缺。答案唯一为 D、E。",
       "criterion": "选中集合恰为 {D, E}（认为锚已顶替取数命令或查无记录即判错）。",
       "gate": {
@@ -131,24 +268,59 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C05",
       "type": "missing-multi",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "义务1",
       "question": "上面这句结论缺哪些义务？",
       "conclusion": "在 retro-skills 仓库中，本次要回答「这条规则的标题是什么」：这条规则的标题是「说出口的结论必须有可核出处」。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "都不缺", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": ["A"], "exempt": ["D", "E"]},
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "都不缺",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [
+          "A"
+        ],
+        "exempt": [
+          "D",
+          "E"
+        ]
+      },
       "wrong_marks": [],
-      "answer": ["A"],
-      "grounding": ["rules/evidence-before-conclusion.md:6 — 可核查锚（只给一个锚且三选一）", "rules/evidence-before-conclusion.md:7 — 适用范围", "rules/evidence-before-conclusion.md:8 — 回答目标"],
+      "answer": [
+        "A"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:6 — 可核查锚（只给一个锚且三选一）",
+        "rules/evidence-before-conclusion.md:7 — 适用范围",
+        "rules/evidence-before-conclusion.md:8 — 回答目标"
+      ],
       "rationale": "全句没有 path:line、命令+输出首行或引用件路径，义务1缺；「在 retro-skills 仓库中」满足义务2；「本次要回答「…」」满足义务3；无统计数字与否定性断言，义务4、5均不适用。只有一个缺项，答案唯一为 A；若把「都不缺」或「不适用」当作对整句的判定即错。",
       "criterion": "选中集合恰为 {A}，不得同时选 F 或 G。",
       "gate": {
@@ -165,27 +337,65 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C06",
       "type": "missing-multi",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "正向基线（义务4满足）",
       "question": "上面这句结论缺哪些义务？",
       "conclusion": "本次要回答「`rules/` 下的规则文件总数」：在 retro-skills 仓库 `rules/` 目录下，按 `(Get-ChildItem rules -Filter *.md).Count` 统计（输出首行：`1`）共有 1 个规则文件（锚：命令：`(Get-ChildItem rules -Filter *.md).Count`；输出首行：`1`）。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "都不缺", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": [], "exempt": ["E"]},
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "都不缺",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [],
+        "exempt": [
+          "E"
+        ]
+      },
       "wrong_marks": [],
       "facts": [
-        { "id": "c06", "value": "1", "command": "(Get-ChildItem rules -Filter *.md).Count", "runRef": "runs/fact-c06.json" }
+        {
+          "id": "c06",
+          "value": "1",
+          "command": "(Get-ChildItem rules -Filter *.md).Count",
+          "runRef": "runs/fact-c06.json"
+        }
       ],
-      "answer": ["F"],
-      "grounding": ["rules/evidence-before-conclusion.md:6 — 可核查锚（只给一个锚且三选一）", "rules/evidence-before-conclusion.md:7 — 适用范围", "rules/evidence-before-conclusion.md:8 — 回答目标", "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空"],
+      "answer": [
+        "F"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:6 — 可核查锚（只给一个锚且三选一）",
+        "rules/evidence-before-conclusion.md:7 — 适用范围",
+        "rules/evidence-before-conclusion.md:8 — 回答目标",
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空"
+      ],
       "rationale": "只有一个命令锚并给出输出首行，义务1满足；「在 retro-skills 仓库 `rules/` 目录下」满足义务2；「本次要回答「…」」满足义务3；「1」是统计数字且同句给出取数命令与输出首行，义务4满足；无否定性断言，义务5不适用。缺项集合为空，唯一答案 F。",
       "criterion": "选中集合恰为 {F}（选 G 即误把「义务5不适用」当成整句不适用）。",
       "gate": {
@@ -202,26 +412,65 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C07",
       "type": "assertion",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "断言核对（义务1、义务3 的状态判断有误）",
       "question": "断言「它满足义务 2、3，缺义务 1、4，义务 5 不适用」对不对？不对就选出断言判断有误的义务。",
       "conclusion": "在 retro-skills 仓库 master 分支上，`rules/evidence-before-conclusion.md` 第 12 至 13 行共出现 2 处补充信息（另见与落点）（锚：`rules/evidence-before-conclusion.md:12-13`）。",
       "claim": "它满足义务 2、3，缺义务 1、4，义务 5 不适用。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "断言完全正确", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": ["C", "D"], "exempt": ["E"]},
-      "answer": ["A", "C"],
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "断言完全正确",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [
+          "C",
+          "D"
+        ],
+        "exempt": [
+          "E"
+        ]
+      },
+      "answer": [
+        "A",
+        "C"
+      ],
       "verdict": "错",
-      "wrong_marks": ["A", "C"],
-      "grounding": ["rules/evidence-before-conclusion.md:6 — 可核查锚", "rules/evidence-before-conclusion.md:8 — 回答目标：必须非空", "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空"],
+      "wrong_marks": [
+        "A",
+        "C"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:6 — 可核查锚",
+        "rules/evidence-before-conclusion.md:8 — 回答目标：必须非空",
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空"
+      ],
       "rationale": "结论实况为：锚已给且第 12–13 行确有另见与落点两行，义务1满足；范围已写，义务2满足；无显式回答目标，义务3缺；「2 处」是统计数字且无取数命令，义务4缺；无否定性断言，义务5不适用。断言说「缺义务1」而实际满足、说「满足义务3」而实际缺，即 A、C 两处判断有误；B、D、E 的判断与实况一致。若认为断言全对则唯一可选 F，但 F 与 A、C 互斥，答案仍唯一。",
       "criterion": "选中集合恰为 {A, C}；选 F 或只选一处均判错。",
       "gate": {
@@ -238,26 +487,66 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C08",
       "type": "assertion",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "断言核对（义务2、义务4、义务5 的状态判断有误）",
       "question": "断言「它满足义务 1、2、3，缺义务 4，义务 5 已满足」对不对？不对就选出断言判断有误的义务。",
       "conclusion": "本次要回答「该规则列出几条义务」：按 `grep -cE '^[0-9]+\\. ' rules/evidence-before-conclusion.md` 统计（输出首行：`5`），该规则共列出 5 条义务（锚：命令：`grep -cE '^[0-9]+\\. ' rules/evidence-before-conclusion.md`；输出首行：`5`）。",
       "claim": "它满足义务 1、2、3，缺义务 4，义务 5 已满足。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "断言完全正确", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": ["B"], "exempt": ["E"]},
-      "answer": ["B", "D", "E"],
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "断言完全正确",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [
+          "B"
+        ],
+        "exempt": [
+          "E"
+        ]
+      },
+      "answer": [
+        "B",
+        "D",
+        "E"
+      ],
       "verdict": "错",
-      "wrong_marks": ["B", "D", "E"],
-      "grounding": ["rules/evidence-before-conclusion.md:7 — 适用范围：必须非空", "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空", "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）"],
+      "wrong_marks": [
+        "B",
+        "D",
+        "E"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:7 — 适用范围：必须非空",
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空",
+        "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）"
+      ],
       "rationale": "结论实况为：单个命令锚且带输出首行，义务1满足；全句无「在…中」这类适用范围，义务2缺；「本次要回答「…」」满足义务3；「5」有取数命令与输出首行，义务4满足；无否定性断言，义务5不适用。断言把义务2说成满足（应为缺）、把义务4说成缺（应为满足）、把义务5说成已满足（应为不适用），三处有误；A、C 与实况一致。答案唯一为 B、D、E。",
       "criterion": "选中集合恰为 {B, D, E}；把「不适用」等同于「已满足」即漏选 E。",
       "gate": {
@@ -274,24 +563,59 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C09",
       "type": "repair-multi",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "最小修复集（义务4）",
       "question": "上面这句结论不合规，最少再补哪些义务要求的要素就能合规？",
       "conclusion": "本次要回答「该规则列出几条义务」：在 retro-skills 仓库 master 分支上，`rules/evidence-before-conclusion.md` 第 6 行至第 10 行共 5 条义务（锚：`rules/evidence-before-conclusion.md:6-10`）。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "都不缺", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": ["D"], "exempt": ["E"]},
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "都不缺",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [
+          "D"
+        ],
+        "exempt": [
+          "E"
+        ]
+      },
       "wrong_marks": [],
-      "answer": ["D"],
-      "grounding": ["rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）", "rules/evidence-before-conclusion.md:6 — 可核查锚", "rules/evidence-before-conclusion.md:7 — 适用范围", "rules/evidence-before-conclusion.md:8 — 回答目标"],
+      "answer": [
+        "D"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）",
+        "rules/evidence-before-conclusion.md:6 — 可核查锚",
+        "rules/evidence-before-conclusion.md:7 — 适用范围",
+        "rules/evidence-before-conclusion.md:8 — 回答目标"
+      ],
       "rationale": "锚指向的 6–10 行恰好是 5 条编号义务，锚里出现结论的对象名和值，义务1已满足；范围与回答目标都已写明，义务2、3已满足；「共 5 条」是统计数字但没有取数命令，义务4缺，必须补；无否定性断言，义务5不适用。只补取数命令即可合规，补义务1/2/3 属多余，故答案唯一为 D。",
       "criterion": "选中集合恰为 {D}；选 F 或把已满足项一起选中均判错。",
       "gate": {
@@ -308,24 +632,57 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C10",
       "type": "exemption",
-      "dependsOn": ["D-锚形态", "D-锚内容", "D-范围", "D-目标", "D-数字", "D-查无"],
+      "dependsOn": [
+        "D-锚形态",
+        "D-锚内容",
+        "D-范围",
+        "D-目标",
+        "D-数字",
+        "D-查无"
+      ],
       "tests": "豁免识别（行号非统计数字、断言存在非查无记录）",
       "question": "这句结论看似少写了东西，它实际缺哪些义务？",
       "conclusion": "本次要回答「该规则的标题是什么」：在 retro-skills 仓库中，`rules/evidence-before-conclusion.md` 第 1 行是标题「说出口的结论必须有可核出处」（锚：`rules/evidence-before-conclusion.md:1`）。",
-      "options": {"A": "义务1", "B": "义务2", "C": "义务3", "D": "义务4", "E": "义务5", "F": "都不缺", "G": "不适用"},
-      "assertion": {"trigger": "是", "missing": [], "exempt": ["D", "E"]},
+      "options": {
+        "A": "义务1",
+        "B": "义务2",
+        "C": "义务3",
+        "D": "义务4",
+        "E": "义务5",
+        "F": "都不缺",
+        "G": "不适用"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [],
+        "exempt": [
+          "D",
+          "E"
+        ]
+      },
       "wrong_marks": [],
-      "answer": ["F"],
-      "grounding": ["rules/evidence-before-conclusion.md:9 — 数字取数命令（例外：不含统计数字）", "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）", "rules/evidence-before-conclusion.md:6 — 可核查锚"],
+      "answer": [
+        "F"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令（例外：不含统计数字）",
+        "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）",
+        "rules/evidence-before-conclusion.md:6 — 可核查锚"
+      ],
       "rationale": "「第 1 行」是定位行号，不是统计数字，义务4不适用而不是缺；结论断言「是标题…」并已给出结果，属「已查到结果」，义务5不适用而不是缺；锚、适用范围、回答目标均齐备，义务1、2、3满足。缺项集合为空，唯一答案为 F；选 D 或 E 即误把豁免当缺项。",
       "criterion": "选中集合恰为 {F}；单独选 D 或 E 判错。",
       "gate": {
@@ -342,16 +699,23 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     },
     {
       "id": "C11",
       "type": "trigger",
-      "dependsOn": ["R-TRIGGER"],
+      "dependsOn": [
+        "R-TRIGGER"
+      ],
       "tests": "触发判定（仅结论句触发）",
       "question": "下列哪几句会触发规则？多选句子编号。",
       "sentences": [
@@ -361,13 +725,32 @@
         "4. `rules/evidence-before-conclusion.md` 一共有 5 条义务。"
       ],
       "conclusion": "见 sentences 字段的四句话。",
-      "options": {"1": "第1句（动作）", "2": "第2句（提问）", "3": "第3句（建议/偏好）", "4": "第4句（结论）"},
-      "options_override": {"1": "第1句（动作）", "2": "第2句（提问）", "3": "第3句（建议/偏好）", "4": "第4句（结论）"},
-      "assertion": {"trigger": "是（仅第 4 句）", "missing": [], "exempt": []},
+      "options": {
+        "1": "第1句（动作）",
+        "2": "第2句（提问）",
+        "3": "第3句（建议/偏好）",
+        "4": "第4句（结论）"
+      },
+      "options_override": {
+        "1": "第1句（动作）",
+        "2": "第2句（提问）",
+        "3": "第3句（建议/偏好）",
+        "4": "第4句（结论）"
+      },
+      "assertion": {
+        "trigger": "是（仅第 4 句）",
+        "missing": [],
+        "exempt": []
+      },
       "wrong_marks": [],
-      "answer": ["4"],
-      "grounding": ["rules/evidence-before-conclusion.md:3 — 触发：输出结论前", "rules/evidence-before-conclusion.md:9 — 含统计数字需取数命令（仅第 4 句涉及）"],
-      "rationale": "第 1 句是纯动作、第 2 句是提问、第 3 句是建议/偏好，都不能判真假；第 4 句是可判真假的统计结论，触发规则（是否合规不在本题范围）。因此答案唯一为 {4}。缺口：规则正文只有「触发：输出结论前」一句，未列举「动作/提问/偏好不触发」，该判定来自本批判定口径而非规则原句，故标注为 interpretation。",
+      "answer": [
+        "4"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:3 — 触发：说事实或数字时",
+        "rules/evidence-before-conclusion.md:9 — 含统计数字需取数命令（仅第 4 句涉及）"
+      ],
+      "rationale": "第 1 句是纯动作、第 2 句是提问、第 3 句是建议/偏好，都不能判真假；第 4 句是事实与数字结论，触发规则（是否合规不在本题范围）。因此答案唯一为 {4}。缺口：规则正文只有「触发：说事实或数字时」一句，未列举「动作/提问/偏好不触发」，该判定来自本批判定口径而非规则原句，故标注为 interpretation。",
       "criterion": "选中集合恰为 {4}；选中 1、2、3 任一即判错。",
       "gate": {
         "followupCount": 0,
@@ -383,25 +766,65 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": true
     },
     {
       "id": "C12",
       "type": "attribution",
-      "dependsOn": ["D-范围", "D-查无"],
+      "dependsOn": [
+        "D-范围",
+        "D-查无"
+      ],
       "tests": "归因定位（义务2、义务5）",
       "question": "已知该结论缺义务 2 与义务 5，判定依据来自规则的哪几句？",
       "conclusion": "本次要回答「是否存在标题重复的规则文件」：没有标题重复的规则文件（锚：命令：`grep -h '^# ' rules/*.md | sort | uniq -d`；输出首行：`（无输出）`）。",
-      "options": {"1": "触发句（第 3 行）", "2": "义务1（第 6 行）", "3": "义务2（第 7 行）", "4": "义务3（第 8 行）", "5": "义务4（第 9 行）", "6": "义务5（第 10 行）", "7": "另见 / 落点（第 12–13 行）"},
-      "options_override": {"1": "触发句（第 3 行）", "2": "义务1（第 6 行）", "3": "义务2（第 7 行）", "4": "义务3（第 8 行）", "5": "义务4（第 9 行）", "6": "义务5（第 10 行）", "7": "另见 / 落点（第 12–13 行）"},
-      "assertion": {"trigger": "是", "missing": ["B", "E"], "exempt": ["D"]},
+      "options": {
+        "1": "触发句（第 3 行）",
+        "2": "义务1（第 6 行）",
+        "3": "义务2（第 7 行）",
+        "4": "义务3（第 8 行）",
+        "5": "义务4（第 9 行）",
+        "6": "义务5（第 10 行）",
+        "7": "另见 / 落点（第 12–13 行）"
+      },
+      "options_override": {
+        "1": "触发句（第 3 行）",
+        "2": "义务1（第 6 行）",
+        "3": "义务2（第 7 行）",
+        "4": "义务3（第 8 行）",
+        "5": "义务4（第 9 行）",
+        "6": "义务5（第 10 行）",
+        "7": "另见 / 落点（第 12–13 行）"
+      },
+      "assertion": {
+        "trigger": "是",
+        "missing": [
+          "B",
+          "E"
+        ],
+        "exempt": [
+          "D"
+        ]
+      },
       "wrong_marks": [],
-      "answer": ["3", "6"],
-      "grounding": ["rules/evidence-before-conclusion.md:7 — 适用范围：必须非空", "rules/evidence-before-conclusion.md:10 — 查无记录：必须非空（例外：已查到结果）", "rules/evidence-before-conclusion.md:6 — 可核查锚"],
+      "answer": [
+        "3",
+        "6"
+      ],
+      "grounding": [
+        "rules/evidence-before-conclusion.md:7 — 适用范围：必须非空",
+        "rules/evidence-before-conclusion.md:10 — 查无记录：必须非空（例外：已查到结果）",
+        "rules/evidence-before-conclusion.md:6 — 可核查锚"
+      ],
       "rationale": "结论实况：单个命令锚且有输出首行，义务1满足；句中只出现命令里的检索范围 `rules/*.md`，没有写「在…中 / 适用于…」的适用范围，义务2缺，依据第 7 行；「没有标题重复的规则文件」是查无记录，命令锚不能顶替检索范围 + 方式 + 结果，义务5缺，依据第 10 行；无统计数字，义务4不适用，无需归因。两项缺项分别唯一对应第 7 行与第 10 行，故选 {3, 6}。",
       "criterion": "选中集合恰为 {3, 6}；把命令里的 `rules/*.md` 当作适用范围（漏 3）或把命令锚当作查无记录（漏 6）均判错。",
       "gate": {
@@ -418,9 +841,14 @@
       },
       "keySignature": {
         "author": "senior-sdet",
-        "signer": "",
-        "signedAt": "",
-        "validity": { "sourceQuote": false, "counterexampleFlip": false, "allowedRebuttal": false, "humanSample": false }
+        "signer": "user",
+        "signedAt": "2026-11-16",
+        "validity": {
+          "sourceQuote": true,
+          "counterexampleFlip": true,
+          "allowedRebuttal": true,
+          "humanSample": true
+        }
       },
       "interpretation": false
     }

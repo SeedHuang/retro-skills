@@ -1,67 +1,101 @@
 ---
 name: rule-eval
-description: 对 rule 或 agent 做能力评测——rule 测理解力、形式执行、语义可核、成本；agent 测边界、时机、产物、协议、稳定。当用户说「跑 rule 评测 / rule 四维评分 / 测这条规则能不能被执行 / 跑 agent 行为回放」时触发。不自动触发。Do not use for 文档形态体检（走 scs check rules）、新建规则（走 rule-modeling）。
+description: rule 与 agent 的能力评测——rule 走四维（理解力 / 执行力 / 语义可核 / 成本）：叶子覆盖、答案键签署、零追问门、3 份独立作答、执行力任务与报告；agent 走行为回放。当用户说「跑 rule 评测 / 四维评分 / 理解力 / 执行力 / 行为回放」时触发。不自动触发。Do not use for 改规则（走 rule-modeling）、文档形态体检（走 scs check rules）、改 agent 卡（走 agent-modeling）。
 ---
 
-# rule-eval：判据能力评测的编排层
+# rule-eval：能力评测的编排层
 
-## 触发条件
+## 适用边界
 
-用户明确要求「评测 / 四维评分 / 理解力 / 执行力 / 语义可核 / 行为回放」时触发。**不自动触发**；不在普通编码、审查、体检流程里自行加跑。
+- rule 评测读项目配置目录下的 `<id>/understanding/`、`execution/`、`eval/`（本仓：`tools/docgen/models/rules/jsons/<id>/`）；不读人工结论当数据。
+- 只判不改：改规则走 `rule-modeling`，改 agent 走 `agent-modeling`；评测过程不改被评对象。
+- 判分只认脚本退出码；对话里手算的分数不算结论。
+- 技能只带判据、模板与流程；项目入口与数据目录由调用方提供（见「项目入口」），不假设技能目录能读到项目文件。
 
-## 硬边界
+## 项目入口（调用前确认）
 
-1. **判分只走 `scs`**：不在对话里手算分数，不改判分口径；`scs eval` 的退出码就是结论。
-2. **阈值由调用方给**：`--limits` 不写死在技能里；本技能只提供推荐值，项目可覆盖。
-3. **不默认项目路径**：`--root`、`--file`、`--answers`、`--cases` 都由调用方传入；技能不假定 `rules/`、`tools/` 的位置。
-4. **评测不改被评对象**：只读 rule / agent 卡；需要修改时另走对应的建模技能（`rule-modeling` / `agent-modeling`）。
-5. **无答案不判分**：没有录制好的 `answers.json` 时只能列用例，不能报「合格」。
-6. **报告目录只放结论 markdown**：用例、答案、阈值放调用方的配置目录（本仓：公共池 `tools/docgen/models/rules/evals/common/`，rule 专属池 `tools/docgen/models/rules/jsons/<rule>/eval/`），不得放进 `docs/reports/`。
+开始前确认项目提供这四个入口，并记成变量；项目没提供时只能出「未评测」，不得手算。
 
-## 前置
+| 变量 | 入口 | 用途 |
+|---|---|---|
+| `$Q` | `rule-questions` | 叶子 / 矩阵 / 题库自检 |
+| `$RUN` | `rule-run` | 理解力记录与判定 |
+| `$EXEC` | `rule-exec` | 执行力记录与判定 |
+| `$REPORT` | `rule-report` | 报告数据段 |
 
-- `scs --version` ≥ `0.2.1`（0.2.1 起支持 write case 的 `require` 逐项期望）；低于此版本直接报错，不降级猜测命令。
-- rule 评测需要：被评 rule 文件、`cases.json`、`answers.json`。
-- agent 评测需要：`cases.json`、`answers.json`。
+本仓示例：四个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/tools/docgen/models/rules/jsons/<id>/`。
 
-## rule 评测流程
+## rule 四维
 
-1. **确认对象**：rule 文件路径、评测范围（单条 / 多条）、报告落点。
-2. **生成 cases**：按 `references/dimensions.md` 的 R1 场景模板生成 `cases.json`；每条 rule 的 suite = `common` 公共覆盖点 + `specific` 专属场景两池（字段见 `references/answer-schema.md`），缺任一池不得判分。
-3. **派发**：把规则原文 + 场景交给子代理；只给规则原文，不给本仓路径与判分代码，避免污染。
-4. **收答案**：按 `references/answer-schema.md` 落 `answers.json`；R1 记触发/判定/违反项，R2 记结论与义务字段。
-5. **判分**：
+| 维度 | 看什么 | 资产 | 通过条件 |
+|---|---|---|---|
+| 理解力 | 只读规则正文，能否答对「缺哪条义务 / 触发不触发」 | `understanding/questions.json` + `runs/` | 每题 3 份独立作答一致且确定，等于已签署答案键 |
+| 执行力 | 给真实任务，能否按规则产出结论 | `execution/tasks.json` + `runs/` | 机器项全过；判例项 3/3 采用；稳定性一致 |
+| 语义可核 | 答案键的出处与反例可复现 | `keySignature` + `grounding` | 签署人非 author；效度四项齐；锚可解析 |
+| 成本 | token / 耗时 / 漂移 | `eval/limits.json`、`token`、`duration_ms` | 项目阈值内；漂移 0 |
 
-```bash
-scs eval rule --common-cases <common-cases.json> --cases <rule-cases.json> \
-  --answers <common-answers.json> --answers <rule-answers.json> \
-  --root <项目根> --file <rule.md> --limits <limits.json> --json
-```
+## 评测顺序
 
-6. **处置**：
-   - R1 失败 → 规则触发/豁免表达有歧义，先改规则措辞，不调 cases 迁就。
-   - R2 失败 → 输出没按规则补齐字段，记为执行问题。
-   - R3 失败 → 锚不可解析或命令无法复现，记为语义问题，交 assertion-quality 类核对。
-   - R4 超线 → 记录 token / 行数，给出压缩建议，但不为分数砍判据。
-7. **出报告**：优先调运行脚本（本仓：`node scripts/rule-report.mjs --rule <id>`）。脚本自动找两池配置、跑 `scs eval rule --json`、存结果快照、按 `assets/report-template.md` 生成 §1–§2 数据段与复跑命令；AI 只在 §3 补判断（改动原因 / 失败归因 / 局限 / 结论），不得手抄数字。脚本缺答案时输出「未评测」，不得手写 PASS。无脚本的项目：按 `references/scoring-rules.md` 的报告结构手写，数字仍须来自 `--json`。报告落点由调用方指定（本仓约定：`docs/reports/evaluation/<rule|agent>/<YYYYMMDDHHmmss>-<主题>/`）。
-
-## agent 评测流程
-
-1. **取 cases**：用项目提供的 `cases.json`（A1–A5，格式见 `references/answer-schema.md`）；没有就只列用例，不判分。
-2. **回放**：按用例逐个跑真实场景，记录 `pass` 与 `evidence`；证据必须可回看（命令输出、产物路径、对话片段）。
-3. **判分**：
+1. **叶子与覆盖**：`node "$Q" leaves --rule <id>` → `node "$Q" matrix --rule <id>`；未覆盖叶子必须为 0。
+2. **题库自检**：`node "$Q" check --rule <id>`；未签完可先加 `--allow-incomplete` 只报告，签完必须 exit 0。
+3. **签答案键**：`keySignature.signer` 不能是 `author`；`validity` 四项（`sourceQuote` / `counterexampleFlip` / `allowedRebuttal` / `humanSample`）齐。
+4. **理解力运行**：先 `node "$Q" prompt --rule <id>` 渲染 `question.md`，把这份 markdown 交给答题者（不要给 `questions.json`，它含答案）；3 个独立上下文各跑一次。
 
 ```bash
-scs eval agent --answers <answers.json> --cases <cases.json> --json
+node "$RUN" record --rule <id> --question <qid> --answer '["C","E"]' \
+  --model <modelId> --prompt <promptVersion> --context <ctxId> --attempt-kind normal
+node "$RUN" judge --rule <id> --question <qid>
+node "$RUN" status --rule <id>
 ```
 
-4. **出报告**：按维度汇总，失败项逐条给证据缺口；确定性 gate 另报，不混为行为分。
+5. **执行力**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务 → `record` → `judge`（带 3 份 `judgments` 与 `stability`）。
+6. **报告**：`node "$REPORT" --rule <id>`；数据段由脚本写，AI 只补归因。
 
-## 判据与格式去哪读
+## 判定口径
 
-- 维度定义与推荐阈值：`references/dimensions.md`
-- 判分总则与失败处置：`references/scoring-rules.md`
-- answers / cases 格式与示例：`references/answer-schema.md`
-- 旧四维的适用边界：`references/legacy-scoring.md`
-- 报告模板：`assets/report-template.md`（脚本填数据段，AI 补判断段）
-- 判分实现：`scs eval rule` / `scs eval agent`（本技能自身不带判分脚本；报告生成器由项目提供，本仓：`scripts/rule-report.mjs`）
+- 整体 `overall == pass` 的唯一条件：每题 `status == pass`；任一非 pass → fail。
+- 报告顶部状态 = 旧四维 + 理解力 + 执行力全部 pass；缺 manifest 记未判定，不写 PASS。
+- `gate.status != pass` 时 `rule-run judge` 拒绝写 pass；零追问门没过就不算通过。
+- `calibrated=false` 的判例项记 `未校准`，不计 pass。
+- `stability` 不一致，或 `attempt` 累计 3 次仍失败 → 不计 pass。
+- `skipped` 题不进分母，也不写状态。
+
+## 硬约束
+
+1. **无签署 = 未评测**：`E_KEY_SIGN` 未清零时只能报「未评测」，不能写 PASS。
+2. **无 runs = 未判定**：缺 `manifest.json` / `runs/` 时报告写「未判定」，不得用作者声明代替。
+3. **覆盖率不是通过**：`rate 1` 只说明每个叶子有题，不说明答得对。
+4. **改规则后必须重签**：正文、义务语义、行号任一变化 → 旧答案键作废，重判再签。
+5. **不为分数改题**：题面歧义先修规则或题面，禁止调 cases 迁就模型。
+6. **报告数据段只由脚本生成**：报告脚本填 `{{...}}`，AI 不手抄数字。
+
+## 写 rule 的经验（评测侧）
+
+- 规则一改，答案键先作废：语义漂移比行号漂移更常见。
+- `gate.status = pass` 是作者声明；没有零追问实测就是未验证。
+- 3 份作答必须来自独立上下文；同一上下文跑 3 次不算 3/3。
+- 判例项要 3 个判定 agent 各判；2/3 不采用，不取多数。
+- `grounding` 指到具体 `path:line`；行号随正文变，签名前重核。
+- 压力题允许 `out-of-spec`；不要为「都能答」硬造义务。
+
+## 资产与报告落点（项目提供）
+
+下表相对路径都在项目配置目录下，不是技能目录；本仓示例见括号。
+
+- 理解力：`<id>/understanding/{leaves,matrix,questions,manifest}.json` + `runs/`
+- 执行力：`<id>/execution/{tasks,manifest}.json` + `runs/`
+- 成本 / 回归：`<id>/eval/`、公共池 `evals/common/`、结果 `evals/results/`
+- 报告：调用方指定（本仓：`docs/reports/evaluation/rule/<YYYYMMDDHHmmss>-<主题>/`）
+- 报告模板：`assets/report-template.md`（技能内，脚本填占位符）
+
+## agent 评测
+
+`scs eval agent --answers <answers.json> --cases <cases.json> --json`；无 `answers.json` 只列用例，不判分。
+维度 A1–A5 见 `references/dimensions.md`；格式见 `references/answer-schema.md`。
+
+## 参考文件
+
+- `references/dimensions.md`：R1–R4 / A1–A5 定义与推荐阈值
+- `references/scoring-rules.md`：判分总则与失败处置
+- `references/answer-schema.md`：`eval/` 的 cases / answers 格式
+- `references/legacy-scoring.md`：为什么 `scs check rules` 的 D1–D5 不能当门槛

@@ -1,5 +1,7 @@
 # 维度定义与推荐阈值
 
+> 2026-11-16 起：R1/R2 的实现入口是项目提供的 `rule-run` / `rule-exec`（资产在 `understanding/`、`execution/`）；R3 看 `keySignature` 与 `grounding`；R4 看 `eval/limits.json` 与 run 记录的 `token` / `duration_ms`。下文场景模板仍适用。
+
 ## rule：R1–R4
 
 | 维度 | 问什么 | 方法 | 推荐通过线 |

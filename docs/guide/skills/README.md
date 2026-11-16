@@ -85,13 +85,15 @@ flowchart TB
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 划界：格式/表达不归本技能 | `skills/assertion-quality/SKILL.md:3` |
 | `plain-language` | `carrier-conventions`、`assertion-quality` | 划界：文件写法/断言真伪不归本技能 | `skills/plain-language/SKILL.md:3` |
 | `skill-inspector` | 本技能 `scripts/check.mjs`（①–⑦）、`carrier-conventions` | 判据实现与目录语义 | `skills/skill-inspector/SKILL.md:14`、`:20` |
+| `rule-modeling` | `carrier-conventions` | 引用：共用建模六条 | `skills/rule-modeling/SKILL.md:26` |
+| `agent-modeling` | `carrier-conventions` | 引用：共用建模六条 | `skills/agent-modeling/SKILL.md:54` |
 | `rule-modeling` | `tools/docgen/models/rules/` | 调用模型渲染与校验，不复制实现 | `skills/rule-modeling/SKILL.md:29` |
 
 ### 被共同调用的底座
 
 | 底座 | 被谁引用 | 具体用法 | 证据 |
 |---|---|---|---|
-| `carrier-conventions` | `dev-workflow`、`docs-placement`、`assertion-quality`、`plain-language` | 判据可观察形态、技能目录骨架、文件写法边界 | `skills/dev-workflow/SKILL.md:77`、`skills/docs-placement/SKILL.md:76` |
+| `carrier-conventions` | `dev-workflow`、`docs-placement`、`assertion-quality`、`plain-language`、`agent-modeling`、`rule-modeling` | 判据可观察形态、技能目录骨架、文件写法边界、建模共用六条 | `skills/dev-workflow/SKILL.md:77`、`skills/docs-placement/SKILL.md:76`、`skills/agent-modeling/SKILL.md:54`、`skills/rule-modeling/SKILL.md:26` |
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 断言真伪与可复核性 | `skills/carrier-conventions/SKILL.md:14` |
 | `plain-language` | `carrier-conventions`、`docs-placement` | 给用户看的解释怎么讲 | `skills/carrier-conventions/SKILL.md:16`、`skills/docs-placement/SKILL.md:3` |
 | `dev-workflow` | `parliament`、`docs-placement` | 评审轮/升级口径、after 回扫 | `skills/parliament/SKILL.md:9`、`skills/docs-placement/SKILL.md:72` |

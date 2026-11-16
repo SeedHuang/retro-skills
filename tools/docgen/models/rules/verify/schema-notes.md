@@ -41,5 +41,19 @@
 | `RULE_MIN_CHARS` / `RULE_MAX_CHARS` | 100 / 500 | `RuleUnderBudget` / `RuleOverBudget` | 超 500 只提示「建议改用 skill」，是否迁移由用户决定，工具不改写正文 |
 | `DEFINITION_MAX_CHARS` | 100 | `DefinitionOverBudget` | 定义写不短，说明该名词应删掉或换词 |
 
-口径：字数 = 渲染正文去掉空白后的字符数；定义字数 = `definitions[].meaning` 去空白后的字符数。
+口径：字数 = 渲染正文去掉空白后的字符数；术语字数 = `renderGloss(g, i+1)` 去空白后的字符数。
+
+### 5.1 术语解释（挂在义务上，不另建模型）
+
+术语写在对应 `assert[i].gloss[]`，文案由 `renderGloss(g, i+1)` 派生；义务编号取自所在位置，不在 gloss 里重复写：
+
+| `kind` | 必填字段 | 派生文案 |
+|---|---|---|
+| `exempt` | `examples[]` | `版本号、日期、行号不算。` |
+| `report` | `parts[]` `zeroCountsAsReport?` | `范围 + 方式 + 结果；0 条也算。` |
+| `scope` | `accepts[]` `rejects[]` | `写明仓库、分支或目录；文件对象名不算，命令或锚里的路径不算。` |
+| `reportMethod` | `accepts[]` `rejects[]` | `检索命令或检索式；仅 path:line 锚不算方式。` |
+| `exemptState` | `state` `wrongClaim` | `查无记录命中时义务 5 记不适用；说「已满足」算判断错。` |
+
+顶层 `definitions` 已移除：同一领域只保留 `assert` 一份判据模型。
 

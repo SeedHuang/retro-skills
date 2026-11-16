@@ -5,9 +5,22 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject } from './rule-report.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
+
+test('extractJsonObject：跳过前置带大括号日志，取真实 JSON', () => {
+  const got = extractJsonObject('warn {not json}\n{"ok":true,"n":{"a":1}}\nFAIL {"x":1}')
+  assert.deepEqual(got, { ok: true, n: { a: 1 } })
+})
+
+test('extractJsonObject：字符串里的大括号不影响配对', () => {
+  assert.deepEqual(extractJsonObject('{"s":"a}b{c","n":1}'), { s: 'a}b{c', n: 1 })
+})
+
+test('extractJsonObject：无 JSON 抛错', () => {
+  assert.throws(() => extractJsonObject('FAIL only'), /no json/)
+})
 
 function fixture({ ready = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'rule-report-'))
@@ -85,7 +98,7 @@ test('渲染报告：数据段填好、AI 段留白、库内两段缺 manifest �
     assert.match(md, /\| R1 理解力 \| 1\/1 \|/)
     assert.match(md, /\| M1 \|.*\| PASS \|/)
     assert.match(md, /\| W1 \|.*\| PASS \|/)
-    assert.match(md, /状态：PASS/)
+    assert.match(md, /状态：FAIL（理解力未判定；执行力未判定）/)
     assert.match(md, /<!-- AI: 规则 \/ 用例 \/ 判分器改了什么/)
     assert.match(md, /scs eval rule \\/)
     assert.match(md, /## 3 理解力（库内题库）/)

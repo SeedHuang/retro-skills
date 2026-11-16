@@ -95,6 +95,7 @@ model index.json
 - `matrix --rule <id>` → 写 `understanding/matrix.json` 与 `matrix-leaves.md`；不覆盖 `matrix.md`。
 - `check --rule <id>` → 跑 3.2；exit 0 / 1 / 2。
 - `fact --rule <id> --fact <factId>` → 执行 `facts[].command`，写 `understanding/runs/fact-<factId>.json`（`command` / `actual` / `producedBy` / `executedAt`），供 `E_FACT_MISMATCH` 比对。
+- `prompt --rule <id> [--out <dir>]` → 渲染 `understanding/question.md`（答题者视角：规则正文 + 题面 + 选项；不含 `answer` / `assertion` / `wrong_marks` / `grounding` / `rationale` / `criterion` / `gate` / `keySignature`）。给答题子代理的只能是这份 markdown。
 - 路径解析：`--rule <id>` 固定映射到 `tools/docgen/models/rules/jsons/<id>/understanding/`，不读 cwd。
 - `leaves.json` / `matrix.json` / `matrix-leaves.md` 均落该 `understanding/` 目录。
 

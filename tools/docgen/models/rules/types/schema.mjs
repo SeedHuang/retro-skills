@@ -2,15 +2,40 @@
 // 这是数据的唯一语义（基类）：判定实现只有这一份，任何解释器只消费、不定义判据
 // 判据与测试分离：rule json 只装判据，cases 在 <id>.testcase.json
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
-export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'definitions', 'renderMeta', 'residual', 'refs', 'landing']
+export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing']
 export const RULE_MIN_CHARS = 100
 export const RULE_MAX_CHARS = 500
 export const DEFINITION_MAX_CHARS = 100
+export const GLOSS_KINDS = ['exempt', 'report', 'scope', 'reportMethod', 'exemptState']
+export const GLOSS_KEYS_BY_KIND = {
+  exempt: ['term', 'kind', 'examples'],
+  report: ['term', 'kind', 'parts', 'zeroCountsAsReport'],
+  scope: ['term', 'kind', 'accepts', 'rejects'],
+  reportMethod: ['term', 'kind', 'accepts', 'rejects'],
+  exemptState: ['term', 'kind', 'state', 'wrongClaim'],
+}
 export const CRITERION_TYPES = ['持续适用', '条件触发', '模式门控']
 
 const COMBO_KEYS = ['anyOf', 'allOf', 'oneOf', 'not']
 const VALUES_OPS = ['containsAny', 'notContains', 'startsWithAny', 'includesAll', 'includesAny']
+const cnJoin = (arr, sep = '或') => (arr.length > 1 ? `${arr.slice(0, -1).join('、')}${sep}${arr.at(-1)}` : String(arr[0] ?? ''))
+
+/** 术语解释挂在义务上：文案由结构派生，义务编号由所在位置给出 */
+export function renderGloss(g, obligationNo) {
+  switch (g?.kind) {
+    case 'exempt': return `${(g.examples ?? []).join('、')}不算。`
+    case 'report': return `${(g.parts ?? []).join(' + ')}${g.zeroCountsAsReport ? '；0 条也算。' : '。'}`
+    case 'scope': return `写明${cnJoin(g.accepts ?? [])}；${(g.rejects ?? []).map((x) => `${x}不算`).join('，')}。`
+    case 'reportMethod': return `${cnJoin(g.accepts ?? [])}；仅 ${(g.rejects ?? []).join('、')}不算方式。`
+    case 'exemptState': return `查无记录命中时义务 ${obligationNo} 记${g.state}；说「${g.wrongClaim}」算判断错。`
+    default: return ''
+  }
+}
+
+const nonEmptyStrArr = (x) => Array.isArray(x) && x.length > 0 && x.every((v) => typeof v === 'string' && v.trim() !== '')
 const norm = (x) => String(x ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+
+
 const num = (v) => {
   if (v === null || v === undefined) return NaN
   if (typeof v === 'string' && v.trim() === '') return NaN
@@ -359,15 +384,6 @@ export function check(rule, file, out) {
   if (rule.refs !== undefined && (!Array.isArray(rule.refs) || rule.refs.some((x) => typeof x !== 'string'))) {
     out.push({ code: 'Schema', message: 'refs 必须是字符串数组' })
   }
-  if (rule.definitions !== undefined) {
-    if (!Array.isArray(rule.definitions)) out.push({ code: 'Schema', message: 'definitions 必须是数组' })
-    else for (const d of rule.definitions) {
-      const n = String(d?.meaning ?? '').replace(/\s/g, '').length
-      if (!d?.term || n === 0) out.push({ code: 'Schema', message: 'definitions 每项须有 term 与 meaning' })
-      else if (n > DEFINITION_MAX_CHARS) out.push({ code: 'DefinitionOverBudget', message: `定义「${d.term}」${n} > ${DEFINITION_MAX_CHARS}` })
-    }
-  }
-
   if (rule.type === undefined) out.push({ code: 'TypeMissing', message: `缺字段 type（只许 ${CRITERION_TYPES.join(' / ')}）` })
   else if (!CRITERION_TYPES.includes(rule.type)) out.push({ code: 'TypeInvalid', message: `type 非法枚举 → ${JSON.stringify(rule.type)}（只许 ${CRITERION_TYPES.join(' / ')}）` })
 
@@ -390,6 +406,32 @@ export function check(rule, file, out) {
       }
       if (!a?.probe) out.push({ code: 'RuleWithoutProbe', message: `${rule.id} assert[${i}] 缺 probe（全部判据都要求顶层 probe）` })
       else checkProbe(a.probe, `assert[${i}]`, out)
+      if (a?.gloss !== undefined) {
+        if (!Array.isArray(a.gloss)) out.push({ code: 'Schema', message: `assert[${i}].gloss 必须是数组` })
+        else for (const g of a.gloss) {
+          if (!g?.term) out.push({ code: 'Schema', message: `assert[${i}].gloss 每项须有 term` })
+          if (!GLOSS_KINDS.includes(g?.kind)) out.push({ code: 'Schema', message: `术语「${g?.term ?? '?'}」kind 只许 ${GLOSS_KINDS.join(' / ')}` })
+          const allowed = GLOSS_KEYS_BY_KIND[g?.kind]
+          if (allowed) {
+            const unknown = Object.keys(g ?? {}).filter((k) => !allowed.includes(k))
+            if (unknown.length) out.push({ code: 'Schema', message: `术语「${g?.term ?? '?'}」未登记字段：${unknown.join(', ')}` })
+          }
+          if (g?.kind === 'exempt' && !nonEmptyStrArr(g.examples)) out.push({ code: 'Schema', message: `术语「${g.term}」exempt 须有 examples` })
+          if (g?.kind === 'report' && !nonEmptyStrArr(g.parts)) out.push({ code: 'Schema', message: `术语「${g.term}」report 须有 parts` })
+          if (['scope', 'reportMethod'].includes(g?.kind) && (!nonEmptyStrArr(g.accepts) || !nonEmptyStrArr(g.rejects))) {
+            out.push({ code: 'Schema', message: `术语「${g.term}」须有 accepts 与 rejects` })
+          }
+          if (g?.kind === 'exemptState' && (!g.state || !g.wrongClaim)) {
+            out.push({ code: 'Schema', message: `术语「${g.term}」须有 state 与 wrongClaim` })
+          }
+          if (g?.kind === 'exemptState' && !(a.field === 'missReport' || a.unless?.field === 'lookupHit')) {
+            out.push({ code: 'Schema', message: `术语「${g.term}」exemptState 必须挂在查无记录义务上` })
+          }
+          const n = renderGloss(g, i + 1).replace(/\s/g, '').length
+          if (n === 0) out.push({ code: 'Schema', message: `术语「${g?.term ?? '?'}」未派生文案` })
+          else if (n > DEFINITION_MAX_CHARS) out.push({ code: 'DefinitionOverBudget', message: `术语「${g.term}」${n} > ${DEFINITION_MAX_CHARS}` })
+        }
+      }
     }
   }
 

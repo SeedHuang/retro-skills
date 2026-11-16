@@ -51,6 +51,38 @@ export function loadInputs(cfg) {
   return { cases, answers }
 }
 
+/** 从混合输出里取第一个可解析的 JSON 对象：逐个大括号起点试配对，跳过前置日志 */
+export function extractJsonObject(text) {
+  for (let i = text.indexOf('{'); i >= 0; i = text.indexOf('{', i + 1)) {
+    let depth = 0
+    let inStr = false
+    let esc = false
+    for (let j = i; j < text.length; j += 1) {
+      const ch = text[j]
+      if (inStr) {
+        if (esc) esc = false
+        else if (ch === '\\') esc = true
+        else if (ch === '"') inStr = false
+        continue
+      }
+      if (ch === '"') inStr = true
+      else if (ch === '{') depth += 1
+      else if (ch === '}') {
+        depth -= 1
+        if (depth !== 0) continue
+        try {
+          const v = JSON.parse(text.slice(i, j + 1))
+          if (v && typeof v === 'object') return v
+        } catch {
+          // 这个起点不是 JSON，继续试下一个
+        }
+        break
+      }
+    }
+  }
+  throw new Error('no json')
+}
+
 export function runEval(cfg, root) {
   const args = [
     'eval', 'rule',
@@ -65,10 +97,11 @@ export function runEval(cfg, root) {
   if (existsSync(cfg.limits)) args.push('--limits', relative(root, cfg.limits))
   const r = spawnSync('scs', args, { cwd: root, encoding: 'utf8', shell: true })
   if (r.error || r.status === null) throw new Error(`无法执行 scs：请先安装公共 CLI（npm i -g skill-common-script）`)
-  const text = String(r.stdout ?? '').replace(/\n(?:PASS|FAIL[^\n]*)\n?$/, '')
+  // scs 在 JSON 之后还会追加 PASS / FAIL 行（可能有 0..n 行）；按括号配对取第一个可解析对象。
+  const text = String(r.stdout ?? '')
   let json
   try {
-    json = JSON.parse(text)
+    json = extractJsonObject(text)
   } catch {
     throw new Error(`scs 输出不是 JSON：${text.slice(0, 200)}`)
   }
@@ -183,7 +216,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `  --file ${rel(cfg.ruleFile)}`,
   ].join('\n')
 
-  const status = result.ok ? 'PASS' : `FAIL ${(result.failures ?? []).length}`
+  const status = overallStatus(root, cfg.rule, result).status
 
   return template
     .replaceAll('{{rule}}', cfg.rule)
@@ -226,6 +259,20 @@ export function locateReviewData(root, rule) {
 }
 
 const readJsonIf = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')) : null)
+
+/** 报告总状态：旧四维 + 理解力 + 执行力 全部 pass 才算 PASS；缺 manifest 记未判定 */
+export function overallStatus(root, rule, result) {
+  const paths = locateReviewData(root, rule)
+  const u = readJsonIf(paths.understandingManifest)
+  const e = readJsonIf(paths.executionManifest)
+  const parts = []
+  if (!result.ok) parts.push(`旧四维 FAIL ${(result.failures ?? []).length}`)
+  if (!u) parts.push('理解力未判定')
+  else if (u.overall !== 'pass') parts.push(`理解力 ${u.overall}（pass ${u.statusCounts?.pass ?? 0} / 共 ${Object.keys(u.questions ?? {}).length}）`)
+  if (!e) parts.push('执行力未判定')
+  else if (e.overall !== 'pass') parts.push(`执行力 ${e.overall}`)
+  return parts.length === 0 ? { ok: true, status: 'PASS' } : { ok: false, status: `FAIL（${parts.join('；')}）` }
+}
 const normAnswer = (a) => JSON.stringify([...new Set((a ?? []).map(String))].sort())
 const relOf = (root, p) => relative(root, p).replace(/\\/g, '/')
 
@@ -334,8 +381,9 @@ if (isCli) {
       writeFileSync(out, md)
       console.log(`report=${relative(opt.root, out).replace(/\\/g, '/')}`)
       console.log(`snapshot=${relative(opt.root, cfg.snapshot).replace(/\\/g, '/')}`)
-      console.log(`status=${result.ok ? 'PASS' : `FAIL ${(result.failures ?? []).length}`}`)
-      process.exitCode = result.ok ? 0 : 1
+      const overall = overallStatus(opt.root, opt.rule, result)
+      console.log(`status=${overall.status}`)
+      process.exitCode = overall.ok ? 0 : 1
     } catch (e) {
       console.error(e.message)
       process.exitCode = e.code === 'NOT_READY' ? 2 : 1

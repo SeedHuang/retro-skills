@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "skill": "rule-modeling",
   "dependencies": {
-    "skills": []
+    "skills": [
+      { "name": "carrier-conventions" }
+    ]
   }
 }
