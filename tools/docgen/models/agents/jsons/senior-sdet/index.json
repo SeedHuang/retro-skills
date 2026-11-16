@@ -29,7 +29,8 @@
       "scope": "",
       "objects": [
         "PRD",
-        "spec"
+        "spec",
+        "rule 理解力题"
       ],
       "emit": [
         "覆盖",
@@ -101,6 +102,12 @@
         "seatPrefix": "SDET 席卡",
         "category": "覆盖账核对",
         "criterion": "sdet.coverage"
+      },
+      {
+        "no": 10,
+        "seatPrefix": "SDET 席卡",
+        "category": "出题分支覆盖核对",
+        "criterion": "sdet.question-coverage"
       }
     ]
   },
@@ -371,6 +378,37 @@
         },
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
+      },
+      "residual": {
+        "who": "senior-sdet",
+        "sample": 3,
+        "fields": [
+          "roundCheck.verdict"
+        ],
+        "objective": {
+          "target": "machine",
+          "reason": "REQUIRES_HUMAN_JUDGMENT"
+        }
+      }
+    },
+    "sdet.question-coverage": {
+      "action": "verify",
+      "mode": "all",
+      "observable": [
+        {
+          "op": "fieldNonEmpty",
+          "ofRef": "testcaseRow",
+          "field": "coverage"
+        }
+      ],
+      "negative": {
+        "input": {
+          "testcaseRow": {
+            "coverage": ""
+          }
+        },
+        "expect": "fail",
+        "failsOn": "testcaseRow.coverage"
       },
       "residual": {
         "who": "senior-sdet",
