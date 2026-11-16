@@ -1,0 +1,38 @@
+# evidence-before-conclusion 理解力测试：谓词叶子分支矩阵
+
+- 生成：`node scripts/rule-questions.mjs matrix --rule evidence-before-conclusion`（勿手改）
+- 来源：`tools/docgen/models/rules/jsons/evidence-before-conclusion/index.json` 的谓词树
+- 口径：谓词叶子逐个列全；存量迁移题允许 1 题多叶子，但须在题号列入；覆盖率 = 已覆盖叶子 / 叶子总数
+- 不替代：存量 72 态矩阵仍在 `matrix.md`，本文件只做叶子覆盖对账
+
+## 一、叶子清单
+
+| # | 叶子 | 域 | 判据 | 路径 | 手工 | 题号 | 覆盖 |
+|---|---|---|---|---|---|---|---|
+| 1 | L-WHEN | R-TRIGGER | eq | when | 否 | — | ✗ |
+| 2 | L-R1-FORM-SINGLE | D-锚形态 | notContains | assert[0].allOf[0] | 否 | — | ✗ |
+| 3 | L-R1-FORM-PATH | D-锚形态 | matches（path:line） | assert[0].allOf[1] | 否 | — | ✗ |
+| 4 | L-R1-FORM-CMD | D-锚形态 | matches（command） | assert[0].allOf[1] | 否 | — | ✗ |
+| 5 | L-R1-FORM-REF | D-锚形态 | matches（ref-path） | assert[0].allOf[1] | 否 | — | ✗ |
+| 6 | L-R1-CONTENT | D-锚内容 | eq | assert[0].allOf[2] | 否 | — | ✗ |
+| 7 | L-R2-SCOPE | D-范围 | nonEmpty | assert[1] | 否 | — | ✗ |
+| 8 | L-R3-TARGET | D-目标 | nonEmpty | assert[2] | 否 | — | ✗ |
+| 9 | L-R4-NUM | D-数字 | nonEmpty | assert[3] | 否 | — | ✗ |
+| 10 | L-R4-EXEMPT-NUM | D-数字 | exemption | assert[3].unless | 否 | — | ✗ |
+| 11 | L-R5-MISS | D-查无 | nonEmpty | assert[4] | 否 | — | ✗ |
+| 12 | L-R5-EXEMPT-HIT | D-查无 | exemption | assert[4].unless | 否 | — | ✗ |
+| 13 | L-R5-EXEMPT-EXIST | D-查无 | exemption | manual | 是 | — | ✗ |
+
+## 二、覆盖缺口
+
+- 叶子总数 13 / 已覆盖 0 / 覆盖率 0.0%
+- 未覆盖叶子：L-WHEN、L-R1-FORM-SINGLE、L-R1-FORM-PATH、L-R1-FORM-CMD、L-R1-FORM-REF、L-R1-CONTENT、L-R2-SCOPE、L-R3-TARGET、L-R4-NUM、L-R4-EXEMPT-NUM、L-R5-MISS、L-R5-EXEMPT-HIT、L-R5-EXEMPT-EXIST
+
+## 三、未决词（按其影响域冻结相关题）
+
+| 词 | 状态 | 追问原文 | 处置 | 影响域 |
+|---|---|---|---|---|
+| 支撑 | 未决 | 指向同一行算吗？输出含关键词算吗？ | 换成「锚指向的内容须含结论的主体与关键值」或补定义 | D-锚内容 |
+| 统计数字 | 未决 | 版本号、日期、行号算吗？ | 在判据里列明不含项 | D-数字 |
+| 查无记录 | 未决 | 写「查过了」算吗？要几样？ | 明确「检索范围 + 方式 + 结果」 | D-查无 |
+| 触发 | 未决 | 建议、推测、提问算吗？ | 明确只含事实 / 数据 / 状态 / 存在性 | R-TRIGGER |

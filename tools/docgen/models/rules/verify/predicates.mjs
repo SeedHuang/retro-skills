@@ -1,0 +1,201 @@
+// 叶子提取器（spec §3.1）：把 rule 模型谓词树展开成可计覆盖率的叶子清单。
+// 只读模型，不写盘；叶子数由模型实算，不写死。leafId 见 LEAF_IDS，未登记路径回落到 L-<路径>。
+
+/** 叶子域：PRD §5 的 dependsOn 取值域（题只用域，不用 leafId） */
+export const DOMAINS = ['R-TRIGGER', 'R1', 'R2', 'R3', 'R4', 'R5', 'D-锚形态', 'D-锚内容', 'D-范围', 'D-目标', 'D-数字', 'D-查无']
+
+/** 字段 → 域：模型字段到 PRD §5 域的映射（新增字段须先登记，否则提取即报错） */
+const FIELD_DOMAINS = {
+  claimsEvidence: 'R-TRIGGER',
+  anchor: 'D-锚形态',
+  anchorSupportsClaim: 'D-锚内容',
+  applicability: 'D-范围',
+  target: 'D-目标',
+  numbersCommand: 'D-数字',
+  hasNumbers: 'D-数字',
+  missReport: 'D-查无',
+  lookupHit: 'D-查无',
+}
+
+/** 叶子 id：与 spec §3.1 / §4.1 的示例对齐；形状 L-<义务>-<子项> */
+const LEAF_IDS = {
+  when: 'L-WHEN',
+  'assert[0].allOf[0]': 'L-R1-FORM-SINGLE',
+  'assert[0].allOf[2]': 'L-R1-CONTENT',
+  'assert[1]': 'L-R2-SCOPE',
+  'assert[2]': 'L-R3-TARGET',
+  'assert[3]': 'L-R4-NUM',
+  'assert[3].unless': 'L-R4-EXEMPT-NUM',
+  'assert[4]': 'L-R5-MISS',
+  'assert[4].unless': 'L-R5-EXEMPT-HIT',
+}
+
+/** 锚三形态：同一个 matches 谓词分出三条叶子，分别出题 */
+const ANCHOR_FORMS = [
+  { form: 'path:line', leafId: 'L-R1-FORM-PATH' },
+  { form: 'command', leafId: 'L-R1-FORM-CMD' },
+  { form: 'ref-path', leafId: 'L-R1-FORM-REF' },
+]
+
+/** 模型没有的例外（spec §3.1：标 manual，不伪造谓词） */
+const MANUAL_LEAVES = {
+  'evidence-before-conclusion': [
+    {
+      leafId: 'L-R5-EXEMPT-EXIST',
+      domain: 'D-查无',
+      path: 'manual',
+      kind: 'exemption',
+      label: '断言「存在」→ 查无记录不适用',
+      source: 'docs/prd/20261114190000-rule-four-dim-test-design/index.md:229',
+      manual: true,
+    },
+  ],
+}
+
+/** 未决词（PRD §3.0 表）：随规则版本更新，gate-check 用它冻结相关题 */
+export const UNRESOLVED_WORDS = [
+  {
+    word: '支撑',
+    status: '未决',
+    followupQuote: '指向同一行算吗？输出含关键词算吗？',
+    disposition: '换成「锚指向的内容须含结论的主体与关键值」或补定义',
+    affects: ['D-锚内容'],
+  },
+  {
+    word: '统计数字',
+    status: '未决',
+    followupQuote: '版本号、日期、行号算吗？',
+    disposition: '在判据里列明不含项',
+    affects: ['D-数字'],
+  },
+  {
+    word: '查无记录',
+    status: '未决',
+    followupQuote: '写「查过了」算吗？要几样？',
+    disposition: '明确「检索范围 + 方式 + 结果」',
+    affects: ['D-查无'],
+  },
+  {
+    word: '触发',
+    status: '未决',
+    followupQuote: '建议、推测、提问算吗？',
+    disposition: '明确只含事实 / 数据 / 状态 / 存在性',
+    affects: ['R-TRIGGER'],
+  },
+]
+
+const domainOf = (field) => {
+  const domain = FIELD_DOMAINS[field]
+  if (!domain) throw new Error(`未登记字段的域：${field}`)
+  return domain
+}
+
+const fallbackId = (path) => `L-${path.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase()}`
+
+function makeLineFinder(sourceText) {
+  const lines = sourceText ? sourceText.split(/\r?\n/) : []
+  return (needle) => {
+    const i = lines.findIndex((l) => l.includes(needle))
+    return i >= 0 ? i + 1 : null
+  }
+}
+
+function leafOf({ path, op, field, label, source, form, alias }) {
+  return {
+    leafId: alias ?? LEAF_IDS[path] ?? fallbackId(path),
+    domain: domainOf(field),
+    path,
+    kind: op,
+    ...(form ? { form } : {}),
+    field,
+    ...(label ? { label } : {}),
+    source,
+    manual: false,
+  }
+}
+
+/**
+ * 展开模型谓词树。
+ * @param {object} model 规则模型（index.json）
+ * @param {{ sourceText?: string, sourceFile?: string, manualLeaves?: object[] }} [opts]
+ * @returns {{ rule: string, leaves: object[] }}
+ */
+export function extractLeaves(model, { sourceText = '', sourceFile = 'index.json', manualLeaves } = {}) {
+  const lineOf = makeLineFinder(sourceText)
+  const at = (needle) => `${sourceFile}:${lineOf(needle) ?? '?'}`
+  const leaves = []
+
+  if (model.when) {
+    leaves.push({
+      leafId: LEAF_IDS.when,
+      domain: domainOf(model.when.field),
+      path: 'when',
+      kind: model.when.op,
+      field: model.when.field,
+      ...(model.when.label ? { label: model.when.label } : {}),
+      source: at('"when"'),
+      manual: false,
+    })
+  }
+
+  for (const [i, assert] of (model.assert ?? []).entries()) {
+    const base = `assert[${i}]`
+    if (assert.allOf) {
+      for (const [j, child] of assert.allOf.entries()) {
+        const path = `${base}.allOf[${j}]`
+        const source = at(`"name": "${child.name}"`)
+        const forms = child.field === 'anchor' && child.op === 'matches' ? ANCHOR_FORMS : [null]
+        for (const anchor of forms) {
+          leaves.push({
+            leafId: anchor?.leafId ?? LEAF_IDS[path] ?? fallbackId(path),
+            domain: domainOf(child.field),
+            path,
+            kind: child.op,
+            ...(anchor ? { form: anchor.form } : {}),
+            field: child.field,
+            label: anchor ? `锚形态：${anchor.form}` : child.name,
+            source,
+            manual: false,
+          })
+        }
+      }
+    } else {
+      leaves.push(
+        leafOf({
+          path: base,
+          op: assert.op,
+          field: assert.field,
+          label: assert.label,
+          source: at(`"label": "${assert.label}"`),
+        }),
+      )
+    }
+    if (assert.unless) {
+      leaves.push({
+        leafId: LEAF_IDS[`${base}.unless`] ?? fallbackId(`${base}.unless`),
+        domain: domainOf(assert.unless.field),
+        path: `${base}.unless`,
+        kind: 'exemption',
+        field: assert.unless.field,
+        label: assert.unless.label ?? `例外：${assert.unless.field}`,
+        source: at(`"label": "${assert.unless.label}"`),
+        manual: false,
+      })
+    }
+  }
+
+  leaves.push(...(manualLeaves ?? MANUAL_LEAVES[model.id] ?? []))
+
+  const ids = new Set()
+  for (const leaf of leaves) {
+    if (ids.has(leaf.leafId)) throw new Error(`leafId 重复：${leaf.leafId}`)
+    ids.add(leaf.leafId)
+    if (!DOMAINS.includes(leaf.domain)) throw new Error(`域越界：${leaf.leafId} → ${leaf.domain}`)
+  }
+  return { rule: model.id, leaves }
+}
+
+/** leaves.json 形状（spec §4.1）：顶层同时带未决词 */
+export function buildLeavesDocument(model, opts) {
+  return { ...extractLeaves(model, opts), unresolvedWords: UNRESOLVED_WORDS.map((w) => ({ ...w })) }
+}

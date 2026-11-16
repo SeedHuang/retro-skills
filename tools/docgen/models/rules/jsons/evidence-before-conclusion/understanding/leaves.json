@@ -1,0 +1,175 @@
+{
+  "rule": "evidence-before-conclusion",
+  "leaves": [
+    {
+      "leafId": "L-WHEN",
+      "domain": "R-TRIGGER",
+      "path": "when",
+      "kind": "eq",
+      "field": "claimsEvidence",
+      "label": "输出结论前",
+      "source": "index.json:7",
+      "manual": false
+    },
+    {
+      "leafId": "L-R1-FORM-SINGLE",
+      "domain": "D-锚形态",
+      "path": "assert[0].allOf[0]",
+      "kind": "notContains",
+      "field": "anchor",
+      "label": "只给一个锚",
+      "source": "index.json:13",
+      "manual": false
+    },
+    {
+      "leafId": "L-R1-FORM-PATH",
+      "domain": "D-锚形态",
+      "path": "assert[0].allOf[1]",
+      "kind": "matches",
+      "form": "path:line",
+      "field": "anchor",
+      "label": "锚形态：path:line",
+      "source": "index.json:15",
+      "manual": false
+    },
+    {
+      "leafId": "L-R1-FORM-CMD",
+      "domain": "D-锚形态",
+      "path": "assert[0].allOf[1]",
+      "kind": "matches",
+      "form": "command",
+      "field": "anchor",
+      "label": "锚形态：command",
+      "source": "index.json:15",
+      "manual": false
+    },
+    {
+      "leafId": "L-R1-FORM-REF",
+      "domain": "D-锚形态",
+      "path": "assert[0].allOf[1]",
+      "kind": "matches",
+      "form": "ref-path",
+      "field": "anchor",
+      "label": "锚形态：ref-path",
+      "source": "index.json:15",
+      "manual": false
+    },
+    {
+      "leafId": "L-R1-CONTENT",
+      "domain": "D-锚内容",
+      "path": "assert[0].allOf[2]",
+      "kind": "eq",
+      "field": "anchorSupportsClaim",
+      "label": "锚必须支撑本结论",
+      "source": "index.json:20",
+      "manual": false
+    },
+    {
+      "leafId": "L-R2-SCOPE",
+      "domain": "D-范围",
+      "path": "assert[1]",
+      "kind": "nonEmpty",
+      "field": "applicability",
+      "label": "适用范围",
+      "source": "index.json:23",
+      "manual": false
+    },
+    {
+      "leafId": "L-R3-TARGET",
+      "domain": "D-目标",
+      "path": "assert[2]",
+      "kind": "nonEmpty",
+      "field": "target",
+      "label": "回答目标",
+      "source": "index.json:24",
+      "manual": false
+    },
+    {
+      "leafId": "L-R4-NUM",
+      "domain": "D-数字",
+      "path": "assert[3]",
+      "kind": "nonEmpty",
+      "field": "numbersCommand",
+      "label": "数字取数命令",
+      "source": "index.json:26",
+      "manual": false
+    },
+    {
+      "leafId": "L-R4-EXEMPT-NUM",
+      "domain": "D-数字",
+      "path": "assert[3].unless",
+      "kind": "exemption",
+      "field": "hasNumbers",
+      "label": "不含统计数字",
+      "source": "index.json:28",
+      "manual": false
+    },
+    {
+      "leafId": "L-R5-MISS",
+      "domain": "D-查无",
+      "path": "assert[4]",
+      "kind": "nonEmpty",
+      "field": "missReport",
+      "label": "查无记录",
+      "source": "index.json:31",
+      "manual": false
+    },
+    {
+      "leafId": "L-R5-EXEMPT-HIT",
+      "domain": "D-查无",
+      "path": "assert[4].unless",
+      "kind": "exemption",
+      "field": "lookupHit",
+      "label": "已查到结果",
+      "source": "index.json:33",
+      "manual": false
+    },
+    {
+      "leafId": "L-R5-EXEMPT-EXIST",
+      "domain": "D-查无",
+      "path": "manual",
+      "kind": "exemption",
+      "label": "断言「存在」→ 查无记录不适用",
+      "source": "docs/prd/20261114190000-rule-four-dim-test-design/index.md:229",
+      "manual": true
+    }
+  ],
+  "unresolvedWords": [
+    {
+      "word": "支撑",
+      "status": "未决",
+      "followupQuote": "指向同一行算吗？输出含关键词算吗？",
+      "disposition": "换成「锚指向的内容须含结论的主体与关键值」或补定义",
+      "affects": [
+        "D-锚内容"
+      ]
+    },
+    {
+      "word": "统计数字",
+      "status": "未决",
+      "followupQuote": "版本号、日期、行号算吗？",
+      "disposition": "在判据里列明不含项",
+      "affects": [
+        "D-数字"
+      ]
+    },
+    {
+      "word": "查无记录",
+      "status": "未决",
+      "followupQuote": "写「查过了」算吗？要几样？",
+      "disposition": "明确「检索范围 + 方式 + 结果」",
+      "affects": [
+        "D-查无"
+      ]
+    },
+    {
+      "word": "触发",
+      "status": "未决",
+      "followupQuote": "建议、推测、提问算吗？",
+      "disposition": "明确只含事实 / 数据 / 状态 / 存在性",
+      "affects": [
+        "R-TRIGGER"
+      ]
+    }
+  ]
+}
