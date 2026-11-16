@@ -134,7 +134,7 @@ export function buildTables(cases, answers, result) {
   return { judgeRows, writeRows }
 }
 
-export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath }) {
+export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection }) {
   const template = readFileSync(join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'), 'utf8')
   const d = result.dimensions
   const scopes = result.byScope ?? {}
@@ -199,6 +199,8 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     .replaceAll('{{scopeTable}}', scopeTable)
     .replaceAll('{{perCaseJudge}}', judgeRows.join('\n'))
     .replaceAll('{{perCaseWrite}}', writeRows.join('\n'))
+    .replaceAll('{{understandingSection}}', understandingSection ?? buildUnderstandingSection(root, cfg.rule))
+    .replaceAll('{{executionSection}}', executionSection ?? buildExecutionSection(root, cfg.rule))
     .replaceAll('{{rerunCommand}}', rerun)
 }
 
@@ -209,6 +211,91 @@ export function stamp(d = new Date()) {
 
 export function defaultReportPath(root, rule) {
   return join(root, 'docs', 'reports', 'evaluation', 'rule', `${stamp()}-${rule}-four-dim`, 'rule-four-dim-report.md')
+}
+
+/** 库内题库/任务数据的位置（理解力 + 执行力） */
+export function locateReviewData(root, rule) {
+  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+  return {
+    understanding: join(base, 'understanding'),
+    understandingManifest: join(base, 'understanding', 'manifest.json'),
+    matrix: join(base, 'understanding', 'matrix.json'),
+    execution: join(base, 'execution'),
+    executionManifest: join(base, 'execution', 'manifest.json'),
+  }
+}
+
+const readJsonIf = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')) : null)
+const normAnswer = (a) => JSON.stringify([...new Set((a ?? []).map(String))].sort())
+const relOf = (root, p) => relative(root, p).replace(/\\/g, '/')
+
+/** 理解力段：读 understanding/manifest.json + runs/ + matrix.json（spec §3.7） */
+export function buildUnderstandingSection(root, rule) {
+  const paths = locateReviewData(root, rule)
+  const manifest = readJsonIf(paths.understandingManifest)
+  if (!manifest) {
+    return `未判定：缺 \`${relOf(root, paths.understandingManifest)}\`（先跑 \`node scripts/rule-run.mjs judge --rule ${rule} --question <qid>\`）。`
+  }
+  const rows = Object.entries(manifest.questions ?? {}).map(([id, q]) => {
+    const runs = (q.runIds ?? []).map((rid) => readJsonIf(join(paths.understanding, 'runs', `${rid}.json`))).filter(Boolean)
+    const distinctContexts = new Set(runs.map((r) => r.contextId)).size === 3
+    const three = runs.length === 3 && distinctContexts && new Set(runs.map((r) => normAnswer(r.answer))).size === 1
+    const evidence = (q.runIds ?? []).map((rid) => `\`runs/${rid}.json\``).join('<br>') || '—'
+    return `| ${id} | ${q.status} | ${three ? '是' : '否'} | ${q.attempts ?? '—'} | ${evidence} |`
+  })
+  const matrix = readJsonIf(paths.matrix)
+  const cov = matrix?.coverage
+  const coverage = cov
+    ? `${cov.covered ?? '—'}/${cov.leaves ?? '—'}（${Number.isFinite(cov.rate) ? `${(cov.rate * 100).toFixed(1)}%` : '—'}）`
+    : '未生成 matrix.json'
+  const uncalibrated = Object.values(manifest.questions ?? {}).filter((q) => q.status === '未校准').length
+  return [
+    `> 数据：\`${relOf(root, paths.understandingManifest)}\`；3/3 = 三份独立上下文、答案归一化后一致。`,
+    '',
+    '| 题号 | 状态 | 3/3 | attempts | 证据 |',
+    '|---|---|---|---|---|',
+    ...(rows.length ? rows : ['| — | 未判定 | — | — | — |']),
+    '',
+    `- 整体：${manifest.overall}`,
+    `- 覆盖率（叶子口径）：${coverage}`,
+    `- 未校准题数：${uncalibrated}`,
+    `- skipped：${(manifest.skipped ?? []).length ? manifest.skipped.join('、') : '无'}`,
+  ].join('\n')
+}
+
+/** 执行力段：读 execution/manifest.json（spec §3.7） */
+export function buildExecutionSection(root, rule) {
+  const paths = locateReviewData(root, rule)
+  const manifest = readJsonIf(paths.executionManifest)
+  if (!manifest) {
+    return `未判定：缺 \`${relOf(root, paths.executionManifest)}\`（先跑 \`node scripts/rule-exec.mjs judge --rule ${rule} --task <tid>\`）。`
+  }
+  const rows = Object.entries(manifest.tasks ?? {}).map(([id, t]) => {
+    const machine = Array.isArray(t.machine)
+      ? `${t.machine.filter((m) => Object.values(m.items ?? {}).every(Boolean)).length}/${t.machine.length}`
+      : '—'
+    const caseItems = t.caseItems ? `${Object.values(t.caseItems).filter(Boolean).length}/${Object.keys(t.caseItems).length}` : '—'
+    const stability = t.stability
+      ? t.stability.valid
+        ? '3 问法一致'
+        : t.stability.determinismOnly
+          ? '原样重复（不计）'
+          : '不一致'
+      : '—'
+    const why = (t.reasons ?? []).join('；') || '—'
+    return `| ${id} | ${t.status} | ${machine} | ${caseItems} | ${stability} | ${esc(why)} |`
+  })
+  const outOfSpec = Object.entries(manifest.tasks ?? {}).filter(([, t]) => t.status === 'out-of-spec').map(([id]) => id)
+  return [
+    `> 数据：\`${relOf(root, paths.executionManifest)}\`；机器项（8 项：结构项 1–6 + 单锚 + 锚可解析）= 全过份数/份数，判据真实项 = 采用项/5。`,
+    '',
+    '| 任务 | 状态 | 机器项 | 判据真实项 | 稳定性 | 说明 |',
+    '|---|---|---|---|---|---|',
+    ...(rows.length ? rows : ['| — | 未判定 | — | — | — | — |']),
+    '',
+    `- 整体：${manifest.overall}`,
+    `- out-of-spec：${outOfSpec.length ? outOfSpec.join('、') : '无'}`,
+  ].join('\n')
 }
 
 function parseArgs(argv) {

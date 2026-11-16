@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData } from './rule-report.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
@@ -76,7 +76,7 @@ test('loadInputs 合并两池并标 scope', () => {
   }
 })
 
-test('渲染报告：数据段填好、AI 段留白', () => {
+test('渲染报告：数据段填好、AI 段留白、库内两段缺 manifest 时标未判定', () => {
   const root = fixture()
   try {
     const cfg = locateConfig(root, 'demo')
@@ -88,6 +88,69 @@ test('渲染报告：数据段填好、AI 段留白', () => {
     assert.match(md, /状态：PASS/)
     assert.match(md, /<!-- AI: 规则 \/ 用例 \/ 判分器改了什么/)
     assert.match(md, /scs eval rule \\/)
+    assert.match(md, /## 3 理解力（库内题库）/)
+    assert.match(md, /未判定：缺 .*understanding[\\/]manifest\.json/)
+    assert.match(md, /未判定：缺 .*execution[\\/]manifest\.json/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结构项与稳定性', () => {
+  const root = fixture()
+  try {
+    const put = (rel, obj) => {
+      const p = join(root, rel)
+      mkdirSync(dirname(p), { recursive: true })
+      writeFileSync(p, JSON.stringify(obj, null, 2))
+    }
+    const base = 'tools/docgen/models/rules/jsons/demo'
+    const runIds = ['C01-20261116-01', 'C01-20261116-02', 'C01-20261116-03']
+    put(`${base}/understanding/manifest.json`, {
+      rule: 'demo',
+      overall: 'pass',
+      skipped: [],
+      questions: { C01: { status: 'pass', runIds, attempts: 1 } },
+    })
+    for (const [i, rid] of runIds.entries()) put(`${base}/understanding/runs/${rid}.json`, { runId: rid, answer: ['E', 'C'], contextId: `ctx-${i + 1}` })
+    put(`${base}/understanding/matrix.json`, { coverage: { leaves: 13, covered: 13, rate: 1 } })
+    put(`${base}/execution/manifest.json`, {
+      rule: 'demo',
+      overall: 'pass',
+      tasks: {
+        T01: {
+          status: 'pass',
+          machine: [{ items: { structure1: true } }, { items: { structure1: true } }, { items: { structure1: false } }],
+          caseItems: { subject: true, keyValue: true, direction: true, scope: true, noTruncation: true },
+          stability: { valid: true, determinismOnly: false },
+          reasons: [],
+        },
+        T03: { status: 'out-of-spec', reasons: ['压力题'] },
+      },
+    })
+
+    assert.equal(
+      locateReviewData(root, 'demo').understandingManifest,
+      join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'manifest.json'),
+    )
+    const u = buildUnderstandingSection(root, 'demo')
+    assert.match(u, /\| C01 \| pass \| 是 \| 1 \|/)
+    assert.match(u, /覆盖率（叶子口径）：13\/13（100\.0%）/)
+    assert.match(u, /未校准题数：0/)
+    const e = buildExecutionSection(root, 'demo')
+    assert.match(e, /\| T01 \| pass \| 2\/3 \| 5\/5 \| 3 问法一致 \|/)
+    assert.match(e, /\| T03 \| out-of-spec \|/)
+    assert.match(e, /out-of-spec：T03/)
+
+    // 共用上下文 → 3/3 判否（P1-02）
+    for (const rid of runIds) put(`${base}/understanding/runs/${rid}.json`, { runId: rid, answer: ['E', 'C'], contextId: 'ctx-same' })
+    assert.match(buildUnderstandingSection(root, 'demo'), /\| C01 \| pass \| 否 \|/)
+
+    // coverage.rate 缺失 → 显示「—」，不出 NaN
+    put(`${base}/understanding/matrix.json`, { coverage: { leaves: 13, covered: 13 } })
+    const degraded = buildUnderstandingSection(root, 'demo')
+    assert.match(degraded, /覆盖率（叶子口径）：13\/13（—）/)
+    assert.ok(!degraded.includes('NaN'))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
