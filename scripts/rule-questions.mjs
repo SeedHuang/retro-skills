@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// 出题 CLI（spec §3.3）：leaves / matrix / fact；check 留 S3。
+// 出题 CLI（spec §3.3）：leaves / matrix / fact / check（基础段，S3）。
 // 路径按 --rule <id> 固定映射到 models/rules/jsons/<id>/understanding/，不读 cwd。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { buildLeavesDocument } from '../tools/docgen/models/rules/verify/predicates.mjs'
+import { checkQuestions } from '../tools/docgen/models/rules/verify/question-check.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -186,6 +187,20 @@ export function main(argv = process.argv.slice(2)) {
     console.log(`未覆盖叶子：${matrix.unassigned.length ? matrix.unassigned.join('、') : '无'}（叶子 ${leavesDoc.leaves.length}）`)
     return 0
   }
+  if (args.sub === 'check') {
+    const dir = ruleDir(args.rule)
+    const questionsPath = join(dir, 'understanding', 'questions.json')
+    const matrixPath = join(dir, 'understanding', 'matrix.json')
+    if (!existsSync(questionsPath) || !existsSync(matrixPath)) {
+      console.error(`InvalidInput: 缺 ${existsSync(questionsPath) ? 'matrix.json' : 'questions.json'}`)
+      return 2
+    }
+    const questions = readJson(questionsPath)
+    const { ok, errors } = checkQuestions(questions, readJson(matrixPath))
+    for (const e of errors) console.error(`${e.code} ${e.questionId}: ${e.message}`)
+    console.log(ok ? `check ok：${questions.cases.length} 题` : `check 失败：${errors.length} 个错误`)
+    return ok ? 0 : 1
+  }
   if (args.sub === 'fact') {
     if (!args.fact) {
       console.error('InvalidArgs: fact 子命令必须给 --fact <factId>')
@@ -195,7 +210,7 @@ export function main(argv = process.argv.slice(2)) {
     console.log(`fact ${record.factId}（${record.questionId}）：${record.command} → ${record.actual}（期望 ${record.expected}，${record.match ? '一致' : '不一致'}）`)
     return record.match ? 0 : 1
   }
-  console.error(`NotImplemented: ${args.sub} 在后续步骤接入（S3 check）`)
+  console.error(`NotImplemented: ${args.sub} 在后续步骤接入（S4–S6）`)
   return 2
 }
 

@@ -1,0 +1,317 @@
+#!/usr/bin/env node
+// 运行 / 判定 / 状态机（spec §3.4 / §4.4–§4.6）：record / judge / status。
+// 状态枚举沿 PRD §5；pass 的四条判定见 §3.3；gate 前置与校准出口见 §4.6。
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO = resolve(HERE, '..')
+const RULES_ROOT = join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
+
+export const ATTEMPT_KINDS = ['normal', 'prompt_edit', 'ablation', 'stability', 'spec_cascade']
+/** 计入 3 次预算的尝试种类（spec §3.4：只有 prompt_edit 计入；normal 是常规运行，也占一次运行） */
+const BUDGETED_KINDS = new Set(['normal', 'prompt_edit'])
+export const STATES = ['pass', 'stale', 'blocked-model', 'blocked-gate', 'key-disputed', 'out-of-spec', '未校准', 'failed']
+export const CLASSIFICATIONS = ['none', 'ambiguity', 'key-disputed', 'model-failure', 'over-read', 'missing-domain']
+export const DISPOSITIONS = ['none', 'fix_question', 'minimal_fix_with_approval', 'user_arbitrate', 'go_3_5']
+
+const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
+const writeJson = (p, v) => writeFileSync(p, JSON.stringify(v, null, 2) + '\n')
+
+function fail(exitCode, message) {
+  const e = new Error(message)
+  e.exitCode = exitCode
+  return e
+}
+
+const today = () => {
+  const d = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
+}
+
+export const normalizeAnswer = (answer) => JSON.stringify([...new Set((answer ?? []).map(String))].sort())
+export const understandingDir = (ruleId) => join(RULES_ROOT, ruleId, 'understanding')
+const runsDir = (understanding) => join(understanding, 'runs')
+
+function loadQuestions(understanding) {
+  const p = join(understanding, 'questions.json')
+  if (!existsSync(p)) throw fail(2, `缺 questions.json：${p}`)
+  return readJson(p)
+}
+
+export function readRuns(understanding, questionId) {
+  const dir = runsDir(understanding)
+  if (!existsSync(dir)) return []
+  return readdirSync(dir)
+    .filter((n) => n.endsWith('.json') && n.startsWith(`${questionId}-`))
+    .map((n) => ({ file: join(dir, n), run: readJson(join(dir, n)) }))
+    .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || a.run.runId.localeCompare(b.run.runId))
+}
+
+/** 计入预算的尝试数（ablation / stability / spec_cascade 不计） */
+export const countAttempts = (runs) => runs.filter((r) => BUDGETED_KINDS.has(r.attemptKind)).length
+
+/** 写入一条运行记录；runId = <qid>-<yyyymmdd>-<当日序号>（spec §4.4） */
+export function recordRun(ruleId, questionId, opts, { understanding = understandingDir(ruleId) } = {}) {
+  const questions = loadQuestions(understanding)
+  if (!questions.cases?.some((c) => c.id === questionId)) throw fail(2, `无此题：${questionId}`)
+  if (!ATTEMPT_KINDS.includes(opts.attemptKind)) throw fail(2, `attempt-kind 非法：${opts.attemptKind}`)
+  if (!Array.isArray(opts.answer)) throw fail(2, 'answer 必须是数组')
+  const confidence = opts.confidence ?? '确定'
+  if (!['确定', '犹豫'].includes(confidence)) throw fail(2, `confidence 非法：${confidence}`)
+  const changed = opts.changed === true
+  const readings = opts.readings ?? []
+  if (!Array.isArray(readings)) throw fail(2, 'readings 必须是数组')
+  if ((confidence === '犹豫' || changed) && (readings.length !== 2 || !opts.originalSentence || !opts.suggestion)) {
+    throw fail(2, '犹豫或改判时须给 originalSentence + 两条 readings + suggestion')
+  }
+
+  const runs = readRuns(understanding, questionId)
+  const date = today()
+  const seq = runs.filter((r) => r.run.runId.startsWith(`${questionId}-${date}-`)).length + 1
+  const run = {
+    runId: `${questionId}-${date}-${String(seq).padStart(2, '0')}`,
+    questionId,
+    specVersion: opts.specVersion ?? 'v2',
+    promptVersion: opts.promptVersion ?? 'p1',
+    modelId: opts.modelId ?? 'unknown',
+    contextId: opts.contextId ?? 'ctx',
+    answererId: opts.answererId ?? 'answerer',
+    judgeId: opts.judgeId ?? 'rule-run.judge',
+    answer: opts.answer.map(String),
+    confidence,
+    changed,
+    originalSentence: opts.originalSentence ?? '',
+    readings,
+    suggestion: opts.suggestion ?? '',
+    grounding: opts.grounding ?? [],
+    judged: null,
+    classification: 'none',
+    disposition: 'none',
+    frozen: false,
+    attemptKind: opts.attemptKind,
+    attemptNo: runs.length + 1,
+    token: opts.token ?? 0,
+    duration_ms: opts.durationMs ?? 0,
+    executedAt: new Date().toISOString(),
+  }
+  mkdirSync(runsDir(understanding), { recursive: true })
+  const file = join(runsDir(understanding), `${run.runId}.json`)
+  writeJson(file, run)
+  return { run, file }
+}
+
+/**
+ * 判定一题（spec §3.3 四条 + §4.6 状态转移）。
+ * 返回 null status 表示 run 不足，调用方不写 pass。
+ */
+export function computeStatus(runs, question, { calibrated = true } = {}) {
+  const counted = runs.filter((r) => BUDGETED_KINDS.has(r.attemptKind))
+  if (counted.length < 3) return { status: null, reasons: [`run 不足 3 份（${counted.length}）`] }
+  const three = counted.slice(-3)
+  if (new Set(three.map((r) => r.contextId)).size !== 3) {
+    return { status: null, reasons: ['3 份 run 的 contextId 必须互异（跑无效）'] }
+  }
+  const key = normalizeAnswer(question.answer)
+  const norm = three.map((r) => normalizeAnswer(r.answer))
+  const same = norm.every((a) => a === norm[0])
+  const equalsKey = same && norm[0] === key
+  const confident = three.every((r) => r.confidence === '确定')
+  const unchanged = three.every((r) => r.changed === false)
+
+  if (question.outOfSpec) return { status: 'out-of-spec', reasons: ['压力题/规格无对应义务'] }
+  if (question.gate?.status !== 'pass') {
+    return { status: 'blocked-gate', reasons: [question.gate ? '零追问门未过' : '题缺 gate 字段（零追问门未过）'] }
+  }
+  if (!calibrated) return { status: '未校准', reasons: ['判定方未校准'] }
+  if (same && equalsKey && confident && unchanged) return { status: 'pass', reasons: [] }
+
+  const groundings = three.map((r) => JSON.stringify(r.grounding ?? []))
+  const sameGrounding = groundings[0] !== '[]' && groundings.every((g) => g === groundings[0])
+  if (same && !equalsKey && sameGrounding) {
+    return { status: 'key-disputed', classification: 'key-disputed', disposition: 'go_3_5', reasons: ['3 份答案同句同读法且与键冲突'] }
+  }
+
+  const reasons = []
+  if (!same) reasons.push('3 份答案不一致')
+  if (same && !equalsKey) reasons.push('答案偏离键')
+  if (!confident) reasons.push('存在「犹豫」')
+  if (!unchanged) reasons.push('有人改判')
+  return { status: 'failed', reasons }
+}
+
+function buildNodes(questions) {
+  const nodes = {}
+  for (const c of questions.cases ?? []) for (const d of c.dependsOn ?? []) (nodes[d] ??= []).push(c.id)
+  return nodes
+}
+
+function refreshManifest(manifest, questions) {
+  const entries = Object.values(manifest.questions ?? {})
+  manifest.statusCounts = entries.reduce((acc, q) => { acc[q.status] = (acc[q.status] ?? 0) + 1; return acc }, {})
+  manifest.overall = entries.length > 0 && entries.every((q) => q.status === 'pass') ? 'pass' : 'fail'
+  manifest.nodes = buildNodes(questions)
+  manifest.skipped ??= []
+  manifest.stale ??= []
+  return manifest
+}
+
+/** 判定并写 manifest；run 不足时抛 exit 1，不落 pass */
+export function judgeQuestion(ruleId, questionId, { calibrated = true, classification, disposition, understanding = understandingDir(ruleId) } = {}) {
+  const questions = loadQuestions(understanding)
+  const question = questions.cases?.find((c) => c.id === questionId)
+  if (!question) throw fail(2, `无此题：${questionId}`)
+
+  const runs = readRuns(understanding, questionId)
+  const outcome = computeStatus(runs.map((r) => r.run), question, { calibrated })
+  if (!outcome.status) throw fail(1, outcome.reasons.join('；'))
+
+  const three = runs.filter((r) => BUDGETED_KINDS.has(r.run.attemptKind)).slice(-3)
+  const classificationValue = outcome.classification ?? classification ?? 'none'
+  const dispositionValue = outcome.disposition ?? disposition ?? 'none'
+  if (!CLASSIFICATIONS.includes(classificationValue)) throw fail(2, `classification 非法：${classificationValue}`)
+  if (!DISPOSITIONS.includes(dispositionValue)) throw fail(2, `disposition 非法：${dispositionValue}`)
+  for (const { run, file } of three) {
+    writeJson(file, {
+      ...run,
+      judged: outcome.status === 'pass' ? 'pass' : 'fail',
+      classification: classificationValue,
+      disposition: dispositionValue,
+      frozen: outcome.status === 'key-disputed' ? true : run.frozen,
+    })
+  }
+
+  const manifestPath = join(understanding, 'manifest.json')
+  const manifest = existsSync(manifestPath) ? readJson(manifestPath) : { rule: ruleId, version: 'v2', overall: 'fail', skipped: [], statusCounts: {}, questions: {}, stale: [], nodes: {} }
+  const attempts = countAttempts(runs.map((r) => r.run))
+  manifest.questions[questionId] = {
+    status: outcome.status,
+    runIds: three.map((r) => r.run.runId),
+    statusEvidence: { [outcome.status]: `runs/${three.at(-1).run.runId}.json` },
+    attempts,
+    // stale / blocked-model 的失效标记留待 S7 接入（spec §4.6）；此处恒 false，不装有效
+    needsRetest: false,
+    frozen: outcome.status === 'key-disputed',
+    keyDispute: { counterexampleFlip: false, userApproval: false },
+    reasons: outcome.reasons,
+  }
+  refreshManifest(manifest, questions)
+  writeJson(manifestPath, manifest)
+  return { status: outcome.status, reasons: outcome.reasons, manifest, manifestPath }
+}
+
+/** 状态表（spec §3.4 status）：按 manifest 打印每题状态与整体结论 */
+export function statusReport(ruleId, { understanding = understandingDir(ruleId) } = {}) {
+  const manifestPath = join(understanding, 'manifest.json')
+  if (!existsSync(manifestPath)) throw fail(2, `尚未判定：缺 ${manifestPath}`)
+  const manifest = refreshManifest(readJson(manifestPath), loadQuestions(understanding))
+  const rows = Object.entries(manifest.questions).map(([id, q]) => ({ id, status: q.status, attempts: q.attempts, runIds: q.runIds }))
+  return { manifest, rows }
+}
+
+function parseFlags(argv) {
+  const flags = {}
+  for (let i = 0; i < argv.length; i += 1) {
+    const name = argv[i]
+    if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
+    const value = argv[i + 1]
+    if (value === undefined || value.startsWith('--')) throw fail(2, `${name} 缺值`)
+    flags[name.slice(2)] = value
+    i += 1
+  }
+  return flags
+}
+
+const requireFlags = (flags, names) => {
+  for (const n of names) if (!flags[n]) throw fail(2, `必须给 --${n}`)
+}
+
+const parseJsonFlag = (value, name) => {
+  try {
+    return JSON.parse(value)
+  } catch {
+    throw fail(2, `--${name} 不是合法 JSON`)
+  }
+}
+
+/** 布尔旗标：接受 true/false（大小写不敏感）与 1/0，其余直接报错 */
+export function parseBool(value, name) {
+  const v = String(value).toLowerCase()
+  if (v === 'true' || v === '1') return true
+  if (v === 'false' || v === '0') return false
+  throw fail(2, `--${name} 必须是布尔值（true / false / 1 / 0）`)
+}
+
+function runRecord(flags) {
+  requireFlags(flags, ['rule', 'question', 'answer', 'model', 'prompt', 'context', 'attempt-kind'])
+  const answer = parseJsonFlag(flags.answer, 'answer')
+  if (!Array.isArray(answer)) throw fail(2, '--answer 必须是 JSON 数组')
+  const readings = flags.readings ? parseJsonFlag(flags.readings, 'readings') : []
+  const grounding = flags.grounding ? parseJsonFlag(flags.grounding, 'grounding') : []
+  const token = flags.token === undefined ? 0 : Number(flags.token)
+  const durationMs = flags['duration-ms'] === undefined ? 0 : Number(flags['duration-ms'])
+  if (!Number.isFinite(token) || !Number.isFinite(durationMs)) throw fail(2, 'token / duration-ms 必须是数字')
+  const { run } = recordRun(flags.rule, flags.question, {
+    answer,
+    modelId: flags.model,
+    promptVersion: flags.prompt,
+    contextId: flags.context,
+    attemptKind: flags['attempt-kind'],
+    confidence: flags.confidence,
+    changed: flags.changed === undefined ? false : parseBool(flags.changed, 'changed'),
+    originalSentence: flags['original-sentence'],
+    readings,
+    suggestion: flags.suggestion,
+    grounding,
+    token,
+    durationMs,
+    answererId: flags.answerer,
+  })
+  console.log(`record ${run.runId}：${run.questionId} ${run.answer.join(',')}（${run.attemptKind}）`)
+  return 0
+}
+
+function runJudge(flags) {
+  requireFlags(flags, ['rule', 'question'])
+  const { status, reasons, manifestPath } = judgeQuestion(flags.rule, flags.question, {
+    calibrated: flags.calibrated === undefined ? true : parseBool(flags.calibrated, 'calibrated'),
+    classification: flags.classification,
+    disposition: flags.disposition,
+  })
+  console.log(`judge ${flags.question} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}；manifest: ${manifestPath}`)
+  return 0
+}
+
+function runStatus(flags) {
+  requireFlags(flags, ['rule'])
+  const { manifest, rows } = statusReport(flags.rule)
+  for (const r of rows) console.log(`${r.id}\t${r.status}\tattempts=${r.attempts}\truns=${r.runIds.join(',') || '—'}`)
+  console.log(`overall: ${manifest.overall}（${Object.entries(manifest.statusCounts).map(([k, v]) => `${k} ${v}`).join(' / ') || '无题'}）`)
+  console.log(`skipped: ${manifest.skipped.length ? manifest.skipped.join('、') : '无'}`)
+  return 0
+}
+
+export function main(argv = process.argv.slice(2)) {
+  const sub = argv[0]
+  try {
+    if (!['record', 'judge', 'status'].includes(sub)) throw fail(2, `未知子命令：${sub}（record / judge / status）`)
+    const flags = parseFlags(argv.slice(1))
+    if (sub === 'record') return runRecord(flags)
+    if (sub === 'judge') return runJudge(flags)
+    return runStatus(flags)
+  } catch (e) {
+    console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)
+    return e.exitCode ?? 1
+  }
+}
+
+const isMain = (() => {
+  try {
+    return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+})()
+if (isMain) process.exit(main())

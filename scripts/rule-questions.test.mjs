@@ -74,7 +74,7 @@ test('存量题没有 dependsOn 时全部叶子记未覆盖，不伪造题号', 
 })
 
 test('未知子命令与缺参数均 exit 2', () => {
-  const unknown = spawnSync(process.execPath, [CLI, 'check', '--rule', RULE], { encoding: 'utf8' })
+  const unknown = spawnSync(process.execPath, [CLI, 'record', '--rule', RULE], { encoding: 'utf8' })
   assert.equal(unknown.status, 2)
   assert.match(unknown.stderr, /NotImplemented/)
   const noRule = spawnSync(process.execPath, [CLI, 'leaves'], { encoding: 'utf8' })
@@ -127,6 +127,15 @@ test('fact：落 runs/fact-<id>.json，期望与实际比对入记录', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('check 子命令：真实题库 exit 0；未知规则 exit 2', () => {
+  const ok = spawnSync(process.execPath, [CLI, 'check', '--rule', RULE], { encoding: 'utf8' })
+  assert.equal(ok.status, 0, ok.stderr)
+  assert.match(ok.stdout, /check ok：12 题/)
+  const missing = spawnSync(process.execPath, [CLI, 'check', '--rule', 'no-such-rule'], { encoding: 'utf8' })
+  assert.equal(missing.status, 2)
+  assert.match(missing.stderr, /InvalidInput/)
 })
 
 test('事实分支与题面一致：C06 的 facts 值为 1 且 runRef 指向 fact-c06', () => {
