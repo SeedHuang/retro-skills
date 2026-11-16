@@ -82,6 +82,9 @@ test('未知子命令与缺参数均 exit 2', () => {
   const wrongFlag = spawnSync(process.execPath, [CLI, 'matrix', '--rule', RULE, '--fact', 'c06'], { encoding: 'utf8' })
   assert.equal(wrongFlag.status, 2, 'matrix 不得接受 --fact')
   assert.match(wrongFlag.stderr, /不接受 --fact/)
+  const allowFlag = spawnSync(process.execPath, [CLI, 'matrix', '--rule', RULE, '--allow-incomplete'], { encoding: 'utf8' })
+  assert.equal(allowFlag.status, 2, '只有 check 接受 --allow-incomplete')
+  assert.match(allowFlag.stderr, /不接受 --allow-incomplete/)
   const factNoId = spawnSync(process.execPath, [CLI, 'fact', '--rule', RULE], { encoding: 'utf8' })
   assert.equal(factNoId.status, 2)
 })
@@ -129,10 +132,10 @@ test('fact：落 runs/fact-<id>.json，期望与实际比对入记录', () => {
   }
 })
 
-test('check 子命令：真实题库 exit 0；未知规则 exit 2', () => {
-  const ok = spawnSync(process.execPath, [CLI, 'check', '--rule', RULE], { encoding: 'utf8' })
-  assert.equal(ok.status, 0, ok.stderr)
-  assert.match(ok.stdout, /check ok：12 题/)
+test('check 子命令：正常跑完给出结论（0/1 随签署状态），未知规则 exit 2', () => {
+  const r = spawnSync(process.execPath, [CLI, 'check', '--rule', RULE, '--allow-incomplete'], { encoding: 'utf8' })
+  assert.ok([0, 1].includes(r.status), '签署前后都应正常结束，不能崩溃')
+  assert.match(r.stdout + r.stderr, /check (ok|失败)/)
   const missing = spawnSync(process.execPath, [CLI, 'check', '--rule', 'no-such-rule'], { encoding: 'utf8' })
   assert.equal(missing.status, 2)
   assert.match(missing.stderr, /InvalidInput/)

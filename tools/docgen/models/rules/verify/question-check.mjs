@@ -28,6 +28,53 @@ const hasLabel = (options, text) => Object.values(options).some((v) => String(v)
 const keysAreNumeric = (options) => Object.keys(options).length > 0 && Object.keys(options).every((k) => /^\d+$/.test(k))
 const answerInOptions = (c) => Array.isArray(c.answer) && c.answer.every((a) => Object.prototype.hasOwnProperty.call(c.options ?? {}, a))
 
+const VALIDITY = ['sourceQuote', 'counterexampleFlip', 'allowedRebuttal', 'humanSample']
+
+/** 答案键与题分离：签署人非空且不等于出题人，效度四项全 true（spec §4.3） */
+function checkKeySignature(c, errors) {
+  const id = c.id
+  const ks = c.keySignature
+  if (!ks) {
+    errors.push(error('E_KEY_SIGN', id, '缺 keySignature'))
+    return
+  }
+  if (!ks.signer) errors.push(error('E_KEY_SIGN', id, '未签署（signer 为空）'))
+  else if (ks.signer === ks.author) errors.push(error('E_KEY_SIGN', id, '自签（signer == author）'))
+  const missing = VALIDITY.filter((k) => ks.validity?.[k] !== true)
+  if (missing.length) errors.push(error('E_KEY_SIGN', id, `效度四项缺：${missing.join('、')}`))
+}
+
+/** 事实分支须有 command + 可读的执行记录，且 actual 与 value 一致（spec §3.2） */
+function checkFacts(c, factRuns, errors) {
+  const id = c.id
+  for (const fact of c.facts ?? []) {
+    if (!fact.command || !fact.runRef) {
+      errors.push(error('E_FACT_SOURCE', id, '事实分支缺 command 或 runRef'))
+      continue
+    }
+    const run = factRuns[fact.runRef]
+    if (!run) {
+      errors.push(error('E_FACT_SOURCE', id, `执行记录不存在：${fact.runRef}`))
+      continue
+    }
+    if (String(fact.value) !== String(run.actual)) {
+      errors.push(error('E_FACT_MISMATCH', id, `期望 ${fact.value}，记录实际 ${run.actual}（${fact.runRef}）`))
+    }
+  }
+}
+
+/** 覆盖率硬门（S8 才启用；--allow-incomplete 时跳过） */
+function checkCoverage(questions, matrix, errors) {
+  const ids = new Set((questions.cases ?? []).map((c) => c.id))
+  for (const row of matrix.rows ?? []) {
+    for (const qid of row.questionIds ?? []) {
+      if (!ids.has(qid)) errors.push(error('E_COVERAGE', qid, `matrix 引用了不存在的题号（叶子 ${row.leafId}）`))
+    }
+  }
+  const unassigned = matrix.unassigned ?? (matrix.rows ?? []).filter((r) => !r.covered).map((r) => r.leafId)
+  if (unassigned.length) errors.push(error('E_COVERAGE', '(覆盖率)', `未覆盖叶子：${unassigned.join('、')}`))
+}
+
 function checkOptions(c, errors) {
   const id = c.id
   if (!c.options || typeof c.options !== 'object' || Object.keys(c.options).length === 0) {
@@ -96,12 +143,15 @@ export function matrixIndex(matrix) {
 }
 
 /**
- * 校验题库基础段。
+ * 校验题库（基础段 + 完整段）。
  * @param {{ cases: object[] }} questions
- * @param {{ rows: object[] }} matrix
+ * @param {{ rows: object[], unassigned?: string[] }} matrix
+ * @param {{ allowIncomplete?: boolean, factRuns?: Record<string, {actual: string}> }} [opts]
+ *   allowIncomplete：迁移期跳过覆盖率硬门（S8 收口后去掉）
+ *   factRuns：runRef → 事实记录（由 CLI 读盘注入）
  * @returns {{ ok: boolean, errors: {code: string, questionId: string, message: string}[] }}
  */
-export function checkQuestions(questions, matrix) {
+export function checkQuestions(questions, matrix, { allowIncomplete = false, factRuns = {} } = {}) {
   const errors = []
   const domains = matrixIndex(matrix)
   const matrixDomains = new Set(domains.keys())
@@ -116,6 +166,9 @@ export function checkQuestions(questions, matrix) {
     if (c.options !== undefined) checkOptions(c, errors)
     if (c.dependsOn !== undefined) checkDepends(c, domains, matrixDomains, errors)
     checkPromptLeak(c, errors)
+    checkKeySignature(c, errors)
+    checkFacts(c, factRuns, errors)
   }
+  if (!allowIncomplete) checkCoverage(questions, matrix, errors)
   return { ok: errors.length === 0, errors }
 }

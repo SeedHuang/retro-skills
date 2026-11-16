@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { buildLeavesDocument } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { checkQuestions } from '../tools/docgen/models/rules/verify/question-check.mjs'
+import { checkGates } from '../tools/docgen/models/rules/verify/gate-check.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -141,10 +142,13 @@ export function recordFact(ruleId, factId, { outDir = join(ruleDir(ruleId), 'und
   return { record, path: file }
 }
 
+/** 无值布尔旗标：旗标名 → 字段名（只在 check 子命令生效） */
+const BOOLEAN_FLAGS = { 'allow-incomplete': 'allowIncomplete' }
+
 function parseArgs(argv) {
-  const args = { sub: argv[0], rule: null, fact: null }
+  const args = { sub: argv[0], rule: null, fact: null, allowIncomplete: false }
   if (!args.sub) {
-    console.error('InvalidArgs: 缺子命令（leaves / matrix / fact）')
+    console.error('InvalidArgs: 缺子命令（leaves / matrix / fact / check）')
     process.exit(2)
   }
   for (let i = 1; i < argv.length; i += 1) {
@@ -161,6 +165,16 @@ function parseArgs(argv) {
       }
       args[key] = v
       i += 1
+      continue
+    }
+    const flag = argv[i].replace(/^--/, '')
+    const field = BOOLEAN_FLAGS[flag]
+    if (field) {
+      if (args.sub !== 'check') {
+        console.error(`InvalidArgs: ${args.sub} 不接受 --${flag}`)
+        process.exit(2)
+      }
+      args[field] = true
       continue
     }
     console.error(`InvalidArgs: 未知旗标 ${argv[i]}`)
@@ -189,17 +203,30 @@ export function main(argv = process.argv.slice(2)) {
   }
   if (args.sub === 'check') {
     const dir = ruleDir(args.rule)
-    const questionsPath = join(dir, 'understanding', 'questions.json')
-    const matrixPath = join(dir, 'understanding', 'matrix.json')
+    const understanding = join(dir, 'understanding')
+    const questionsPath = join(understanding, 'questions.json')
+    const matrixPath = join(understanding, 'matrix.json')
     if (!existsSync(questionsPath) || !existsSync(matrixPath)) {
       console.error(`InvalidInput: 缺 ${existsSync(questionsPath) ? 'matrix.json' : 'questions.json'}`)
       return 2
     }
     const questions = readJson(questionsPath)
-    const { ok, errors } = checkQuestions(questions, readJson(matrixPath))
+    const leavesPath = join(understanding, 'leaves.json')
+    const leavesDoc = existsSync(leavesPath) ? readJson(leavesPath) : loadLeaves(args.rule)
+    const factRuns = {}
+    for (const c of questions.cases ?? []) {
+      for (const fact of c.facts ?? []) {
+        const p = join(understanding, fact.runRef ?? '')
+        if (fact.runRef && existsSync(p)) factRuns[fact.runRef] = readJson(p)
+      }
+    }
+    const base = checkQuestions(questions, readJson(matrixPath), { allowIncomplete: args.allowIncomplete, factRuns })
+    const gate = checkGates(questions, leavesDoc)
+    for (const w of gate.warnings) console.error(`${w.code} ${w.questionId}: ${w.message}`)
+    const errors = [...base.errors, ...gate.errors]
     for (const e of errors) console.error(`${e.code} ${e.questionId}: ${e.message}`)
-    console.log(ok ? `check ok：${questions.cases.length} 题` : `check 失败：${errors.length} 个错误`)
-    return ok ? 0 : 1
+    console.log(errors.length ? `check 失败：${errors.length} 个错误` : `check ok：${questions.cases.length} 题`)
+    return errors.length ? 1 : 0
   }
   if (args.sub === 'fact') {
     if (!args.fact) {
