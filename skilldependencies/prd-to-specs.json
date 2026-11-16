@@ -3,7 +3,8 @@
   "skill": "prd-to-specs",
   "dependencies": {
     "skills": [
-      { "name": "parliament" }
+      { "name": "parliament" },
+      { "name": "spec-testcase-gate" }
     ]
   }
 }

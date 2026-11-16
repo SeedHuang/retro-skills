@@ -50,7 +50,7 @@ description: Split an existing PRD into independently developable specs with a r
 
 **编写者必须是 `senior-sdet` 子代理（硬性）**：testcase 由**全新上下文的 Senior SDET 子代理**编写，与 spec 作者、后续施工者**不是同一实例**。派发时先读角色卡 `agents/senior-sdet.md`，按它的「测试设计固定清单 + 三条铁律」执行；输入只给四样：spec 全文、验收锚点、已知风险点、不测清单。产出后核对：文件头「编写者 / 独立性声明」在位、七节结构齐全、每条用例五要素齐全——缺一不合格。若当前环境未注册该子代理（路径 B），把角色卡逐字贴入任务提示词。spec 作者回收后**只能核对覆盖与提问，不得自行改写判据**——自己写、自己判，等于把自评偏差搬进验收。
 
-**落点与命名**：按 `spec-testcase-gate` 规则判据 1（与 spec 同目录；文件名 = spec 文件名去掉 `.md` 后 + `-testcase.md`；spec 为目录形态时用目录内固定名 `testcase.md`）。
+**落点与命名**：按 `spec-testcase-gate` 技能的判据 1（与 spec 同目录；文件名 = spec 文件名去掉 `.md` 后 + `-testcase.md`；spec 为目录形态时用目录内固定名 `testcase.md`）。
 
 ### 第 6 步 · 自检与评审
 

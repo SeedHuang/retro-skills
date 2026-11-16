@@ -22,7 +22,7 @@
 | `powershell-file-encoding` | **已承接（2026-11-08）** → `skills/carrier-conventions/references/powershell-encoding.md` |
 | `reference-read-output-loop` / `skill-authoring-convention` / `skill-assets-convention` / `observable-criteria` / `rules-single-source` | **已承接（2026-11-08）** → `carrier-conventions` |
 | `docs-convention` | **已承接（2026-11-08）** → `docs-placement`（目录 / 命名 / `.session`）+ `carrier-conventions/references/rule-content.md`（rule 里放什么） |
-| `spec-testcase-gate` | **已承接（2026-11-08）** → `carrier-conventions/references/spec-testcase-gate.md` |
+| `spec-testcase-gate` | **已承接（2026-11-08）** → `skills/spec-testcase-gate/`（2026-11-16 从 `carrier-conventions` 迁出，独立成技能） |
 | `dev-workflow-mainline` / `landing-sweep` | **已承接（2026-11-08）** → `skills/dev-workflow/` |
 | `import-guard` / `import-path-choice` / `styled-component-file` / `list-empty-state` / `ts-expect-error` / `vitest-queued-alternative` / `no-git-write` / `poll-deferred-at-start` | 删除（平台机制已覆盖 / 工具链专属 / 按需触发） |
 

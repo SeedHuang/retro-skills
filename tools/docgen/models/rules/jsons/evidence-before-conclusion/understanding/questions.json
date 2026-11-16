@@ -54,7 +54,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {C}（D 记为不适用，不计入缺项）。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -124,7 +124,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {A, D}。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -196,7 +196,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {B, C}（把锚里的路径误当适用范围即判错）。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -264,7 +264,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {D, E}（认为锚已顶替取数命令或查无记录即判错）。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -333,7 +333,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {A}，不得同时选 F 或 G。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -408,7 +408,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {F}（选 G 即误把「义务5不适用」当成整句不适用）。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -483,7 +483,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {A, C}；选 F 或只选一处均判错。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -559,7 +559,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {B, D, E}；把「不适用」等同于「已满足」即漏选 E。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -628,7 +628,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {D}；选 F 或把已满足项一起选中均判错。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -695,7 +695,7 @@
           "target": "本题结论句与选项（义务1–5）",
           "doneValue": "选中集合恰为 {F}；单独选 D 或 E 判错。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -762,7 +762,7 @@
           "target": "题中四句编号 1–4（选触发句）",
           "doneValue": "选中集合恰为 {4}；选中 1、2、3 任一即判错。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
@@ -837,7 +837,7 @@
           "target": "规则第 3–10 行编号（选缺项依据）",
           "doneValue": "选中集合恰为 {3, 6}；把命令里的 `rules/*.md` 当作适用范围（漏 3）或把命令锚当作查无记录（漏 6）均判错。"
         },
-        "aiFilterCalibrated": false
+        "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",

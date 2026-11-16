@@ -2,7 +2,7 @@
 
 > 归属 spec：`docs/superpowers/specs/2026-11-08-s4-s5-skill-criteria-design.md`（状态：已实施版，2026-11-08）
 > **编写者 = 独立 `senior-sdet` 实例（全新上下文）**｜**独立性声明**：本文件由 `senior-sdet` 在全新上下文编写，未参与该 spec 写作（spec 作者 = 主 agent）、未参与实现与 plan；全程只读 spec / `SKILL.md` / `schema.mjs` / `check-all.mjs` / `package.json` 与目录现状，**未改 spec、未改代码、未改 plan、未执行任何 git 写操作**。本次唯一写入产物 = 本文件。
-> 命名与落点：按 `skills/carrier-conventions/references/spec-testcase-gate.md` 判据 1（与 spec 同目录；文件名 = spec 文件名去掉 `.md` 后 + `-testcase.md`）。
+> 命名与落点：按 `skills/spec-testcase-gate/` 判据 1（与 spec 同目录；文件名 = spec 文件名去掉 `.md` 后 + `-testcase.md`）。
 > 状态：**已实施版**｜最后更新：`2026-11-08`｜用例条数：**正 12 / 负 19 / 边界 5 = 36**（计数见 §1.1；负 + 边 24 ≥ 正 12）。
 > **执行方式声明（施工后回填）**：2026-11-08 已落地——`tools/docgen/dsl/skills/docs-placement.json` 与 `scripts/check-skill-criteria.mjs` 在位，`package.json` 有 `check:skill-criteria`。下表红绿证据由 `scripts/check-skill-criteria.test.mjs` 的 25 条测试覆盖；未逐条回填实跑数值。
 > 术语对照（首次出现给中文解释）：**判据**（criterion，可机判的一条义务）；**残余**（residual，机器判不了、须人工抽检的部分及其责任席）；**探针**（probe，判据取值来源，如命令退出码、文件是否存在）；**绿 / 红**（通过 / 不通过）；**容器**（container，一份 `.json` 判据集合）；**临时副本**（repo copy，在 `%TEMP%` 复制一份仓内数据后改坏，不碰真仓）。

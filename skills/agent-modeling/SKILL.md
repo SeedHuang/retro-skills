@@ -51,7 +51,7 @@ node scripts/render.mjs <model.json> [--out <dir>] [--shared <shared.json>]
 ## 硬约束
 
 1. **变更走 git 分支，不建草稿区**：新增 / 修改 / 批量新增 agent 一律开分支（如 `agent/<seat>`），在分支上直接改 `jsons/<seat>/index.json` 并登记 `SEAT_ORDER` + `SEAT_POLICY`；`verify` + `gate` + `npm run check` 全绿后合并。禁止手写 `agents/**`；正式卡面由 docgen 生成，不设独立草稿目录。
-2. **共用建模约束**：按 `carrier-conventions` 的六条执行（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件），缺一条不合格；本技能不复述正文。
+2. **共用建模约束**：按 `modeling-conventions` 的六条执行（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件），缺一条不合格；本技能不复述正文。
 3. **派生文本由引擎出**：`outputFormat.checks[].text`、`checkCriteria.summary` 禁止手写；手写会报 `OUTPUT_TEXT_HANDWRITTEN` / `TitleDrift`。
 
 ## 做完核对（缺一不合格）

@@ -20,11 +20,11 @@
 | 9 | `skill-authoring-convention`（2,384） | `skills/carrier-conventions/references/skill-structure.md` | 禁文件路径指路；脚本守卫免疫路径（realpath 双归一） | 已承接 |
 | 10 | `skill-assets-convention`（1,167） | `skills/carrier-conventions/references/skill-structure.md` | 官方标准目录语义；骨架不内联 SKILL.md | 已承接（与 #9 合并为一份） |
 | 11 | `observable-criteria`（2,123） | `skills/carrier-conventions/references/observable.md` | 每个评价能被机器退出码判死；执行仍在 `check-observable.mjs` + 门禁 ⑦ 段 | 已承接 |
-| 12 | `spec-testcase-gate`（2,142） | `skills/carrier-conventions/references/spec-testcase-gate.md` | 五条判据：同批独立 testcase、senior-sdet 独立写、五要素、外链、一起送审 | 已承接（2026-11-08） |
+| 12 | `spec-testcase-gate`（2,142） | `skills/spec-testcase-gate/` | 五条判据：同批独立 testcase、senior-sdet 独立写、五要素、外链、一起送审 | 已承接（2026-11-08；2026-11-16 从 `carrier-conventions` 迁出，独立成技能） |
 | 13 | `dev-workflow-mainline`（5,172） | `skills/dev-workflow/SKILL.md`（段表 + 签字节 + 义务边界）+ `skills/dev-workflow/references/gate-record-template.md` | 五段主干 + 出口签字（**R1–R9**，机械判据由 `check-gate-record.mjs` 承担；**references 只给模板指针，不贴六列样例表**——撞 R9 红） | 已承接（2026-11-08：义务边界 + R1–R9 + 活载体守护 TC-A15） |
 | 14 | `landing-sweep`（958） | `skills/dev-workflow/references/landing-sweep.md` | 落地后回头扫四类声明处 | 已承接（2026-11-08） |
 | 15 | `docs-convention`（13,053，**拆两半**） | 目录/命名/`.session`/`docs/bak` 语义 → `skills/docs-placement/SKILL.md`；「rule 里放什么」→ `skills/carrier-conventions/references/rule-content.md` | 拆分承接。**不搬两句（均已从原规则删除，2026-11-05）**：① `.session/sdd-*` 的「留档迁 `docs/superpowers/sdd/`」（该目录不存在，留档归插件自己的 `.superpowers/sdd/`）；② 「`.superpowers/sdd/` 实测当前是空壳：1 个文件」（实测 13 个任务目录，该断言已过期） | 已承接（2026-11-08：两半都落到实存文件） |
-| 16 | `rules-single-source`（477） | `skills/carrier-conventions/references/single-source.md` + `skills/use-rule-skills/SKILL.md` | 只建源仓库、运行时只读；增删后跑 `aas sync` | 已承接 |
+| 16 | `rules-single-source`（477） | `skills/carrier-conventions/references/single-source.md` + `bak_skill/use-rule-skills/SKILL.md` | 只建源仓库、运行时只读；增删后跑 `aas sync` | 已承接 |
 | 22 | `powershell-file-encoding`（1,125） | `skills/carrier-conventions/references/powershell-encoding.md`（references 单文件，不立容器） | 禁 `-Encoding UTF8`（写 BOM）；`WriteAllText(..., UTF8Encoding $false)` | 已承接（2026-11-08） |
 
 ## 3 skill 改造原则（老模式 → 判据引擎模式）

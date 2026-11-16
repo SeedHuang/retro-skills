@@ -115,7 +115,7 @@
 | `skills/skill-inspector/scripts/check.mjs` | 技能体检 | 是 | **迁 `scs`（`scs check skills`，名待定）** | 现靠兜底副本对抗「单源不在」（§2-7）；迁后删兜底 |
 | `skills/rule-inspector/scripts/score.mjs` | 规则体检 | 是 | **迁 `scs`（`scs check rules`，名待定）** | 现读 `../../../tools/...`（§2-6），跨仓即断 |
 | `skills/rule-inspector/scripts/gen-rule-checklist.mjs` | 生成检查单 | 待定 | 先留技能 | 依赖技能内模板与 ⑨ 项判据 |
-| `skills/use-rule-skills/scripts/drafts.mjs` / `open-view.mjs` | 草稿箱 / 打开视图 | 否 | 留技能 | 绑本技能的草稿目录约定 |
+| `skills/use-rule-skills/scripts/drafts.mjs` / `open-view.mjs` | 草稿箱 / 打开视图 | 否 | 留技能目录（已归档至 `bak_skill/`） | 绑本技能的草稿目录约定 |
 | `scripts/skill-dir.mjs` | 「什么算技能目录」唯一判据 | 是 | **迁 `scs` 或抽公共库** | 纯函数、3 处消费（§2-16）；迁后删技能内副本 |
 | `tools/observation-check/**` | 观察记录校验 | 待定 | 评估后迁 `scs check observations` | 目录锚（`.session/reviews`、`docs/superpowers/reviews`）是议会通用约定（`gate-run.mjs:12-16`） |
 | `scripts/` 其余 12 个非测试脚本 | 本仓自检 / 文档命名 / 门记录 | 否 | 留 `scripts/` | 绑本仓目录与检查段（§2-5） |

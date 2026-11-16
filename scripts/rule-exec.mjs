@@ -69,7 +69,11 @@ export function validateTasks(doc) {
 export function anchorResolvable(anchor) {
   const withinRepo = (p) => {
     const abs = resolve(REPO, p)
-    return abs === REPO || abs.startsWith(REPO + sep)
+    // Windows 盘符/路径大小写不敏感：统一小写再比，避免 d: 与 D: 被误判为仓外
+    const norm = (x) => (process.platform === 'win32' ? x.toLowerCase() : x)
+    const base = norm(REPO)
+    const got = norm(abs)
+    return got === base || got.startsWith(base + sep)
   }
   const m = /^([^\s;；→（）()]+):(\d+)(-\d+)?$/.exec(anchor)
   if (m) {

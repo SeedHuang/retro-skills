@@ -23,7 +23,7 @@
 > 归属 spec：`<spec 相对路径>`（split from `<PRD 相对路径>` `<YYYY-MM-DD>`）
 > 编写者：`senior-sdet`（实例标识 `<…>`）｜**独立性声明**：编写者 ≠ spec 作者（`<spec 作者标识>`），≠ 施工者
 > 状态：草稿（**定稿 = 每条用例五要素齐全，且覆盖总表与 spec 验收项一一对应**）｜最后更新：`<YYYY-MM-DD>`
-> 命名与落点：按 `spec-testcase-gate` 规则判据 1（与 spec 同目录；文件名 = spec 文件名去掉 `.md` 后 + `-testcase.md`；若 spec 是目录形态，则目录内固定名 `testcase.md`）。
+> 命名与落点：按 `spec-testcase-gate` 技能的判据 1（与 spec 同目录；文件名 = spec 文件名去掉 `.md` 后 + `-testcase.md`；若 spec 是目录形态，则目录内固定名 `testcase.md`）。
 
 ## 1 覆盖总表
 

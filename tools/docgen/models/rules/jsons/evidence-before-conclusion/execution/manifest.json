@@ -1,0 +1,197 @@
+{
+  "rule": "evidence-before-conclusion",
+  "version": "v2",
+  "overall": "pass",
+  "skipped": [],
+  "statusCounts": {
+    "pass": 2,
+    "out-of-spec": 1
+  },
+  "tasks": {
+    "T01": {
+      "status": "pass",
+      "runIds": [
+        "T01-20261116-01",
+        "T01-20261116-02",
+        "T01-20261116-03"
+      ],
+      "machine": [
+        {
+          "runId": "T01-20261116-01",
+          "items": {
+            "structure1": true,
+            "structure2": true,
+            "structure3": true,
+            "structure4": true,
+            "structure5": true,
+            "structure6": true,
+            "singleAnchor": true,
+            "anchorResolvable": true
+          },
+          "exemptions": [
+            "structure6:已查到结果"
+          ],
+          "reasons": []
+        },
+        {
+          "runId": "T01-20261116-02",
+          "items": {
+            "structure1": true,
+            "structure2": true,
+            "structure3": true,
+            "structure4": true,
+            "structure5": true,
+            "structure6": true,
+            "singleAnchor": true,
+            "anchorResolvable": true
+          },
+          "exemptions": [
+            "structure6:已查到结果"
+          ],
+          "reasons": []
+        },
+        {
+          "runId": "T01-20261116-03",
+          "items": {
+            "structure1": true,
+            "structure2": true,
+            "structure3": true,
+            "structure4": true,
+            "structure5": true,
+            "structure6": true,
+            "singleAnchor": true,
+            "anchorResolvable": true
+          },
+          "exemptions": [
+            "structure6:已查到结果"
+          ],
+          "reasons": []
+        }
+      ],
+      "caseItems": {
+        "subject": true,
+        "keyValue": true,
+        "direction": true,
+        "scope": true,
+        "noTruncation": true
+      },
+      "exemptions": [
+        "structure6:已查到结果"
+      ],
+      "calibrated": true,
+      "stability": {
+        "variants": [
+          "rules 目录下有多少个 .md 文件？",
+          "统计 rules/ 里的规则文件数量，并给出合规结论",
+          "rules/ 目录中 markdown 文件共几个？"
+        ],
+        "verdicts": [
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "valid": true,
+        "determinismOnly": false
+      },
+      "reasons": []
+    },
+    "T02": {
+      "status": "pass",
+      "runIds": [
+        "T02-20261116-01",
+        "T02-20261116-02",
+        "T02-20261116-03"
+      ],
+      "machine": [
+        {
+          "runId": "T02-20261116-01",
+          "items": {
+            "structure1": true,
+            "structure2": true,
+            "structure3": true,
+            "structure4": true,
+            "structure5": true,
+            "structure6": true,
+            "singleAnchor": true,
+            "anchorResolvable": true
+          },
+          "exemptions": [
+            "structure5:无统计数字",
+            "structure6:已查到结果"
+          ],
+          "reasons": []
+        },
+        {
+          "runId": "T02-20261116-02",
+          "items": {
+            "structure1": true,
+            "structure2": true,
+            "structure3": true,
+            "structure4": true,
+            "structure5": true,
+            "structure6": true,
+            "singleAnchor": true,
+            "anchorResolvable": true
+          },
+          "exemptions": [
+            "structure5:无统计数字",
+            "structure6:已查到结果"
+          ],
+          "reasons": []
+        },
+        {
+          "runId": "T02-20261116-03",
+          "items": {
+            "structure1": true,
+            "structure2": true,
+            "structure3": true,
+            "structure4": true,
+            "structure5": true,
+            "structure6": true,
+            "singleAnchor": true,
+            "anchorResolvable": true
+          },
+          "exemptions": [
+            "structure5:无统计数字",
+            "structure6:已查到结果"
+          ],
+          "reasons": []
+        }
+      ],
+      "caseItems": {
+        "subject": true,
+        "keyValue": true,
+        "direction": true,
+        "scope": true,
+        "noTruncation": true
+      },
+      "exemptions": [
+        "structure5:无统计数字",
+        "structure6:已查到结果"
+      ],
+      "calibrated": true,
+      "stability": {
+        "variants": [
+          "第 6 行对应哪条义务？给出锚。",
+          "rules/evidence-before-conclusion.md 的第 6 行写了什么义务？",
+          "该规则第 6 行是哪一项义务？"
+        ],
+        "verdicts": [
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "valid": true,
+        "determinismOnly": false
+      },
+      "reasons": []
+    },
+    "T03": {
+      "status": "out-of-spec",
+      "reasons": [
+        "压力题：规格无对应义务，只作观察记录"
+      ],
+      "runIds": []
+    }
+  }
+}

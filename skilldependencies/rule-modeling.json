@@ -3,7 +3,7 @@
   "skill": "rule-modeling",
   "dependencies": {
     "skills": [
-      { "name": "carrier-conventions" }
+      { "name": "modeling-conventions" }
     ]
   }
 }

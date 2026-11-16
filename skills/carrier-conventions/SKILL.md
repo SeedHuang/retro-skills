@@ -35,17 +35,9 @@ description: Use when 写或改 rule / skill / agent / references 的正文，�
 
 写成「按 `<reference>` 的 X 执行，做完核对 / 产出 Y，缺 Y 不合格」；禁止「读一下 / 建议读 / 见 §N」这类读完无要求的写法。细则：`references/reference-loop.md`。
 
-## 建模类技能的共用约束
-
-`agent-modeling` / `rule-modeling` 共用六条（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件）：`references/modeling.md`。引用方只写技能名，按六条逐条核对，缺一条不合格。
-
 ## 技能目录骨架
 
 能外移的外移，SKILL.md 只留指针；模板骨架不进 SKILL.md；差异卡放 assets。脚本 / references / assets 三档的判据：`references/skill-structure.md`。
-
-## spec 与 testcase 绑定
-
-写或修改 `docs/superpowers/specs/` 下的 spec 时，必须同批产出由独立 `senior-sdet` 编写的 testcase，并随 spec 一起送审。五条判据与例外：`references/spec-testcase-gate.md`。
 
 ## PowerShell 写文本文件
 

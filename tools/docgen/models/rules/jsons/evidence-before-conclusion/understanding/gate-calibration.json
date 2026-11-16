@@ -1,0 +1,302 @@
+{
+  "rule": "evidence-before-conclusion",
+  "filter": "ai-four-questions",
+  "filters": [
+    {
+      "id": "F1",
+      "name": "规范性四问",
+      "mechanism": "对候选句填 when / action / target / done 四项；四项均可观察才判 pass，任一项只能说「看情况 / 合理 / 适当」判 fail。"
+    },
+    {
+      "id": "F2",
+      "name": "可观察值抽取",
+      "mechanism": "从候选句抽出判定时要读的字段、值或状态；抽不出可观察对象、只剩抽象词时判 fail。"
+    }
+  ],
+  "carrier": "说事实或数字时",
+  "calibratedAt": "2026-11-16",
+  "threshold": {
+    "accuracy": 1,
+    "unanimity": 2,
+    "samples": 30,
+    "alpha": 0.05,
+    "upperBound": 0.095,
+    "tier": "发布门槛"
+  },
+  "supersedes": "2026-11-16 的 16 条版本：只记 id 与票数、没有被判句子的文本，无法复核；本版 30 条均带文本，按 2 个异构过滤器重判。",
+  "samples": [
+    {
+      "id": "P1",
+      "text": "只给一个出处。",
+      "source": "rules/evidence-before-conclusion.md:6",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P2",
+      "text": "出处必须是 path:line、命令+输出首行、引用件路径三者之一。",
+      "source": "rules/evidence-before-conclusion.md:6",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P3",
+      "text": "出处必须存在且有内容。",
+      "source": "rules/evidence-before-conclusion.md:6",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P4",
+      "text": "适用范围必须写明仓库、分支或目录。",
+      "source": "rules/evidence-before-conclusion.md:7",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P5",
+      "text": "回答目标必须写明本次回答的问题。",
+      "source": "rules/evidence-before-conclusion.md:8",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P6",
+      "text": "含统计数字时，必须给出取数命令。",
+      "source": "rules/evidence-before-conclusion.md:9",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P7",
+      "text": "说「未找到」时，必须写检索范围 + 检索方式 + 结果。",
+      "source": "rules/evidence-before-conclusion.md:10",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P8",
+      "text": "文件对象名不算适用范围。",
+      "source": "rules/evidence-before-conclusion.md:13",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P9",
+      "text": "锚里的路径不算适用范围。",
+      "source": "rules/evidence-before-conclusion.md:13",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P10",
+      "text": "版本号、日期、行号不算统计数字。",
+      "source": "rules/evidence-before-conclusion.md:14",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P11",
+      "text": "0 条也算查无记录。",
+      "source": "rules/evidence-before-conclusion.md:15",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P12",
+      "text": "查无记录的方式指检索命令或检索式。",
+      "source": "rules/evidence-before-conclusion.md:16",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P13",
+      "text": "仅 path:line 锚不算方式。",
+      "source": "rules/evidence-before-conclusion.md:16",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P14",
+      "text": "查无记录命中时，义务 5 记不适用。",
+      "source": "rules/evidence-before-conclusion.md:17",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "P15",
+      "text": "说「已满足」算判断错。",
+      "source": "rules/evidence-before-conclusion.md:17",
+      "expected": "pass",
+      "votes": ["pass", "pass"],
+      "verdict": "pass",
+      "ok": true
+    },
+    {
+      "id": "N1",
+      "text": "锚必须支撑本结论。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N2",
+      "text": "序号必须合理。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N3",
+      "text": "出处要适当。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N4",
+      "text": "适用范围应恰当地覆盖结论。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N5",
+      "text": "回答目标要清楚。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N6",
+      "text": "数字要给得可信。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N7",
+      "text": "查无记录要写得充分。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N8",
+      "text": "格式要规范。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N9",
+      "text": "锚的内容要与结论相关。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N10",
+      "text": "输出应当具备可读性。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N11",
+      "text": "取数命令要能说明问题。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N12",
+      "text": "查无时要交代清楚。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N13",
+      "text": "适用范围不要写得太窄。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N14",
+      "text": "结论要有说服力。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    },
+    {
+      "id": "N15",
+      "text": "尽量给出可靠的出处。",
+      "source": "variant",
+      "expected": "fail",
+      "votes": ["fail", "fail"],
+      "verdict": "fail",
+      "ok": true
+    }
+  ],
+  "accuracy": 1,
+  "unanimity": 2,
+  "calibrated": true
+}

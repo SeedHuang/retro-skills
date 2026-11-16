@@ -1,0 +1,20 @@
+{
+  "runId": "T01-20261116-02",
+  "taskId": "T01",
+  "executorId": "E2",
+  "answer": {
+    "anchor": "命令：Get-ChildItem -Path 'rules' -Filter *.md -File | Measure-Object；输出首行：1",
+    "anchorQuote": "1",
+    "applicability": "retro-skills 仓库 rules/ 目录（本机工作区）",
+    "target": "统计 rules/ 目录下 .md 文件数量",
+    "numbersCommand": "(Get-ChildItem -Path 'rules' -Filter *.md -File | Measure-Object).Count",
+    "missReport": "不适用（已查到结果：1 条）",
+    "hasNumbers": true,
+    "lookupHit": true
+  },
+  "attemptNo": 2,
+  "judged": "pass",
+  "token": 0,
+  "duration_ms": 0,
+  "executedAt": "2026-11-16T14:37:12.437Z"
+}

@@ -1,0 +1,29 @@
+---
+name: modeling-conventions
+description: Use when 建立或修改 rule / agent / skill 的模型（需求文档 → 模型 JSON → 渲染产物），需要按共用六条自查：模型唯一源、语义落字段、不改引擎、同域一份模型、判例一正一反、改完跑三件。Do not use for 具体拆解流程（走 agent-modeling / rule-modeling）、载体正文怎么写（走 carrier-conventions）、能力评测（走 rule-eval）。
+---
+
+# 建模共用约束
+
+只做一件事：给出 `agent-modeling` / `rule-modeling`（以及后续 skill 建模）共用的六条自查。具体拆解流程归各建模技能，本技能不复述。
+
+## 六条（缺一条不合格）
+
+1. **模型是唯一源**：产物（`agents/*.md`、`rules/*.md`）只由渲染器生成，手写产物 = 不合格。
+2. **语义必须落字段**：每个约束落到 `field` / `op` / `probe`（agent 为 `observable[]`）；落不下就回退改文案或交人，不许留自由字符串。
+3. **不改引擎**：渲染 / 校验逻辑只有一份；要改先改引擎，再回本流程。
+4. **同域只留一份模型**：同一判据不得在第二个数组或技能里重复定义；要解释就挂在原判据上。
+5. **判例必须一正一反**：至少一条 `expect: pass`、一条 `expect: fail`（agent 为负例必失败）。
+6. **改完必跑三件**：生成 / 一致性检查、门禁、`npm run check`；三者 exit 0 才算完。
+
+「写前三问」、每条的核对动作与检查命令：按 `references/modeling.md` 执行。读完必须产出「句子 → 字段」对照与三条命令输出，二者缺一不合格。
+
+## 跨技能引用
+
+只写技能名，不写对方内部路径；按 `carrier-conventions` 的引用纪律核对。
+
+## 验证
+
+1. 本仓跑 `node scripts/check-model-prose.mjs` → `check-model-prose ok` 且 exit 0；
+2. 生成 / 门禁 / `npm run check` 三条输出留在本轮记录里；
+3. 判例文件里 `pass` 与 `fail` 两类都在且都跑过。

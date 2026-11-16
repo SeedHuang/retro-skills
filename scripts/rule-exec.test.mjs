@@ -95,6 +95,12 @@ test('machineItems：锚形态 / 单锚 / 可解析三类失败，且路径不�
   assert.equal(anchorResolvable('命令：grep -n TODO rules/；输出首行：（无输出）'), true)
 })
 
+test('anchorResolvable：Windows 盘符大小写不敏感', { skip: process.platform !== 'win32' }, () => {
+  const abs = join(HERE, '..', 'rules', 'evidence-before-conclusion.md')
+  const lower = abs.charAt(0).toLowerCase() + abs.slice(1)
+  assert.equal(anchorResolvable(`${lower}:6`), true)
+})
+
 test('adoptCaseItems：3/3 且全确定才采用；真正的 2/3 与有人犹豫不采用', () => {
   const unanimous = adoptCaseItems([judgment('j1'), judgment('j2'), judgment('j3')])
   assert.equal(unanimous.adopted.subject, true)

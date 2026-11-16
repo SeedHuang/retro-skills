@@ -16,6 +16,7 @@ flowchart TB
         DW["dev-workflow<br/>五段主干 + 两议会插点"]
         PA["parliament<br/>多方评审"]
         PS["prd-to-specs<br/>PRD → spec 拆分"]
+        SG["spec-testcase-gate<br/>spec 与 testcase 绑定"]
     end
 
     subgraph BASE["载体写作底座：被共同调用"]
@@ -27,6 +28,7 @@ flowchart TB
 
     subgraph QA["规则与质检"]
         RM["rule-modeling<br/>需求文档 → 模型 → rules/*.md"]
+        MC["modeling-conventions<br/>建模共用六条"]
         SI["skill-inspector<br/>体检技能"]
         RE["rule-eval<br/>能力评测"]
     end
@@ -35,6 +37,10 @@ flowchart TB
 
     DW -->|两处议会插点| PA
     PS -->|spec + testcase 定稿送审| PA
+    PS -.->|testcase 命名与五条判据| SG
+    PA -.->|spec 送审判据| SG
+    PS -.->|共用建模六条| MC
+    RM -.->|共用建模六条| MC
     DW -.->|判据写成可观察形态| CC
     DW -.->|拆 PRD 不归本技能| PS
     DP -.->|正文写作规范| CC
@@ -54,6 +60,8 @@ flowchart TB
     style SI fill:#f3e5f5,color:#7b1fa2
     style RE fill:#f3e5f5,color:#7b1fa2
     style RM fill:#c8e6c9,color:#1a5e20
+    style MC fill:#c8e6c9,color:#1a5e20
+    style SG fill:#bbdefb,color:#0d47a1
     style DR fill:#eceff1,color:#263238
 ```
 
@@ -63,8 +71,8 @@ flowchart TB
 
 | 套系 | 成员 | 共同点 | 入口 / 主流程 |
 |---|---|---|---|
-| 流程主干 | `dev-workflow`、`parliament`、`prd-to-specs` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现 | `dev-workflow` 的五段主干；`prd-to-specs` 在其前做拆分 |
-| 规则 | `rule-modeling`、`rule-eval` | 规则需求文档 → 模型 → 正文；再对规则/agent 做能力评测 | `rule-modeling` 写，`rule-eval` 评 |
+| 流程主干 | `dev-workflow`、`parliament`、`prd-to-specs`、`spec-testcase-gate` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现 | `dev-workflow` 的五段主干；`prd-to-specs` 在其前做拆分；`spec-testcase-gate` 管 spec 送审前的配对 |
+| 规则 | `rule-modeling`、`rule-eval`、`modeling-conventions` | 规则需求文档 → 模型 → 正文；再对规则/agent 做能力评测 | `modeling-conventions` 给共用建模自查，`rule-modeling` 写，`rule-eval` 评 |
 | 载体写作底座 | `carrier-conventions`、`assertion-quality`、`plain-language`、`docs-placement` | 管文件/文字的「写对、说真、讲人话、放对位置」 | 无统一入口，按任务被其他技能引用 |
 | 质检 | `skill-inspector` | 体检技能形态，不自动触发 | 独立触发 |
 | 独立工具 | `dry-refactor-newadd` | 只审最近一次提交新增的重复代码，不进入上述套系 | 用户显式触发 |
@@ -85,15 +93,19 @@ flowchart TB
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 划界：格式/表达不归本技能 | `skills/assertion-quality/SKILL.md:3` |
 | `plain-language` | `carrier-conventions`、`assertion-quality` | 划界：文件写法/断言真伪不归本技能 | `skills/plain-language/SKILL.md:3` |
 | `skill-inspector` | 本技能 `scripts/check.mjs`（①–⑦）、`carrier-conventions` | 判据实现与目录语义 | `skills/skill-inspector/SKILL.md:14`、`:20` |
-| `rule-modeling` | `carrier-conventions` | 引用：共用建模六条 | `skills/rule-modeling/SKILL.md:26` |
-| `agent-modeling` | `carrier-conventions` | 引用：共用建模六条 | `skills/agent-modeling/SKILL.md:54` |
+| `prd-to-specs` | `spec-testcase-gate` | 引用：testcase 命名与五条判据 | `skills/prd-to-specs/SKILL.md:53` |
+| `parliament` | `spec-testcase-gate` | 引用：spec 送审判据 1–5 | `skills/parliament/references/submission-matrix.md:12` |
+| `rule-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/rule-modeling/SKILL.md:26` |
+| `agent-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/agent-modeling/SKILL.md:54` |
 | `rule-modeling` | `tools/docgen/models/rules/` | 调用模型渲染与校验，不复制实现 | `skills/rule-modeling/SKILL.md:29` |
 
 ### 被共同调用的底座
 
 | 底座 | 被谁引用 | 具体用法 | 证据 |
 |---|---|---|---|
-| `carrier-conventions` | `dev-workflow`、`docs-placement`、`assertion-quality`、`plain-language`、`agent-modeling`、`rule-modeling` | 判据可观察形态、技能目录骨架、文件写法边界、建模共用六条 | `skills/dev-workflow/SKILL.md:77`、`skills/docs-placement/SKILL.md:76`、`skills/agent-modeling/SKILL.md:54`、`skills/rule-modeling/SKILL.md:26` |
+| `carrier-conventions` | `dev-workflow`、`docs-placement`、`assertion-quality`、`plain-language` | 判据可观察形态、技能目录骨架、文件写法边界 | `skills/dev-workflow/SKILL.md:77`、`skills/docs-placement/SKILL.md:76` |
+| `modeling-conventions` | `rule-modeling`、`agent-modeling` | 建模共用六条（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件） | `skills/rule-modeling/SKILL.md:26`、`skills/agent-modeling/SKILL.md:54` |
+| `spec-testcase-gate` | `prd-to-specs`、`parliament` | testcase 命名 / 五条判据 / 送审配对 | `skills/prd-to-specs/SKILL.md:53`、`skills/parliament/references/submission-matrix.md:12` |
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 断言真伪与可复核性 | `skills/carrier-conventions/SKILL.md:14` |
 | `plain-language` | `carrier-conventions`、`docs-placement` | 给用户看的解释怎么讲 | `skills/carrier-conventions/SKILL.md:16`、`skills/docs-placement/SKILL.md:3` |
 | `dev-workflow` | `parliament`、`docs-placement` | 评审轮/升级口径、after 回扫 | `skills/parliament/SKILL.md:9`、`skills/docs-placement/SKILL.md:72` |
@@ -192,3 +204,15 @@ flowchart TB
 - **什么时候用**：要给 rule 跑四维能力评测、给 agent 做行为回放，或复算「理解力 / 执行 / 语义可核 / 成本」时。
 - **做什么**：生成用例与答案 → 派子代理回放 → 调 `scs eval rule` / `scs eval agent` 判分 → 按失败项分类出报告；阈值与用例由调用方提供。
 - **不做什么**：文档形态体检（走 `skill-inspector`）；新建规则（走 `rule-modeling`）；判分逻辑不在本技能内自实现（走 `scs`）。
+
+### 14. `modeling-conventions` — 建模共用约束
+
+- **什么时候用**：建立或修改 rule / agent / skill 的模型（需求文档 → 模型 JSON → 渲染产物），需要按共用六条自查时。
+- **做什么**：给出六条（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件）与「写前三问」；读 `references/modeling.md` 后必须产出「句子 → 字段」对照与三条命令输出。
+- **不做什么**：具体拆解流程（走 `agent-modeling` / `rule-modeling`）；正文写法（走 `carrier-conventions`）；能力评测（走 `rule-eval`）。
+
+### 15. `spec-testcase-gate` — spec 与 testcase 绑定
+
+- **什么时候用**：写或修改 spec、把 spec 送议会、或让 spec 进入 plan 之前。
+- **做什么**：五条判据（文件存在 / 编写者独立 / 用例合格 / spec 外链 / 一起送审）+ 正反例、降级口径、例外与冲突裁决；读完须产出「五条判据已核清单」。
+- **不做什么**：写 spec 内容（走 `prd-to-specs`）；议会评审流程（走 `parliament`）；质量与交付审计（走 `dev-workflow`）。
