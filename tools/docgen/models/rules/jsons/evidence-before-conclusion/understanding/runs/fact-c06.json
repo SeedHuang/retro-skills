@@ -1,0 +1,10 @@
+{
+  "factId": "c06",
+  "questionId": "C06",
+  "command": "(Get-ChildItem rules -Filter *.md).Count",
+  "actual": "1",
+  "expected": "1",
+  "match": true,
+  "producedBy": "rule-questions.fact",
+  "executedAt": "2026-11-16T03:51:12.513Z"
+}

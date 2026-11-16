@@ -5,100 +5,224 @@
     {
       "leafId": "L-WHEN",
       "domain": "R-TRIGGER",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C11"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R1-FORM-SINGLE",
       "domain": "D-锚形态",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R1-FORM-PATH",
       "domain": "D-锚形态",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R1-FORM-CMD",
       "domain": "D-锚形态",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R1-FORM-REF",
       "domain": "D-锚形态",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R1-CONTENT",
       "domain": "D-锚内容",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R2-SCOPE",
       "domain": "D-范围",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C12"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R3-TARGET",
       "domain": "D-目标",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R4-NUM",
       "domain": "D-数字",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R4-EXEMPT-NUM",
       "domain": "D-数字",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R5-MISS",
       "domain": "D-查无",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C12"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R5-EXEMPT-HIT",
       "domain": "D-查无",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C12"
+      ],
+      "covered": true
     },
     {
       "leafId": "L-R5-EXEMPT-EXIST",
       "domain": "D-查无",
-      "questionIds": [],
-      "covered": false
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C12"
+      ],
+      "covered": true
     }
   ],
-  "unassigned": [
-    "L-WHEN",
-    "L-R1-FORM-SINGLE",
-    "L-R1-FORM-PATH",
-    "L-R1-FORM-CMD",
-    "L-R1-FORM-REF",
-    "L-R1-CONTENT",
-    "L-R2-SCOPE",
-    "L-R3-TARGET",
-    "L-R4-NUM",
-    "L-R4-EXEMPT-NUM",
-    "L-R5-MISS",
-    "L-R5-EXEMPT-HIT",
-    "L-R5-EXEMPT-EXIST"
-  ],
+  "unassigned": [],
   "coverage": {
     "leaves": 13,
-    "covered": 0,
-    "rate": 0
+    "covered": 13,
+    "rate": 1
   }
 }

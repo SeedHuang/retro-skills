@@ -1,16 +1,21 @@
-// 出题 CLI 测试（spec §3.3 / §4.2）：leaves 只读、matrix 落盘、题按域挂叶子、覆盖率实算
+// 出题 CLI 测试（spec §3.3 / §4.2）：leaves 只读、matrix 落盘、题按域挂叶子、覆盖率实算、fact 执行与记录
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { buildMatrix, loadLeaves, renderMatrixMd, writeMatrixArtifacts } from './rule-questions.mjs'
+import { buildMatrix, executeFact, findFact, loadLeaves, recordFact, renderMatrixMd, writeMatrixArtifacts } from './rule-questions.mjs'
 
+/** 跨平台取数命令：不依赖 powershell / sh 方言 */
+const PORTABLE_ONE = `node -e "process.stdout.write('1')"`
 const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO = resolve(HERE, '..')
 const CLI = join(HERE, 'rule-questions.mjs')
 const RULE = 'evidence-before-conclusion'
+/** 输出当前工作目录，用于验证事实命令的 cwd 基准 */
+const PORTABLE_PWD = `node -e "process.stdout.write(process.cwd())"`
 
 test('leaves 子命令：exit 0，输出叶子清单与未决词', () => {
   const r = spawnSync(process.execPath, [CLI, 'leaves', '--rule', RULE], { encoding: 'utf8' })
@@ -74,4 +79,59 @@ test('未知子命令与缺参数均 exit 2', () => {
   assert.match(unknown.stderr, /NotImplemented/)
   const noRule = spawnSync(process.execPath, [CLI, 'leaves'], { encoding: 'utf8' })
   assert.equal(noRule.status, 2)
+  const wrongFlag = spawnSync(process.execPath, [CLI, 'matrix', '--rule', RULE, '--fact', 'c06'], { encoding: 'utf8' })
+  assert.equal(wrongFlag.status, 2, 'matrix 不得接受 --fact')
+  assert.match(wrongFlag.stderr, /不接受 --fact/)
+  const factNoId = spawnSync(process.execPath, [CLI, 'fact', '--rule', RULE], { encoding: 'utf8' })
+  assert.equal(factNoId.status, 2)
+})
+
+test('fact：按 id 定位事实分支，actual 取输出首个非空行', () => {
+  const questions = {
+    cases: [
+      { id: 'C06', facts: [{ id: 'c06', value: '1', command: PORTABLE_ONE }] },
+      { id: 'C07', facts: [] },
+      { id: 'C08', facts: [{ value: 'x', command: PORTABLE_ONE }] },
+    ],
+  }
+  assert.equal(findFact(questions, 'c06').caseId, 'C06')
+  assert.equal(findFact(questions, 'c08').caseId, 'C08', '缺 id 时回落到题号小写')
+  assert.equal(findFact(questions, 'nope'), null)
+  assert.deepEqual(executeFact(PORTABLE_ONE), { actual: '1', exitCode: 0, stderr: '' })
+})
+
+test('fact：命令固定以仓库根为 cwd，不随调用目录漂移', () => {
+  // Windows 的 tmpdir 可能是 8.3 短名，用 native realpath 归一到长名再比
+  const sameDir = (a, b) => realpathSync.native(resolve(a)).toLowerCase() === realpathSync.native(resolve(b)).toLowerCase()
+  assert.ok(sameDir(executeFact(PORTABLE_PWD).actual, REPO), '默认 cwd 必须是仓库根')
+  const dir = mkdtempSync(join(tmpdir(), 'rule-cwd-'))
+  try {
+    assert.ok(sameDir(executeFact(PORTABLE_PWD, { cwd: dir }).actual, dir), 'cwd 可显式覆盖')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('fact：落 runs/fact-<id>.json，期望与实际比对入记录', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rule-fact-'))
+  try {
+    const questions = { cases: [{ id: 'C06', facts: [{ id: 'c06', value: '1', command: PORTABLE_ONE }] }] }
+    const { record, path } = recordFact(RULE, 'c06', { outDir: dir, questions })
+    assert.equal(path, join(dir, 'fact-c06.json'), '返回路径须与实际落盘位置一致')
+    assert.equal(record.actual, '1')
+    assert.equal(record.match, true)
+    assert.equal(record.producedBy, 'rule-questions.fact')
+    const saved = JSON.parse(readFileSync(join(dir, 'fact-c06.json'), 'utf8'))
+    assert.deepEqual(saved, record)
+    assert.throws(() => recordFact(RULE, 'nope', { outDir: dir, questions }), /未找到事实分支/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('事实分支与题面一致：C06 的 facts 值为 1 且 runRef 指向 fact-c06', () => {
+  const questions = JSON.parse(readFileSync(join(HERE, '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', 'questions.json'), 'utf8'))
+  const c06 = questions.cases.find((c) => c.id === 'C06')
+  assert.deepEqual(c06.facts.map((f) => ({ id: f.id, value: f.value, runRef: f.runRef })), [{ id: 'c06', value: '1', runRef: 'runs/fact-c06.json' }])
+  assert.ok(!c06.conclusion.includes('12 个规则文件'), 'C06 题面不得再写 12')
 })

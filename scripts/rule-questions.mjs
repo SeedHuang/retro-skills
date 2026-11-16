@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// 出题 CLI（spec §3.3）：S1 只接 leaves / matrix；check、fact 留后续步骤。
+// 出题 CLI（spec §3.3）：leaves / matrix / fact；check 留 S3。
 // 路径按 --rule <id> 固定映射到 models/rules/jsons/<id>/understanding/，不读 cwd。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
 import { buildLeavesDocument } from '../tools/docgen/models/rules/verify/predicates.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const RULES_ROOT = resolve(HERE, '..', 'tools', 'docgen', 'models', 'rules', 'jsons')
+const REPO = resolve(HERE, '..')
+const RULES_ROOT = resolve(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
 
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 
@@ -97,20 +99,66 @@ export function writeMatrixArtifacts(ruleId, outDir = join(ruleDir(ruleId), 'und
   return { leavesDoc, matrix }
 }
 
+/** 事实分支按 id 定位（缺 id 时回落到题号小写） */
+export function findFact(questions, factId) {
+  for (const c of questions.cases ?? []) {
+    for (const fact of c.facts ?? []) {
+      if ((fact.id ?? String(c.id).toLowerCase()) === factId) return { caseId: c.id, fact }
+    }
+  }
+  return null
+}
+
+/** 执行取数命令，actual 取输出首个非空行（spec §3.3 fact）；cwd 固定仓库根，与 --rule 解析同一基准 */
+export function executeFact(command, { cwd = REPO } = {}) {
+  const runner = process.platform === 'win32' ? { file: 'powershell', args: ['-NoProfile', '-Command', command] } : { file: 'sh', args: ['-c', command] }
+  const r = spawnSync(runner.file, runner.args, { encoding: 'utf8', cwd })
+  const firstLine = (text) => (text ?? '').split(/\r?\n/).map((x) => x.trim()).find(Boolean) ?? ''
+  return { actual: firstLine(r.stdout), exitCode: r.status, stderr: firstLine(r.stderr) }
+}
+
+/** 跑一条事实分支并写 understanding/runs/fact-<id>.json */
+export function recordFact(ruleId, factId, { outDir = join(ruleDir(ruleId), 'understanding', 'runs'), questions, producedBy = 'rule-questions.fact' } = {}) {
+  const source = questions ?? readJson(join(ruleDir(ruleId), 'understanding', 'questions.json'))
+  const hit = findFact(source, factId)
+  if (!hit) throw new Error(`未找到事实分支：${factId}`)
+  const run = executeFact(hit.fact.command)
+  if (run.exitCode !== 0) throw new Error(`事实命令退出码 ${run.exitCode}：${hit.fact.command}`)
+  const record = {
+    factId,
+    questionId: hit.caseId,
+    command: hit.fact.command,
+    actual: run.actual,
+    expected: hit.fact.value,
+    match: String(hit.fact.value) === run.actual,
+    producedBy,
+    executedAt: new Date().toISOString(),
+  }
+  mkdirSync(outDir, { recursive: true })
+  const file = join(outDir, `fact-${factId}.json`)
+  writeFileSync(file, JSON.stringify(record, null, 2) + '\n')
+  return { record, path: file }
+}
+
 function parseArgs(argv) {
-  const args = { sub: argv[0], rule: null }
+  const args = { sub: argv[0], rule: null, fact: null }
   if (!args.sub) {
-    console.error('InvalidArgs: 缺子命令（leaves / matrix）')
+    console.error('InvalidArgs: 缺子命令（leaves / matrix / fact）')
     process.exit(2)
   }
   for (let i = 1; i < argv.length; i += 1) {
-    if (argv[i] === '--rule') {
-      const v = argv[i + 1]
-      if (!v || v.startsWith('--')) {
-        console.error('InvalidArgs: --rule 缺值')
+    if (argv[i] === '--rule' || argv[i] === '--fact') {
+      const key = argv[i] === '--rule' ? 'rule' : 'fact'
+      if (key === 'fact' && args.sub !== 'fact') {
+        console.error(`InvalidArgs: ${args.sub} 不接受 --fact`)
         process.exit(2)
       }
-      args.rule = v
+      const v = argv[i + 1]
+      if (!v || v.startsWith('--')) {
+        console.error(`InvalidArgs: ${argv[i]} 缺值`)
+        process.exit(2)
+      }
+      args[key] = v
       i += 1
       continue
     }
@@ -138,7 +186,16 @@ export function main(argv = process.argv.slice(2)) {
     console.log(`未覆盖叶子：${matrix.unassigned.length ? matrix.unassigned.join('、') : '无'}（叶子 ${leavesDoc.leaves.length}）`)
     return 0
   }
-  console.error(`NotImplemented: ${args.sub} 在后续步骤接入（S3 check / S2 fact）`)
+  if (args.sub === 'fact') {
+    if (!args.fact) {
+      console.error('InvalidArgs: fact 子命令必须给 --fact <factId>')
+      return 2
+    }
+    const { record } = recordFact(args.rule, args.fact)
+    console.log(`fact ${record.factId}（${record.questionId}）：${record.command} → ${record.actual}（期望 ${record.expected}，${record.match ? '一致' : '不一致'}）`)
+    return record.match ? 0 : 1
+  }
+  console.error(`NotImplemented: ${args.sub} 在后续步骤接入（S3 check）`)
   return 2
 }
 
