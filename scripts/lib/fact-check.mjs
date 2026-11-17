@@ -25,8 +25,10 @@ const PS_CMD = /\b(?:Get|Set|Test|Where|Select|Measure|ForEach|New|Remove|Copy|M
 
 export function runCommand(command, { root, timeout = 20000 } = {}) {
   const isPowerShell = !/^\s*(?:powershell|pwsh|node|npm|npx|git|scs)\b/i.test(command) && PS_CMD.test(command)
+  // PowerShell 管道输出的默认编码是控制台代码页（中文 Windows = GBK），声明侧是 UTF-8；
+  // 不显式切 UTF-8，中文标签会在「输出首行」比对时乱码假失败（2026-11-17 T01 factMatch 假红实证）。
   const r = isPowerShell
-    ? spawnSync('powershell', ['-NoProfile', '-Command', command], { cwd: root, encoding: 'utf8', timeout, windowsHide: true })
+    ? spawnSync('powershell', ['-NoProfile', '-Command', `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; ${command}`], { cwd: root, encoding: 'utf8', timeout, windowsHide: true })
     : spawnSync(command, { cwd: root, shell: true, encoding: 'utf8', timeout, windowsHide: true })
   // 非零退出码也判失败：失败命令的 stderr 报错不应参与「输出首行」比对
   if (r.error || r.status !== 0) return { ok: false, status: r.status, first: '', text: '' }

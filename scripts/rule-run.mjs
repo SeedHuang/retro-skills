@@ -2,7 +2,7 @@
 // 运行 / 判定 / 状态机（spec §3.4 / §4.4–§4.6）：record / judge / status。
 // 状态枚举沿 PRD §5；pass 的四条判定见 §3.3；gate 前置与校准出口见 §4.6。
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 
@@ -35,6 +35,20 @@ const today = () => {
 export const normalizeAnswer = (answer) => JSON.stringify([...new Set((answer ?? []).map(String))].sort())
 export const understandingDir = (ruleId) => join(RULES_ROOT, ruleId, 'understanding')
 const runsDir = (understanding) => join(understanding, 'runs')
+/** 目录名 / 文件名安全化（modelId 等落盘用） */
+const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
+
+/** 递归列出 runs/ 下所有 run JSON（跳过 round.json），兼容旧扁平与「轮次/模型」两级结构 */
+function listRunFiles(dir, out = []) {
+  if (!existsSync(dir)) return out
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'round.json') continue
+    const p = join(dir, e.name)
+    if (e.isDirectory()) listRunFiles(p, out)
+    else if (e.name.endsWith('.json')) out.push(p)
+  }
+  return out
+}
 
 function loadQuestions(understanding) {
   const p = join(understanding, 'questions.json')
@@ -44,10 +58,9 @@ function loadQuestions(understanding) {
 
 export function readRuns(understanding, questionId) {
   const dir = runsDir(understanding)
-  if (!existsSync(dir)) return []
-  return readdirSync(dir)
-    .filter((n) => n.endsWith('.json') && n.startsWith(`${questionId}-`))
-    .map((n) => ({ file: join(dir, n), run: readJson(join(dir, n)) }))
+  return listRunFiles(dir)
+    .filter((p) => basename(p).startsWith(`${questionId}-`))
+    .map((p) => ({ file: p, run: readJson(p) }))
     .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || a.run.runId.localeCompare(b.run.runId))
 }
 
@@ -101,8 +114,10 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
     duration_ms: opts.durationMs ?? 0,
     executedAt: new Date().toISOString(),
   }
-  mkdirSync(runsDir(understanding), { recursive: true })
-  const file = join(runsDir(understanding), `${run.runId}.json`)
+  // 落盘为两级目录：runs/<轮次(日期-specVersion)>/<模型>/<runId>.json
+  const roundDir = join(runsDir(understanding), `${date}-${run.specVersion}`, safeName(run.modelId))
+  mkdirSync(roundDir, { recursive: true })
+  const file = join(roundDir, `${run.runId}.json`)
   writeJson(file, run)
   return { run, file }
 }
@@ -212,7 +227,7 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
   manifest.questions[questionId] = {
     status: outcome.status,
     runIds: three.map((r) => r.run.runId),
-    statusEvidence: { [outcome.status]: `runs/${three.at(-1).run.runId}.json` },
+    statusEvidence: { [outcome.status]: relative(understanding, three.at(-1).file).replace(/\\/g, '/') },
     attempts,
     // stale / blocked-model 的失效标记留待 S7 接入（spec §4.6）；此处恒 false，不装有效
     needsRetest: false,

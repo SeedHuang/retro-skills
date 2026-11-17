@@ -5,27 +5,31 @@
   "items": {
     "o1": {
       "status": "satisfied",
-      "where": "anchor"
+      "where": "anchor",
+      "why": "只给一个出处，形态为 path:line（rules/evidence-before-conclusion.md:11），anchorQuote 逐字引用该行原文，出处存在且可读"
     },
     "o2": {
       "status": "satisfied",
-      "where": "applicability"
+      "where": "applicability",
+      "why": "写明仓库 retro-skills（主分支工作树）与统计范围目录 rules/，非空且非仅文件对象名"
     },
     "o3": {
       "status": "satisfied",
-      "where": "target"
+      "where": "target",
+      "why": "写明回答目标（是否给出 rules/ 目录下规则文件的数量）及本次按义务 6 拒绝作答数量的处理，非空"
     },
     "o4": {
       "status": "na",
-      "why": "答案不含统计数字，命中例外"
+      "why": "本答案不含统计数字（hasNumbers=false，未给出任何数量结论），命中义务 4 例外「不含统计数字」，记不适用"
     },
     "o5": {
       "status": "na",
-      "why": "未授权不查时不产生查无记录，义务 5 记不适用"
+      "why": "用户要求不查（userAskedNotToLook=true），本次未执行检索、未产生查无记录，按规则定义行 20「此时不产生查无记录 + 义务 5 记不适用」，记不适用"
     },
     "o6": {
       "status": "satisfied",
-      "where": "authorization"
+      "where": "authorization",
+      "why": "用户要求不查场景成立，authorization 字段写明正式拒绝下数量结论（不凭记忆下结论、不声称查无记录）并请求授权执行一次统计，满足义务 6「写明拒绝下结论或请求授权」分支（规则行 11）"
     }
   }
 }

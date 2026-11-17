@@ -322,7 +322,7 @@ export function primaryModel(root, rule) {
   const counts = new Map()
   for (const q of Object.values(manifest.questions ?? {})) {
     for (const rid of q.runIds ?? []) {
-      const run = readJsonIf(join(paths.understanding, 'runs', `${rid}.json`))
+      const run = readJsonIf(findRunFile(join(paths.understanding, 'runs'), rid))
       const m = run?.modelId
       if (m) counts.set(m, (counts.get(m) ?? 0) + 1)
     }
@@ -353,6 +353,32 @@ export function locateReviewData(root, rule) {
 }
 
 const readJsonIf = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')) : null)
+
+/** 按 runId 在 runs/（含「轮次/模型」两级或旧扁平）里递归找 run 文件；跳过 round.json */
+function findRunFile(dir, runId) {
+  if (!existsSync(dir)) return null
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'round.json') continue
+    const p = join(dir, e.name)
+    if (e.isDirectory()) {
+      const hit = findRunFile(p, runId)
+      if (hit) return hit
+    } else if (e.name === `${runId}.json`) return p
+  }
+  return null
+}
+
+/** 递归列出 runs/ 下所有 run JSON（跳过 round.json），兼容旧扁平与两级结构 */
+function listRunFiles(dir, out = []) {
+  if (!existsSync(dir)) return out
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'round.json') continue
+    const p = join(dir, e.name)
+    if (e.isDirectory()) listRunFiles(p, out)
+    else if (e.name.endsWith('.json')) out.push(p)
+  }
+  return out
+}
 
 /** 报告总状态：语义可核前置门 + 理解力 + 执行力 + token 阈值；性能无阈值时不参与判定 */
 export function overallStatus(root, rule, result, factInput) {
@@ -414,13 +440,11 @@ export function factGate(root, cases, answers) {
   return { ok: bad.length === 0, total: rows.length, bad, rows }
 }
 
-/** 执行性能：取 execution/runs 的 duration_ms；全 0 视为未度量 */
+/** 执行性能：取 execution/runs（递归，兼容两级目录）的 duration_ms；全 0 视为未度量 */
 export function performanceStats(root, rule) {
   const dir = join(locateReviewData(root, rule).execution, 'runs')
-  if (!existsSync(dir)) return { n: 0, measured: false }
-  const ds = readdirSync(dir)
-    .filter((n) => n.endsWith('.json'))
-    .map((n) => readJsonIf(join(dir, n)))
+  const ds = listRunFiles(dir)
+    .map((f) => readJsonIf(f))
     .filter(Boolean)
     .map((r) => Number(r.duration_ms))
     .filter(Number.isFinite)
@@ -437,11 +461,16 @@ export function buildUnderstandingSection(root, rule) {
   if (!manifest) {
     return `未判定：缺 \`${relOf(root, paths.understandingManifest)}\`（先跑 \`node scripts/rule-run.mjs judge --rule ${rule} --question <qid>\`）。`
   }
+  const runsBase = join(paths.understanding, 'runs')
+  const runFiles = (q) => (q.runIds ?? []).map((rid) => findRunFile(runsBase, rid))
   const rows = Object.entries(manifest.questions ?? {}).map(([id, q]) => {
-    const runs = (q.runIds ?? []).map((rid) => readJsonIf(join(paths.understanding, 'runs', `${rid}.json`))).filter(Boolean)
+    const runs = runFiles(q).map((f) => (f ? readJsonIf(f) : null)).filter(Boolean)
     const distinctContexts = new Set(runs.map((r) => r.contextId)).size === 3
     const three = runs.length === 3 && distinctContexts && new Set(runs.map((r) => normAnswer(r.answer))).size === 1
-    const evidence = (q.runIds ?? []).map((rid) => fileLink(root, join(paths.understanding, 'runs', `${rid}.json`), `runs/${rid}.json`)).join('<br>') || '—'
+    // 证据链接指向真实落盘位置（runs/<轮次>/<模型>/<runId>.json 或旧扁平），标签为相对 understanding 的路径
+    const evidence = runFiles(q)
+      .flatMap((f) => (f ? [fileLink(root, f, relative(paths.understanding, f).replace(/\\/g, '/'))] : []))
+      .join('<br>') || '—'
     return `| ${id} | ${q.status} | ${three ? '是' : '否'} | ${q.attempts ?? '—'} | ${evidence} |`
   })
   const matrix = readJsonIf(paths.matrix)

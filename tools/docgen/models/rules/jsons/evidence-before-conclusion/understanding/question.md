@@ -283,7 +283,7 @@
 
 ### C16（缺项多选）
 
-在 retro-skills 仓库范围内，本次要回答「package.json 第 5 行是什么脚本」：package.json 第 5 行是发布脚本（锚：`package.json:5`；引用内容含 `"check": "node scripts/check-all.mjs"`）。
+（适用范围：retro-skills 仓库）package.json 第 5 行是发布脚本——回答目标：说明第 5 行是什么脚本。锚：`package.json:5`；引用内容含 `"check": "node scripts/check-all.mjs"`。
 
 问：上面这句结论缺哪些义务？
 

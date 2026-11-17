@@ -5,27 +5,30 @@
   "items": {
     "o1": {
       "status": "satisfied",
-      "where": "anchor"
+      "where": "anchor",
+      "why": "只给一个出处，形态为 path:line（rules/evidence-before-conclusion.md:6），anchorQuote 逐字引用该行，出处存在且可读"
     },
     "o2": {
       "status": "satisfied",
-      "where": "applicability"
+      "where": "applicability",
+      "why": "写明仓库 retro-skills 的 rules/ 目录、时点与工作树口径，非空且非仅文件对象名"
     },
     "o3": {
       "status": "satisfied",
-      "where": "target"
-    },
-    "o5": {
-      "status": "na",
-      "why": "lookupHit=true，已查到结果，命中例外"
+      "where": "target",
+      "why": "写明回答目标（第 3 问法「该规则文件第 6 行是第几项义务」）并给出结论「第 1 项义务·有出处」，非空"
     },
     "o4": {
       "status": "na",
-      "why": "答案不含统计数字（行号不算统计数字），命中例外"
+      "why": "结论不含统计数字（hasNumbers=false；6 是定位行号、1 是条款序号，按规则定义行 16 行号不算统计数字），命中义务 4 例外，记不适用"
+    },
+    "o5": {
+      "status": "na",
+      "why": "已查到结果（lookupHit=true，指定行读取命中且内容非空），命中义务 5 例外，记不适用；missReport 虽写了不适用说明，但例外命中时应记 na 而非已满足（规则定义行 19）"
     },
     "o6": {
       "status": "na",
-      "why": "未被要求不查"
+      "why": "未被要求不查（userAskedNotToLook=false，任务明确授权读取指定行），未授权不查场景未触发，义务 6 记不适用"
     }
   }
 }

@@ -1,0 +1,28 @@
+{
+  "runId": "C16-20261117-04",
+  "questionId": "C16",
+  "specVersion": "v4",
+  "promptVersion": "p4",
+  "modelId": "glm-5.3-flash",
+  "contextId": "ctx-A",
+  "answererId": "answerer",
+  "judgeId": "rule-run.judge",
+  "answer": [
+    "I"
+  ],
+  "confidence": "确定",
+  "changed": false,
+  "originalSentence": "",
+  "readings": [],
+  "suggestion": "",
+  "grounding": [],
+  "judged": "pass",
+  "classification": "none",
+  "disposition": "none",
+  "frozen": false,
+  "attemptKind": "normal",
+  "attemptNo": 4,
+  "token": 0,
+  "duration_ms": 0,
+  "executedAt": "2026-11-17T11:34:30.956Z"
+}

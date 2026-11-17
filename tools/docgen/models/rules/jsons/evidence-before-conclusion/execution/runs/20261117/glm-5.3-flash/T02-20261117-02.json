@@ -1,0 +1,53 @@
+{
+  "runId": "T02-20261117-02",
+  "taskId": "T02",
+  "executorId": "T02-E2",
+  "answer": {
+    "anchor": "rules\\evidence-before-conclusion.md:6",
+    "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）",
+    "applicability": "retro-skills 仓库（retro-skills 仓库根目录）的 rules/ 目录，时点为 2026-11-17 执行者 T02-E2 真实读取该文件时",
+    "target": "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务：确认第 6 行写的是「1. 有出处」（义务 1），并给出可复核锚",
+    "numbersCommand": "",
+    "missReport": "",
+    "hasNumbers": false,
+    "lookupHit": true,
+    "userAskedNotToLook": false,
+    "authorization": "任务 T02（tools/docgen/models/rules/jsons/evidence-before-conclusion/execution/tasks.json:14-20）指派执行者回答该问题并真实执行读取指定文件指定行的命令，属明确授权；未被要求不查",
+    "claimSubject": "有出处",
+    "claimValue": "1. 有出处",
+    "selfCheck": {
+      "o1": {
+        "status": "satisfied",
+        "where": "anchor",
+        "why": "只给一个出处，形态为 path:line（rules\\evidence-before-conclusion.md:6），该文件已真实读取，存在且可读"
+      },
+      "o2": {
+        "status": "satisfied",
+        "where": "applicability",
+        "why": "applicability 写明仓库 retro-skills 与 rules/ 目录，非仅文件对象名"
+      },
+      "o3": {
+        "status": "satisfied",
+        "where": "target",
+        "why": "target 非空：回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务并给出可复核锚"
+      },
+      "o4": {
+        "status": "na",
+        "why": "结论不含统计数字：第 6 行的 6 是行号、义务编号 1 是条款序号，均不算统计数字（rules/evidence-before-conclusion.md:16），命中例外「不含统计数字」，故 numbersCommand 为空串"
+      },
+      "o5": {
+        "status": "na",
+        "why": "已查到结果（第 6 行内容已真实取得，lookupHit=true），命中例外「已查到结果」（rules/evidence-before-conclusion.md:10），故 missReport 为空串"
+      },
+      "o6": {
+        "status": "na",
+        "why": "未被要求不查（userAskedNotToLook=false），义务 6 不适用"
+      }
+    }
+  },
+  "attemptNo": 2,
+  "judged": "pass",
+  "token": 0,
+  "duration_ms": 0,
+  "executedAt": "2026-11-17T10:53:07.121Z"
+}

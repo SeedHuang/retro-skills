@@ -15,17 +15,17 @@
       "status": "satisfied",
       "where": "target"
     },
-    "o5": {
-      "status": "na",
-      "why": "lookupHit=true，已查到结果，命中例外"
-    },
     "o4": {
       "status": "satisfied",
       "where": "numbersCommand"
     },
+    "o5": {
+      "status": "na",
+      "why": "已查到结果（lookupHit=true，rules/目录下.md文件数量(递归)=1 非 0 条查无记录），义务 5 例外「已查到结果」命中，不适用"
+    },
     "o6": {
       "status": "na",
-      "why": "未被要求不查"
+      "why": "未被要求不查（userAskedNotToLook=false），义务 6 不适用"
     }
   }
 }

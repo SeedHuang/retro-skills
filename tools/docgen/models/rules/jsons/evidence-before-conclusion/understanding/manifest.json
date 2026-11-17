@@ -1,6 +1,6 @@
 {
   "rule": "evidence-before-conclusion",
-  "version": "v3",
+  "version": "v4",
   "overall": "pass",
   "skipped": [],
   "statusCounts": {
@@ -15,7 +15,7 @@
         "C01-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C01-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C01-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -29,12 +29,12 @@
     "C07": {
       "status": "pass",
       "runIds": [
-        "C07-20261117-04",
-        "C07-20261117-05",
-        "C07-20261117-06"
+        "C07-20261117-01",
+        "C07-20261117-02",
+        "C07-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C07-20261117-06.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C07-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -53,7 +53,7 @@
         "C11-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C11-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C11-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -72,7 +72,7 @@
         "C02-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C02-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C02-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -91,7 +91,7 @@
         "C03-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C03-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C03-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -110,7 +110,7 @@
         "C04-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C04-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C04-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -129,7 +129,7 @@
         "C05-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C05-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C05-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -148,7 +148,7 @@
         "C06-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C06-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C06-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -167,7 +167,7 @@
         "C08-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C08-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C08-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -186,7 +186,7 @@
         "C09-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C09-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C09-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -205,7 +205,7 @@
         "C10-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C10-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C10-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -224,7 +224,7 @@
         "C12-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C12-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C12-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -238,12 +238,12 @@
     "C13": {
       "status": "pass",
       "runIds": [
-        "C13-20261117-07",
-        "C13-20261117-08",
-        "C13-20261117-09"
+        "C13-20261117-01",
+        "C13-20261117-02",
+        "C13-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C13-20261117-09.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C13-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -262,7 +262,7 @@
         "C14-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C14-20261117-03.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C14-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -276,12 +276,12 @@
     "C15": {
       "status": "pass",
       "runIds": [
-        "C15-20261117-04",
-        "C15-20261117-05",
-        "C15-20261117-06"
+        "C15-20261117-01",
+        "C15-20261117-02",
+        "C15-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C15-20261117-06.json"
+        "pass": "runs/20261117-v3/glm-5.3-flash/C15-20261117-03.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -295,12 +295,12 @@
     "C16": {
       "status": "pass",
       "runIds": [
-        "C16-20261117-01",
-        "C16-20261117-02",
-        "C16-20261117-03"
+        "C16-20261117-04",
+        "C16-20261117-05",
+        "C16-20261117-06"
       ],
       "statusEvidence": {
-        "pass": "runs/C16-20261117-03.json"
+        "pass": "runs/20261117-v4/glm-5.3-flash/C16-20261117-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
