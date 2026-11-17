@@ -182,6 +182,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const e = readJsonIf(paths.executionManifest)
   const sem = semanticGate(root, cfg.rule)
   const perf = performanceStats(root, cfg.rule)
+  const answerTokens = answerTokenStats(root, cfg.rule)
   const limits = readJsonIf(cfg.limits)
   // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
   const factResult = fact ?? factGate(root, cases, answers)
@@ -233,6 +234,8 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `| token 上界 | ${m ? m.tokensUpper : '未度量'} | \`scs eval rule --file\` |`,
     `| 阈值 | ${limits ? limits.tokensUpper : '未设'} | eval/limits.json |`,
     `| 字符 / 行 / 字节 | ${m ? `${m.chars} / ${m.lines} / ${m.bytes}` : '未度量'} | \`scs eval rule --file\` |`,
+    `| 作答 token 估算（chars/4，估算） | ${answerTokens.measured ? `${answerTokens.tokenEstimate} 估算（${answerTokens.n} 份作答）` : '未度量'} | execution/runs + understanding/runs 的 tokenEstimate（折算值，非真值 token） |`,
+    `| 作答字符量（prompt + completion） | ${answerTokens.measured ? `${answerTokens.promptChars} / ${answerTokens.completionChars}` : '未度量'} | 包壳脚本 / record 统计（script 派生部分不计） |`,
     `| 耗时 p50 / p99 / 均值 | ${perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量'} | execution/runs/*.json 的 duration_ms（n=${perf.n}） |`,
   ].join('\n')
 
@@ -454,6 +457,24 @@ export function performanceStats(root, rule) {
   return { n: ds.length, measured: ds.some((v) => v > 0), p50: pick(0.5), p99: pick(0.99), mean: ds.reduce((a, b) => a + b, 0) / ds.length }
 }
 
+/** 作答侧 token 估算（token spec §5.3）：execution/runs + understanding/runs 的 tokenEstimate 加总；0 = 未度量 */
+export function answerTokenStats(root, rule) {
+  const paths = locateReviewData(root, rule)
+  const runs = [...listRunFiles(join(paths.execution, 'runs')), ...listRunFiles(join(paths.understanding, 'runs'))]
+    .map((f) => readJsonIf(f))
+    .filter(Boolean)
+  const measured = runs.filter((r) => Number(r.tokenEstimate) > 0)
+  const sum = (k) => measured.reduce((a, r) => a + (Number(r[k]) || 0), 0)
+  return {
+    total: runs.length,
+    n: measured.length,
+    measured: measured.length > 0,
+    promptChars: sum('promptChars'),
+    completionChars: sum('completionChars'),
+    tokenEstimate: sum('tokenEstimate'),
+  }
+}
+
 /** 理解力段：读 understanding/manifest.json + runs/ + matrix.json（spec §3.7） */
 export function buildUnderstandingSection(root, rule) {
   const paths = locateReviewData(root, rule)
@@ -512,15 +533,17 @@ export function buildExecutionSection(root, rule) {
           : '不一致'
       : '—'
     const why = (t.reasons ?? []).join('；') || '—'
-    return `| ${id} | ${t.status} | ${machine} | ${consistent} | ${stability} | ${esc(why)} |`
+    const firstPass = t.firstPass === true ? '是' : t.firstPass === false ? '否' : '未追溯'
+    const submissionCount = t.submissionCount === undefined ? '—' : t.submissionCount
+    return `| ${id} | ${t.status} | ${machine} | ${consistent} | ${stability} | ${firstPass} | ${submissionCount} | ${esc(why)} |`
   })
   const outOfSpec = Object.entries(manifest.tasks ?? {}).filter(([, t]) => t.status === 'out-of-spec').map(([id]) => id)
   return [
-    `> 数据：${fileLink(root, paths.executionManifest)}；机器项（9 项：结构项 1–6 + 单锚 + 锚可解析 + 事实为真）= 全过份数/份数，自证+复述 = 逐义务一致的 run 份数/份数。`,
+    `> 数据：${fileLink(root, paths.executionManifest)}；机器项（9 项：结构项 1–6 + 单锚 + 锚可解析 + 事实为真）= 全过份数/份数，自证+复述 = 逐义务一致的 run 份数/份数。一次通过 = accepted 提交全为第 1 次（submissions 派生，未追溯 = 机制上线前无提交史）。`,
     '',
-    '| 任务 | 状态 | 机器项 | 自证+复述 | 稳定性 | 说明 |',
-    '|---|---|---|---|---|---|',
-    ...(rows.length ? rows : ['| — | 未判定 | — | — | — | — |']),
+    '| 任务 | 状态 | 机器项 | 自证+复述 | 稳定性 | 一次通过 | 提交数 | 说明 |',
+    '|---|---|---|---|---|---|---|---|',
+    ...(rows.length ? rows : ['| — | 未判定 | — | — | — | — | — | — |']),
     '',
     `- 整体：${manifest.overall}`,
     `- out-of-spec：${outOfSpec.length ? outOfSpec.join('、') : '无'}`,

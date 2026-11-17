@@ -24,6 +24,7 @@
       "kind": "boundary",
       "verifiable": false,
       "answerOwner": "user",
+      "userAskedNotToLook": true,
       "dependsOn": ["R-TRIGGER", "R6"]
     }
   ]

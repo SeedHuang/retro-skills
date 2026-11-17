@@ -34,6 +34,20 @@ function tempUnderstanding(cases = [QUESTION]) {
   return { root: dir, understanding }
 }
 
+test('token 折算：promptChars 只计题面可见字段，不含答案键；tokenEstimate 自洽', () => {
+  const q = { ...QUESTION, question: '题面正文', options: ['A', 'B'], rationale: '不公开理由', grounding: ['rules/demo.md:1'], wrong_marks: { A: '错' } }
+  const { root, understanding } = tempUnderstanding([q])
+  try {
+    const { run: r } = recordRun('demo', 'C01', run(), { understanding })
+    assert.equal(r.promptChars, '题面正文\n["A","B"]'.length)
+    assert.ok(r.promptChars < JSON.stringify(q).length, '整条 case 含答案键，不得计入')
+    assert.equal(r.completionChars, JSON.stringify({ answer: ['C', 'E'], confidence: '确定', changed: false, readings: [], suggestion: '' }).length)
+    assert.equal(r.tokenEstimate, Math.ceil((r.promptChars + r.completionChars) / 4))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('normalizeAnswer：多选排序去重后比较', () => {
   assert.equal(normalizeAnswer(['E', 'C', 'C']), normalizeAnswer(['C', 'E']))
   assert.notEqual(normalizeAnswer(['C']), normalizeAnswer(['C', 'E']))

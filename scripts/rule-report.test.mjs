@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, factGate, overallStatus } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, factGate, overallStatus, answerTokenStats } from './rule-report.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
@@ -98,6 +98,8 @@ test('渲染报告：数据段填好、AI 段留白、库内两段缺 manifest �
     assert.match(md, /\| 理解力 \| 未判定（缺 understanding\/manifest\.json） \|/)
     assert.match(md, /\| token 消耗 \| 3 估算 \/ 10 上界；未设阈值 \|/)
     assert.match(md, /\| 执行性能 \| 未度量/)
+    assert.match(md, /\| 作答 token 估算（chars\/4，估算） \| 未度量 \|/)
+    assert.match(md, /\| 作答字符量（prompt \+ completion） \| 未度量 \|/)
     assert.match(md, /\| R1 用例理解力 \| 1\/1 \|/)
     assert.match(md, /\| M1 \|.*\| PASS \|/)
     assert.match(md, /\| W1 \|.*\| PASS \|/)
@@ -169,6 +171,23 @@ test('四维口径：语义可核前置门与执行性能统计', () => {
   }
 })
 
+test('作答侧 token 估算：tokenEstimate 加总，0 视为未度量', () => {
+  const root = fixture()
+  try {
+    const base = 'tools/docgen/models/rules/jsons/demo'
+    const put = (rel, obj) => {
+      const p = join(root, rel)
+      mkdirSync(dirname(p), { recursive: true })
+      writeFileSync(p, JSON.stringify(obj))
+    }
+    put(`${base}/execution/runs/T01-01.json`, { tokenEstimate: 100, promptChars: 300, completionChars: 100 })
+    put(`${base}/understanding/runs/C01-01.json`, { tokenEstimate: 0, promptChars: 0, completionChars: 0 })
+    assert.deepEqual(answerTokenStats(root, 'demo'), { total: 2, n: 1, measured: true, promptChars: 300, completionChars: 100, tokenEstimate: 100 })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结构项与稳定性', () => {
   const root = fixture()
   try {
@@ -199,6 +218,8 @@ test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结
             { machine: { items: { structure1: false } }, consistent: true },
           ],
           stability: { valid: true, determinismOnly: false },
+          firstPass: false,
+          submissionCount: 2,
           reasons: [],
         },
         T03: { status: 'out-of-spec', reasons: ['压力题'] },
@@ -215,7 +236,8 @@ test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结
     assert.match(u, /\[runs\/C01-20261116-01\.json\]\(file:\/\/\//)
     const e = buildExecutionSection(root, 'demo')
     assert.match(e, /\| T01 \| pass \| 2\/3 \| 3\/3 \| 3 问法一致 \|/)
-    assert.match(e, /\| T03 \| out-of-spec \|/)
+    assert.match(e, /\| T01 \| pass \| 2\/3 \| 3\/3 \| 3 问法一致 \| 否 \| 2 \|/)
+    assert.match(e, /\| T03 \| out-of-spec \|.*\| 未追溯 \| — \|/)
     assert.match(e, /out-of-spec：T03/)
 
     // 共用上下文 → 3/3 判否（P1-02）

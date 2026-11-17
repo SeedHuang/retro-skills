@@ -88,6 +88,20 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
   const currentVersion = existsSync(manifestPath) ? readJson(manifestPath).version : null
   const date = today()
   const seq = runs.filter((r) => r.run.runId.startsWith(`${questionId}-${date}-`)).length + 1
+  // token 折算（token spec §5.2）：promptChars = 规则正文 + 题面；completionChars = 作答原文；
+  // script 派生部分不计（token spec §3.3）。系数 chars/4 与 exec 侧同口径。
+  // 题面只取答题者可见字段（question + options）：questions.json 的 answer / grounding / rationale /
+  // wrong_marks / keySignature 是答案键与判据，若整条 JSON 计入会把答案键算进输入并高估 token 成本。
+  const question = questions.cases.find((c) => c.id === questionId)
+  const ruleFile = join(REPO, 'rules', `${ruleId}.md`)
+  const questionText = [question?.question, Array.isArray(question?.options) ? JSON.stringify(question.options) : '']
+    .filter(Boolean)
+    .join('\n')
+  const promptChars = opts.promptChars ?? (existsSync(ruleFile) ? readFileSync(ruleFile, 'utf8').length : 0) + questionText.length
+  const completionChars =
+    opts.completionChars ??
+    JSON.stringify({ answer: opts.answer.map(String), confidence, changed, readings, suggestion: opts.suggestion ?? '' }).length
+  const tokenEstimate = Math.ceil((Number(promptChars) + Number(completionChars)) / 4)
   const run = {
     runId: `${questionId}-${date}-${String(seq).padStart(2, '0')}`,
     questionId,
@@ -112,6 +126,9 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
     attemptNo: runs.length + 1,
     token: opts.token ?? 0,
     duration_ms: opts.durationMs ?? 0,
+    promptChars,
+    completionChars,
+    tokenEstimate,
     executedAt: new Date().toISOString(),
   }
   // 落盘为两级目录：runs/<轮次(日期-specVersion)>/<模型>/<runId>.json
@@ -293,6 +310,12 @@ function runRecord(flags) {
   const token = flags.token === undefined ? 0 : Number(flags.token)
   const durationMs = flags['duration-ms'] === undefined ? 0 : Number(flags['duration-ms'])
   if (!Number.isFinite(token) || !Number.isFinite(durationMs)) throw fail(2, 'token / duration-ms 必须是数字')
+  const numFlag = (name) => {
+    if (flags[name] === undefined) return undefined
+    const n = Number(flags[name])
+    if (!Number.isFinite(n) || n < 0) throw fail(2, `--${name} 必须是非负数字`)
+    return n
+  }
   const { run } = recordRun(flags.rule, flags.question, {
     answer,
     modelId: flags.model,
@@ -307,9 +330,11 @@ function runRecord(flags) {
     grounding,
     token,
     durationMs,
+    promptChars: numFlag('prompt-chars'),
+    completionChars: numFlag('completion-chars'),
     answererId: flags.answerer,
   })
-  console.log(`record ${run.runId}：${run.questionId} ${run.answer.join(',')}（${run.attemptKind}）`)
+  console.log(`record ${run.runId}：${run.questionId} ${run.answer.join(',')}（${run.attemptKind}；tokenEstimate ${run.tokenEstimate}）`)
   return 0
 }
 

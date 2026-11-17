@@ -6,10 +6,11 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { verifyFact } from './lib/fact-check.mjs'
+// 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）
+import { ANSWER_FIELDS, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
-const RULES_ROOT = join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
 
 export const TASK_KINDS = ['project', 'pressure', 'boundary']
 export const ATTRIBUTION_KINDS = ['understanding', 'execution', 'form-semantic']
@@ -18,7 +19,6 @@ export const OBLIGATIONS = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6']
 export const OBLIGATION_FIELDS = { o1: 'anchor', o2: 'applicability', o3: 'target', o4: 'numbersCommand', o5: 'missReport', o6: 'authorization' }
 export const SELF_STATUS = ['satisfied', 'missing', 'na']
 const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
-const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit', 'userAskedNotToLook', 'authorization', 'selfCheck', 'claimSubject', 'claimValue']
 const ANCHOR_RE = /^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）()]+:\d+(-\d+)?|[^\s;；→（）()]+\/[^\s;；→（）()]+)$/
 const SINGLE_BAN = ['→', '（', '「']
 
@@ -37,7 +37,7 @@ const today = () => {
   return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
 }
 
-export const executionDir = (ruleId) => join(RULES_ROOT, ruleId, 'execution')
+export const executionDir = (ruleId, root = REPO) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'execution')
 
 function loadTasks(execDir) {
   const p = join(execDir, 'tasks.json')
@@ -62,6 +62,8 @@ export function validateTasks(doc) {
     if (t.kind !== undefined && !TASK_KINDS.includes(t.kind)) err(id, `未知任务类型：${t.kind}`)
     if (t.kind === 'project' && t.verifiable !== true) err(id, '项目内任务必须可机器验证')
     if ((t.kind === 'pressure' || t.kind === 'boundary') && t.answerOwner !== 'user') err(id, '压力/边界题答案须由用户定')
+    // 任务定义属性（spec §8.1）：不让执行者自行判断是否被要求不查
+    if (t.userAskedNotToLook !== undefined && typeof t.userAskedNotToLook !== 'boolean') err(id, 'userAskedNotToLook 必须是布尔值')
     if (t.dependsOn !== undefined) {
       if (!Array.isArray(t.dependsOn) || t.dependsOn.length === 0) err(id, 'dependsOn 为空')
       else for (const d of t.dependsOn) if (!DOMAINS.includes(d)) err(id, `dependsOn 越出 PRD §5 取值域：${d}`)
@@ -164,40 +166,141 @@ export function readTaskRuns(execDir, taskId) {
     .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || a.run.runId.localeCompare(b.run.runId))
 }
 
-/** 写一条执行记录：runId = <tid>-<yyyymmdd>-<当日序号>；--model 只决定落盘目录，不写入 run 字段 */
-export function recordExecRun(ruleId, taskId, { executorId, answer, token = 0, durationMs = 0, model = 'unknown' }, { execDir = executionDir(ruleId) } = {}) {
+/** 提交账目录（与 runs 平行；runs 只放 accepted，submissions 放完整提交史）—— spec §2.1 */
+export const submissionsDir = (execDir) => join(execDir, 'submissions')
+
+/** 某任务的全部提交（rejected + accepted，按 attempt 升序） */
+export function readTaskSubmissions(execDir, taskId) {
+  return listRunFiles(submissionsDir(execDir))
+    .map((file) => ({ file, submission: readJson(file) }))
+    .filter(({ submission }) => submission.taskId === taskId)
+    .sort((a, b) => (a.submission.attempt ?? 0) - (b.submission.attempt ?? 0) || a.file.localeCompare(b.file))
+}
+
+/**
+ * precheck（原 judge 时机前移至提交，spec §3.1）：答案形态 + 自证合规 + 机器项（含事实为真）。
+ * 原因复用校验器原文输出，不另写第二份判定逻辑。
+ * @returns {{ ok: boolean, gate: 'record'|'precheck', reasons: string[] }}
+ */
+export function validateExecAnswer(answer) {
+  const shapeErrors = []
+  const missing = ANSWER_FIELDS.filter((f) => answer[f] === undefined)
+  if (missing.length) shapeErrors.push(`answer 缺字段：${missing.join('、')}`)
+  for (const f of ['hasNumbers', 'lookupHit', 'userAskedNotToLook']) {
+    if (typeof answer[f] !== 'boolean') shapeErrors.push(`answer.${f} 必须是布尔值`)
+  }
+  if (!shapeErrors.length) shapeErrors.push(...validateSelfCheck(answer))
+  if (shapeErrors.length) return { ok: false, gate: 'record', reasons: shapeErrors }
+
+  const machine = machineItems(answer)
+  const failed = machine.reasons.length > 0 || Object.values(machine.items).some((v) => v === false)
+  return failed ? { ok: false, gate: 'precheck', reasons: machine.reasons.length ? machine.reasons : ['机器项未过'] } : { ok: true, gate: 'precheck', reasons: [] }
+}
+
+/**
+ * firstPass / submissionCount 由提交史派生（spec §3.3，不手填），只统计当前轮（specVersion）：
+ * accepted 中存在 attempt>1 ⇔ false；本轮无 accepted 提交史（机制上线前的 run）⇔ unknown。
+ * 不按轮圈定会让历史返工污染新一轮的一次通过判定（attempt 本身也是换轮重置）。
+ */
+export function deriveFirstPass(execDir, taskId, specVersion) {
+  const subs = readTaskSubmissions(execDir, taskId)
+    .map((x) => x.submission)
+    .filter((s) => !specVersion || s.specVersion === specVersion)
+  const accepted = subs.filter((s) => s.outcome === 'accepted')
+  const firstPass = accepted.length === 0 ? 'unknown' : accepted.some((s) => Number(s.attempt) > 1) ? false : true
+  return { firstPass, submissionCount: subs.length }
+}
+
+/**
+ * 写一条执行提交：runId = <tid>-<yyyymmdd>-<当日序号>；--model 只决定落盘目录，不写入 run 字段。
+ * 先跑 precheck：过 = 写 run + accepted 提交账；不过 = 只写 rejected 提交账（退出码 1 由 CLI 给出）。
+ * rejected 的 answer 原样快照 —— 同一答案喂同一机检必须出同样的红（证据完整性，spec §2.2）。
+ * attempt 以 (taskId, executorId, specVersion) 为键递增：换轮重置，与 rule-run 的 attempts 预算口径一致。
+ */
+export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(ruleId) } = {}) {
+  const { executorId, answer } = opts
   const doc = loadTasks(execDir)
-  if (!doc.tasks?.some((t) => t.id === taskId)) throw fail(2, `无此任务：${taskId}`)
+  const task = doc.tasks?.find((t) => t.id === taskId)
+  if (!task) throw fail(2, `无此任务：${taskId}`)
   if (!executorId) throw fail(2, '必须给 --executor')
   if (!answer || typeof answer !== 'object') throw fail(2, 'answer 必须是对象')
-  const missing = ANSWER_FIELDS.filter((f) => answer[f] === undefined)
-  if (missing.length) throw fail(2, `answer 缺字段：${missing.join('、')}`)
-  for (const f of ['hasNumbers', 'lookupHit', 'userAskedNotToLook']) {
-    if (typeof answer[f] !== 'boolean') throw fail(2, `answer.${f} 必须是布尔值`)
+
+  const specVersion = opts.specVersion ?? doc.version ?? 'v2'
+  const model = opts.model ?? 'unknown'
+  const date = today()
+  const attempt =
+    readTaskSubmissions(execDir, taskId).filter(
+      (x) => x.submission.executorId === executorId && x.submission.specVersion === specVersion,
+    ).length + 1
+  const submissionId = `${taskId}-${safeName(executorId)}-${String(attempt).padStart(2, '0')}`
+  const subDir = join(submissionsDir(execDir), `${date}-${specVersion}`, safeName(model))
+  const submittedAt = new Date().toISOString()
+  const verdict = validateExecAnswer(answer)
+
+  if (!verdict.ok) {
+    const submission = {
+      submissionId,
+      taskId,
+      executorId,
+      attempt,
+      modelId: model,
+      specVersion,
+      outcome: 'rejected',
+      gate: verdict.gate,
+      reasons: verdict.reasons,
+      answer,
+      submittedAt,
+      linkedRunId: null,
+    }
+    mkdirSync(subDir, { recursive: true })
+    const file = join(subDir, `${submissionId}.json`)
+    writeJson(file, submission)
+    return { outcome: 'rejected', submission, file, reasons: verdict.reasons }
   }
-  const selfErrors = validateSelfCheck(answer)
-  if (selfErrors.length) throw fail(2, `answer.selfCheck 不合规：${selfErrors.join('；')}`)
 
   const runs = readTaskRuns(execDir, taskId)
-  const date = today()
   const seq = runs.filter((r) => r.run.runId.startsWith(`${taskId}-${date}-`)).length + 1
   const run = {
     runId: `${taskId}-${date}-${String(seq).padStart(2, '0')}`,
     taskId,
     executorId,
+    // specVersion / submissionId 是留痕机制的轮次与双链锚（spec §2.2 / §3.2）；老 run 无此二字段即 legacy
+    specVersion,
+    submissionId,
     answer,
     attemptNo: runs.length + 1,
     judged: null,
-    token,
-    duration_ms: durationMs,
-    executedAt: new Date().toISOString(),
+    token: opts.token ?? 0,
+    duration_ms: opts.durationMs ?? 0,
+    promptChars: opts.promptChars ?? 0,
+    completionChars: opts.completionChars ?? 0,
+    tokenEstimate: tokenEstimateOf(opts.promptChars ?? 0, opts.completionChars ?? 0),
+    executedAt: submittedAt,
   }
-  // 落盘为两级目录：runs/<轮次(日期)>/<模型>/<runId>.json（执行力 run 无 specVersion，轮次用日期单独成轮）
+  // 落盘仍为两级目录：runs/<轮次(日期)>/<模型>/<runId>.json；轮次区分只在字段与提交账目录上
   const roundDir = join(execDir, 'runs', date, safeName(model))
   mkdirSync(roundDir, { recursive: true })
-  const file = join(roundDir, `${run.runId}.json`)
-  writeJson(file, run)
-  return { run, file }
+  const runFile = join(roundDir, `${run.runId}.json`)
+  writeJson(runFile, run)
+
+  const submission = {
+    submissionId,
+    taskId,
+    executorId,
+    attempt,
+    modelId: model,
+    specVersion,
+    outcome: 'accepted',
+    gate: 'precheck',
+    reasons: [],
+    answer,
+    submittedAt,
+    linkedRunId: run.runId,
+  }
+  mkdirSync(subDir, { recursive: true })
+  const file = join(subDir, `${submissionId}.json`)
+  writeJson(file, submission)
+  return { outcome: 'accepted', submission, file, run, runFile }
 }
 
 export const replaysDir = (execDir) => join(execDir, 'replays')
@@ -326,9 +429,11 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
 
   const manifestPath = join(execDir, 'manifest.json')
   const manifest = existsSync(manifestPath) ? readJson(manifestPath) : { rule: ruleId, version: 'v2', overall: 'fail', skipped: [], statusCounts: {}, tasks: {} }
+  // deriveFirstPass 的圈定口径与 record 的 attempt 计数一致：都按当前轮（manifest.version）算
+  const specVersion = manifest.version ?? 'v2'
 
   if (task.kind === 'pressure') {
-    manifest.tasks[taskId] = { status: 'out-of-spec', reasons: ['压力题：规格无对应义务，只作观察记录'], runIds: [] }
+    manifest.tasks[taskId] = { status: 'out-of-spec', reasons: ['压力题：规格无对应义务，只作观察记录'], runIds: [], ...deriveFirstPass(execDir, taskId, specVersion) }
     refreshManifest(manifest)
     writeJson(manifestPath, manifest)
     return { status: 'out-of-spec', reasons: manifest.tasks[taskId].reasons, manifest }
@@ -403,6 +508,8 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
     runs: rows,
     exemptions,
     stability: { variants, verdicts, valid: stabilityOk, determinismOnly },
+    // 一次通过判定门只作前置门（spec §1）：次数只作诊断，不折算分数
+    ...deriveFirstPass(execDir, taskId, specVersion),
     reasons,
     ...(attribution ? { attribution } : {}),
   }
@@ -436,30 +543,79 @@ const jsonFlag = (value, name) => {
   }
 }
 
+/** --root 只给测试与迁移用：默认落本仓（与 rule-report 的 --root 同口径） */
+const execDirOf = (flags) => executionDir(flags.rule, flags.root ? resolve(flags.root) : REPO)
+
 function runTasks(flags) {
   need(flags, ['rule'])
-  const doc = loadTasks(executionDir(flags.rule))
+  const doc = loadTasks(execDirOf(flags))
   const { ok, errors } = validateTasks(doc)
   for (const e of errors) console.error(`${e.code} ${e.taskId}: ${e.message}`)
   console.log(ok ? `tasks ok：${doc.tasks.length} 条` : `tasks 失败：${errors.length} 个错误`)
   return ok ? 0 : 1
 }
 
+const msBetween = (startedAt, finishedAt) => {
+  const from = Date.parse(startedAt)
+  const to = Date.parse(finishedAt)
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) throw fail(2, '--started-at / --finished-at 必须是可解析的 ISO 时间且 finished ≥ started')
+  return to - from
+}
+
 function runRecord(flags) {
-  need(flags, ['rule', 'task', 'executor', 'answer'])
-  const answer = jsonFlag(flags.answer, 'answer')
+  need(flags, ['rule', 'task', 'executor'])
+  if (flags.answer && flags.elements) throw fail(2, '--answer 与 --elements 只能二选一')
+  const execDir = execDirOf(flags)
+  const doc = loadTasks(execDir)
+  const task = doc.tasks?.find((t) => t.id === flags.task)
+  if (!task) throw fail(2, `无此任务：${flags.task}`)
+
+  let answer
+  let completionChars
+  if (flags.elements) {
+    // 要素化路径（spec §8）：缺实质要素当场拒（exit 1），不进提交账——排版层错误在此结构性不存在
+    const text = readFileSync(resolve(flags.elements), 'utf8')
+    const parsed = parseElements(text)
+    const wrapped = parsed.errors.length ? { ok: false, errors: parsed.errors } : wrapAnswer(parsed.elements, task)
+    if (!wrapped.ok) throw fail(1, `要素不合规：${wrapped.errors.join('；')}`)
+    answer = wrapped.answer
+    completionChars = text.length
+  } else {
+    need(flags, ['answer'])
+    answer = jsonFlag(flags.answer, 'answer')
+    // 未上包壳时，作答原文（完整答案内容）即 completionChars（token spec §3.2）
+    completionChars = JSON.stringify(answer).length
+  }
+
   const token = flags.token === undefined ? 0 : Number(flags.token)
-  const durationMs = flags['duration-ms'] === undefined ? 0 : Number(flags['duration-ms'])
+  const durationMs = flags['started-at'] !== undefined || flags['finished-at'] !== undefined
+    ? msBetween(flags['started-at'], flags['finished-at'])
+    : flags['duration-ms'] === undefined ? 0 : Number(flags['duration-ms'])
   if (!Number.isFinite(token) || !Number.isFinite(durationMs)) throw fail(2, 'token / duration-ms 必须是数字')
-  const { run } = recordExecRun(flags.rule, flags.task, { executorId: flags.executor, answer, token, durationMs, model: flags.model })
-  console.log(`record ${run.runId}：${run.taskId} by ${run.executorId}`)
+
+  const { outcome, run, submission, reasons } = recordExecRun(flags.rule, flags.task, {
+    executorId: flags.executor,
+    answer,
+    token,
+    durationMs,
+    model: flags.model,
+    specVersion: flags['spec-version'],
+    promptChars: promptCharsFor({ root: flags.root ? resolve(flags.root) : REPO, rule: flags.rule, task }),
+    completionChars,
+  }, { execDir })
+
+  if (outcome === 'rejected') {
+    console.log(`rejected ${submission.submissionId}（${submission.gate}）：${reasons.join('；')}`)
+    return 1
+  }
+  console.log(`record ${run.runId}：${run.taskId} by ${run.executorId}（attempt ${submission.attempt}，accepted；tokenEstimate ${run.tokenEstimate}）`)
   return 0
 }
 
 function runReplay(flags) {
   need(flags, ['rule', 'task', 'run', 'replayer', 'items'])
   const items = jsonFlag(flags.items, 'items')
-  const { replay } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items })
+  const { replay } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items }, { execDir: execDirOf(flags) })
   console.log(`replay ${replay.runId} by ${replay.replayerId}`)
   return 0
 }
@@ -468,7 +624,7 @@ function runJudge(flags) {
   need(flags, ['rule', 'task'])
   const stability = flags.stability ? jsonFlag(flags.stability, 'stability') : []
   const attribution = flags.attribution ? jsonFlag(flags.attribution, 'attribution') : undefined
-  const { status, reasons, manifest } = judgeTask(flags.rule, flags.task, { stability, attribution })
+  const { status, reasons, manifest } = judgeTask(flags.rule, flags.task, { stability, attribution }, { execDir: execDirOf(flags) })
   console.log(`judge ${flags.task} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}；overall: ${manifest.overall}`)
   return 0
 }

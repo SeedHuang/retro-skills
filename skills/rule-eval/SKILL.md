@@ -21,9 +21,10 @@ description: rule 与 agent 的能力评测——rule 走四维（理解力 / �
 | `$Q` | `rule-questions` | 叶子 / 矩阵 / 题库自检 |
 | `$RUN` | `rule-run` | 理解力记录与判定 |
 | `$EXEC` | `rule-exec` | 执行力记录与判定 |
+| `$WRAP` | `wrap-answer` | 执行力答案要素化包壳（要素行 → 答案 JSON + 字符量）；项目未提供时用 `record --answer` |
 | `$REPORT` | `rule-report` | 报告数据段 |
 
-本仓示例：四个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/tools/docgen/models/rules/jsons/<id>/`。
+本仓示例：五个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/tools/docgen/models/rules/jsons/<id>/`。
 
 ## rule 四维
 
@@ -51,7 +52,7 @@ node "$RUN" judge --rule <id> --question <qid>
 node "$RUN" status --rule <id>
 ```
 
-5. **执行力**：`node "$EXEC" tasks --rule <id>` → 派 3 个执行 agent 跑任务（答案带 `selfCheck` 逐义务自证）→ `record` → 每份 run 派 3 个复述 agent（只看规则 + 答案）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。
+5. **执行力**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --elements <file>`；未提供 `$WRAP` 时，用 `record --answer '<完整答案 JSON>'` 交完整答案 → record 内嵌 precheck：被拒落 `submissions/` 并 exit 1，改完重交，不另跑 validate 命令 → 每份 run 派 3 个复述 agent（只看规则 + 答案）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。
 6. **报告**：`node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，文件名带主模型；数据段由脚本写，AI 只补 §6。
 
 ## 报告目录与命名
@@ -95,7 +96,7 @@ node "$RUN" status --rule <id>
 下表相对路径都在项目配置目录下，不是技能目录；本仓示例见括号。
 
 - 理解力：`<id>/understanding/{leaves,matrix,questions,manifest}.json` + `runs/`
-- 执行力：`<id>/execution/{tasks,manifest}.json` + `runs/`
+- 执行力：`<id>/execution/{tasks,manifest}.json` + `runs/`（只放 accepted）+ `submissions/`（完整提交账，rejected 也留痕；与 run 双向链）
 - 成本 / 回归：`<id>/eval/`、公共池 `evals/common/`、结果 `evals/results/`
 - 报告：调用方指定（本仓：`docs/reports/evaluation/rule/<YYYYMMDDHHmmss>-<rule>-four-dim/`，四维报告带主模型名，跨模型与 `index.md` 同目录）
 - 报告模板：`assets/report-template.md`（技能内，脚本填占位符）
