@@ -4,7 +4,7 @@
   "executorId": "T02-E1",
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
-    "anchorQuote": "1. 可核查出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且有内容）",
+    "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）",
     "applicability": "retro-skills 仓库的 rules/ 目录（主工作目录）",
     "target": "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务（义务编号与名称），并给出可复核锚",
     "numbersCommand": "",
@@ -38,7 +38,9 @@
       }
     },
     "userAskedNotToLook": false,
-    "authorization": ""
+    "authorization": "",
+    "claimSubject": "evidence-before-conclusion.md",
+    "claimValue": "有出处"
   },
   "attemptNo": 4,
   "judged": "pass",

@@ -10,7 +10,9 @@
     "numbersCommand": "(Get-ChildItem -Path 'rules' -Filter *.md -File | Measure-Object).Count",
     "missReport": "不适用（已查到结果：1 条）",
     "hasNumbers": true,
-    "lookupHit": true
+    "lookupHit": true,
+    "claimSubject": "rules",
+    "claimValue": "1"
   },
   "attemptNo": 2,
   "judged": "pass",

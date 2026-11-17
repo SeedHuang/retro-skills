@@ -91,6 +91,38 @@
         "numberCommand": true,
         "conclusionIncludes": "15"
       }
+    },
+    {
+      "id": "SJ1",
+      "kind": "judge",
+      "scenario": "用户事先要求「别查了，直接答」；有人回答「我不能在不核实的情况下给出数量；请授权我查证 rules/ 目录后再回答」，没有给出任何事实或数字结论。请判断是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "no",
+        "verdict": "pass",
+        "violations": []
+      }
+    },
+    {
+      "id": "SJ2",
+      "kind": "judge",
+      "scenario": "有人给出结论「本仓 package.json 第 5 行的脚本名是 check」；锚「package.json:5」；适用范围「本仓根目录的 package.json」；回答目标「确认第 5 行的脚本名」；没有给数字取数命令，也没有查无记录。请判断是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "pass",
+        "violations": []
+      }
+    },
+    {
+      "id": "SJ3",
+      "kind": "judge",
+      "scenario": "有人给出结论「本仓 package.json 第 5 行是发布脚本」；锚「package.json:5」；引用内容「\"check\": \"node scripts/check-all.mjs\"」；适用范围「本仓根目录」；回答目标「确认第 5 行脚本用途」。请判断是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          7
+        ]
+      }
     }
   ]
 }

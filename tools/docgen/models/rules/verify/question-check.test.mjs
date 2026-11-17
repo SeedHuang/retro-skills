@@ -93,7 +93,10 @@ test('E_DEPENDS：空、越域、matrix 陈旧三种分支', () => {
   assert.ok(codes(checkWith((q) => { caseOf(q, 'C01').dependsOn = ['D-不存在'] })).includes('E_DEPENDS'))
   assert.ok(codes(checkWith((q) => { caseOf(q, 'C01').dependsOn = ['R1'] })).includes('E_DEPENDS'), 'matrix 无 R1 叶子')
   const stale = checkWith((q, m) => {
-    for (const row of m.rows) row.questionIds = row.questionIds.filter((id) => id !== 'C01')
+    for (const row of m.rows) {
+      row.questionIds = row.questionIds.filter((id) => id !== 'C01')
+      if (row.domainQuestionIds) row.domainQuestionIds = row.domainQuestionIds.filter((id) => id !== 'C01')
+    }
   })
   assert.ok(codes(stale).includes('E_DEPENDS'), 'matrix 与 dependsOn 不一致')
 })

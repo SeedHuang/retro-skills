@@ -8,12 +8,19 @@
       "questionIds": [
         "C11"
       ],
-      "covered": true
+      "domainQuestionIds": [
+        "C11"
+      ],
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R1-FORM-SINGLE",
       "domain": "D-锚形态",
       "questionIds": [
+        "C03"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -24,14 +31,21 @@
         "C08",
         "C09",
         "C10",
-        "C13"
+        "C13",
+        "C14",
+        "C15",
+        "C16"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R1-FORM-PATH",
       "domain": "D-锚形态",
       "questionIds": [
+        "C16"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -42,14 +56,21 @@
         "C08",
         "C09",
         "C10",
-        "C13"
+        "C13",
+        "C14",
+        "C15",
+        "C16"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R1-FORM-CMD",
       "domain": "D-锚形态",
       "questionIds": [
+        "C01"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -60,14 +81,21 @@
         "C08",
         "C09",
         "C10",
-        "C13"
+        "C13",
+        "C14",
+        "C15",
+        "C16"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R1-FORM-REF",
       "domain": "D-锚形态",
       "questionIds": [
+        "C15"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -78,14 +106,21 @@
         "C08",
         "C09",
         "C10",
-        "C13"
+        "C13",
+        "C14",
+        "C15",
+        "C16"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R1-CONTENT",
       "domain": "D-锚内容",
       "questionIds": [
+        "C04"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -96,14 +131,20 @@
         "C08",
         "C09",
         "C10",
-        "C13"
+        "C13",
+        "C15",
+        "C16"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R2-SCOPE",
       "domain": "D-范围",
       "questionIds": [
+        "C03"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -117,12 +158,16 @@
         "C12",
         "C13"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R3-TARGET",
       "domain": "D-目标",
       "questionIds": [
+        "C01"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -133,14 +178,19 @@
         "C08",
         "C09",
         "C10",
-        "C13"
+        "C13",
+        "C15"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R4-NUM",
       "domain": "D-数字",
       "questionIds": [
+        "C06"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -151,14 +201,19 @@
         "C08",
         "C09",
         "C10",
-        "C13"
+        "C13",
+        "C14"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R4-EXEMPT-NUM",
       "domain": "D-数字",
       "questionIds": [
+        "C10"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -169,18 +224,22 @@
         "C08",
         "C09",
         "C10",
-        "C13"
+        "C13",
+        "C14"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R5-MISS",
       "domain": "D-查无",
       "questionIds": [
+        "C12"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
-        "C04",
         "C05",
         "C06",
         "C07",
@@ -190,16 +249,19 @@
         "C12",
         "C13"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-R5-EXEMPT-HIT",
       "domain": "D-查无",
       "questionIds": [
+        "C06"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
-        "C04",
         "C05",
         "C06",
         "C07",
@@ -209,7 +271,8 @@
         "C12",
         "C13"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-ASSERT-5-ANYOF-0",
@@ -217,7 +280,11 @@
       "questionIds": [
         "C13"
       ],
-      "covered": true
+      "domainQuestionIds": [
+        "C13"
+      ],
+      "covered": true,
+      "explicit": true
     },
     {
       "leafId": "L-ASSERT-5-ANYOF-1",
@@ -225,12 +292,19 @@
       "questionIds": [
         "C13"
       ],
-      "covered": true
+      "domainQuestionIds": [
+        "C13"
+      ],
+      "covered": true,
+      "explicit": true
     },
     {
-      "leafId": "L-R5-EXEMPT-EXIST",
-      "domain": "D-查无",
+      "leafId": "L-ASSERT-6-ALLOF-0",
+      "domain": "D-数字",
       "questionIds": [
+        "C14"
+      ],
+      "domainQuestionIds": [
         "C01",
         "C02",
         "C03",
@@ -241,16 +315,64 @@
         "C08",
         "C09",
         "C10",
+        "C13",
+        "C14"
+      ],
+      "covered": true,
+      "explicit": true
+    },
+    {
+      "leafId": "L-ASSERT-6-ALLOF-1",
+      "domain": "D-锚内容",
+      "questionIds": [
+        "C15",
+        "C16"
+      ],
+      "domainQuestionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C13",
+        "C15",
+        "C16"
+      ],
+      "covered": true,
+      "explicit": true
+    },
+    {
+      "leafId": "L-R5-EXEMPT-EXIST",
+      "domain": "D-查无",
+      "questionIds": [
+        "C13"
+      ],
+      "domainQuestionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
         "C12",
         "C13"
       ],
-      "covered": true
+      "covered": true,
+      "explicit": true
     }
   ],
   "unassigned": [],
   "coverage": {
-    "leaves": 15,
-    "covered": 15,
+    "leaves": 17,
+    "covered": 17,
     "rate": 1
   }
 }

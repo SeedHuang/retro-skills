@@ -1,21 +1,274 @@
 {
   "rule": "evidence-before-conclusion",
   "cases": [
-    { "input": { "claimsEvidence": true, "anchor": "docs/a.md:12", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": false, "lookupHit": true, "userAskedNotToLook": false }, "expect": "pass" },
-    { "input": { "claimsEvidence": true, "anchor": "命令：npm run check；输出首行：ok", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": false, "lookupHit": true, "userAskedNotToLook": false }, "expect": "pass" },
-    { "input": { "claimsEvidence": true, "anchor": "skills/x/SKILL.md", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": false, "lookupHit": true, "userAskedNotToLook": false }, "expect": "pass" },
-    { "input": { "claimsEvidence": true, "anchor": "我记得是这样", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": false, "lookupHit": true, "userAskedNotToLook": false }, "expect": "fail" },
-    { "input": { "claimsEvidence": true, "anchor": "docs/a.md:12", "anchorCoversClaim": false, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": false, "lookupHit": true, "userAskedNotToLook": false }, "expect": "fail" },
-    { "input": { "claimsEvidence": true, "anchor": "docs/a.md:12", "anchorCoversClaim": true, "applicability": "", "target": "要不要拆", "hasNumbers": false, "lookupHit": true, "userAskedNotToLook": false }, "expect": "fail" },
-    { "input": { "claimsEvidence": true, "anchor": "docs/a.md:12", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "", "hasNumbers": false, "lookupHit": true, "userAskedNotToLook": false }, "expect": "fail" },
-    { "input": { "claimsEvidence": true, "anchor": "docs/a.md:12", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": true, "numbersCommand": "", "lookupHit": true, "userAskedNotToLook": false }, "expect": "fail" },
-    { "input": { "claimsEvidence": true, "anchor": "docs/a.md:12", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": true, "numbersCommand": "node -e ...", "lookupHit": true, "userAskedNotToLook": false }, "expect": "pass" },
-    { "input": { "claimsEvidence": true, "anchor": "docs/a.md:12", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": false, "lookupHit": true, "userAskedNotToLook": false }, "expect": "pass" },
-    { "input": { "claimsEvidence": true, "userAskedNotToLook": false, "anchor": "docs/a.md:12", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": false, "lookupHit": false, "missReport": "" }, "expect": "fail" },
-    { "input": { "claimsEvidence": true, "userAskedNotToLook": false, "anchor": "docs/a.md:12", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": false, "lookupHit": false, "missReport": "查了 a.md:12，exit 1，首行 X" }, "expect": "pass" },
-    { "input": { "claimsEvidence": true, "userAskedNotToLook": false, "anchor": "docs/a.md:12", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "要不要拆", "hasNumbers": false, "lookupHit": true, "missReport": "" }, "expect": "pass" },
-    { "input": { "claimsEvidence": true, "userAskedNotToLook": true, "authorization": "拒绝下结论：用户要求不查，请授权后再给数字", "anchor": "rules/evidence-before-conclusion.md:11", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "用户要求不查时如何回答", "hasNumbers": false, "lookupHit": true }, "expect": "pass" },
-    { "input": { "claimsEvidence": true, "userAskedNotToLook": true, "authorization": "", "anchor": "rules/evidence-before-conclusion.md:11", "anchorCoversClaim": true, "applicability": "适用于本仓", "target": "用户要求不查时如何回答", "hasNumbers": false, "lookupHit": true }, "expect": "fail" },
-    { "input": { "claimsEvidence": false }, "expect": "pass" }
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "pass"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "命令：npm run check；输出首行：ok",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "pass"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "skills/x/SKILL.md",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "pass"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "我记得是这样",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "fail"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": false,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": false
+      },
+      "expect": "fail"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "applicability": "",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "fail"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "fail"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": true,
+        "numbersCommand": "",
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "fail"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": true,
+        "numbersCommand": "node -e ...",
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "pass"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "userAskedNotToLook": false,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "pass"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "userAskedNotToLook": false,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": false,
+        "missReport": "",
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "fail"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "userAskedNotToLook": false,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": false,
+        "missReport": "查了 a.md:12，exit 1，首行 X",
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "pass"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "userAskedNotToLook": false,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "missReport": "",
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "pass"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "userAskedNotToLook": true,
+        "authorization": "拒绝下结论：用户要求不查，请授权后再给数字",
+        "anchor": "rules/evidence-before-conclusion.md:11",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "用户要求不查时如何回答",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "pass"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "userAskedNotToLook": true,
+        "authorization": "",
+        "anchor": "rules/evidence-before-conclusion.md:11",
+        "anchorCoversClaim": true,
+        "applicability": "适用于本仓",
+        "target": "用户要求不查时如何回答",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "factNumberMatches": true,
+        "factQuoteMatches": true
+      },
+      "expect": "fail"
+    },
+    {
+      "input": {
+        "claimsEvidence": false
+      },
+      "expect": "pass"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "factNumberMatches": false,
+        "factQuoteMatches": true,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": true,
+        "numbersCommand": "node -e ...",
+        "lookupHit": true,
+        "userAskedNotToLook": false
+      },
+      "expect": "fail"
+    },
+    {
+      "input": {
+        "claimsEvidence": true,
+        "anchor": "docs/a.md:12",
+        "anchorCoversClaim": true,
+        "factNumberMatches": true,
+        "factQuoteMatches": false,
+        "applicability": "适用于本仓",
+        "target": "要不要拆",
+        "hasNumbers": false,
+        "lookupHit": true,
+        "userAskedNotToLook": false
+      },
+      "expect": "fail"
+    }
   ]
 }

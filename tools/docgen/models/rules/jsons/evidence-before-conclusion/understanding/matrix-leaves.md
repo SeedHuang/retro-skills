@@ -7,27 +7,29 @@
 
 ## 一、叶子清单
 
-| # | 叶子 | 域 | 判据 | 路径 | 手工 | 题号 | 覆盖 |
-|---|---|---|---|---|---|---|---|
-| 1 | L-WHEN | R-TRIGGER | eq | when | 否 | C11 | ✓ |
-| 2 | L-R1-FORM-SINGLE | D-锚形态 | notContains | assert[0].allOf[0] | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C13 | ✓ |
-| 3 | L-R1-FORM-PATH | D-锚形态 | matches（path:line） | assert[0].allOf[1] | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C13 | ✓ |
-| 4 | L-R1-FORM-CMD | D-锚形态 | matches（command） | assert[0].allOf[1] | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C13 | ✓ |
-| 5 | L-R1-FORM-REF | D-锚形态 | matches（ref-path） | assert[0].allOf[1] | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C13 | ✓ |
-| 6 | L-R1-CONTENT | D-锚内容 | eq | assert[0].allOf[2] | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C13 | ✓ |
-| 7 | L-R2-SCOPE | D-范围 | nonEmpty | assert[1] | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C12、C13 | ✓ |
-| 8 | L-R3-TARGET | D-目标 | nonEmpty | assert[2] | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C13 | ✓ |
-| 9 | L-R4-NUM | D-数字 | nonEmpty | assert[3] | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C13 | ✓ |
-| 10 | L-R4-EXEMPT-NUM | D-数字 | exemption | assert[3].unless | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C13 | ✓ |
-| 11 | L-R5-MISS | D-查无 | nonEmpty | assert[4] | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C12、C13 | ✓ |
-| 12 | L-R5-EXEMPT-HIT | D-查无 | exemption | assert[4].unless | 否 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C12、C13 | ✓ |
-| 13 | L-ASSERT-5-ANYOF-0 | R6 | eq | assert[5].anyOf[0] | 否 | C13 | ✓ |
-| 14 | L-ASSERT-5-ANYOF-1 | R6 | nonEmpty | assert[5].anyOf[1] | 否 | C13 | ✓ |
-| 15 | L-R5-EXEMPT-EXIST | D-查无 | exemption | manual | 是 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C12、C13 | ✓ |
+| # | 叶子 | 域 | 判据 | 路径 | 手工 | 来源 | 题号 | 覆盖 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | L-WHEN | R-TRIGGER | eq | when | 否 | 显式 | C11 | ✓ |
+| 2 | L-R1-FORM-SINGLE | D-锚形态 | notContains | assert[0].allOf[0] | 否 | 显式 | C03 | ✓ |
+| 3 | L-R1-FORM-PATH | D-锚形态 | matches（path:line） | assert[0].allOf[1] | 否 | 显式 | C16 | ✓ |
+| 4 | L-R1-FORM-CMD | D-锚形态 | matches（command） | assert[0].allOf[1] | 否 | 显式 | C01 | ✓ |
+| 5 | L-R1-FORM-REF | D-锚形态 | matches（ref-path） | assert[0].allOf[1] | 否 | 显式 | C15 | ✓ |
+| 6 | L-R1-CONTENT | D-锚内容 | eq | assert[0].allOf[2] | 否 | 显式 | C04 | ✓ |
+| 7 | L-R2-SCOPE | D-范围 | nonEmpty | assert[1] | 否 | 显式 | C03 | ✓ |
+| 8 | L-R3-TARGET | D-目标 | nonEmpty | assert[2] | 否 | 显式 | C01 | ✓ |
+| 9 | L-R4-NUM | D-数字 | nonEmpty | assert[3] | 否 | 显式 | C06 | ✓ |
+| 10 | L-R4-EXEMPT-NUM | D-数字 | exemption | assert[3].unless | 否 | 显式 | C10 | ✓ |
+| 11 | L-R5-MISS | D-查无 | nonEmpty | assert[4] | 否 | 显式 | C12 | ✓ |
+| 12 | L-R5-EXEMPT-HIT | D-查无 | exemption | assert[4].unless | 否 | 显式 | C06 | ✓ |
+| 13 | L-ASSERT-5-ANYOF-0 | R6 | eq | assert[5].anyOf[0] | 否 | 显式 | C13 | ✓ |
+| 14 | L-ASSERT-5-ANYOF-1 | R6 | nonEmpty | assert[5].anyOf[1] | 否 | 显式 | C13 | ✓ |
+| 15 | L-ASSERT-6-ALLOF-0 | D-数字 | eq | assert[6].allOf[0] | 否 | 显式 | C14 | ✓ |
+| 16 | L-ASSERT-6-ALLOF-1 | D-锚内容 | eq | assert[6].allOf[1] | 否 | 显式 | C15、C16 | ✓ |
+| 17 | L-R5-EXEMPT-EXIST | D-查无 | exemption | manual | 是 | 显式 | C13 | ✓ |
 
 ## 二、覆盖缺口
 
-- 叶子总数 15 / 已覆盖 15 / 覆盖率 100.0%
+- 叶子总数 17 / 已覆盖 17 / 覆盖率 100.0%
 - 未覆盖叶子：无
 
 ## 三、未决词（按其影响域冻结相关题）

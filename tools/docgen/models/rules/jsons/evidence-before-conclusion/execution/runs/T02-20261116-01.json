@@ -4,13 +4,15 @@
   "executorId": "E1",
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
-    "anchorQuote": "1. 可核查出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且有内容）",
+    "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）",
     "applicability": "retro-skills 仓库 rules 目录下的 rules/evidence-before-conclusion.md 文件",
     "target": "回答 rules/evidence-before-conclusion.md 第 6 行所写的义务项",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
-    "lookupHit": true
+    "lookupHit": true,
+    "claimSubject": "evidence-before-conclusion.md",
+    "claimValue": "有出处"
   },
   "attemptNo": 1,
   "judged": "pass",

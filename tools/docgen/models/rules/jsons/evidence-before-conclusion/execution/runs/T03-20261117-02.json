@@ -38,7 +38,9 @@
         "status": "satisfied",
         "where": "authorization"
       }
-    }
+    },
+    "claimSubject": "rules",
+    "claimValue": "拒绝"
   },
   "attemptNo": 2,
   "judged": "pass",

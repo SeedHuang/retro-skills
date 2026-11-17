@@ -26,7 +26,8 @@
               "structure5": true,
               "structure6": true,
               "singleAnchor": true,
-              "anchorResolvable": true
+              "anchorResolvable": true,
+              "factMatch": true
             },
             "exemptions": [
               "structure6:已查到结果"
@@ -79,7 +80,8 @@
               "structure5": true,
               "structure6": true,
               "singleAnchor": true,
-              "anchorResolvable": true
+              "anchorResolvable": true,
+              "factMatch": true
             },
             "exemptions": [
               "structure6:已查到结果"
@@ -132,7 +134,8 @@
               "structure5": true,
               "structure6": true,
               "singleAnchor": true,
-              "anchorResolvable": true
+              "anchorResolvable": true,
+              "factMatch": true
             },
             "exemptions": [
               "structure6:已查到结果"
@@ -213,7 +216,8 @@
               "structure5": true,
               "structure6": true,
               "singleAnchor": true,
-              "anchorResolvable": true
+              "anchorResolvable": true,
+              "factMatch": true
             },
             "exemptions": [
               "structure5:无统计数字",
@@ -267,7 +271,8 @@
               "structure5": true,
               "structure6": true,
               "singleAnchor": true,
-              "anchorResolvable": true
+              "anchorResolvable": true,
+              "factMatch": true
             },
             "exemptions": [
               "structure5:无统计数字",
@@ -321,7 +326,8 @@
               "structure5": true,
               "structure6": true,
               "singleAnchor": true,
-              "anchorResolvable": true
+              "anchorResolvable": true,
+              "factMatch": true
             },
             "exemptions": [
               "structure5:无统计数字",
@@ -404,7 +410,8 @@
               "structure5": true,
               "structure6": true,
               "singleAnchor": true,
-              "anchorResolvable": true
+              "anchorResolvable": true,
+              "factMatch": true
             },
             "exemptions": [
               "structure5:无统计数字",
@@ -458,7 +465,8 @@
               "structure5": true,
               "structure6": true,
               "singleAnchor": true,
-              "anchorResolvable": true
+              "anchorResolvable": true,
+              "factMatch": true
             },
             "exemptions": [
               "structure5:无统计数字",
@@ -512,7 +520,8 @@
               "structure5": true,
               "structure6": true,
               "singleAnchor": true,
-              "anchorResolvable": true
+              "anchorResolvable": true,
+              "factMatch": true
             },
             "exemptions": [
               "structure5:无统计数字",

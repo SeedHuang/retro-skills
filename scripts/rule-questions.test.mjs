@@ -89,6 +89,25 @@ test('题按 dependsOn 的域挂到叶子；缺 dependsOn 记 unassigned，覆�
   assert.match(renderMatrixMd(leavesDoc, matrix), /\| L-C \| D-查无 \|/)
 })
 
+test('covers：显式叶子只列声明题，其余叶子仍按域回退', () => {
+  const leavesDoc = {
+    rule: 'r',
+    leaves: [
+      { leafId: 'L-A', domain: 'D-数字', path: 'assert[0]', kind: 'nonEmpty', manual: false },
+      { leafId: 'L-B', domain: 'D-数字', path: 'assert[1]', kind: 'nonEmpty', manual: false },
+    ],
+    unresolvedWords: [],
+  }
+  const matrix = buildMatrix(leavesDoc, {
+    cases: [
+      { id: 'C01', dependsOn: ['D-数字'] },
+      { id: 'C02', dependsOn: ['D-数字'], covers: ['L-B'] },
+    ],
+  })
+  assert.deepEqual(matrix.rows.map((r) => r.questionIds), [['C01', 'C02'], ['C02']])
+  assert.deepEqual(matrix.rows.map((r) => r.explicit), [false, true])
+})
+
 test('存量题没有 dependsOn 时全部叶子记未覆盖，不伪造题号', () => {
   const matrix = buildMatrix(loadLeaves(RULE), { cases: [{ id: 'C01' }] })
   assert.equal(matrix.coverage.covered, 0)

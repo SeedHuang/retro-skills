@@ -1,6 +1,6 @@
 {
   "rule": "evidence-before-conclusion",
-  "generatedAt": "2026-11-17T03:59:01.462Z",
+  "generatedAt": "2026-11-17T07:36:06.231Z",
   "scsVersion": "0.2.2",
   "inputs": {
     "rule": "rules/evidence-before-conclusion.md",
@@ -10,8 +10,8 @@
   "kind": "rule",
   "dimensions": {
     "R1": {
-      "passed": 8,
-      "total": 8,
+      "passed": 13,
+      "total": 13,
       "items": [
         {
           "id": "M1",
@@ -50,6 +50,31 @@
         },
         {
           "id": "M8",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M9",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M10",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "SJ1",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "SJ2",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "SJ3",
           "ok": true,
           "reason": ""
         }
@@ -201,8 +226,8 @@
   "byScope": {
     "common": {
       "R1": {
-        "passed": 8,
-        "total": 8,
+        "passed": 10,
+        "total": 10,
         "items": [
           {
             "id": "M1",
@@ -241,6 +266,16 @@
           },
           {
             "id": "M8",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M9",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M10",
             "ok": true,
             "reason": ""
           }
@@ -311,9 +346,25 @@
     },
     "specific": {
       "R1": {
-        "passed": 0,
-        "total": 0,
-        "items": []
+        "passed": 3,
+        "total": 3,
+        "items": [
+          {
+            "id": "SJ1",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "SJ2",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "SJ3",
+            "ok": true,
+            "reason": ""
+          }
+        ]
       },
       "R2": {
         "passed": 8,
@@ -429,10 +480,10 @@
   "failures": [],
   "ok": true,
   "metrics": {
-    "chars": 459,
-    "lines": 20,
-    "bytes": 1159,
-    "tokensBy4": 115,
-    "tokensUpper": 459
+    "chars": 565,
+    "lines": 22,
+    "bytes": 1423,
+    "tokensBy4": 142,
+    "tokensUpper": 565
   }
 }

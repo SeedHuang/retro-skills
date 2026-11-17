@@ -7,7 +7,7 @@
   "when": { "field": "claimsEvidence", "op": "eq", "value": true, "label": "说事实或数字时" },
   "assert": [
     {
-      "label": "可核查出处",
+      "label": "有出处",
       "probe": { "kind": "manual" },
       "allOf": [
         { "name": "只给一个出处", "field": "anchor", "op": "notContains", "values": ["→", "（", "「"] },
@@ -17,7 +17,7 @@
           "op": "matches",
           "pattern": "^(命令[:：][^；]+；输出首行[:：]\\S+|[^\\s;；→（）()]+:\\d+(-\\d+)?|[^\\s;；→（）()]+/[^\\s;；→（）()]+)$"
         },
-        { "name": "出处存在且有内容", "field": "anchorCoversClaim", "op": "eq", "value": true }
+        { "name": "出处存在且可读", "field": "anchorCoversClaim", "op": "eq", "value": true }
       ]
     },
     {
@@ -50,6 +50,17 @@
       "probe": { "kind": "manual" },
       "gloss": [
         { "term": "未授权不查", "kind": "report", "parts": ["用户要求不查时拒绝下结论或请求授权", "此时不产生查无记录", "义务 5 记不适用"] }
+      ]
+    },
+    {
+      "label": "事实为真",
+      "allOf": [
+        { "name": "数字复跑一致", "field": "factNumberMatches", "op": "eq", "value": true },
+        { "name": "引用含结论主体与关键值", "field": "factQuoteMatches", "op": "eq", "value": true }
+      ],
+      "probe": { "kind": "manual" },
+      "gloss": [
+        { "term": "事实为真", "kind": "report", "parts": ["在声明范围与时点内复跑命令，输出 = 结论数字", "引用行或引用件含结论主体与关键值", "义务 1 或 4 缺时义务 7 记不适用"] }
       ]
     }
   ],

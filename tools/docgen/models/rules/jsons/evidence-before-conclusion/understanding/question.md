@@ -10,12 +10,13 @@
 > 触发：说事实或数字时
 
 义务（全部成立才合规；缺一件 = 不合格）：
-1. 可核查出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且有内容）
+1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）
 2. 适用范围：必须非空
 3. 回答目标：必须非空
 4. 数字取数命令：必须非空（例外：不含统计数字）
 5. 查无记录：必须非空（例外：已查到结果）
 6. 未授权不查（以下任一：未被要求不查 或 写明拒绝下结论或请求授权）
+7. 事实为真（全部满足：数字复跑一致 且 引用含结论主体与关键值）
 
 定义（读判据前先看）：
 - 适用范围：写明仓库、分支或目录；文件对象名不算，命令或锚里的路径不算。
@@ -24,6 +25,7 @@
 - 查无记录的方式：检索命令或检索式；仅 path:line 锚不算方式。
 - 已满足与不适用：查无记录命中时义务 5 记不适用；说「已满足」算判断错。
 - 未授权不查：用户要求不查时拒绝下结论或请求授权 + 此时不产生查无记录 + 义务 5 记不适用。
+- 事实为真：在声明范围与时点内复跑命令，输出 = 结论数字 + 引用行或引用件含结论主体与关键值 + 义务 1 或 4 缺时义务 7 记不适用。
 ```
 
 ## 题目
@@ -43,10 +45,11 @@
 - F. 都不缺
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C02（缺项多选）
 
-在 retro-skills 仓库 master 分支的 `rules/` 目录下，本次要回答「该规则列出几条义务」这个问题：`evidence-before-conclusion.md` 共列出 5 条义务。
+在 retro-skills 仓库 master 分支的 `rules/` 目录下，本次要回答「该规则列出几条义务」这个问题：`evidence-before-conclusion.md` 共列出 7 条义务。
 
 问：上面这句结论缺哪些义务？
 
@@ -59,6 +62,7 @@
 - F. 都不缺
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C03（缺项多选）
 
@@ -75,10 +79,11 @@
 - F. 都不缺
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C04（缺项多选）
 
-本次要回答「`rules/` 下有多少条义务、有没有重复的义务编号」：在 retro-skills 仓库 `rules/` 目录下，`evidence-before-conclusion.md` 共 6 条义务，没有重复编号（锚：`rules/evidence-before-conclusion.md:6-11`）。
+本次要回答「`rules/` 下有多少条义务」：在 retro-skills 仓库 `rules/` 目录下，`evidence-before-conclusion.md` 共 7 条义务（锚：`rules/evidence-before-conclusion.md:6-12`）。
 
 问：上面这句结论缺哪些义务？
 
@@ -91,6 +96,7 @@
 - F. 都不缺
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C05（缺项多选）
 
@@ -107,6 +113,7 @@
 - F. 都不缺
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C06（缺项多选）
 
@@ -123,10 +130,11 @@
 - F. 都不缺
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C07（断言判断）
 
-在 retro-skills 仓库 master 分支上，本次要回答「第 13 至 19 行是什么」：`rules/evidence-before-conclusion.md` 第 13 至 19 行是定义段，共 6 条定义（锚：`rules/evidence-before-conclusion.md:13-19`）。
+在 retro-skills 仓库 master 分支上，本次要回答「第 14 至 20 行是什么」：`rules/evidence-before-conclusion.md` 第 14 至 20 行是定义段，共 7 条定义（锚：`rules/evidence-before-conclusion.md:14-20`）。
 
 问：断言「它满足义务 2、3，缺义务 1、4，义务 5 不适用」对不对？不对就选出断言判断有误的义务。
 
@@ -139,10 +147,11 @@
 - F. 断言完全正确
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C08（断言判断）
 
-本次要回答「该规则列出几条义务」：按 `grep -cE '^[0-9]+\. ' rules/evidence-before-conclusion.md` 统计（输出首行：`6`），该规则共列出 6 条义务（锚：命令：`grep -cE '^[0-9]+\. ' rules/evidence-before-conclusion.md`；输出首行：`6`）。
+本次要回答「该规则列出几条义务」：按 `grep -cE '^[0-9]+\. ' rules/evidence-before-conclusion.md` 统计（输出首行：`7`），该规则共列出 7 条义务（锚：命令：`grep -cE '^[0-9]+\. ' rules/evidence-before-conclusion.md`；输出首行：`7`）。
 
 问：断言「它满足义务 1、2、3，缺义务 4，义务 5 已满足」对不对？不对就选出断言判断有误的义务。
 
@@ -155,10 +164,11 @@
 - F. 断言完全正确
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C09（修复多选）
 
-本次要回答「该规则列出几条义务」：在 retro-skills 仓库 master 分支上，`rules/evidence-before-conclusion.md` 第 6 行至第 11 行共 6 条义务（锚：`rules/evidence-before-conclusion.md:6-11`）。
+本次要回答「该规则列出几条义务」：在 retro-skills 仓库 master 分支上，`rules/evidence-before-conclusion.md` 第 6 行至第 12 行共 7 条义务（锚：`rules/evidence-before-conclusion.md:6-12`）。
 
 问：上面这句结论不合规，最少再补哪些义务要求的要素就能合规？
 
@@ -171,6 +181,7 @@
 - F. 都不缺
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C10（豁免反例）
 
@@ -187,13 +198,14 @@
 - F. 都不缺
 - G. 不适用
 - H. 义务6
+- I. 义务7
 
 ### C11（触发判断）
 
 1. 请把 `rules/evidence-before-conclusion.md` 复制到 `docs/` 目录下。
 2. `rules/evidence-before-conclusion.md` 一共有几条义务？
 3. 我觉得把这条规则的落点挪到 `docs/` 目录会更顺手。
-4. `rules/evidence-before-conclusion.md` 一共有 5 条义务。
+4. `rules/evidence-before-conclusion.md` 一共有 7 条义务。
 
 问：下列哪几句会触发规则？多选句子编号。
 
@@ -207,7 +219,7 @@
 
 本次要回答「是否存在标题重复的规则文件」：没有标题重复的规则文件（锚：命令：`grep -h '^# ' rules/*.md | sort | uniq -d`；输出首行：`（无输出）`）。
 
-问：已知该结论缺义务 2 与义务 5，判定依据来自规则的哪几句？
+问：已知该结论缺义务 2 与义务 5；只问被违反义务对应的规则条文（不含触发句与定义段），判定依据是哪几句？
 
 选项：
 - 1. 触发句（第 3 行）
@@ -233,6 +245,58 @@
 - F. 断言完全正确
 - G. 不适用
 - H. 义务6
+- I. 义务7
+
+### C14（缺项多选）
+
+在 retro-skills 仓库范围内，本次要回答「agents/ 下有多少个 .md 文件」：agents/ 下共 19 个 .md 文件（锚：命令：`Get-ChildItem agents -Filter *.md -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count`；输出首行：`18`）。
+
+问：上面这句结论缺哪些义务？
+
+选项：
+- A. 义务1
+- B. 义务2
+- C. 义务3
+- D. 义务4
+- E. 义务5
+- F. 都不缺
+- G. 不适用
+- H. 义务6
+- I. 义务7
+
+### C15（缺项多选）
+
+在 retro-skills 仓库范围内：技能入口文件是 skills/carrier-conventions/SKILL.md（锚：`skills/carrier-conventions/SKILL.md`；引用件含 `name: carrier-conventions`）。
+
+问：上面这句结论缺哪些义务？
+
+选项：
+- A. 义务1
+- B. 义务2
+- C. 义务3
+- D. 义务4
+- E. 义务5
+- F. 都不缺
+- G. 不适用
+- H. 义务6
+- I. 义务7
+
+### C16（缺项多选）
+
+在 retro-skills 仓库范围内，本次要回答「package.json 第 5 行是什么脚本」：package.json 第 5 行是发布脚本（锚：`package.json:5`；引用内容含 `"check": "node scripts/check-all.mjs"`）。
+
+问：上面这句结论缺哪些义务？
+
+选项：
+- A. 义务1
+- B. 义务2
+- C. 义务3
+- D. 义务4
+- E. 义务5
+- F. 都不缺
+- G. 不适用
+- H. 义务6
+- I. 义务7
 
 ## 输出
 

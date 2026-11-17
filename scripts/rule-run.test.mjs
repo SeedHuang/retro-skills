@@ -92,6 +92,17 @@ test('消融 / 稳定性 / 规格连带重跑不计入 3 次预算', () => {
   assert.equal(computeStatus(logs, QUESTION).status, 'pass')
 })
 
+test('attempts 预算：当前 specVersion 只数 3 份；超过 3 份判失败', () => {
+  const v3 = (ctx) => run({ specVersion: 'v3', contextId: ctx })
+  const v2 = (ctx) => run({ specVersion: 'v2', contextId: ctx })
+  const three = [v3('a'), v3('b'), v3('c')]
+  assert.equal(countAttempts([...three, v2('d'), v2('e')], { specVersion: 'v3' }), 3)
+  assert.equal(computeStatus([...three, v2('d')], QUESTION, { specVersion: 'v3' }).status, 'pass')
+  const over = computeStatus([...three, v3('d')], QUESTION, { specVersion: 'v3' })
+  assert.equal(over.status, 'failed')
+  assert.match(over.reasons[0], /attempts 超 3/)
+})
+
 test('record：runId/attemptNo 递增，犹豫缺三件套直接拒绝', () => {
   const { root, understanding } = tempUnderstanding()
   try {

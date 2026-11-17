@@ -624,6 +624,35 @@ if (rqVerdict.failed) {
   console.log(rqVerdict.line)
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ⑫ 其余门禁：模型自由文本 / 卡面组名 / 先改后记 / skill-dir 单源。
+// 这些脚本原先只在测试或专项流程里跑，`npm run check` 没覆盖；这里统一接入。
+// 每个脚本自己负责判据，本段只看退出码与首行，不重算细节。
+// ─────────────────────────────────────────────────────────────────────────────
+const runCheck = (label, script, okRe) => {
+  const r = spawnSync(process.execPath, [join(root, 'scripts', script)], { cwd: root, encoding: 'utf8' })
+  const lines = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean)
+  if (lines[0]) console.log(lines[0])
+  if (r.error) {
+    failed = true
+    console.error(`[${label}] 进程启动失败：${r.error.message}`)
+    return
+  }
+  if (r.status !== 0) {
+    failed = true
+    if (r.stderr) console.error(r.stderr)
+    return
+  }
+  if (okRe && !okRe.test(lines[0] ?? '')) {
+    failed = true
+    console.error(`[${label}] 退出 0 但首行不符：${lines[0]}`)
+  }
+}
+runCheck('model-prose', 'check-model-prose.mjs', /^check-model-prose ok：\d+ 个模型$/)
+runCheck('command-layer', 'check-command-layer.mjs', /^command-layer ok$/)
+runCheck('before-after', 'check-before-after.mjs', /^before-after ok/)
+runCheck('skill-dir', 'check-skill-dir-single-source.mjs', /^skill-dir ok$/)
+
 if (failed) {
   console.error('check 未通过')
   process.exitCode = 1          // 不要 process.exit(1)：管道/CI 下会截断 stdout，正好隐藏要报的 findings

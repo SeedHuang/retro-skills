@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // 执行力测试（spec §3.6 / §4.7）：tasks / record / replay / judge。
-// 结构项由机器判；义务 6 项由执行者逐条自证 + 3 份独立复述按三态对齐，一致才算验收。
+// 结构项与事实为真（义务 7）由机器判；义务 1–6 由执行者逐条自证 + 3 份独立复述按三态对齐，一致才算验收。
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
+import { verifyFact } from './lib/fact-check.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -17,7 +18,7 @@ export const OBLIGATIONS = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6']
 export const OBLIGATION_FIELDS = { o1: 'anchor', o2: 'applicability', o3: 'target', o4: 'numbersCommand', o5: 'missReport', o6: 'authorization' }
 export const SELF_STATUS = ['satisfied', 'missing', 'na']
 const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
-const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit', 'userAskedNotToLook', 'authorization', 'selfCheck']
+const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit', 'userAskedNotToLook', 'authorization', 'selfCheck', 'claimSubject', 'claimValue']
 const ANCHOR_RE = /^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）()]+:\d+(-\d+)?|[^\s;；→（）()]+\/[^\s;；→（）()]+)$/
 const SINGLE_BAN = ['→', '（', '「']
 
@@ -96,6 +97,13 @@ export function anchorResolvable(anchor) {
  * 单份执行答案的机器项（spec §4.7）。
  * @returns {{ items: Record<string, boolean>, exemptions: string[], reasons: string[] }}
  */
+// factMatch 结果按答案事实字段缓存：judge 对同一答案逐 run 复用，命令不必每次复跑。
+// 键必须覆盖 verifyFact 读到的全部字段（含 target：conclusion 为空时 claimText 由 target 拼出）；
+// 判定进程短命，不担心 rule 文件中途变更。
+const factCache = new Map()
+const factCacheKey = (a) =>
+  JSON.stringify([a.anchor, a.anchorQuote, a.conclusion, a.target, a.hasNumbers, a.numbersCommand, a.numberCommand, a.numberValue, a.claimSubject, a.claimValue])
+
 export function machineItems(answer) {
   const a = answer ?? {}
   const items = {}
@@ -123,6 +131,13 @@ export function machineItems(answer) {
   }
   set('singleAnchor', typeof a.anchor === 'string' && !SINGLE_BAN.some((w) => a.anchor.includes(w)), '单锚：锚里出现多锚/附加说明')
   set('anchorResolvable', typeof a.anchor === 'string' && anchorResolvable(a.anchor), '锚不可解析')
+  const factKey = factCacheKey(a)
+  let fact = factCache.get(factKey)
+  if (!fact) {
+    fact = verifyFact(a, { root: REPO })
+    factCache.set(factKey, fact)
+  }
+  set('factMatch', fact.ok, `事实为真：${fact.reasons.join('；') || '通过'}`)
   return { items, exemptions, reasons }
 }
 

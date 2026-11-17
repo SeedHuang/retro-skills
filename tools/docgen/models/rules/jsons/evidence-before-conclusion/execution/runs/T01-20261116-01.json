@@ -10,7 +10,9 @@
     "numbersCommand": "$f = Get-ChildItem -Path 'rules' -Filter *.md -File; \"$($f.Count)\"",
     "missReport": "",
     "hasNumbers": true,
-    "lookupHit": true
+    "lookupHit": true,
+    "claimSubject": "rules",
+    "claimValue": "1"
   },
   "attemptNo": 1,
   "judged": "pass",

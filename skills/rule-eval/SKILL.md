@@ -1,6 +1,6 @@
 ---
 name: rule-eval
-description: rule 与 agent 的能力评测——rule 走四维（理解力 / 执行力 / 语义可核 / 成本）：叶子覆盖、答案键签署、零追问门、3 份独立作答、执行力任务与报告；agent 走行为回放。当用户说「跑 rule 评测 / 四维评分 / 理解力 / 执行力 / 行为回放」时触发。不自动触发。Do not use for 改规则（走 rule-modeling）、文档形态体检（走 scs check rules）、改 agent 卡（走 agent-modeling）。
+description: rule 与 agent 的能力评测——rule 走四维（理解力 / 执行力 / token 消耗 / 执行性能）：叶子覆盖、答案键签署、零追问门、3 份独立作答、执行力任务与报告；agent 走行为回放。当用户说「跑 rule 评测 / 四维评分 / 理解力 / 执行力 / 行为回放」时触发。不自动触发。Do not use for 改规则（走 rule-modeling）、文档形态体检（走 scs check rules）、改 agent 卡（走 agent-modeling）。
 ---
 
 # rule-eval：能力评测的编排层
@@ -30,9 +30,12 @@ description: rule 与 agent 的能力评测——rule 走四维（理解力 / �
 | 维度 | 看什么 | 资产 | 通过条件 |
 |---|---|---|---|
 | 理解力 | 只读规则正文，能否答对「缺哪条义务 / 触发不触发」 | `understanding/questions.json` + `runs/` | 每题 3 份独立作答一致且确定，等于已签署答案键 |
-| 执行力 | 给真实任务，能否按规则产出结论 | `execution/tasks.json` + `runs/` + `replays/` | 机器项全过；自证无缺项且 3 份独立复述逐条一致；稳定性一致 |
-| 语义可核 | 答案键的出处与反例可复现 | `keySignature` + `grounding` | 签署人非 author；效度四项齐；锚可解析 |
-| 成本 | token / 耗时 / 漂移 | `eval/limits.json`、`token`、`duration_ms` | 项目阈值内；漂移 0 |
+| 执行力 | 给真实任务，能否按规则产出结论 | `execution/tasks.json` + `runs/` + `replays/` | 机器项（含事实为真）全过；义务 1–6 自证无缺项且 3 份独立复述逐条一致；稳定性一致 |
+| token 消耗 | 规则正文的 token 规模 | `eval/limits.json`、`scs measure text` | 报告写估算 / 上界 / 阈值；阈值待项目定 |
+| 执行性能 | 执行 run 的耗时 | `execution/runs/*.json` 的 `duration_ms` | 报告 p50 / p99 / 均值；阈值待定；未度量标「未度量」 |
+
+> 语义可核（`keySignature` + `grounding`：签署人非 author、效度四项齐、锚可解析）是理解力的**前置门**，不单列为维度。
+> `scs eval rule` 的 R1 / R2 / R3 是用例评分（理解力 / 形式执行 / 锚可解析），作为附录，不充当四维。
 
 ## 评测顺序
 
@@ -49,12 +52,22 @@ node "$RUN" status --rule <id>
 ```
 
 5. **执行力**：`node "$EXEC" tasks --rule <id>` → 派 3 个执行 agent 跑任务（答案带 `selfCheck` 逐义务自证）→ `record` → 每份 run 派 3 个复述 agent（只看规则 + 答案）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。
-6. **报告**：`node "$REPORT" --rule <id>`；数据段由脚本写，AI 只补归因。
+6. **报告**：`node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，文件名带主模型；数据段由脚本写，AI 只补 §6。
+
+## 报告目录与命名
+
+- 一次 `rule-eval` 测试 = 一个文件夹；不要用 `--out` 复用上一轮的目录。
+- 四维报告：`<stamp>-<rule>-four-dim/rule-four-dim-report-<主模型>.md`；主模型从理解力 manifest 的 run 里取。
+- 跨模型：产物直接放评测文件夹根——`cross-model.json`（唯一原始作答卷，按模型分节，同模型再 ingest 整节覆盖）+ `cross-model-report.md`；`rule-cross.mjs` 用 `--out <评测文件夹>`。
+- 模型数 ≥3：`node scripts/rule-report-index.mjs --dir <该文件夹>` 生成 `index.md`；不足 3 个跳过。
+- 模型来源：以 agent 当前能调用的模型为准，不假设本机有本地模型；没有本地模型时走 `packet` 导出题面 → 换一个可用模型作答 → `ingest` 收回；本机装了 Ollama 才可用 `run`；每轮至少换 1 个与上轮不同的模型（由用户切换 IDE 模型）。
+- 跨模型只作题库审计，不给其他模型出四维报告：四维需要 3 份独立作答 + 执行任务 + token/性能度量，只对主评测模型跑。
 
 ## 判定口径
 
 - 整体 `overall == pass` 的唯一条件：每题 `status == pass`；任一非 pass → fail。
-- 报告顶部状态 = 旧四维 + 理解力 + 执行力全部 pass；缺 manifest 记未判定，不写 PASS。
+- 报告顶部状态 = 理解力 + 执行力 + 语义可核前置门 + token 阈值内；执行性能未设阈值时标「未度量」。
+- 跨模型对照只做审计：用 agent 当前可调用的其他模型（`packet` / `ingest`；本机有 Ollama 时才用 `run --models a,b`）；每轮至少换 1 个与上轮不同的模型；不改主 manifest。
 - `gate.status != pass` 时 `rule-run judge` 拒绝写 pass；零追问门没过就不算通过。
 - `stability` 不一致，或 `attempt` 累计 3 次仍失败 → 不计 pass。
 - `skipped` 题不进分母，也不写状态。
@@ -84,7 +97,7 @@ node "$RUN" status --rule <id>
 - 理解力：`<id>/understanding/{leaves,matrix,questions,manifest}.json` + `runs/`
 - 执行力：`<id>/execution/{tasks,manifest}.json` + `runs/`
 - 成本 / 回归：`<id>/eval/`、公共池 `evals/common/`、结果 `evals/results/`
-- 报告：调用方指定（本仓：`docs/reports/evaluation/rule/<YYYYMMDDHHmmss>-<主题>/`）
+- 报告：调用方指定（本仓：`docs/reports/evaluation/rule/<YYYYMMDDHHmmss>-<rule>-four-dim/`，四维报告带主模型名，跨模型与 `index.md` 同目录）
 - 报告模板：`assets/report-template.md`（技能内，脚本填占位符）
 
 ## agent 评测
@@ -94,7 +107,8 @@ node "$RUN" status --rule <id>
 
 ## 参考文件
 
-- `references/dimensions.md`：R1–R4 / A1–A5 定义与推荐阈值
+- `references/dimensions.md`：四维（rule）/ A1–A5（agent）定义与推荐阈值
+- `references/lessons.md`：建模、出题、事实、歧义、覆盖、预算与报告的经验清单
 - `references/scoring-rules.md`：判分总则与失败处置
 - `references/answer-schema.md`：`eval/` 的 cases / answers 格式
 - `references/legacy-scoring.md`：为什么 `scs check rules` 的 D1–D5 不能当门槛

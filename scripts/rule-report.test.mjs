@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, factGate, overallStatus } from './rule-report.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
@@ -35,7 +35,7 @@ function fixture({ ready = true } = {}) {
   write('tools/docgen/models/rules/jsons/demo/eval/cases.json', JSON.stringify({ cases: [{ id: 'W1', kind: 'write', scenario: '写作示例', require: { anchor: 'path', applicability: true, target: true } }] }))
   if (ready) {
     write('tools/docgen/models/rules/evals/common/answers.json', JSON.stringify({ answers: [{ id: 'M1', trigger: 'yes', verdict: 'pass', violations: [] }] }))
-    write('tools/docgen/models/rules/jsons/demo/eval/answers.json', JSON.stringify({ answers: [{ id: 'W1', anchor: 'rules/demo.md:1', applicability: '本仓', target: '演示' }] }))
+    write('tools/docgen/models/rules/jsons/demo/eval/answers.json', JSON.stringify({ answers: [{ id: 'W1', anchor: 'rules/demo.md:1', anchorQuote: '# demo', conclusion: 'demo 文件第 1 行是 # demo', claimSubject: 'demo', claimValue: '# demo', applicability: '本仓', target: '演示' }] }))
   }
   return root
 }
@@ -53,7 +53,7 @@ const RESULT = {
     common: { R1: DIMS.R1, R2: { passed: 0, total: 0, items: [] }, R3: { passed: 0, total: 0, items: [] } },
     specific: { R1: { passed: 0, total: 0, items: [] }, R2: DIMS.R2, R3: DIMS.R3 },
   },
-  metrics: { chars: 10, lines: 2, tokensUpper: 10 },
+  metrics: { chars: 10, lines: 2, bytes: 10, tokensBy4: 3, tokensUpper: 10 },
 }
 
 test('locateConfig 指向两池、快照与 rule 文件', () => {
@@ -95,15 +95,75 @@ test('渲染报告：数据段填好、AI 段留白、库内两段缺 manifest �
     const cfg = locateConfig(root, 'demo')
     const { cases, answers } = loadInputs(cfg)
     const md = renderReport({ cfg, root, result: RESULT, cases, answers, version: '0.2.2', generatedAt: '2026-11-14T00:00:00Z', snapshotPath: cfg.snapshot })
-    assert.match(md, /\| R1 理解力 \| 1\/1 \|/)
+    assert.match(md, /\| 理解力 \| 未判定（缺 understanding\/manifest\.json） \|/)
+    assert.match(md, /\| token 消耗 \| 3 估算 \/ 10 上界；未设阈值 \|/)
+    assert.match(md, /\| 执行性能 \| 未度量/)
+    assert.match(md, /\| R1 用例理解力 \| 1\/1 \|/)
     assert.match(md, /\| M1 \|.*\| PASS \|/)
     assert.match(md, /\| W1 \|.*\| PASS \|/)
-    assert.match(md, /状态：FAIL（理解力未判定；执行力未判定）/)
+    assert.match(md, /\| W1 \| PASS \| — \|/)
+    assert.match(md, /状态：FAIL（语义可核未过（缺 questions\.json）；理解力未判定；执行力未判定）/)
     assert.match(md, /<!-- AI: 规则 \/ 用例 \/ 判分器改了什么/)
     assert.match(md, /scs eval rule \\/)
     assert.match(md, /## 3 理解力（库内题库）/)
     assert.match(md, /未判定：缺 .*understanding[\\/]manifest\.json/)
     assert.match(md, /未判定：缺 .*execution[\\/]manifest\.json/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('总状态：用例评分 FAIL 时报告不能 PASS', () => {
+  const root = fixture()
+  try {
+    const failed = { ...RESULT, ok: false, failures: ['W10 结论缺关键词'] }
+    assert.match(overallStatus(root, 'demo', failed).status, /用例评分 FAIL/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('事实门：anchorQuote 与原文不符判未过', () => {
+  const root = fixture()
+  try {
+    const cfg = locateConfig(root, 'demo')
+    const { cases, answers } = loadInputs(cfg)
+    assert.equal(factGate(root, cases, answers).ok, true)
+    answers.get('W1').anchorQuote = '不存在的行'
+    const gate = factGate(root, cases, answers)
+    assert.equal(gate.ok, false)
+    assert.deepEqual(gate.bad.map((b) => b.id), ['W1'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('四维口径：语义可核前置门与执行性能统计', () => {
+  const root = fixture()
+  try {
+    const base = 'tools/docgen/models/rules/jsons/demo'
+    const put = (rel, obj) => {
+      const p = join(root, rel)
+      mkdirSync(dirname(p), { recursive: true })
+      writeFileSync(p, JSON.stringify(obj))
+    }
+    assert.equal(semanticGate(root, 'demo').ok, false)
+
+    const valid = { validity: { sourceQuote: true, counterexampleFlip: true, allowedRebuttal: true, humanSample: true } }
+    put(`${base}/understanding/questions.json`, {
+      cases: [{ id: 'C01', grounding: ['rules/demo.md:1'], keySignature: { signer: 'u', author: 'u', ...valid } }],
+    })
+    assert.deepEqual(semanticGate(root, 'demo').bad, ['C01:签署'])
+
+    put(`${base}/understanding/questions.json`, {
+      cases: [{ id: 'C01', grounding: ['rules/demo.md:1'], keySignature: { signer: 'u', author: 'a', ...valid } }],
+    })
+    assert.equal(semanticGate(root, 'demo').ok, true)
+
+    assert.equal(performanceStats(root, 'demo').measured, false)
+    put(`${base}/execution/runs/T01-01.json`, { duration_ms: 120 })
+    put(`${base}/execution/runs/T01-02.json`, { duration_ms: 80 })
+    assert.deepEqual(performanceStats(root, 'demo'), { n: 2, measured: true, p50: 80, p99: 120, mean: 100 })
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -152,7 +212,7 @@ test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结
     const u = buildUnderstandingSection(root, 'demo')
     assert.match(u, /\| C01 \| pass \| 是 \| 1 \|/)
     assert.match(u, /覆盖率（叶子口径）：13\/13（100\.0%）/)
-    assert.match(u, /未校准题数：0/)
+    assert.match(u, /\[runs\/C01-20261116-01\.json\]\(file:\/\/\//)
     const e = buildExecutionSection(root, 'demo')
     assert.match(e, /\| T01 \| pass \| 2\/3 \| 3\/3 \| 3 问法一致 \|/)
     assert.match(e, /\| T03 \| out-of-spec \|/)

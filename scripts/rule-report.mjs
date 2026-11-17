@@ -1,12 +1,13 @@
 // rule-report.mjs —— 一条命令产出 rule 四维评测报告的数据段
-// 分工：本脚本只生成「事实」——分数、逐题结果、R4 度量、复跑命令、结果快照；
+// 分工：本脚本只生成「事实」——四维结果、用例评分附录、token 与性能度量、复跑命令、结果快照；
 //       判断段（改动原因 / 失败归因 / 局限 / 结论）留给 AI，在模板的 AI 段落里补。
 // 不覆盖历史报告：默认每次新建 docs/reports/evaluation/rule/<时间戳>-<rule>-four-dim/。
 // 退出码：0 成功；2 配置不全（未评测）；1 评测 FAIL 或执行错误。
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { verifyFact } from './lib/fact-check.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -167,7 +168,7 @@ export function buildTables(cases, answers, result) {
   return { judgeRows, writeRows }
 }
 
-export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection }) {
+export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, fact }) {
   const template = readFileSync(join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'), 'utf8')
   const d = result.dimensions
   const scopes = result.byScope ?? {}
@@ -176,14 +177,72 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const judgeCount = cases.filter((c) => c.expect).length
   const writeCount = cases.filter((c) => c.require).length
 
-  const dimLine = (k, name) => `| ${name} | ${d[k].passed}/${d[k].total} | 机器判定，逐题见 §2 |`
-  const resultTable = [
-    '| 维度 | 通过 | 说明 |',
+  const paths = locateReviewData(root, cfg.rule)
+  const u = readJsonIf(paths.understandingManifest)
+  const e = readJsonIf(paths.executionManifest)
+  const sem = semanticGate(root, cfg.rule)
+  const perf = performanceStats(root, cfg.rule)
+  const limits = readJsonIf(cfg.limits)
+  // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
+  const factResult = fact ?? factGate(root, cases, answers)
+
+  const understandingResult = u
+    ? `${u.statusCounts?.pass ?? 0}/${Object.keys(u.questions ?? {}).length} pass${u.overall === 'pass' ? '' : `（整体 ${u.overall}）`}`
+    : '未判定（缺 understanding/manifest.json）'
+  const executionResult = e
+    ? `${e.statusCounts?.pass ?? 0}/${Object.keys(e.tasks ?? {}).length} pass${e.overall === 'pass' ? '' : `（整体 ${e.overall}）`}`
+    : '未判定（缺 execution/manifest.json）'
+  const tokenResult = m
+    ? `${m.tokensBy4} 估算 / ${m.tokensUpper} 上界${limits ? `；阈值 ${limits.tokensUpper}，${m.tokensUpper <= limits.tokensUpper ? '阈值内' : '超阈值'}` : '；未设阈值'}`
+    : '未度量（未给 --file）'
+  const perfResult = perf.measured
+    ? `p50 ${perf.p50}ms / p99 ${perf.p99}ms / 均值 ${perf.mean.toFixed(1)}ms（n=${perf.n}）`
+    : `未度量（${perf.n} 份 run 的 duration_ms 全为 0 或缺 runs/）`
+
+  const fourDimTable = [
+    '| 维度 | 结果 | 依据 |',
     '|---|---|---|',
-    dimLine('R1', 'R1 理解力'),
+    `| 理解力 | ${understandingResult} | understanding/manifest.json + 3 份独立作答，见 [§3](#sec3) |`,
+    `| 执行力 | ${executionResult} | execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4) |`,
+    `| token 消耗 | ${tokenResult} | \`scs eval rule --file\` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5) |`,
+    `| 执行性能 | ${perfResult} | execution/runs/*.json 的 duration_ms，见 [§5](#sec5) |`,
+  ].join('\n')
+
+  const semanticSection = [
+    `依据：${fileLink(root, join(paths.understanding, 'questions.json'))} 的 \`keySignature\`（签署人非 author、效度四项齐）与 \`grounding\` 非空。`,
+    '',
+    `- 题数：${sem.total}`,
+    `- 结论：${sem.ok ? '通过' : '未过'}`,
+    `- 不通过项：${sem.bad.length ? sem.bad.join('、') : '无'}`,
+  ].join('\n')
+
+  const factSection = [
+    '逐条复跑写作用例声明的命令；`path:line` / 引用件须含 `anchorQuote`；含数字须与复跑结果一致。',
+    '',
+    '| 用例 | 事实为真 | 不通过原因 |',
+    '|---|---|---|',
+    ...(factResult.rows.length ? factResult.rows.map((r) => `| ${r.id} | ${r.ok ? 'PASS' : 'FAIL'} | ${esc(r.reasons.join('；') || '—')} |`) : ['| — | 未判定 | — |']),
+    '',
+    `- 结论：${factResult.ok ? '通过' : '未过'}（${factResult.rows.filter((r) => r.ok).length}/${factResult.total}）`,
+  ].join('\n')
+
+  const metricsSection = [
+    '| 指标 | 值 | 来源 |',
+    '|---|---|---|',
+    `| token 估算（chars/4） | ${m ? m.tokensBy4 : '未度量'} | \`scs eval rule --file\` |`,
+    `| token 上界 | ${m ? m.tokensUpper : '未度量'} | \`scs eval rule --file\` |`,
+    `| 阈值 | ${limits ? limits.tokensUpper : '未设'} | eval/limits.json |`,
+    `| 字符 / 行 / 字节 | ${m ? `${m.chars} / ${m.lines} / ${m.bytes}` : '未度量'} | \`scs eval rule --file\` |`,
+    `| 耗时 p50 / p99 / 均值 | ${perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量'} | execution/runs/*.json 的 duration_ms（n=${perf.n}） |`,
+  ].join('\n')
+
+  const dimLine = (k, name) => `| ${name} | ${d[k].passed}/${d[k].total} | 机器判定，逐题见 [§2](#sec2) |`
+  const caseScoringTable = [
+    '| 用例评分项 | 通过 | 说明 |',
+    '|---|---|---|',
+    dimLine('R1', 'R1 用例理解力'),
     dimLine('R2', 'R2 形式执行'),
     dimLine('R3', 'R3 锚可解析'),
-    m ? `| R4 成本 | ${m.tokensUpper}${existsSync(cfg.limits) ? ` / ${JSON.parse(readFileSync(cfg.limits, 'utf8')).tokensUpper ?? '—'}` : ''} | 字符 ${m.chars} / 行 ${m.lines} |` : '| R4 成本 | 未度量 | 未给 --file |',
   ].join('\n')
 
   const countByScope = {
@@ -218,23 +277,29 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
 
   const status = overallStatus(root, cfg.rule, result).status
 
-  return template
+  const md = template
     .replaceAll('{{rule}}', cfg.rule)
     .replaceAll('{{totalCases}}', String(total))
     .replaceAll('{{judgeCount}}', String(judgeCount))
     .replaceAll('{{writeCount}}', String(writeCount))
     .replaceAll('{{generatedAt}}', generatedAt)
-    .replaceAll('{{ruleFile}}', rel(cfg.ruleFile))
+    .replaceAll('{{ruleFile}}', fileLink(root, cfg.ruleFile, rel(cfg.ruleFile)))
+    .replaceAll('{{model}}', model ?? primaryModel(root, cfg.rule))
     .replaceAll('{{scsVersion}}', version)
-    .replaceAll('{{snapshotPath}}', rel(snapshotPath))
+    .replaceAll('{{snapshotPath}}', fileLink(root, snapshotPath, rel(snapshotPath)))
     .replaceAll('{{status}}', status)
-    .replaceAll('{{resultTable}}', resultTable)
+    .replaceAll('{{fourDimTable}}', fourDimTable)
+    .replaceAll('{{semanticSection}}', semanticSection)
+    .replaceAll('{{factSection}}', factSection)
+    .replaceAll('{{metricsSection}}', metricsSection)
+    .replaceAll('{{caseScoringTable}}', caseScoringTable)
     .replaceAll('{{scopeTable}}', scopeTable)
     .replaceAll('{{perCaseJudge}}', judgeRows.join('\n'))
     .replaceAll('{{perCaseWrite}}', writeRows.join('\n'))
     .replaceAll('{{understandingSection}}', understandingSection ?? buildUnderstandingSection(root, cfg.rule))
     .replaceAll('{{executionSection}}', executionSection ?? buildExecutionSection(root, cfg.rule))
     .replaceAll('{{rerunCommand}}', rerun)
+  return md
 }
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -242,8 +307,37 @@ export function stamp(d = new Date()) {
   return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
 }
 
+const safeModelName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
+const shortHash = (s) => {
+  let h = 0
+  for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return h.toString(36).slice(0, 6)
+}
+
+/** 本轮主模型：理解力 manifest 里引用 run 出现次数最多的 modelId */
+export function primaryModel(root, rule) {
+  const paths = locateReviewData(root, rule)
+  const manifest = readJsonIf(paths.understandingManifest)
+  if (!manifest) return 'unknown'
+  const counts = new Map()
+  for (const q of Object.values(manifest.questions ?? {})) {
+    for (const rid of q.runIds ?? []) {
+      const run = readJsonIf(join(paths.understanding, 'runs', `${rid}.json`))
+      const m = run?.modelId
+      if (m) counts.set(m, (counts.get(m) ?? 0) + 1)
+    }
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unknown'
+}
+
 export function defaultReportPath(root, rule) {
-  return join(root, 'docs', 'reports', 'evaluation', 'rule', `${stamp()}-${rule}-four-dim`, 'rule-four-dim-report.md')
+  const raw = primaryModel(root, rule)
+  const model = safeModelName(raw)
+  const dir = join(root, 'docs', 'reports', 'evaluation', 'rule', `${stamp()}-${rule}-four-dim`)
+  let p = join(dir, `rule-four-dim-report-${model}.md`)
+  // 清洗撞名（如 qwen2.5:7b 与 qwen2.5-7b 同名）时用原始名短哈希区分，避免两份报告互相覆盖、index 漏计模型
+  if (existsSync(p)) p = join(dir, `rule-four-dim-report-${model}-${shortHash(raw)}.md`)
+  return p
 }
 
 /** 库内题库/任务数据的位置（理解力 + 执行力） */
@@ -260,21 +354,81 @@ export function locateReviewData(root, rule) {
 
 const readJsonIf = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')) : null)
 
-/** 报告总状态：旧四维 + 理解力 + 执行力 全部 pass 才算 PASS；缺 manifest 记未判定 */
-export function overallStatus(root, rule, result) {
+/** 报告总状态：语义可核前置门 + 理解力 + 执行力 + token 阈值；性能无阈值时不参与判定 */
+export function overallStatus(root, rule, result, factInput) {
   const paths = locateReviewData(root, rule)
   const u = readJsonIf(paths.understandingManifest)
   const e = readJsonIf(paths.executionManifest)
+  const sem = semanticGate(root, rule)
+  const cfg = locateConfig(root, rule)
+  const limits = readJsonIf(cfg.limits)
+  const { cases, answers } = loadInputs(cfg)
+  // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
+  const fact = factInput ?? factGate(root, cases, answers)
   const parts = []
-  if (!result.ok) parts.push(`旧四维 FAIL ${(result.failures ?? []).length}`)
+  if (!result.ok) parts.push(`用例评分 FAIL（${(result.failures ?? []).length}）`)
+  if (!sem.ok) parts.push(`语义可核未过（${sem.bad.join('、')}）`)
+  if (!fact.ok) parts.push(`事实为真未过（${fact.bad.map((b) => b.id).join('、')}）`)
   if (!u) parts.push('理解力未判定')
   else if (u.overall !== 'pass') parts.push(`理解力 ${u.overall}（pass ${u.statusCounts?.pass ?? 0} / 共 ${Object.keys(u.questions ?? {}).length}）`)
   if (!e) parts.push('执行力未判定')
   else if (e.overall !== 'pass') parts.push(`执行力 ${e.overall}`)
+  if (limits && result.metrics && result.metrics.tokensUpper > limits.tokensUpper) {
+    parts.push(`token 上界 ${result.metrics.tokensUpper} 超阈值 ${limits.tokensUpper}`)
+  }
   return parts.length === 0 ? { ok: true, status: 'PASS' } : { ok: false, status: `FAIL（${parts.join('；')}）` }
 }
 const normAnswer = (a) => JSON.stringify([...new Set((a ?? []).map(String))].sort())
 const relOf = (root, p) => relative(root, p).replace(/\\/g, '/')
+const fileUrl = (abs) => abs.replace(/\\/g, '/').replace(/^([A-Z]):/, (_, d) => `${d.toLowerCase()}:`)
+const fileLink = (root, abs, label) => `[${label ?? relOf(root, abs)}](file:///${fileUrl(abs)})`
+
+const KEY_VALIDITY = ['sourceQuote', 'counterexampleFlip', 'allowedRebuttal', 'humanSample']
+
+/** 语义可核：理解力的前置门（签署人非 author、效度四项齐、grounding 非空） */
+export function semanticGate(root, rule) {
+  const q = readJsonIf(join(locateReviewData(root, rule).understanding, 'questions.json'))
+  if (!q?.cases?.length) return { ok: false, total: 0, bad: ['缺 questions.json'] }
+  const bad = []
+  for (const c of q.cases) {
+    const k = c.keySignature
+    const v = k?.validity ?? {}
+    if (!k?.signer || k.signer === k.author) bad.push(`${c.id}:签署`)
+    else if (!KEY_VALIDITY.every((x) => v[x] === true)) bad.push(`${c.id}:效度`)
+    else if (!Array.isArray(c.grounding) || c.grounding.length === 0) bad.push(`${c.id}:grounding`)
+  }
+  return { ok: bad.length === 0, total: q.cases.length, bad }
+}
+
+/** 事实为真（义务 7）：逐条写作用例复跑命令、核对引用内容 */
+export function factGate(root, cases, answers) {
+  const rows = cases
+    .filter((c) => c.require)
+    .map((c) => {
+      const a = answers.get(c.id)
+      if (!a) return { id: c.id, ok: false, reasons: ['缺答案'], items: {} }
+      const f = verifyFact(a, { root })
+      return { id: c.id, ok: f.ok, reasons: f.reasons, items: f.items }
+    })
+  const bad = rows.filter((r) => !r.ok)
+  return { ok: bad.length === 0, total: rows.length, bad, rows }
+}
+
+/** 执行性能：取 execution/runs 的 duration_ms；全 0 视为未度量 */
+export function performanceStats(root, rule) {
+  const dir = join(locateReviewData(root, rule).execution, 'runs')
+  if (!existsSync(dir)) return { n: 0, measured: false }
+  const ds = readdirSync(dir)
+    .filter((n) => n.endsWith('.json'))
+    .map((n) => readJsonIf(join(dir, n)))
+    .filter(Boolean)
+    .map((r) => Number(r.duration_ms))
+    .filter(Number.isFinite)
+  if (!ds.length) return { n: 0, measured: false }
+  const sorted = [...ds].sort((a, b) => a - b)
+  const pick = (p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))]
+  return { n: ds.length, measured: ds.some((v) => v > 0), p50: pick(0.5), p99: pick(0.99), mean: ds.reduce((a, b) => a + b, 0) / ds.length }
+}
 
 /** 理解力段：读 understanding/manifest.json + runs/ + matrix.json（spec §3.7） */
 export function buildUnderstandingSection(root, rule) {
@@ -287,7 +441,7 @@ export function buildUnderstandingSection(root, rule) {
     const runs = (q.runIds ?? []).map((rid) => readJsonIf(join(paths.understanding, 'runs', `${rid}.json`))).filter(Boolean)
     const distinctContexts = new Set(runs.map((r) => r.contextId)).size === 3
     const three = runs.length === 3 && distinctContexts && new Set(runs.map((r) => normAnswer(r.answer))).size === 1
-    const evidence = (q.runIds ?? []).map((rid) => `\`runs/${rid}.json\``).join('<br>') || '—'
+    const evidence = (q.runIds ?? []).map((rid) => fileLink(root, join(paths.understanding, 'runs', `${rid}.json`), `runs/${rid}.json`)).join('<br>') || '—'
     return `| ${id} | ${q.status} | ${three ? '是' : '否'} | ${q.attempts ?? '—'} | ${evidence} |`
   })
   const matrix = readJsonIf(paths.matrix)
@@ -295,9 +449,8 @@ export function buildUnderstandingSection(root, rule) {
   const coverage = cov
     ? `${cov.covered ?? '—'}/${cov.leaves ?? '—'}（${Number.isFinite(cov.rate) ? `${(cov.rate * 100).toFixed(1)}%` : '—'}）`
     : '未生成 matrix.json'
-  const uncalibrated = Object.values(manifest.questions ?? {}).filter((q) => q.status === '未校准').length
   return [
-    `> 数据：\`${relOf(root, paths.understandingManifest)}\`；3/3 = 三份独立上下文、答案归一化后一致。`,
+    `> 数据：${fileLink(root, paths.understandingManifest)}；3/3 = 三份独立上下文、答案归一化后一致。`,
     '',
     '| 题号 | 状态 | 3/3 | attempts | 证据 |',
     '|---|---|---|---|---|',
@@ -305,7 +458,6 @@ export function buildUnderstandingSection(root, rule) {
     '',
     `- 整体：${manifest.overall}`,
     `- 覆盖率（叶子口径）：${coverage}`,
-    `- 未校准题数：${uncalibrated}`,
     `- skipped：${(manifest.skipped ?? []).length ? manifest.skipped.join('、') : '无'}`,
   ].join('\n')
 }
@@ -335,7 +487,7 @@ export function buildExecutionSection(root, rule) {
   })
   const outOfSpec = Object.entries(manifest.tasks ?? {}).filter(([, t]) => t.status === 'out-of-spec').map(([id]) => id)
   return [
-    `> 数据：\`${relOf(root, paths.executionManifest)}\`；机器项（8 项：结构项 1–6 + 单锚 + 锚可解析）= 全过份数/份数，自证+复述 = 逐义务一致的 run 份数/份数。`,
+    `> 数据：${fileLink(root, paths.executionManifest)}；机器项（9 项：结构项 1–6 + 单锚 + 锚可解析 + 事实为真）= 全过份数/份数，自证+复述 = 逐义务一致的 run 份数/份数。`,
     '',
     '| 任务 | 状态 | 机器项 | 自证+复述 | 稳定性 | 说明 |',
     '|---|---|---|---|---|---|',
@@ -378,11 +530,15 @@ if (isCli) {
       }, ...result }, null, 2) + '\n')
       const out = opt.out ?? defaultReportPath(opt.root, opt.rule)
       mkdirSync(dirname(out), { recursive: true })
-      const md = renderReport({ cfg, root: opt.root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot })
+      const model = primaryModel(opt.root, opt.rule)
+      // 同一批写作命令只复跑一次：fact 结果同时供报告与总状态使用
+      const fact = factGate(opt.root, cases, answers)
+      const md = renderReport({ cfg, root: opt.root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot, model, fact })
       writeFileSync(out, md)
       console.log(`report=${relative(opt.root, out).replace(/\\/g, '/')}`)
+      console.log(`model=${model}`)
       console.log(`snapshot=${relative(opt.root, cfg.snapshot).replace(/\\/g, '/')}`)
-      const overall = overallStatus(opt.root, opt.rule, result)
+      const overall = overallStatus(opt.root, opt.rule, result, fact)
       console.log(`status=${overall.status}`)
       process.exitCode = overall.ok ? 0 : 1
     } catch (e) {

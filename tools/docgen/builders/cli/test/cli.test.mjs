@@ -41,13 +41,13 @@ test('check-agents 别名 = gate --kind agent 的检查面', () => {
   assert.match(r.stdout, /^OK：18 个 agent 已检查（全部由模型渲染）$/m)
 })
 
-test('gate --json：ids 全量、cases 37、exit 0', () => {
+test('gate --json：ids 全量、cases 39、exit 0', () => {
   const r = run(['gate', '--json'])
   assert.equal(r.status, 0, r.stderr)
   const j = JSON.parse(r.stdout)
   assert.deepEqual(j.kinds.agent.ids.length, 18)
   assert.deepEqual(j.kinds.rule.ids, ['evidence-before-conclusion', 'import-guard', 'no-git-write', 'no-unverified-number', 'observable-criteria'])
-  assert.equal(j.kinds.rule.cases.length, 37)
+  assert.equal(j.kinds.rule.cases.length, 39)
   assert.equal(j.exit, 0)
 })
 

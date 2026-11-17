@@ -33,15 +33,22 @@ export function loadLeaves(ruleId) {
 export function buildMatrix(leavesDoc, questions) {
   const cases = questions.cases ?? []
   const byDomain = new Map()
+  const byLeaf = new Map()
   for (const c of cases) {
     for (const domain of c.dependsOn ?? []) {
       if (!byDomain.has(domain)) byDomain.set(domain, [])
       byDomain.get(domain).push(c.id)
     }
+    for (const leafId of c.covers ?? []) {
+      if (!byLeaf.has(leafId)) byLeaf.set(leafId, [])
+      byLeaf.get(leafId).push(c.id)
+    }
   }
   const rows = leavesDoc.leaves.map((leaf) => {
-    const questionIds = byDomain.get(leaf.domain) ?? []
-    return { leafId: leaf.leafId, domain: leaf.domain, questionIds, covered: questionIds.length > 0 }
+    const domainQuestionIds = byDomain.get(leaf.domain) ?? []
+    const explicit = byLeaf.get(leaf.leafId) ?? []
+    const questionIds = explicit.length ? explicit : domainQuestionIds
+    return { leafId: leaf.leafId, domain: leaf.domain, questionIds, domainQuestionIds, covered: questionIds.length > 0, explicit: explicit.length > 0 }
   })
   const covered = rows.filter((r) => r.covered).length
   const total = rows.length
@@ -65,12 +72,12 @@ export function renderMatrixMd(leavesDoc, matrix) {
   out.push('- 口径：谓词叶子逐个列全；存量迁移题允许 1 题多叶子，但须在题号列入；覆盖率 = 已覆盖叶子 / 叶子总数')
   out.push('- 不替代：存量 72 态矩阵仍在 `matrix.md`，本文件只做叶子覆盖对账')
   out.push('', '## 一、叶子清单', '')
-  out.push('| # | 叶子 | 域 | 判据 | 路径 | 手工 | 题号 | 覆盖 |')
-  out.push('|---|---|---|---|---|---|---|---|')
+  out.push('| # | 叶子 | 域 | 判据 | 路径 | 手工 | 来源 | 题号 | 覆盖 |')
+  out.push('|---|---|---|---|---|---|---|---|---|')
   leaves.forEach((leaf, i) => {
     const row = matrix.rows.find((r) => r.leafId === leaf.leafId)
     out.push(
-      `| ${i + 1} | ${cell(leaf.leafId)} | ${cell(leaf.domain)} | ${cell(leaf.kind)}${leaf.form ? `（${cell(leaf.form)}）` : ''} | ${cell(leaf.path)} | ${leaf.manual ? '是' : '否'} | ${row.questionIds.length ? row.questionIds.join('、') : '—'} | ${row.covered ? '✓' : '✗'} |`,
+      `| ${i + 1} | ${cell(leaf.leafId)} | ${cell(leaf.domain)} | ${cell(leaf.kind)}${leaf.form ? `（${cell(leaf.form)}）` : ''} | ${cell(leaf.path)} | ${leaf.manual ? '是' : '否'} | ${row.explicit ? '显式' : '域级'} | ${row.questionIds.length ? row.questionIds.join('、') : '—'} | ${row.covered ? '✓' : '✗'} |`,
     )
   })
   out.push('', '## 二、覆盖缺口', '')
@@ -295,6 +302,20 @@ export function main(argv = process.argv.slice(2)) {
       `matrix: leaves ${matrix.coverage.leaves} / covered ${matrix.coverage.covered} / rate ${matrix.coverage.rate} → ${join('understanding', 'matrix.json')}`,
     )
     console.log(`未覆盖叶子：${matrix.unassigned.length ? matrix.unassigned.join('、') : '无'}（叶子 ${leavesDoc.leaves.length}）`)
+    return 0
+  }
+  if (args.sub === 'coverage') {
+    const leavesDoc = loadLeaves(args.rule)
+    const questionsPath = join(ruleDir(args.rule), 'understanding', 'questions.json')
+    const questions = existsSync(questionsPath) ? readJson(questionsPath) : { cases: [] }
+    const matrix = buildMatrix(leavesDoc, questions)
+    const explicit = matrix.rows.filter((r) => r.explicit)
+    const fallback = matrix.rows.filter((r) => !r.explicit && r.covered)
+    const uncovered = matrix.rows.filter((r) => !r.covered)
+    console.log(`leaves=${matrix.rows.length} explicit=${explicit.length} domain-fallback=${fallback.length} uncovered=${uncovered.length}`)
+    console.log(`显式叶子：${explicit.map((r) => `${r.leafId}(${r.questionIds.join(',')})`).join('、') || '无'}`)
+    console.log(`域级回退：${fallback.map((r) => r.leafId).join('、') || '无'}`)
+    console.log(`未覆盖：${uncovered.map((r) => r.leafId).join('、') || '无'}`)
     return 0
   }
   if (args.sub === 'check') {

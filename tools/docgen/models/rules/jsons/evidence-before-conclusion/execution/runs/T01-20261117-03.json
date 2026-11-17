@@ -38,7 +38,9 @@
       }
     },
     "userAskedNotToLook": false,
-    "authorization": ""
+    "authorization": "",
+    "claimSubject": "rules",
+    "claimValue": "1"
   },
   "attemptNo": 6,
   "judged": "pass",

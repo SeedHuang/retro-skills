@@ -127,6 +127,18 @@ function checkDepends(c, domains, matrixDomains, errors) {
   }
 }
 
+function checkCovers(c, matrix, errors) {
+  if (c.covers === undefined) return
+  if (!Array.isArray(c.covers)) {
+    errors.push(error('E_COVERAGE', c.id, 'covers 必须是数组'))
+    return
+  }
+  const leafIds = new Set((matrix?.rows ?? []).map((r) => r.leafId))
+  for (const lid of c.covers) {
+    if (typeof lid !== 'string' || !leafIds.has(lid)) errors.push(error('E_COVERAGE', c.id, `covers 引用不存在的叶子：${lid}`))
+  }
+}
+
 function checkPromptLeak(c, errors) {
   const parts = {}
   for (const key of PROMPT_PARTS) if (c[key] !== undefined) parts[key] = c[key]
@@ -140,7 +152,7 @@ export function matrixIndex(matrix) {
   const domains = new Map()
   for (const row of matrix?.rows ?? []) {
     if (!domains.has(row.domain)) domains.set(row.domain, new Set())
-    for (const qid of row.questionIds ?? []) domains.get(row.domain).add(qid)
+    for (const qid of row.domainQuestionIds ?? row.questionIds ?? []) domains.get(row.domain).add(qid)
   }
   return domains
 }
@@ -169,6 +181,7 @@ export function checkQuestions(questions, matrix, { allowIncomplete = false, fac
     if (c.type !== undefined && !TYPES.includes(c.type)) errors.push(error('E_TYPE', id, `未知题型：${c.type}`))
     if (c.options !== undefined) checkOptions(c, errors, obligationCount)
     if (c.dependsOn !== undefined) checkDepends(c, domains, matrixDomains, errors)
+    checkCovers(c, matrix, errors)
     checkPromptLeak(c, errors)
     checkKeySignature(c, errors)
     checkFacts(c, factRuns, errors)

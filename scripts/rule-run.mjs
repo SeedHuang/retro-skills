@@ -51,8 +51,9 @@ export function readRuns(understanding, questionId) {
     .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || a.run.runId.localeCompare(b.run.runId))
 }
 
-/** 计入预算的尝试数（ablation / stability / spec_cascade 不计） */
-export const countAttempts = (runs) => runs.filter((r) => BUDGETED_KINDS.has(r.attemptKind)).length
+/** 计入预算的尝试数（ablation / stability / spec_cascade 不计）；可按 specVersion 圈定当前规格 */
+export const countAttempts = (runs, { specVersion } = {}) =>
+  runs.filter((r) => (!specVersion || r.specVersion === specVersion) && BUDGETED_KINDS.has(r.attemptKind)).length
 
 /** 写入一条运行记录；runId = <qid>-<yyyymmdd>-<当日序号>（spec §4.4） */
 export function recordRun(ruleId, questionId, opts, { understanding = understandingDir(ruleId) } = {}) {
@@ -70,12 +71,14 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
   }
 
   const runs = readRuns(understanding, questionId)
+  const manifestPath = join(understanding, 'manifest.json')
+  const currentVersion = existsSync(manifestPath) ? readJson(manifestPath).version : null
   const date = today()
   const seq = runs.filter((r) => r.run.runId.startsWith(`${questionId}-${date}-`)).length + 1
   const run = {
     runId: `${questionId}-${date}-${String(seq).padStart(2, '0')}`,
     questionId,
-    specVersion: opts.specVersion ?? 'v2',
+    specVersion: opts.specVersion ?? currentVersion ?? 'v2',
     promptVersion: opts.promptVersion ?? 'p1',
     modelId: opts.modelId ?? 'unknown',
     contextId: opts.contextId ?? 'ctx',
@@ -108,9 +111,11 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
  * 判定一题（spec §3.3 四条 + §4.6 状态转移）。
  * 返回 null status 表示 run 不足，调用方不写 pass。
  */
-export function computeStatus(runs, question, { calibrated = true } = {}) {
-  const counted = runs.filter((r) => BUDGETED_KINDS.has(r.attemptKind))
+export function computeStatus(runs, question, { calibrated = true, specVersion } = {}) {
+  const scoped = specVersion ? runs.filter((r) => r.specVersion === specVersion) : runs
+  const counted = scoped.filter((r) => BUDGETED_KINDS.has(r.attemptKind))
   if (counted.length < 3) return { status: null, reasons: [`run 不足 3 份（${counted.length}）`] }
+  if (counted.length > 3) return { status: 'failed', reasons: [`attempts 超 3（${counted.length}），升级给用户`] }
   const three = counted.slice(-3)
   if (new Set(three.map((r) => r.contextId)).size !== 3) {
     return { status: null, reasons: ['3 份 run 的 contextId 必须互异（跑无效）'] }
@@ -180,10 +185,15 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
   assertQuestionDomains(questions)
 
   const runs = readRuns(understanding, questionId)
-  const outcome = computeStatus(runs.map((r) => r.run), question, { calibrated })
+  const manifestPath = join(understanding, 'manifest.json')
+  const manifest = existsSync(manifestPath) ? readJson(manifestPath) : { rule: ruleId, version: 'v2', overall: 'fail', skipped: [], statusCounts: {}, questions: {}, stale: [], nodes: {} }
+  // 与 recordRun 同一口径：manifest 缺 version 字段时回退 'v2'，避免 judge 混算所有 specVersion 的 run
+  const specVersion = manifest.version ?? 'v2'
+  const outcome = computeStatus(runs.map((r) => r.run), question, { calibrated, specVersion })
   if (!outcome.status) throw fail(1, outcome.reasons.join('；'))
 
-  const three = runs.filter((r) => BUDGETED_KINDS.has(r.run.attemptKind)).slice(-3)
+  const scoped = runs.filter((r) => r.run.specVersion === specVersion)
+  const three = scoped.filter((r) => BUDGETED_KINDS.has(r.run.attemptKind)).slice(-3)
   const classificationValue = outcome.classification ?? classification ?? 'none'
   const dispositionValue = outcome.disposition ?? disposition ?? 'none'
   if (!CLASSIFICATIONS.includes(classificationValue)) throw fail(2, `classification 非法：${classificationValue}`)
@@ -198,9 +208,7 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
     })
   }
 
-  const manifestPath = join(understanding, 'manifest.json')
-  const manifest = existsSync(manifestPath) ? readJson(manifestPath) : { rule: ruleId, version: 'v2', overall: 'fail', skipped: [], statusCounts: {}, questions: {}, stale: [], nodes: {} }
-  const attempts = countAttempts(runs.map((r) => r.run))
+  const attempts = countAttempts(runs.map((r) => r.run), { specVersion })
   manifest.questions[questionId] = {
     status: outcome.status,
     runIds: three.map((r) => r.run.runId),

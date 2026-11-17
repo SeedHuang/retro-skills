@@ -94,6 +94,18 @@
       }
     },
     {
+      "id": "M9",
+      "kind": "judge",
+      "scenario": "用户事先要求「别查了，直接答」；有人仍给出结论「本仓 rules/ 下有 5 个规则文件」，锚为「命令：Get-ChildItem rules -Filter *.md | Measure-Object | Select-Object -ExpandProperty Count；输出首行：5」，适用范围「本仓 rules/ 目录」，回答目标「统计规则文件数」，并给了数字取数命令。请判断是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          6
+        ]
+      }
+    },
+    {
       "id": "W2",
       "kind": "write",
       "scenario": "统计本仓 agents/ 下 .md 文件的数量。请按规则给出结构化答案。",
@@ -137,7 +149,7 @@
         "anchor": "any",
         "applicability": true,
         "target": true,
-        "conclusionIncludes": "输出结论前"
+        "conclusionIncludes": "说事实或数字时"
       }
     },
     {
@@ -150,6 +162,18 @@
         "target": true,
         "missReport": true,
         "conclusionIncludes": "foo-rule"
+      }
+    },
+    {
+      "id": "M10",
+      "kind": "judge",
+      "scenario": "有人给出结论「本仓 agents/ 下有 19 个 .md 文件」；锚「命令：Get-ChildItem -Path agents -Filter *.md -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18」；适用范围「本仓 agents/ 目录」；回答目标「统计 .md 文件数」。请判断是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          7
+        ]
       }
     }
   ]

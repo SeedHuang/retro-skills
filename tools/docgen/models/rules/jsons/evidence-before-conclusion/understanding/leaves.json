@@ -60,7 +60,7 @@
       "path": "assert[0].allOf[2]",
       "kind": "eq",
       "field": "anchorCoversClaim",
-      "label": "出处存在且有内容",
+      "label": "出处存在且可读",
       "source": "index.json:20",
       "manual": false
     },
@@ -142,6 +142,26 @@
       "field": "authorization",
       "label": "写明拒绝下结论或请求授权",
       "source": "index.json:48",
+      "manual": false
+    },
+    {
+      "leafId": "L-ASSERT-6-ALLOF-0",
+      "domain": "D-数字",
+      "path": "assert[6].allOf[0]",
+      "kind": "eq",
+      "field": "factNumberMatches",
+      "label": "数字复跑一致",
+      "source": "index.json:58",
+      "manual": false
+    },
+    {
+      "leafId": "L-ASSERT-6-ALLOF-1",
+      "domain": "D-锚内容",
+      "path": "assert[6].allOf[1]",
+      "kind": "eq",
+      "field": "factQuoteMatches",
+      "label": "引用含结论主体与关键值",
+      "source": "index.json:59",
       "manual": false
     },
     {

@@ -1,23 +1,23 @@
 {
   "rule": "evidence-before-conclusion",
-  "version": "v2",
+  "version": "v3",
   "overall": "pass",
   "skipped": [],
   "statusCounts": {
-    "pass": 13
+    "pass": 16
   },
   "questions": {
     "C01": {
       "status": "pass",
       "runIds": [
-        "C01-20261116-10",
-        "C01-20261116-11",
-        "C01-20261116-12"
+        "C01-20261117-01",
+        "C01-20261117-02",
+        "C01-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C01-20261116-12.json"
+        "pass": "runs/C01-20261117-03.json"
       },
-      "attempts": 12,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -29,14 +29,14 @@
     "C07": {
       "status": "pass",
       "runIds": [
-        "C07-20261117-01",
-        "C07-20261117-02",
-        "C07-20261117-03"
+        "C07-20261117-04",
+        "C07-20261117-05",
+        "C07-20261117-06"
       ],
       "statusEvidence": {
-        "pass": "runs/C07-20261117-03.json"
+        "pass": "runs/C07-20261117-06.json"
       },
-      "attempts": 15,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -48,14 +48,14 @@
     "C11": {
       "status": "pass",
       "runIds": [
-        "C11-20261116-10",
-        "C11-20261116-11",
-        "C11-20261116-12"
+        "C11-20261117-01",
+        "C11-20261117-02",
+        "C11-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C11-20261116-12.json"
+        "pass": "runs/C11-20261117-03.json"
       },
-      "attempts": 12,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -67,14 +67,14 @@
     "C02": {
       "status": "pass",
       "runIds": [
-        "C02-20261116-07",
-        "C02-20261116-08",
-        "C02-20261116-09"
+        "C02-20261117-01",
+        "C02-20261117-02",
+        "C02-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C02-20261116-09.json"
+        "pass": "runs/C02-20261117-03.json"
       },
-      "attempts": 9,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -86,14 +86,14 @@
     "C03": {
       "status": "pass",
       "runIds": [
-        "C03-20261116-07",
-        "C03-20261116-08",
-        "C03-20261116-09"
+        "C03-20261117-01",
+        "C03-20261117-02",
+        "C03-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C03-20261116-09.json"
+        "pass": "runs/C03-20261117-03.json"
       },
-      "attempts": 9,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -105,14 +105,14 @@
     "C04": {
       "status": "pass",
       "runIds": [
-        "C04-20261116-07",
-        "C04-20261116-08",
-        "C04-20261116-09"
+        "C04-20261117-01",
+        "C04-20261117-02",
+        "C04-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C04-20261116-09.json"
+        "pass": "runs/C04-20261117-03.json"
       },
-      "attempts": 9,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -124,14 +124,14 @@
     "C05": {
       "status": "pass",
       "runIds": [
-        "C05-20261116-07",
-        "C05-20261116-08",
-        "C05-20261116-09"
+        "C05-20261117-01",
+        "C05-20261117-02",
+        "C05-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C05-20261116-09.json"
+        "pass": "runs/C05-20261117-03.json"
       },
-      "attempts": 9,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -143,14 +143,14 @@
     "C06": {
       "status": "pass",
       "runIds": [
-        "C06-20261116-07",
-        "C06-20261116-08",
-        "C06-20261116-09"
+        "C06-20261117-01",
+        "C06-20261117-02",
+        "C06-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C06-20261116-09.json"
+        "pass": "runs/C06-20261117-03.json"
       },
-      "attempts": 9,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -162,14 +162,14 @@
     "C08": {
       "status": "pass",
       "runIds": [
-        "C08-20261116-07",
-        "C08-20261116-08",
-        "C08-20261116-09"
+        "C08-20261117-01",
+        "C08-20261117-02",
+        "C08-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C08-20261116-09.json"
+        "pass": "runs/C08-20261117-03.json"
       },
-      "attempts": 9,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -181,14 +181,14 @@
     "C09": {
       "status": "pass",
       "runIds": [
-        "C09-20261116-07",
-        "C09-20261116-08",
-        "C09-20261116-09"
+        "C09-20261117-01",
+        "C09-20261117-02",
+        "C09-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C09-20261116-09.json"
+        "pass": "runs/C09-20261117-03.json"
       },
-      "attempts": 9,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -200,14 +200,14 @@
     "C10": {
       "status": "pass",
       "runIds": [
-        "C10-20261116-07",
-        "C10-20261116-08",
-        "C10-20261116-09"
+        "C10-20261117-01",
+        "C10-20261117-02",
+        "C10-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C10-20261116-09.json"
+        "pass": "runs/C10-20261117-03.json"
       },
-      "attempts": 9,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -219,14 +219,14 @@
     "C12": {
       "status": "pass",
       "runIds": [
-        "C12-20261116-07",
-        "C12-20261116-08",
-        "C12-20261116-09"
+        "C12-20261117-01",
+        "C12-20261117-02",
+        "C12-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C12-20261116-09.json"
+        "pass": "runs/C12-20261117-03.json"
       },
-      "attempts": 9,
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -238,14 +238,71 @@
     "C13": {
       "status": "pass",
       "runIds": [
-        "C13-20261117-04",
-        "C13-20261117-05",
-        "C13-20261117-06"
+        "C13-20261117-07",
+        "C13-20261117-08",
+        "C13-20261117-09"
       ],
       "statusEvidence": {
-        "pass": "runs/C13-20261117-06.json"
+        "pass": "runs/C13-20261117-09.json"
       },
-      "attempts": 6,
+      "attempts": 3,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C14": {
+      "status": "pass",
+      "runIds": [
+        "C14-20261117-01",
+        "C14-20261117-02",
+        "C14-20261117-03"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C14-20261117-03.json"
+      },
+      "attempts": 3,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C15": {
+      "status": "pass",
+      "runIds": [
+        "C15-20261117-04",
+        "C15-20261117-05",
+        "C15-20261117-06"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C15-20261117-06.json"
+      },
+      "attempts": 3,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
+    },
+    "C16": {
+      "status": "pass",
+      "runIds": [
+        "C16-20261117-01",
+        "C16-20261117-02",
+        "C16-20261117-03"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C16-20261117-03.json"
+      },
+      "attempts": 3,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -268,7 +325,10 @@
       "C08",
       "C09",
       "C10",
-      "C13"
+      "C13",
+      "C14",
+      "C15",
+      "C16"
     ],
     "D-锚内容": [
       "C01",
@@ -281,7 +341,9 @@
       "C08",
       "C09",
       "C10",
-      "C13"
+      "C13",
+      "C15",
+      "C16"
     ],
     "D-范围": [
       "C01",
@@ -308,7 +370,8 @@
       "C08",
       "C09",
       "C10",
-      "C13"
+      "C13",
+      "C15"
     ],
     "D-数字": [
       "C01",
@@ -321,13 +384,13 @@
       "C08",
       "C09",
       "C10",
-      "C13"
+      "C13",
+      "C14"
     ],
     "D-查无": [
       "C01",
       "C02",
       "C03",
-      "C04",
       "C05",
       "C06",
       "C07",

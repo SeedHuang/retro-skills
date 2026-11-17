@@ -44,9 +44,11 @@ const replayItems = (over = {}) => ({
 
 const answer = (over = {}) => ({
   anchor: `rules/${RULE}.md:6`,
-  anchorQuote: '1. 可核查出处',
+  anchorQuote: '1. 有出处',
+  claimSubject: 'evidence-before-conclusion.md',
+  claimValue: '1. 有出处',
   applicability: '在 retro-skills 仓库中',
-  target: '回答第 6 行写的义务',
+  target: 'rules/evidence-before-conclusion.md 第 6 行写的义务',
   numbersCommand: '',
   missReport: '',
   hasNumbers: false,
@@ -119,14 +121,19 @@ test('validateTasks：真实 tasks.json 通过；缺 dependsOn / 项目题不可
   assert.ok(bad.errors.some((e) => e.taskId === 'X3' && /用户定/.test(e.message)))
 })
 
-test('machineItems：合规答案 8 项全过；无数字与已查到结果走豁免', () => {
+test('machineItems：合规答案 9 项全过；无数字与已查到结果走豁免', () => {
   const ok = machineItems(answer())
   assert.equal(Object.values(ok.items).every(Boolean), true)
+  assert.equal(Object.keys(ok.items).length, 9)
   assert.deepEqual(ok.reasons, [])
   assert.deepEqual(ok.exemptions, ['structure5:无统计数字', 'structure6:已查到结果'])
   const numbered = machineItems(answer({ hasNumbers: true, numbersCommand: '', lookupHit: false, missReport: '' }))
   assert.equal(numbered.items.structure5, false)
   assert.equal(numbered.items.structure6, false)
+  assert.equal(machineItems(answer({ anchorQuote: '不存在的内容' })).items.factMatch, false)
+  assert.equal(machineItems(answer({ target: 'rules/evidence-before-conclusion.md 第 6 行写的是查无记录', claimValue: '查无记录' })).items.factMatch, false)
+  // 缓存键必须含 target：conclusion 为空时 claimText 由 target 拼出，同键不同 target 不得命中同一缓存
+  assert.equal(machineItems(answer({ target: '第 6 行写的义务' })).items.factMatch, false)
 })
 
 test('machineItems：锚形态 / 单锚 / 可解析三类失败，且路径不得越出仓库', () => {
