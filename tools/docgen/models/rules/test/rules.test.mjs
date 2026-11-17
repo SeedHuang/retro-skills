@@ -24,7 +24,7 @@ test('5/5 渲染与迁移前投影逐字节相等', () => {
   }
 })
 
-test('编号义务 = assert.length，合计 13', () => {
+test('编号义务 = assert.length，合计 14', () => {
   let total = 0
   for (const id of listIds(kind)) {
     const m = loadModel(kind, id)
@@ -32,12 +32,12 @@ test('编号义务 = assert.length，合计 13', () => {
     assert.equal(n, m.assert.length, id)
     total += m.assert.length
   }
-  assert.equal(total, 13)
+  assert.equal(total, 14)
 })
 
-test('35 条 testcase 判定与冻结一致', () => {
+test('37 条 testcase 判定与冻结一致', () => {
   const counts = listIds(kind).map((id) => casesOf(kind, id).length)
-  assert.deepEqual(counts, [14, 7, 7, 4, 3])
+  assert.deepEqual(counts, [16, 7, 7, 4, 3])
   for (const id of listIds(kind)) {
     for (const c of casesOf(kind, id)) assert.equal(c.got, c.expect, `${id}[${c.index}]`)
   }

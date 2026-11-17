@@ -307,6 +307,8 @@ export function main(argv = process.argv.slice(2)) {
       return 2
     }
     const questions = readJson(questionsPath)
+    const model = readJson(join(dir, 'index.json'))
+    const obligationCount = Array.isArray(model.assert) ? model.assert.length : 6
     const leavesPath = join(understanding, 'leaves.json')
     const leavesDoc = existsSync(leavesPath) ? readJson(leavesPath) : loadLeaves(args.rule)
     const factRuns = {}
@@ -316,7 +318,7 @@ export function main(argv = process.argv.slice(2)) {
         if (fact.runRef && existsSync(p)) factRuns[fact.runRef] = readJson(p)
       }
     }
-    const base = checkQuestions(questions, readJson(matrixPath), { allowIncomplete: args.allowIncomplete, factRuns })
+    const base = checkQuestions(questions, readJson(matrixPath), { allowIncomplete: args.allowIncomplete, factRuns, obligationCount })
     const gate = checkGates(questions, leavesDoc)
     for (const w of gate.warnings) console.error(`${w.code} ${w.questionId}: ${w.message}`)
     const errors = [...base.errors, ...gate.errors]

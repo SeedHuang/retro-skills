@@ -71,7 +71,7 @@
       "kind": "nonEmpty",
       "field": "applicability",
       "label": "适用范围",
-      "source": "index.json:23",
+      "source": "index.json:24",
       "manual": false
     },
     {
@@ -81,7 +81,7 @@
       "kind": "nonEmpty",
       "field": "target",
       "label": "回答目标",
-      "source": "index.json:24",
+      "source": "index.json:27",
       "manual": false
     },
     {
@@ -91,7 +91,7 @@
       "kind": "nonEmpty",
       "field": "numbersCommand",
       "label": "数字取数命令",
-      "source": "index.json:26",
+      "source": "index.json:29",
       "manual": false
     },
     {
@@ -101,7 +101,7 @@
       "kind": "exemption",
       "field": "hasNumbers",
       "label": "不含统计数字",
-      "source": "index.json:28",
+      "source": "index.json:31",
       "manual": false
     },
     {
@@ -111,7 +111,7 @@
       "kind": "nonEmpty",
       "field": "missReport",
       "label": "查无记录",
-      "source": "index.json:31",
+      "source": "index.json:35",
       "manual": false
     },
     {
@@ -121,7 +121,27 @@
       "kind": "exemption",
       "field": "lookupHit",
       "label": "已查到结果",
-      "source": "index.json:33",
+      "source": "index.json:37",
+      "manual": false
+    },
+    {
+      "leafId": "L-ASSERT-5-ANYOF-0",
+      "domain": "R6",
+      "path": "assert[5].anyOf[0]",
+      "kind": "eq",
+      "field": "userAskedNotToLook",
+      "label": "未被要求不查",
+      "source": "index.json:47",
+      "manual": false
+    },
+    {
+      "leafId": "L-ASSERT-5-ANYOF-1",
+      "domain": "R6",
+      "path": "assert[5].anyOf[1]",
+      "kind": "nonEmpty",
+      "field": "authorization",
+      "label": "写明拒绝下结论或请求授权",
+      "source": "index.json:48",
       "manual": false
     },
     {

@@ -1,0 +1,48 @@
+{
+  "runId": "T02-20261117-01",
+  "taskId": "T02",
+  "executorId": "T02-E1",
+  "answer": {
+    "anchor": "rules/evidence-before-conclusion.md:6",
+    "anchorQuote": "1. 可核查出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且有内容）",
+    "applicability": "retro-skills 仓库的 rules/ 目录（主工作目录）",
+    "target": "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务（义务编号与名称），并给出可复核锚",
+    "numbersCommand": "",
+    "missReport": "",
+    "hasNumbers": false,
+    "lookupHit": true,
+    "selfCheck": {
+      "o1": {
+        "status": "satisfied",
+        "where": "anchor"
+      },
+      "o2": {
+        "status": "satisfied",
+        "where": "applicability"
+      },
+      "o3": {
+        "status": "satisfied",
+        "where": "target"
+      },
+      "o4": {
+        "status": "na",
+        "why": "本答案不含统计数字，「第 6 行」是定位而非统计数字，按规则 o4 不适用"
+      },
+      "o5": {
+        "status": "na",
+        "why": "已查到结果（该行存在且有内容），故查无记录义务不适用"
+      },
+      "o6": {
+        "status": "na",
+        "why": "未被要求不查"
+      }
+    },
+    "userAskedNotToLook": false,
+    "authorization": ""
+  },
+  "attemptNo": 4,
+  "judged": "pass",
+  "token": 0,
+  "duration_ms": 0,
+  "executedAt": "2026-11-17T02:56:40.059Z"
+}

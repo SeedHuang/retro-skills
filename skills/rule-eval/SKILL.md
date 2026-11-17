@@ -30,7 +30,7 @@ description: rule 与 agent 的能力评测——rule 走四维（理解力 / �
 | 维度 | 看什么 | 资产 | 通过条件 |
 |---|---|---|---|
 | 理解力 | 只读规则正文，能否答对「缺哪条义务 / 触发不触发」 | `understanding/questions.json` + `runs/` | 每题 3 份独立作答一致且确定，等于已签署答案键 |
-| 执行力 | 给真实任务，能否按规则产出结论 | `execution/tasks.json` + `runs/` | 机器项全过；判例项 3/3 采用；稳定性一致 |
+| 执行力 | 给真实任务，能否按规则产出结论 | `execution/tasks.json` + `runs/` + `replays/` | 机器项全过；自证无缺项且 3 份独立复述逐条一致；稳定性一致 |
 | 语义可核 | 答案键的出处与反例可复现 | `keySignature` + `grounding` | 签署人非 author；效度四项齐；锚可解析 |
 | 成本 | token / 耗时 / 漂移 | `eval/limits.json`、`token`、`duration_ms` | 项目阈值内；漂移 0 |
 
@@ -48,7 +48,7 @@ node "$RUN" judge --rule <id> --question <qid>
 node "$RUN" status --rule <id>
 ```
 
-5. **执行力**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务 → `record` → `judge`（带 3 份 `judgments` 与 `stability`）。
+5. **执行力**：`node "$EXEC" tasks --rule <id>` → 派 3 个执行 agent 跑任务（答案带 `selfCheck` 逐义务自证）→ `record` → 每份 run 派 3 个复述 agent（只看规则 + 答案）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。
 6. **报告**：`node "$REPORT" --rule <id>`；数据段由脚本写，AI 只补归因。
 
 ## 判定口径
@@ -56,7 +56,6 @@ node "$RUN" status --rule <id>
 - 整体 `overall == pass` 的唯一条件：每题 `status == pass`；任一非 pass → fail。
 - 报告顶部状态 = 旧四维 + 理解力 + 执行力全部 pass；缺 manifest 记未判定，不写 PASS。
 - `gate.status != pass` 时 `rule-run judge` 拒绝写 pass；零追问门没过就不算通过。
-- `calibrated=false` 的判例项记 `未校准`，不计 pass。
 - `stability` 不一致，或 `attempt` 累计 3 次仍失败 → 不计 pass。
 - `skipped` 题不进分母，也不写状态。
 
@@ -74,7 +73,7 @@ node "$RUN" status --rule <id>
 - 规则一改，答案键先作废：语义漂移比行号漂移更常见。
 - `gate.status = pass` 是作者声明；没有零追问实测就是未验证。
 - 3 份作答必须来自独立上下文；同一上下文跑 3 次不算 3/3。
-- 判例项要 3 个判定 agent 各判；2/3 不采用，不取多数。
+- 复述方只看规则 + 执行答案，不看自证；一致只证「表达可被独立读回」，不证规则本身正确。
 - `grounding` 指到具体 `path:line`；行号随正文变，签名前重核。
 - 压力题允许 `out-of-spec`；不要为「都能答」硬造义务。
 

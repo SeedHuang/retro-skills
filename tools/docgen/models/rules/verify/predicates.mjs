@@ -2,7 +2,7 @@
 // 只读模型，不写盘；叶子数由模型实算，不写死。leafId 见 LEAF_IDS，未登记路径回落到 L-<路径>。
 
 /** 叶子域：PRD §5 的 dependsOn 取值域（题只用域，不用 leafId） */
-export const DOMAINS = ['R-TRIGGER', 'R1', 'R2', 'R3', 'R4', 'R5', 'D-锚形态', 'D-锚内容', 'D-范围', 'D-目标', 'D-数字', 'D-查无']
+export const DOMAINS = ['R-TRIGGER', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'D-锚形态', 'D-锚内容', 'D-范围', 'D-目标', 'D-数字', 'D-查无']
 
 /** 字段 → 域：模型字段到 PRD §5 域的映射（新增字段须先登记，否则提取即报错） */
 const FIELD_DOMAINS = {
@@ -15,6 +15,8 @@ const FIELD_DOMAINS = {
   hasNumbers: 'D-数字',
   missReport: 'D-查无',
   lookupHit: 'D-查无',
+  userAskedNotToLook: 'R6',
+  authorization: 'R6',
 }
 
 /** 叶子 id：与 spec §3.1 / §4.1 的示例对齐；形状 L-<义务>-<子项> */
@@ -158,6 +160,20 @@ export function extractLeaves(model, { sourceText = '', sourceFile = 'index.json
             manual: false,
           })
         }
+      }
+    } else if (assert.anyOf) {
+      for (const [j, child] of assert.anyOf.entries()) {
+        const path = `${base}.anyOf[${j}]`
+        leaves.push({
+          leafId: LEAF_IDS[path] ?? fallbackId(path),
+          domain: domainOf(child.field),
+          path,
+          kind: child.op,
+          field: child.field,
+          label: child.name,
+          source: at(`"name": "${child.name}"`),
+          manual: false,
+        })
       }
     } else {
       leaves.push(

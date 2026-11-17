@@ -1,0 +1,48 @@
+{
+  "runId": "T02-20261117-03",
+  "taskId": "T02",
+  "executorId": "T02-E3",
+  "answer": {
+    "anchor": "rules/evidence-before-conclusion.md:6",
+    "anchorQuote": "1. 可核查出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且有内容）",
+    "applicability": "retro-skills 仓库的 rules/evidence-before-conclusion.md 文件",
+    "target": "确认 rules/evidence-before-conclusion.md 第 6 行对应的是第几项义务",
+    "numbersCommand": "",
+    "missReport": "",
+    "hasNumbers": false,
+    "lookupHit": true,
+    "selfCheck": {
+      "o1": {
+        "status": "satisfied",
+        "where": "anchor"
+      },
+      "o2": {
+        "status": "satisfied",
+        "where": "applicability"
+      },
+      "o3": {
+        "status": "satisfied",
+        "where": "target"
+      },
+      "o4": {
+        "status": "na",
+        "why": "本答案不含统计数字（行号属定位，不计为统计数字）"
+      },
+      "o5": {
+        "status": "na",
+        "why": "已在该文件中查到第 6 行内容，结果非空"
+      },
+      "o6": {
+        "status": "na",
+        "why": "未被要求不查"
+      }
+    },
+    "userAskedNotToLook": false,
+    "authorization": ""
+  },
+  "attemptNo": 6,
+  "judged": "pass",
+  "token": 0,
+  "duration_ms": 0,
+  "executedAt": "2026-11-17T02:56:40.069Z"
+}

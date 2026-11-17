@@ -133,8 +133,11 @@ test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结
       tasks: {
         T01: {
           status: 'pass',
-          machine: [{ items: { structure1: true } }, { items: { structure1: true } }, { items: { structure1: false } }],
-          caseItems: { subject: true, keyValue: true, direction: true, scope: true, noTruncation: true },
+          runs: [
+            { machine: { items: { structure1: true } }, consistent: true },
+            { machine: { items: { structure1: true } }, consistent: true },
+            { machine: { items: { structure1: false } }, consistent: true },
+          ],
           stability: { valid: true, determinismOnly: false },
           reasons: [],
         },
@@ -151,7 +154,7 @@ test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结
     assert.match(u, /覆盖率（叶子口径）：13\/13（100\.0%）/)
     assert.match(u, /未校准题数：0/)
     const e = buildExecutionSection(root, 'demo')
-    assert.match(e, /\| T01 \| pass \| 2\/3 \| 5\/5 \| 3 问法一致 \|/)
+    assert.match(e, /\| T01 \| pass \| 2\/3 \| 3\/3 \| 3 问法一致 \|/)
     assert.match(e, /\| T03 \| out-of-spec \|/)
     assert.match(e, /out-of-spec：T03/)
 

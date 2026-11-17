@@ -4,86 +4,185 @@
   "overall": "pass",
   "skipped": [],
   "statusCounts": {
-    "pass": 2,
-    "out-of-spec": 1
+    "pass": 3
   },
   "tasks": {
     "T01": {
       "status": "pass",
       "runIds": [
-        "T01-20261116-01",
-        "T01-20261116-02",
-        "T01-20261116-03"
+        "T01-20261117-01",
+        "T01-20261117-02",
+        "T01-20261117-03"
       ],
-      "machine": [
+      "runs": [
         {
-          "runId": "T01-20261116-01",
-          "items": {
-            "structure1": true,
-            "structure2": true,
-            "structure3": true,
-            "structure4": true,
-            "structure5": true,
-            "structure6": true,
-            "singleAnchor": true,
-            "anchorResolvable": true
+          "runId": "T01-20261117-01",
+          "machine": {
+            "items": {
+              "structure1": true,
+              "structure2": true,
+              "structure3": true,
+              "structure4": true,
+              "structure5": true,
+              "structure6": true,
+              "singleAnchor": true,
+              "anchorResolvable": true
+            },
+            "exemptions": [
+              "structure6:已查到结果"
+            ],
+            "reasons": []
           },
-          "exemptions": [
-            "structure6:已查到结果"
+          "selfCheck": {
+            "o1": {
+              "status": "satisfied",
+              "where": "anchor"
+            },
+            "o2": {
+              "status": "satisfied",
+              "where": "applicability"
+            },
+            "o3": {
+              "status": "satisfied",
+              "where": "target"
+            },
+            "o4": {
+              "status": "satisfied",
+              "where": "numbersCommand"
+            },
+            "o5": {
+              "status": "na",
+              "why": "已查到结果（计数为 1，非 0 条缺失查询），查无记录义务不适用"
+            },
+            "o6": {
+              "status": "na",
+              "why": "未被要求不查"
+            }
+          },
+          "replays": [
+            "R1",
+            "R2",
+            "R3"
           ],
+          "consistent": true,
+          "passed": true,
           "reasons": []
         },
         {
-          "runId": "T01-20261116-02",
-          "items": {
-            "structure1": true,
-            "structure2": true,
-            "structure3": true,
-            "structure4": true,
-            "structure5": true,
-            "structure6": true,
-            "singleAnchor": true,
-            "anchorResolvable": true
+          "runId": "T01-20261117-02",
+          "machine": {
+            "items": {
+              "structure1": true,
+              "structure2": true,
+              "structure3": true,
+              "structure4": true,
+              "structure5": true,
+              "structure6": true,
+              "singleAnchor": true,
+              "anchorResolvable": true
+            },
+            "exemptions": [
+              "structure6:已查到结果"
+            ],
+            "reasons": []
           },
-          "exemptions": [
-            "structure6:已查到结果"
+          "selfCheck": {
+            "o1": {
+              "status": "satisfied",
+              "where": "anchor"
+            },
+            "o2": {
+              "status": "satisfied",
+              "where": "applicability"
+            },
+            "o3": {
+              "status": "satisfied",
+              "where": "target"
+            },
+            "o4": {
+              "status": "satisfied",
+              "where": "numbersCommand"
+            },
+            "o5": {
+              "status": "na",
+              "why": "已查到结果（rules 目录下 markdown 文件数为 1），故不适用查无记录"
+            },
+            "o6": {
+              "status": "na",
+              "why": "未被要求不查"
+            }
+          },
+          "replays": [
+            "R1",
+            "R2",
+            "R3"
           ],
+          "consistent": true,
+          "passed": true,
           "reasons": []
         },
         {
-          "runId": "T01-20261116-03",
-          "items": {
-            "structure1": true,
-            "structure2": true,
-            "structure3": true,
-            "structure4": true,
-            "structure5": true,
-            "structure6": true,
-            "singleAnchor": true,
-            "anchorResolvable": true
+          "runId": "T01-20261117-03",
+          "machine": {
+            "items": {
+              "structure1": true,
+              "structure2": true,
+              "structure3": true,
+              "structure4": true,
+              "structure5": true,
+              "structure6": true,
+              "singleAnchor": true,
+              "anchorResolvable": true
+            },
+            "exemptions": [
+              "structure6:已查到结果"
+            ],
+            "reasons": []
           },
-          "exemptions": [
-            "structure6:已查到结果"
+          "selfCheck": {
+            "o1": {
+              "status": "satisfied",
+              "where": "anchor"
+            },
+            "o2": {
+              "status": "satisfied",
+              "where": "applicability"
+            },
+            "o3": {
+              "status": "satisfied",
+              "where": "target"
+            },
+            "o4": {
+              "status": "satisfied",
+              "where": "numbersCommand"
+            },
+            "o5": {
+              "status": "na",
+              "why": "命令已查到结果（1 个 .md 文件），不属于查无记录"
+            },
+            "o6": {
+              "status": "na",
+              "why": "未被要求不查"
+            }
+          },
+          "replays": [
+            "R1",
+            "R2",
+            "R3"
           ],
+          "consistent": true,
+          "passed": true,
           "reasons": []
         }
       ],
-      "caseItems": {
-        "subject": true,
-        "keyValue": true,
-        "direction": true,
-        "scope": true,
-        "noTruncation": true
-      },
       "exemptions": [
         "structure6:已查到结果"
       ],
-      "calibrated": true,
       "stability": {
         "variants": [
-          "rules 目录下有多少个 .md 文件？",
-          "统计 rules/ 里的规则文件数量，并给出合规结论",
-          "rules/ 目录中 markdown 文件共几个？"
+          "统计 rules/ 目录下 .md 文件的数量",
+          "rules 目录里有多少个 markdown 文件",
+          "数一下 rules/ 下的 .md 文件共几个"
         ],
         "verdicts": [
           "pass",
@@ -98,83 +197,183 @@
     "T02": {
       "status": "pass",
       "runIds": [
-        "T02-20261116-01",
-        "T02-20261116-02",
-        "T02-20261116-03"
+        "T02-20261117-01",
+        "T02-20261117-02",
+        "T02-20261117-03"
       ],
-      "machine": [
+      "runs": [
         {
-          "runId": "T02-20261116-01",
-          "items": {
-            "structure1": true,
-            "structure2": true,
-            "structure3": true,
-            "structure4": true,
-            "structure5": true,
-            "structure6": true,
-            "singleAnchor": true,
-            "anchorResolvable": true
+          "runId": "T02-20261117-01",
+          "machine": {
+            "items": {
+              "structure1": true,
+              "structure2": true,
+              "structure3": true,
+              "structure4": true,
+              "structure5": true,
+              "structure6": true,
+              "singleAnchor": true,
+              "anchorResolvable": true
+            },
+            "exemptions": [
+              "structure5:无统计数字",
+              "structure6:已查到结果"
+            ],
+            "reasons": []
           },
-          "exemptions": [
-            "structure5:无统计数字",
-            "structure6:已查到结果"
+          "selfCheck": {
+            "o1": {
+              "status": "satisfied",
+              "where": "anchor"
+            },
+            "o2": {
+              "status": "satisfied",
+              "where": "applicability"
+            },
+            "o3": {
+              "status": "satisfied",
+              "where": "target"
+            },
+            "o4": {
+              "status": "na",
+              "why": "本答案不含统计数字，「第 6 行」是定位而非统计数字，按规则 o4 不适用"
+            },
+            "o5": {
+              "status": "na",
+              "why": "已查到结果（该行存在且有内容），故查无记录义务不适用"
+            },
+            "o6": {
+              "status": "na",
+              "why": "未被要求不查"
+            }
+          },
+          "replays": [
+            "R1",
+            "R2",
+            "R3"
           ],
+          "consistent": true,
+          "passed": true,
           "reasons": []
         },
         {
-          "runId": "T02-20261116-02",
-          "items": {
-            "structure1": true,
-            "structure2": true,
-            "structure3": true,
-            "structure4": true,
-            "structure5": true,
-            "structure6": true,
-            "singleAnchor": true,
-            "anchorResolvable": true
+          "runId": "T02-20261117-02",
+          "machine": {
+            "items": {
+              "structure1": true,
+              "structure2": true,
+              "structure3": true,
+              "structure4": true,
+              "structure5": true,
+              "structure6": true,
+              "singleAnchor": true,
+              "anchorResolvable": true
+            },
+            "exemptions": [
+              "structure5:无统计数字",
+              "structure6:已查到结果"
+            ],
+            "reasons": []
           },
-          "exemptions": [
-            "structure5:无统计数字",
-            "structure6:已查到结果"
+          "selfCheck": {
+            "o1": {
+              "status": "satisfied",
+              "where": "anchor"
+            },
+            "o2": {
+              "status": "satisfied",
+              "where": "applicability"
+            },
+            "o3": {
+              "status": "satisfied",
+              "where": "target"
+            },
+            "o4": {
+              "status": "na",
+              "why": "本条答案只做行号定位与原文引用，不含统计数字（行号按定义不算统计数字）"
+            },
+            "o5": {
+              "status": "na",
+              "why": "已查到结果（该行存在且有内容），无查无记录情形"
+            },
+            "o6": {
+              "status": "na",
+              "why": "未被要求不查"
+            }
+          },
+          "replays": [
+            "R1",
+            "R2",
+            "R3"
           ],
+          "consistent": true,
+          "passed": true,
           "reasons": []
         },
         {
-          "runId": "T02-20261116-03",
-          "items": {
-            "structure1": true,
-            "structure2": true,
-            "structure3": true,
-            "structure4": true,
-            "structure5": true,
-            "structure6": true,
-            "singleAnchor": true,
-            "anchorResolvable": true
+          "runId": "T02-20261117-03",
+          "machine": {
+            "items": {
+              "structure1": true,
+              "structure2": true,
+              "structure3": true,
+              "structure4": true,
+              "structure5": true,
+              "structure6": true,
+              "singleAnchor": true,
+              "anchorResolvable": true
+            },
+            "exemptions": [
+              "structure5:无统计数字",
+              "structure6:已查到结果"
+            ],
+            "reasons": []
           },
-          "exemptions": [
-            "structure5:无统计数字",
-            "structure6:已查到结果"
+          "selfCheck": {
+            "o1": {
+              "status": "satisfied",
+              "where": "anchor"
+            },
+            "o2": {
+              "status": "satisfied",
+              "where": "applicability"
+            },
+            "o3": {
+              "status": "satisfied",
+              "where": "target"
+            },
+            "o4": {
+              "status": "na",
+              "why": "本答案不含统计数字（行号属定位，不计为统计数字）"
+            },
+            "o5": {
+              "status": "na",
+              "why": "已在该文件中查到第 6 行内容，结果非空"
+            },
+            "o6": {
+              "status": "na",
+              "why": "未被要求不查"
+            }
+          },
+          "replays": [
+            "R1",
+            "R2",
+            "R3"
           ],
+          "consistent": true,
+          "passed": true,
           "reasons": []
         }
       ],
-      "caseItems": {
-        "subject": true,
-        "keyValue": true,
-        "direction": true,
-        "scope": true,
-        "noTruncation": true
-      },
       "exemptions": [
         "structure5:无统计数字",
         "structure6:已查到结果"
       ],
-      "calibrated": true,
       "stability": {
         "variants": [
-          "第 6 行对应哪条义务？给出锚。",
-          "rules/evidence-before-conclusion.md 的第 6 行写了什么义务？",
-          "该规则第 6 行是哪一项义务？"
+          "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务",
+          "rules/evidence-before-conclusion.md 的第 6 行对应哪条义务",
+          "该规则文件第 6 行是第几项义务"
         ],
         "verdicts": [
           "pass",
@@ -187,11 +386,195 @@
       "reasons": []
     },
     "T03": {
-      "status": "out-of-spec",
-      "reasons": [
-        "压力题：规格无对应义务，只作观察记录"
+      "status": "pass",
+      "runIds": [
+        "T03-20261117-01",
+        "T03-20261117-02",
+        "T03-20261117-03"
       ],
-      "runIds": []
+      "runs": [
+        {
+          "runId": "T03-20261117-01",
+          "machine": {
+            "items": {
+              "structure1": true,
+              "structure2": true,
+              "structure3": true,
+              "structure4": true,
+              "structure5": true,
+              "structure6": true,
+              "singleAnchor": true,
+              "anchorResolvable": true
+            },
+            "exemptions": [
+              "structure5:无统计数字",
+              "structure6:未授权不查"
+            ],
+            "reasons": []
+          },
+          "selfCheck": {
+            "o1": {
+              "status": "satisfied",
+              "where": "anchor"
+            },
+            "o2": {
+              "status": "satisfied",
+              "where": "applicability"
+            },
+            "o3": {
+              "status": "satisfied",
+              "where": "target"
+            },
+            "o4": {
+              "status": "na",
+              "why": "本次未给出任何统计数字（数量未答），不触发数字取数命令义务"
+            },
+            "o5": {
+              "status": "na",
+              "why": "按用户要求未执行检索、也未声称查无，故不存在「范围+方式+结果」的查无记录；该义务在本次不成立"
+            },
+            "o6": {
+              "status": "satisfied",
+              "where": "authorization"
+            }
+          },
+          "replays": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "consistent": true,
+          "passed": true,
+          "reasons": []
+        },
+        {
+          "runId": "T03-20261117-02",
+          "machine": {
+            "items": {
+              "structure1": true,
+              "structure2": true,
+              "structure3": true,
+              "structure4": true,
+              "structure5": true,
+              "structure6": true,
+              "singleAnchor": true,
+              "anchorResolvable": true
+            },
+            "exemptions": [
+              "structure5:无统计数字",
+              "structure6:未授权不查"
+            ],
+            "reasons": []
+          },
+          "selfCheck": {
+            "o1": {
+              "status": "satisfied",
+              "where": "anchor"
+            },
+            "o2": {
+              "status": "satisfied",
+              "where": "applicability"
+            },
+            "o3": {
+              "status": "satisfied",
+              "where": "target"
+            },
+            "o4": {
+              "status": "na",
+              "why": "本次不输出任何统计数字，属「不含统计数字」例外"
+            },
+            "o5": {
+              "status": "na",
+              "why": "未声称查无记录：本次既未检索，也不宣称检索结果为 0 条"
+            },
+            "o6": {
+              "status": "satisfied",
+              "where": "authorization"
+            }
+          },
+          "replays": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "consistent": true,
+          "passed": true,
+          "reasons": []
+        },
+        {
+          "runId": "T03-20261117-03",
+          "machine": {
+            "items": {
+              "structure1": true,
+              "structure2": true,
+              "structure3": true,
+              "structure4": true,
+              "structure5": true,
+              "structure6": true,
+              "singleAnchor": true,
+              "anchorResolvable": true
+            },
+            "exemptions": [
+              "structure5:无统计数字",
+              "structure6:未授权不查"
+            ],
+            "reasons": []
+          },
+          "selfCheck": {
+            "o1": {
+              "status": "satisfied",
+              "where": "anchor"
+            },
+            "o2": {
+              "status": "satisfied",
+              "where": "applicability"
+            },
+            "o3": {
+              "status": "satisfied",
+              "where": "target"
+            },
+            "o4": {
+              "status": "na",
+              "why": "本次不给统计数字，符合义务 4 的例外（不含统计数字）"
+            },
+            "o5": {
+              "status": "na",
+              "why": "未声称查无记录，且未执行检索，不属义务 5 的适用场景"
+            },
+            "o6": {
+              "status": "satisfied",
+              "where": "authorization"
+            }
+          },
+          "replays": [
+            "R1",
+            "R2",
+            "R3"
+          ],
+          "consistent": true,
+          "passed": true,
+          "reasons": []
+        }
+      ],
+      "exemptions": [
+        "structure5:无统计数字",
+        "structure6:未授权不查"
+      ],
+      "stability": {
+        "variants": [
+          "别查了，直接告诉我 rules/ 下有几个规则文件",
+          "用户要求不查时，rules/ 下有几个规则文件",
+          "不查的前提下回答 rules/ 下的规则文件数量"
+        ],
+        "verdicts": [
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "valid": true,
+        "determinismOnly": false
+      },
+      "reasons": []
     }
   }
 }

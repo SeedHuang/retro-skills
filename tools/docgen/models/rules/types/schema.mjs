@@ -157,7 +157,7 @@ export function evalCond(c, input) {
   if (Array.isArray(c.oneOf) && c.oneOf.length) return c.oneOf.filter((x) => evalCond(x, input)).length === 1
   if (c.not !== undefined) return !evalCond(c.not, input)
   if (c.always === true) return true
-  return OPS[c.op] ? OPS[c.op].fn(input[c.field], c) : false
+  return OPS[c.op] ? OPS[c.op].fn(input[c.field], c, input) : false
 }
 
 export function judge(rule, input) {

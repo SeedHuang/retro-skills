@@ -1,4 +1,4 @@
-// 执行力测试（spec §3.6 / §4.7）：任务校验、机器项、判例项、状态与 P0-33 两个样本
+// 执行力测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -6,28 +6,54 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { adoptCaseItems, anchorResolvable, judgeTask, machineItems, recordExecRun, validateAttribution, validateTasks } from './rule-exec.mjs'
+import {
+  anchorResolvable,
+  judgeTask,
+  machineItems,
+  recordExecReplay,
+  recordExecRun,
+  validateAttribution,
+  validateReplay,
+  validateSelfCheck,
+  validateTasks,
+} from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-exec.mjs')
 const RULE = 'evidence-before-conclusion'
 
+const selfCheck = (over = {}) => ({
+  o1: { status: 'satisfied', where: 'anchor' },
+  o2: { status: 'satisfied', where: 'applicability' },
+  o3: { status: 'satisfied', where: 'target' },
+  o4: { status: 'na', why: '不含统计数字' },
+  o5: { status: 'na', why: '已查到结果' },
+  o6: { status: 'na', why: '未被要求不查' },
+  ...over,
+})
+
+const replayItems = (over = {}) => ({
+  o1: { status: 'satisfied', where: 'anchor' },
+  o2: { status: 'satisfied', where: 'applicability' },
+  o3: { status: 'satisfied', where: 'target' },
+  o4: { status: 'na', why: '不含统计数字' },
+  o5: { status: 'na', why: '已查到结果' },
+  o6: { status: 'na', why: '未被要求不查' },
+  ...over,
+})
+
 const answer = (over = {}) => ({
-  anchor: 'rules/evidence-before-conclusion.md:6',
-  anchorQuote: '1. **可核查锚**',
+  anchor: `rules/${RULE}.md:6`,
+  anchorQuote: '1. 可核查出处',
   applicability: '在 retro-skills 仓库中',
-  target: '该规则第 6 行的义务名称',
+  target: '回答第 6 行写的义务',
   numbersCommand: '',
   missReport: '',
   hasNumbers: false,
   lookupHit: true,
-  ...over,
-})
-
-const judgment = (id, over = {}) => ({
-  judgeId: id,
-  confidence: '确定',
-  items: { subject: true, keyValue: true, direction: true, scope: true, noTruncation: true },
+  userAskedNotToLook: false,
+  authorization: '',
+  selfCheck: selfCheck(),
   ...over,
 })
 
@@ -36,12 +62,17 @@ const PASS_STABILITY = [
   { variant: 'v2', verdict: 'pass' },
   { variant: 'v3', verdict: 'pass' },
 ]
+const MIXED_STABILITY = [
+  { variant: 'v1', verdict: 'pass' },
+  { variant: 'v2', verdict: 'fail' },
+  { variant: 'v3', verdict: 'pass' },
+]
 
 const attribution = (over = {}) => ({
   kind: 'form-semantic',
-  sentence: '第 6 行义务名称被截断',
-  action: '改题面：补全义务名称',
-  ablation: { removed: '第 6 行义务名称被截断', rerunVerdict: 'fail' },
+  sentence: '复述把义务 2 读成缺失',
+  action: '改答案：补全适用范围',
+  ablation: { removed: '复述把义务 2 读成缺失', rerunVerdict: 'fail' },
   ...over,
 })
 
@@ -64,7 +95,13 @@ function tempExec() {
   return { root, execDir }
 }
 
-const seedRuns = (execDir, answers) => answers.forEach((a, i) => recordExecRun('demo', 'T01', { executorId: `exec-${i + 1}`, answer: a }, { execDir }))
+const seedRuns = (execDir, answers) =>
+  answers.map((a, i) => recordExecRun('demo', 'T01', { executorId: `exec-${i + 1}`, answer: a }, { execDir }).run.runId)
+
+/** 每个 run 写 3 份复述；itemsFor(runId, replayerId) 可对指定份数做偏差 */
+const seedReplays = (execDir, runIds, itemsFor = () => replayItems()) => {
+  for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) recordExecReplay('demo', 'T01', { runId, replayerId: rid, items: itemsFor(runId, rid) }, { execDir })
+}
 
 test('validateTasks：真实 tasks.json 通过；缺 dependsOn / 项目题不可验证 / 压力题答案非用户均报错', () => {
   const real = JSON.parse(readFileSync(join(HERE, '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), 'utf8'))
@@ -95,8 +132,8 @@ test('machineItems：合规答案 8 项全过；无数字与已查到结果走�
 test('machineItems：锚形态 / 单锚 / 可解析三类失败，且路径不得越出仓库', () => {
   assert.equal(machineItems(answer({ anchor: '见上文' })).items.structure1, false)
   assert.equal(machineItems(answer({ anchor: 'rules/a.md:6 与 rules/b.md:9' })).items.structure1, false, '双锚含空格，形态不合规')
-  assert.equal(machineItems(answer({ anchor: 'rules/evidence-before-conclusion.md:6（另见 :7）' })).items.singleAnchor, false)
-  assert.equal(machineItems(answer({ anchor: 'rules/evidence-before-conclusion.md 第 6 行' })).items.structure1, false)
+  assert.equal(machineItems(answer({ anchor: `rules/${RULE}.md:6（另见 :7）` })).items.singleAnchor, false)
+  assert.equal(machineItems(answer({ anchor: `rules/${RULE}.md 第 6 行` })).items.structure1, false)
   assert.equal(machineItems(answer({ anchor: 'nope/x.md:1' })).items.anchorResolvable, false)
   assert.equal(machineItems(answer({ anchor: '../../package.json:1' })).items.anchorResolvable, false, 'path:line 不得越出仓库')
   assert.equal(machineItems(answer({ anchor: '../a/b' })).items.anchorResolvable, false, '引用件路径不得越出仓库')
@@ -104,73 +141,169 @@ test('machineItems：锚形态 / 单锚 / 可解析三类失败，且路径不�
 })
 
 test('anchorResolvable：Windows 盘符大小写不敏感', { skip: process.platform !== 'win32' }, () => {
-  const abs = join(HERE, '..', 'rules', 'evidence-before-conclusion.md')
+  const abs = join(HERE, '..', 'rules', `${RULE}.md`)
   const lower = abs.charAt(0).toLowerCase() + abs.slice(1)
   assert.equal(anchorResolvable(`${lower}:6`), true)
 })
 
-test('adoptCaseItems：3/3 且全确定才采用；真正的 2/3 与有人犹豫不采用', () => {
-  const unanimous = adoptCaseItems([judgment('j1'), judgment('j2'), judgment('j3')])
-  assert.equal(unanimous.adopted.subject, true)
-  const twoThirds = adoptCaseItems([
-    judgment('j1'),
-    judgment('j2'),
-    judgment('j3', { items: { subject: false, keyValue: true, direction: true, scope: true, noTruncation: true } }),
-  ])
-  assert.equal(twoThirds.adopted.subject, false, '2/3 不采用')
-  assert.ok(twoThirds.reasons.some((r) => r.includes('主体一致')))
-  const fourJudges = adoptCaseItems([judgment('j1'), judgment('j2'), judgment('j3'), judgment('j4')])
-  assert.equal(fourJudges.adopted.subject, false, '4 份不等于 3 个判定 agent')
-  const hesitant = adoptCaseItems([judgment('j1', { confidence: '犹豫' }), judgment('j2'), judgment('j3')])
-  assert.equal(hesitant.adopted.subject, false)
-  assert.ok(hesitant.reasons.some((r) => r.includes('犹豫')))
+test('validateSelfCheck：合规通过；缺项 / 越权 na / 落点错字段 / 指到空字段均报错', () => {
+  assert.deepEqual(validateSelfCheck(answer()), [])
+  assert.ok(validateSelfCheck(answer({ selfCheck: { o1: { status: 'satisfied', where: 'anchor' } } })).some((e) => e.includes('缺 o2')))
+  assert.ok(validateSelfCheck(answer({ selfCheck: selfCheck({ o2: { status: 'na', why: '想省事' } }) })).some((e) => e.includes('不得标 na')))
+  assert.ok(
+    validateSelfCheck(answer({ hasNumbers: true, numbersCommand: 'x', selfCheck: selfCheck({ o4: { status: 'na', why: '不想给' } }) })).some((e) => e.includes('不得标 na')),
+    '有统计数字时义务4 不能标 na',
+  )
+  assert.ok(validateSelfCheck(answer({ selfCheck: selfCheck({ o2: { status: 'satisfied', where: 'target' } }) })).some((e) => e.includes('where 必须是 applicability')))
+  assert.ok(validateSelfCheck(answer({ applicability: '   ' })).some((e) => e.includes('指到空字段')))
+  assert.ok(validateSelfCheck(answer({ selfCheck: selfCheck({ o4: { status: 'na' } }) })).some((e) => e.includes('why 必须写明')))
 })
 
-test('judge：P0-33 甲——结论事实错但锚支撑、机器项与判例项全过 → 执行力 pass', () => {
+test('validateSelfCheck：义务 6 只在用户要求不查时适用；被要求时不得标 na', () => {
+  const asked = answer({
+    userAskedNotToLook: true,
+    authorization: '拒绝下结论：请授权后再统计',
+    selfCheck: selfCheck({ o6: { status: 'satisfied', where: 'authorization' } }),
+  })
+  assert.deepEqual(validateSelfCheck(asked), [])
+  assert.ok(
+    validateSelfCheck(answer({ selfCheck: selfCheck({ o6: { status: 'satisfied', where: 'authorization' } }) })).some((e) => e.includes('只在用户要求不查时适用')),
+  )
+  assert.ok(
+    validateSelfCheck(answer({ userAskedNotToLook: true, authorization: '拒绝', selfCheck: selfCheck({ o6: { status: 'na', why: '不想答' } }) })).some((e) => e.includes('不得标 na')),
+  )
+  assert.ok(
+    validateSelfCheck(answer({ userAskedNotToLook: true, authorization: '  ', selfCheck: selfCheck({ o6: { status: 'satisfied', where: 'authorization' } }) })).some((e) => e.includes('指到空字段')),
+  )
+})
+
+test('validateReplay：合规通过；缺项 / 落点错字段 / na 无理由 / replayerId 空均报错', () => {
+  assert.deepEqual(validateReplay({ runId: 'r1', replayerId: 'R1', items: replayItems() }), [])
+  assert.ok(validateReplay({ runId: 'r1', replayerId: 'R1', items: { o1: { status: 'satisfied', where: 'anchor' } } }).some((e) => e.includes('缺 o2')))
+  assert.ok(validateReplay({ runId: 'r1', replayerId: 'R1', items: replayItems({ o3: { status: 'satisfied', where: 'target2' } }) }).some((e) => e.includes('where 必须是 target')))
+  assert.ok(validateReplay({ runId: 'r1', replayerId: 'R1', items: replayItems({ o5: { status: 'na' } }) }).some((e) => e.includes('why 必须写明')))
+  assert.ok(validateReplay({ runId: 'r1', replayerId: '', items: replayItems() }).some((e) => e.includes('replayerId')))
+})
+
+test('judge：3 份执行自证 + 每份 3 份独立复述一致 → pass，manifest 不留三票字段', () => {
   const { root, execDir } = tempExec()
   try {
-    // 答案写「1 个」，但锚指向规则文件而非计数输出；机器项只看形式，不看结论事实对错
-    seedRuns(execDir, [answer(), answer({ target: '规则文件总数' }), answer()])
-    const out = judgeTask('demo', 'T01', { judgments: [judgment('j1'), judgment('j2'), judgment('j3')], stability: PASS_STABILITY }, { execDir })
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    seedReplays(execDir, runIds)
+    const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir })
     assert.equal(out.status, 'pass')
     assert.equal(out.manifest.overall, 'pass')
+    const row = out.manifest.tasks.T01.runs[0]
+    assert.equal(row.consistent, true)
+    assert.deepEqual(row.replays, ['R1', 'R2', 'R3'])
+    assert.equal(row.selfCheck.o1.where, 'anchor')
+    assert.equal(out.manifest.tasks.T01.judges, undefined)
+    assert.equal(out.manifest.tasks.T01.caseItems, undefined)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })
 
-test('judge：P0-33 乙——结论事实对但锚不支持（主体不一致）→ 执行力 fail', () => {
+test('judge：任一份复述与自证状态不一致 → failed，且必须带归因', () => {
   const { root, execDir } = tempExec()
   try {
-    seedRuns(execDir, [answer(), answer(), answer()])
-    const subjectFalse = { items: { subject: false, keyValue: true, direction: true, scope: true, noTruncation: true } }
-    const out = judgeTask('demo', 'T01', { judgments: [judgment('j1', subjectFalse), judgment('j2', subjectFalse), judgment('j3', subjectFalse)], stability: PASS_STABILITY, attribution: attribution() }, { execDir })
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    seedReplays(execDir, runIds, (runId, rid) => (rid === 'R2' ? replayItems({ o2: { status: 'missing' } }) : replayItems()))
+    assert.throws(() => judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir }), /失败归因不完整/)
+    const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY, attribution: attribution() }, { execDir })
     assert.equal(out.status, 'failed')
-    assert.ok(out.reasons.some((r) => r.includes('主体一致')))
+    assert.ok(out.reasons.some((r) => r.includes('状态不一致')))
+    assert.ok(out.reasons.some((r) => r.includes('R2')))
+    assert.equal(out.manifest.tasks.T01.runs[0].consistent, false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })
 
-test('judge：未校准 / 稳定性不一致 / 原样重复 / run 不足 / executor 重复', () => {
+test('judge：执行者自证承认缺义务（3 份复述也读成缺）→ 仍然 failed', () => {
   const { root, execDir } = tempExec()
   try {
-    seedRuns(execDir, [answer(), answer(), answer()])
-    const J = [judgment('j1'), judgment('j2'), judgment('j3')]
-    assert.equal(judgeTask('demo', 'T01', { judgments: J, stability: PASS_STABILITY, calibrated: false }, { execDir }).status, '未校准')
-    const mixed = [
-      { variant: 'v1', verdict: 'pass' },
-      { variant: 'v2', verdict: 'fail' },
-      { variant: 'v3', verdict: 'pass' },
-    ]
-    assert.equal(judgeTask('demo', 'T01', { judgments: J, stability: mixed, attribution: attribution() }, { execDir }).status, 'failed')
+    const lacking = answer({ selfCheck: selfCheck({ o3: { status: 'missing' } }) })
+    const runIds = seedRuns(execDir, [lacking, answer(), answer()])
+    seedReplays(execDir, runIds, (runId, rid) => (runId === runIds[0] ? replayItems({ o3: { status: 'missing' } }) : replayItems()))
+    const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY, attribution: attribution() }, { execDir })
+    assert.equal(out.status, 'failed')
+    assert.ok(out.reasons.some((r) => r.includes('自证承认缺义务')))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('judge：自证指到空字段 / 复述不足 3 份 / 稳定性不一致 / 原样重复 / run 不足', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    assert.throws(() => judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir }), /复述不足 3 份/)
+    seedReplays(execDir, runIds)
+    const emptyField = judgeTask('demo', 'T01', { stability: MIXED_STABILITY, attribution: attribution() }, { execDir })
+    assert.equal(emptyField.status, 'failed')
+    assert.ok(emptyField.reasons.some((r) => r.includes('稳定性 3 次判定不一致')))
     const repeated = ['v1', 'v1', 'v1'].map((variant) => ({ variant, verdict: 'pass' }))
-    const repeatOut = judgeTask('demo', 'T01', { judgments: J, stability: repeated, attribution: attribution() }, { execDir })
+    const repeatOut = judgeTask('demo', 'T01', { stability: repeated, attribution: attribution() }, { execDir })
     assert.equal(repeatOut.status, 'failed')
     assert.ok(repeatOut.reasons.some((r) => r.includes('原样重复')))
-    assert.equal(repeatOut.manifest.tasks.T01.stability.determinismOnly, true)
-    assert.throws(() => judgeTask('demo', 'T01', { judgments: J.slice(0, 2), stability: PASS_STABILITY }, { execDir }), (e) => e.exitCode === 1)
-    assert.throws(() => judgeTask('demo', 'T01', { judgments: [judgment('j1'), judgment('j1'), judgment('j3')], stability: PASS_STABILITY }, { execDir }), /judgeId 必须互异/)
+    assert.equal(judgeTask('demo', 'T03', {}, { execDir }).status, 'out-of-spec')
+
+    const small = tempExec()
+    try {
+      seedRuns(small.execDir, [answer(), answer()])
+      assert.throws(() => judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir: small.execDir }), /不足 3 份/)
+    } finally {
+      rmSync(small.root, { recursive: true, force: true })
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('judge：executorId 重复拒绝；自证非法直接判 failed', () => {
+  const { root, execDir } = tempExec()
+  try {
+    seedRuns(execDir, [answer(), answer()])
+    recordExecRun('demo', 'T01', { executorId: 'exec-1', answer: answer() }, { execDir })
+    assert.throws(() => judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir }), /executorId 必须互异/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  const bad = tempExec()
+  try {
+    // 绕过 record 的写入校验，模拟历史 / 手写 run：judge 必须把它判 failed，而不是崩
+    const mkRun = (n, a) => {
+      const run = { runId: `T01-20261117-0${n}`, taskId: 'T01', executorId: `exec-${n}`, answer: a, attemptNo: n, judged: null, token: 0, duration_ms: 0 }
+      writeFileSync(join(bad.execDir, 'runs', `${run.runId}.json`), JSON.stringify(run))
+      return run.runId
+    }
+    mkdirSync(join(bad.execDir, 'runs'), { recursive: true })
+    const runIds = [mkRun(1, answer({ applicability: '   ' })), mkRun(2, answer()), mkRun(3, answer())]
+    seedReplays(bad.execDir, runIds)
+    const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY, attribution: attribution() }, { execDir: bad.execDir })
+    assert.equal(out.status, 'failed')
+    assert.ok(out.reasons.some((r) => r.includes('自证不合规')))
+  } finally {
+    rmSync(bad.root, { recursive: true, force: true })
+  }
+})
+
+test('judge：consistent 只表自证与复述一致；机器项失败记 passed=false；4 份复述拒绝', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runIds = seedRuns(execDir, [answer({ anchor: '见上文' }), answer(), answer()])
+    seedReplays(execDir, runIds)
+    const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY, attribution: attribution() }, { execDir })
+    assert.equal(out.status, 'failed')
+    const row = out.manifest.tasks.T01.runs.find((r) => r.runId === runIds[0])
+    assert.equal(row.consistent, true, '自证与复述一致')
+    assert.equal(row.passed, false, '机器项未过')
+    recordExecReplay('demo', 'T01', { runId: runIds[0], replayerId: 'R4', items: replayItems() }, { execDir })
+    assert.throws(
+      () => judgeTask('demo', 'T01', { stability: PASS_STABILITY, attribution: attribution() }, { execDir }),
+      /多于 3 份/,
+    )
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -179,28 +312,22 @@ test('judge：未校准 / 稳定性不一致 / 原样重复 / run 不足 / execu
 test('归因：失败必须带三类 + 句子 + 动作 + 消融；空话与缺件被拒；通过时可不填', () => {
   const { root, execDir } = tempExec()
   try {
-    seedRuns(execDir, [answer(), answer(), answer()])
-    const J = [judgment('j1'), judgment('j2'), judgment('j3')]
-    const mixed = [
-      { variant: 'v1', verdict: 'pass' },
-      { variant: 'v2', verdict: 'fail' },
-      { variant: 'v3', verdict: 'pass' },
-    ]
     assert.deepEqual(validateAttribution(attribution()), [])
     assert.ok(validateAttribution(attribution({ kind: '拍脑袋' })).some((e) => e.includes('kind')))
     assert.ok(validateAttribution(attribution({ action: '偷懒' })).some((e) => e.includes('空话')))
     assert.ok(validateAttribution(attribution({ action: 5 })).some((e) => e.includes('action')), '非字符串 action 不崩，返回错误')
     assert.ok(validateAttribution(attribution({ ablation: undefined })).some((e) => e.includes('ablation')))
-    assert.throws(() => judgeTask('demo', 'T01', { judgments: J, stability: mixed }, { execDir }), /失败归因不完整/)
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    seedReplays(execDir, runIds)
     assert.throws(
-      () => judgeTask('demo', 'T01', { judgments: J, stability: mixed, attribution: attribution({ ablation: undefined }) }, { execDir }),
+      () => judgeTask('demo', 'T01', { stability: MIXED_STABILITY, attribution: attribution({ ablation: undefined }) }, { execDir }),
       /ablation/,
     )
-    const out = judgeTask('demo', 'T01', { judgments: J, stability: mixed, attribution: attribution() }, { execDir })
+    const out = judgeTask('demo', 'T01', { stability: MIXED_STABILITY, attribution: attribution() }, { execDir })
     assert.equal(out.status, 'failed')
     assert.equal(out.manifest.tasks.T01.attribution.kind, 'form-semantic')
     assert.equal(out.manifest.tasks.T01.attribution.ablation.rerunVerdict, 'fail')
-    const passed = judgeTask('demo', 'T01', { judgments: J, stability: PASS_STABILITY }, { execDir })
+    const passed = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir })
     assert.equal(passed.status, 'pass')
     assert.equal(passed.manifest.tasks.T01.attribution, undefined, '通过时不必带归因')
   } finally {
@@ -208,28 +335,21 @@ test('归因：失败必须带三类 + 句子 + 动作 + 消融；空话与缺�
   }
 })
 
-test('judge：不足 3 份 run / executor 重复均拒绝；压力题标 out-of-spec', () => {
-  const { root, execDir } = tempExec()
-  try {
-    seedRuns(execDir, [answer(), answer()])
-    assert.throws(() => judgeTask('demo', 'T01', { judgments: [judgment('j1'), judgment('j2'), judgment('j3')], stability: PASS_STABILITY }, { execDir }), /不足 3 份/)
-    recordExecRun('demo', 'T01', { executorId: 'exec-1', answer: answer() }, { execDir })
-    assert.throws(() => judgeTask('demo', 'T01', { judgments: [judgment('j1'), judgment('j2'), judgment('j3')], stability: PASS_STABILITY }, { execDir }), /executorId 必须互异/)
-    assert.equal(judgeTask('demo', 'T03', {}, { execDir }).status, 'out-of-spec')
-  } finally {
-    rmSync(root, { recursive: true, force: true })
-  }
-})
-
-test('record：answer 缺八字段或布尔字段类型不对直接拒绝；runId 递增', () => {
+test('record / replay：缺 selfCheck 或自证非法直接拒绝；复述重复写入拒绝', () => {
   const { root, execDir } = tempExec()
   try {
     assert.throws(() => recordExecRun('demo', 'T01', { executorId: 'e1', answer: { anchor: 'x' } }, { execDir }), /answer 缺字段/)
     assert.throws(() => recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer({ hasNumbers: 'false' }) }, { execDir }), /必须是布尔值/)
+    assert.throws(() => recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer({ userAskedNotToLook: 'false' }) }, { execDir }), /必须是布尔值/)
+    const badSelf = answer({ selfCheck: selfCheck({ o4: { status: 'na' } }) })
+    assert.throws(() => recordExecRun('demo', 'T01', { executorId: 'e1', answer: badSelf }, { execDir }), /selfCheck 不合规/)
     const a = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer() }, { execDir })
     const b = recordExecRun('demo', 'T01', { executorId: 'e2', answer: answer() }, { execDir })
     assert.notEqual(a.run.runId, b.run.runId)
     assert.equal(b.run.attemptNo, 2)
+    recordExecReplay('demo', 'T01', { runId: a.run.runId, replayerId: 'R1', items: replayItems() }, { execDir })
+    assert.throws(() => recordExecReplay('demo', 'T01', { runId: a.run.runId, replayerId: 'R1', items: replayItems() }, { execDir }), /复述已存在/)
+    assert.throws(() => recordExecReplay('demo', 'T01', { runId: 'nope', replayerId: 'R2', items: replayItems() }, { execDir }), /无此 run/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

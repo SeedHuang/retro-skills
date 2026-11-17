@@ -4,7 +4,7 @@
   "overall": "pass",
   "skipped": [],
   "statusCounts": {
-    "pass": 12
+    "pass": 13
   },
   "questions": {
     "C01": {
@@ -29,14 +29,14 @@
     "C07": {
       "status": "pass",
       "runIds": [
-        "C07-20261116-10",
-        "C07-20261116-11",
-        "C07-20261116-12"
+        "C07-20261117-01",
+        "C07-20261117-02",
+        "C07-20261117-03"
       ],
       "statusEvidence": {
-        "pass": "runs/C07-20261116-12.json"
+        "pass": "runs/C07-20261117-03.json"
       },
-      "attempts": 12,
+      "attempts": 15,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -234,6 +234,25 @@
         "userApproval": false
       },
       "reasons": []
+    },
+    "C13": {
+      "status": "pass",
+      "runIds": [
+        "C13-20261117-04",
+        "C13-20261117-05",
+        "C13-20261117-06"
+      ],
+      "statusEvidence": {
+        "pass": "runs/C13-20261117-06.json"
+      },
+      "attempts": 6,
+      "needsRetest": false,
+      "frozen": false,
+      "keyDispute": {
+        "counterexampleFlip": false,
+        "userApproval": false
+      },
+      "reasons": []
     }
   },
   "stale": [],
@@ -248,7 +267,8 @@
       "C07",
       "C08",
       "C09",
-      "C10"
+      "C10",
+      "C13"
     ],
     "D-锚内容": [
       "C01",
@@ -260,7 +280,8 @@
       "C07",
       "C08",
       "C09",
-      "C10"
+      "C10",
+      "C13"
     ],
     "D-范围": [
       "C01",
@@ -273,7 +294,8 @@
       "C08",
       "C09",
       "C10",
-      "C12"
+      "C12",
+      "C13"
     ],
     "D-目标": [
       "C01",
@@ -285,7 +307,8 @@
       "C07",
       "C08",
       "C09",
-      "C10"
+      "C10",
+      "C13"
     ],
     "D-数字": [
       "C01",
@@ -297,7 +320,8 @@
       "C07",
       "C08",
       "C09",
-      "C10"
+      "C10",
+      "C13"
     ],
     "D-查无": [
       "C01",
@@ -310,10 +334,14 @@
       "C08",
       "C09",
       "C10",
-      "C12"
+      "C12",
+      "C13"
     ],
     "R-TRIGGER": [
       "C11"
+    ],
+    "R6": [
+      "C13"
     ]
   }
 }

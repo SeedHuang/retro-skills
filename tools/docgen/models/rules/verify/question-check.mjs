@@ -15,11 +15,14 @@ const ANSWER_ONLY = ['answer', 'rationale', 'criterion', 'wrong_marks', 'verdict
 
 const error = (code, questionId, message) => ({ code, questionId, message: message === undefined ? code : message })
 
-/** 选项值里出现的义务编号（标签不参与判定，只看语义文本） */
-function obligationsOf(options) {
+/** 选项值里出现的义务编号（标签不参与判定，只看语义文本；上限由规则模型义务数给出） */
+function obligationsOf(options, obligationCount) {
   const found = new Set()
   for (const value of Object.values(options)) {
-    for (const m of String(value).matchAll(/义务\s*([1-5])/g)) found.add(Number(m[1]))
+    for (const m of String(value).matchAll(/义务\s*(\d+)/g)) {
+      const n = Number(m[1])
+      if (n >= 1 && n <= obligationCount) found.add(n)
+    }
   }
   return found
 }
@@ -75,7 +78,7 @@ function checkCoverage(questions, matrix, errors) {
   if (unassigned.length) errors.push(error('E_COVERAGE', '(覆盖率)', `未覆盖叶子：${unassigned.join('、')}`))
 }
 
-function checkOptions(c, errors) {
+function checkOptions(c, errors, obligationCount) {
   const id = c.id
   if (!c.options || typeof c.options !== 'object' || Object.keys(c.options).length === 0) {
     errors.push(error('E_OPTIONS', id, 'options 为空'))
@@ -92,8 +95,8 @@ function checkOptions(c, errors) {
       }
     }
   } else if (MULTI_TYPES.has(c.type) || c.type === 'assertion') {
-    const got = obligationsOf(c.options)
-    const missing = [1, 2, 3, 4, 5].filter((n) => !got.has(n))
+    const got = obligationsOf(c.options, obligationCount)
+    const missing = Array.from({ length: obligationCount }, (_, i) => i + 1).filter((n) => !got.has(n))
     if (missing.length) errors.push(error('E_OPTIONS', id, `选项缺义务语义：${missing.join('、')}`))
     const nothing = NOTHING_MISSING[c.type] ?? NOTHING_MISSING.default
     if (!hasLabel(c.options, nothing)) errors.push(error('E_OPTIONS', id, `选项缺「${nothing}」`))
@@ -146,12 +149,13 @@ export function matrixIndex(matrix) {
  * 校验题库（基础段 + 完整段）。
  * @param {{ cases: object[] }} questions
  * @param {{ rows: object[], unassigned?: string[] }} matrix
- * @param {{ allowIncomplete?: boolean, factRuns?: Record<string, {actual: string}> }} [opts]
+ * @param {{ allowIncomplete?: boolean, factRuns?: Record<string, {actual: string}>, obligationCount?: number }} [opts]
  *   allowIncomplete：迁移期跳过覆盖率硬门（S8 收口后去掉）
  *   factRuns：runRef → 事实记录（由 CLI 读盘注入）
+ *   obligationCount：规则模型的义务数（由 CLI 从 index.json 的 assert 数注入）
  * @returns {{ ok: boolean, errors: {code: string, questionId: string, message: string}[] }}
  */
-export function checkQuestions(questions, matrix, { allowIncomplete = false, factRuns = {} } = {}) {
+export function checkQuestions(questions, matrix, { allowIncomplete = false, factRuns = {}, obligationCount = 6 } = {}) {
   const errors = []
   const domains = matrixIndex(matrix)
   const matrixDomains = new Set(domains.keys())
@@ -163,7 +167,7 @@ export function checkQuestions(questions, matrix, { allowIncomplete = false, fac
       }
     }
     if (c.type !== undefined && !TYPES.includes(c.type)) errors.push(error('E_TYPE', id, `未知题型：${c.type}`))
-    if (c.options !== undefined) checkOptions(c, errors)
+    if (c.options !== undefined) checkOptions(c, errors, obligationCount)
     if (c.dependsOn !== undefined) checkDepends(c, domains, matrixDomains, errors)
     checkPromptLeak(c, errors)
     checkKeySignature(c, errors)

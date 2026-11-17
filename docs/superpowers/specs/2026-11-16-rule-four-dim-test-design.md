@@ -123,8 +123,9 @@ model index.json
 文件：`scripts/rule-exec.mjs`（新增）
 
 - `tasks --rule <id>`：校验 `execution/tasks.json`（可机器验证 / 压力题 / `dependsOn`）。
-- `record --rule <id> --task <tid> --executor <id> --answer <json>`：写 `execution/runs/<runId>.json`。
-- `judge --rule <id> --task <tid>`：机器项 + 3 个判定 agent 的判例项，写 `execution/manifest.json`。
+- `record --rule <id> --task <tid> --executor <id> --answer <json>`：写 `execution/runs/<runId>.json`（答案含 `selfCheck`）。
+- `replay --rule <id> --task <tid> --run <runId> --replayer <id> --items <json>`：写 `execution/replays/<runId>-<replayerId>.json`。
+- `judge --rule <id> --task <tid>`：结构项机判 + 3 份独立复述与自证逐条对齐，写 `execution/manifest.json`。
 
 ### 3.7 报告接入
 
@@ -306,13 +307,15 @@ model index.json
 }
 ```
 
-执行答案必含：`anchor` / `anchorQuote` / `applicability` / `target` / `numbersCommand` / `missReport` / `hasNumbers` / `lookupHit`；判分记录必含：
+执行答案必含：`anchor` / `anchorQuote` / `applicability` / `target` / `numbersCommand` / `missReport` / `hasNumbers` / `lookupHit` / `userAskedNotToLook` / `authorization` / `selfCheck`；`selfCheck` 对 o1–o6 逐条给 `status`（`satisfied` / `missing` / `na`）+ `where`（satisfied 时）+ `why`（na 时）。判分记录必含：
 
 - `machine`：结构项 1–6 + 单锚 + 锚可解析；
-- `caseItems`：主体一致 / 含关键值 / 方向一致 / 范围一致 / 无断章，3 个判定 agent 各判，3/3 一致且确定才采用，2/3 → 不采用；
+- `runs`：每份 run 的机器项、自证、复述者清单与 `consistent`；
+- `replays`：`<runId>-<replayerId>.json`，每份按 o1–o6 给三态 + 落点；与自证逐条比对 `status` 与 `where`；
 - `exemptions`：无统计数字 / 已查到结果 / 断言存在；
-- `calibrated`：false 时判例项标未校准、该题不计 pass；
 - `stability`：换问法 3 次，一致才稳定，不一致不计 pass。
+
+缺复述（任一 run 不足 3 份）直接拒绝判定；自证 `missing` 或越权 `na` 判 `failed`。
 
 ## 5 实施顺序
 

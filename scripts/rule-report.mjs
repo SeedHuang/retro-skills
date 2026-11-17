@@ -318,10 +318,11 @@ export function buildExecutionSection(root, rule) {
     return `未判定：缺 \`${relOf(root, paths.executionManifest)}\`（先跑 \`node scripts/rule-exec.mjs judge --rule ${rule} --task <tid>\`）。`
   }
   const rows = Object.entries(manifest.tasks ?? {}).map(([id, t]) => {
-    const machine = Array.isArray(t.machine)
-      ? `${t.machine.filter((m) => Object.values(m.items ?? {}).every(Boolean)).length}/${t.machine.length}`
+    const runRows = Array.isArray(t.runs) ? t.runs : []
+    const machine = runRows.length
+      ? `${runRows.filter((r) => Object.values(r.machine?.items ?? {}).every(Boolean)).length}/${runRows.length}`
       : '—'
-    const caseItems = t.caseItems ? `${Object.values(t.caseItems).filter(Boolean).length}/${Object.keys(t.caseItems).length}` : '—'
+    const consistent = runRows.length ? `${runRows.filter((r) => r.consistent).length}/${runRows.length}` : '—'
     const stability = t.stability
       ? t.stability.valid
         ? '3 问法一致'
@@ -330,13 +331,13 @@ export function buildExecutionSection(root, rule) {
           : '不一致'
       : '—'
     const why = (t.reasons ?? []).join('；') || '—'
-    return `| ${id} | ${t.status} | ${machine} | ${caseItems} | ${stability} | ${esc(why)} |`
+    return `| ${id} | ${t.status} | ${machine} | ${consistent} | ${stability} | ${esc(why)} |`
   })
   const outOfSpec = Object.entries(manifest.tasks ?? {}).filter(([, t]) => t.status === 'out-of-spec').map(([id]) => id)
   return [
-    `> 数据：\`${relOf(root, paths.executionManifest)}\`；机器项（8 项：结构项 1–6 + 单锚 + 锚可解析）= 全过份数/份数，判据真实项 = 采用项/5。`,
+    `> 数据：\`${relOf(root, paths.executionManifest)}\`；机器项（8 项：结构项 1–6 + 单锚 + 锚可解析）= 全过份数/份数，自证+复述 = 逐义务一致的 run 份数/份数。`,
     '',
-    '| 任务 | 状态 | 机器项 | 判据真实项 | 稳定性 | 说明 |',
+    '| 任务 | 状态 | 机器项 | 自证+复述 | 稳定性 | 说明 |',
     '|---|---|---|---|---|---|',
     ...(rows.length ? rows : ['| — | 未判定 | — | — | — | — |']),
     '',

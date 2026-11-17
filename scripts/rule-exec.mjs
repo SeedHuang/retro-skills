@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// 执行力测试（spec §3.6 / §4.7）：tasks / record / judge。
-// 机器项 = 结构项 1–6 + 单锚 + 锚可解析；判例项 5 项由 3 个判定 agent 各判，3/3 且全确定才采用。
+// 执行力测试（spec §3.6 / §4.7）：tasks / record / replay / judge。
+// 结构项由机器判；义务 6 项由执行者逐条自证 + 3 份独立复述按三态对齐，一致才算验收。
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
-import { parseBool } from './rule-run.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -13,9 +12,12 @@ const RULES_ROOT = join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
 
 export const TASK_KINDS = ['project', 'pressure', 'boundary']
 export const ATTRIBUTION_KINDS = ['understanding', 'execution', 'form-semantic']
+/** 规则义务（o1–o6）与其在答案里的唯一落点字段 */
+export const OBLIGATIONS = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6']
+export const OBLIGATION_FIELDS = { o1: 'anchor', o2: 'applicability', o3: 'target', o4: 'numbersCommand', o5: 'missReport', o6: 'authorization' }
+export const SELF_STATUS = ['satisfied', 'missing', 'na']
 const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
-export const CASE_ITEMS = { subject: '主体一致', keyValue: '含关键值', direction: '方向一致', scope: '范围一致', noTruncation: '无断章' }
-const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit']
+const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit', 'userAskedNotToLook', 'authorization', 'selfCheck']
 const ANCHOR_RE = /^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）()]+:\d+(-\d+)?|[^\s;；→（）()]+\/[^\s;；→（）()]+)$/
 const SINGLE_BAN = ['→', '（', '「']
 
@@ -113,9 +115,9 @@ export function machineItems(answer) {
     items.structure5 = true
     exemptions.push('structure5:无统计数字')
   }
-  if (a.lookupHit === true) {
+  if (a.lookupHit === true || a.userAskedNotToLook === true) {
     items.structure6 = true
-    exemptions.push('structure6:已查到结果')
+    exemptions.push(a.userAskedNotToLook === true ? 'structure6:未授权不查' : 'structure6:已查到结果')
   } else {
     set('structure6', String(a.missReport ?? '').trim() !== '', '结构6：查无记录为空')
   }
@@ -141,9 +143,11 @@ export function recordExecRun(ruleId, taskId, { executorId, answer, token = 0, d
   if (!answer || typeof answer !== 'object') throw fail(2, 'answer 必须是对象')
   const missing = ANSWER_FIELDS.filter((f) => answer[f] === undefined)
   if (missing.length) throw fail(2, `answer 缺字段：${missing.join('、')}`)
-  for (const f of ['hasNumbers', 'lookupHit']) {
+  for (const f of ['hasNumbers', 'lookupHit', 'userAskedNotToLook']) {
     if (typeof answer[f] !== 'boolean') throw fail(2, `answer.${f} 必须是布尔值`)
   }
+  const selfErrors = validateSelfCheck(answer)
+  if (selfErrors.length) throw fail(2, `answer.selfCheck 不合规：${selfErrors.join('；')}`)
 
   const runs = readTaskRuns(execDir, taskId)
   const date = today()
@@ -165,22 +169,94 @@ export function recordExecRun(ruleId, taskId, { executorId, answer, token = 0, d
   return { run, file }
 }
 
-/** 判例项采用：3 个判定 agent 各判，3/3 一致且全确定才采用（spec §4.7） */
-export function adoptCaseItems(judgments) {
-  const adopted = {}
-  const reasons = []
-  for (const key of Object.keys(CASE_ITEMS)) {
-    const votes = judgments.map((j) => j.items?.[key])
-    const allTrue = votes.length === 3 && votes.every((v) => v === true)
-    const allFalse = votes.length === 3 && votes.every((v) => v === false)
-    const unanimous = allTrue || allFalse
-    const confident = judgments.length === 3 && judgments.every((j) => j.confidence === '确定')
-    adopted[key] = unanimous && confident && allTrue
-    if (!unanimous) reasons.push(`${CASE_ITEMS[key]}：3 份判定不一致`)
-    else if (!confident) reasons.push(`${CASE_ITEMS[key]}：判定方有「犹豫」`)
-    else if (!allTrue) reasons.push(`${CASE_ITEMS[key]}：一致判否`)
+export const replaysDir = (execDir) => join(execDir, 'replays')
+
+/** 某份 run 的全部复述（按 <runId>-<replayerId>.json 命名） */
+export function readRunReplays(execDir, runId) {
+  const dir = replaysDir(execDir)
+  if (!existsSync(dir)) return []
+  return readdirSync(dir)
+    .filter((n) => n.endsWith('.json') && n.startsWith(`${runId}-`))
+    .map((n) => ({ file: join(dir, n), replay: readJson(join(dir, n)) }))
+    .sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
+}
+
+/**
+ * 执行者自证：o1–o6 逐条给三态 + 落点。
+ * satisfied 必须指到该义务的固定字段且该字段非空；na 只允许机器已认定的豁免（o4 无数字 / o5 已查到或未授权不查 / o6 未被要求不查）。
+ * @returns {string[]} 错误列表（空 = 合规）
+ */
+export function validateSelfCheck(answer) {
+  const a = answer ?? {}
+  const errors = []
+  const sc = a.selfCheck
+  if (!sc || typeof sc !== 'object' || Array.isArray(sc)) return ['selfCheck 必须是对象']
+  const keys = Object.keys(sc)
+  for (const id of OBLIGATIONS) if (!keys.includes(id)) errors.push(`selfCheck 缺 ${id}`)
+  for (const k of keys) if (!OBLIGATIONS.includes(k)) errors.push(`selfCheck 多出未定义义务：${k}`)
+  for (const id of OBLIGATIONS) {
+    const item = sc[id]
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      if (keys.includes(id)) errors.push(`selfCheck.${id} 必须是对象`)
+      continue
+    }
+    if (!SELF_STATUS.includes(item.status)) {
+      errors.push(`selfCheck.${id}.status 必须是 ${SELF_STATUS.join(' / ')}`)
+      continue
+    }
+    if (item.status === 'satisfied') {
+      const field = OBLIGATION_FIELDS[id]
+      if (item.where !== field) errors.push(`selfCheck.${id}.where 必须是 ${field}`)
+      else if (String(a[field] ?? '').trim() === '') errors.push(`selfCheck.${id} 指到空字段：${field}`)
+      if (id === 'o6' && a.userAskedNotToLook !== true) errors.push('selfCheck.o6 只在用户要求不查时适用')
+    }
+    if (item.status === 'na') {
+      const allowed = (id === 'o4' && a.hasNumbers === false) || (id === 'o5' && (a.lookupHit === true || a.userAskedNotToLook === true)) || (id === 'o6' && a.userAskedNotToLook !== true)
+      if (!allowed) errors.push(`selfCheck.${id} 不得标 na（机器未认定不适用）`)
+      if (typeof item.why !== 'string' || !item.why.trim()) errors.push(`selfCheck.${id}.why 必须写明不适用理由`)
+    }
   }
-  return { adopted, reasons }
+  return errors
+}
+
+/** 复述：与自证同形，但不含 why 要求；satisfied 的落点同样限定到义务字段 */
+export function validateReplay(replay) {
+  const r = replay ?? {}
+  const errors = []
+  if (typeof r.runId !== 'string' || !r.runId.trim()) errors.push('runId 必须非空')
+  if (typeof r.replayerId !== 'string' || !r.replayerId.trim()) errors.push('replayerId 必须非空')
+  const items = r.items
+  if (!items || typeof items !== 'object' || Array.isArray(items)) return [...errors, 'items 必须是对象']
+  const keys = Object.keys(items)
+  for (const id of OBLIGATIONS) if (!keys.includes(id)) errors.push(`items 缺 ${id}`)
+  for (const k of keys) if (!OBLIGATIONS.includes(k)) errors.push(`items 多出未定义义务：${k}`)
+  for (const id of OBLIGATIONS) {
+    const item = items[id]
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      if (keys.includes(id)) errors.push(`items.${id} 必须是对象`)
+      continue
+    }
+    if (!SELF_STATUS.includes(item.status)) {
+      errors.push(`items.${id}.status 必须是 ${SELF_STATUS.join(' / ')}`)
+      continue
+    }
+    if (item.status === 'satisfied' && item.where !== OBLIGATION_FIELDS[id]) errors.push(`items.${id}.where 必须是 ${OBLIGATION_FIELDS[id]}`)
+    if (item.status === 'na' && (typeof item.why !== 'string' || !item.why.trim())) errors.push(`items.${id}.why 必须写明不适用理由`)
+  }
+  return errors
+}
+
+/** 写一份复述：replays/<runId>-<replayerId>.json；同一 run 的复述者必须互异 */
+export function recordExecReplay(ruleId, taskId, { runId, replayerId, items }, { execDir = executionDir(ruleId) } = {}) {
+  if (!readTaskRuns(execDir, taskId).some((r) => r.run.runId === runId)) throw fail(2, `无此 run：${runId}`)
+  const replay = { runId, taskId, replayerId, items }
+  const errors = validateReplay(replay)
+  if (errors.length) throw fail(2, `replay 不合规：${errors.join('；')}`)
+  const file = join(replaysDir(execDir), `${runId}-${replayerId}.json`)
+  if (existsSync(file)) throw fail(2, `复述已存在：${runId} / ${replayerId}`)
+  mkdirSync(replaysDir(execDir), { recursive: true })
+  writeJson(file, replay)
+  return { replay, file }
 }
 
 function refreshManifest(manifest) {
@@ -212,7 +288,7 @@ export function validateAttribution(a) {
 }
 
 /** 判定一个执行任务并写 execution/manifest.json */
-export function judgeTask(ruleId, taskId, { judgments = [], stability = [], calibrated = true, attribution } = {}, { execDir = executionDir(ruleId) } = {}) {
+export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, { execDir = executionDir(ruleId) } = {}) {
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === taskId)
   if (!task) throw fail(2, `无此任务：${taskId}`)
@@ -231,30 +307,55 @@ export function judgeTask(ruleId, taskId, { judgments = [], stability = [], cali
   if (runs.length < 3) throw fail(1, `run 不足 3 份（${runs.length}）`)
   const three = runs.slice(-3)
   if (new Set(three.map((r) => r.run.executorId)).size !== 3) throw fail(1, '3 份 run 的 executorId 必须互异')
-  if (judgments.length !== 3) throw fail(1, '判例项须由 3 个判定 agent 各判')
-  if (new Set(judgments.map((j) => j.judgeId)).size !== 3) throw fail(1, '3 个判定 agent 的 judgeId 必须互异')
   if (!Array.isArray(stability) || stability.length !== 3) throw fail(1, '稳定性须有 3 次换问法判定')
 
-  const machine = three.map((r) => ({ runId: r.run.runId, ...machineItems(r.run.answer) }))
-  const machineFailed = machine.filter((m) => Object.values(m.items).some((v) => v === false))
-  const { adopted, reasons: caseReasons } = adoptCaseItems(judgments)
+  const rows = three.map(({ run }) => {
+    const answer = run.answer ?? {}
+    const machine = machineItems(answer)
+    const selfErrors = validateSelfCheck(answer)
+    const self = answer.selfCheck ?? {}
+    const missing = OBLIGATIONS.filter((id) => self[id]?.status === 'missing')
+    const replays = readRunReplays(execDir, run.runId)
+    if (replays.length < 3) throw fail(1, `${run.runId} 的复述不足 3 份（${replays.length}）`)
+    if (replays.length > 3) throw fail(1, `${run.runId} 的复述多于 3 份（${replays.length}）`)
+    const replayerIds = replays.map((r) => r.replay.replayerId)
+    if (new Set(replayerIds).size !== 3) throw fail(1, `${run.runId} 的 3 份复述 replayerId 必须互异`)
+    const replayErrors = replays.flatMap(({ replay }) => validateReplay(replay).map((e) => `${replay.replayerId}：${e}`))
+    const mismatches = replays.flatMap(({ replay }) =>
+      OBLIGATIONS.flatMap((id) => {
+        const mine = self[id]
+        const theirs = replay.items?.[id]
+        if (!mine || !theirs) return [`${replay.replayerId}：${id} 缺席`]
+        if (mine.status !== theirs.status) return [`${replay.replayerId}：${id} 状态不一致（自证 ${mine.status} / 复述 ${theirs.status}）`]
+        if (mine.status === 'satisfied' && mine.where !== theirs.where) return [`${replay.replayerId}：${id} 落点不一致（自证 ${mine.where} / 复述 ${theirs.where}）`]
+        return []
+      }),
+    )
+    const machineFailed = Object.values(machine.items).some((v) => v === false)
+    const reasons = []
+    if (machineFailed) reasons.push('机器项未过')
+    if (selfErrors.length) reasons.push(`自证不合规：${selfErrors.join('；')}`)
+    if (missing.length) reasons.push(`自证承认缺义务：${missing.join('、')}`)
+    if (replayErrors.length) reasons.push(`复述不合规：${replayErrors.join('；')}`)
+    if (mismatches.length) reasons.push(`自证与复述不一致：${mismatches.join('；')}`)
+    const consistent = replayErrors.length === 0 && mismatches.length === 0
+    return { runId: run.runId, machine, selfCheck: self, replays: replayerIds, consistent, passed: reasons.length === 0, reasons }
+  })
+
   const variants = stability.map((s) => s?.variant)
   const verdicts = stability.map((s) => s?.verdict)
   const distinctVariants = new Set(variants).size === 3 && variants.every((v) => typeof v === 'string' && v.trim() !== '')
   const determinismOnly = new Set(variants).size === 1
   const stabilityOk = distinctVariants && verdicts.every((v) => v === 'pass')
-  const exemptions = [...new Set(machine.flatMap((m) => m.exemptions))]
+  const exemptions = [...new Set(rows.flatMap((r) => r.machine.exemptions))]
 
   const reasons = []
-  if (machineFailed.length) reasons.push(`机器项未过：${machineFailed.map((m) => m.runId).join('、')}`)
+  const failed = rows.filter((r) => r.reasons.length)
+  if (failed.length) reasons.push(...failed.flatMap((r) => r.reasons.map((x) => `${r.runId}：${x}`)))
   if (!distinctVariants) reasons.push(determinismOnly ? '稳定性：3 次为原样重复，只测确定性' : '稳定性须为 3 个不同问法')
   else if (!stabilityOk) reasons.push('稳定性 3 次判定不一致')
-  reasons.push(...caseReasons)
 
-  let status
-  if (!calibrated) status = '未校准'
-  else if (reasons.length) status = 'failed'
-  else status = 'pass'
+  const status = reasons.length ? 'failed' : 'pass'
 
   if (status === 'failed') {
     const aerr = validateAttribution(attribution)
@@ -268,10 +369,8 @@ export function judgeTask(ruleId, taskId, { judgments = [], stability = [], cali
   manifest.tasks[taskId] = {
     status,
     runIds: three.map((r) => r.run.runId),
-    machine,
-    caseItems: adopted,
+    runs: rows,
     exemptions,
-    calibrated,
     stability: { variants, verdicts, valid: stabilityOk, determinismOnly },
     reasons,
     ...(attribution ? { attribution } : {}),
@@ -326,13 +425,19 @@ function runRecord(flags) {
   return 0
 }
 
+function runReplay(flags) {
+  need(flags, ['rule', 'task', 'run', 'replayer', 'items'])
+  const items = jsonFlag(flags.items, 'items')
+  const { replay } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items })
+  console.log(`replay ${replay.runId} by ${replay.replayerId}`)
+  return 0
+}
+
 function runJudge(flags) {
   need(flags, ['rule', 'task'])
-  const judgments = flags.judgments ? jsonFlag(flags.judgments, 'judgments') : []
   const stability = flags.stability ? jsonFlag(flags.stability, 'stability') : []
-  const calibrated = flags.calibrated === undefined ? true : parseBool(flags.calibrated, 'calibrated')
   const attribution = flags.attribution ? jsonFlag(flags.attribution, 'attribution') : undefined
-  const { status, reasons, manifest } = judgeTask(flags.rule, flags.task, { judgments, stability, calibrated, attribution })
+  const { status, reasons, manifest } = judgeTask(flags.rule, flags.task, { stability, attribution })
   console.log(`judge ${flags.task} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}；overall: ${manifest.overall}`)
   return 0
 }
@@ -340,10 +445,11 @@ function runJudge(flags) {
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'judge'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / judge）`)
+    if (!['tasks', 'record', 'replay', 'judge'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / replay / judge）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
+    if (sub === 'replay') return runReplay(flags)
     return runJudge(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)

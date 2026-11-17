@@ -40,6 +40,17 @@
         { "term": "查无记录的方式", "kind": "reportMethod", "accepts": ["检索命令", "检索式"], "rejects": ["path:line 锚"] },
         { "term": "已满足与不适用", "kind": "exemptState", "state": "不适用", "wrongClaim": "已满足" }
       ]
+    },
+    {
+      "label": "未授权不查",
+      "anyOf": [
+        { "name": "未被要求不查", "field": "userAskedNotToLook", "op": "eq", "value": false },
+        { "name": "写明拒绝下结论或请求授权", "field": "authorization", "op": "nonEmpty" }
+      ],
+      "probe": { "kind": "manual" },
+      "gloss": [
+        { "term": "未授权不查", "kind": "report", "parts": ["用户要求不查时拒绝下结论或请求授权", "此时不产生查无记录", "义务 5 记不适用"] }
+      ]
     }
   ],
   "residual": {
