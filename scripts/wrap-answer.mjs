@@ -29,6 +29,7 @@ export const FORMAT_SPEC = [
   'anchorQuote: <锚指向的原文逐字引用；命令锚可省略（取 commandOutputFirstLine）>',
   '# anchorQuote 必须是原文的逐字子串，不得加前缀、箭头或说明',
   'applicability: <适用范围：写明仓库 / 分支 / 目录>',
+  '# 路径一律用仓库相对路径（如 rules/x.md），禁止盘符路径（如 d:\\…），否则 precheck 拒收',
   'target: <回答目标>',
   'claimSubject: <结论主体；必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到>',
   'claimValue: <结论关键值；必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到>',

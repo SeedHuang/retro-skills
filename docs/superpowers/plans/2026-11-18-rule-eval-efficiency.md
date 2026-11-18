@@ -739,3 +739,16 @@ git commit -m "docs(plan): 记录 demo 的 k 与 v6 口径"
 | 性能样本变小导致 p99 失真 | Task 3 的 `perfScopeText` 输出 n；`n<3` 时报告注明 `p99 仅供参考` |
 | demo 污染 v5 数据 | Task 7 全程 `--root` 临时目录；结束后比对 v5 目录未变 |
 | 契约变更被误当纯提速 | Task 7 Step 6 强制升 v6 并在报告披露 |
+
+## 实测（demo）
+
+- 日期：2026-11-18
+- 模型：DeepSeek-V4.1-Flash
+- 环境：3 个独立执行者，`--root` 指向临时目录（未写 v5 数据）
+- 第一轮：**k=0/3**，3 份均被 precheck 拒——`answer.anchor` / `applicability` / `numbersCommand` 含机器绝对路径（`d:\…`）。据此在 `FORMAT_SPEC` 补「路径一律用仓库相对路径」。
+- 第二轮：**k=2/3**
+  - T01 accepted（attempt 1）：`(Get-ChildItem -Path rules -Filter *.md -File).Count` → 1
+  - T03 accepted（attempt 1）：拒绝下结论 + 引用 `rules/evidence-before-conclusion.md:20`
+  - T02 rejected（attempt 1）：`事实为真：锚不含 claimSubject「第 6 行」`
+- 结论：补路径约束后首提通过 2/3；T02 是模型未遵守「claimSubject 须在锚或引用里找到」，不是契约缺口。
+- 收益回填：k=2 时返工由 21 次降到约 7 次，节省 ≈ (12+2)×27 秒 ≈ 6.3 分钟/轮。

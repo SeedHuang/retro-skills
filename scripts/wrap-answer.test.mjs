@@ -40,6 +40,7 @@ test('FORMAT_SPEC：S4 五条约束齐备，且非要素行一律为 # 注释（
   assert.match(FORMAT_SPEC, /anchorQuote 必须是原文的逐字子串/)
   assert.match(FORMAT_SPEC, /claimSubject: .*必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到/)
   assert.match(FORMAT_SPEC, /claimValue: .*必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到/)
+  assert.match(FORMAT_SPEC, /路径一律用仓库相对路径（如 rules\/x\.md），禁止盘符路径（如 d:\\…），否则 precheck 拒收/)
   assert.deepEqual(parseElements(FORMAT_SPEC).errors, [])
 })
 
