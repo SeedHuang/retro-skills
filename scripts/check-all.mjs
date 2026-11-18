@@ -601,7 +601,7 @@ if (mpRun.error) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑪ rule 理解力/执行力题库门禁（S8）：跑 `scripts/rule-questions.mjs check`（含 gate-check）。
+// ⑪ rule 理解度/执行度题库门禁（S8）：跑 `scripts/rule-questions.mjs check`（含 gate-check）。
 // 软门只豁免未签署（E_KEY_SIGN）；E_COVERAGE / E_GATE 等其它错误照常判红。
 // 默认软门（答案键未签）；签署后设 RULE_QUESTIONS_HARD_GATE=1 转全量硬门。
 // 计数单源 = 子进程末行 `check ok：N 题` / `check 失败：M 个错误`。

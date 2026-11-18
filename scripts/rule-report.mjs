@@ -212,9 +212,9 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const fourDimTable = [
     '| 维度 | 结果 | 依据 |',
     '|---|---|---|',
-    `| 理解力 | ${understandingResult} | understanding/manifest.json + 3 份独立作答，见 [§3](#sec3) |`,
-    `| 执行力 | ${executionResult} | execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4) |`,
-    `| token 消耗 | ${tokenResult} | \`scs eval rule --file\` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5) |`,
+    `| 理解度 | ${understandingResult} | understanding/manifest.json + 3 份独立作答，见 [§3](#sec3) |`,
+    `| 执行度 | ${executionResult} | execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4) |`,
+    `| token 成本 | ${tokenResult} | \`scs eval rule --file\` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5) |`,
     `| 执行性能 | ${perfResult} | execution/runs/*.json 的 duration_ms，见 [§5](#sec5) |`,
   ].join('\n')
 
@@ -252,7 +252,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const caseScoringTable = [
     '| 用例评分项 | 通过 | 说明 |',
     '|---|---|---|',
-    dimLine('R1', 'R1 用例理解力'),
+    dimLine('R1', 'R1 用例理解度'),
     dimLine('R2', 'R2 形式执行'),
     dimLine('R3', 'R3 锚可解析'),
   ].join('\n')
@@ -326,7 +326,7 @@ const shortHash = (s) => {
   return h.toString(36).slice(0, 6)
 }
 
-/** 本轮主模型：理解力 manifest 里引用 run 出现次数最多的 modelId */
+/** 本轮主模型：理解度 manifest 里引用 run 出现次数最多的 modelId */
 export function primaryModel(root, rule) {
   const paths = locateReviewData(root, rule)
   const manifest = readJsonIf(paths.understandingManifest)
@@ -352,7 +352,7 @@ export function defaultReportPath(root, rule) {
   return p
 }
 
-/** 库内题库/任务数据的位置（理解力 + 执行力） */
+/** 库内题库/任务数据的位置（理解度 + 执行度） */
 export function locateReviewData(root, rule) {
   const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
   return {
@@ -392,7 +392,7 @@ function listRunFiles(dir, out = []) {
   return out
 }
 
-/** 报告总状态：语义可核前置门 + 理解力 + 执行力 + token 阈值；性能无阈值时不参与判定 */
+/** 报告总状态：语义可核前置门 + 理解度 + 执行度 + token 阈值；性能无阈值时不参与判定 */
 export function overallStatus(root, rule, result, factInput) {
   const paths = locateReviewData(root, rule)
   const u = readJsonIf(paths.understandingManifest)
@@ -407,10 +407,28 @@ export function overallStatus(root, rule, result, factInput) {
   if (!result.ok) parts.push(`用例评分 FAIL（${(result.failures ?? []).length}）`)
   if (!sem.ok) parts.push(`语义可核未过（${sem.bad.join('、')}）`)
   if (!fact.ok) parts.push(`事实为真未过（${fact.bad.map((b) => b.id).join('、')}）`)
-  if (!u) parts.push('理解力未判定')
-  else if (u.overall !== 'pass') parts.push(`理解力 ${u.overall}（pass ${u.statusCounts?.pass ?? 0} / 共 ${Object.keys(u.questions ?? {}).length}）`)
-  if (!e) parts.push('执行力未判定')
-  else if (e.overall !== 'pass') parts.push(`执行力 ${e.overall}`)
+  if (!u) parts.push('理解度未判定')
+  else if (u.overall !== 'pass') parts.push(`理解度 ${u.overall}（pass ${u.statusCounts?.pass ?? 0} / 共 ${Object.keys(u.questions ?? {}).length}）`)
+  else {
+    // 两维放行线均 100%（spec §1）：manifest 全 pass 时仍须过 100% 与「无未判定叶」
+    const score =
+      u.understandingScore ??
+      scoreUnderstanding(u, readJsonIf(join(paths.understanding, 'questions.json')), readJsonIf(join(paths.understanding, 'leaves.json')))
+    if (score.applicable > 0 && score.passed < score.applicable) parts.push(`理解度未满 100%（${score.passed}/${score.applicable} 叶）`)
+    if (score.unknown > 0) parts.push(`理解度未判定 ${score.unknown} 叶`)
+  }
+  if (!e) parts.push('执行度未判定')
+  else if (e.overall !== 'pass') parts.push(`执行度 ${e.overall}`)
+  else {
+    const score = e.executionScore ?? scoreExecution(e)
+    if (score.applicable > 0 && score.passed < score.applicable) parts.push(`执行度未满 100%（${score.passed}/${score.applicable} 项）`)
+    // 一次通过门是前置门（spec §1）：第 2 次及以后才通过 = 不合格，最终答案质量不影响判定
+    // out-of-spec 整题剔出（与 scoreExecution / refreshManifest 同口径），只作观察记录，不进前置门
+    const gated = Object.entries(e.tasks ?? {})
+      .filter(([, t]) => t.status !== 'out-of-spec' && t.firstPass === false)
+      .map(([id]) => id)
+    if (gated.length) parts.push(`一次通过未过（${gated.join('、')}）`)
+  }
   if (limits && result.metrics && result.metrics.tokensUpper > limits.tokensUpper) {
     parts.push(`token 上界 ${result.metrics.tokensUpper} 超阈值 ${limits.tokensUpper}`)
   }
@@ -423,7 +441,7 @@ const fileLink = (root, abs, label) => `[${label ?? relOf(root, abs)}](file:///$
 
 const KEY_VALIDITY = ['sourceQuote', 'counterexampleFlip', 'allowedRebuttal', 'humanSample']
 
-/** 语义可核：理解力的前置门（签署人非 author、效度四项齐、grounding 非空） */
+/** 语义可核：理解度的前置门（签署人非 author、效度四项齐、grounding 非空） */
 export function semanticGate(root, rule) {
   const q = readJsonIf(join(locateReviewData(root, rule).understanding, 'questions.json'))
   if (!q?.cases?.length) return { ok: false, total: 0, bad: ['缺 questions.json'] }
@@ -502,7 +520,7 @@ export const understandingScoreText = (score) =>
     ? `${score.passed}/${score.applicable} 叶（${(score.rate * 100).toFixed(1)}%${score.na ? `；na ${score.na} 叶` : ''}${score.unknown ? `；未判定 ${score.unknown} 叶` : ''}）`
     : '未判定'
 
-/** 理解力段：读 understanding/manifest.json + runs/ + matrix.json（spec §3.7） */
+/** 理解度段：读 understanding/manifest.json + runs/ + matrix.json（spec §3.7） */
 export function buildUnderstandingSection(root, rule) {
   const paths = locateReviewData(root, rule)
   const manifest = readJsonIf(paths.understandingManifest)
@@ -554,7 +572,7 @@ export function buildUnderstandingSection(root, rule) {
   ].join('\n')
 }
 
-/** 执行力段：读 execution/manifest.json（spec §3.7） */
+/** 执行度段：读 execution/manifest.json（spec §3.7） */
 export function buildExecutionSection(root, rule) {
   const paths = locateReviewData(root, rule)
   const manifest = readJsonIf(paths.executionManifest)

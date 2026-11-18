@@ -1,4 +1,4 @@
-# evidence-before-conclusion 理解力测试：谓词叶子分支矩阵
+# evidence-before-conclusion 理解度测试：谓词叶子分支矩阵
 
 - 生成：`node scripts/rule-questions.mjs matrix --rule evidence-before-conclusion`（勿手改）
 - 来源：`tools/docgen/models/rules/jsons/evidence-before-conclusion/index.json` 的谓词树

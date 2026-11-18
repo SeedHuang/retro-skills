@@ -251,7 +251,7 @@ function report(o) {
   const md = [
     `# rule 跨模型对照（${o.rule}）`,
     '',
-    `> 生成：${generatedAt}｜口径：审计用，不改主理解力 15/15 结论`,
+    `> 生成：${generatedAt}｜口径：审计用，不改主理解度 15/15 结论`,
     `> 模型：${modelIds.join('、')}｜每题 1 次｜Ollama 路径温度 0 / seed 42，packet·ingest 按各模型默认`,
     '',
     '## 1 模型登记与一致率',

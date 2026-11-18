@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { parseCommandAnchor, outputMatches, outputHasNumber, readAnchorText, verifyFact, extractClaimNumber } from './fact-check.mjs'
+import { parseCommandAnchor, outputMatches, outputHasNumber, readAnchorText, runCommand, verifyFact, extractClaimNumber } from './fact-check.mjs'
 
 test('parseCommandAnchor：拆出命令与声明输出', () => {
   assert.deepEqual(parseCommandAnchor('命令：node -e "console.log(18)"；输出首行：18'), {
@@ -146,6 +146,30 @@ test('verifyFact：引用存在但 claimValue 不在引用里 → 不支持结�
     )
     assert.equal(got.ok, false)
     assert.match(got.reasons.join('；'), /引用内容不含 claimValue/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('Windows 中文输出：PowerShell 复跑按 UTF-8 解码，不因 GBK 假红（复盘改进项 C）', { skip: process.platform !== 'win32' }, () => {
+  const root = mkdtempSync(join(tmpdir(), 'fact-'))
+  try {
+    const file = join(root, 'zh.txt')
+    writeFileSync(file, '中文输出首行\n第二行\n', 'utf8')
+    // 直接守住 2026-11-17 T01 factMatch 假红的根因：控制台默认 GBK 把中文输出解成乱码。
+    // 注：Windows PowerShell 5.1 的 Get-Content 默认按 ANSI 读文件，故输入侧显式 -Encoding UTF8；
+    // 本用例守的是输出侧——runCommand 强制 [Console]::OutputEncoding=UTF8。
+    const cmd = `Get-Content -Encoding UTF8 -Path '${file}'`
+    const r = runCommand(cmd, { root })
+    assert.equal(r.ok, true)
+    assert.equal(r.first, '中文输出首行')
+    assert.equal(outputMatches('中文输出首行', r.first), true)
+
+    const f = verifyFact(
+      { anchor: `命令：${cmd}；输出首行：中文输出首行`, anchorQuote: '', hasNumbers: false, claimSubject: '中文输出首行', claimValue: '中文输出首行', target: '中文输出首行' },
+      { root },
+    )
+    assert.equal(f.ok, true, f.reasons.join('；'))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

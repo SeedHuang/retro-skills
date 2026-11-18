@@ -1,4 +1,4 @@
-// 执行力测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
+// 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -468,6 +468,22 @@ test('执行度五项：按任务计、na 剔分母、out-of-spec 剔出、legac
   assert.equal(legacyNoFact.tasks.T01.items.factTruth, 'na')
   assert.equal(legacyNoFact.applicable, 4)
   assert.equal(legacyNoFact.passed, 4)
+})
+
+test('record：录入即路径守卫——机器绝对路径拒收（gate=precheck）；URL 不算', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer({ applicability: 'd:\\Seed\\retro-skills 仓库' }) }, { execDir })
+    assert.equal(bad.outcome, 'rejected')
+    assert.equal(bad.submission.gate, 'precheck')
+    assert.ok(bad.reasons.some((r) => r.includes('机器绝对路径')))
+    assert.equal(readTaskRuns(execDir, 'T01').length, 0)
+
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e2', answer: answer({ authorization: '参见 https://example.com/doc' }) }, { execDir })
+    assert.equal(ok.outcome, 'accepted')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提交史 → unknown', () => {

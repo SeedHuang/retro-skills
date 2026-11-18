@@ -1,6 +1,6 @@
 ---
 name: rule-eval
-description: rule 与 agent 的能力评测——rule 走四维（理解力 / 执行力 / token 消耗 / 执行性能）：叶子覆盖、答案键签署、零追问门、3 份独立作答、执行力任务与报告；agent 走行为回放。当用户说「跑 rule 评测 / 四维评分 / 理解力 / 执行力 / 行为回放」时触发。不自动触发。Do not use for 改规则（走 rule-modeling）、文档形态体检（走 scs check rules）、改 agent 卡（走 agent-modeling）。
+description: rule 与 agent 的能力评测——rule 走四维（理解度 / 执行度 / token 成本 / 执行性能）：叶子覆盖、答案键签署、零追问门、3 份独立作答、执行度任务与报告；agent 走行为回放。当用户说「跑 rule 评测 / 四维评分 / 理解度 / 执行度 / 行为回放」时触发。不自动触发。Do not use for 改规则（走 rule-modeling）、文档形态体检（走 scs check rules）、改 agent 卡（走 agent-modeling）。
 ---
 
 # rule-eval：能力评测的编排层
@@ -19,9 +19,9 @@ description: rule 与 agent 的能力评测——rule 走四维（理解力 / �
 | 变量 | 入口 | 用途 |
 |---|---|---|
 | `$Q` | `rule-questions` | 叶子 / 矩阵 / 题库自检 |
-| `$RUN` | `rule-run` | 理解力记录与判定 |
-| `$EXEC` | `rule-exec` | 执行力记录与判定 |
-| `$WRAP` | `wrap-answer` | 执行力答案要素化包壳（要素行 → 答案 JSON + 字符量）；项目未提供时用 `record --answer` |
+| `$RUN` | `rule-run` | 理解度记录与判定 |
+| `$EXEC` | `rule-exec` | 执行度记录与判定 |
+| `$WRAP` | `wrap-answer` | 执行度答案要素化包壳（要素行 → 答案 JSON + 字符量）；项目未提供时用 `record --answer` |
 | `$REPORT` | `rule-report` | 报告数据段 |
 
 本仓示例：五个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/tools/docgen/models/rules/jsons/<id>/`。
@@ -30,20 +30,20 @@ description: rule 与 agent 的能力评测——rule 走四维（理解力 / �
 
 | 维度 | 看什么 | 资产 | 通过条件 |
 |---|---|---|---|
-| 理解力 | 只读规则正文，能否答对「缺哪条义务 / 触发不触发」 | `understanding/questions.json` + `runs/` | 每题 3 份独立作答一致且确定，等于已签署答案键；理解度 = 过叶 / 适用叶 × 100%（100% 放行） |
-| 执行力 | 给真实任务，能否按规则产出结论 | `execution/tasks.json` + `runs/` + `replays/` + `submissions/` | 机器项（含事实为真）全过；义务 1–6 自证无缺项且 3 份独立复述逐条一致；稳定性一致；执行度五项 100%（na 剔分母） |
-| token 消耗 | 规则正文的 token 规模 | `eval/limits.json`、`scs measure text` | 报告写估算 / 上界 / 阈值；阈值待项目定 |
+| 理解度 | 只读规则正文，能否答对「缺哪条义务 / 触发不触发」 | `understanding/questions.json` + `runs/` | 每题 3 份独立作答一致且确定，等于已签署答案键；理解度 = 过叶 / 适用叶 × 100%（100% 放行） |
+| 执行度 | 给真实任务，能否按规则产出结论 | `execution/tasks.json` + `runs/` + `replays/` + `submissions/` | 机器项（含事实为真）全过；义务 1–6 自证无缺项且 3 份独立复述逐条一致；稳定性一致；执行度五项 100%（na 剔分母） |
+| token 成本 | 规则正文的 token 规模 | `eval/limits.json`、`scs measure text` | 报告写估算 / 上界 / 阈值；阈值待项目定 |
 | 执行性能 | 执行 run 的耗时 | `execution/runs/*.json` 的 `duration_ms` | 报告 p50 / p99 / 均值；阈值待定；未度量标「未度量」 |
 
-> 语义可核（`keySignature` + `grounding`：签署人非 author、效度四项齐、锚可解析）是理解力的**前置门**，不单列为维度。
-> `scs eval rule` 的 R1 / R2 / R3 是用例评分（理解力 / 形式执行 / 锚可解析），作为附录，不充当四维。
+> 语义可核（`keySignature` + `grounding`：签署人非 author、效度四项齐、锚可解析）是理解度的**前置门**，不单列为维度。
+> `scs eval rule` 的 R1 / R2 / R3 是用例评分（理解度 / 形式执行 / 锚可解析），作为附录，不充当四维。
 
 ## 评测顺序
 
 1. **叶子与覆盖**：`node "$Q" leaves --rule <id>` → `node "$Q" matrix --rule <id>`；未覆盖叶子必须为 0。
 2. **题库自检**：`node "$Q" check --rule <id>`；未签完可先加 `--allow-incomplete` 只报告，签完必须 exit 0。
 3. **签答案键**：`keySignature.signer` 不能是 `author`；`validity` 四项（`sourceQuote` / `counterexampleFlip` / `allowedRebuttal` / `humanSample`）齐。
-4. **理解力运行**：先 `node "$Q" prompt --rule <id>` 渲染 `question.md`，把这份 markdown 交给答题者（不要给 `questions.json`，它含答案）；3 个独立上下文各跑一次。
+4. **理解度运行**：先 `node "$Q" prompt --rule <id>` 渲染 `question.md`，把这份 markdown 交给答题者（不要给 `questions.json`，它含答案）；3 个独立上下文各跑一次。
 
 ```bash
 node "$RUN" record --rule <id> --question <qid> --answer '["C","E"]' \
@@ -52,13 +52,15 @@ node "$RUN" judge --rule <id> --question <qid>
 node "$RUN" status --rule <id>
 ```
 
-5. **执行力**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --elements <file>`；未提供 `$WRAP` 时，用 `record --answer '<完整答案 JSON>'` 交完整答案 → record 内嵌 precheck：被拒落 `submissions/` 并 exit 1，改完重交，不另跑 validate 命令 → 每份 run 派 3 个复述 agent（只看规则 + 答案）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。
+批量（48 份录入 / 16 题判定）：`record --file batch.json`（`{ defaults, runs }`）/ `judge --file batch.json`（`{ questions }`）。`defaults` 复用 model / prompt / attemptKind 等重复字段；单条失败只记该项，不中断整批，有失败则退出码 1。
+
+5. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --elements <file>`；未提供 `$WRAP` 时，用 `record --answer '<完整答案 JSON>'` 交完整答案 → record 内嵌 precheck（含机器绝对路径拒收）：被拒落 `submissions/` 并 exit 1，改完重交，不另跑 validate 命令 → 每份 run 派 3 个复述 agent（只看规则 + 答案）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。
 6. **报告**：`node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，文件名带主模型；数据段由脚本写，AI 只补 §6。
 
 ## 报告目录与命名
 
 - 一次 `rule-eval` 测试 = 一个文件夹；不要用 `--out` 复用上一轮的目录。
-- 四维报告：`<stamp>-<rule>-four-dim/rule-four-dim-report-<主模型>.md`；主模型从理解力 manifest 的 run 里取。
+- 四维报告：`<stamp>-<rule>-four-dim/rule-four-dim-report-<主模型>.md`；主模型从理解度 manifest 的 run 里取。
 - 跨模型：产物直接放评测文件夹根——`cross-model.json`（唯一原始作答卷，按模型分节，同模型再 ingest 整节覆盖）+ `cross-model-report.md`；`rule-cross.mjs` 用 `--out <评测文件夹>`。
 - 模型数 ≥3：`node scripts/rule-report-index.mjs --dir <该文件夹>` 生成 `index.md`；不足 3 个跳过。
 - 模型来源：以 agent 当前能调用的模型为准，不假设本机有本地模型；没有本地模型时走 `packet` 导出题面 → 换一个可用模型作答 → `ingest` 收回；本机装了 Ollama 才可用 `run`；每轮至少换 1 个与上轮不同的模型（由用户切换 IDE 模型）。
@@ -69,7 +71,7 @@ node "$RUN" status --rule <id>
 - 整体 `overall == pass` 的唯一条件：每题 `status == pass`；任一非 pass → fail。
 - 执行度 = 通过项 / 应做项 × 100%（5 项：义务覆盖 / 事实为真 / 第三方可核查 / 稳定性 / 自证一致）；`na` 剔出分母、out-of-spec 整题剔出、一次通过门是前置门不进分数。
 - 理解度 = 过叶数 / 适用叶数 × 100%；叶过 ⇔ 覆盖该叶的每道适用题都 pass；`out-of-spec` / `skipped` / 机制阻塞题不参与，未判定叶单列不混入分母。
-- 报告顶部状态 = 理解力 + 执行力 + 语义可核前置门 + token 阈值内；执行性能未设阈值时标「未度量」。
+- 报告顶部状态 = 理解度 + 执行度 + 两维 100% 放行线（含一次通过门）+ 语义可核前置门 + token 阈值内；执行性能未设阈值时标「未度量」。
 - 跨模型对照只做审计：用 agent 当前可调用的其他模型（`packet` / `ingest`；本机有 Ollama 时才用 `run --models a,b`）；每轮至少换 1 个与上轮不同的模型；不改主 manifest。
 - `gate.status != pass` 时 `rule-run judge` 拒绝写 pass；零追问门没过就不算通过。
 - `stability` 不一致，或 `attempt` 累计 3 次仍失败 → 不计 pass。
@@ -97,8 +99,8 @@ node "$RUN" status --rule <id>
 
 下表相对路径都在项目配置目录下，不是技能目录；本仓示例见括号。
 
-- 理解力：`<id>/understanding/{leaves,matrix,questions,manifest}.json` + `runs/`
-- 执行力：`<id>/execution/{tasks,manifest}.json` + `runs/`（只放 accepted）+ `submissions/`（完整提交账，rejected 也留痕；与 run 双向链）
+- 理解度：`<id>/understanding/{leaves,matrix,questions,manifest}.json` + `runs/`
+- 执行度：`<id>/execution/{tasks,manifest}.json` + `runs/`（只放 accepted）+ `submissions/`（完整提交账，rejected 也留痕；与 run 双向链）
 - 成本 / 回归：`<id>/eval/`、公共池 `evals/common/`、结果 `evals/results/`
 - 报告：调用方指定（本仓：`docs/reports/evaluation/rule/<YYYYMMDDHHmmss>-<rule>-four-dim/`，四维报告带主模型名，跨模型与 `index.md` 同目录）
 - 报告模板：`assets/report-template.md`（技能内，脚本填占位符）

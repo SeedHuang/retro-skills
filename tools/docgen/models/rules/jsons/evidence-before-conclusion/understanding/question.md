@@ -1,4 +1,4 @@
-# evidence-before-conclusion 理解力测试题
+# evidence-before-conclusion 理解度测试题
 
 > 只根据下面的规则正文与题目作答；不要读取仓库，不要查找答案。
 

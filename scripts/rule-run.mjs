@@ -8,7 +8,6 @@ import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
-const RULES_ROOT = join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
 
 export const ATTEMPT_KINDS = ['normal', 'prompt_edit', 'ablation', 'stability', 'spec_cascade']
 /** 计入 3 次预算的尝试种类（spec §3.4：只有 prompt_edit 计入；normal 是常规运行，也占一次运行） */
@@ -33,7 +32,7 @@ const today = () => {
 }
 
 export const normalizeAnswer = (answer) => JSON.stringify([...new Set((answer ?? []).map(String))].sort())
-export const understandingDir = (ruleId) => join(RULES_ROOT, ruleId, 'understanding')
+export const understandingDir = (ruleId, root = REPO) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'understanding')
 const runsDir = (understanding) => join(understanding, 'runs')
 /** 目录名 / 文件名安全化（modelId 等落盘用） */
 const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
@@ -363,7 +362,105 @@ export function parseBool(value, name) {
   throw fail(2, `--${name} 必须是布尔值（true / false / 1 / 0）`)
 }
 
+/** --root 只给测试与迁移用：默认落本仓（与 rule-exec / rule-report 同口径） */
+const rootOf = (flags) => (flags.root ? resolve(flags.root) : REPO)
+
+/** --file 读取：BOM 剥离与全仓 readJson 同口径；读不到 / 非 JSON 直接判输入错误 */
+const fileJson = (p) => {
+  try {
+    return readJson(resolve(p))
+  } catch (e) {
+    throw fail(2, `--file 读取失败：${e.message}`)
+  }
+}
+
+/**
+ * 批量 record（复盘序 2）：`{ defaults?: {...}, runs: [{ question, answer, context, ... }] }`。
+ * defaults 复用 model / prompt / attemptKind 等逐条重复字段；单条失败只记该项，不中断整批。
+ */
+function runRecordBatch(flags) {
+  requireFlags(flags, ['rule'])
+  const doc = fileJson(flags.file)
+  if (!doc || !Array.isArray(doc.runs) || doc.runs.length === 0) throw fail(2, '--file 须是 { runs: [...] } 且非空')
+  const defaults = doc.defaults ?? {}
+  const understanding = understandingDir(flags.rule, rootOf(flags))
+  const failures = []
+  let ok = 0
+  doc.runs.forEach((item, i) => {
+    const label = `第 ${i + 1} 项（${item?.question ?? '?'}）`
+    try {
+      const pick = (key) => item?.[key] ?? defaults[key]
+      for (const key of ['question', 'model', 'prompt', 'context', 'attemptKind']) {
+        if (!pick(key)) throw fail(2, `缺 ${key}（可在 defaults 提供）`)
+      }
+      const { run } = recordRun(flags.rule, pick('question'), {
+        answer: item.answer,
+        modelId: pick('model'),
+        promptVersion: pick('prompt'),
+        contextId: pick('context'),
+        attemptKind: pick('attemptKind'),
+        specVersion: item.specVersion,
+        confidence: item.confidence,
+        changed: item.changed === true,
+        originalSentence: item.originalSentence,
+        readings: item.readings ?? [],
+        suggestion: item.suggestion,
+        grounding: item.grounding ?? [],
+        token: item.token ?? 0,
+        durationMs: item.durationMs ?? 0,
+        promptChars: item.promptChars,
+        completionChars: item.completionChars,
+        answererId: item.answererId,
+      }, { understanding })
+      console.log(`record ${run.runId}：${run.questionId} ${run.answer.join(',')}（${run.attemptKind}；tokenEstimate ${run.tokenEstimate}）`)
+      ok += 1
+    } catch (e) {
+      failures.push(`${label}：${e.message}`)
+    }
+  })
+  for (const f of failures) console.error(f)
+  console.log(`batch record ${failures.length ? `失败：${ok}/${doc.runs.length} 项` : `ok：${ok} 项`}`)
+  return failures.length ? 1 : 0
+}
+
+/**
+ * 批量 judge（复盘序 2）：`{ defaults?: {...}, questions: ['C01', ...] }`（也接受纯题号数组）。
+ * 单题失败（如 run 不足）只记该题，不中断整批。
+ */
+function runJudgeBatch(flags) {
+  requireFlags(flags, ['rule'])
+  const doc = fileJson(flags.file)
+  const list = Array.isArray(doc) ? doc : doc?.questions
+  if (!Array.isArray(list) || list.length === 0) throw fail(2, '--file 须是 { questions: [...] }（或题号数组）且非空')
+  const defaults = Array.isArray(doc) ? {} : doc.defaults ?? {}
+  const understanding = understandingDir(flags.rule, rootOf(flags))
+  const failures = []
+  let ok = 0
+  list.forEach((item, i) => {
+    const question = typeof item === 'string' ? item : item?.question
+    const label = `第 ${i + 1} 项（${question ?? '?'}）`
+    try {
+      if (!question) throw fail(2, '缺 question')
+      const pick = (key) => (item && typeof item === 'object' ? item[key] ?? defaults[key] : defaults[key])
+      const { status, reasons } = judgeQuestion(flags.rule, question, {
+        calibrated: pick('calibrated') ?? true,
+        classification: pick('classification'),
+        disposition: pick('disposition'),
+        understanding,
+      })
+      console.log(`judge ${question} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}`)
+      ok += 1
+    } catch (e) {
+      failures.push(`${label}：${e.message}`)
+    }
+  })
+  for (const f of failures) console.error(f)
+  console.log(`batch judge ${failures.length ? `失败：${ok}/${list.length} 题` : `ok：${ok} 题`}`)
+  return failures.length ? 1 : 0
+}
+
 function runRecord(flags) {
+  if (flags.file) return runRecordBatch(flags)
   requireFlags(flags, ['rule', 'question', 'answer', 'model', 'prompt', 'context', 'attempt-kind'])
   const answer = parseJsonFlag(flags.answer, 'answer')
   if (!Array.isArray(answer)) throw fail(2, '--answer 必须是 JSON 数组')
@@ -395,17 +492,19 @@ function runRecord(flags) {
     promptChars: numFlag('prompt-chars'),
     completionChars: numFlag('completion-chars'),
     answererId: flags.answerer,
-  })
+  }, { understanding: understandingDir(flags.rule, rootOf(flags)) })
   console.log(`record ${run.runId}：${run.questionId} ${run.answer.join(',')}（${run.attemptKind}；tokenEstimate ${run.tokenEstimate}）`)
   return 0
 }
 
 function runJudge(flags) {
+  if (flags.file) return runJudgeBatch(flags)
   requireFlags(flags, ['rule', 'question'])
   const { status, reasons, manifestPath } = judgeQuestion(flags.rule, flags.question, {
     calibrated: flags.calibrated === undefined ? true : parseBool(flags.calibrated, 'calibrated'),
     classification: flags.classification,
     disposition: flags.disposition,
+    understanding: understandingDir(flags.rule, rootOf(flags)),
   })
   console.log(`judge ${flags.question} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}；manifest: ${manifestPath}`)
   return 0
@@ -413,7 +512,7 @@ function runJudge(flags) {
 
 function runStatus(flags) {
   requireFlags(flags, ['rule'])
-  const { manifest, rows } = statusReport(flags.rule)
+  const { manifest, rows } = statusReport(flags.rule, { understanding: understandingDir(flags.rule, rootOf(flags)) })
   for (const r of rows) console.log(`${r.id}\t${r.status}\tattempts=${r.attempts}\truns=${r.runIds.join(',') || '—'}`)
   console.log(`overall: ${manifest.overall}（${Object.entries(manifest.statusCounts).map(([k, v]) => `${k} ${v}`).join(' / ') || '无题'}）`)
   console.log(`skipped: ${manifest.skipped.length ? manifest.skipped.join('、') : '无'}`)

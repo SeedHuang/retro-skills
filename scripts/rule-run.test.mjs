@@ -25,10 +25,10 @@ const run = (over = {}) => ({
 })
 const statusOf = (runs, over = {}, opts = {}) => computeStatus(runs, { ...QUESTION, ...over }, opts)
 
-/** 造一个临时 understanding 目录，供 record / judge / status 落盘测试 */
+/** 造一个临时 understanding 目录（按 CLI 的 <root>/tools/docgen/models/rules/jsons/<rule>/understanding 布局），供 record / judge / status 落盘测试 */
 function tempUnderstanding(cases = [QUESTION]) {
   const dir = mkdtempSync(join(tmpdir(), 'rule-run-'))
-  const understanding = join(dir, 'understanding')
+  const understanding = join(dir, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding')
   mkdirSync(understanding, { recursive: true })
   writeFileSync(join(understanding, 'questions.json'), JSON.stringify({ rule: 'demo', cases }, null, 2))
   return { root: dir, understanding }
@@ -275,6 +275,70 @@ test('P0-29：nodes → questions 双向一致；重复域去重；旧名在 jud
     assert.throws(() => statusReport('demo', { understanding: legacy.understanding }), /不在 PRD §5 现值域：D-锚支撑/)
   } finally {
     rmSync(legacy.root, { recursive: true, force: true })
+  }
+})
+
+test('CLI --file：批量 record 与批量 judge（defaults 复用，单条失败不断批）', () => {
+  const cases = [
+    { id: 'C01', answer: ['C'], covers: ['L-A'], gate: { status: 'pass' } },
+    { id: 'C02', answer: ['E'], covers: ['L-B'], gate: { status: 'pass' } },
+  ]
+  const { root, understanding } = tempUnderstanding(cases)
+  try {
+    writeFileSync(join(understanding, 'leaves.json'), JSON.stringify({ rule: 'demo', leaves: [{ leafId: 'L-A' }, { leafId: 'L-B' }] }))
+    const batchFile = join(root, 'batch-record.json')
+    writeFileSync(
+      batchFile,
+      JSON.stringify({
+        defaults: { model: 'm', prompt: 'p1', attemptKind: 'normal' },
+        runs: [
+          ...['a', 'b', 'c'].map((context) => ({ question: 'C01', answer: ['C'], context })),
+          ...['a', 'b', 'c'].map((context) => ({ question: 'C02', answer: ['E'], context })),
+        ],
+      }),
+    )
+    const rec = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--root', root, '--file', batchFile], { encoding: 'utf8' })
+    assert.equal(rec.status, 0, rec.stderr)
+    assert.match(rec.stdout, /batch record ok：6 项/)
+
+    const judgeFile = join(root, 'batch-judge.json')
+    writeFileSync(judgeFile, JSON.stringify({ questions: ['C01', 'C02'] }))
+    const judged = spawnSync(process.execPath, [CLI, 'judge', '--rule', 'demo', '--root', root, '--file', judgeFile], { encoding: 'utf8' })
+    assert.equal(judged.status, 0, judged.stderr)
+    assert.match(judged.stdout, /batch judge ok：2 题/)
+    const manifest = JSON.parse(readFileSync(join(understanding, 'manifest.json'), 'utf8'))
+    assert.equal(manifest.questions.C01.status, 'pass')
+    assert.equal(manifest.questions.C02.status, 'pass')
+    assert.equal(manifest.understandingScore.rate, 1)
+
+    // 单条失败不断批：未知题号只影响自己
+    writeFileSync(judgeFile, JSON.stringify(['NOPE', 'C01']))
+    const bad = spawnSync(process.execPath, [CLI, 'judge', '--rule', 'demo', '--root', root, '--file', judgeFile], { encoding: 'utf8' })
+    assert.equal(bad.status, 1)
+    assert.match(bad.stdout, /batch judge 失败：1\/2 题/)
+    assert.match(bad.stderr, /第 1 项（NOPE）/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI --file：question 也可由 defaults 提供（校验与调用同口径）', () => {
+  const cases = [{ id: 'C01', answer: ['C'], covers: ['L-A'], gate: { status: 'pass' } }]
+  const { root } = tempUnderstanding(cases)
+  try {
+    const batchFile = join(root, 'batch-defaults.json')
+    writeFileSync(
+      batchFile,
+      JSON.stringify({
+        defaults: { question: 'C01', model: 'm', prompt: 'p1', attemptKind: 'normal' },
+        runs: ['a', 'b', 'c'].map((context) => ({ answer: ['C'], context })),
+      }),
+    )
+    const rec = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--root', root, '--file', batchFile], { encoding: 'utf8' })
+    assert.equal(rec.status, 0, rec.stderr)
+    assert.match(rec.stdout, /batch record ok：3 项/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
 

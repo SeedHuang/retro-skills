@@ -2,7 +2,7 @@
 
 > 状态：定稿 v2（v1 于 2026-11-17 与用户逐条收敛后签署；同日 §8 提效方案实测后补入）；**已实现（2026-11-17，§2/§3/§8 全量；§1 执行度五项计分于 2026-11-18 落地）**；作者：主 agent（glm-5.3-flash）
 > 范围：执行侧评测的提交留痕数据结构、一次通过判定门、`firstPass` 派生、一致性守卫；答案要素化与 script 包壳提效方案（§8）。
-> 非目标：理解力侧留痕（见 §6，明确不做）；既有机器项判据语义（零改动）。
+> 非目标：理解度侧留痕（见 §6，明确不做）；既有机器项判据语义（零改动）。
 
 ## 0 背景与问题
 
@@ -70,14 +70,14 @@ tools/docgen/models/rules/jsons/<rule>/execution/
 
 ## 3 机制变更
 
-1. **record 内嵌 precheck，不新增命令**：`rule-exec record` 先跑 validateExecAnswer → 过 = 写 run + accepted 提交账；不过 = 只写 rejected 提交账，退出码 1。执行者工作流不变；机检时机从 judge 前移到提交（顺路落地复盘改进项 A/B 的机制前提）。
+1. **record 内嵌 precheck，不新增命令**：`rule-exec record` 先跑 validateExecAnswer → 过 = 写 run + accepted 提交账；不过 = 只写 rejected 提交账，退出码 1。执行者工作流不变；机检时机从 judge 前移到提交（顺路落地复盘改进项 A/B 的机制前提）。precheck 同时拒收含机器绝对路径的答案（判据复用 `check-machine-paths.mjs` 的单源正则），避免带盘符路径的证据流入提交账。
 2. **一致性守卫**（进 `npm run check` 只读段）：每个 run 必能对到一个 accepted submission 且 accepted 数 = run 数，`linkedRunId` ↔ `submissionId` 双向闭合；对不上即红——堵「绕过留痕直接入账」。
 3. **`firstPass` 派生，不手填**：manifest 任务级新增 `firstPass: true | false | unknown` 与 `submissionCount`，由 submissions 派生（accepted 中存在 attempt>1 ⇔ false）。报告 §4 增列。
 4. **不追溯**：机制上线前已入账的 run 无提交史 → `firstPass: "unknown"` 并注明；下一轮评测起必填。与 specVersion 版本逻辑同构。
 
-## 4 理解力侧不加留痕（明确不做）
+## 4 理解度侧不加留痕（明确不做）
 
-理解力无「机检打回重写」环节：作答原文即证据，零追问门在题面层已管住；其返工发生在「改题重考」层，由 specVersion 版本化管理。留痕只加执行侧。
+理解度无「机检打回重写」环节：作答原文即证据，零追问门在题面层已管住；其返工发生在「改题重考」层，由 specVersion 版本化管理。留痕只加执行侧。
 
 ## 5 验收判据（可观察形态）
 
@@ -89,7 +89,7 @@ tools/docgen/models/rules/jsons/<rule>/execution/
 ## 6 边界与非目标
 
 - rejected 提交记录**不参与**执行度五项计分与机器项判定（那些只认入账 run）；它只支撑一次通过判定与归因。
-- 不改机器项判据语义、不改规则文本、不动理解力机制。
+- 不改机器项判据语义、不改规则文本、不动理解度机制。
 - 提交账与 run 同受「轮次+模型」分层与 specVersion 预算约束；rejected 不计入 attempts 预算（预算管「作答重考」，留痕管「提交历史」，两者分账）。
 
 ## 7 待办衔接

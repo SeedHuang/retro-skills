@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// 执行力测试（spec §3.6 / §4.7）：tasks / record / replay / judge。
+// 执行度测试（spec §3.6 / §4.7）：tasks / record / replay / judge。
 // 结构项与事实为真（义务 7）由机器判；义务 1–6 由执行者逐条自证 + 3 份独立复述按三态对齐，一致才算验收。
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { verifyFact } from './lib/fact-check.mjs'
+// 机器绝对路径判据单源（复盘改进项 B：录入即守卫，不另写第二份正则）
+import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）
 import { ANSWER_FIELDS, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 
@@ -177,8 +179,25 @@ export function readTaskSubmissions(execDir, taskId) {
     .sort((a, b) => (a.submission.attempt ?? 0) - (b.submission.attempt ?? 0) || a.file.localeCompare(b.file))
 }
 
+/** 递归找出答案里含机器绝对路径的字段（复盘改进项 B：录入即拒收，换机/搬家后锚与命令才可复现） */
+export function machinePathFindings(answer) {
+  const findings = []
+  const walk = (value, path) => {
+    if (typeof value === 'string') {
+      if (MACHINE_PATH_RE.test(value)) findings.push(path)
+      return
+    }
+    if (Array.isArray(value)) value.forEach((v, i) => walk(v, `${path}[${i}]`))
+    else if (value && typeof value === 'object') {
+      for (const [k, v] of Object.entries(value)) walk(v, path ? `${path}.${k}` : k)
+    }
+  }
+  walk(answer, '')
+  return findings
+}
+
 /**
- * precheck（原 judge 时机前移至提交，spec §3.1）：答案形态 + 自证合规 + 机器项（含事实为真）。
+ * precheck（原 judge 时机前移至提交，spec §3.1）：答案形态 + 自证合规 + 机器绝对路径 + 机器项（含事实为真）。
  * 原因复用校验器原文输出，不另写第二份判定逻辑。
  * @returns {{ ok: boolean, gate: 'record'|'precheck', reasons: string[] }}
  */
@@ -191,6 +210,11 @@ export function validateExecAnswer(answer) {
   }
   if (!shapeErrors.length) shapeErrors.push(...validateSelfCheck(answer))
   if (shapeErrors.length) return { ok: false, gate: 'record', reasons: shapeErrors }
+
+  const pathFields = machinePathFindings(answer)
+  if (pathFields.length) {
+    return { ok: false, gate: 'precheck', reasons: pathFields.map((f) => `answer.${f} 含机器绝对路径（换机不可复现）`) }
+  }
 
   const machine = machineItems(answer)
   const failed = machine.reasons.length > 0 || Object.values(machine.items).some((v) => v === false)

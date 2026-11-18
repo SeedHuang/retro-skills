@@ -95,21 +95,70 @@ test('渲染报告：数据段填好、AI 段留白、库内两段缺 manifest �
     const cfg = locateConfig(root, 'demo')
     const { cases, answers } = loadInputs(cfg)
     const md = renderReport({ cfg, root, result: RESULT, cases, answers, version: '0.2.2', generatedAt: '2026-11-14T00:00:00Z', snapshotPath: cfg.snapshot })
-    assert.match(md, /\| 理解力 \| 未判定（缺 understanding\/manifest\.json） \|/)
-    assert.match(md, /\| token 消耗 \| 3 估算 \/ 10 上界；未设阈值 \|/)
+    assert.match(md, /\| 理解度 \| 未判定（缺 understanding\/manifest\.json） \|/)
+    assert.match(md, /\| token 成本 \| 3 估算 \/ 10 上界；未设阈值 \|/)
     assert.match(md, /\| 执行性能 \| 未度量/)
     assert.match(md, /\| 作答 token 估算（chars\/4，估算） \| 未度量 \|/)
     assert.match(md, /\| 作答字符量（prompt \+ completion） \| 未度量 \|/)
-    assert.match(md, /\| R1 用例理解力 \| 1\/1 \|/)
+    assert.match(md, /\| R1 用例理解度 \| 1\/1 \|/)
     assert.match(md, /\| M1 \|.*\| PASS \|/)
     assert.match(md, /\| W1 \|.*\| PASS \|/)
     assert.match(md, /\| W1 \| PASS \| — \|/)
-    assert.match(md, /状态：FAIL（语义可核未过（缺 questions\.json）；理解力未判定；执行力未判定）/)
+    assert.match(md, /状态：FAIL（语义可核未过（缺 questions\.json）；理解度未判定；执行度未判定）/)
     assert.match(md, /<!-- AI: 规则 \/ 用例 \/ 判分器改了什么/)
     assert.match(md, /scs eval rule \\/)
-    assert.match(md, /## 3 理解力（库内题库）/)
+    assert.match(md, /## 3 理解度（库内题库）/)
     assert.match(md, /未判定：缺 .*understanding[\\/]manifest\.json/)
     assert.match(md, /未判定：缺 .*execution[\\/]manifest\.json/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('总状态接线：一次通过门与两维 100% 放行线', () => {
+  const root = fixture()
+  try {
+    const base = 'tools/docgen/models/rules/jsons/demo'
+    const put = (rel, obj) => {
+      const p = join(root, rel)
+      mkdirSync(dirname(p), { recursive: true })
+      writeFileSync(p, JSON.stringify(obj))
+    }
+    const valid = { validity: { sourceQuote: true, counterexampleFlip: true, allowedRebuttal: true, humanSample: true } }
+    put(`${base}/understanding/questions.json`, {
+      cases: [
+        { id: 'C01', covers: ['L-A'], grounding: ['rules/demo.md:1'], keySignature: { signer: 'u', author: 'a', ...valid } },
+        { id: 'C02', covers: ['L-B'], grounding: ['rules/demo.md:1'], keySignature: { signer: 'u', author: 'a', ...valid } },
+      ],
+    })
+    put(`${base}/understanding/leaves.json`, { rule: 'demo', leaves: [{ leafId: 'L-A' }, { leafId: 'L-B' }] })
+    put(`${base}/understanding/manifest.json`, { rule: 'demo', overall: 'pass', skipped: [], questions: { C01: { status: 'pass' }, C02: { status: 'pass' } } })
+
+    const row = { machine: { items: { factMatch: true } }, replays: ['R1', 'R2', 'R3'], selfErrors: [], replayErrors: [], mismatches: [], reasons: [] }
+    const execManifest = (firstPass) => ({
+      rule: 'demo',
+      overall: 'pass',
+      tasks: {
+        T01: { status: 'pass', runs: [row, row, row], stability: { valid: true, verdicts: ['pass', 'pass', 'pass'], determinismOnly: false }, firstPass, submissionCount: 3, reasons: [] },
+      },
+    })
+
+    put(`${base}/execution/manifest.json`, execManifest(true))
+    assert.equal(overallStatus(root, 'demo', RESULT).status, 'PASS')
+
+    // 一次通过门是前置门：第 2 次才通过 = 不合格，最终答案质量不影响判定
+    put(`${base}/execution/manifest.json`, execManifest(false))
+    assert.match(overallStatus(root, 'demo', RESULT).status, /一次通过未过（T01）/)
+
+    // out-of-spec 只作观察记录：整题剔出，不进一次通过门（与 scoreExecution / refreshManifest 同口径）
+    const withOutOfSpec = execManifest(true)
+    withOutOfSpec.tasks.T09 = { status: 'out-of-spec', runs: [], firstPass: false, reasons: [] }
+    put(`${base}/execution/manifest.json`, withOutOfSpec)
+    assert.equal(overallStatus(root, 'demo', RESULT).status, 'PASS')
+
+    // 理解度留一叶未判定（题不在 manifest）→ 不放行
+    put(`${base}/understanding/manifest.json`, { rule: 'demo', overall: 'pass', skipped: [], questions: { C01: { status: 'pass' } } })
+    assert.match(overallStatus(root, 'demo', RESULT).status, /理解度未判定 1 叶/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -188,7 +237,7 @@ test('作答侧 token 估算：tokenEstimate 加总，0 视为未度量', () => 
   }
 })
 
-test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结构项与稳定性', () => {
+test('理解度/执行度段：读 manifest 渲染状态、3/3、覆盖率、结构项与稳定性', () => {
   const root = fixture()
   try {
     const put = (rel, obj) => {

@@ -66,7 +66,7 @@ const cell = (v) => String(v).replace(/\|/g, '\\|')
 export function renderMatrixMd(leavesDoc, matrix) {
   const leaves = leavesDoc.leaves
   const out = []
-  out.push(`# ${leavesDoc.rule} 理解力测试：谓词叶子分支矩阵`, '')
+  out.push(`# ${leavesDoc.rule} 理解度测试：谓词叶子分支矩阵`, '')
   out.push('- 生成：`node scripts/rule-questions.mjs matrix --rule ' + leavesDoc.rule + '`（勿手改）')
   out.push(`- 来源：\`tools/docgen/models/rules/jsons/${leavesDoc.rule}/index.json\` 的谓词树`)
   out.push('- 口径：谓词叶子逐个列全；存量迁移题允许 1 题多叶子，但须在题号列入；覆盖率 = 已覆盖叶子 / 叶子总数')
@@ -124,7 +124,7 @@ export function renderPromptText(ruleId) {
   const questions = readJson(join(ruleDir(ruleId), 'understanding', 'questions.json'))
   const ruleText = readFileSync(join(REPO, 'rules', `${ruleId}.md`), 'utf8').trim()
   const out = [
-    `# ${ruleId} 理解力测试题`,
+    `# ${ruleId} 理解度测试题`,
     '',
     '> 只根据下面的规则正文与题目作答；不要读取仓库，不要查找答案。',
     '',

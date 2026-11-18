@@ -3,7 +3,7 @@
 > 状态：{{status}}｜数据段由 `scripts/rule-report.mjs` 生成于 {{generatedAt}}
 > 对象：{{ruleFile}}
 > 主模型：{{model}}
-> 口径：`scs eval rule`（{{scsVersion}}）；四维 = 理解力 / 执行力 / token 消耗 / 执行性能
+> 口径：`scs eval rule`（{{scsVersion}}）；四维 = 理解度 / 执行度 / token 成本 / 执行性能
 > 结果快照：{{snapshotPath}}
 > 分工：§1–§5 是脚本生成的事实；§6 是 AI 基于事实撰写的判断。
 
@@ -23,7 +23,7 @@
 
 ## 2 附：用例评分明细（`scs eval rule`）
 
-> 这一节是用例评分，不是四维本身：R1 用例理解力、R2 形式执行、R3 锚可解析。四维结论以 §1 为准。
+> 这一节是用例评分，不是四维本身：R1 用例理解度、R2 形式执行、R3 锚可解析。四维结论以 §1 为准。
 
 {{caseScoringTable}}
 
@@ -47,7 +47,7 @@
 
 <a id="sec3"></a>
 
-## 3 理解力（库内题库）
+## 3 理解度（库内题库）
 
 > 数据段：`understanding/manifest.json` + `runs/` + `matrix.json`；判定口径见 PRD §3。
 
@@ -55,7 +55,7 @@
 
 <a id="sec4"></a>
 
-## 4 执行力（库内任务）
+## 4 执行度（库内任务）
 
 > 数据段：`execution/manifest.json`；机器项与自证/复述口径见 PRD §4.4–4.5。
 
@@ -63,7 +63,7 @@
 
 <a id="sec5"></a>
 
-## 5 token 消耗与执行性能
+## 5 token 成本与执行性能
 
 {{metricsSection}}
 

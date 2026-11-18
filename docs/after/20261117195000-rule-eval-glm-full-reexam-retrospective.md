@@ -45,11 +45,11 @@
 | 项 | 内容 | 针对事件 | 状态 |
 |---|---|---|---|
 | A | 校验器前移到提交侧：执行者/复述者 prompt 改为「先读 validate 校验器原文，自跑校验通过才交付」，或提供只读 `rule-exec validate --file` | 1/2/3 | 已落地（record 内嵌 precheck，spec §3） |
-| B | 录入即守卫：`record` 时顺带查机器绝对路径，带盘符路径拒收 | 5 | 未做（machine-paths 仍在 check 末端） |
-| C | fact-check 补 Windows 中文输出回归测试 | 4 | 未做 |
+| B | 录入即守卫：`record` 时顺带查机器绝对路径，带盘符路径拒收 | 5 | 已落地（record precheck 拒收；判据复用 `check-machine-paths.mjs` 单源正则） |
+| C | fact-check 补 Windows 中文输出回归测试 | 4 | 已落地（`scripts/lib/fact-check.test.mjs` 守住 GBK→UTF-8 假红） |
 | D | ~~收卷后先派预检代理对全部校验器验一遍再录入~~ | 1/2/3 兜底 | **降级**（被 A 的 precheck 前移覆盖，且多一轮串行；按需启用，见 §6.3） |
 
-A 已落地、B+C 未落地；同类全量重考的执行侧预计一轮过，全链时间账按 spec §8.5 修正为 ≈23-26 分（见 §6.6）。
+A+B+C 已落地；同类全量重考的执行侧预计一轮过，全链时间账按 spec §8.5 修正为 ≈23-26 分（见 §6.6）。
 
 ## 5 相关产物
 
@@ -81,10 +81,10 @@ A 已落地、B+C 未落地；同类全量重考的执行侧预计一轮过，�
 
 | 序 | 改造 | 针对 | 预计节省 | 成本/风险 | 出处 |
 |---|---|---|---|---|---|
-| 1 | **record 内嵌 precheck**（spec §3，已落地）：机检从 judge 前移到 record，被拒落 submissions 账；录入即路径守卫未并入（machine-paths 仍在 check 末端） | 事件 1/2/3/5 | ≈29 分 | 低——复用 machineItems/validateSelfCheck 单源，原因原文照抄校验器 | spec:73-74 |
-| 2 | **批量 record/judge（--file）**（未落地） | 事件录入 48+16 逐条 | ≈10 分 | 低 | SKILL.md:47-52 |
+| 1 | **record 内嵌 precheck**（spec §3，已落地）：机检从 judge 前移到 record，被拒落 submissions 账；录入即路径守卫已并入 record precheck | 事件 1/2/3/5 | ≈29 分 | 低——复用 machineItems/validateSelfCheck 单源，原因原文照抄校验器 | spec:73-74 |
+| 2 | **批量 record/judge（--file）**（已落地：`rule-run record/judge --file`，defaults 复用、单条失败不断批） | 事件录入 48+16 逐条 | ≈10 分 | 低 | SKILL.md:47-52 |
 | 3 | **exec run 补 specVersion 字段**（已落地；对账缺口：rule-exec.mjs:195-196 原只按日期分轮） | 轮际可比性前提 | 0（正确性前提，须先于 submissions） | 低 | spec:33-37 |
-| 4 | fact-check Windows 中文回归测试（未落地） | 事件 4 防 15 分假红复发 | 防复发 | 低 | fact-check.mjs:26-37 |
+| 4 | fact-check Windows 中文回归测试（已落地） | 事件 4 防 15 分假红复发 | 防复发 | 低 | fact-check.mjs:26-37 |
 | 5 | 预检代理 | — | 降级按需 | 多一轮串行 | §4-D |
 
 ### 6.4 提速改造的风险守卫（联审清单）
