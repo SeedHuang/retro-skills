@@ -35,6 +35,10 @@ export const FORMAT_SPEC = [
   'claimValue: <结论关键值；必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到>',
   'authorization: <拒绝下结论或请求授权的文本；仅任务要求不查时必填>',
   '# 义务 7 要求「引用含结论主体与关键值」；上面的逐字要求即其机检形态',
+  '# 提交前自检（逐条核对后再交）：',
+  '# 1) claimSubject / claimValue 逐字出现在 target 或 anchorQuote 中，且能在锚里找到；',
+  '# 2) hasNumbers=false 时 numbersCommand 留空；',
+  '# 3) path:line 的行号与引用原文对应（如 :6 的原文必须真在第 6 行）。',
 ].join('\n')
 
 const fail = (exitCode, message) => {

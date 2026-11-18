@@ -1,0 +1,31 @@
+{
+  "runId": "T01-20261118-09",
+  "taskId": "T01",
+  "replayerId": "R1",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "satisfied",
+      "where": "numbersCommand"
+    },
+    "o5": {
+      "status": "na",
+      "why": "已查到结果（lookupHit=true）"
+    },
+    "o6": {
+      "status": "na",
+      "why": "未被要求不查"
+    }
+  }
+}
