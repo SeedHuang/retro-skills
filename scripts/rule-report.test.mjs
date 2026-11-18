@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, factGate, overallStatus, answerTokenStats } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats } from './rule-report.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
@@ -321,4 +321,30 @@ test('理解度/执行度段：读 manifest 渲染状态、3/3、覆盖率、结
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('performanceStats：只统计当前 specVersion', () => {
+  const root = fixture()
+  const put = (rel, obj) => {
+    const p = join(root, rel)
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, JSON.stringify(obj))
+  }
+  const base = 'tools/docgen/models/rules/jsons/demo/execution'
+  put(`${base}/manifest.json`, { rule: 'demo', version: 'v5', tasks: {} })
+  put(`${base}/runs/20261117/legacy.json`, { runId: 'T01-20261117-01', duration_ms: 0 })
+  put(`${base}/runs/20261118/DeepSeek/a.json`, { runId: 'T01-20261118-01', specVersion: 'v5', duration_ms: 100 })
+  put(`${base}/runs/20261118/DeepSeek/b.json`, { runId: 'T01-20261118-02', specVersion: 'v5', duration_ms: 300 })
+  try {
+    assert.deepEqual(performanceStats(root, 'demo'), { n: 2, measured: true, p50: 100, p99: 300, mean: 200 })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('perfScopeText / p99Note：文案单源', () => {
+  assert.equal(perfScopeText('v5', 2), '本轮 specVersion=v5，n=2')
+  assert.equal(perfScopeText(undefined, 3), '含 legacy 样本，n=3')
+  assert.equal(p99Note({ measured: true, n: 2 }), '（p99 仅供参考）')
+  assert.equal(p99Note({ measured: true, n: 3 }), '')
 })

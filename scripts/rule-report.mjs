@@ -205,8 +205,10 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const tokenResult = m
     ? `${m.tokensBy4} 估算 / ${m.tokensUpper} 上界${limits ? `；阈值 ${limits.tokensUpper}，${m.tokensUpper <= limits.tokensUpper ? '阈值内' : '超阈值'}` : '；未设阈值'}`
     : '未度量（未给 --file）'
+  const perfScope = perf.measured ? perfScopeText(e?.version, perf.n) : ''
+  const perfP99 = p99Note(perf)
   const perfResult = perf.measured
-    ? `p50 ${perf.p50}ms / p99 ${perf.p99}ms / 均值 ${perf.mean.toFixed(1)}ms（n=${perf.n}）`
+    ? `p50 ${perf.p50}ms / p99 ${perf.p99}ms / 均值 ${perf.mean.toFixed(1)}ms`
     : `未度量（${perf.n} 份 run 的 duration_ms 全为 0 或缺 runs/）`
 
   const fourDimTable = [
@@ -215,7 +217,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `| 理解度 | ${understandingResult} | understanding/manifest.json + 3 份独立作答，见 [§3](#sec3) |`,
     `| 执行度 | ${executionResult} | execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4) |`,
     `| token 成本 | ${tokenResult} | \`scs eval rule --file\` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5) |`,
-    `| 执行性能 | ${perfResult} | execution/runs/*.json 的 duration_ms，见 [§5](#sec5) |`,
+    `| 执行性能 | ${perfResult}${perfP99} | ${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms，见 [§5](#sec5) |`,
   ].join('\n')
 
   const semanticSection = [
@@ -245,7 +247,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `| 字符 / 行 / 字节 | ${m ? `${m.chars} / ${m.lines} / ${m.bytes}` : '未度量'} | \`scs eval rule --file\` |`,
     `| 作答 token 估算（chars/4，估算） | ${answerTokens.measured ? `${answerTokens.tokenEstimate} 估算（${answerTokens.n} 份作答）` : '未度量'} | execution/runs + understanding/runs 的 tokenEstimate（折算值，非真值 token） |`,
     `| 作答字符量（prompt + completion） | ${answerTokens.measured ? `${answerTokens.promptChars} / ${answerTokens.completionChars}` : '未度量'} | 包壳脚本 / record 统计（script 派生部分不计） |`,
-    `| 耗时 p50 / p99 / 均值 | ${perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量'} | execution/runs/*.json 的 duration_ms（n=${perf.n}） |`,
+    `| 耗时 p50 / p99 / 均值 | ${perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量'} | execution/runs/*.json 的 duration_ms${perfScope ? `（${perfScope}）` : ''}${perfP99} |`,
   ].join('\n')
 
   const dimLine = (k, name) => `| ${name} | ${d[k].passed}/${d[k].total} | 机器判定，逐题见 [§2](#sec2) |`
@@ -470,12 +472,15 @@ export function factGate(root, cases, answers) {
   return { ok: bad.length === 0, total: rows.length, bad, rows }
 }
 
-/** 执行性能：取 execution/runs（递归，兼容两级目录）的 duration_ms；全 0 视为未度量 */
+/** 执行性能：取 execution/runs 中当前 specVersion 的 duration_ms（legacy 无版本不计）；全 0 视为未度量 */
 export function performanceStats(root, rule) {
-  const dir = join(locateReviewData(root, rule).execution, 'runs')
+  const paths = locateReviewData(root, rule)
+  const dir = join(paths.execution, 'runs')
+  const version = readJsonIf(join(paths.execution, 'manifest.json'))?.version
   const ds = listRunFiles(dir)
     .map((f) => readJsonIf(f))
     .filter(Boolean)
+    .filter((r) => !version || r.specVersion === version)
     .map((r) => Number(r.duration_ms))
     .filter(Number.isFinite)
   if (!ds.length) return { n: 0, measured: false }
@@ -483,6 +488,12 @@ export function performanceStats(root, rule) {
   const pick = (p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))]
   return { n: ds.length, measured: ds.some((v) => v > 0), p50: pick(0.5), p99: pick(0.99), mean: ds.reduce((a, b) => a + b, 0) / ds.length }
 }
+
+/** 性能行的单源文案：有版本写本轮 specVersion，无版本注明含 legacy */
+export const perfScopeText = (version, n) => (version ? `本轮 specVersion=${version}，n=${n}` : `含 legacy 样本，n=${n}`)
+
+/** n<3 时 p99 等于最大值，报告追加提示 */
+export const p99Note = (perf) => (perf.measured && perf.n < 3 ? '（p99 仅供参考）' : '')
 
 /** 执行度分数的人读形态（通过项 / 应做项，na 已剔出分母） */
 export const execScoreText = (score) =>
