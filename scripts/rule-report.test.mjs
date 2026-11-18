@@ -213,11 +213,11 @@ test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结
         T01: {
           status: 'pass',
           runs: [
-            { machine: { items: { structure1: true } }, consistent: true },
-            { machine: { items: { structure1: true } }, consistent: true },
-            { machine: { items: { structure1: false } }, consistent: true },
+            { machine: { items: { structure1: true, factMatch: true } }, replays: ['R1', 'R2', 'R3'], selfErrors: [], replayErrors: [], mismatches: [], consistent: true },
+            { machine: { items: { structure1: true, factMatch: true } }, replays: ['R1', 'R2', 'R3'], selfErrors: [], replayErrors: [], mismatches: [], consistent: true },
+            { machine: { items: { structure1: false, factMatch: true } }, replays: ['R1', 'R2', 'R3'], selfErrors: [], replayErrors: [], mismatches: [], consistent: true },
           ],
-          stability: { valid: true, determinismOnly: false },
+          stability: { valid: true, verdicts: ['pass', 'pass', 'pass'], determinismOnly: false },
           firstPass: false,
           submissionCount: 2,
           reasons: [],
@@ -237,8 +237,28 @@ test('理解力/执行力段：读 manifest 渲染状态、3/3、覆盖率、结
     const e = buildExecutionSection(root, 'demo')
     assert.match(e, /\| T01 \| pass \| 2\/3 \| 3\/3 \| 3 问法一致 \|/)
     assert.match(e, /\| T01 \| pass \| 2\/3 \| 3\/3 \| 3 问法一致 \| 否 \| 2 \|/)
-    assert.match(e, /\| T03 \| out-of-spec \|.*\| 未追溯 \| — \|/)
+    assert.match(e, /\| T01 \| pass \| 2\/3 \| 3\/3 \| 3 问法一致 \| 否 \| 2 \| 5\/5 \|/)
+    assert.match(e, /\| T03 \| out-of-spec \|.*\| 未追溯 \| — \| —（剔出分母） \|/)
     assert.match(e, /out-of-spec：T03/)
+
+    // 理解度叶子得分：老 manifest 无 understandingScore → 就地派生
+    put(`${base}/understanding/leaves.json`, { rule: 'demo', leaves: [{ leafId: 'L-A' }, { leafId: 'L-B' }] })
+    put(`${base}/understanding/questions.json`, {
+      cases: [
+        { id: 'C01', covers: ['L-A'] },
+        { id: 'C02', covers: ['L-B'] },
+      ],
+    })
+    put(`${base}/understanding/manifest.json`, {
+      rule: 'demo',
+      overall: 'fail',
+      skipped: [],
+      questions: { C01: { status: 'pass', runIds, attempts: 1 }, C02: { status: 'failed', runIds, attempts: 1 } },
+    })
+    const scored = buildUnderstandingSection(root, 'demo')
+    assert.match(scored, /\| L-A \| pass \| C01 \| — \|/)
+    assert.match(scored, /\| L-B \| fail \| C02 \| C02 \|/)
+    assert.match(scored, /理解度：1\/2 叶（50\.0%）/)
 
     // 共用上下文 → 3/3 判否（P1-02）
     for (const rid of runIds) put(`${base}/understanding/runs/${rid}.json`, { runId: rid, answer: ['E', 'C'], contextId: 'ctx-same' })

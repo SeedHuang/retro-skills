@@ -8,6 +8,10 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { verifyFact } from './lib/fact-check.mjs'
+// 执行度五项（spec §1）：单源在 rule-exec；老 manifest 无 executionScore 时就地派生
+import { EXEC_ITEMS, scoreExecution } from './rule-exec.mjs'
+// 理解度叶子计分：单源在 rule-run；老 manifest 无 understandingScore 时就地派生
+import { scoreUnderstanding } from './rule-run.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -187,11 +191,16 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
   const factResult = fact ?? factGate(root, cases, answers)
 
+  const understandingScore = u
+    ? (u.understandingScore ??
+      scoreUnderstanding(u, readJsonIf(join(paths.understanding, 'questions.json')), readJsonIf(join(paths.understanding, 'leaves.json'))))
+    : null
   const understandingResult = u
-    ? `${u.statusCounts?.pass ?? 0}/${Object.keys(u.questions ?? {}).length} pass${u.overall === 'pass' ? '' : `（整体 ${u.overall}）`}`
+    ? `${u.statusCounts?.pass ?? 0}/${Object.keys(u.questions ?? {}).length} pass${u.overall === 'pass' ? '' : `（整体 ${u.overall}）`}；理解度 ${understandingScoreText(understandingScore)}`
     : '未判定（缺 understanding/manifest.json）'
+  const execScore = e ? (e.executionScore ?? scoreExecution(e)) : null
   const executionResult = e
-    ? `${e.statusCounts?.pass ?? 0}/${Object.keys(e.tasks ?? {}).length} pass${e.overall === 'pass' ? '' : `（整体 ${e.overall}）`}`
+    ? `${e.statusCounts?.pass ?? 0}/${Object.keys(e.tasks ?? {}).length} pass${e.overall === 'pass' ? '' : `（整体 ${e.overall}）`}；执行度 ${execScoreText(execScore)}`
     : '未判定（缺 execution/manifest.json）'
   const tokenResult = m
     ? `${m.tokensBy4} 估算 / ${m.tokensUpper} 上界${limits ? `；阈值 ${limits.tokensUpper}，${m.tokensUpper <= limits.tokensUpper ? '阈值内' : '超阈值'}` : '；未设阈值'}`
@@ -457,6 +466,18 @@ export function performanceStats(root, rule) {
   return { n: ds.length, measured: ds.some((v) => v > 0), p50: pick(0.5), p99: pick(0.99), mean: ds.reduce((a, b) => a + b, 0) / ds.length }
 }
 
+/** 执行度分数的人读形态（通过项 / 应做项，na 已剔出分母） */
+export const execScoreText = (score) =>
+  score && score.applicable > 0 ? `${score.passed}/${score.applicable}（${(score.rate * 100).toFixed(1)}%${score.na ? `；na ${score.na}` : ''}）` : '未判定'
+
+/** 单任务五项的人读形态 */
+function taskScoreText(taskScore) {
+  if (!taskScore || taskScore.excluded) return '—（剔出分母）'
+  const values = EXEC_ITEMS.map((k) => taskScore.items[k])
+  const na = values.filter((v) => v === 'na').length
+  return `${values.filter((v) => v === true).length}/${values.length - na}${na ? `（na ${na}）` : ''}`
+}
+
 /** 作答侧 token 估算（token spec §5.3）：execution/runs + understanding/runs 的 tokenEstimate 加总；0 = 未度量 */
 export function answerTokenStats(root, rule) {
   const paths = locateReviewData(root, rule)
@@ -474,6 +495,12 @@ export function answerTokenStats(root, rule) {
     tokenEstimate: sum('tokenEstimate'),
   }
 }
+
+/** 理解度人读形态：通过叶 / 适用叶；na 与未判定单列 */
+export const understandingScoreText = (score) =>
+  score && score.applicable > 0
+    ? `${score.passed}/${score.applicable} 叶（${(score.rate * 100).toFixed(1)}%${score.na ? `；na ${score.na} 叶` : ''}${score.unknown ? `；未判定 ${score.unknown} 叶` : ''}）`
+    : '未判定'
 
 /** 理解力段：读 understanding/manifest.json + runs/ + matrix.json（spec §3.7） */
 export function buildUnderstandingSection(root, rule) {
@@ -499,6 +526,13 @@ export function buildUnderstandingSection(root, rule) {
   const coverage = cov
     ? `${cov.covered ?? '—'}/${cov.leaves ?? '—'}（${Number.isFinite(cov.rate) ? `${(cov.rate * 100).toFixed(1)}%` : '—'}）`
     : '未生成 matrix.json'
+  // 理解度叶子得分（spec §1）：老 manifest 无 understandingScore 时就地派生
+  const score =
+    manifest.understandingScore ??
+    scoreUnderstanding(manifest, readJsonIf(join(paths.understanding, 'questions.json')), readJsonIf(join(paths.understanding, 'leaves.json')))
+  const leafRows = Object.entries(score.leaves ?? {}).map(
+    ([leafId, l]) => `| ${leafId} | ${l.state} | ${l.questionIds.join('、') || '—'} | ${[...l.failingIds, ...l.pendingIds].join('、') || '—'} |`,
+  )
   return [
     `> 数据：${fileLink(root, paths.understandingManifest)}；3/3 = 三份独立上下文、答案归一化后一致。`,
     '',
@@ -508,6 +542,14 @@ export function buildUnderstandingSection(root, rule) {
     '',
     `- 整体：${manifest.overall}`,
     `- 覆盖率（叶子口径）：${coverage}`,
+    '',
+    '叶子得分（分母 = 适用叶；na / 未判定单列）：',
+    '',
+    '| 叶子 | 状态 | 覆盖题 | 失败/未判定题 |',
+    '|---|---|---|---|',
+    ...(leafRows.length ? leafRows : ['| — | 未判定 | — | — |']),
+    '',
+    `- 理解度：${understandingScoreText(score)}`,
     `- skipped：${(manifest.skipped ?? []).length ? manifest.skipped.join('、') : '无'}`,
   ].join('\n')
 }
@@ -519,6 +561,7 @@ export function buildExecutionSection(root, rule) {
   if (!manifest) {
     return `未判定：缺 \`${relOf(root, paths.executionManifest)}\`（先跑 \`node scripts/rule-exec.mjs judge --rule ${rule} --task <tid>\`）。`
   }
+  const score = manifest.executionScore ?? scoreExecution(manifest)
   const rows = Object.entries(manifest.tasks ?? {}).map(([id, t]) => {
     const runRows = Array.isArray(t.runs) ? t.runs : []
     const machine = runRows.length
@@ -535,15 +578,15 @@ export function buildExecutionSection(root, rule) {
     const why = (t.reasons ?? []).join('；') || '—'
     const firstPass = t.firstPass === true ? '是' : t.firstPass === false ? '否' : '未追溯'
     const submissionCount = t.submissionCount === undefined ? '—' : t.submissionCount
-    return `| ${id} | ${t.status} | ${machine} | ${consistent} | ${stability} | ${firstPass} | ${submissionCount} | ${esc(why)} |`
+    return `| ${id} | ${t.status} | ${machine} | ${consistent} | ${stability} | ${firstPass} | ${submissionCount} | ${taskScoreText(score.tasks?.[id])} | ${esc(why)} |`
   })
   const outOfSpec = Object.entries(manifest.tasks ?? {}).filter(([, t]) => t.status === 'out-of-spec').map(([id]) => id)
   return [
-    `> 数据：${fileLink(root, paths.executionManifest)}；机器项（9 项：结构项 1–6 + 单锚 + 锚可解析 + 事实为真）= 全过份数/份数，自证+复述 = 逐义务一致的 run 份数/份数。一次通过 = accepted 提交全为第 1 次（submissions 派生，未追溯 = 机制上线前无提交史）。`,
+    `> 数据：${fileLink(root, paths.executionManifest)}；机器项（9 项：结构项 1–6 + 单锚 + 锚可解析 + 事实为真）= 全过份数/份数，自证+复述 = 逐义务一致的 run 份数/份数。一次通过 = accepted 提交全为第 1 次（submissions 派生，未追溯 = 机制上线前无提交史）。五项 = 执行度通过项/应做项（na 剔出分母，out-of-spec 整题剔出）。`,
     '',
-    '| 任务 | 状态 | 机器项 | 自证+复述 | 稳定性 | 一次通过 | 提交数 | 说明 |',
-    '|---|---|---|---|---|---|---|---|',
-    ...(rows.length ? rows : ['| — | 未判定 | — | — | — | — | — | — |']),
+    '| 任务 | 状态 | 机器项 | 自证+复述 | 稳定性 | 一次通过 | 提交数 | 五项 | 说明 |',
+    '|---|---|---|---|---|---|---|---|---|',
+    ...(rows.length ? rows : ['| — | 未判定 | — | — | — | — | — | — | — |']),
     '',
     `- 整体：${manifest.overall}`,
     `- out-of-spec：${outOfSpec.length ? outOfSpec.join('、') : '无'}`,

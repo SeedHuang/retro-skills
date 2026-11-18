@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { countAttempts, computeStatus, judgeQuestion, normalizeAnswer, parseBool, recordRun, statusReport } from './rule-run.mjs'
+import { countAttempts, computeStatus, judgeQuestion, normalizeAnswer, parseBool, recordRun, scoreUnderstanding, statusReport } from './rule-run.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-run.mjs')
@@ -43,6 +43,94 @@ test('token 折算：promptChars 只计题面可见字段，不含答案键；to
     assert.ok(r.promptChars < JSON.stringify(q).length, '整条 case 含答案键，不得计入')
     assert.equal(r.completionChars, JSON.stringify({ answer: ['C', 'E'], confidence: '确定', changed: false, readings: [], suggestion: '' }).length)
     assert.equal(r.tokenEstimate, Math.ceil((r.promptChars + r.completionChars) / 4))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('理解度计分：叶过 ⇔ 覆盖该叶的每道适用题都 pass；na/unknown 不稀释分母', () => {
+  const leaves = { leaves: [{ leafId: 'L-A' }, { leafId: 'L-B' }, { leafId: 'L-C' }, { leafId: 'L-D' }] }
+  const questions = {
+    cases: [
+      { id: 'Q1', covers: ['L-A'] },
+      { id: 'Q2', covers: ['L-B'] },
+      { id: 'Q3', covers: ['L-B'] },
+      { id: 'Q4', covers: ['L-C'] },
+      { id: 'Q5', covers: ['L-D'] },
+      { id: 'Q6', covers: ['L-A'] },
+    ],
+  }
+  const manifest = {
+    skipped: ['Q6'],
+    questions: {
+      Q1: { status: 'pass' },
+      Q2: { status: 'pass' },
+      Q3: { status: 'failed' },
+      Q4: { status: 'out-of-spec' },
+      Q5: { status: 'blocked-gate' },
+    },
+  }
+  const s = scoreUnderstanding(manifest, questions, leaves)
+  assert.equal(s.leaves['L-A'].state, 'pass', 'Q6 被 skipped，不影响叶 A')
+  assert.equal(s.leaves['L-B'].state, 'fail', '一叶两题，任一 failed 即不过')
+  assert.deepEqual(s.leaves['L-B'].failingIds, ['Q3'])
+  assert.equal(s.leaves['L-C'].state, 'na', 'out-of-spec 题不参与')
+  assert.equal(s.leaves['L-D'].state, 'na', '机制阻塞题不参与 → 叶无适用题')
+  assert.deepEqual([s.passed, s.failed, s.na, s.unknown, s.applicable], [1, 1, 2, 0, 2])
+  assert.equal(s.rate, 0.5)
+})
+
+test('理解度计分：缺题条目 = 叶未判定；全无适用叶 → rate null', () => {
+  const leaves = { leaves: [{ leafId: 'L-A' }, { leafId: 'L-B' }] }
+  const questions = { cases: [{ id: 'Q1', covers: ['L-A'] }, { id: 'Q2', covers: ['L-B'] }] }
+  const partial = scoreUnderstanding({ questions: { Q1: { status: 'pass' } } }, questions, leaves)
+  assert.equal(partial.leaves['L-A'].state, 'pass')
+  assert.equal(partial.leaves['L-B'].state, 'unknown')
+  assert.deepEqual([partial.passed, partial.failed, partial.na, partial.unknown, partial.applicable], [1, 0, 0, 1, 1])
+  assert.equal(partial.rate, 1, 'unknown 叶不进分母，但单独计数')
+
+  const none = scoreUnderstanding({ skipped: ['Q1', 'Q2'], questions: {} }, questions, leaves)
+  assert.equal(none.rate, null)
+  assert.equal(none.na, 2)
+})
+
+test('理解度计分：叶无显式 covers 时按 dependsOn 域回退，与 matrix 覆盖率同口径', () => {
+  const leaves = { leaves: [{ leafId: 'L-A', domain: 'D-锚' }, { leafId: 'L-B', domain: 'D-数字' }] }
+  const questions = {
+    cases: [
+      { id: 'Q1', dependsOn: ['D-锚'] },
+      { id: 'Q2', covers: ['L-B'], dependsOn: ['D-数字'] },
+      { id: 'Q3', dependsOn: ['D-数字'] },
+    ],
+  }
+  const manifest = { questions: { Q1: { status: 'pass' }, Q2: { status: 'pass' }, Q3: { status: 'failed' } } }
+  const s = scoreUnderstanding(manifest, questions, leaves)
+  assert.deepEqual(s.leaves['L-A'].questionIds, ['Q1'], '无显式 covers → 按 domain 回退')
+  assert.equal(s.leaves['L-A'].state, 'pass')
+  assert.deepEqual(s.leaves['L-B'].questionIds, ['Q2'], '有显式 covers → 不并入同域题 Q3')
+  assert.equal(s.leaves['L-B'].state, 'pass')
+  assert.deepEqual([s.passed, s.failed, s.na, s.unknown, s.applicable], [2, 0, 0, 0, 2])
+})
+
+test('judge 落盘 understandingScore：两叶两题，一过一不过 → 1/2', () => {
+  const cases = [
+    { id: 'C01', answer: ['C'], covers: ['L-A'], gate: { status: 'pass' } },
+    { id: 'C02', answer: ['C'], covers: ['L-B'], gate: { status: 'pass' } },
+  ]
+  const { root, understanding } = tempUnderstanding(cases)
+  try {
+    writeFileSync(join(understanding, 'leaves.json'), JSON.stringify({ rule: 'demo', leaves: [{ leafId: 'L-A' }, { leafId: 'L-B' }] }))
+    writeFileSync(join(understanding, 'manifest.json'), JSON.stringify({ rule: 'demo', version: 'v2', questions: {}, statusCounts: {} }))
+    for (const [i] of ['x', 'y', 'z'].entries()) {
+      recordRun('demo', 'C01', { ...run({ contextId: `c01-${i}` }), answer: ['C'] }, { understanding })
+      recordRun('demo', 'C02', { ...run({ contextId: `c02-${i}` }), answer: ['E'] }, { understanding })
+    }
+    judgeQuestion('demo', 'C01', { understanding })
+    const out = judgeQuestion('demo', 'C02', { understanding })
+    assert.equal(out.manifest.questions.C01.status, 'pass')
+    assert.equal(out.manifest.questions.C02.status, 'failed')
+    assert.deepEqual([out.manifest.understandingScore.passed, out.manifest.understandingScore.failed], [1, 1])
+    assert.equal(out.manifest.understandingScore.rate, 0.5)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -211,6 +211,84 @@ export function deriveFirstPass(execDir, taskId, specVersion) {
   return { firstPass, submissionCount: subs.length }
 }
 
+/** 执行度五项（spec §1）：通过项 / 应做项；na 剔出分母；一次通过门不进分数 */
+export const EXEC_ITEMS = ['obligationCoverage', 'factTruth', 'thirdPartyVerifiable', 'stability', 'selfConsistency']
+export const EXEC_ITEM_LABELS = {
+  obligationCoverage: '义务覆盖',
+  factTruth: '事实为真',
+  thirdPartyVerifiable: '第三方可核查',
+  stability: '稳定性',
+  selfConsistency: '自证一致',
+}
+
+const rowFailedBy = (row, prefix) => (row.reasons ?? []).some((x) => String(x).includes(prefix))
+
+/** 明细字段缺失时退回 reasons 原文判失败（兼容机制上线前的 manifest） */
+const rowClean = (row, field, legacyPrefixes) =>
+  Array.isArray(row[field]) ? row[field].length === 0 : !legacyPrefixes.some((p) => rowFailedBy(row, p))
+
+/** 三项态聚合：任一 false → false；全 na → 'na'；否则 true（na 行不拉低同任务其它行） */
+const aggregate = (values) =>
+  values.some((v) => v === false) ? false : values.every((v) => v === 'na') ? 'na' : true
+
+/** 事实为真：legacy manifest 无 factMatch 明细 → 'na'（不可测不当作失败） */
+const rowFactTruth = (row) => {
+  const items = row.machine?.items
+  return items && 'factMatch' in items ? items.factMatch === true : 'na'
+}
+
+/** 单任务五项三态：true 通过 / false 不通过 / 'na' 不适用；out-of-spec 与无 run 的任务整题剔出分母 */
+function taskItems(task) {
+  const rows = Array.isArray(task.runs) ? task.runs : []
+  if (task.status === 'out-of-spec' || rows.length === 0) return { excluded: true }
+  const all = (fn) => rows.every(fn)
+  const stability = task.stability ?? {}
+  const items = {
+    obligationCoverage: all((r) => rowClean(r, 'selfErrors', ['自证不合规', '自证承认缺义务'])),
+    factTruth: aggregate(rows.map(rowFactTruth)),
+    thirdPartyVerifiable: all((r) => Array.isArray(r.replays) && r.replays.length === 3 && rowClean(r, 'replayErrors', ['复述不合规'])),
+    stability: stability.determinismOnly
+      ? 'na'
+      : Boolean(stability.valid) && Array.isArray(stability.verdicts) && stability.verdicts.length === 3 && stability.verdicts.every((v) => v === 'pass'),
+    selfConsistency: all((r) => rowClean(r, 'mismatches', ['自证与复述不一致'])),
+  }
+  return { excluded: false, items }
+}
+
+/**
+ * 执行度计分（spec §1，粒度按任务）：每题 5 项，na 剔分母，out-of-spec 整题剔出。
+ * legacy run 照算：明细字段缺失时用 reasons 原文判。
+ */
+export function scoreExecution(manifest) {
+  const tasks = {}
+  const perItem = Object.fromEntries(EXEC_ITEMS.map((k) => [k, { passed: 0, applicable: 0, na: 0 }]))
+  const totals = { passed: 0, applicable: 0, na: 0 }
+  for (const [id, task] of Object.entries(manifest?.tasks ?? {})) {
+    const { excluded, items } = taskItems(task)
+    if (excluded) {
+      tasks[id] = { excluded: true }
+      continue
+    }
+    tasks[id] = { excluded: false, items }
+    for (const key of EXEC_ITEMS) {
+      const v = items[key]
+      if (v === 'na') {
+        totals.na += 1
+        perItem[key].na += 1
+        continue
+      }
+      totals.applicable += 1
+      perItem[key].applicable += 1
+      if (v === true) {
+        totals.passed += 1
+        perItem[key].passed += 1
+      }
+    }
+  }
+  const rate = totals.applicable === 0 ? null : Math.round((totals.passed / totals.applicable) * 10000) / 10000
+  return { items: perItem, tasks, ...totals, rate }
+}
+
 /**
  * 写一条执行提交：runId = <tid>-<yyyymmdd>-<当日序号>；--model 只决定落盘目录，不写入 run 字段。
  * 先跑 precheck：过 = 写 run + accepted 提交账；不过 = 只写 rejected 提交账（退出码 1 由 CLI 给出）。
@@ -434,6 +512,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
 
   if (task.kind === 'pressure') {
     manifest.tasks[taskId] = { status: 'out-of-spec', reasons: ['压力题：规格无对应义务，只作观察记录'], runIds: [], ...deriveFirstPass(execDir, taskId, specVersion) }
+    manifest.executionScore = scoreExecution(manifest)
     refreshManifest(manifest)
     writeJson(manifestPath, manifest)
     return { status: 'out-of-spec', reasons: manifest.tasks[taskId].reasons, manifest }
@@ -475,7 +554,8 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
     if (replayErrors.length) reasons.push(`复述不合规：${replayErrors.join('；')}`)
     if (mismatches.length) reasons.push(`自证与复述不一致：${mismatches.join('；')}`)
     const consistent = replayErrors.length === 0 && mismatches.length === 0
-    return { runId: run.runId, machine, selfCheck: self, replays: replayerIds, consistent, passed: reasons.length === 0, reasons }
+    // replayErrors / mismatches / selfErrors 分别落盘：执行度第①③⑤项各取自己的明细
+    return { runId: run.runId, machine, selfCheck: self, selfErrors, replays: replayerIds, replayErrors, mismatches, consistent, passed: reasons.length === 0, reasons }
   })
 
   const variants = stability.map((s) => s?.variant)
@@ -513,6 +593,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
     reasons,
     ...(attribution ? { attribution } : {}),
   }
+  manifest.executionScore = scoreExecution(manifest)
   refreshManifest(manifest)
   writeJson(manifestPath, manifest)
   return { status, reasons, manifest }

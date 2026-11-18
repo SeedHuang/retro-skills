@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import {
+  EXEC_ITEMS,
   anchorResolvable,
   deriveFirstPass,
   judgeTask,
@@ -15,6 +16,7 @@ import {
   readTaskSubmissions,
   recordExecReplay,
   recordExecRun,
+  scoreExecution,
   validateAttribution,
   validateReplay,
   validateSelfCheck,
@@ -206,9 +208,13 @@ test('judge：3 份执行自证 + 每份 3 份独立复述一致 → pass，mani
     const row = out.manifest.tasks.T01.runs[0]
     assert.equal(row.consistent, true)
     assert.deepEqual(row.replays, ['R1', 'R2', 'R3'])
+    assert.deepEqual(row.selfErrors, [], '自证明细落盘：第①项不再依赖 reasons 文本兜底')
     assert.equal(row.selfCheck.o1.where, 'anchor')
     assert.equal(out.manifest.tasks.T01.judges, undefined)
     assert.equal(out.manifest.tasks.T01.caseItems, undefined)
+    assert.equal(out.manifest.executionScore.passed, 5)
+    assert.equal(out.manifest.executionScore.applicable, 5)
+    assert.equal(out.manifest.executionScore.rate, 1)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -408,6 +414,60 @@ test('record：机检不过 → rejected（gate=precheck，runs 不新增）；�
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('执行度五项：按任务计、na 剔分母、out-of-spec 剔出、legacy 用 reasons 兜底', () => {
+  const row = (over = {}) => ({
+    machine: { items: { factMatch: true } },
+    replays: ['R1', 'R2', 'R3'],
+    selfErrors: [],
+    replayErrors: [],
+    mismatches: [],
+    reasons: [],
+    ...over,
+  })
+  const passStab = { valid: true, verdicts: ['pass', 'pass', 'pass'], determinismOnly: false }
+  const manifest = {
+    tasks: {
+      T01: { status: 'pass', runs: [row(), row(), row()], stability: passStab },
+      T02: { status: 'out-of-spec', reasons: ['压力题'] },
+      T03: { status: 'failed', runs: [row({ machine: { items: { factMatch: false } } }), row(), row()], stability: passStab, reasons: ['机器项未过'] },
+    },
+  }
+  const score = scoreExecution(manifest)
+  assert.deepEqual(score.tasks.T02, { excluded: true })
+  assert.equal(score.tasks.T01.items.factTruth, true)
+  assert.equal(score.tasks.T03.items.factTruth, false)
+  assert.equal(score.applicable, 10, 'T01 5 + T03 5；out-of-spec 整题剔出')
+  assert.equal(score.passed, 9)
+  assert.equal(score.rate, 0.9)
+  assert.deepEqual(Object.keys(score.tasks.T01.items), EXEC_ITEMS)
+
+  // determinismOnly（3 次原样重复）→ 稳定性 na，剔出分母
+  const det = scoreExecution({
+    tasks: { T01: { status: 'failed', runs: [row(), row(), row()], stability: { valid: false, verdicts: ['pass', 'pass', 'pass'], determinismOnly: true }, reasons: ['原样重复'] } },
+  })
+  assert.equal(det.tasks.T01.items.stability, 'na')
+  assert.equal(det.applicable, 4)
+  assert.equal(det.passed, 4)
+
+  // legacy manifest：明细字段缺失，退回 reasons 原文判
+  const legacyRow = (reasons) => ({ machine: { items: { factMatch: true } }, replays: ['R1', 'R2', 'R3'], reasons })
+  const legacy = scoreExecution({
+    tasks: { T01: { status: 'failed', runs: [legacyRow(['复述不合规：x']), legacyRow([]), legacyRow([])], stability: passStab, reasons: [] } },
+  })
+  assert.equal(legacy.tasks.T01.items.thirdPartyVerifiable, false)
+  assert.equal(legacy.tasks.T01.items.selfConsistency, true)
+  assert.equal(legacy.passed, 4)
+
+  // legacy manifest 无 factMatch 明细 → 事实为真记 na（不可测不当作失败）
+  const noFact = (reasons) => ({ machine: { items: {} }, replays: ['R1', 'R2', 'R3'], reasons })
+  const legacyNoFact = scoreExecution({
+    tasks: { T01: { status: 'pass', runs: [noFact([]), noFact([]), noFact([])], stability: passStab, reasons: [] } },
+  })
+  assert.equal(legacyNoFact.tasks.T01.items.factTruth, 'na')
+  assert.equal(legacyNoFact.applicable, 4)
+  assert.equal(legacyNoFact.passed, 4)
 })
 
 test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提交史 → unknown', () => {

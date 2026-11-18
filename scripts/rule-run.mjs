@@ -180,6 +180,66 @@ export function computeStatus(runs, question, { calibrated = true, specVersion }
   return { status: 'failed', reasons }
 }
 
+/** 理解度叶子状态（spec §1）：过 / 不过 / 不适用 / 未判定 */
+export const UNDERSTANDING_LEAF_STATES = ['pass', 'fail', 'na', 'unknown']
+/** 机制侧 / 无规格状态：题不参与叶子判定（前置门不进分数） */
+export const MECHANISM_QUESTION_STATES = new Set(['blocked-gate', 'blocked-model', '未校准', 'stale', 'out-of-spec'])
+/** 考生侧失败状态：题所在叶判不过 */
+const FAILED_QUESTION_STATES = new Set(['failed', 'key-disputed'])
+
+/**
+ * 理解度 = 过叶数 / 适用叶数（spec §1）。
+ * 叶过 ⇔ 覆盖该叶的每道适用题都 pass；一叶多题需全过。
+ * na（out-of-spec / skipped / 机制阻塞）与 unknown（从未判定）不稀释分母，但单独计数。
+ */
+export function scoreUnderstanding(manifest, questions, leaves) {
+  const statusOf = (id) => manifest?.questions?.[id]?.status
+  const skipped = new Set(manifest?.skipped ?? [])
+  // 叶→题映射与 buildMatrix（rule-questions）同口径：显式 covers 优先，缺省退回按 domain 挂题
+  const explicitByLeaf = new Map()
+  const byDomain = new Map()
+  for (const c of questions?.cases ?? []) {
+    for (const leafId of c.covers ?? []) {
+      if (!explicitByLeaf.has(leafId)) explicitByLeaf.set(leafId, [])
+      explicitByLeaf.get(leafId).push(c.id)
+    }
+    for (const domain of c.dependsOn ?? []) {
+      if (!byDomain.has(domain)) byDomain.set(domain, [])
+      byDomain.get(domain).push(c.id)
+    }
+  }
+  const coversByLeaf = new Map()
+  for (const leaf of leaves?.leaves ?? []) {
+    const explicit = explicitByLeaf.get(leaf.leafId) ?? []
+    coversByLeaf.set(leaf.leafId, explicit.length ? explicit : (byDomain.get(leaf.domain) ?? []))
+  }
+  // 缺 leaves.json（或题引用了未声明的叶）时退回按 covers 建叶，保持老行为
+  for (const [leafId, ids] of explicitByLeaf) if (!coversByLeaf.has(leafId)) coversByLeaf.set(leafId, ids)
+  const result = {}
+  const totals = { passed: 0, failed: 0, na: 0, unknown: 0 }
+  for (const [leafId, questionIds] of coversByLeaf) {
+    const failingIds = []
+    const pendingIds = []
+    let hasPass = false
+    for (const id of questionIds) {
+      if (skipped.has(id)) continue
+      const st = statusOf(id)
+      if (st === 'pass') hasPass = true
+      else if (FAILED_QUESTION_STATES.has(st)) failingIds.push(id)
+      else if (MECHANISM_QUESTION_STATES.has(st)) continue
+      else pendingIds.push(id)
+    }
+    const state = failingIds.length ? 'fail' : pendingIds.length ? 'unknown' : hasPass ? 'pass' : 'na'
+    result[leafId] = { state, questionIds, failingIds, pendingIds }
+    if (state === 'pass') totals.passed += 1
+    else if (state === 'fail') totals.failed += 1
+    else totals[state] += 1
+  }
+  const applicable = totals.passed + totals.failed
+  const rate = applicable === 0 ? null : Math.round((totals.passed / applicable) * 10000) / 10000
+  return { leaves: result, ...totals, applicable, rate }
+}
+
 /** nodes → questions 反查表（P0-29）：域 → 依赖它的题号（同题同域只列一次） */
 export function buildNodes(questions) {
   const nodes = {}
@@ -252,6 +312,8 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
     keyDispute: { counterexampleFlip: false, userApproval: false },
     reasons: outcome.reasons,
   }
+  const leavesPath = join(understanding, 'leaves.json')
+  manifest.understandingScore = scoreUnderstanding(manifest, questions, existsSync(leavesPath) ? readJson(leavesPath) : null)
   refreshManifest(manifest, questions)
   writeJson(manifestPath, manifest)
   return { status: outcome.status, reasons: outcome.reasons, manifest, manifestPath }

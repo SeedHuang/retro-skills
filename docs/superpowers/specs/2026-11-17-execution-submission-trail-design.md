@@ -1,8 +1,8 @@
 # 提交留痕与一次通过判定（实现方案 / spec）
 
-> 状态：定稿 v2（v1 于 2026-11-17 与用户逐条收敛后签署；同日 §8 提效方案实测后补入）；**已实现（2026-11-17，§2/§3/§8 全量；§7 计分项仍另立）**；作者：主 agent（glm-5.3-flash）
+> 状态：定稿 v2（v1 于 2026-11-17 与用户逐条收敛后签署；同日 §8 提效方案实测后补入）；**已实现（2026-11-17，§2/§3/§8 全量；§1 执行度五项计分于 2026-11-18 落地）**；作者：主 agent（glm-5.3-flash）
 > 范围：执行侧评测的提交留痕数据结构、一次通过判定门、`firstPass` 派生、一致性守卫；答案要素化与 script 包壳提效方案（§8）。
-> 非目标：执行度五项计分（见 §7，另立实现）；理解力侧留痕（见 §6，明确不做）；既有机器项判据语义（零改动）。
+> 非目标：理解力侧留痕（见 §6，明确不做）；既有机器项判据语义（零改动）。
 
 ## 0 背景与问题
 
@@ -94,7 +94,8 @@ tools/docgen/models/rules/jsons/<rule>/execution/
 
 ## 7 待办衔接
 
-- 执行度五项计分（含 na 剔分母、放行线 100%）→ 另立实现（本 spec §1 已定口径，机制未落）。
+- 执行度五项计分（含 na 剔分母、放行线 100%）→ **已落地（2026-11-18）**：粒度按任务、out-of-spec 整题剔出分母、determinismOnly 记 na、legacy run 照算（明细字段缺失时用 reasons 原文判；`factMatch` 缺失记 na 剔出分母）；派生在 `rule-exec.mjs` 的 `scoreExecution`，judge 落 `manifest.executionScore`，报告 §1/§4 消费。
+- 理解度计分（过叶数 / 适用叶数，spec §1）→ **已落地（2026-11-18）**：`rule-run.mjs` 的 `scoreUnderstanding` 派生并落 `manifest.understandingScore`；叶→题按显式 `covers`、缺省按 `dependsOn` 域回退（与 matrix 覆盖率同口径）；na 与未判定单列、不稀释分母；报告 §1/§3 消费。
 - 报告 §4 增 `firstPass` / `submissionCount` 列 → 随本 spec 实现一起落。**已落地**
 - wrap-answer 转正：包壳脚本进 `scripts/`，`rule-exec record` 接要素输入（§8）。**已落地（`scripts/wrap-answer.mjs` + `record --elements`）**
 - record 真实记录 `token` / `duration_ms`（§8.6），下一轮重考起出真基线。**已落地（`promptChars`/`completionChars`/`tokenEstimate` + `--started-at/--finished-at`；真基线待下轮重考）**
