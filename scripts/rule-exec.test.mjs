@@ -12,6 +12,7 @@ import {
   deriveFirstPass,
   judgeTask,
   machineItems,
+  parseReplayItems,
   readTaskRuns,
   readTaskSubmissions,
   recordExecReplay,
@@ -548,6 +549,60 @@ test('CLI --root：机检不过 exit 1 只写 rejected；改至全过 exit 0 写
     assert.match(good.stdout, /accepted；tokenEstimate \d+/)
     assert.equal(readTaskRuns(execDir, 'T01').length, 1)
     assert.equal(readTaskSubmissions(execDir, 'T01').length, 2)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('parseReplayItems：--items 与 --items-file 互斥', () => {
+  assert.throws(
+    () => parseReplayItems({ items: '{}', 'items-file': 'x.json' }),
+    (e) => e.exitCode === 2 && /只能二选一/.test(e.message),
+  )
+})
+
+test('parseReplayItems：两者都不给', () => {
+  assert.throws(
+    () => parseReplayItems({}),
+    (e) => e.exitCode === 2 && /必须给 --items 或 --items-file/.test(e.message),
+  )
+})
+
+test('parseReplayItems：文件带 BOM 也能读', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'replay-items-'))
+  const p = join(dir, 'items.json')
+  writeFileSync(p, '\uFEFF' + JSON.stringify(replayItems()), 'utf8')
+  try {
+    assert.deepEqual(parseReplayItems({ 'items-file': p }), replayItems())
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('parseReplayItems：文件非 JSON 报读取失败', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'replay-items-'))
+  const p = join(dir, 'bad.json')
+  writeFileSync(p, 'not json', 'utf8')
+  try {
+    assert.throws(
+      () => parseReplayItems({ 'items-file': p }),
+      (e) => e.exitCode === 2 && e.message.startsWith('--items-file 读取失败：'),
+    )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('CLI replay --items-file 写出复述（happy path）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const [runId] = seedRuns(execDir, [answer()])
+    const items = join(root, 'items.json')
+    writeFileSync(items, JSON.stringify(replayItems()))
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    const out = JSON.parse(readFileSync(join(execDir, 'replays', `${runId}-R1.json`), 'utf8'))
+    assert.deepEqual(out.items, replayItems())
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

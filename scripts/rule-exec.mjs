@@ -708,9 +708,20 @@ function runRecord(flags) {
   return 0
 }
 
+export function parseReplayItems(flags) {
+  if (flags.items && flags['items-file']) throw fail(2, '--items 与 --items-file 只能二选一')
+  if (!flags.items && !flags['items-file']) throw fail(2, '必须给 --items 或 --items-file')
+  if (!flags['items-file']) return jsonFlag(flags.items, 'items')
+  try {
+    return JSON.parse(readFileSync(resolve(flags['items-file']), 'utf8').replace(/^\uFEFF/, ''))
+  } catch (e) {
+    throw fail(2, `--items-file 读取失败：${e.message}`)
+  }
+}
+
 function runReplay(flags) {
-  need(flags, ['rule', 'task', 'run', 'replayer', 'items'])
-  const items = jsonFlag(flags.items, 'items')
+  const items = parseReplayItems(flags)
+  need(flags, ['rule', 'task', 'run', 'replayer'])
   const { replay } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items }, { execDir: execDirOf(flags) })
   console.log(`replay ${replay.runId} by ${replay.replayerId}`)
   return 0
