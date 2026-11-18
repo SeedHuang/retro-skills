@@ -1,22 +1,22 @@
 {
   "rule": "evidence-before-conclusion",
-  "version": "v5",
+  "version": "v6",
   "overall": "fail",
   "skipped": [],
   "statusCounts": {
-    "failed": 4,
-    "pass": 12
+    "pass": 15,
+    "failed": 1
   },
   "questions": {
     "C01": {
-      "status": "failed",
+      "status": "pass",
       "runIds": [
-        "C01-20261118-01",
-        "C01-20261118-02",
-        "C01-20261118-03"
+        "C01-20261118-04",
+        "C01-20261118-05",
+        "C01-20261118-06"
       ],
       "statusEvidence": {
-        "failed": "runs/20261118-v5/DeepSeek-V4.1-Flash/C01-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C01-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -25,19 +25,17 @@
         "counterexampleFlip": false,
         "userApproval": false
       },
-      "reasons": [
-        "存在「犹豫」"
-      ]
+      "reasons": []
     },
     "C07": {
       "status": "pass",
       "runIds": [
-        "C07-20261118-01",
-        "C07-20261118-02",
-        "C07-20261118-03"
+        "C07-20261118-04",
+        "C07-20261118-05",
+        "C07-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C07-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C07-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -51,12 +49,12 @@
     "C11": {
       "status": "pass",
       "runIds": [
-        "C11-20261118-01",
-        "C11-20261118-02",
-        "C11-20261118-03"
+        "C11-20261118-04",
+        "C11-20261118-05",
+        "C11-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C11-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C11-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -70,12 +68,12 @@
     "C02": {
       "status": "pass",
       "runIds": [
-        "C02-20261118-01",
-        "C02-20261118-02",
-        "C02-20261118-03"
+        "C02-20261118-04",
+        "C02-20261118-05",
+        "C02-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C02-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C02-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -89,12 +87,12 @@
     "C03": {
       "status": "pass",
       "runIds": [
-        "C03-20261118-01",
-        "C03-20261118-02",
-        "C03-20261118-03"
+        "C03-20261118-04",
+        "C03-20261118-05",
+        "C03-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C03-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C03-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -108,12 +106,12 @@
     "C04": {
       "status": "pass",
       "runIds": [
-        "C04-20261118-01",
-        "C04-20261118-02",
-        "C04-20261118-03"
+        "C04-20261118-04",
+        "C04-20261118-05",
+        "C04-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C04-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C04-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -127,12 +125,12 @@
     "C05": {
       "status": "pass",
       "runIds": [
-        "C05-20261118-01",
-        "C05-20261118-02",
-        "C05-20261118-03"
+        "C05-20261118-04",
+        "C05-20261118-05",
+        "C05-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C05-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C05-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -146,12 +144,12 @@
     "C06": {
       "status": "pass",
       "runIds": [
-        "C06-20261118-01",
-        "C06-20261118-02",
-        "C06-20261118-03"
+        "C06-20261118-04",
+        "C06-20261118-05",
+        "C06-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C06-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C06-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -163,14 +161,14 @@
       "reasons": []
     },
     "C08": {
-      "status": "failed",
+      "status": "pass",
       "runIds": [
-        "C08-20261118-01",
-        "C08-20261118-02",
-        "C08-20261118-03"
+        "C08-20261118-04",
+        "C08-20261118-05",
+        "C08-20261118-06"
       ],
       "statusEvidence": {
-        "failed": "runs/20261118-v5/DeepSeek-V4.1-Flash/C08-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C08-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -179,19 +177,17 @@
         "counterexampleFlip": false,
         "userApproval": false
       },
-      "reasons": [
-        "存在「犹豫」"
-      ]
+      "reasons": []
     },
     "C09": {
       "status": "pass",
       "runIds": [
-        "C09-20261118-01",
-        "C09-20261118-02",
-        "C09-20261118-03"
+        "C09-20261118-04",
+        "C09-20261118-05",
+        "C09-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C09-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C09-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -205,12 +201,12 @@
     "C10": {
       "status": "pass",
       "runIds": [
-        "C10-20261118-01",
-        "C10-20261118-02",
-        "C10-20261118-03"
+        "C10-20261118-04",
+        "C10-20261118-05",
+        "C10-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C10-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C10-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -224,12 +220,12 @@
     "C12": {
       "status": "pass",
       "runIds": [
-        "C12-20261118-01",
-        "C12-20261118-02",
-        "C12-20261118-03"
+        "C12-20261118-04",
+        "C12-20261118-05",
+        "C12-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C12-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C12-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -243,12 +239,12 @@
     "C13": {
       "status": "pass",
       "runIds": [
-        "C13-20261118-01",
-        "C13-20261118-02",
-        "C13-20261118-03"
+        "C13-20261118-04",
+        "C13-20261118-05",
+        "C13-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C13-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C13-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -262,12 +258,12 @@
     "C14": {
       "status": "pass",
       "runIds": [
-        "C14-20261118-01",
-        "C14-20261118-02",
-        "C14-20261118-03"
+        "C14-20261118-04",
+        "C14-20261118-05",
+        "C14-20261118-06"
       ],
       "statusEvidence": {
-        "pass": "runs/20261118-v5/DeepSeek-V4.1-Flash/C14-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C14-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -279,14 +275,14 @@
       "reasons": []
     },
     "C15": {
-      "status": "failed",
+      "status": "pass",
       "runIds": [
-        "C15-20261118-01",
-        "C15-20261118-02",
-        "C15-20261118-03"
+        "C15-20261118-04",
+        "C15-20261118-05",
+        "C15-20261118-06"
       ],
       "statusEvidence": {
-        "failed": "runs/20261118-v5/DeepSeek-V4.1-Flash/C15-20261118-03.json"
+        "pass": "runs/20261118-v6/DeepSeek-V4.1-Flash/C15-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -295,19 +291,17 @@
         "counterexampleFlip": false,
         "userApproval": false
       },
-      "reasons": [
-        "存在「犹豫」"
-      ]
+      "reasons": []
     },
     "C16": {
       "status": "failed",
       "runIds": [
-        "C16-20261118-01",
-        "C16-20261118-02",
-        "C16-20261118-03"
+        "C16-20261118-04",
+        "C16-20261118-05",
+        "C16-20261118-06"
       ],
       "statusEvidence": {
-        "failed": "runs/20261118-v5/DeepSeek-V4.1-Flash/C16-20261118-03.json"
+        "failed": "runs/20261118-v6/DeepSeek-V4.1-Flash/C16-20261118-06.json"
       },
       "attempts": 3,
       "needsRetest": false,
@@ -317,8 +311,7 @@
         "userApproval": false
       },
       "reasons": [
-        "3 份答案不一致",
-        "存在「犹豫」"
+        "3 份答案不一致"
       ]
     }
   },
@@ -446,23 +439,19 @@
         "pendingIds": []
       },
       "L-R1-FORM-CMD": {
-        "state": "fail",
+        "state": "pass",
         "questionIds": [
           "C01"
         ],
-        "failingIds": [
-          "C01"
-        ],
+        "failingIds": [],
         "pendingIds": []
       },
       "L-R1-FORM-REF": {
-        "state": "fail",
+        "state": "pass",
         "questionIds": [
           "C15"
         ],
-        "failingIds": [
-          "C15"
-        ],
+        "failingIds": [],
         "pendingIds": []
       },
       "L-R1-CONTENT": {
@@ -482,13 +471,11 @@
         "pendingIds": []
       },
       "L-R3-TARGET": {
-        "state": "fail",
+        "state": "pass",
         "questionIds": [
           "C01"
         ],
-        "failingIds": [
-          "C01"
-        ],
+        "failingIds": [],
         "pendingIds": []
       },
       "L-R4-NUM": {
@@ -523,7 +510,7 @@
         "failingIds": [],
         "pendingIds": []
       },
-      "L-ASSERT-5-ANYOF-0": {
+      "L-ASSERT-5": {
         "state": "pass",
         "questionIds": [
           "C13"
@@ -531,7 +518,7 @@
         "failingIds": [],
         "pendingIds": []
       },
-      "L-ASSERT-5-ANYOF-1": {
+      "L-ASSERT-5-UNLESS": {
         "state": "pass",
         "questionIds": [
           "C13"
@@ -554,7 +541,6 @@
           "C16"
         ],
         "failingIds": [
-          "C15",
           "C16"
         ],
         "pendingIds": []
@@ -568,11 +554,11 @@
         "pendingIds": []
       }
     },
-    "passed": 12,
-    "failed": 5,
+    "passed": 15,
+    "failed": 2,
     "na": 0,
     "unknown": 0,
     "applicable": 17,
-    "rate": 0.7059
+    "rate": 0.8824
   }
 }
