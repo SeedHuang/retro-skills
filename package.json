@@ -22,6 +22,7 @@
     "rules:check": "node tools/docgen/builders/cli.mjs generate --kind rule --check",
     "rules:preview": "node tools/docgen/builders/cli.mjs generate --kind rule --preview",
     "rules:generate": "node tools/docgen/builders/cli.mjs generate --kind rule",
+    "rules:apply": "node scripts/rules-apply.mjs",
     "rules:baseline:check": "node tools/docgen/builders/cli.mjs baseline --kind rule --all --check",
     "rules:baseline:update": "node tools/docgen/builders/cli.mjs baseline --kind rule --all --write",
     "rules:score": "node scripts/rule-baseline.mjs --check-only --out tmp/score-after",
