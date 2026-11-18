@@ -20,17 +20,20 @@ export const ELEMENT_KEYS = ['hasNumbers', 'numbersCommand', 'lookupHit', 'missR
 export const FORMAT_SPEC = [
   '作答要素（每行 key: value；只写实质要素，排版层由脚本派生）：',
   'hasNumbers: true|false（结论含统计数字？行号 / 日期 / 版本号不算）',
-  'numbersCommand: <取数命令；hasNumbers=true 时必填>',
+  'numbersCommand: <取数命令；hasNumbers=true 时必填；hasNumbers=false 时留空，不要填「不适用」>',
   'lookupHit: true|false（是否已查到结果）',
   'missReport: <查无记录：范围 + 方式 + 结果；lookupHit=false 且未被要求不查时必填>',
   'anchor: <path:line 或 引用件路径；不给则由 numbersCommand + commandOutputFirstLine 派生命令锚>',
+  '  - 命令锚写成 命令：<命令>；输出首行：<首行>；输出首行不得含空格；锚内不得出现 →、（、「（只能一个出处）',
   'commandOutputFirstLine: <取数命令输出首行；与 numbersCommand 合用>',
   'anchorQuote: <锚指向的原文逐字引用；命令锚可省略（取 commandOutputFirstLine）>',
+  '  - 必须是原文的逐字子串，不得加前缀、箭头或说明',
   'applicability: <适用范围：写明仓库 / 分支 / 目录>',
   'target: <回答目标>',
-  'claimSubject: <结论主体>',
-  'claimValue: <结论关键值>',
+  'claimSubject: <结论主体；必须原样出现在 target 或 anchorQuote 中>',
+  'claimValue: <结论关键值；必须原样出现在 target 或 anchorQuote 中>',
   'authorization: <拒绝下结论或请求授权的文本；仅任务要求不查时必填>',
+  '（义务 7 要求「引用含结论主体与关键值」；上面的逐字要求即其机检形态）',
 ].join('\n')
 
 const fail = (exitCode, message) => {
