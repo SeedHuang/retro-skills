@@ -1,4 +1,4 @@
-# evidence-before-conclusion 理解力测试：72 态覆盖矩阵
+# evidence-before-conclusion 理解度测试：72 态覆盖矩阵
 
 - 依据：`rules/evidence-before-conclusion.md:3-10`（触发句 + 义务 1–5）、本批 `questions.json` 的 12 个用例。
 - 状态编码：`(①,②,③,④,⑤)`，① 义务1、② 义务2、③ 义务3、④ 义务4、⑤ 义务5。

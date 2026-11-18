@@ -67,7 +67,7 @@
   }
   ```
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `scripts/rule-run.test.mjs` 追加：
 
@@ -119,12 +119,12 @@ test('理解度计分：缺题条目 = 叶未判定；全无适用叶 → rate n
 })
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `node --test scripts/rule-run.test.mjs`
 Expected: FAIL，`scoreUnderstanding is not defined`（或 import 报错）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `scripts/rule-run.test.mjs` 顶部 import 追加 `scoreUnderstanding`。`scripts/rule-run.mjs` 增加：
 
@@ -175,12 +175,12 @@ export function scoreUnderstanding(manifest, questions, leaves) {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `node --test scripts/rule-run.test.mjs`
 Expected: PASS（原有用例 + 新增 2 条）。
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Commit**（本批由用户一次性提交，未分步 commit）
 
 ```bash
 git add scripts/rule-run.mjs scripts/rule-run.test.mjs
@@ -199,7 +199,7 @@ git commit -m "feat(rule-eval): 理解度叶子计分纯函数（过叶/适用�
 - Consumes: Task 1 的 `scoreUnderstanding`。
 - Produces: `manifest.understandingScore`，结构同 Task 1 返回值；`judgeQuestion` 返回值不变（`{ status, reasons, manifest, manifestPath }`）。
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `scripts/rule-run.test.mjs` 追加（复用文件里已有的 `tempUnderstanding` 与 `run` 工具）：
 
@@ -229,12 +229,12 @@ test('judge 落盘 understandingScore：两叶两题，一过一不过 → 1/2',
 })
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `node --test scripts/rule-run.test.mjs`
 Expected: FAIL，`Cannot read properties of undefined (reading 'passed')`（`understandingScore` 未写）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `judgeQuestion` 内在 `manifest.questions[questionId] = {...}` 之后、`refreshManifest` 之前插入：
 
@@ -249,12 +249,12 @@ Expected: FAIL，`Cannot read properties of undefined (reading 'passed')`（`und
 
 说明：`questions` 已是 `judgeQuestion` 顶部加载的文档；`leaves.json` 缺失时 `scoreUnderstanding` 返回空 `leaves` 与 `rate: null`，不崩。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `node --test scripts/rule-run.test.mjs`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Commit**（本批由用户一次性提交，未分步 commit）
 
 ```bash
 git add scripts/rule-run.mjs scripts/rule-run.test.mjs
@@ -273,7 +273,7 @@ git commit -m "feat(rule-eval): judge 落盘理解度叶子得分"
 - Consumes: `manifest.understandingScore`（Task 2）；老 manifest 无该字段时就地调用 `scoreUnderstanding(manifest, questions, leaves)`。
 - Produces: §1 行文本 `x/y 叶（z%；na n 叶；未判定 m 叶）`；§3 表格 `| 叶子 | 状态 | 覆盖题 | 失败/未判定题 |`。
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `scripts/rule-report.test.mjs` 的「理解力/执行力段」用例里，写入 leaves/questions 并断言（放在现有 `buildUnderstandingSection` 断言之后）：
 
@@ -303,12 +303,12 @@ git commit -m "feat(rule-eval): judge 落盘理解度叶子得分"
     assert.match(md, /\| 理解力 \| 未判定（缺 understanding\/manifest\.json） \|/)
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `node --test scripts/rule-report.test.mjs`
 Expected: FAIL，`buildUnderstandingSection` 输出无叶子表。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `scripts/rule-report.mjs` 顶部 import 追加 `scoreUnderstanding`：
 
@@ -359,12 +359,12 @@ export const understandingScoreText = (score) =>
 
 把 `leafSection` 插进 `buildUnderstandingSection` 返回数组（在 `- 覆盖率（叶子口径）：...` 之后、`- skipped：...` 之前）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `node --test scripts/rule-report.test.mjs`
 Expected: PASS。
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Commit**（本批由用户一次性提交，未分步 commit）
 
 ```bash
 git add scripts/rule-report.mjs scripts/rule-report.test.mjs
@@ -380,7 +380,7 @@ git commit -m "feat(rule-eval): 报告展示理解度叶子得分"
 - Modify: `skills/rule-eval/SKILL.md`（四维表「理解力」行、判定口径）
 - Test: `npm run check`
 
-- [ ] **Step 1: 更新 spec §7**
+- [x] **Step 1: 更新 spec §7**
 
 把 §7 里理解度相关条目（如尚无则新增一条）写成：
 
@@ -388,7 +388,7 @@ git commit -m "feat(rule-eval): 报告展示理解度叶子得分"
 - 理解度计分（过叶数 / 适用叶数，spec §1）→ **已落地（2026-11-18）**：`rule-run.mjs` 的 `scoreUnderstanding` 派生并落 `manifest.understandingScore`；na 与未判定单列不稀释分母；报告 §1/§3 消费。
 ```
 
-- [ ] **Step 2: 更新 SKILL.md**
+- [x] **Step 2: 更新 SKILL.md**
 
 四维表「理解力」行「通过条件」追加：`；理解度 = 过叶/适用叶 × 100%（100% 放行）`。判定口径新增一条：
 
@@ -396,12 +396,12 @@ git commit -m "feat(rule-eval): 报告展示理解度叶子得分"
 - 理解度 = 过叶数 / 适用叶数 × 100%；叶过 ⇔ 覆盖该叶的每道适用题都 pass；`out-of-spec` / `skipped` / 机制阻塞题不参与，未判定叶单列不混入分母。
 ```
 
-- [ ] **Step 3: 跑全量检查**
+- [x] **Step 3: 跑全量检查**
 
 Run: `npm run check`
 Expected: `check 全部通过`，`# fail 0`。
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Commit**（本批由用户一次性提交，未分步 commit）
 
 ```bash
 git add docs/superpowers/specs/2026-11-17-execution-submission-trail-design.md skills/rule-eval/SKILL.md

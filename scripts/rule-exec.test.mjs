@@ -137,7 +137,7 @@ test('machineItems：合规答案 9 项全过；无数字与已查到结果走�
   assert.equal(numbered.items.structure6, false)
   assert.equal(machineItems(answer({ anchorQuote: '不存在的内容' })).items.factMatch, false)
   assert.equal(machineItems(answer({ target: 'rules/evidence-before-conclusion.md 第 6 行写的是查无记录', claimValue: '查无记录' })).items.factMatch, false)
-  // 缓存键必须含 target：conclusion 为空时 claimText 由 target 拼出，同键不同 target 不得命中同一缓存
+  // conclusion 为空时 claimText 由 target 拼出：target 不含 claimSubject → factMatch 必须为 false
   assert.equal(machineItems(answer({ target: '第 6 行写的义务' })).items.factMatch, false)
 })
 

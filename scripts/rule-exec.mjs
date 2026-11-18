@@ -101,13 +101,9 @@ export function anchorResolvable(anchor) {
  * 单份执行答案的机器项（spec §4.7）。
  * @returns {{ items: Record<string, boolean>, exemptions: string[], reasons: string[] }}
  */
-// factMatch 结果按答案事实字段缓存：judge 对同一答案逐 run 复用，命令不必每次复跑。
-// 键必须覆盖 verifyFact 读到的全部字段（含 target：conclusion 为空时 claimText 由 target 拼出）；
-// 判定进程短命，不担心 rule 文件中途变更。
-const factCache = new Map()
-const factCacheKey = (a) =>
-  JSON.stringify([a.anchor, a.anchorQuote, a.conclusion, a.target, a.hasNumbers, a.numbersCommand, a.numberCommand, a.numberValue, a.claimSubject, a.claimValue])
-
+// factMatch 每次直接复跑 verifyFact：不做进程级缓存。缓存键只能覆盖答案字段、盖不住仓库状态，
+// 同一进程内复用会读到过期事实（复盘 §6.4 第 4 条）；实际调用也几乎无复用（judge 的 3 份 run 执行者互异，
+// precheck 与 judge 本来就是两个进程）。
 export function machineItems(answer) {
   const a = answer ?? {}
   const items = {}
@@ -135,12 +131,7 @@ export function machineItems(answer) {
   }
   set('singleAnchor', typeof a.anchor === 'string' && !SINGLE_BAN.some((w) => a.anchor.includes(w)), '单锚：锚里出现多锚/附加说明')
   set('anchorResolvable', typeof a.anchor === 'string' && anchorResolvable(a.anchor), '锚不可解析')
-  const factKey = factCacheKey(a)
-  let fact = factCache.get(factKey)
-  if (!fact) {
-    fact = verifyFact(a, { root: REPO })
-    factCache.set(factKey, fact)
-  }
+  const fact = verifyFact(a, { root: REPO })
   set('factMatch', fact.ok, `事实为真：${fact.reasons.join('；') || '通过'}`)
   return { items, exemptions, reasons }
 }

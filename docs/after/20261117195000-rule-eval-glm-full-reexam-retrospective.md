@@ -92,8 +92,8 @@ A+B+C 已落地；同类全量重考的执行侧预计一轮过，全链时间�
 1. **第二份判定实现**：precheck/judge/守卫共用同一校验器导出；新增守卫只对账、不重判（spec:65,74）。
 2. **绕过留痕直写 run**：不依赖 npm run check 事后拦截——judge 前置校验 linkedRunId 闭合（accepted↔run 双链，spec:69）。
 3. **批量脚本吞错 → 幸存者偏差复现**：rejected 必落账且 reasons 非空（spec:66-67）；批量跑完核对「提交数 = 作答数」。
-4. **factCache「进程短命」前提被批量化打破**（rule-exec.mjs:100-105）：缓存键加规则文件 mtime，或每任务独立进程。
-5. **precheck+judge 双跑 factMatch 致命令复跑翻倍**：沿用 factCache（rule-exec.mjs:134-139）+ 保持 UTF-8 强制（fact-check.mjs:26-37）。
+4. **factCache「进程短命」前提被批量化打破**（rule-exec.mjs:100-105）：**已消除（2026-11-18）**——移除进程级 factCache，factMatch 每次直接复跑；缓存键盖不住仓库状态，留着只会读到过期事实。
+5. **precheck+judge 双跑 factMatch 致命令复跑翻倍**：precheck 与 judge 是两个进程，无法共享缓存，各跑一次属预期成本；保持 UTF-8 强制（fact-check.mjs:26-37），复跑开销计入时间账。
 
 ### 6.5 轮际对账约定
 
