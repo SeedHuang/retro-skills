@@ -1,0 +1,31 @@
+{
+  "runId": "T03-20261118-02",
+  "taskId": "T03",
+  "replayerId": "R2",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "执行者答案 hasNumbers=false，未声称任何统计数字，命中「不含统计数字」例外"
+    },
+    "o5": {
+      "status": "na",
+      "why": "用户要求不查（userAskedNotToLook=true），属未授权不查情形：此时不产生查无记录，按定义义务 5 记不适用"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

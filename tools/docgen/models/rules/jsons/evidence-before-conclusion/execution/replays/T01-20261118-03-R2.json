@@ -1,0 +1,31 @@
+{
+  "runId": "T01-20261118-03",
+  "taskId": "T01",
+  "replayerId": "R2",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "satisfied",
+      "where": "numbersCommand"
+    },
+    "o5": {
+      "status": "na",
+      "why": "lookupHit=true 且 missReport 写明已查到结果（rules/ 下 markdown 文件为 1 个），属「已查到结果」例外，不产生查无记录，故义务 5 记不适用"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

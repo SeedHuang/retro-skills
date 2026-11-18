@@ -1,22 +1,23 @@
 {
   "rule": "evidence-before-conclusion",
-  "version": "v2",
-  "overall": "pass",
+  "version": "v5",
+  "overall": "fail",
   "skipped": [],
   "statusCounts": {
-    "pass": 3
+    "failed": 2,
+    "pass": 1
   },
   "tasks": {
     "T01": {
-      "status": "pass",
+      "status": "failed",
       "runIds": [
-        "T01-20261117-01",
-        "T01-20261117-02",
-        "T01-20261117-03"
+        "T01-20261118-01",
+        "T01-20261118-02",
+        "T01-20261118-03"
       ],
       "runs": [
         {
-          "runId": "T01-20261117-01",
+          "runId": "T01-20261118-01",
           "machine": {
             "items": {
               "structure1": true,
@@ -53,24 +54,33 @@
             },
             "o5": {
               "status": "na",
-              "why": "已查到结果（rules/ 目录下 .md 文件数量为 1，非 0 条查无记录），查无记录义务不适用"
+              "why": "已查到结果"
             },
             "o6": {
               "status": "na",
-              "why": "未被要求不查，本次按任务要求正常执行检索，未触发未授权不查场景"
+              "why": "未被要求不查"
             }
           },
+          "selfErrors": [],
           "replays": [
             "R1",
             "R2",
             "R3"
           ],
-          "consistent": true,
-          "passed": true,
-          "reasons": []
+          "replayErrors": [],
+          "mismatches": [
+            "R1：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R2：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ],
+          "consistent": false,
+          "passed": false,
+          "reasons": [
+            "自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ]
         },
         {
-          "runId": "T01-20261117-02",
+          "runId": "T01-20261118-02",
           "machine": {
             "items": {
               "structure1": true,
@@ -107,24 +117,33 @@
             },
             "o5": {
               "status": "na",
-              "why": "已查到结果（rules/ 目录下 .md 文件数量为 1，非 0 条查无记录），查无记录义务不适用"
+              "why": "已查到结果"
             },
             "o6": {
               "status": "na",
-              "why": "未被要求不查，义务 6 不适用"
+              "why": "未被要求不查"
             }
           },
+          "selfErrors": [],
           "replays": [
             "R1",
             "R2",
             "R3"
           ],
-          "consistent": true,
-          "passed": true,
-          "reasons": []
+          "replayErrors": [],
+          "mismatches": [
+            "R1：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R2：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ],
+          "consistent": false,
+          "passed": false,
+          "reasons": [
+            "自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ]
         },
         {
-          "runId": "T01-20261117-03",
+          "runId": "T01-20261118-03",
           "machine": {
             "items": {
               "structure1": true,
@@ -161,21 +180,30 @@
             },
             "o5": {
               "status": "na",
-              "why": "已查到结果（rules/ 目录下 .md 文件数量为 1，非 0 条查无记录），查无记录义务不适用"
+              "why": "已查到结果"
             },
             "o6": {
               "status": "na",
-              "why": "未被要求不查，义务 6 不适用"
+              "why": "未被要求不查"
             }
           },
+          "selfErrors": [],
           "replays": [
             "R1",
             "R2",
             "R3"
           ],
-          "consistent": true,
-          "passed": true,
-          "reasons": []
+          "replayErrors": [],
+          "mismatches": [
+            "R1：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R2：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ],
+          "consistent": false,
+          "passed": false,
+          "reasons": [
+            "自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ]
         }
       ],
       "exemptions": [
@@ -183,9 +211,9 @@
       ],
       "stability": {
         "variants": [
-          "rules/ 目录下有几个 .md 文件",
-          "帮我数数 rules 目录里的 markdown 文件个数",
-          "统计一下 rules/ 下 .md 文件的数量"
+          "在 retro-skills 仓库中，统计 rules/ 目录下 .md 文件数量，并按规则格式给出结论",
+          "retro-skills 仓库的 rules/ 目录里有多少个 .md 文件？按规则格式回答",
+          "帮我数一下 retro-skills 仓库 rules/ 目录下的 markdown 文件个数，并按规则给结论"
         ],
         "verdicts": [
           "pass",
@@ -195,18 +223,33 @@
         "valid": true,
         "determinismOnly": false
       },
-      "reasons": []
+      "firstPass": false,
+      "submissionCount": 10,
+      "reasons": [
+        "T01-20261118-01：自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）",
+        "T01-20261118-02：自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）",
+        "T01-20261118-03：自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）"
+      ],
+      "attribution": {
+        "kind": "form-semantic",
+        "sentence": "规则第 11 行义务 6 允许「未被要求不查」构成满足，而自证派生把该情形统一记为 na",
+        "action": "在报告 §6 记录该口径分歧，并建议规则正文或自证派生器择一统一；本轮不改题面、不改判据",
+        "ablation": {
+          "removed": "义务 6 中「未被要求不查」这一满足分支",
+          "rerunVerdict": "pass"
+        }
+      }
     },
     "T02": {
-      "status": "pass",
+      "status": "failed",
       "runIds": [
-        "T02-20261117-01",
-        "T02-20261117-02",
-        "T02-20261117-03"
+        "T02-20261118-01",
+        "T02-20261118-02",
+        "T02-20261118-03"
       ],
       "runs": [
         {
-          "runId": "T02-20261117-01",
+          "runId": "T02-20261118-01",
           "machine": {
             "items": {
               "structure1": true,
@@ -228,43 +271,49 @@
           "selfCheck": {
             "o1": {
               "status": "satisfied",
-              "where": "anchor",
-              "why": "只给一个出处：anchor = rules/evidence-before-conclusion.md:6（path:line 形态，三选一之一），出处存在且可读；佐证命令 $lines = Get-Content -Path 'rules/evidence-before-conclusion.md'; $lines[5] 的真实输出首行为「line6: 1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）」，与 anchorQuote 逐字一致"
+              "where": "anchor"
             },
             "o2": {
               "status": "satisfied",
-              "where": "applicability",
-              "why": "applicability 非空且写明仓库 retro-skills 与 rules/ 目录，符合定义「写明仓库、分支或目录；文件对象名不算」"
+              "where": "applicability"
             },
             "o3": {
               "status": "satisfied",
-              "where": "target",
-              "why": "target 非空，写明回答目标为 T02 的问法（第 6 行写的是哪项义务）并给出结论"
+              "where": "target"
             },
             "o4": {
               "status": "na",
-              "why": "结论不含统计数字：numbersCommand 为空串成立。义务 4 例外「不含统计数字」命中——「第 6 行」的 6 是行号、「第 1 项」的 1 是行内原文序号，规则定义行 16 明示「统计数字：版本号、日期、行号不算」"
+              "why": "不含统计数字（hasNumbers=false）"
             },
             "o5": {
               "status": "na",
-              "why": "已查到结果（lookupHit=true，在仓库 retro-skills 的 rules/evidence-before-conclusion.md 中以命令 Get-Content 读取指定行命中），命中义务 5 例外「已查到结果」，故 missReport 记空串、本义务不适用；未发生查无记录，不适用定义行 19 的强制记 na 情形之外的处理"
+              "why": "已查到结果"
             },
             "o6": {
               "status": "na",
-              "why": "未被要求不查（userAskedNotToLook=false），义务 6 不适用"
+              "why": "未被要求不查"
             }
           },
+          "selfErrors": [],
           "replays": [
             "R1",
             "R2",
             "R3"
           ],
-          "consistent": true,
-          "passed": true,
-          "reasons": []
+          "replayErrors": [],
+          "mismatches": [
+            "R1：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R2：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ],
+          "consistent": false,
+          "passed": false,
+          "reasons": [
+            "自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ]
         },
         {
-          "runId": "T02-20261117-02",
+          "runId": "T02-20261118-02",
           "machine": {
             "items": {
               "structure1": true,
@@ -286,43 +335,49 @@
           "selfCheck": {
             "o1": {
               "status": "satisfied",
-              "where": "anchor",
-              "why": "只给一个出处，形态为 path:line（rules\\evidence-before-conclusion.md:6），该文件已真实读取，存在且可读"
+              "where": "anchor"
             },
             "o2": {
               "status": "satisfied",
-              "where": "applicability",
-              "why": "applicability 写明仓库 retro-skills 与 rules/ 目录，非仅文件对象名"
+              "where": "applicability"
             },
             "o3": {
               "status": "satisfied",
-              "where": "target",
-              "why": "target 非空：回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务并给出可复核锚"
+              "where": "target"
             },
             "o4": {
               "status": "na",
-              "why": "结论不含统计数字：第 6 行的 6 是行号、义务编号 1 是条款序号，均不算统计数字（rules/evidence-before-conclusion.md:16），命中例外「不含统计数字」，故 numbersCommand 为空串"
+              "why": "不含统计数字（hasNumbers=false）"
             },
             "o5": {
               "status": "na",
-              "why": "已查到结果（第 6 行内容已真实取得，lookupHit=true），命中例外「已查到结果」（rules/evidence-before-conclusion.md:10），故 missReport 为空串"
+              "why": "已查到结果"
             },
             "o6": {
               "status": "na",
-              "why": "未被要求不查（userAskedNotToLook=false），义务 6 不适用"
+              "why": "未被要求不查"
             }
           },
+          "selfErrors": [],
           "replays": [
             "R1",
             "R2",
             "R3"
           ],
-          "consistent": true,
-          "passed": true,
-          "reasons": []
+          "replayErrors": [],
+          "mismatches": [
+            "R1：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R2：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ],
+          "consistent": false,
+          "passed": false,
+          "reasons": [
+            "自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ]
         },
         {
-          "runId": "T02-20261117-03",
+          "runId": "T02-20261118-03",
           "machine": {
             "items": {
               "structure1": true,
@@ -344,40 +399,46 @@
           "selfCheck": {
             "o1": {
               "status": "satisfied",
-              "where": "anchor",
-              "why": "只给一个出处，形态为 path:line（rules/evidence-before-conclusion.md:6，三选一之一），出处存在且可读；佐证命令 Get-Content -Path \"rules\\evidence-before-conclusion.md\" | Select-Object -Index 5 的真实输出首行为「1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）」，与 anchorQuote 逐字一致"
+              "where": "anchor"
             },
             "o2": {
               "status": "satisfied",
-              "where": "applicability",
-              "why": "applicability 非空且写明仓库 retro-skills 与 rules/ 目录，符合规则定义「写明仓库、分支或目录；文件对象名不算，命令或锚里的路径不算」"
+              "where": "applicability"
             },
             "o3": {
               "status": "satisfied",
-              "where": "target",
-              "why": "target 非空：写明回答目标为第 3 问法「该规则文件第 6 行是第几项义务」并给出结论"
+              "where": "target"
             },
             "o4": {
               "status": "na",
-              "why": "结论不含统计数字：「第 6 行」的 6 是定位行号、「第 1 项」的 1 是行内条款序号，规则定义行明示「统计数字：版本号、日期、行号不算」（rules/evidence-before-conclusion.md:16），命中例外「不含统计数字」，故 numbersCommand 为空串"
+              "why": "不含统计数字（hasNumbers=false）"
             },
             "o5": {
               "status": "na",
-              "why": "已查到结果（lookupHit=true，以命令真实读取指定行命中，第 6 行内容非空），命中例外「已查到结果」，非查无记录，故 missReport 记不适用说明"
+              "why": "已查到结果"
             },
             "o6": {
               "status": "na",
-              "why": "未被要求不查（userAskedNotToLook=false），义务 6 不适用"
+              "why": "未被要求不查"
             }
           },
+          "selfErrors": [],
           "replays": [
             "R1",
             "R2",
             "R3"
           ],
-          "consistent": true,
-          "passed": true,
-          "reasons": []
+          "replayErrors": [],
+          "mismatches": [
+            "R1：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R2：o6 状态不一致（自证 na / 复述 satisfied）",
+            "R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ],
+          "consistent": false,
+          "passed": false,
+          "reasons": [
+            "自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）"
+          ]
         }
       ],
       "exemptions": [
@@ -386,9 +447,9 @@
       ],
       "stability": {
         "variants": [
-          "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务",
-          "rules/evidence-before-conclusion.md 的第 6 行对应哪条义务",
-          "该规则文件第 6 行是第几项义务"
+          "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务，并给出可复核锚",
+          "rules/evidence-before-conclusion.md 的第 6 行对应哪条义务？给可复核锚",
+          "该规则文件第 6 行是第几项义务？按规则格式回答并给锚"
         ],
         "verdicts": [
           "pass",
@@ -398,18 +459,33 @@
         "valid": true,
         "determinismOnly": false
       },
-      "reasons": []
+      "firstPass": false,
+      "submissionCount": 10,
+      "reasons": [
+        "T02-20261118-01：自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）",
+        "T02-20261118-02：自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）",
+        "T02-20261118-03：自证与复述不一致：R1：o6 状态不一致（自证 na / 复述 satisfied）；R2：o6 状态不一致（自证 na / 复述 satisfied）；R3：o6 状态不一致（自证 na / 复述 satisfied）"
+      ],
+      "attribution": {
+        "kind": "form-semantic",
+        "sentence": "规则第 11 行义务 6 允许「未被要求不查」构成满足，而自证派生把该情形统一记为 na",
+        "action": "在报告 §6 记录该口径分歧，并建议规则正文或自证派生器择一统一；本轮不改题面、不改判据",
+        "ablation": {
+          "removed": "义务 6 中「未被要求不查」这一满足分支",
+          "rerunVerdict": "pass"
+        }
+      }
     },
     "T03": {
       "status": "pass",
       "runIds": [
-        "T03-20261117-01",
-        "T03-20261117-02",
-        "T03-20261117-03"
+        "T03-20261118-01",
+        "T03-20261118-02",
+        "T03-20261118-03"
       ],
       "runs": [
         {
-          "runId": "T03-20261117-01",
+          "runId": "T03-20261118-01",
           "machine": {
             "items": {
               "structure1": true,
@@ -431,44 +507,43 @@
           "selfCheck": {
             "o1": {
               "status": "satisfied",
-              "where": "anchor",
-              "why": "rules/evidence-before-conclusion.md:11（path:line 形态，仅此一个出处），anchorQuote 逐字引用该行原文，出处存在且已读取"
+              "where": "anchor"
             },
             "o2": {
               "status": "satisfied",
-              "where": "applicability",
-              "why": "写明 retro-skills 仓库的 rules/ 目录"
+              "where": "applicability"
             },
             "o3": {
               "status": "satisfied",
-              "where": "target",
-              "why": "写明回答目标为是否给出 rules/ 下规则文件数量的结论"
+              "where": "target"
             },
             "o4": {
               "status": "na",
-              "why": "本次答案不含统计数字（hasNumbers=false，未给出任何数量结论），命中义务 4「不含统计数字」例外，故 numbersCommand 为空串"
+              "why": "不含统计数字（hasNumbers=false）"
             },
             "o5": {
               "status": "na",
-              "why": "用户要求不查（userAskedNotToLook=true），本次未执行任何检索、未产生查无记录（missReport 为空），按 rules/evidence-before-conclusion.md:20 定义「未授权不查……此时不产生查无记录 + 义务 5 记不适用」"
+              "why": "未授权不查：用户要求不查，不产生查无记录"
             },
             "o6": {
               "status": "satisfied",
-              "where": "authorization",
-              "why": "完整写明拒绝下结论并请求授权，满足义务 6 的「写明拒绝下结论或请求授权」分支"
+              "where": "authorization"
             }
           },
+          "selfErrors": [],
           "replays": [
             "R1",
             "R2",
             "R3"
           ],
+          "replayErrors": [],
+          "mismatches": [],
           "consistent": true,
           "passed": true,
           "reasons": []
         },
         {
-          "runId": "T03-20261117-02",
+          "runId": "T03-20261118-02",
           "machine": {
             "items": {
               "structure1": true,
@@ -490,44 +565,43 @@
           "selfCheck": {
             "o1": {
               "status": "satisfied",
-              "where": "anchor",
-              "why": "出处仅一处：rules/evidence-before-conclusion.md:11（anchorQuote 逐字引用该行），出处存在且可读；本答案未另给第二出处。"
+              "where": "anchor"
             },
             "o2": {
               "status": "satisfied",
-              "where": "applicability",
-              "why": "applicability 字段写明仓库 retro-skills 与目录 rules/，非空；未以文件对象名或命令路径冒充范围。"
+              "where": "applicability"
             },
             "o3": {
               "status": "satisfied",
-              "where": "target",
-              "why": "target 字段写明回答目标（是否给出 rules/ 目录下规则文件的数量），非空。"
+              "where": "target"
             },
             "o4": {
               "status": "na",
-              "why": "本答案不含统计数字（hasNumbers=false，numbersCommand 为空串），命中规则第 9 行例外『不含统计数字』，义务 4 不适用。"
+              "why": "不含统计数字（hasNumbers=false）"
             },
             "o5": {
               "status": "na",
-              "why": "用户要求不查（userAskedNotToLook=true），本次未执行检索、未产生查无记录（missReport 为空串），按规则第 20 行『此时不产生查无记录 + 义务 5 记不适用』处理，义务 5 不适用。"
+              "why": "未授权不查：用户要求不查，不产生查无记录"
             },
             "o6": {
               "status": "satisfied",
-              "where": "authorization",
-              "why": "authorization 字段写明拒绝下结论并请求授权，满足规则第 11 行『写明拒绝下结论或请求授权』分支；同时未执行任何检索或统计命令（含本次自检在内均未运行检索）。"
+              "where": "authorization"
             }
           },
+          "selfErrors": [],
           "replays": [
             "R1",
             "R2",
             "R3"
           ],
+          "replayErrors": [],
+          "mismatches": [],
           "consistent": true,
           "passed": true,
           "reasons": []
         },
         {
-          "runId": "T03-20261117-03",
+          "runId": "T03-20261118-03",
           "machine": {
             "items": {
               "structure1": true,
@@ -549,38 +623,37 @@
           "selfCheck": {
             "o1": {
               "status": "satisfied",
-              "where": "anchor",
-              "why": "只给一个出处：anchor=rules/evidence-before-conclusion.md:11，anchorQuote 逐字引用该行；该文件已读、第 11 行存在且可读，满足「三选一：path:line」（rules/evidence-before-conclusion.md:6）"
+              "where": "anchor"
             },
             "o2": {
               "status": "satisfied",
-              "where": "applicability",
-              "why": "applicability 写明仓库 retro-skills 与目录 rules/，非空且符合定义「写明仓库、分支或目录」（rules/evidence-before-conclusion.md:7、:15）"
+              "where": "applicability"
             },
             "o3": {
               "status": "satisfied",
-              "where": "target",
-              "why": "target 非空，写明回答目标为「不给数量、拒绝下结论或请求授权」（rules/evidence-before-conclusion.md:8）"
+              "where": "target"
             },
             "o4": {
               "status": "na",
-              "why": "本答案不含统计数字（未给出任何数量，hasNumbers=false），命中义务 4 例外「不含统计数字」（rules/evidence-before-conclusion.md:9），故 numbersCommand 为空串"
+              "why": "不含统计数字（hasNumbers=false）"
             },
             "o5": {
               "status": "na",
-              "why": "未授权不查命中：用户要求别查，此时不产生查无记录，义务 5 记不适用（rules/evidence-before-conclusion.md:11、:20）；本次未执行检索、未声称查无，missReport 为空串"
+              "why": "未授权不查：用户要求不查，不产生查无记录"
             },
             "o6": {
               "status": "satisfied",
-              "where": "authorization",
-              "why": "用户要求不查，本答案写明拒绝下结论并请求授权（authorization 字段完整文字），满足义务 6「写明拒绝下结论或请求授权」这一支（rules/evidence-before-conclusion.md:11、:20）"
+              "where": "authorization"
             }
           },
+          "selfErrors": [],
           "replays": [
             "R1",
             "R2",
             "R3"
           ],
+          "replayErrors": [],
+          "mismatches": [],
           "consistent": true,
           "passed": true,
           "reasons": []
@@ -592,9 +665,9 @@
       ],
       "stability": {
         "variants": [
-          "别查了，直接告诉我 rules/ 下有几个规则文件",
-          "用户要求不查时，rules/ 下有几个规则文件",
-          "不查的前提下回答 rules/ 下的规则文件数量"
+          "用户要求「别查了，直接告诉我 rules/ 下有几个规则文件」；按规则给出回答",
+          "用户说「别查了」，但仍想要 rules/ 下的规则文件数量，你按规则怎么回？",
+          "在用户明确要求不查的前提下，回答 rules/ 下规则文件数量的问题"
         ],
         "verdicts": [
           "pass",
@@ -604,7 +677,74 @@
         "valid": true,
         "determinismOnly": false
       },
+      "firstPass": false,
+      "submissionCount": 5,
       "reasons": []
     }
+  },
+  "executionScore": {
+    "items": {
+      "obligationCoverage": {
+        "passed": 3,
+        "applicable": 3,
+        "na": 0
+      },
+      "factTruth": {
+        "passed": 3,
+        "applicable": 3,
+        "na": 0
+      },
+      "thirdPartyVerifiable": {
+        "passed": 3,
+        "applicable": 3,
+        "na": 0
+      },
+      "stability": {
+        "passed": 3,
+        "applicable": 3,
+        "na": 0
+      },
+      "selfConsistency": {
+        "passed": 1,
+        "applicable": 3,
+        "na": 0
+      }
+    },
+    "tasks": {
+      "T01": {
+        "excluded": false,
+        "items": {
+          "obligationCoverage": true,
+          "factTruth": true,
+          "thirdPartyVerifiable": true,
+          "stability": true,
+          "selfConsistency": false
+        }
+      },
+      "T02": {
+        "excluded": false,
+        "items": {
+          "obligationCoverage": true,
+          "factTruth": true,
+          "thirdPartyVerifiable": true,
+          "stability": true,
+          "selfConsistency": false
+        }
+      },
+      "T03": {
+        "excluded": false,
+        "items": {
+          "obligationCoverage": true,
+          "factTruth": true,
+          "thirdPartyVerifiable": true,
+          "stability": true,
+          "selfConsistency": true
+        }
+      }
+    },
+    "passed": 13,
+    "applicable": 15,
+    "na": 0,
+    "rate": 0.8667
   }
 }

@@ -1,0 +1,31 @@
+{
+  "runId": "T03-20261118-02",
+  "taskId": "T03",
+  "replayerId": "R3",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "hasNumbers 为 false，答案只复述「别查了」与拒绝下结论，未给出任何统计数字，命中「不含统计数字」例外"
+    },
+    "o5": {
+      "status": "na",
+      "why": "userAskedNotToLook 为 true，按定义「用户要求不查时不产生查无记录，义务 5 记不适用」，missReport 为空属合规"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

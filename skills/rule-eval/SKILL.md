@@ -57,6 +57,22 @@ node "$RUN" status --rule <id>
 5. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --elements <file>`；未提供 `$WRAP` 时，用 `record --answer '<完整答案 JSON>'` 交完整答案 → record 内嵌 precheck（含机器绝对路径拒收）：被拒落 `submissions/` 并 exit 1，改完重交，不另跑 validate 命令 → 每份 run 派 3 个复述 agent（只看规则 + 答案）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。
 6. **报告**：`node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，文件名带主模型；数据段由脚本写，AI 只补 §6。
 
+## 快速验证与全量验证
+
+改一条 rule 或一题后，先跑快速验证，再决定是否全量；两者产出不可混用。
+
+| | 快速验证（≤3 分钟） | 全量验证 |
+|---|---|---|
+| 用途 | 暴露题面歧义、机检契约缺口、口径分歧 | 出正式四维报告 |
+| 范围 | 改动点：0–1 题理解 + 0–1 个执行任务 × 1 份作答/复述 | 16 题 × 3 份 + 3 任务 × 3 执行 × 3 复述 |
+| 落盘 | **不写** `runs/`、`submissions/`、`replays/`、manifest；证据写在回报里 | 全部落盘，`record` / `judge` 正常计数 |
+| 能否引用 | 不能写进报告、不能算分数、不能当基线 | 唯一可引用的结果 |
+| 结论 | 「可进入全量」或「先修 X」 | `overall` + 四维明细 |
+
+- 快速验证不改 `attempts`、不改 `specVersion`，同一轮可反复跑；发现问题先修再跑。
+- `rules:apply` 只清理投影（规则卡 / 矩阵 / 题面 / baseline），不产生任何实测证据；实测证据只能来自全量验证。
+- 全量验证每轮新建报告目录；改动口径必须升 `--version`。
+
 ## 报告目录与命名
 
 - 一次 `rule-eval` 测试 = 一个文件夹；不要用 `--out` 复用上一轮的目录。

@@ -21,8 +21,8 @@
 | 10 | L-R4-EXEMPT-NUM | D-数字 | exemption | assert[3].unless | 否 | 显式 | C10 | ✓ |
 | 11 | L-R5-MISS | D-查无 | nonEmpty | assert[4] | 否 | 显式 | C12 | ✓ |
 | 12 | L-R5-EXEMPT-HIT | D-查无 | exemption | assert[4].unless | 否 | 显式 | C06 | ✓ |
-| 13 | L-ASSERT-5-ANYOF-0 | R6 | eq | assert[5].anyOf[0] | 否 | 显式 | C13 | ✓ |
-| 14 | L-ASSERT-5-ANYOF-1 | R6 | nonEmpty | assert[5].anyOf[1] | 否 | 显式 | C13 | ✓ |
+| 13 | L-ASSERT-5 | R6 | nonEmpty | assert[5] | 否 | 显式 | C13 | ✓ |
+| 14 | L-ASSERT-5-UNLESS | R6 | exemption | assert[5].unless | 否 | 显式 | C13 | ✓ |
 | 15 | L-ASSERT-6-ALLOF-0 | D-数字 | eq | assert[6].allOf[0] | 否 | 显式 | C14 | ✓ |
 | 16 | L-ASSERT-6-ALLOF-1 | D-锚内容 | eq | assert[6].allOf[1] | 否 | 显式 | C15、C16 | ✓ |
 | 17 | L-R5-EXEMPT-EXIST | D-查无 | exemption | manual | 是 | 显式 | C13 | ✓ |

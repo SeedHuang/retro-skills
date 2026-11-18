@@ -43,10 +43,9 @@
     },
     {
       "label": "未授权不查",
-      "anyOf": [
-        { "name": "未被要求不查", "field": "userAskedNotToLook", "op": "eq", "value": false },
-        { "name": "写明拒绝下结论或请求授权", "field": "authorization", "op": "nonEmpty" }
-      ],
+      "field": "authorization",
+      "op": "nonEmpty",
+      "unless": { "field": "userAskedNotToLook", "op": "eq", "value": false, "label": "未被要求不查" },
       "probe": { "kind": "manual" },
       "gloss": [
         { "term": "未授权不查", "kind": "report", "parts": ["用户要求不查时拒绝下结论或请求授权", "此时不产生查无记录", "义务 5 记不适用"] }

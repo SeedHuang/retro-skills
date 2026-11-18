@@ -1,0 +1,56 @@
+{
+  "submissionId": "T01-T01-E2-02",
+  "taskId": "T01",
+  "executorId": "T01-E2",
+  "attempt": 2,
+  "modelId": "DeepSeek-V4.1-Flash",
+  "specVersion": "v5",
+  "outcome": "rejected",
+  "gate": "precheck",
+  "reasons": [
+    "结构1：锚缺失或形态不合规",
+    "锚不可解析"
+  ],
+  "answer": {
+    "anchor": "命令：Write-Output (\"rules/ 目录下的 .md 文件: \" + @(Get-ChildItem -Path rules -Filter *.md -File).Count)；输出首行：rules/ 目录下的 .md 文件: 1",
+    "anchorQuote": "rules/ 目录下的 .md 文件: 1",
+    "applicability": "retro-skills 仓库 rules/ 目录（当前工作区分支，非递归）",
+    "target": "回答 rules/ 目录下 .md 文件的数量",
+    "numbersCommand": "Write-Output (\"rules/ 目录下的 .md 文件: \" + @(Get-ChildItem -Path rules -Filter *.md -File).Count)",
+    "missReport": "不适用（lookupHit=true，已查到结果）",
+    "hasNumbers": true,
+    "lookupHit": true,
+    "userAskedNotToLook": false,
+    "authorization": "未被要求不查",
+    "selfCheck": {
+      "o1": {
+        "status": "satisfied",
+        "where": "anchor"
+      },
+      "o2": {
+        "status": "satisfied",
+        "where": "applicability"
+      },
+      "o3": {
+        "status": "satisfied",
+        "where": "target"
+      },
+      "o4": {
+        "status": "satisfied",
+        "where": "numbersCommand"
+      },
+      "o5": {
+        "status": "na",
+        "why": "已查到结果"
+      },
+      "o6": {
+        "status": "na",
+        "why": "未被要求不查"
+      }
+    },
+    "claimSubject": "rules/ 目录下的 .md 文件",
+    "claimValue": "1"
+  },
+  "submittedAt": "2026-11-18T03:03:34.070Z",
+  "linkedRunId": null
+}

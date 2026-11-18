@@ -1,0 +1,31 @@
+{
+  "runId": "T01-20261118-01",
+  "taskId": "T01",
+  "replayerId": "R2",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "satisfied",
+      "where": "numbersCommand"
+    },
+    "o5": {
+      "status": "na",
+      "why": "执行者声明 lookupHit=true（已查到结果），命中「例外：已查到结果」，查无记录义务不适用，即使 missReport 为空也不构成缺失"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

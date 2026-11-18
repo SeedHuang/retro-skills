@@ -989,8 +989,8 @@
       },
       "interpretation": false,
       "covers": [
-        "L-ASSERT-5-ANYOF-0",
-        "L-ASSERT-5-ANYOF-1",
+        "L-ASSERT-5",
+        "L-ASSERT-5-UNLESS",
         "L-R5-EXEMPT-EXIST"
       ]
     },

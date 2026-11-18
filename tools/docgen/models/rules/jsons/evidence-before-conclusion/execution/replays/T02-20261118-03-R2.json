@@ -1,0 +1,31 @@
+{
+  "runId": "T02-20261118-03",
+  "taskId": "T02",
+  "replayerId": "R2",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "执行者答案声明 hasNumbers=false，且结论不含统计数字，命中「不含统计数字」例外，故取数命令为空不构成缺失"
+    },
+    "o5": {
+      "status": "na",
+      "why": "lookupHit=true，已查到结果，命中「已查到结果」例外，故查无记录栏为空不构成缺失"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

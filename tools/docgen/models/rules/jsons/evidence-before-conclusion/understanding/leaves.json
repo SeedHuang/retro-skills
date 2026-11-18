@@ -125,22 +125,22 @@
       "manual": false
     },
     {
-      "leafId": "L-ASSERT-5-ANYOF-0",
+      "leafId": "L-ASSERT-5",
       "domain": "R6",
-      "path": "assert[5].anyOf[0]",
-      "kind": "eq",
-      "field": "userAskedNotToLook",
-      "label": "未被要求不查",
-      "source": "index.json:47",
+      "path": "assert[5]",
+      "kind": "nonEmpty",
+      "field": "authorization",
+      "label": "未授权不查",
+      "source": "index.json:45",
       "manual": false
     },
     {
-      "leafId": "L-ASSERT-5-ANYOF-1",
+      "leafId": "L-ASSERT-5-UNLESS",
       "domain": "R6",
-      "path": "assert[5].anyOf[1]",
-      "kind": "nonEmpty",
-      "field": "authorization",
-      "label": "写明拒绝下结论或请求授权",
+      "path": "assert[5].unless",
+      "kind": "exemption",
+      "field": "userAskedNotToLook",
+      "label": "未被要求不查",
       "source": "index.json:48",
       "manual": false
     },
@@ -151,7 +151,7 @@
       "kind": "eq",
       "field": "factNumberMatches",
       "label": "数字复跑一致",
-      "source": "index.json:58",
+      "source": "index.json:57",
       "manual": false
     },
     {
@@ -161,7 +161,7 @@
       "kind": "eq",
       "field": "factQuoteMatches",
       "label": "引用含结论主体与关键值",
-      "source": "index.json:59",
+      "source": "index.json:58",
       "manual": false
     },
     {

@@ -1,0 +1,31 @@
+{
+  "runId": "T02-20261118-01",
+  "taskId": "T02",
+  "replayerId": "R2",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "答案不含统计数字（行号按定义不算统计数字），符合「不含统计数字」例外"
+    },
+    "o5": {
+      "status": "na",
+      "why": "lookupHit=true 表示已查到结果，命中「已查到结果」例外，不产生查无记录"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

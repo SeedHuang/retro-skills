@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { ANSWER_FIELDS, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
+import { ANSWER_FIELDS, FORMAT_SPEC, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 import { validateSelfCheck } from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -31,6 +31,16 @@ test('parseElements：key: value / 全角冒号 / 注释与空行；未知键与
   assert.ok(parseElements('foo: 1').errors.some((e) => e.includes('未知要素：foo')))
   assert.ok(parseElements('just text').errors.some((e) => e.includes('不是 key: value 形态')))
   assert.ok(parseElements('applicability: a\napplicability: b').errors.some((e) => e.includes('重复：applicability')))
+})
+
+test('FORMAT_SPEC：S4 五条约束齐备，且非要素行一律为 # 注释（不与 parseElements 文法冲突）', () => {
+  assert.match(FORMAT_SPEC, /hasNumbers=false 时留空/)
+  assert.match(FORMAT_SPEC, /锚内不得出现 →、（、「/)
+  assert.match(FORMAT_SPEC, /输出首行不得含空格/)
+  assert.match(FORMAT_SPEC, /anchorQuote 必须是原文的逐字子串/)
+  assert.match(FORMAT_SPEC, /claimSubject: .*必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到/)
+  assert.match(FORMAT_SPEC, /claimValue: .*必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到/)
+  assert.deepEqual(parseElements(FORMAT_SPEC).errors, [])
 })
 
 test('wrapAnswer：命令锚由命令 + 输出首行派生；selfCheck o1–o6 全派生', () => {
