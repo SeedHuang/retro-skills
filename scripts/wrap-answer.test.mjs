@@ -20,7 +20,7 @@ const commandElements = () => ({
   lookupHit: 'true',
   applicability: 'retro-skills 仓库 rules/ 目录',
   target: '统计 .md 文件数量',
-  claimSubject: 'rules/目录下.md文件数量',
+  claimSubject: 'console.log(1)',
   claimValue: '1',
 })
 
@@ -38,8 +38,8 @@ test('FORMAT_SPEC：S4 五条约束齐备，且非要素行一律为 # 注释（
   assert.match(FORMAT_SPEC, /锚内不得出现 →、（、「/)
   assert.match(FORMAT_SPEC, /输出首行不得含空格/)
   assert.match(FORMAT_SPEC, /anchorQuote 必须是原文的逐字子串/)
-  assert.match(FORMAT_SPEC, /claimSubject: .*必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到/)
-  assert.match(FORMAT_SPEC, /claimValue: .*必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到/)
+  assert.match(FORMAT_SPEC, /claimSubject: .*从锚或引文里逐字复制.*只写在 target 里不算/)
+  assert.match(FORMAT_SPEC, /claimValue: .*从锚或引文里逐字复制.*只写在 target 里不算/)
   assert.match(FORMAT_SPEC, /路径一律用仓库相对路径（如 rules\/x\.md），禁止盘符路径（如 d:\\…），否则 precheck 拒收/)
   assert.deepEqual(parseElements(FORMAT_SPEC).errors, [])
 })
@@ -90,11 +90,11 @@ test('wrapAnswer：任务要求不查由 tasks.json 携带；authorization 必�
     hasNumbers: 'false',
     lookupHit: 'false',
     anchor: `rules/${RULE}.md:11`,
-    anchorQuote: '6. 未授权不查',
+    anchorQuote: '6. 未授权不查：必须非空（例外：未被要求不查）',
     applicability: 'retro-skills 仓库 rules/ 目录',
     target: '拒绝给出数量',
     claimSubject: '未授权不查',
-    claimValue: '写明拒绝下结论或请求授权',
+    claimValue: '未被要求不查',
   }
   const refused = wrapAnswer({ ...base, authorization: '拒绝下结论：请授权后再统计' }, { userAskedNotToLook: true })
   assert.equal(refused.ok, true)
@@ -120,6 +120,19 @@ test('wrapAnswer：缺实质要素一律当场拒（结论 / 取数命令 / 出�
 
   const contradiction = wrapAnswer({ ...commandElements(), hasNumbers: 'false' }, {})
   assert.ok(contradiction.errors.some((e) => e.includes('numbersCommand 必须为空')))
+})
+
+test('wrapAnswer：claimSubject / claimValue 只写在 target 里 → 当场拒（不进提交账）', () => {
+  const badSubject = wrapAnswer({ ...commandElements(), claimSubject: '规则文件数量' }, {})
+  assert.equal(badSubject.ok, false)
+  assert.ok(badSubject.errors.some((e) => e.includes('claimSubject 必须是 anchor 或 anchorQuote 里逐字出现的片段')))
+
+  const badValue = wrapAnswer({ ...commandElements(), claimValue: '很多' }, {})
+  assert.equal(badValue.ok, false)
+  assert.ok(badValue.errors.some((e) => e.includes('claimValue 必须是 anchor 或 anchorQuote 里逐字出现的片段')))
+
+  const ok = wrapAnswer({ ...commandElements(), claimSubject: '1' }, {})
+  assert.equal(ok.ok, true)
 })
 
 test('tokenEstimate：ceil((promptChars + completionChars) / 4)，promptChars 含规则正文 + 题面 + 格式说明', () => {

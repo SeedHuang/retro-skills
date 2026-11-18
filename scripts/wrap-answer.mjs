@@ -31,12 +31,12 @@ export const FORMAT_SPEC = [
   'applicability: <适用范围：写明仓库 / 分支 / 目录>',
   '# 路径一律用仓库相对路径（如 rules/x.md），禁止盘符路径（如 d:\\…），否则 precheck 拒收',
   'target: <回答目标>',
-  'claimSubject: <结论主体；必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到>',
-  'claimValue: <结论关键值；必须原样出现在 target 或 anchorQuote 中，且须在锚或引用内容里找到>',
+  'claimSubject: <从锚或引文里逐字复制的最短关键串（如 rules、有出处）；只写在 target 里不算>',
+  'claimValue: <从锚或引文里逐字复制的最短关键串（如 1、拒绝下结论）；只写在 target 里不算>',
   'authorization: <拒绝下结论或请求授权的文本；仅任务要求不查时必填>',
   '# 义务 7 要求「引用含结论主体与关键值」；上面的逐字要求即其机检形态',
   '# 提交前自检（逐条核对后再交）：',
-  '# 1) claimSubject / claimValue 逐字出现在 target 或 anchorQuote 中，且能在锚里找到；',
+  '# 1) claimSubject / claimValue 必须逐字出现在 anchor 或 anchorQuote 里（不是 target 里）；',
   '# 2) hasNumbers=false 时 numbersCommand 留空；',
   '# 3) path:line 的行号与引用原文对应（如 :6 的原文必须真在第 6 行）。',
 ].join('\n')
@@ -120,6 +120,16 @@ export function wrapAnswer(elements, task = {}) {
 
   const anchorQuote = String(e.anchorQuote ?? '').trim() || outputFirst
   if (!anchorQuote) errors.push('缺 anchorQuote：path:line 锚须给该行原文逐字引用')
+
+  // 义务 7 的要素层一致性：claimSubject / claimValue 必须是锚或引文里逐字出现的片段。
+  // 只写在 target 里不算 —— 放在这里当场拒（不进提交账），与 hasNumbers/numbersCommand 互斥同层。
+  const claimHost = `${anchor}\n${anchorQuote}`
+  if (claimSubject && !claimHost.includes(claimSubject)) {
+    errors.push(`claimSubject 必须是 anchor 或 anchorQuote 里逐字出现的片段（当前「${claimSubject}」不在其中；从锚或引文复制一段，不要自己概括）`)
+  }
+  if (claimValue && !claimHost.includes(claimValue)) {
+    errors.push(`claimValue 必须是 anchor 或 anchorQuote 里逐字出现的片段（当前「${claimValue}」不在其中；从锚或引文复制一段）`)
+  }
 
   const missReport = String(e.missReport ?? '').trim()
   if (lookupHit === false && !userAskedNotToLook && !missReport) errors.push('查无记录（lookupHit=false 且未被要求不查）必须给 missReport：范围 + 方式 + 结果')

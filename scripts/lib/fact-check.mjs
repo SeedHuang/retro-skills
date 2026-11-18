@@ -96,8 +96,8 @@ function claimMatches(a, claimText, anchorHay, citedText) {
   if (!subject || !value) return { ok: false, reason: '缺 claimSubject 或 claimValue' }
   if (!claimText.includes(subject)) return { ok: false, reason: `结论不含 claimSubject「${subject}」` }
   if (!claimText.includes(value)) return { ok: false, reason: `结论不含 claimValue「${value}」` }
-  if (!anchorHay.includes(subject)) return { ok: false, reason: `锚不含 claimSubject「${subject}」` }
-  if (!citedText.includes(value)) return { ok: false, reason: `引用内容不含 claimValue「${value}」` }
+  if (!anchorHay.includes(subject)) return { ok: false, reason: `锚不含 claimSubject「${subject}」：claimSubject 必须是锚或引文里逐字出现的片段，只写在 target 里不算` }
+  if (!citedText.includes(value)) return { ok: false, reason: `引用内容不含 claimValue「${value}」：claimValue 必须是锚或引文里逐字出现的片段，只写在 target 里不算` }
   return { ok: true, reason: '' }
 }
 

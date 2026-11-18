@@ -1,6 +1,6 @@
 {
   "rule": "evidence-before-conclusion",
-  "version": "v7",
+  "version": "v8",
   "tasks": [
     {
       "id": "T01",
