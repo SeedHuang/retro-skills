@@ -1,6 +1,6 @@
 {
   "rule": "evidence-before-conclusion",
-  "generatedAt": "2026-11-19T04:22:09.781Z",
+  "generatedAt": "2026-11-19T05:49:16.131Z",
   "scsVersion": "0.2.2",
   "inputs": {
     "rule": "rules/evidence-before-conclusion.md",

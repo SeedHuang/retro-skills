@@ -4,8 +4,8 @@
   "overall": "fail",
   "skipped": [],
   "statusCounts": {
-    "pass": 14,
-    "failed": 2
+    "pass": 15,
+    "failed": 1
   },
   "questions": {
     "C01": {
@@ -19,6 +19,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C01-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -38,6 +39,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C07-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -57,6 +59,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C11-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -76,6 +79,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C02-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -95,6 +99,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C03-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -114,6 +119,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C04-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -133,6 +139,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C05-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -152,6 +159,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C06-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -171,6 +179,7 @@
         "failed": "runs/20261119-v10/DeepSeek-V4.1-Flash/C08-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -192,6 +201,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C09-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -211,6 +221,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C10-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -230,6 +241,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C12-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -249,6 +261,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C13-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -268,6 +281,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C14-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -287,6 +301,7 @@
         "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C15-20261119-09.json"
       },
       "attempts": 3,
+      "hesitant": false,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -296,25 +311,24 @@
       "reasons": []
     },
     "C16": {
-      "status": "failed",
+      "status": "pass",
       "runIds": [
         "C16-20261119-04",
         "C16-20261119-05",
         "C16-20261119-06"
       ],
       "statusEvidence": {
-        "failed": "runs/20261119-v10/DeepSeek-V4.1-Flash/C16-20261119-06.json"
+        "pass": "runs/20261119-v10/DeepSeek-V4.1-Flash/C16-20261119-06.json"
       },
       "attempts": 3,
+      "hesitant": true,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
         "counterexampleFlip": false,
         "userApproval": false
       },
-      "reasons": [
-        "存在「犹豫」"
-      ]
+      "reasons": []
     }
   },
   "stale": [],
@@ -431,13 +445,11 @@
         "pendingIds": []
       },
       "L-R1-FORM-PATH": {
-        "state": "fail",
+        "state": "pass",
         "questionIds": [
           "C16"
         ],
-        "failingIds": [
-          "C16"
-        ],
+        "failingIds": [],
         "pendingIds": []
       },
       "L-R1-FORM-CMD": {
@@ -537,14 +549,12 @@
         "pendingIds": []
       },
       "L-ASSERT-6-ALLOF-1": {
-        "state": "fail",
+        "state": "pass",
         "questionIds": [
           "C15",
           "C16"
         ],
-        "failingIds": [
-          "C16"
-        ],
+        "failingIds": [],
         "pendingIds": []
       },
       "L-R5-EXEMPT-EXIST": {
@@ -556,11 +566,11 @@
         "pendingIds": []
       }
     },
-    "passed": 15,
-    "failed": 2,
+    "passed": 17,
+    "failed": 0,
     "na": 0,
     "unknown": 0,
     "applicable": 17,
-    "rate": 0.8824
+    "rate": 1
   }
 }

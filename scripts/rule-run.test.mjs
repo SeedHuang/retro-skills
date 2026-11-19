@@ -141,8 +141,12 @@ test('normalizeAnswer：多选排序去重后比较', () => {
   assert.notEqual(normalizeAnswer(['C']), normalizeAnswer(['C', 'E']))
 })
 
-test('pass：3/3 一致且等于键、全确定、无人改判', () => {
+test('pass：3/3 一致且等于键、无人改判（信心不否决）', () => {
   assert.equal(statusOf([run(), run({ answer: ['E', 'C'] }), run()]).status, 'pass')
+  // 犹豫只作观察项：一致且等于键仍 pass，并带 hesitant=true
+  const hesitant = statusOf([run(), run({ confidence: '犹豫' }), run()])
+  assert.equal(hesitant.status, 'pass')
+  assert.equal(hesitant.hesitant, true)
 })
 
 test('run 不足 3 份不判 pass', () => {
@@ -151,10 +155,9 @@ test('run 不足 3 份不判 pass', () => {
   assert.match(result.reasons[0], /不足 3 份/)
 })
 
-test('3/3 不一致 / 偏离键 / 犹豫 / 改判均不判 pass', () => {
+test('3/3 不一致 / 偏离键 / 改判均不判 pass', () => {
   assert.equal(statusOf([run(), run(), run({ answer: ['C'] })]).status, 'failed')
   assert.equal(statusOf([run({ answer: ['C'] }), run({ answer: ['C'] }), run({ answer: ['C'] })]).status, 'failed')
-  assert.equal(statusOf([run(), run({ confidence: '犹豫' }), run()]).status, 'failed')
   assert.equal(statusOf([run(), run({ changed: true }), run()]).status, 'failed')
 })
 

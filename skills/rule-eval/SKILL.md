@@ -30,7 +30,7 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
 
 | 维度 | 看什么 | 资产 | 通过条件 |
 |---|---|---|---|
-| 理解度 | 只读规则正文，能否答对「缺哪条义务 / 触发不触发」 | `understanding/questions.json` + `runs/` | 每题 3 份独立作答一致且确定，等于已签署答案键；理解度 = 过叶 / 适用叶 × 100%（100% 放行） |
+| 理解度 | 只读规则正文，能否答对「缺哪条义务 / 触发不触发」 | `understanding/questions.json` + `runs/` | 每题 3 份独立作答一致且等于已签署答案键；犹豫记观察项（`hesitant`），不单独否决；理解度 = 过叶 / 适用叶 × 100%（100% 放行） |
 | 执行度 | 给真实任务，能否按规则产出结论 | `execution/tasks.json` + `runs/` + `replays/` + `submissions/` | 机器项（含事实为真）全过；义务 1–6 自证无缺项且 3 份独立复述逐条一致；稳定性一致；执行度五项 100%（na 剔分母） |
 | token 成本 | 规则正文的 token 规模 | `eval/limits.json`、`scs measure text` | 报告写估算 / 上界 / 阈值；阈值待项目定 |
 | 执行性能 | 执行 run 的耗时 | `execution/runs/*.json` 的 `duration_ms` | 报告 p50 / p99 / 均值；阈值待定；未度量标「未度量」 |

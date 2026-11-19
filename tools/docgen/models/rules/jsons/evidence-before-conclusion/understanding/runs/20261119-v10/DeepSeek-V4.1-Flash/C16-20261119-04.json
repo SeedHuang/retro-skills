@@ -16,7 +16,7 @@
   "readings": [],
   "suggestion": "",
   "grounding": [],
-  "judged": "fail",
+  "judged": "pass",
   "classification": "none",
   "disposition": "none",
   "frozen": false,

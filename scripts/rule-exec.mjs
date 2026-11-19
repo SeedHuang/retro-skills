@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // 执行度测试（spec §3.6 / §4.7）：tasks / record / replay / judge。
 // 结构项与事实为真（义务 7）由机器判；义务 1–6 由执行者逐条自证 + 3 份独立复述按三态对齐，一致才算验收。
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, resolve, sep } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { verifyFact } from './lib/fact-check.mjs'
@@ -20,6 +21,10 @@ export const ATTRIBUTION_KINDS = ['understanding', 'execution', 'form-semantic']
 export const OBLIGATIONS = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6']
 export const OBLIGATION_FIELDS = { o1: 'anchor', o2: 'applicability', o3: 'target', o4: 'numbersCommand', o5: 'missReport', o6: 'authorization' }
 export const SELF_STATUS = ['satisfied', 'missing', 'na']
+/** 义务清单生成器版本：进缓存键（spec §12 R1-a=B：规则内容 + 生成器版本） */
+export const CHECKLIST_GENERATOR_VERSION = 'replay-slim-v1'
+/** 清单长度上限（非空白字符，spec §10 S4 / S10） */
+export const CHECKLIST_MAX_CHARS = 300
 const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
 const ANCHOR_RE = /^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）()]+:\d+(-\d+)?|[^\s;；→（）()]+\/[^\s;；→（）()]+)$/
 const SINGLE_BAN = ['→', '（', '「']
@@ -398,9 +403,19 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
 
 export const replaysDir = (execDir) => join(execDir, 'replays')
 
+/** `--replays-dir`：相对值以 executionDir 为基准；绝对路径与 `..` 越界一律 exit 2（spec §11 N1） */
+export function resolveReplaysDir(execDir, value) {
+  if (!value) return replaysDir(execDir)
+  if (isAbsolute(value)) throw fail(2, '--replays-dir 不接受绝对路径')
+  const abs = resolve(execDir, value)
+  const norm = (x) => (process.platform === 'win32' ? x.toLowerCase() : x)
+  const base = norm(execDir)
+  if (norm(abs) !== base && !norm(abs).startsWith(base + sep)) throw fail(2, '--replays-dir 不得越出 executionDir（不接受 .. 越界）')
+  return abs
+}
+
 /** 某份 run 的全部复述（按 <runId>-<replayerId>.json 命名） */
-export function readRunReplays(execDir, runId) {
-  const dir = replaysDir(execDir)
+export function readRunReplays(execDir, runId, dir = replaysDir(execDir)) {
   if (!existsSync(dir)) return []
   return readdirSync(dir)
     .filter((n) => n.endsWith('.json') && n.startsWith(`${runId}-`))
@@ -473,15 +488,190 @@ export function validateReplay(replay) {
   return errors
 }
 
+// ── 复述瘦身：义务清单（o1–o6）与缓存（spec `2026-11-19-replay-slimming-design.md`）──
+
+const nonWhitespace = (s) => String(s ?? '').replace(/\s+/g, '')
+const ruleModelFile = (ruleId, root) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'index.json')
+const ruleTextOf = (ruleId, root) => {
+  const p = join(root, 'rules', `${ruleId}.md`)
+  if (!existsSync(p)) throw fail(2, `缺规则正文：${p}`)
+  return readFileSync(p, 'utf8')
+}
+
+/** 累计非空白字符数（spec §10 S4：与规则预算同口径） */
+export const checklistChars = (text) => nonWhitespace(text).length
+
+/** 从规则模型派生 o1–o6 义务清单；生成源 = assert[].label + allOf[].name + gloss parts/accepts + na 条件 */
+export function buildChecklist(ruleId, { root = REPO } = {}) {
+  const modelPath = ruleModelFile(ruleId, root)
+  if (!existsSync(modelPath)) throw fail(2, `缺规则模型：${modelPath}`)
+  const doc = readJson(modelPath)
+  const asserts = Array.isArray(doc.assert) ? doc.assert : []
+  if (asserts.length < OBLIGATIONS.length) throw fail(2, `规则模型义务不足：${asserts.length}/${OBLIGATIONS.length}`)
+  const [o1, o2, o3, o4, o5, o6] = asserts
+  const allOfNames = (a) => (Array.isArray(a.allOf) ? a.allOf.map((x) => x.name).filter(Boolean).join('；') : '')
+  const acceptsOf = (a) => (a.gloss ?? []).flatMap((g) => (Array.isArray(g.accepts) ? g.accepts : []))
+  return [
+    `o1 ${o1.label}：${allOfNames(o1)}；引用件路径须含/，裸文件名不算`,
+    `o2 ${o2.label}：${o2.field} 非空（${acceptsOf(o2).join('/')}）`,
+    `o3 ${o3.label}：${o3.field} 非空且显式`,
+    `o4 ${o4.label}：hasNumbers=false 时 ${o4.field} 留空并 na；否则非空`,
+    `o5 ${o5.label}：lookupHit=false 且未被要求不查时 ${o5.field} 非空（范围+方式+结果）；lookupHit=true 或未授权不查→na`,
+    `o6 ${o6.label}：userAskedNotToLook=true 时 ${o6.field} 非空；否则 na`,
+  ].join('\n') + '\n'
+}
+
+/** 清单覆盖校验：o1–o6 齐、三类 na 条件齐、非空白字符 ≤300（spec §5-1 / §6-3） */
+export function validateChecklist(text) {
+  const t = String(text ?? '')
+  const errors = []
+  for (const id of OBLIGATIONS) if (!new RegExp(`(^|\\n)${id}\\s`).test(t)) errors.push(`缺 ${id}`)
+  const naMarkers = { o4: 'hasNumbers=false', o5: 'lookupHit=true', o6: 'userAskedNotToLook' }
+  for (const [id, marker] of Object.entries(naMarkers)) if (!t.includes(marker)) errors.push(`${id} 缺 na 条件`)
+  const chars = checklistChars(t)
+  if (chars > CHECKLIST_MAX_CHARS) errors.push(`清单 ${chars} 非空白字符 > ${CHECKLIST_MAX_CHARS}`)
+  return { ok: errors.length === 0, errors, chars }
+}
+
+/** 缓存落点：`tmp/checklist-cache/`（spec §12 R1-b=B；不进 git，生成时清理） */
+export const checklistCacheDir = (root = REPO) => join(root, 'tmp', 'checklist-cache')
+
+/** 缓存键 = sha256(规则内容 + 生成器版本)（spec §12 R1-a=B） */
+export function checklistCacheKey(ruleId, { root = REPO } = {}) {
+  return createHash('sha256').update(`${ruleTextOf(ruleId, root)}\n${CHECKLIST_GENERATOR_VERSION}`).digest('hex')
+}
+
+/**
+ * 生成（或命中缓存）清单。命中要求缓存文本仍通过覆盖校验，否则重生成。
+ * @returns {{ text: string, key: string, file: string, cached: boolean, chars: number }}
+ */
+export function generateChecklist(ruleId, { root = REPO, cache = true } = {}) {
+  const key = checklistCacheKey(ruleId, { root })
+  const dir = checklistCacheDir(root)
+  const file = join(dir, `${key}.txt`)
+  if (cache && existsSync(file)) {
+    const text = readFileSync(file, 'utf8')
+    const check = validateChecklist(text)
+    if (check.ok) return { text, key, file, cached: true, chars: check.chars }
+  }
+  const text = buildChecklist(ruleId, { root })
+  const check = validateChecklist(text)
+  if (!check.ok) throw fail(1, `清单不合规：${check.errors.join('；')}`)
+  if (cache) {
+    mkdirSync(dir, { recursive: true })
+    // 生成时清理：同目录只留当前键，旧规则 / 旧生成器的产物不再参与后续命中
+    for (const name of readdirSync(dir)) {
+      if (name !== `${key}.txt` && name.endsWith('.txt')) unlinkSync(join(dir, name))
+    }
+    writeFileSync(file, text, 'utf8')
+  }
+  return { text, key, file, cached: false, chars: check.chars }
+}
+
+// ── 复述输入（full / slim）与 A/B 比对 ──
+
+/** 复述输入只含 answer 的这些字段：不含 selfCheck（spec §7 锚 2026-11-16 测试设计 :81） */
+export const REPLAY_ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit', 'userAskedNotToLook', 'authorization', 'claimSubject', 'claimValue']
+
+/** 回退记录落点（spec §10 S8 / §11 N7；不进 manifest） */
+export const replaySlimPath = (execDir) => join(execDir, 'replay-slim.json')
+
+export function readReplaySlim(execDir) {
+  const p = replaySlimPath(execDir)
+  if (!existsSync(p)) return { used: false, checklistSha: null, fallback: [] }
+  const v = readJson(p)
+  return { used: v.used === true, checklistSha: v.checklistSha ?? null, fallback: Array.isArray(v.fallback) ? v.fallback : [] }
+}
+
+export function writeReplaySlim(execDir, value) {
+  mkdirSync(execDir, { recursive: true })
+  writeJson(replaySlimPath(execDir), { used: value.used === true, checklistSha: value.checklistSha ?? null, fallback: Array.isArray(value.fallback) ? value.fallback : [] })
+}
+
+/** 按 runId 在 runs/ 递归里找 run（兼容「轮次/模型」两级与旧扁平） */
+export function findRunById(execDir, runId) {
+  for (const p of listRunFiles(join(execDir, 'runs'))) {
+    const run = readJson(p)
+    if (run.runId === runId) return { file: p, run }
+  }
+  return null
+}
+
+/** 构造复述输入：判定要点（整条规则或义务清单）+ 去掉自证的答案 + 输出要求 */
+export function buildReplayInput({ ruleId, run, mode = 'full', root = REPO, checklist }) {
+  const source = mode === 'slim' ? (checklist ?? generateChecklist(ruleId, { root }).text) : ruleTextOf(ruleId, root)
+  const answer = {}
+  for (const f of REPLAY_ANSWER_FIELDS) if (run?.answer?.[f] !== undefined) answer[f] = run.answer[f]
+  return [
+    `# 复述输入（${mode}）`,
+    '',
+    '## 判定要点',
+    source.trimEnd(),
+    '',
+    '## 执行答案（不含执行者自证）',
+    JSON.stringify(answer, null, 2),
+    '',
+    '## 输出要求',
+    '逐条判定 o1–o6：status 取 satisfied / missing / na；satisfied 给 where（该义务的字段名）；na 给 why。只输出 items JSON。',
+  ].join('\n') + '\n'
+}
+
+const readDirReplays = (dir) =>
+  Object.fromEntries(
+    (existsSync(dir) ? readdirSync(dir) : [])
+      .filter((n) => n.endsWith('.json'))
+      .sort()
+      .map((n) => [n, readJson(join(dir, n))]),
+  )
+
+/**
+ * A/B 逐 item 比对（spec §6-1 / §10 S7）：status 相等；satisfied 的 where 相等；na 的 why 非空。
+ * @returns {{ comparedPairs: number, comparedItems: number, diffList: object[] }}
+ */
+export function compareReplays(baseDir, candDir) {
+  const base = readDirReplays(baseDir)
+  const cand = readDirReplays(candDir)
+  const names = [...new Set([...Object.keys(base), ...Object.keys(cand)])].sort()
+  const diffList = []
+  let comparedPairs = 0
+  let comparedItems = 0
+  for (const name of names) {
+    const b = base[name]
+    const c = cand[name]
+    if (!b || !c) {
+      diffList.push({ file: name, field: 'file', left: b ? 'present' : 'missing', right: c ? 'present' : 'missing' })
+      continue
+    }
+    comparedPairs += 1
+    const runId = b.runId ?? c.runId
+    const replayerId = b.replayerId ?? c.replayerId
+    for (const id of OBLIGATIONS) {
+      comparedItems += 1
+      const lb = b.items?.[id]
+      const rc = c.items?.[id]
+      const at = { runId, replayerId, itemId: id }
+      if (!lb || !rc) {
+        diffList.push({ ...at, field: 'item', left: lb ? 'present' : 'missing', right: rc ? 'present' : 'missing' })
+        continue
+      }
+      if (lb.status !== rc.status) diffList.push({ ...at, field: 'status', left: lb.status, right: rc.status })
+      else if (lb.status === 'satisfied' && lb.where !== rc.where) diffList.push({ ...at, field: 'where', left: lb.where, right: rc.where })
+      else if (lb.status === 'na' && !(typeof rc.why === 'string' && rc.why.trim())) diffList.push({ ...at, field: 'why', left: lb.why, right: rc.why })
+    }
+  }
+  return { comparedPairs, comparedItems, diffList }
+}
+
 /** 写一份复述：replays/<runId>-<replayerId>.json；同一 run 的复述者必须互异 */
-export function recordExecReplay(ruleId, taskId, { runId, replayerId, items }, { execDir = executionDir(ruleId) } = {}) {
+export function recordExecReplay(ruleId, taskId, { runId, replayerId, items }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
   if (!readTaskRuns(execDir, taskId).some((r) => r.run.runId === runId)) throw fail(2, `无此 run：${runId}`)
   const replay = { runId, taskId, replayerId, items }
   const errors = validateReplay(replay)
   if (errors.length) throw fail(2, `replay 不合规：${errors.join('；')}`)
-  const file = join(replaysDir(execDir), `${runId}-${replayerId}.json`)
+  const targetDir = dir ?? replaysDir(execDir)
+  const file = join(targetDir, `${runId}-${replayerId}.json`)
   if (existsSync(file)) throw fail(2, `复述已存在：${runId} / ${replayerId}`)
-  mkdirSync(replaysDir(execDir), { recursive: true })
+  mkdirSync(targetDir, { recursive: true })
   writeJson(file, replay)
   return { replay, file }
 }
@@ -514,13 +704,14 @@ export function validateAttribution(a) {
   return errors
 }
 
-/** 判定一个执行任务并写 execution/manifest.json */
-export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, { execDir = executionDir(ruleId) } = {}) {
+/** 判定一个执行任务并写 execution/manifest.json；--manifest-out 只写临时 manifest，--no-write-runs 抑制 run 写回 */
+export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, { execDir = executionDir(ruleId), replaysDir: rd, manifestOut, writeRuns = true } = {}) {
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === taskId)
   if (!task) throw fail(2, `无此任务：${taskId}`)
 
   const manifestPath = join(execDir, 'manifest.json')
+  const outPath = manifestOut ? resolve(manifestOut) : manifestPath
   const manifest = existsSync(manifestPath) ? readJson(manifestPath) : { rule: ruleId, version: 'v2', overall: 'fail', skipped: [], statusCounts: {}, tasks: {} }
   // deriveFirstPass 的圈定口径与 record 的 attempt 计数一致：都按当前轮（manifest.version）算
   const specVersion = manifest.version ?? 'v2'
@@ -529,7 +720,8 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
     manifest.tasks[taskId] = { status: 'out-of-spec', reasons: ['压力题：规格无对应义务，只作观察记录'], runIds: [], ...deriveFirstPass(execDir, taskId, specVersion) }
     manifest.executionScore = scoreExecution(manifest)
     refreshManifest(manifest)
-    writeJson(manifestPath, manifest)
+    mkdirSync(dirname(outPath), { recursive: true })
+    writeJson(outPath, manifest)
     return { status: 'out-of-spec', reasons: manifest.tasks[taskId].reasons, manifest }
   }
 
@@ -545,7 +737,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
     const selfErrors = validateSelfCheck(answer)
     const self = answer.selfCheck ?? {}
     const missing = OBLIGATIONS.filter((id) => self[id]?.status === 'missing')
-    const replays = readRunReplays(execDir, run.runId)
+    const replays = readRunReplays(execDir, run.runId, rd ?? replaysDir(execDir))
     if (replays.length < 3) throw fail(1, `${run.runId} 的复述不足 3 份（${replays.length}）`)
     if (replays.length > 3) throw fail(1, `${run.runId} 的复述多于 3 份（${replays.length}）`)
     const replayerIds = replays.map((r) => r.replay.replayerId)
@@ -596,7 +788,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
     if (aerr.length) throw fail(1, `归因格式不合法：${aerr.join('；')}`)
   }
 
-  for (const { run, file } of three) writeJson(file, { ...run, judged: status === 'pass' ? 'pass' : 'fail' })
+  if (writeRuns) for (const { run, file } of three) writeJson(file, { ...run, judged: status === 'pass' ? 'pass' : 'fail' })
   manifest.tasks[taskId] = {
     status,
     runIds: three.map((r) => r.run.runId),
@@ -610,15 +802,21 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
   }
   manifest.executionScore = scoreExecution(manifest)
   refreshManifest(manifest)
-  writeJson(manifestPath, manifest)
+  mkdirSync(dirname(outPath), { recursive: true })
+  writeJson(outPath, manifest)
   return { status, reasons, manifest }
 }
 
 function parseFlags(argv) {
   const flags = {}
+  const booleanFlags = new Set(['no-write-runs'])
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i]
     if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
+    if (booleanFlags.has(name.slice(2))) {
+      flags[name.slice(2)] = true
+      continue
+    }
     const value = argv[i + 1]
     if (value === undefined || value.startsWith('--')) throw fail(2, `${name} 缺值`)
     flags[name.slice(2)] = value
@@ -649,6 +847,23 @@ function runTasks(flags) {
   for (const e of errors) console.error(`${e.code} ${e.taskId}: ${e.message}`)
   console.log(ok ? `tasks ok：${doc.tasks.length} 条` : `tasks 失败：${errors.length} 个错误`)
   return ok ? 0 : 1
+}
+
+/** checklist：输出 o1–o6 义务清单（UTF-8 无 BOM、LF、末尾单换行；缺项或超长 exit 1） */
+function runChecklist(flags) {
+  need(flags, ['rule'])
+  const root = flags.root ? resolve(flags.root) : REPO
+  const gen = generateChecklist(flags.rule, { root })
+  if (flags.out) {
+    const out = resolve(flags.out)
+    mkdirSync(dirname(out), { recursive: true })
+    writeFileSync(out, gen.text, 'utf8')
+    console.log(`checklist ${flags.rule} → ${out}（${gen.chars} 非空白字符${gen.cached ? '，cache hit' : ''}）`)
+  } else {
+    process.stdout.write(gen.text)
+    console.error(`checklist ${flags.rule}：${gen.chars} 非空白字符${gen.cached ? '（cache hit）' : ''}`)
+  }
+  return 0
 }
 
 const msBetween = (startedAt, finishedAt) => {
@@ -722,16 +937,78 @@ export function parseReplayItems(flags) {
 function runReplay(flags) {
   const items = parseReplayItems(flags)
   need(flags, ['rule', 'task', 'run', 'replayer'])
-  const { replay } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items }, { execDir: execDirOf(flags) })
+  const execDir = execDirOf(flags)
+  const dir = resolveReplaysDir(execDir, flags['replays-dir'])
+  const { replay } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items }, { execDir, replaysDir: dir })
   console.log(`replay ${replay.runId} by ${replay.replayerId}`)
   return 0
+}
+
+/** replay-input：构造复述输入（full = 整条规则；slim = 义务清单），可 dump 供 A/B 复现 */
+function runReplayInput(flags) {
+  need(flags, ['rule', 'run'])
+  const root = flags.root ? resolve(flags.root) : REPO
+  const execDir = executionDir(flags.rule, root)
+  const found = findRunById(execDir, flags.run)
+  if (!found) throw fail(2, `无此 run：${flags.run}`)
+  const mode = flags.mode ?? 'full'
+  if (!['full', 'slim'].includes(mode)) throw fail(2, '--mode 只能是 full / slim')
+
+  let text
+  let checklistSha = null
+  if (mode === 'slim') {
+    try {
+      const gen = generateChecklist(flags.rule, { root })
+      checklistSha = gen.key
+      text = buildReplayInput({ ruleId: flags.rule, run: found.run, mode, root, checklist: gen.text })
+      const state = readReplaySlim(execDir)
+      writeReplaySlim(execDir, { used: true, checklistSha, fallback: state.fallback })
+    } catch (e) {
+      // 清单缺项 / 生成失败 → 回退整条规则，并记一条回退（spec §4 行 4）
+      const reason = e instanceof Error ? e.message : String(e)
+      text = buildReplayInput({ ruleId: flags.rule, run: found.run, mode: 'full', root })
+      const state = readReplaySlim(execDir)
+      writeReplaySlim(execDir, {
+        used: false,
+        checklistSha: state.checklistSha,
+        fallback: [...state.fallback, { version: CHECKLIST_GENERATOR_VERSION, reason, at: new Date().toISOString() }],
+      })
+    }
+  } else {
+    text = buildReplayInput({ ruleId: flags.rule, run: found.run, mode, root })
+  }
+
+  // fail-closed：命中 selfCheck 即拒绝产出，且不写 dump（spec §11 N5）
+  if (text.includes('selfCheck')) throw fail(1, '复述输入命中 selfCheck，拒绝产出')
+  if (flags['dump-input']) {
+    const p = resolve(flags['dump-input'])
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, text, 'utf8')
+  }
+  process.stdout.write(text)
+  console.error(`replay-input ${flags.run}（${mode}${checklistSha ? `，checklist ${checklistSha.slice(0, 12)}` : ''}）`)
+  return 0
+}
+
+/** ab：逐 item 比对两份复述目录，输出 comparedPairs / comparedItems / diffList */
+function runAb(flags) {
+  need(flags, ['baseline', 'candidate'])
+  const out = compareReplays(resolve(flags.baseline), resolve(flags.candidate))
+  console.log(`ab pairs=${out.comparedPairs} items=${out.comparedItems} diffs=${out.diffList.length}`)
+  console.log(JSON.stringify(out, null, 2))
+  const ok = out.diffList.length === 0 && out.comparedPairs > 0
+  return ok ? 0 : 1
 }
 
 function runJudge(flags) {
   need(flags, ['rule', 'task'])
   const stability = flags.stability ? jsonFlag(flags.stability, 'stability') : []
   const attribution = flags.attribution ? jsonFlag(flags.attribution, 'attribution') : undefined
-  const { status, reasons, manifest } = judgeTask(flags.rule, flags.task, { stability, attribution }, { execDir: execDirOf(flags) })
+  const execDir = execDirOf(flags)
+  const rd = resolveReplaysDir(execDir, flags['replays-dir'])
+  const manifestOut = flags['manifest-out'] ? resolve(flags['manifest-out']) : undefined
+  const writeRuns = flags['no-write-runs'] ? false : !manifestOut
+  const { status, reasons, manifest } = judgeTask(flags.rule, flags.task, { stability, attribution }, { execDir, replaysDir: rd, manifestOut, writeRuns })
   console.log(`judge ${flags.task} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}；overall: ${manifest.overall}`)
   return 0
 }
@@ -739,11 +1016,14 @@ function runJudge(flags) {
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'replay', 'judge'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / replay / judge）`)
+    if (!['tasks', 'record', 'replay', 'judge', 'checklist', 'replay-input', 'ab'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / replay / judge / checklist / replay-input / ab）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
     if (sub === 'replay') return runReplay(flags)
+    if (sub === 'checklist') return runChecklist(flags)
+    if (sub === 'replay-input') return runReplayInput(flags)
+    if (sub === 'ab') return runAb(flags)
     return runJudge(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)

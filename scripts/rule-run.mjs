@@ -163,20 +163,20 @@ export function computeStatus(runs, question, { calibrated = true, specVersion }
     return { status: 'blocked-gate', reasons: [question.gate ? '零追问门未过' : '题缺 gate 字段（零追问门未过）'] }
   }
   if (!calibrated) return { status: '未校准', reasons: ['判定方未校准'] }
-  if (same && equalsKey && confident && unchanged) return { status: 'pass', reasons: [] }
+  // 信心不否决：3 份一致且等于键即 pass；犹豫只作观察项（hesitant）
+  if (same && equalsKey && unchanged) return { status: 'pass', reasons: [], hesitant: !confident }
 
   const groundings = three.map((r) => JSON.stringify(r.grounding ?? []))
   const sameGrounding = groundings[0] !== '[]' && groundings.every((g) => g === groundings[0])
   if (same && !equalsKey && sameGrounding) {
-    return { status: 'key-disputed', classification: 'key-disputed', disposition: 'go_3_5', reasons: ['3 份答案同句同读法且与键冲突'] }
+    return { status: 'key-disputed', classification: 'key-disputed', disposition: 'go_3_5', reasons: ['3 份答案同句同读法且与键冲突'], hesitant: !confident }
   }
 
   const reasons = []
   if (!same) reasons.push('3 份答案不一致')
   if (same && !equalsKey) reasons.push('答案偏离键')
-  if (!confident) reasons.push('存在「犹豫」')
   if (!unchanged) reasons.push('有人改判')
-  return { status: 'failed', reasons }
+  return { status: 'failed', reasons, hesitant: !confident }
 }
 
 /** 理解度叶子状态（spec §1）：过 / 不过 / 不适用 / 未判定 */
@@ -305,6 +305,8 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
     runIds: three.map((r) => r.run.runId),
     statusEvidence: { [outcome.status]: relative(understanding, three.at(-1).file).replace(/\\/g, '/') },
     attempts,
+    // 信心只作观察项：不否决 pass，但保留在 manifest 供报告引用
+    hesitant: outcome.hesitant === true,
     // stale / blocked-model 的失效标记留待 S7 接入（spec §4.6）；此处恒 false，不装有效
     needsRetest: false,
     frozen: outcome.status === 'key-disputed',

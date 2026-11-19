@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { verifyFact } from './lib/fact-check.mjs'
 // 执行度五项（spec §1）：单源在 rule-exec；老 manifest 无 executionScore 时就地派生
-import { EXEC_ITEMS, scoreExecution } from './rule-exec.mjs'
+import { EXEC_ITEMS, buildReplayInput, checklistChars, findRunById, scoreExecution } from './rule-exec.mjs'
 // 理解度叶子计分：单源在 rule-run；老 manifest 无 understandingScore 时就地派生
 import { scoreUnderstanding } from './rule-run.mjs'
 
@@ -187,6 +187,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const sem = semanticGate(root, cfg.rule)
   const perf = performanceStats(root, cfg.rule)
   const answerTokens = answerTokenStats(root, cfg.rule)
+  const slim = replaySlimStats(root, cfg.rule)
   const limits = readJsonIf(cfg.limits)
   // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
   const factResult = fact ?? factGate(root, cases, answers)
@@ -247,6 +248,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `| 字符 / 行 / 字节 | ${m ? `${m.chars} / ${m.lines} / ${m.bytes}` : '未度量'} | \`scs eval rule --file\` |`,
     `| 作答 token 估算（chars/4，估算） | ${answerTokens.measured ? `${answerTokens.tokenEstimate} 估算（${answerTokens.n} 份作答）` : '未度量'} | execution/runs + understanding/runs 的 tokenEstimate（折算值，非真值 token） |`,
     `| 作答字符量（prompt + completion） | ${answerTokens.measured ? `${answerTokens.promptChars} / ${answerTokens.completionChars}` : '未度量'} | 包壳脚本 / record 统计（script 派生部分不计） |`,
+    `| 复述瘦身（R / C / Δ，非空白字符） | ${slim.measured && slim.slimChars !== null ? `${slim.fullChars} / ${slim.slimChars} / ${slim.delta}；C/R ${slim.ratio !== null ? `${(slim.ratio * 100).toFixed(1)}%` : '未度量'}；整份输入比 ${slim.wholeInputRatio !== null ? `${(slim.wholeInputRatio * 100).toFixed(1)}%（观察，n=${slim.inputs}）` : '未度量'}；回退 ${slim.fallback.length} 条；used=${slim.used}` : '未启用（缺清单缓存）'} | execution/replay-slim.json + tmp/checklist-cache/<sha>.txt + buildReplayInput |`,
     `| 耗时 p50 / p99 / 均值 | ${perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量'} | execution/runs/*.json 的 duration_ms${perfScope ? `（${perfScope}）` : ''}${perfP99} |`,
   ].join('\n')
 
@@ -470,6 +472,56 @@ export function factGate(root, cases, answers) {
     })
   const bad = rows.filter((r) => !r.ok)
   return { ok: bad.length === 0, total: rows.length, bad, rows }
+}
+
+/** 复述瘦身（spec §13 口径）：读 execution/replay-slim.json；C/R 是成本门，Δ 与整份输入比是观察项 */
+export function replaySlimStats(root, rule) {
+  const paths = locateReviewData(root, rule)
+  const p = join(paths.execution, 'replay-slim.json')
+  const slim = readJsonIf(p)
+  if (!slim) return { measured: false }
+  const ruleFile = join(root, 'rules', `${rule}.md`)
+  const fullChars = existsSync(ruleFile) ? checklistChars(readFileSync(ruleFile, 'utf8')) : null
+  const cacheFile = slim.checklistSha ? join(root, 'tmp', 'checklist-cache', `${slim.checklistSha}.txt`) : null
+  const slimChars = cacheFile && existsSync(cacheFile) ? checklistChars(readFileSync(cacheFile, 'utf8')) : null
+  const delta = fullChars !== null && slimChars !== null ? fullChars - slimChars : null
+
+  // 观察项：按 manifest 当前 runIds 重建 full 输入；slim = full − Δ（答案与输出要求在两侧逐字相同）
+  const manifest = readJsonIf(paths.executionManifest)
+  const runIds = Object.values(manifest?.tasks ?? {}).flatMap((t) => (Array.isArray(t.runIds) ? t.runIds : []))
+  let inputs = 0
+  let fullInputChars = null
+  let slimInputChars = null
+  let wholeInputRatio = null
+  if (delta !== null && existsSync(ruleFile)) {
+    let total = 0
+    for (const runId of runIds) {
+      const found = findRunById(paths.execution, runId)
+      if (!found) continue
+      total += checklistChars(buildReplayInput({ ruleId: rule, run: found.run, mode: 'full', root }))
+      inputs += 1
+    }
+    if (inputs > 0) {
+      fullInputChars = total
+      slimInputChars = total - delta * inputs
+      wholeInputRatio = slimInputChars / fullInputChars
+    }
+  }
+
+  return {
+    measured: true,
+    used: slim.used === true,
+    checklistSha: slim.checklistSha ?? null,
+    fallback: Array.isArray(slim.fallback) ? slim.fallback : [],
+    fullChars,
+    slimChars,
+    delta,
+    ratio: fullChars !== null && slimChars !== null ? slimChars / fullChars : null,
+    inputs,
+    fullInputChars,
+    slimInputChars,
+    wholeInputRatio,
+  }
 }
 
 /** 执行性能：取 execution/runs 中当前 specVersion 的 duration_ms（legacy 无版本不计）；全 0 视为未度量 */

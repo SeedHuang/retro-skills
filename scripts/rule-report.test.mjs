@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats } from './rule-report.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
@@ -100,6 +100,7 @@ test('渲染报告：数据段填好、AI 段留白、库内两段缺 manifest �
     assert.match(md, /\| 执行性能 \| 未度量/)
     assert.match(md, /\| 作答 token 估算（chars\/4，估算） \| 未度量 \|/)
     assert.match(md, /\| 作答字符量（prompt \+ completion） \| 未度量 \|/)
+    assert.match(md, /\| 复述瘦身（R \/ C \/ Δ，非空白字符） \| 未启用（缺清单缓存） \|/)
     assert.match(md, /\| R1 用例理解度 \| 1\/1 \|/)
     assert.match(md, /\| M1 \|.*\| PASS \|/)
     assert.match(md, /\| W1 \|.*\| PASS \|/)
@@ -347,4 +348,40 @@ test('perfScopeText / p99Note：文案单源', () => {
   assert.equal(perfScopeText(undefined, 3), '含 legacy 样本，n=3')
   assert.equal(p99Note({ measured: true, n: 2 }), '（p99 仅供参考）')
   assert.equal(p99Note({ measured: true, n: 3 }), '')
+})
+
+test('replaySlimStats：读 replay-slim.json，按 sha 取清单，ratio = 清单 / 规则（非空白字符）', () => {
+  const root = mkdtempSync(join(tmpdir(), 'rule-slim-'))
+  const put = (rel, text) => {
+    const p = join(root, rel)
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, text)
+  }
+  put('rules/demo.md', `# demo\n\n${'义务正文'.repeat(100)}\n`)
+  put('tools/docgen/models/rules/jsons/demo/execution/replay-slim.json', JSON.stringify({ used: false, checklistSha: 'abc', fallback: [{ version: 'v1', reason: 'x', at: 't' }] }))
+  put('tmp/checklist-cache/abc.txt', 'o1 有出处\no2 适用范围\n')
+  try {
+    const s = replaySlimStats(root, 'demo')
+    assert.equal(s.measured, true)
+    assert.equal(s.used, false)
+    assert.equal(s.checklistSha, 'abc')
+    assert.equal(s.fallback.length, 1)
+    assert.equal(s.fullChars, 405)
+    assert.equal(s.slimChars, 11)
+    assert.equal(s.ratio, 11 / 405)
+    assert.equal(s.delta, 394)
+    assert.equal(s.inputs, 0)
+    assert.equal(s.wholeInputRatio, null, '缺 manifest/run 时观察项未度量')
+
+    put('tools/docgen/models/rules/jsons/demo/execution/manifest.json', JSON.stringify({ tasks: { T01: { runIds: ['T01-20261118-10'] } } }))
+    put('tools/docgen/models/rules/jsons/demo/execution/runs/DeepSeek/T01-20261118-10.json', JSON.stringify({ runId: 'T01-20261118-10', taskId: 'T01', answer: { anchor: 'rules/demo.md:1' } }))
+    const o = replaySlimStats(root, 'demo')
+    assert.equal(o.inputs, 1)
+    assert.ok(o.fullInputChars > 0)
+    assert.equal(o.slimInputChars, o.fullInputChars - 394)
+    assert.equal(o.wholeInputRatio, o.slimInputChars / o.fullInputChars)
+    assert.equal(replaySlimStats(root, 'missing').measured, false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

@@ -1,0 +1,31 @@
+{
+  "runId": "T03-20261118-11",
+  "taskId": "T03",
+  "replayerId": "R3",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "不含统计数字"
+    },
+    "o5": {
+      "status": "na",
+      "why": "未授权不查"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

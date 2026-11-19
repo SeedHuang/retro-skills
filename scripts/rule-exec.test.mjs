@@ -1,27 +1,37 @@
 // 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import {
+  CHECKLIST_MAX_CHARS,
   EXEC_ITEMS,
   anchorResolvable,
+  buildChecklist,
+  checklistChars,
+  compareReplays,
   deriveFirstPass,
+  findRunById,
+  generateChecklist,
   judgeTask,
   machineItems,
   parseReplayItems,
+  readReplaySlim,
   readTaskRuns,
   readTaskSubmissions,
   recordExecReplay,
   recordExecRun,
+  resolveReplaysDir,
   scoreExecution,
   validateAttribution,
+  validateChecklist,
   validateReplay,
   validateSelfCheck,
   validateTasks,
+  writeReplaySlim,
 } from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -607,3 +617,182 @@ test('CLI replay --items-file 写出复述（happy path）', () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// ── 复述瘦身：义务清单、缓存、输入构造、A/B 比对 ──
+
+/** 临时规则根：规则正文 + 6 条 assert（供 checklist 生成器用） */
+function tempRuleRoot() {
+  const root = mkdtempSync(join(tmpdir(), 'checklist-'))
+  mkdirSync(join(root, 'rules'), { recursive: true })
+  writeFileSync(join(root, 'rules', 'demo.md'), `# demo\n\n${'1. 有出处：只给一个出处，且必须可核。\n'.repeat(40)}`)
+  const dir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  const execDir = join(dir, 'execution')
+  mkdirSync(join(execDir, 'runs'), { recursive: true })
+  writeFileSync(
+    join(dir, 'index.json'),
+    JSON.stringify({
+      id: 'demo',
+      assert: [
+        { label: '有出处', field: 'anchor', allOf: [{ name: '只给一个出处' }, { name: '三选一：path:line / 命令+输出首行 / 引用件路径' }] },
+        { label: '适用范围', field: 'applicability', gloss: [{ accepts: ['仓库', '分支', '目录'] }] },
+        { label: '回答目标', field: 'target' },
+        { label: '数字取数命令', field: 'numbersCommand' },
+        { label: '查无记录', field: 'missReport' },
+        { label: '未授权不查', field: 'authorization' },
+      ],
+    }),
+  )
+  writeFileSync(join(execDir, 'runs', 'T01-20261118-10.json'), JSON.stringify({ runId: 'T01-20261118-10', taskId: 'T01', answer: answer() }))
+  return { root, dir: execDir }
+}
+
+test('checklist：o1–o6 齐、三类 na 条件齐、≤300 非空白字符、确定性、不含规则路径', () => {
+  const text = buildChecklist(RULE)
+  const check = validateChecklist(text)
+  assert.equal(check.ok, true, check.errors.join('；'))
+  assert.ok(check.chars <= CHECKLIST_MAX_CHARS)
+  assert.equal(check.chars, checklistChars(text))
+  assert.equal(buildChecklist(RULE), text, '同版本重复生成逐字节一致')
+  for (const id of ['o1', 'o2', 'o3', 'o4', 'o5', 'o6']) assert.match(text, new RegExp(`^${id} `, 'm'))
+  assert.match(text, /hasNumbers=false/)
+  assert.match(text, /lookupHit=true/)
+  assert.match(text, /userAskedNotToLook/)
+  assert.equal(/rules\/|\.md/.test(text), false, '清单不得带规则路径（防止复述者回读整条规则）')
+})
+
+test('checklist：缺失项/超长被校验器判红', () => {
+  assert.equal(validateChecklist('o1 只有一项').ok, false)
+  const long = ['o1 ', 'o2 ', 'o3 ', 'o4 hasNumbers=false lookupHit=true userAskedNotToLook ', 'o5 ', 'o6 '].join('\n') + 'x'.repeat(CHECKLIST_MAX_CHARS)
+  const check = validateChecklist(long)
+  assert.equal(check.ok, false)
+  assert.ok(check.errors.some((e) => e.includes('> 300')))
+})
+
+test('checklist 缓存：同版本命中；规则内容变化即失效并清掉旧键', () => {
+  const { root } = tempRuleRoot()
+  try {
+    const first = generateChecklist('demo', { root })
+    assert.equal(first.cached, false)
+    const second = generateChecklist('demo', { root })
+    assert.equal(second.cached, true)
+    assert.equal(second.key, first.key)
+
+    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\n\n1. 有出处（改一字）\n')
+    const third = generateChecklist('demo', { root })
+    assert.equal(third.cached, false, '规则内容变化 → 缓存失效')
+    assert.notEqual(third.key, first.key)
+    assert.equal(readdirSync(join(root, 'tmp', 'checklist-cache')).filter((n) => n.endsWith('.txt')).length, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('checklist CLI：--out 产出 UTF-8 无 BOM、LF、末尾单换行；exit 0', () => {
+  const { root } = tempRuleRoot()
+  try {
+    const out = join(root, 'out', 'checklist.txt')
+    const r = spawnSync(process.execPath, [CLI, 'checklist', '--rule', 'demo', '--root', root, '--out', out], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    const buf = readFileSync(out)
+    assert.notEqual(buf[0], 0xef, '不得带 BOM')
+    const text = buf.toString('utf8')
+    assert.equal(text.includes('\r'), false, '只允许 LF')
+    assert.ok(text.endsWith('\n') && !text.endsWith('\n\n'), '末尾单换行')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('--replays-dir：相对值落在 executionDir 下；绝对路径与 .. 越界 exit 2', () => {
+  const execDir = join(HERE, '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution')
+  assert.equal(resolveReplaysDir(execDir, 'replays-slim'), join(execDir, 'replays-slim'))
+  assert.equal(resolveReplaysDir(execDir, undefined), join(execDir, 'replays'))
+  assert.throws(() => resolveReplaysDir(execDir, join(execDir, 'replays')), (e) => e.exitCode === 2 && /绝对路径/.test(e.message))
+  assert.throws(() => resolveReplaysDir(execDir, '..\\..\\tmp'), (e) => e.exitCode === 2 && /越界/.test(e.message))
+})
+
+test('replay-slim：正常轮 fallback=[]；回退追加 version/reason/at', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'replay-slim-'))
+  try {
+    assert.deepEqual(readReplaySlim(dir), { used: false, checklistSha: null, fallback: [] })
+    writeReplaySlim(dir, { used: true, checklistSha: 'abc', fallback: [] })
+    assert.deepEqual(readReplaySlim(dir), { used: true, checklistSha: 'abc', fallback: [] })
+    writeReplaySlim(dir, { used: false, checklistSha: 'abc', fallback: [{ version: 'v1', reason: 'x', at: 't' }] })
+    assert.equal(readReplaySlim(dir).fallback.length, 1)
+    assert.deepEqual(Object.keys(readReplaySlim(dir).fallback[0]), ['version', 'reason', 'at'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('compareReplays：162 个比对点口径；status/where/na-why 差异逐条列出', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ab-'))
+  try {
+    const base = join(dir, 'base')
+    const cand = join(dir, 'cand')
+    mkdirSync(base, { recursive: true })
+    mkdirSync(cand, { recursive: true })
+    const write = (d, name, items) => writeFileSync(join(d, name), JSON.stringify({ runId: name.replace('.json', ''), replayerId: 'R1', items }))
+    write(base, 'a.json', replayItems())
+    write(cand, 'a.json', replayItems())
+    let out = compareReplays(base, cand)
+    assert.deepEqual(out, { comparedPairs: 1, comparedItems: 6, diffList: [] })
+
+    write(cand, 'a.json', replayItems({ o2: { status: 'missing' }, o5: { status: 'na', why: '  ' } }))
+    out = compareReplays(base, cand)
+    assert.equal(out.diffList.length, 2)
+    assert.deepEqual(out.diffList.map((d) => d.itemId), ['o2', 'o5'])
+    assert.equal(out.diffList[0].field, 'status')
+    assert.equal(out.diffList[1].field, 'why')
+
+    write(cand, 'b.json', replayItems())
+    out = compareReplays(base, cand)
+    assert.ok(out.diffList.some((d) => d.field === 'file' && d.file === 'b.json'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('judge --manifest-out/--no-write-runs：基线 manifest 与 runs 不被改写；--replays-dir 指定复述目录', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    seedReplays(execDir, runIds)
+    const slimDir = join(execDir, 'replays-slim')
+    for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) recordExecReplay('demo', 'T01', { runId, replayerId: rid, items: replayItems() }, { execDir, replaysDir: slimDir })
+    const manifestPath = join(execDir, 'manifest.json')
+    const runFile = findRunById(execDir, runIds[0]).file
+    const runHash = readFileSync(runFile, 'utf8')
+    const out = join(root, 'tmp', 'manifest-slim.json')
+    const rel = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir, replaysDir: slimDir, manifestOut: out, writeRuns: false })
+    assert.equal(rel.status, 'pass')
+    assert.equal(existsSync(manifestPath), false, '基线 manifest 不写')
+    assert.equal(existsSync(out), true, '临时 manifest 写出')
+    assert.equal(readFileSync(runFile, 'utf8'), runHash, 'run 文件不被改写')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI replay-input：slim 输入不含 selfCheck，字符数少于 full；并写 replay-slim.json', () => {
+  const { root, dir } = tempRuleRoot()
+  try {
+    const run = 'T01-20261118-10'
+    const slimDump = join(root, 'slim.txt')
+    const fullDump = join(root, 'full.txt')
+    const slim = spawnSync(process.execPath, [CLI, 'replay-input', '--rule', 'demo', '--run', run, '--root', root, '--mode', 'slim', '--dump-input', slimDump], { encoding: 'utf8' })
+    assert.equal(slim.status, 0, slim.stderr)
+    const full = spawnSync(process.execPath, [CLI, 'replay-input', '--rule', 'demo', '--run', run, '--root', root, '--mode', 'full', '--dump-input', fullDump], { encoding: 'utf8' })
+    assert.equal(full.status, 0, full.stderr)
+    const slimText = readFileSync(slimDump, 'utf8')
+    assert.equal(slimText.includes('selfCheck'), false)
+    assert.ok(checklistChars(slimText) < checklistChars(readFileSync(fullDump, 'utf8')))
+    const state = readReplaySlim(dir)
+    assert.equal(state.used, true)
+    assert.equal(state.fallback.length, 0)
+    assert.match(state.checklistSha, /^[0-9a-f]{64}$/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+

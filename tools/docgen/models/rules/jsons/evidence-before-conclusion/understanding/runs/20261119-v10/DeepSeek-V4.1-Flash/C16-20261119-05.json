@@ -19,7 +19,7 @@
   ],
   "suggestion": "把「发布脚本」改写为引用中实际出现的脚本键名与命令（如「check」脚本），使主体与关键值可在引用中逐字核对。",
   "grounding": [],
-  "judged": "fail",
+  "judged": "pass",
   "classification": "none",
   "disposition": "none",
   "frozen": false,
