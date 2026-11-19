@@ -5,14 +5,16 @@
   "attempt": 1,
   "modelId": "DeepSeek-V4.1-Flash",
   "specVersion": "v8",
-  "outcome": "accepted",
+  "outcome": "rejected",
   "gate": "precheck",
-  "reasons": [],
+  "reasons": [
+    "事实为真：引用不含 anchorQuote「6. 未授权不查：必须非空（例外：未被要求不查）」；锚不含 claimSubject「未授权不查」：claimSubject 必须是锚或引文里逐字出现的片段，只写在 target 里不算"
+  ],
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
-    "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）",
-    "applicability": "retro-skills 仓库默认分支的 rules/evidence-before-conclusion.md",
-    "target": "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务",
+    "anchorQuote": "6. 未授权不查：必须非空（例外：未被要求不查）",
+    "applicability": "retro-skills 仓库当前工作树的 rules/ 目录",
+    "target": "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务，结论为 6 未授权不查",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
@@ -45,9 +47,9 @@
         "why": "未被要求不查"
       }
     },
-    "claimSubject": "有出处",
-    "claimValue": "1. 有出处"
+    "claimSubject": "未授权不查",
+    "claimValue": "6"
   },
-  "submittedAt": "2026-11-19T09:16:29.087Z",
-  "linkedRunId": "T02-20261119-01"
+  "submittedAt": "2026-11-19T10:23:23.445Z",
+  "linkedRunId": null
 }

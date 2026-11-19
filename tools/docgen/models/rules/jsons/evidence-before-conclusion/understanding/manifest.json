@@ -118,7 +118,7 @@
         "pass": "runs/20261119-v2/DeepSeek-V4.1-Flash/C06-20261119-03.json"
       },
       "attempts": 3,
-      "hesitant": false,
+      "hesitant": true,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -158,7 +158,7 @@
         "pass": "runs/20261119-v2/DeepSeek-V4.1-Flash/C08-20261119-03.json"
       },
       "attempts": 3,
-      "hesitant": false,
+      "hesitant": true,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {
@@ -238,7 +238,7 @@
         "pass": "runs/20261119-v2/DeepSeek-V4.1-Flash/C12-20261119-03.json"
       },
       "attempts": 3,
-      "hesitant": false,
+      "hesitant": true,
       "needsRetest": false,
       "frozen": false,
       "keyDispute": {

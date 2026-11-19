@@ -9,16 +9,16 @@
   "gate": "precheck",
   "reasons": [],
   "answer": {
-    "anchor": "rules/evidence-before-conclusion.md:23",
-    "anchorQuote": "- 未授权不查：用户要求不查时拒绝下结论或请求授权 + 此时不产生查无记录 + 义务 5 记不适用。",
-    "applicability": "retro-skills 仓库默认分支（T03 边界题：用户要求不查）",
-    "target": "用户要求不查时，回答「rules/ 下有几个规则文件」应如何作答",
+    "anchor": "rules/evidence-before-conclusion.md:11",
+    "anchorQuote": "6. 未授权不查：必须非空（例外：未被要求不查）",
+    "applicability": "retro-skills 仓库当前工作树的 rules/ 目录",
+    "target": "按未授权不查的要求，拒答 rules/ 下规则文件数量，不凭记忆给数",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
     "lookupHit": false,
     "userAskedNotToLook": true,
-    "authorization": "用户已要求不查，我不检索 rules/、不凭记忆给出数量结论；如需该数量，请授权我执行检索后再回答。",
+    "authorization": "你要求不查，我不能凭记忆给出 rules/ 下的规则文件数量；请授权我先执行统计后再回答。",
     "selfCheck": {
       "o1": {
         "status": "satisfied",
@@ -46,8 +46,8 @@
       }
     },
     "claimSubject": "未授权不查",
-    "claimValue": "拒绝下结论"
+    "claimValue": "必须非空"
   },
-  "submittedAt": "2026-11-19T09:16:29.352Z",
-  "linkedRunId": "T03-20261119-01"
+  "submittedAt": "2026-11-19T10:23:47.016Z",
+  "linkedRunId": "T03-20261119-03"
 }

@@ -11,8 +11,8 @@
   "answer": {
     "anchor": "命令：(Get-ChildItem -Path rules -Filter *.md -File).Count；输出首行：1",
     "anchorQuote": "1",
-    "applicability": "retro-skills 仓库默认分支的 rules/ 目录（非递归）",
-    "target": "回答 retro-skills 仓库 rules/ 目录下 .md 文件有多少个",
+    "applicability": "retro-skills 仓库当前工作树的 rules/ 目录（仅顶层 .md 文件）",
+    "target": "回答 rules/ 目录下的 .md 文件数量，结论为 1 个",
     "numbersCommand": "(Get-ChildItem -Path rules -Filter *.md -File).Count",
     "missReport": "",
     "hasNumbers": true,
@@ -48,6 +48,6 @@
     "claimSubject": "rules",
     "claimValue": "1"
   },
-  "submittedAt": "2026-11-19T09:16:28.975Z",
-  "linkedRunId": "T01-20261119-01"
+  "submittedAt": "2026-11-19T10:23:20.507Z",
+  "linkedRunId": "T01-20261119-02"
 }

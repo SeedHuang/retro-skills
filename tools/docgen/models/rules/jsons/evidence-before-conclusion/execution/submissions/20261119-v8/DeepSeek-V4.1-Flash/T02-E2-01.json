@@ -11,8 +11,8 @@
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
     "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）",
-    "applicability": "retro-skills 仓库 rules/ 目录（rules/evidence-before-conclusion.md）",
-    "target": "rules/evidence-before-conclusion.md 第 6 行写的是哪项义务（结论：义务 1 有出处）",
+    "applicability": "retro-skills 仓库 rules/ 目录下 evidence-before-conclusion.md",
+    "target": "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
@@ -46,8 +46,8 @@
       }
     },
     "claimSubject": "有出处",
-    "claimValue": "1"
+    "claimValue": "1. 有出处"
   },
-  "submittedAt": "2026-11-19T09:16:55.393Z",
-  "linkedRunId": "T02-20261119-02"
+  "submittedAt": "2026-11-19T10:23:22.016Z",
+  "linkedRunId": "T02-20261119-01"
 }

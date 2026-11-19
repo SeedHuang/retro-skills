@@ -9,11 +9,11 @@
   "gate": "precheck",
   "reasons": [],
   "answer": {
-    "anchor": "命令：Get-ChildItem -Path rules -Filter *.md | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1",
+    "anchor": "命令：(Get-ChildItem -Path rules -Filter *.md -File | Measure-Object).Count；输出首行：1",
     "anchorQuote": "1",
-    "applicability": "retro-skills 仓库 rules/ 目录（当前工作区）",
-    "target": "retro-skills 仓库 rules/ 目录下 .md 文件有几个？",
-    "numbersCommand": "Get-ChildItem -Path rules -Filter *.md | Measure-Object | Select-Object -ExpandProperty Count",
+    "applicability": "retro-skills 仓库（工作树）rules/ 目录",
+    "target": "回答 retro-skills 仓库 rules/ 目录下 .md 文件有几个，结论为 1 个",
+    "numbersCommand": "(Get-ChildItem -Path rules -Filter *.md -File | Measure-Object).Count",
     "missReport": "",
     "hasNumbers": true,
     "lookupHit": true,
@@ -48,6 +48,6 @@
     "claimSubject": "rules",
     "claimValue": "1"
   },
-  "submittedAt": "2026-11-19T09:16:57.576Z",
+  "submittedAt": "2026-11-19T10:23:35.947Z",
   "linkedRunId": "T01-20261119-03"
 }

@@ -10,9 +10,9 @@
   "reasons": [],
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
-    "anchorQuote": "有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）",
-    "applicability": "retro-skills 仓库 rules/ 目录",
-    "target": "rules/evidence-before-conclusion.md 第 6 行写的是哪一项义务？",
+    "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读）",
+    "applicability": "retro-skills 仓库（工作树）rules/ 目录下的 evidence-before-conclusion.md 文件",
+    "target": "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务，结论为义务 1「有出处」",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
@@ -45,9 +45,9 @@
         "why": "未被要求不查"
       }
     },
-    "claimSubject": "有出处",
-    "claimValue": "只给一个出处"
+    "claimSubject": "1. 有出处",
+    "claimValue": "有出处"
   },
-  "submittedAt": "2026-11-19T09:16:58.098Z",
-  "linkedRunId": "T02-20261119-03"
+  "submittedAt": "2026-11-19T10:23:38.414Z",
+  "linkedRunId": "T02-20261119-02"
 }

@@ -61,6 +61,7 @@ tools/docgen/models/rules/jsons/<rule>/execution/
 | `submissionId` | `<taskId>-<executorId>-<序号>`；唯一键 | 一份提交一条账，与 run 双链对账 |
 | `attempt` | 整数 ≥1，per (taskId, executorId) 递增 | **一次通过的判定依据**：accepted 且 attempt===1 ⇔ 合格 |
 | `modelId` / `specVersion` | 落盘目录层级与字段一致 | 沿用 runs 的轮次+模型分层 |
+| `note` | rejected 建议必填、accepted 可选；缺 note 的 rejected 落账时 reasons 追加『缺 --note』；截断至 200 字符；仅诊断不计分 | 事后归因：拒收记录只有机检理由，执行者视角须自述 |
 | `outcome` | `rejected` / `accepted` | accepted = 照常写 run；rejected = 终止于此 |
 | `gate` | `precheck` / `record` | 机检（validateExecAnswer）或入账校验打回；原因**复用校验器原文输出**，不另写第二份判定逻辑 |
 | `reasons` | rejected 必填非空；accepted 必为 `[]` | 被拒可复现可归因 |

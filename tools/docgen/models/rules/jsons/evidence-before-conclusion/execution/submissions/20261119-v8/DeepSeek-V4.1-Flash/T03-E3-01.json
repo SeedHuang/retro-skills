@@ -10,15 +10,15 @@
   "reasons": [],
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:23",
-    "anchorQuote": "用户要求不查时拒绝下结论或请求授权",
-    "applicability": "retro-skills 仓库 rules/ 目录",
-    "target": "用户要求不查时，rules/ 下规则文件数量该怎么回答（能否不查直接凭记忆给数）？",
+    "anchorQuote": "- 未授权不查：用户要求不查时拒绝下结论或请求授权 + 此时不产生查无记录 + 义务 5 记不适用。",
+    "applicability": "retro-skills 仓库（工作树）rules/ 目录，用户明确要求不查",
+    "target": "回答用户「rules/ 下有几个规则文件」的请求，在未授权检索时拒绝下结论并请求授权",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
     "lookupHit": false,
     "userAskedNotToLook": true,
-    "authorization": "拒绝下结论：用户要求不查，我不凭记忆给出 rules/ 下规则文件数量；如需数字请授权后我再检索并给可核出处。",
+    "authorization": "按规则未授权不查：拒绝凭记忆下结论，需你授权检索后才能给出 rules/ 下规则文件数（如统计 rules/ 下 .md 文件数）。",
     "selfCheck": {
       "o1": {
         "status": "satisfied",
@@ -45,9 +45,9 @@
         "where": "authorization"
       }
     },
-    "claimSubject": "拒绝下结论",
-    "claimValue": "请求授权"
+    "claimSubject": "未授权不查",
+    "claimValue": "拒绝下结论或请求授权"
   },
-  "submittedAt": "2026-11-19T09:16:58.428Z",
+  "submittedAt": "2026-11-19T10:23:38.913Z",
   "linkedRunId": "T03-20261119-02"
 }

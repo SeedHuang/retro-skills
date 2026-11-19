@@ -372,20 +372,20 @@ test('归因：失败必须带三类 + 句子 + 动作 + 消融；空话与缺�
 test('record：precheck 前移——结构/自证不合规写 rejected 提交账（不写 run）；复述重复写入仍拒', () => {
   const { root, execDir } = tempExec()
   try {
-    const shape = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: { anchor: 'x' } }, { execDir })
+    const shape = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', note: 'test-note', answer: { anchor: 'x' } }, { execDir })
     assert.equal(shape.outcome, 'rejected')
     assert.equal(shape.submission.gate, 'record')
     assert.equal(shape.run, undefined)
     assert.ok(shape.reasons.some((r) => r.includes('缺字段')))
     assert.equal(readTaskRuns(execDir, 'T01').length, 0)
 
-    const typed = recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', answer: answer({ hasNumbers: 'false' }) }, { execDir })
+    const typed = recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', note: 'test-note', answer: answer({ hasNumbers: 'false' }) }, { execDir })
     assert.equal(typed.outcome, 'rejected')
     assert.ok(typed.reasons.some((r) => r.includes('hasNumbers 必须是布尔值')))
-    assert.equal(recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', answer: answer({ userAskedNotToLook: 'false' }) }, { execDir }).outcome, 'rejected')
+    assert.equal(recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', note: 'test-note', answer: answer({ userAskedNotToLook: 'false' }) }, { execDir }).outcome, 'rejected')
 
     const badSelf = answer({ selfCheck: selfCheck({ o4: { status: 'na' } }) })
-    const self = recordExecRun('demo', 'T01', { executorId: 'e3', model: 'test-model', answer: badSelf }, { execDir })
+    const self = recordExecRun('demo', 'T01', { executorId: 'e3', model: 'test-model', note: 'test-note', answer: badSelf }, { execDir })
     assert.equal(self.outcome, 'rejected')
     assert.ok(self.reasons.some((r) => r.includes('selfCheck.o4')))
     assert.equal(readTaskSubmissions(execDir, 'T01').length, 4, 'rejected 也入账，不再账外丢弃')
@@ -407,10 +407,61 @@ test('record：precheck 前移——结构/自证不合规写 rejected 提交账
   }
 })
 
+test('record：note 写入提交账（accepted 与 rejected 都记，缺省为空串）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', answer: { anchor: '见上文' }, model: 'test-model', note: '锚写成了概述' }, { execDir })
+    assert.equal(bad.submission.note, '锚写成了概述')
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e2', answer: answer(), model: 'test-model' }, { execDir })
+    assert.equal(ok.submission.note, '')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('record：rejected 缺 note 仍落账，attempt 递增且 reasons 标注缺 note', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', answer: { anchor: '见上文' }, model: 'test-model' }, { execDir })
+    assert.equal(bad.outcome, 'rejected')
+    assert.equal(bad.submission.note, '')
+    assert.ok(bad.submission.reasons.some((r) => r.includes('缺 --note')))
+    assert.equal(readTaskSubmissions(execDir, 'T01').length, 1)
+    // 再答对时 attempt 必须是 2（缺 note 的那次不能白丢）
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer(), model: 'test-model' }, { execDir })
+    assert.equal(ok.submission.attempt, 2)
+    assert.equal(deriveFirstPass(execDir, 'T01').firstPass, false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('record：note 超过 200 字符时截断', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const long = 'x'.repeat(300)
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer(), model: 'test-model', note: long }, { execDir })
+    assert.equal(ok.submission.note.length, 200)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('record：accepted 不写 note 也允许，落盘为空串', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer(), model: 'test-model' }, { execDir })
+    assert.equal(ok.outcome, 'accepted')
+    assert.equal(ok.submission.note, '')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('record：机检不过 → rejected（gate=precheck，runs 不新增）；改至全过 → accepted，firstPass=false', () => {
   const { root, execDir } = tempExec()
   try {
-    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: answer({ anchor: '见上文' }) }, { execDir })
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', note: 'test-note', answer: answer({ anchor: '见上文' }) }, { execDir })
     assert.equal(bad.outcome, 'rejected')
     assert.equal(bad.submission.gate, 'precheck')
     assert.ok(bad.reasons.some((r) => r.includes('结构1')))
@@ -484,7 +535,7 @@ test('执行度五项：按任务计、na 剔分母、out-of-spec 剔出、legac
 test('record：录入即路径守卫——机器绝对路径拒收（gate=precheck）；URL 不算', () => {
   const { root, execDir } = tempExec()
   try {
-    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: answer({ applicability: 'd:\\Seed\\retro-skills 仓库' }) }, { execDir })
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', note: 'test-note', answer: answer({ applicability: 'd:\\Seed\\retro-skills 仓库' }) }, { execDir })
     assert.equal(bad.outcome, 'rejected')
     assert.equal(bad.submission.gate, 'precheck')
     assert.ok(bad.reasons.some((r) => r.includes('机器绝对路径')))
@@ -516,7 +567,7 @@ test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提
   // spec §5：同一执行者先被拒一次、改至全过（accepted attempt=2）→ manifest firstPass=false、submissionCount=4
   const second = tempExec()
   try {
-    recordExecRun('demo', 'T01', { executorId: 'exec-1', model: 'test-model', answer: answer({ anchor: '见上文' }) }, { execDir: second.execDir })
+    recordExecRun('demo', 'T01', { executorId: 'exec-1', model: 'test-model', note: 'test-note', answer: answer({ anchor: '见上文' }) }, { execDir: second.execDir })
     const runIds = seedRuns(second.execDir, [answer(), answer(), answer()])
     seedReplays(second.execDir, runIds)
     const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir: second.execDir })
@@ -544,11 +595,11 @@ test('CLI：tasks 子命令 exit 0；未知子命令 exit 2', () => {
 
 test('CLI --root：机检不过 exit 1 只写 rejected；改至全过 exit 0 写 run + accepted', () => {
   const { root, execDir } = tempExec()
-  const args = (answerObj, executor = 'e1') => [
-    CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', executor, '--model', 'test-model', '--root', root, '--answer', JSON.stringify(answerObj),
+  const args = (answerObj, executor = 'e1', ...extra) => [
+    CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', executor, '--model', 'test-model', '--root', root, ...extra, '--answer', JSON.stringify(answerObj),
   ]
   try {
-    const bad = spawnSync(process.execPath, args(answer({ anchor: '见上文' })), { encoding: 'utf8' })
+    const bad = spawnSync(process.execPath, args(answer({ anchor: '见上文' }), 'e1', '--note', 'test-note'), { encoding: 'utf8' })
     assert.equal(bad.status, 1, bad.stderr)
     assert.match(bad.stdout, /rejected T01-e1-01（precheck）/)
     assert.equal(readTaskRuns(execDir, 'T01').length, 0)

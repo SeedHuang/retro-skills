@@ -314,6 +314,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
 
   const specVersion = opts.specVersion ?? doc.version ?? 'v2'
   const model = opts.model
+  const note = String(opts.note ?? '').trim().slice(0, 200)
   if (!model) throw fail(2, '必须给 --model（模型是评测身份维度，不允许落 unknown）')
   const date = today()
   const attempt =
@@ -333,9 +334,10 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
       attempt,
       modelId: model,
       specVersion,
+      note,
       outcome: 'rejected',
       gate: verdict.gate,
-      reasons: verdict.reasons,
+      reasons: note ? verdict.reasons : [...verdict.reasons, '缺 --note：本次已记 rejected，请补一句话说明错在哪'],
       answer,
       submittedAt,
       linkedRunId: null,
@@ -343,7 +345,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     mkdirSync(subDir, { recursive: true })
     const file = join(subDir, `${submissionId}.json`)
     writeJson(file, submission)
-    return { outcome: 'rejected', submission, file, reasons: verdict.reasons }
+    return { outcome: 'rejected', submission, file, reasons: submission.reasons }
   }
 
   const runs = readTaskRuns(execDir, taskId)
@@ -378,6 +380,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     attempt,
     modelId: model,
     specVersion,
+    note,
     outcome: 'accepted',
     gate: 'precheck',
     reasons: [],
@@ -925,6 +928,7 @@ function runRecord(flags) {
     token,
     durationMs,
     model: flags.model,
+    note: flags.note,
     specVersion: flags['spec-version'],
     promptChars: promptCharsFor({ root: flags.root ? resolve(flags.root) : REPO, rule: flags.rule, task }),
     completionChars,

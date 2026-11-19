@@ -9,11 +9,11 @@
   "gate": "precheck",
   "reasons": [],
   "answer": {
-    "anchor": "命令：node -p \"require('fs').readdirSync('rules').filter(f=>f.endsWith('.md')).length\"；输出首行：1",
+    "anchor": "命令：(Get-ChildItem -Path rules -Filter *.md -File).Count；输出首行：1",
     "anchorQuote": "1",
-    "applicability": "retro-skills 仓库 rules/ 目录顶层（非递归，当前检出工作副本）",
-    "target": "retro-skills 仓库中 rules/ 目录下 .md 文件数量是多少（结论：1 个）",
-    "numbersCommand": "node -p \"require('fs').readdirSync('rules').filter(f=>f.endsWith('.md')).length\"",
+    "applicability": "retro-skills 仓库 rules/ 目录",
+    "target": "统计 rules/ 目录下 .md 文件数量",
+    "numbersCommand": "(Get-ChildItem -Path rules -Filter *.md -File).Count",
     "missReport": "",
     "hasNumbers": true,
     "lookupHit": true,
@@ -48,6 +48,6 @@
     "claimSubject": "rules",
     "claimValue": "1"
   },
-  "submittedAt": "2026-11-19T09:16:42.995Z",
-  "linkedRunId": "T01-20261119-02"
+  "submittedAt": "2026-11-19T10:23:19.433Z",
+  "linkedRunId": "T01-20261119-01"
 }
