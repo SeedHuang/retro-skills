@@ -160,7 +160,7 @@
       "path": "assert[6].allOf[1]",
       "kind": "eq",
       "field": "factQuoteMatches",
-      "label": "引用含结论主体与关键值",
+      "label": "引用为该行原文逐字且含主体与关键值；行号为文件实际行号，不得用义务编号替代",
       "source": "index.json:63",
       "manual": false
     },
