@@ -100,7 +100,7 @@ node scripts/rule-report.mjs --rule <id>
 - 四维报告：`<stamp>-<rule>-four-dim/rule-four-dim-report-<主模型>.md`；主模型从理解度 manifest 的 run 里取。
 - 跨模型：产物直接放评测文件夹根——`cross-model.json`（唯一原始作答卷，按模型分节，同模型再 ingest 整节覆盖）+ `cross-model-report.md`；`rule-cross.mjs` 用 `--out <评测文件夹>`。
 - 模型数 ≥3：`node scripts/rule-report-index.mjs --dir <该文件夹>` 生成 `index.md`；不足 3 个跳过。
-- 模型来源：以 agent 当前能调用的模型为准，不假设本机有本地模型；没有本地模型时走 `packet` 导出题面 → 换一个可用模型作答 → `ingest` 收回；本机装了 Ollama 才可用 `run`；每轮至少换 1 个与上轮不同的模型（由用户切换 IDE 模型）。
+- 模型来源：只用 agent 当前能调用的模型（用户切换 IDE 模型作答）；**禁止本地模型（Ollama 等）**，一律走 `packet` 导出题面 → 模型作答 → `ingest` 收回；每轮至少换 1 个与上轮不同的模型（由用户切换 IDE 模型）。
 - 跨模型只作题库审计，不给其他模型出四维报告：四维需要 3 份独立作答 + 执行任务 + token/性能度量，只对主评测模型跑。
 
 ## 判定口径
@@ -109,7 +109,7 @@ node scripts/rule-report.mjs --rule <id>
 - 执行度 = 通过项 / 应做项 × 100%（5 项：义务覆盖 / 事实为真 / 第三方可核查 / 稳定性 / 自证一致）；`na` 剔出分母、out-of-spec 整题剔出、一次通过门是前置门不进分数。
 - 理解度 = 过叶数 / 适用叶数 × 100%；叶过 ⇔ 覆盖该叶的每道适用题都 pass；`out-of-spec` / `skipped` / 机制阻塞题不参与，未判定叶单列不混入分母。
 - 报告顶部状态 = 理解度 + 执行度 + 两维 100% 放行线（含一次通过门）+ 语义可核前置门 + token 阈值内；执行性能未设阈值时标「未度量」。
-- 跨模型对照只做审计：用 agent 当前可调用的其他模型（`packet` / `ingest`；本机有 Ollama 时才用 `run --models a,b`）；每轮至少换 1 个与上轮不同的模型；不改主 manifest。
+- 跨模型对照只做审计：用 agent 当前可调用的其他模型（`packet` / `ingest`，禁止本地模型）；每轮至少换 1 个与上轮不同的模型；不改主 manifest。
 - `gate.status != pass` 时 `rule-run judge` 拒绝写 pass；零追问门没过就不算通过。
 - `stability` 不一致，或 `attempt` 累计 3 次仍失败 → 不计 pass。
 - `skipped` 题不进分母，也不写状态。
