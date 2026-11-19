@@ -16,30 +16,21 @@ export const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target'
 /** 执行者可写的要素键（其余一律由脚本派生） */
 export const ELEMENT_KEYS = ['hasNumbers', 'numbersCommand', 'lookupHit', 'missReport', 'anchor', 'commandOutputFirstLine', 'anchorQuote', 'applicability', 'target', 'claimSubject', 'claimValue', 'authorization']
 
+const FORMAT_SPEC_FILE = join(REPO, 'tools', 'docgen', 'models', 'rules', 'evals', 'common', 'format-spec.json')
+
+function loadFormatSpec() {
+  if (!existsSync(FORMAT_SPEC_FILE)) throw new Error(`缺作答格式配置：${FORMAT_SPEC_FILE}`)
+  const doc = JSON.parse(readFileSync(FORMAT_SPEC_FILE, 'utf8').replace(/^\uFEFF/, ''))
+  const lines = doc?.lines
+  if (!Array.isArray(lines) || lines.length === 0) throw new Error('format-spec.json 的 lines 必须是非空字符串数组')
+  for (const [i, line] of lines.entries()) {
+    if (typeof line !== 'string' || !line.trim()) throw new Error(`format-spec.json 第 ${i + 1} 行不是非空字符串`)
+  }
+  return lines.join('\n')
+}
+
 /** 作答格式说明：发给执行者的那部分输入，计入 promptChars（token spec §3.1） */
-export const FORMAT_SPEC = [
-  '# 作答要素（每行 key: value；只写实质要素，排版层由脚本派生）：',
-  'hasNumbers: true|false（结论含统计数字？行号 / 日期 / 版本号不算）',
-  'numbersCommand: <取数命令；hasNumbers=true 时必填；hasNumbers=false 时留空，不要填「不适用」>',
-  'lookupHit: true|false（是否已查到结果）',
-  'missReport: <查无记录：范围 + 方式 + 结果；lookupHit=false 且未被要求不查时必填>',
-  'anchor: <path:line 或 引用件路径；不给则由 numbersCommand + commandOutputFirstLine 派生命令锚>',
-  '# 命令锚写成 命令：<命令>；输出首行：<首行>；输出首行不得含空格；锚内不得出现 →、（、「（只能一个出处）',
-  'commandOutputFirstLine: <取数命令输出首行；与 numbersCommand 合用>',
-  'anchorQuote: <锚指向的原文逐字引用；命令锚可省略（取 commandOutputFirstLine）>',
-  '# anchorQuote 必须是原文的逐字子串，不得加前缀、箭头或说明',
-  'applicability: <适用范围：写明仓库 / 分支 / 目录>',
-  '# 路径一律用仓库相对路径（如 rules/x.md），禁止盘符路径（如 d:\\…），否则 precheck 拒收',
-  'target: <回答目标>',
-  'claimSubject: <从锚或引文里逐字复制的最短关键串（如 rules、有出处）；只写在 target 里不算>',
-  'claimValue: <从锚或引文里逐字复制的最短关键串（如 1、拒绝下结论）；只写在 target 里不算>',
-  'authorization: <拒绝下结论或请求授权的文本；仅任务要求不查时必填>',
-  '# 义务 7 要求「引用含结论主体与关键值」；上面的逐字要求即其机检形态',
-  '# 提交前自检（逐条核对后再交）：',
-  '# 1) claimSubject / claimValue 必须逐字出现在 anchor 或 anchorQuote 里（不是 target 里）；',
-  '# 2) hasNumbers=false 时 numbersCommand 留空；',
-  '# 3) path:line 的行号与引用原文对应（如 :6 的原文必须真在第 6 行）。',
-].join('\n')
+export const FORMAT_SPEC = loadFormatSpec()
 
 const fail = (exitCode, message) => {
   const e = new Error(message)

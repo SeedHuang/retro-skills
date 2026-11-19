@@ -1,12 +1,13 @@
 // wrap-answer 测试（提交留痕 spec §8）：要素解析、派生边界、缺实质要素当场拒、字符量与 tokenEstimate
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { ANSWER_FIELDS, FORMAT_SPEC, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
+import { ANSWER_FIELDS, ELEMENT_KEYS, FORMAT_SPEC, REPO, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 import { validateSelfCheck } from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -42,6 +43,18 @@ test('FORMAT_SPEC：S4 五条约束齐备，且非要素行一律为 # 注释（
   assert.match(FORMAT_SPEC, /claimValue: .*从锚或引文里逐字复制.*只写在 target 里不算/)
   assert.match(FORMAT_SPEC, /路径一律用仓库相对路径（如 rules\/x\.md），禁止盘符路径（如 d:\\…），否则 precheck 拒收/)
   assert.deepEqual(parseElements(FORMAT_SPEC).errors, [])
+})
+
+test('FORMAT_SPEC 与配置文件逐字节一致（迁移不改文本）', () => {
+  const doc = JSON.parse(readFileSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'evals', 'common', 'format-spec.json'), 'utf8').replace(/^\uFEFF/, ''))
+  assert.equal(FORMAT_SPEC, doc.lines.join('\n'))
+  assert.match(FORMAT_SPEC, /不得用义务\/定义编号替代行号/)
+  for (const key of ELEMENT_KEYS) assert.match(FORMAT_SPEC, new RegExp(`^${key}: `, 'm'), `缺要素行：${key}`)
+})
+
+test('FORMAT_SPEC 迁移快照：长度与 sha256 不变（防文本被改短）', () => {
+  assert.equal(FORMAT_SPEC.length, 1084)
+  assert.equal(createHash('sha256').update(FORMAT_SPEC).digest('hex'), 'dbff5011c6ca84c8b5d7ac65cf6f663c15442f16c9ee744d239bf75e7445ea92')
 })
 
 test('wrapAnswer：命令锚由命令 + 输出首行派生；selfCheck o1–o6 全派生', () => {
