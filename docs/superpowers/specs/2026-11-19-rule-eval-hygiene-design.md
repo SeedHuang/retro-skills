@@ -54,7 +54,7 @@
 ### 3.3 H3 清理脚本 `scripts/rule-clean.mjs`
 
 - 默认 dry-run；`--yes` 才真删。
-- 范围二选一：`--all`（全量）或 `--model <id>[,<id>]`（按模型）；两者都不给直接报错。
+- 范围二选一：`--all`（全量）或 `--model <modelId>[,<modelId>]`（按模型）；两者都不给直接报错。
 - `--cache` 仅在 `--all` 下生效，清 `tmp/` 的 7 个缓存目录；`--reports` 才动 `docs/reports/evaluation/rule/*-<rule>-four-dim/`。
 - 删除项：理解度 `runs/<版本>/<模型>/`、`round.json`；执行度 `runs/<日期>/<模型>/`、`submissions/<版本>/<模型>/`、按被删 runId 精确匹配的 `replays` 与 `replays-slim`、`manifest.json`、`replay-slim.json`；`evals/results/<rule>.json`。
 - 保留项（保护项，永不删）：`leaves.json`、`questions.json`、`matrix.json`、`question.md`、`runs/contexts.json`、`runs/fact-c06.json`、`tasks.json`、`eval/{cases,answers,limits}.json`；其中 `runs/contexts.json` 是 pilot 上下文登记，`runs/fact-c06.json` 是 C06 的 runRef 证据源，均属评测输入；每次执行后自检并打印 `保护项：N/N 完好`。

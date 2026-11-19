@@ -12,6 +12,7 @@ import { verifyFact } from './lib/fact-check.mjs'
 import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './rule-exec.mjs'
 // 理解度叶子计分：单源在 rule-run；老 manifest 无 understandingScore 时就地派生
 import { scoreUnderstanding } from './rule-run.mjs'
+import { listJsonFiles } from './lib/scan.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -391,18 +392,6 @@ function findRunFile(dir, runId) {
   return null
 }
 
-/** 递归列出 runs/ 下所有 run JSON（跳过 round.json），兼容旧扁平与两级结构 */
-function listRunFiles(dir, out = []) {
-  if (!existsSync(dir)) return out
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'round.json') continue
-    const p = join(dir, e.name)
-    if (e.isDirectory()) listRunFiles(p, out)
-    else if (e.name.endsWith('.json')) out.push(p)
-  }
-  return out
-}
-
 /** 报告总状态：语义可核前置门 + 理解度 + 执行度 + token 阈值；性能无阈值时不参与判定 */
 export function overallStatus(root, rule, result, factInput) {
   const paths = locateReviewData(root, rule)
@@ -503,7 +492,7 @@ export function replaySlimStats(root, rule) {
   if (delta !== null && existsSync(ruleFile)) {
     // 一次扫描建 runId → run 映射，避免每个 runId 都重读整个 runs/（与 findRunFile 同口径：跳过 round.json）
     const runs = new Map()
-    for (const f of listRunFiles(join(paths.execution, 'runs'))) {
+    for (const f of listJsonFiles(join(paths.execution, 'runs'))) {
       const run = readJsonIf(f)
       if (run?.runId) runs.set(run.runId, run)
     }
@@ -542,7 +531,7 @@ export function performanceStats(root, rule) {
   const paths = locateReviewData(root, rule)
   const dir = join(paths.execution, 'runs')
   const version = readJsonIf(join(paths.execution, 'manifest.json'))?.version
-  const ds = listRunFiles(dir)
+  const ds = listJsonFiles(dir)
     .map((f) => readJsonIf(f))
     .filter(Boolean)
     .filter((r) => !version || r.specVersion === version)
@@ -575,7 +564,7 @@ function taskScoreText(taskScore) {
 /** 作答侧 token 估算（token spec §5.3）：execution/runs + understanding/runs 的 tokenEstimate 加总；0 = 未度量 */
 export function answerTokenStats(root, rule) {
   const paths = locateReviewData(root, rule)
-  const runs = [...listRunFiles(join(paths.execution, 'runs')), ...listRunFiles(join(paths.understanding, 'runs'))]
+  const runs = [...listJsonFiles(join(paths.execution, 'runs')), ...listJsonFiles(join(paths.understanding, 'runs'))]
     .map((f) => readJsonIf(f))
     .filter(Boolean)
   const measured = runs.filter((r) => Number(r.tokenEstimate) > 0)

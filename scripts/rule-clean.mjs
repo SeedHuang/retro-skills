@@ -36,7 +36,7 @@ function parseArgs(argv) {
     else if (a === '--root') o.root = resolve(argv[++i])
     else throw new Error(`未知参数：${a}`)
   }
-  if (!o.all && !o.models.length) throw new Error('必须给 --all 或 --model <id>（避免误删）')
+  if (!o.all && !o.models.length) throw new Error('必须给 --all 或 --model <modelId>（避免误删）')
   if (o.all && o.models.length) throw new Error('--all 与 --model 不能同时给')
   return o
 }

@@ -4,9 +4,9 @@
 // 模型来源：只用 agent 当前能调用的模型（用户切换 IDE 模型）；禁止本地模型（Ollama 等），脚本不设本地推理通道。
 // 子命令：
 //   packet 默认路径：导出题面，交给 agent 当前可调用的模型作答：
-//          node scripts/rule-cross.mjs packet --model <模型 id> --out tmp/<模型 id>.md
+//          node scripts/rule-cross.mjs packet --model <modelId> --out tmp/<modelId>.md
 //   ingest 收回作答（填真实模型 id），按模型覆盖写进 cross-model.json 并顺带重生成报告：
-//          node scripts/rule-cross.mjs ingest --model <模型 id> --file tmp/<模型 id>.json --out <评测文件夹>
+//          node scripts/rule-cross.mjs ingest --model <modelId> --file tmp/<modelId>.json --out <评测文件夹>
 //   report 汇总 cross-model.json 里全部模型的作答，生成 cross-model-report.md：
 //          node scripts/rule-cross.mjs report --out <评测文件夹>
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'

@@ -6,22 +6,12 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { listJsonFiles } from './lib/scan.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
-
-function listJson(dir, out = []) {
-  if (!existsSync(dir)) return out
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'round.json') continue
-    const p = join(dir, e.name)
-    if (e.isDirectory()) listJson(p, out)
-    else if (e.name.endsWith('.json')) out.push(p)
-  }
-  return out
-}
 
 export function executionDirs(root = REPO) {
   const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons')
@@ -41,8 +31,8 @@ export function checkExecSubmissions(root = REPO) {
   let scanned = 0
 
   for (const execDir of executionDirs(root)) {
-    const runs = listJson(join(execDir, 'runs')).map((file) => ({ file, run: readJson(file) }))
-    const subs = listJson(join(execDir, 'submissions')).map((file) => ({ file, submission: readJson(file) }))
+    const runs = listJsonFiles(join(execDir, 'runs')).map((file) => ({ file, run: readJson(file) }))
+    const subs = listJsonFiles(join(execDir, 'submissions')).map((file) => ({ file, submission: readJson(file) }))
     if (!runs.length && !subs.length) continue
     scanned += 1
     const rel = (p) => relative(root, p).replace(/\\/g, '/')

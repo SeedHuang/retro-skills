@@ -84,7 +84,7 @@ node scripts/rule-exec.mjs replay --rule <id> --task T01 --run <新 runId> --rep
 node scripts/rule-exec.mjs judge  --rule <id> --task T01 --stability '<3 个变体>'
 
 # 理解度：只补失败题（受 3 次预算约束，超了判 failed）
-node scripts/rule-run.mjs record --rule <id> --question C16 --answer '["I"]' --model <m> --context <ctx> --attempt-kind normal
+node scripts/rule-run.mjs record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx> --attempt-kind normal
 node scripts/rule-run.mjs judge  --rule <id> --question C16
 
 # 报告：读 manifest，不重跑

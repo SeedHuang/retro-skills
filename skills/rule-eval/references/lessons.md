@@ -76,7 +76,7 @@
    node scripts/rule-exec.mjs record --rule <id> --task T01 --executor E1 --elements <file>
    node scripts/rule-exec.mjs replay --rule <id> --task T01 --run <runId> --replayer R1 --items-file <file>
    node scripts/rule-exec.mjs judge  --rule <id> --task T01 --stability '<3 个变体>'
-   node scripts/rule-run.mjs  record --rule <id> --question C16 --answer '["I"]' --model <m> --context <ctx>
+   node scripts/rule-run.mjs  record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx>
    node scripts/rule-run.mjs  judge  --rule <id> --question C16
    node scripts/rule-report.mjs --rule <id>
    ```

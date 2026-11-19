@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { verifyFact } from './lib/fact-check.mjs'
+import { listJsonFiles } from './lib/scan.mjs'
 // 机器绝对路径判据单源（复盘改进项 B：录入即守卫，不另写第二份正则）
 import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）
@@ -144,21 +145,9 @@ export function machineItems(answer) {
 /** 目录名安全化（--model 等落盘用） */
 const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
 
-/** 递归列出 runs/ 下所有 run JSON（跳过 round.json），兼容旧扁平与「轮次/模型」两级结构 */
-function listRunFiles(dir, out = []) {
-  if (!existsSync(dir)) return out
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'round.json') continue
-    const p = join(dir, e.name)
-    if (e.isDirectory()) listRunFiles(p, out)
-    else if (e.name.endsWith('.json')) out.push(p)
-  }
-  return out
-}
-
 export function readTaskRuns(execDir, taskId) {
   const dir = join(execDir, 'runs')
-  return listRunFiles(dir)
+  return listJsonFiles(dir)
     .filter((p) => basename(p).startsWith(`${taskId}-`))
     .map((p) => ({ file: p, run: readJson(p) }))
     .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || a.run.runId.localeCompare(b.run.runId))
@@ -169,7 +158,7 @@ export const submissionsDir = (execDir) => join(execDir, 'submissions')
 
 /** 某任务的全部提交（rejected + accepted，按 attempt 升序） */
 export function readTaskSubmissions(execDir, taskId) {
-  return listRunFiles(submissionsDir(execDir))
+  return listJsonFiles(submissionsDir(execDir))
     .map((file) => ({ file, submission: readJson(file) }))
     .filter(({ submission }) => submission.taskId === taskId)
     .sort((a, b) => (a.submission.attempt ?? 0) - (b.submission.attempt ?? 0) || a.file.localeCompare(b.file))
@@ -616,7 +605,7 @@ export function writeReplaySlim(execDir, value) {
 
 /** 按 runId 在 runs/ 递归里找 run（兼容「轮次/模型」两级与旧扁平） */
 export function findRunById(execDir, runId) {
-  for (const p of listRunFiles(join(execDir, 'runs'))) {
+  for (const p of listJsonFiles(join(execDir, 'runs'))) {
     const run = readJson(p)
     if (run.runId === runId) return { file: p, run }
   }

@@ -32,6 +32,7 @@ import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '
 // 卡面 findings 实算入口（K-8/K-9 接线）：逐席过模型语义校验，本文件不另写一份
 import { collectModelFindings } from '../tools/docgen/models/agents/source.mjs'
 import { SKIP_ALLOWLIST } from './test-skip-allowlist.mjs'
+import { DEFAULT_SKIP_DIRS } from './lib/scan.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -260,7 +261,8 @@ if (c.error) {
 // 扫描范围 = 仓库内受版本管理的文档面；跳过 .git 与 .gitignore 里的过程目录
 // （.superpowers/ .session/ tmp/ lessons/ .trae/ 是一次性工作区与个人数据，坏了也不进仓库，不该由本检查拦）
 // tmp/ 额外含 T5 故意损坏的账本夹具（坏行 / BOM / CRLF），被本段判红会与夹具用途自相矛盾
-const MD_SKIP_DIRS = new Set(['.git', '.superpowers', '.session', 'lessons', '.trae', 'node_modules', 'tmp'])
+// 单源在 scripts/lib/scan.mjs；此处只保留别名，避免两份字面量漂移
+const MD_SKIP_DIRS = DEFAULT_SKIP_DIRS
 
 function collectMd(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

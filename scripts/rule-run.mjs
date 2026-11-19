@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
+import { listJsonFiles } from './lib/scan.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -37,18 +38,6 @@ const runsDir = (understanding) => join(understanding, 'runs')
 /** 目录名 / 文件名安全化（modelId 等落盘用） */
 const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
 
-/** 递归列出 runs/ 下所有 run JSON（跳过 round.json），兼容旧扁平与「轮次/模型」两级结构 */
-function listRunFiles(dir, out = []) {
-  if (!existsSync(dir)) return out
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'round.json') continue
-    const p = join(dir, e.name)
-    if (e.isDirectory()) listRunFiles(p, out)
-    else if (e.name.endsWith('.json')) out.push(p)
-  }
-  return out
-}
-
 function loadQuestions(understanding) {
   const p = join(understanding, 'questions.json')
   if (!existsSync(p)) throw fail(2, `缺 questions.json：${p}`)
@@ -57,7 +46,7 @@ function loadQuestions(understanding) {
 
 export function readRuns(understanding, questionId) {
   const dir = runsDir(understanding)
-  return listRunFiles(dir)
+  return listJsonFiles(dir)
     .filter((p) => basename(p).startsWith(`${questionId}-`))
     .map((p) => ({ file: p, run: readJson(p) }))
     .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || a.run.runId.localeCompare(b.run.runId))

@@ -11,10 +11,12 @@ import { readFileSync, writeFileSync, readdirSync, renameSync, existsSync, realp
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { DEFAULT_SKIP_DIRS } from './lib/scan.mjs'
+
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-// 与 check-all.mjs 的 MD_SKIP_DIRS 同口径：一次性工作区 / 个人数据 / 依赖目录不参与改写
-export const DEFAULT_SKIP_DIRS = new Set(['.git', 'node_modules', '.session', '.superpowers', 'lessons', '.trae'])
+// 单源在 scripts/lib/scan.mjs（含 tmp；本工具据此也会跳过 tmp/）
+export { DEFAULT_SKIP_DIRS }
 // 记录型文件默认跳过（改它等于改写历史）；日志同理。
 // `userconversation.md` 是 PRD 目录内约定的记录文件名（改名前的名字是 `*-transcript.md`），两个都要认——
 // 否则文件一改名，「记录不参与改写」这条保护就静默失效。

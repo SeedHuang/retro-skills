@@ -127,7 +127,7 @@
 | TC-H3-03 | 正例 | §3.3 / §4-5（H3） | F1 含 `20261118/unknown/` 与 `20261118/DeepSeek-V4.1-Flash/`。 | `node scripts/rule-clean.mjs --rule evidence-before-conclusion --model DeepSeek-V4.1-Flash --yes --root tmp/sdet-fixture` | 理解度与执行度两侧的 DeepSeek 目录被删；`unknown` 与 `20261117/glm-5.3-flash` 原样；非目标模型目录下的 run / submission 文件计数与哈希不变。 | 目标目录不存在 + 非目标模型目录文件计数与哈希不变（清单改动按 TC-H3-04 单独断言）（依据 `scripts/rule-clean.mjs:63-94`）。 |
 | TC-H3-04 | 正例 | §3.3（H3，清单裁剪） | 两份 F1：A 的 understanding manifest 中 `C01` 引用 DeepSeek run；B 的 execution manifest 中 `T01` 引用 `unknown` run。 | A：`--model DeepSeek-V4.1-Flash --yes`；B：`--model unknown --yes`；随后各读对应 `manifest.json`。 | A 中 `C01`：`status=null`、`statusEvidence={}`、`hesitant=false`、`frozen=false`、`reasons=["已清理 run，待重判"]`、`attempts=剩余 runIds 数`；`statusCounts` 重算；`overall` 仅当全部 pass 才 pass。B 中 `T01`：`status`、`stability`、`firstPass` 均为 `null`，且执行度清单顶层的 `executionScore` 键不存在。 | 上述字段逐项相等（依据 `scripts/rule-clean.mjs:211-238`、`scripts/rule-clean.mjs:241-268`）。 |
 | TC-H3-05 | 正例 | §3.3（H3，保护项自检） | F1。 | `node scripts/rule-clean.mjs --rule evidence-before-conclusion --all --yes --root tmp/sdet-fixture` | 输出含 `保护项：9/9 完好` 与末行 `已删除 N 项 / M 个文件。` | 两行均存在且 N、M 为整数（依据 `scripts/rule-clean.mjs:178-191`）。 |
-| TC-H3-06 | 负例 | §3.3（H3，范围必给） | F1；记录文件数。 | `node scripts/rule-clean.mjs --rule evidence-before-conclusion --root tmp/sdet-fixture` | 退出码非 0；stderr 含 `必须给 --all 或 --model <id>（避免误删）`；文件不变。 | 文案命中 + 文件计数相等（依据 `scripts/rule-clean.mjs:39`）。 |
+| TC-H3-06 | 负例 | §3.3（H3，范围必给） | F1；记录文件数。 | `node scripts/rule-clean.mjs --rule evidence-before-conclusion --root tmp/sdet-fixture` | 退出码非 0；stderr 含 `必须给 --all 或 --model <modelId>（避免误删）`；文件不变。 | 文案命中 + 文件计数相等（依据 `scripts/rule-clean.mjs:39`）。 |
 | TC-H3-07 | 负例 | §3.3（H3，范围互斥） | 仓库根。 | `node scripts/rule-clean.mjs --rule evidence-before-conclusion --all --model DeepSeek-V4.1-Flash` | 退出码非 0；stderr 含 `--all 与 --model 不能同时给`。 | 文案命中（依据 `scripts/rule-clean.mjs:40`）。 |
 | TC-H3-08 | 负例 | §3.3（H3，未知参数） | 仓库根。 | `node scripts/rule-clean.mjs --rule evidence-before-conclusion --all --dry-run` | 退出码非 0；stderr 含 `未知参数：--dry-run`。 | 文案命中（依据 `scripts/rule-clean.mjs:37`）。 |
 | TC-H3-09 | 负例 | §3.3（H3，数据目录缺失） | F1 中不存在 `jsons/no-such-rule`。 | `node scripts/rule-clean.mjs --rule no-such-rule --all --root tmp/sdet-fixture` | 退出码非 0；stderr 含 `找不到 rule 数据目录：tools/docgen/models/rules/jsons/no-such-rule`。 | 文案含仓库相对路径（依据 `scripts/rule-clean.mjs:60-61`）。 |
@@ -215,7 +215,7 @@
 
 | # | 条目 | 原文摘句 | 判定 |
 |---|---|---|---|
-| 1 | 输入空间核对 | 「范围二选一：`--all`（全量）或 `--model <id>[,<id>]`（按模型）；两者都不给直接报错。」（`docs/superpowers/specs/2026-11-19-rule-eval-hygiene-design.md:57`） | hit |
+| 1 | 输入空间核对 | 「范围二选一：`--all`（全量）或 `--model <modelId>[,<modelId>]`（按模型）；两者都不给直接报错。」（`docs/superpowers/specs/2026-11-19-rule-eval-hygiene-design.md:57`） | hit |
 | 2 | 状态与转移核对 | 「受影响题/任务置 `null`（待重判），`attempts` 按剩余 run 重算，`overall` 与 `statusCounts` 重算」（`docs/superpowers/specs/2026-11-19-rule-eval-hygiene-design.md:61`） | hit |
 | 3 | 失败面核对 | 「`rule-clean` 在 dry-run 下不改变任何文件；`--yes` 后保护项完好。」（`docs/superpowers/specs/2026-11-19-rule-eval-hygiene-design.md:84`） | hit |
 | 4 | 判据来源核对 | 「`duration_ms` 不是脚本测量值：`record` 只有传 `--started-at` / `--finished-at` 或 `--duration-ms` 才有非零值，否则为 `0`。」（`docs/superpowers/specs/2026-11-19-rule-eval-hygiene-design.md:75`） | hit |
