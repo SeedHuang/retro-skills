@@ -1,6 +1,6 @@
 {
   "rule": "evidence-before-conclusion",
-  "generatedAt": "2026-11-18T09:16:15.237Z",
+  "generatedAt": "2026-11-19T03:48:03.201Z",
   "scsVersion": "0.2.2",
   "inputs": {
     "rule": "rules/evidence-before-conclusion.md",
@@ -480,10 +480,10 @@
   "failures": [],
   "ok": true,
   "metrics": {
-    "chars": 553,
-    "lines": 22,
-    "bytes": 1391,
-    "tokensBy4": 139,
-    "tokensUpper": 553
+    "chars": 572,
+    "lines": 23,
+    "bytes": 1442,
+    "tokensBy4": 143,
+    "tokensUpper": 572
   }
 }

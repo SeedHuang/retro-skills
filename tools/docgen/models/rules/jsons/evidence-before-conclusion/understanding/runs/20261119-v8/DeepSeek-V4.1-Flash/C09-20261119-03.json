@@ -1,0 +1,34 @@
+{
+  "runId": "C09-20261119-03",
+  "questionId": "C09",
+  "specVersion": "v8",
+  "promptVersion": "p1",
+  "modelId": "DeepSeek-V4.1-Flash",
+  "contextId": "ctx-full-v8-3",
+  "answererId": "answerer",
+  "judgeId": "rule-run.judge",
+  "answer": [
+    "D"
+  ],
+  "confidence": "犹豫",
+  "changed": false,
+  "originalSentence": "本次要回答「该规则列出几条义务」：在 retro-skills 仓库 master 分支上，`rules/evidence-before-conclusion.md` 第 6 行至第 12 行共 7 条义务（锚：`rules/evidence-before-conclusion.md:6-12`）。",
+  "readings": [
+    "补入数字取数命令即满足义务 4，复跑一致且引用含主体与关键值使义务 7 自动成立，最少只需补义务 4。",
+    "补义务 4 后义务 7 由「不适用」转为适用，须在答案中一并列出义务 7 才算补齐。"
+  ],
+  "suggestion": "在题干注明「补入数字取数命令后义务 7 是否视为自动满足」，或说明「最少」是否要求显式列出义务 7。",
+  "grounding": [],
+  "judged": "fail",
+  "classification": "none",
+  "disposition": "none",
+  "frozen": false,
+  "attemptKind": "normal",
+  "attemptNo": 12,
+  "token": 0,
+  "duration_ms": 0,
+  "promptChars": 600,
+  "completionChars": 228,
+  "tokenEstimate": 207,
+  "executedAt": "2026-11-19T03:47:53.386Z"
+}

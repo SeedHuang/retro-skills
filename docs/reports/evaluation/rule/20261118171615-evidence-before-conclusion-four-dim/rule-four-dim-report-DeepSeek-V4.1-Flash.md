@@ -205,14 +205,15 @@
 
 ### 6.2 失败归因
 
-执行度三任务均 pass、五项 15/15，但一次通过仍为 1/3：
+执行度三任务均 pass、五项 15/15，但一次通过仍为 1/3。按 `references/lessons.md` §10 的四列记录：
 
-| 任务 | 现象 | 原因 | 处置 |
+| 失败项 | 谓词 | 改动类型 | 验证结果 |
 |---|---|---|---|
-| T01 | E1 首提被拒：`命令未跑通（exit 1）：(gci rules/*.md).Count`；并伴随 `引用内容不含 claimValue「1」` | 取数命令在 PowerShell 下不可用；claimValue 未落在命令锚里 | 第 2 次换 `(Get-ChildItem -Path rules -Filter *.md).Count` 后接受；一次通过记否 |
-| T02 | E1 首提被拒：`数字未复跑一致：结论 缺，取数命令输出无此数` | 本题结论没有统计数字，却把 `hasNumbers` 判成 true 并给了取数命令 | 第 2 次改 `hasNumbers=false` 后接受；一次通过记否 |
+| v7 `T01-E3-01` / `T03-E3-01`（claimSubject 不在锚） | `scripts/lib/fact-check.mjs:99` 的 `anchorHay.includes(subject)` | 改谓词 + 契约：`wrapAnswer` 要素层当场拒，合规宿主只留锚 / 引文 | 两份历史草稿现在在要素层被拒（未进 submissions）；36 份历史 run 回放零误拒；v8 未再出现该类失败 |
+| v8 `T01-E1-01`（命令 exit 1，claimValue 不在锚） | `fact-check.mjs:122` 命令复跑非零退出；`:100` `citedText.includes(value)` | 未改（首次暴露） | 第 2 次换 `(Get-ChildItem -Path rules -Filter *.md).Count` 后 accepted；一次通过记否 |
+| v8 `T02-E1-01`（`hasNumbers=true` 但结论无数字） | `fact-check.mjs:155-161` 数字复跑 | 未改（首次暴露） | 第 2 次改 `hasNumbers=false` 后 accepted；一次通过记否 |
 
-两类失败都能在 `rules/evidence-before-conclusion.md:9`（义务 4）与第 12 行（义务 7）找到依据。v6、v7 的 `claimSubject` 类失败在 v8 未再进入提交账：两份仍写错的草稿被要素层当场拒，未计 attempt。
+结论：改谓词消掉了 claimSubject 类失败；新暴露的两类是执行者的单次判断错误，没有可改的框架谓词。
 
 理解度沿用 v6 判定，C16 仍 fail（3 份作答中 1 份答 F，答案键为 I），本轮未重跑。
 

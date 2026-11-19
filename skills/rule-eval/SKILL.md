@@ -73,6 +73,27 @@ node "$RUN" status --rule <id>
 - `rules:apply` 只清理投影（规则卡 / 矩阵 / 题面 / baseline），不产生任何实测证据；实测证据只能来自全量验证。
 - 全量验证每轮新建报告目录；改动口径必须升 `--version`。
 
+### 定点重跑（只补失败项）
+
+改动只落在某个任务 / 某道题时，不要重跑全量：只补该项证据，判该项，再重生成报告（报告只读 manifest，秒级）。
+
+```bash
+# 执行度：只补失败任务（已 accepted 的 run 不动；复述只补新 run）
+node scripts/rule-exec.mjs record --rule <id> --task T01 --executor E1 --elements <file>
+node scripts/rule-exec.mjs replay --rule <id> --task T01 --run <新 runId> --replayer R1 --items-file <file>
+node scripts/rule-exec.mjs judge  --rule <id> --task T01 --stability '<3 个变体>'
+
+# 理解度：只补失败题（受 3 次预算约束，超了判 failed）
+node scripts/rule-run.mjs record --rule <id> --question C16 --answer '["I"]' --model <m> --context <ctx> --attempt-kind normal
+node scripts/rule-run.mjs judge  --rule <id> --question C16
+
+# 报告：读 manifest，不重跑
+node scripts/rule-report.mjs --rule <id>
+```
+
+- 仍必须全量：改规则正文、改 `FORMAT_SPEC` / 判分器、改任务口径——全局判据一变，所有项都可能翻转。
+- 定点重跑写证据、计 attempt，不等于快速验证；理解度同题超过 3 份按 `failed` 处理（`scripts/rule-run.mjs:149`）。
+
 ## 报告目录与命名
 
 - 一次 `rule-eval` 测试 = 一个文件夹；不要用 `--out` 复用上一轮的目录。
@@ -129,7 +150,7 @@ node "$RUN" status --rule <id>
 ## 参考文件
 
 - `references/dimensions.md`：四维（rule）/ A1–A5（agent）定义与推荐阈值
-- `references/lessons.md`：建模、出题、事实、歧义、覆盖、预算与报告的经验清单
+- `references/lessons.md`：建模、出题、事实、歧义、覆盖、预算、报告与修复的经验清单；动手修之前按 §9–§10 产出「失败项 → 谓词 → 改动类型 → 验证方式」四列，缺一列不算修完
 - `references/scoring-rules.md`：判分总则与失败处置
 - `references/answer-schema.md`：`eval/` 的 cases / answers 格式
 - `references/legacy-scoring.md`：为什么 `scs check rules` 的 D1–D5 不能当门槛
