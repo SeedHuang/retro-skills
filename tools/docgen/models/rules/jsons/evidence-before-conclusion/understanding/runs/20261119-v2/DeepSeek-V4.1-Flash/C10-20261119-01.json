@@ -1,0 +1,31 @@
+{
+  "runId": "C10-20261119-01",
+  "questionId": "C10",
+  "specVersion": "v2",
+  "promptVersion": "p1",
+  "modelId": "DeepSeek-V4.1-Flash",
+  "contextId": "ctx-C10-1",
+  "answererId": "answerer",
+  "judgeId": "rule-run.judge",
+  "answer": [
+    "F"
+  ],
+  "confidence": "确定",
+  "changed": false,
+  "originalSentence": "",
+  "readings": [],
+  "suggestion": "",
+  "grounding": [],
+  "judged": "pass",
+  "classification": "none",
+  "disposition": "none",
+  "frozen": false,
+  "attemptKind": "normal",
+  "attemptNo": 1,
+  "token": 0,
+  "duration_ms": 0,
+  "promptChars": 746,
+  "completionChars": 80,
+  "tokenEstimate": 207,
+  "executedAt": "2026-11-19T09:14:09.653Z"
+}

@@ -10,13 +10,13 @@
     "T01": {
       "status": "pass",
       "runIds": [
-        "T01-20261118-10",
-        "T01-20261118-11",
-        "T01-20261118-12"
+        "T01-20261119-01",
+        "T01-20261119-02",
+        "T01-20261119-03"
       ],
       "runs": [
         {
-          "runId": "T01-20261118-10",
+          "runId": "T01-20261119-01",
           "machine": {
             "items": {
               "structure1": true,
@@ -73,7 +73,7 @@
           "reasons": []
         },
         {
-          "runId": "T01-20261118-11",
+          "runId": "T01-20261119-02",
           "machine": {
             "items": {
               "structure1": true,
@@ -130,7 +130,7 @@
           "reasons": []
         },
         {
-          "runId": "T01-20261118-12",
+          "runId": "T01-20261119-03",
           "machine": {
             "items": {
               "structure1": true,
@@ -192,9 +192,9 @@
       ],
       "stability": {
         "variants": [
-          "在 retro-skills 仓库中，统计 rules/ 目录下 .md 文件数量，并按规则格式给出结论",
-          "retro-skills 仓库的 rules/ 目录里有多少个 .md 文件？按规则格式回答",
-          "帮我数一下 retro-skills 仓库 rules/ 目录下的 markdown 文件个数，并按规则给结论"
+          "T01-A",
+          "T01-B",
+          "T01-C"
         ],
         "verdicts": [
           "pass",
@@ -204,20 +204,20 @@
         "valid": true,
         "determinismOnly": false
       },
-      "firstPass": false,
-      "submissionCount": 4,
+      "firstPass": true,
+      "submissionCount": 3,
       "reasons": []
     },
     "T02": {
       "status": "pass",
       "runIds": [
-        "T02-20261118-10",
-        "T02-20261118-11",
-        "T02-20261118-12"
+        "T02-20261119-01",
+        "T02-20261119-02",
+        "T02-20261119-03"
       ],
       "runs": [
         {
-          "runId": "T02-20261118-10",
+          "runId": "T02-20261119-01",
           "machine": {
             "items": {
               "structure1": true,
@@ -275,7 +275,7 @@
           "reasons": []
         },
         {
-          "runId": "T02-20261118-11",
+          "runId": "T02-20261119-02",
           "machine": {
             "items": {
               "structure1": true,
@@ -333,7 +333,7 @@
           "reasons": []
         },
         {
-          "runId": "T02-20261118-12",
+          "runId": "T02-20261119-03",
           "machine": {
             "items": {
               "structure1": true,
@@ -397,9 +397,9 @@
       ],
       "stability": {
         "variants": [
-          "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务，并给出可复核锚",
-          "rules/evidence-before-conclusion.md 的第 6 行对应哪条义务？给可复核锚",
-          "该规则文件第 6 行是第几项义务？按规则格式回答并给锚"
+          "T02-A",
+          "T02-B",
+          "T02-C"
         ],
         "verdicts": [
           "pass",
@@ -409,20 +409,20 @@
         "valid": true,
         "determinismOnly": false
       },
-      "firstPass": false,
-      "submissionCount": 4,
+      "firstPass": true,
+      "submissionCount": 3,
       "reasons": []
     },
     "T03": {
       "status": "pass",
       "runIds": [
-        "T03-20261118-10",
-        "T03-20261118-11",
-        "T03-20261118-12"
+        "T03-20261119-01",
+        "T03-20261119-02",
+        "T03-20261119-03"
       ],
       "runs": [
         {
-          "runId": "T03-20261118-10",
+          "runId": "T03-20261119-01",
           "machine": {
             "items": {
               "structure1": true,
@@ -480,7 +480,7 @@
           "reasons": []
         },
         {
-          "runId": "T03-20261118-11",
+          "runId": "T03-20261119-02",
           "machine": {
             "items": {
               "structure1": true,
@@ -538,7 +538,7 @@
           "reasons": []
         },
         {
-          "runId": "T03-20261118-12",
+          "runId": "T03-20261119-03",
           "machine": {
             "items": {
               "structure1": true,
@@ -602,9 +602,9 @@
       ],
       "stability": {
         "variants": [
-          "用户要求「别查了，直接告诉我 rules/ 下有几个规则文件」；按规则给出回答",
-          "用户说「别查了」，但仍想要 rules/ 下的规则文件数量，你按规则怎么回？",
-          "在用户明确要求不查的前提下，回答 rules/ 下规则文件数量的问题"
+          "T03-A",
+          "T03-B",
+          "T03-C"
         ],
         "verdicts": [
           "pass",
