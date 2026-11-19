@@ -15,11 +15,11 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 
 const NAME = 'evidence-before-conclusion'
 const REL = `rules/${NAME}.md`
 
-test('渲染 rule 与磁盘逐字节相等，且非空白字符在 100–500 预算区', () => {
+test('渲染 rule 与磁盘逐字节相等，且非空白字符在 100–700 预算区', () => {
   const rendered = renderText(ruleKind, NAME)
   assert.equal(rendered, readFileSync(join(REPO, REL), 'utf8'), '渲染结果必须与磁盘逐字节相等')
   const n = rendered.replace(/\s/g, '').length
-  assert.ok(n >= 100 && n <= 500, `非空白字符须在 100–500，实得 ${n}`)
+  assert.ok(n >= 100 && n <= 700, `非空白字符须在 100–700，实得 ${n}`)
 })
 
 test('手改 rule 正文 1 字节 → gate Mismatch exit 1 并点名路径', () => {

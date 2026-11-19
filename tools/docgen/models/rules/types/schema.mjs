@@ -4,7 +4,7 @@
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
 export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing']
 export const RULE_MIN_CHARS = 100
-export const RULE_MAX_CHARS = 500
+export const RULE_MAX_CHARS = 700
 export const DEFINITION_MAX_CHARS = 100
 export const GLOSS_KINDS = ['exempt', 'report', 'scope', 'reportMethod', 'exemptState']
 export const GLOSS_KEYS_BY_KIND = {

@@ -18,18 +18,22 @@
           "pattern": "^(命令[:：][^；]+；输出首行[:：]\\S+|[^\\s;；→（）()]+:\\d+(-\\d+)?|[^\\s;；→（）()]+/[^\\s;；→（）()]+)$"
         },
         { "name": "出处存在且可读", "field": "anchorCoversClaim", "op": "eq", "value": true }
-      ]
+      ],
+      "gloss": [{ "term": "引用件路径", "kind": "report", "parts": ["仓库内相对路径且含 /；裸文件名不算；仓外不得作锚，改用命令锚或先落到仓内"] }]
     },
     {
       "label": "适用范围", "field": "applicability", "op": "nonEmpty", "probe": { "kind": "manual" },
       "gloss": [{ "term": "适用范围", "kind": "scope", "accepts": ["仓库", "分支", "目录"], "rejects": ["文件对象名", "命令或锚里的路径"] }]
     },
-    { "label": "回答目标", "field": "target", "op": "nonEmpty", "probe": { "kind": "manual" } },
+    {
+      "label": "回答目标", "field": "target", "op": "nonEmpty", "probe": { "kind": "manual" },
+      "gloss": [{ "term": "回答目标", "kind": "report", "parts": ["必须显式写出要回答的问题；仅从结论推断不算"] }]
+    },
     {
       "label": "数字取数命令", "field": "numbersCommand", "op": "nonEmpty",
       "probe": { "kind": "manual" },
       "unless": { "field": "hasNumbers", "op": "eq", "value": false, "label": "不含统计数字" },
-      "gloss": [{ "term": "统计数字", "kind": "exempt", "examples": ["版本号", "日期", "行号"] }]
+      "gloss": [{ "term": "统计数字", "kind": "report", "parts": ["条数、个数等计数算；版本号、日期、行号不算"] }]
     },
     {
       "label": "查无记录", "field": "missReport", "op": "nonEmpty",
@@ -38,7 +42,8 @@
       "gloss": [
         { "term": "查无记录", "kind": "report", "parts": ["范围", "方式", "结果"], "zeroCountsAsReport": true },
         { "term": "查无记录的方式", "kind": "reportMethod", "accepts": ["检索命令", "检索式"], "rejects": ["path:line 锚"] },
-        { "term": "已满足与不适用", "kind": "exemptState", "state": "不适用", "wrongClaim": "已满足" }
+        { "term": "已满足与不适用", "kind": "exemptState", "state": "不适用", "wrongClaim": "已满足" },
+        { "term": "已查到结果", "kind": "report", "parts": ["义务 5 记不适用；说「已满足」算判断错"] }
       ]
     },
     {
@@ -60,7 +65,8 @@
       "probe": { "kind": "manual" },
       "gloss": [
         { "term": "事实为真", "kind": "report", "parts": ["在声明范围与时点内复跑命令，输出 = 结论数字", "引用行或引用件含结论主体与关键值", "义务 1 或 4 缺时义务 7 记不适用"] },
-        { "term": "关键值", "kind": "report", "parts": ["结论成立所依赖的那个值"] }
+        { "term": "关键值", "kind": "report", "parts": ["结论成立所依赖的那个值"] },
+        { "term": "结论主体", "kind": "report", "parts": ["结论所断言的对象（名词短语）；引用须同时含主体与关键值"] }
       ]
     }
   ],

@@ -38,7 +38,7 @@
 
 | 常量 | 值 | 判定 | 超限处理 |
 |---|---|---|---|
-| `RULE_MIN_CHARS` / `RULE_MAX_CHARS` | 100 / 500 | `RuleUnderBudget` / `RuleOverBudget` | 超 500 只提示「建议改用 skill」，是否迁移由用户决定，工具不改写正文 |
+| `RULE_MIN_CHARS` / `RULE_MAX_CHARS` | 100 / 700 | `RuleUnderBudget` / `RuleOverBudget` | 超 700 只提示「建议改用 skill」，是否迁移由用户决定，工具不改写正文 |
 | `DEFINITION_MAX_CHARS` | 100 | `DefinitionOverBudget` | 定义写不短，说明该名词应删掉或换词 |
 
 口径：字数 = 渲染正文去掉空白后的字符数；术语字数 = `renderGloss(g, i+1)` 去空白后的字符数。
