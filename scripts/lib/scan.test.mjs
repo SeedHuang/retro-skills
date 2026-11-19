@@ -52,6 +52,32 @@ test('walkFiles：默认不跟随 symlink', () => {
   }
 })
 
+test('walkFiles：maxDepth=0 只收根层文件', () => {
+  const root = mkdtempSync(join(tmpdir(), 'scan-depth-'))
+  try {
+    writeFileSync(join(root, 'top.md'), 't')
+    mkdirSync(join(root, 'sub'))
+    writeFileSync(join(root, 'sub', 'deep.md'), 'd')
+    const got = walkFiles(root, { include: /\.md$/, maxDepth: 0 }).map((p) => toPosix(p.slice(root.length + 1)))
+    assert.deepEqual(got, ['top.md'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('walkFiles：skipDirPrefixes 跳过指定前缀目录', () => {
+  const root = mkdtempSync(join(tmpdir(), 'scan-prefix-'))
+  try {
+    mkdirSync(join(root, 'legacy-old'))
+    writeFileSync(join(root, 'legacy-old', 'x.json'), '{}')
+    writeFileSync(join(root, 'keep.json'), '{}')
+    const got = walkFiles(root, { include: /\.json$/, skipDirPrefixes: ['legacy-'] }).map((p) => toPosix(p.slice(root.length + 1)))
+    assert.deepEqual(got, ['keep.json'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('listJsonFiles：递归取 JSON 且跳过 round.json', () => {
   const root = mkdtempSync(join(tmpdir(), 'scan-json-'))
   try {

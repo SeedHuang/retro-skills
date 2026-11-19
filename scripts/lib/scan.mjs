@@ -8,11 +8,11 @@ export const DEFAULT_SKIP_DIRS = new Set(['.git', '.superpowers', '.session', 'l
 
 export const toPosix = (p) => p.replace(/\\/g, '/')
 
-/** 递归枚举文件；默认不跟随 symlink（防环、防扫到仓外）；include 对文件名匹配 */
-export function walkFiles(root, { include, includePath = false, skipDirs = DEFAULT_SKIP_DIRS, skipNames = [], followSymlinks = false, relativePaths = false } = {}) {
+/** 递归枚举文件；默认不跟随 symlink（防环、防扫到仓外）；include 对文件名匹配；maxDepth=0 表示只收根层文件，不下钻子目录 */
+export function walkFiles(root, { include, includePath = false, skipDirs = DEFAULT_SKIP_DIRS, skipDirPrefixes = [], skipNames = [], followSymlinks = false, relativePaths = false, maxDepth = Infinity } = {}) {
   const out = []
   const skipNameSet = skipNames instanceof Set ? skipNames : new Set(skipNames)
-  const walk = (dir) => {
+  const walk = (dir, depth) => {
     let entries
     try {
       entries = readdirSync(dir, { withFileTypes: true })
@@ -26,13 +26,15 @@ export function walkFiles(root, { include, includePath = false, skipDirs = DEFAU
       const p = join(dir, entry.name)
       if (entry.isDirectory()) {
         if (skipDirs.has(entry.name)) continue
-        walk(p)
+        if (skipDirPrefixes.some((prefix) => entry.name.startsWith(prefix))) continue
+        if (depth >= maxDepth) continue
+        walk(p, depth + 1)
       } else if (!include || include.test(includePath ? toPosix(relative(root, p)) : entry.name)) {
         out.push(relativePaths ? toPosix(relative(root, p)) : p)
       }
     }
   }
-  if (root && existsSync(root)) walk(root)
+  if (root && existsSync(root)) walk(root, 0)
   return out
 }
 

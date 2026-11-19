@@ -7,11 +7,11 @@
 // 所以先出「行号 + 上下文 + 命中类型」的报告，人过目后再 --apply。
 //
 // 零外部依赖，只用 Node 内置模块。
-import { readFileSync, writeFileSync, readdirSync, renameSync, existsSync, realpathSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { readFileSync, writeFileSync, renameSync, existsSync, realpathSync } from 'node:fs'
+import { basename, dirname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { DEFAULT_SKIP_DIRS } from './lib/scan.mjs'
+import { DEFAULT_SKIP_DIRS, walkFiles } from './lib/scan.mjs'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -30,17 +30,8 @@ export const DEFAULT_SKIP_FILE = (rel) => {
 const toPosix = (p) => p.split(sep).join('/')
 const CTX = 30 // 上下文各取多少字符
 
-export function walkMdFiles(dir, { skipDirs = DEFAULT_SKIP_DIRS } = {}, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isSymbolicLink()) continue // 不跟随链接：自引用成环、外链扫到仓库外
-    if (entry.isDirectory()) {
-      if (skipDirs.has(entry.name)) continue
-      walkMdFiles(join(dir, entry.name), { skipDirs }, out)
-    } else if (entry.name.endsWith('.md')) {
-      out.push(join(dir, entry.name))
-    }
-  }
-  return out
+export function walkMdFiles(dir, { skipDirs = DEFAULT_SKIP_DIRS } = {}) {
+  return walkFiles(dir, { include: /\.md$/, skipDirs })
 }
 
 /**
@@ -108,17 +99,8 @@ export function scanRefs({ root, oldName, newName, skipDirs = DEFAULT_SKIP_DIRS,
   return hits
 }
 
-function walkAllFiles(dir, skipDirs, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isSymbolicLink()) continue
-    if (entry.isDirectory()) {
-      if (skipDirs.has(entry.name)) continue
-      walkAllFiles(join(dir, entry.name), skipDirs, out)
-    } else {
-      out.push(join(dir, entry.name))
-    }
-  }
-  return out
+function walkAllFiles(dir, skipDirs) {
+  return walkFiles(dir, { skipDirs })
 }
 
 /**

@@ -3,24 +3,22 @@
 // 不进 `npm run check` 的**门禁段**：语料是历史观察记录的产物面，把它接成门禁段等于给「归档」加禁令（spec §11.1 R3）。
 // 注意：`npm run check` 的 ② 段跑全仓测试，`sb-contract-layer.test.mjs` 的 SB-TC-03 等用例对**真仓**语料跑本脚本 →
 // 语料归档到 < 2 条时仍会经测试面变红（没有专项报码）；耦合与张力登记在 `docs/after/` 那条（带触发条件）。
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { checkEvidence, repoRoot } from '../../../observation-check/evidence.mjs'
 import { ARTIFACT_RE } from '../../../observation-check/gate-scan.mjs'
+import { walkFiles } from '../../../../scripts/lib/scan.mjs'
 
 const fail = (line) => { console.log(line); process.exit(1) }
 
 // 语料文件名口径与 ⑥ 段同源（`ARTIFACT_RE`）；只吃 `.json`——`.md` 是渲染投影，按 JSON 解析必崩
 const isCorpusJson = (name) => ARTIFACT_RE.test(name) && name.endsWith('.json')
 
-function walk(dir, out = []) {
-  if (!existsSync(dir)) return out
-  for (const ent of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, ent.name)
-    if (ent.isDirectory()) walk(p, out)
-    else if (isCorpusJson(ent.name)) out.push(p)
-  }
-  return out.sort()
+// 语料枚举走共享扫描层；文件名判据仍用 ARTIFACT_RE（单源在 gate-scan）
+function listCorpus(dir) {
+  return walkFiles(dir, { include: /\.json$/, skipDirs: new Set() })
+    .filter((p) => isCorpusJson(basename(p)))
+    .sort()
 }
 
 // detail 可能自带括号说明（如 `路径无法解析（realpath 失败）`），只取首段，避免输出行套两层括号
@@ -34,7 +32,7 @@ try {
 }
 
 const base = join(root, 'docs', 'superpowers', 'reviews')
-const files = walk(base)
+const files = listCorpus(base)
 
 const bad = []
 let evidence = 0

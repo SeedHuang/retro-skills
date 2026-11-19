@@ -21,6 +21,7 @@
 import { statSync, readdirSync, existsSync, realpathSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { walkFiles } from './lib/scan.mjs'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -140,16 +141,6 @@ export function suggestName({ kind, name, at }) {
   return clean
 }
 
-function walkMd(dir, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isSymbolicLink()) continue // 不跟随链接：自引用会成环，外链会扫到仓库外
-    const p = join(dir, entry.name)
-    if (entry.isDirectory()) walkMd(p, out)
-    else if (entry.name.endsWith('.md')) out.push(p)
-  }
-  return out
-}
-
 /**
  * 目录层检查：某个「命名规则目录」的直接子目录必须带时间戳。
  * 只查直接子目录，不递归——「同一主题只加一层」，带戳目录内部的子目录不再要求。
@@ -216,7 +207,7 @@ export function checkTree(dir, root = ROOT) {
     pushDirViolation({ abs: resolve(root, ruleRel, rest[0]), name: rest[0], isStamp: true, findings, root })
   }
 
-  for (const f of walkMd(target)) {
+  for (const f of walkFiles(target, { include: /\.md$/, skipDirs: new Set() })) {
     const r = judge(f, root)
     if (r.ok) continue
     const { at, from } = stampOf(f)

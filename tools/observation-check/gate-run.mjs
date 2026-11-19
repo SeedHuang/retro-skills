@@ -7,6 +7,7 @@ import { ARTIFACT_RE, scanReviewDir } from './gate-scan.mjs';
 import { validateArtifact } from './artifact.mjs';
 import { REGISTERED_IDS } from './registered-ids.mjs';
 import { repoRoot } from './evidence.mjs';
+import { walkFiles } from '../../scripts/lib/scan.mjs';
 
 const GATE_PREFIX = '⑥ 观察产物门禁：扫描 ';
 const ARCHIVE_SEGMENTS = ['docs', 'superpowers', 'reviews'];
@@ -15,17 +16,6 @@ const PROCESS_TOP = ['.session', 'reviews'].join('/');
 
 // 归档侧目录级 path：docs/superpowers/reviews/<次>/（根层散文件用 docs/superpowers/reviews/）
 const archiveRel = (dirName) => `${ARCHIVE_TOP}/${dirName ? `${dirName}/` : ''}`;
-
-// <次>/ 下全部相对路径（POSIX），子层一并返回——裁剪与豁免判定归 S2 纯函数，本模块不重算（R4）
-function listFiles(absDir, rel = '') {
-  const out = [];
-  for (const entry of readdirSync(absDir, { withFileTypes: true })) {
-    const r = rel ? `${rel}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) out.push(...listFiles(join(absDir, entry.name), r));
-    else out.push(r);
-  }
-  return out;
-}
 
 // 成对组数：根层 json 与同名 md 都在即 1 组（-a / -b 各自成对，Q14）
 const countPairs = (files) =>
@@ -114,7 +104,8 @@ export function runObservationGate() {
       continue;
     }
     const dirName = entry.name;
-    const files = listFiles(join(scanRoot, dirName));
+    // <次>/ 下全部相对路径（POSIX），子层一并返回——裁剪与豁免判定归 S2 纯函数，本模块不重算（R4）
+    const files = walkFiles(join(scanRoot, dirName), { skipDirs: new Set(), relativePaths: true });
     for (const c of scanReviewDir(dirName, files)) {
       findings.push({ code: c.code, path: archiveRel(dirName), message: c.message });
     }

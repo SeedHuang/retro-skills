@@ -3,38 +3,25 @@
 // 且会把本机目录结构带进评测证据。2026-11-14 已人工清过一轮（31 处活资产），本段防回潮。
 // 判定口径：盘符 + 反斜杠/斜杠（含 file:///d:/ 形式）；`https://` 这类 URL 不算（前一字符是字母）。
 // 范围：tools/docgen/models/rules/**/*.json + rules/*.md；v1 冻结留档与 legacy-* 历史配置不查。
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { walkFiles } from './lib/scan.mjs'
 
 export const MACHINE_PATH_RE = /(?<![A-Za-z0-9])[A-Za-z]:[\\/]/
-const ARCHIVE_NAME_RE = /-v1\.json$/
-const SKIP_DIRS = new Set(['node_modules'])
 
 export function collectScanFiles(root) {
-  const out = []
-  const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isSymbolicLink() || SKIP_DIRS.has(entry.name)) continue
-      const p = join(dir, entry.name)
-      if (entry.isDirectory()) {
-        // legacy-* 是被取代的历史配置，随留档保留机器路径
-        if (entry.name.startsWith('legacy-')) continue
-        walk(p)
-      } else if (entry.name.endsWith('.json') && !ARCHIVE_NAME_RE.test(entry.name)) {
-        out.push(p)
-      }
-    }
-  }
+  // 范围不变：rules 子树只收 json（跳 -v1 留档与 legacy-*），rules/ 只收根层 md
   const rulesModels = join(root, 'tools', 'docgen', 'models', 'rules')
-  if (statSync(rulesModels, { throwIfNoEntry: false })?.isDirectory()) walk(rulesModels)
   const rulesDir = join(root, 'rules')
-  if (statSync(rulesDir, { throwIfNoEntry: false })?.isDirectory()) {
-    for (const entry of readdirSync(rulesDir, { withFileTypes: true })) {
-      if (!entry.isSymbolicLink() && entry.name.endsWith('.md')) out.push(join(rulesDir, entry.name))
-    }
-  }
-  return out
+  return [
+    ...walkFiles(rulesModels, {
+      include: /^(?!.*-v1\.json$).*\.json$/,
+      skipDirs: new Set(['node_modules']),
+      skipDirPrefixes: ['legacy-'],
+    }),
+    ...walkFiles(rulesDir, { include: /\.md$/, skipDirs: new Set(), maxDepth: 0 }),
+  ]
 }
 
 export function findMachinePaths(root) {

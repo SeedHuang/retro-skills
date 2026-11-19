@@ -18,13 +18,14 @@
 //
 // 零外部依赖，只用 Node 内置模块。
 import { resolve, relative, basename, dirname, join, sep } from 'node:path'
-import { realpathSync, readdirSync, readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs'
+import { realpathSync, readdirSync, readFileSync, writeFileSync, existsSync, renameSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { ROOT, judge, stampOf, suggestName, needsHumanName, STAMP_DIRS, DATE_DIRS, fmt14, fmtDate, DIR_STAMP_RE } from './doc-name.mjs'
 import {
   plan, applyPlan, walkMdFiles, findSameBasename,
   DEFAULT_SKIP_DIRS, DEFAULT_SKIP_FILE,
 } from './doc-rename.mjs'
+import { walkFiles } from './lib/scan.mjs'
 
 const toPosix = (p) => p.split(sep).join('/')
 
@@ -36,20 +37,6 @@ const NO_AUTO_FIX = new Map([
 
 // 批量迁移本身不跳过记录型文件（见文件头）；「记录内部引用不重写」由 DEFAULT_SKIP_FILE 保证
 export const DEFAULT_SKIP_FILE_MIGRATE = () => false
-
-/** 所有可能含路径引用的文本文件（md / mjs / json），跳过一次性工作区与依赖目录 */
-function walkTextFiles(dir, out = []) {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (e.isSymbolicLink()) continue
-    if (e.isDirectory()) {
-      if (DEFAULT_SKIP_DIRS.has(e.name)) continue
-      walkTextFiles(join(dir, e.name), out)
-    } else if (/\.(md|mjs|json)$/.test(e.name)) {
-      out.push(join(dir, e.name))
-    }
-  }
-  return out
-}
 
 /**
  * 目录层待迁移清单：只查「命名规则目录」的直接子目录。
@@ -96,6 +83,11 @@ export function collect({ root, dirs, skipFile = DEFAULT_SKIP_FILE_MIGRATE, getS
 
   for (const d of dirs) {
     const abs = resolve(root, d)
+    // walkFiles 对不存在的根静默返回 []；先判「存在且是目录」，非目录也进跳过清单（保持旧诊断）
+    if (!statSync(abs, { throwIfNoEntry: false })?.isDirectory()) {
+      skipped.push({ rel: d, why: '目录不存在' })
+      continue
+    }
     let files
     try {
       files = walkMdFiles(abs, { skipDirs: DEFAULT_SKIP_DIRS })
@@ -168,7 +160,7 @@ export function applyDir({ root, task, skipFile = DEFAULT_SKIP_FILE }) {
   const oldPrefix = task.rel
   const newPrefix = task.newRel
   let files = 0
-  for (const f of walkTextFiles(root)) {
+  for (const f of walkFiles(root, { include: /\.(md|mjs|json)$/, skipDirs: DEFAULT_SKIP_DIRS })) {
     const rel = toPosix(relative(root, f))
     if (skipFile(rel)) continue
     const text = readFileSync(f, 'utf8')
@@ -178,7 +170,7 @@ export function applyDir({ root, task, skipFile = DEFAULT_SKIP_FILE }) {
   }
   renameSync(oldAbs, newAbs)
   let residual = 0
-  for (const f of walkTextFiles(root)) {
+  for (const f of walkFiles(root, { include: /\.(md|mjs|json)$/, skipDirs: DEFAULT_SKIP_DIRS })) {
     const rel = toPosix(relative(root, f))
     if (skipFile(rel)) continue
     residual += readFileSync(f, 'utf8').split(oldPrefix).length - 1

@@ -32,22 +32,9 @@ import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '
 // 卡面 findings 实算入口（K-8/K-9 接线）：逐席过模型语义校验，本文件不另写一份
 import { collectModelFindings } from '../tools/docgen/models/agents/source.mjs'
 import { SKIP_ALLOWLIST } from './test-skip-allowlist.mjs'
-import { DEFAULT_SKIP_DIRS } from './lib/scan.mjs'
+import { DEFAULT_SKIP_DIRS, walkFiles } from './lib/scan.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-
-// 收集 skills/**/*.mjs（排除 *.test.mjs——测试文件由 node --test 编译）
-// 不跟随 junction/symlink：自引用链接会无限递归，链接到仓库外会扫进外部文件
-// 测试文件只认 *.test.mjs 命名（本仓约定如此，其它命名的测试不在此排除，会当普通脚本过语法）
-function collectMjs(dir, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isSymbolicLink()) continue        // 不跟随 junction/symlink，防成环与扫到仓库外
-    const p = join(dir, entry.name)
-    if (entry.isDirectory()) collectMjs(p, out)
-    else if (entry.name.endsWith('.mjs') && !entry.name.endsWith('.test.mjs')) out.push(p)
-  }
-  return out
-}
 
 let failed = false
 
@@ -65,7 +52,11 @@ if (!skillsDirExists) {
   failed = true
   console.error('[语法] 未找到 skills/ 目录，语法检查未实际执行')
 }
-const mjsFiles = skillsDirExists ? collectMjs(skillsDir) : []
+// 收集 skills/**/*.mjs（排除 *.test.mjs——测试文件由 node --test 编译）
+// 不跟随 junction/symlink：自引用链接会无限递归，链接到仓库外会扫进外部文件
+// 测试文件只认 *.test.mjs 命名（本仓约定如此，其它命名的测试不在此排除，会当普通脚本过语法）
+// 只收 .mjs 且排除 *.test.mjs；skills/ 下不额外跳目录（与迁移前一致）
+const mjsFiles = skillsDirExists ? walkFiles(skillsDir, { include: /^(?!.*\.test\.mjs$).*\.mjs$/, skipDirs: new Set() }) : []
 if (mjsFiles.length === 0) {
   failed = true
   console.error('[语法] 未找到任何 .mjs 文件，语法检查未实际执行')
@@ -264,19 +255,6 @@ if (c.error) {
 // 单源在 scripts/lib/scan.mjs；此处只保留别名，避免两份字面量漂移
 const MD_SKIP_DIRS = DEFAULT_SKIP_DIRS
 
-function collectMd(dir, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (MD_SKIP_DIRS.has(entry.name)) continue
-      collectMd(join(dir, entry.name), out)
-    } else if (!entry.isSymbolicLink() && entry.name.endsWith('.md')) {
-      // 不跟随 symlink：指向巨大文件或特殊设备会卡死或爆内存
-      out.push(join(dir, entry.name))
-    }
-  }
-  return out
-}
-
 // 表格单元格切分 = tools/execution-matrix/markdown-rows.mjs 的共享单源（反引号跨度内的竖线是字面量）
 // 为什么不再在本文件留一份：与执行力度矩阵守卫的 splitRow 逻辑完全一致（2026-10-20 归一化逐行比对
 // 19 行仅差注释/分号/空格 + 全仓 6653 条表格行实跑输出 0 条不一致），两份实现必然漂移 → 合成一份。
@@ -292,7 +270,7 @@ const TABLE_ROW_RE = /^\s*\|/
 // 同一份卡会在两处得出相反结论。语义（含未闭合围栏的处理）见该文件注释。
 
 const mdFindings = []
-const mdFiles = collectMd(root)
+const mdFiles = walkFiles(root, { include: /\.md$/, skipDirs: MD_SKIP_DIRS })
 if (mdFiles.length === 0) {
   failed = true
   console.error('[markdown] 未找到任何 .md 文件，markdown 检查未实际执行')
