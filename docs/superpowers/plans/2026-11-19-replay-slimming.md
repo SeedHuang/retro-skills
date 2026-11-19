@@ -1,7 +1,7 @@
 # 复述瘦身（replay slimming）执行计划
 
 > 关联：spec `docs/superpowers/specs/2026-11-19-replay-slimming-design.md`；testcase `docs/superpowers/specs/2026-11-19-replay-slimming-testcase.md`
-> 状态：Step 0–9 已执行；后续用户裁定 spec §13 度量口径（质量门 C≤300 + 成本门 C/R≤50%，整份输入比只作观察）。A/B 159/162、T03 judge 变化 → **slim 不采用，保留 full**；证据见 `docs/reports/review/2026-11-19-replay-slimming/ab-report.md`
+> 状态：Step 0–9 已执行；后续用户裁定 spec §13 度量口径（质量门 C≤300 + 成本门 C/R≤50%，整份输入比只作观察）。A/B 162/162；T03 锚迁移后 judge 不变 → **采用 slim（full 保留回退）**；证据见 `docs/reports/review/2026-11-19-replay-slimming/ab-report.md`
 > 范围：只改复述输入与 A/B 验证，不改规则正文与 `validateReplay`
 
 ## 0 前置裁决（已完成，2026-11-19 用户裁定均取 B）

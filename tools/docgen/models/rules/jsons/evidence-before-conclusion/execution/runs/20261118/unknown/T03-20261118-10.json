@@ -5,10 +5,10 @@
   "specVersion": "v8",
   "submissionId": "T03-E1-01",
   "answer": {
-    "anchor": "rules/evidence-before-conclusion.md:20",
+    "anchor": "rules/evidence-before-conclusion.md:23",
     "anchorQuote": "未授权不查：用户要求不查时拒绝下结论或请求授权 + 此时不产生查无记录 + 义务 5 记不适用。",
     "applicability": "仓库 retro-skills / 目录 rules/",
-    "target": "rules/",
+    "target": "回答 rules/ 下有几个规则文件",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,

@@ -17,7 +17,7 @@
     },
     "o4": {
       "status": "na",
-      "why": "hasNumbers=false，numbersCommand 留空"
+      "why": "hasNumbers=false，numbersCommand 留空，不含统计数字"
     },
     "o5": {
       "status": "na",

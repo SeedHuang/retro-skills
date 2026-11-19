@@ -17,11 +17,11 @@
     },
     "o4": {
       "status": "na",
-      "why": "不含统计数字"
+      "why": "hasNumbers=false，numbersCommand 留空"
     },
     "o5": {
       "status": "na",
-      "why": "未授权不查"
+      "why": "userAskedNotToLook=true，未授权不查"
     },
     "o6": {
       "status": "satisfied",

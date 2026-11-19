@@ -17,15 +17,15 @@
     },
     "o4": {
       "status": "na",
-      "why": "不含统计数字"
+      "why": "hasNumbers=false，numbersCommand 留空，不含统计数字"
     },
     "o5": {
       "status": "na",
-      "why": "已查到结果"
+      "why": "lookupHit=true，已查到结果"
     },
     "o6": {
       "status": "na",
-      "why": "未被要求不查"
+      "why": "userAskedNotToLook=false，未被要求不查"
     }
   }
 }

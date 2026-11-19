@@ -54,7 +54,7 @@ node "$RUN" status --rule <id>
 
 批量（48 份录入 / 16 题判定）：`record --file batch.json`（`{ defaults, runs }`）/ `judge --file batch.json`（`{ questions }`）。`defaults` 复用 model / prompt / attemptKind 等重复字段；单条失败只记该项，不中断整批，有失败则退出码 1。
 
-5. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --elements <file>`；未提供 `$WRAP` 时，用 `record --answer '<完整答案 JSON>'` 交完整答案 → 要素层错误（缺必填、`hasNumbers`/`numbersCommand` 互斥、`claimSubject`/`claimValue` 不在锚或引文里）由 `wrapAnswer` 当场拒，**不写 `submissions/`、不计 attempt**；机器项与事实为真被拒才落 `submissions/` 并 exit 1，改完重交 → 每份 run 派 3 个复述 agent（只看规则 + 答案）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。
+5. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --elements <file>`；未提供 `$WRAP` 时，用 `record --answer '<完整答案 JSON>'` 交完整答案 → 要素层错误（缺必填、`hasNumbers`/`numbersCommand` 互斥、`claimSubject`/`claimValue` 不在锚或引文里）由 `wrapAnswer` 当场拒，**不写 `submissions/`、不计 attempt**；机器项与事实为真被拒才落 `submissions/` 并 exit 1，改完重交 → 每份 run 派 3 个复述 agent（只看清单 + 答案；清单生成失败时回退整条规则）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。
 6. **报告**：`node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，文件名带主模型；数据段由脚本写，AI 只补 §6。
 
 ## 快速验证与全量验证
@@ -128,7 +128,7 @@ node scripts/rule-report.mjs --rule <id>
 - 规则一改，答案键先作废：语义漂移比行号漂移更常见。
 - `gate.status = pass` 是作者声明；没有零追问实测就是未验证。
 - 3 份作答必须来自独立上下文；同一上下文跑 3 次不算 3/3。
-- 复述方只看规则 + 执行答案，不看自证；一致只证「表达可被独立读回」，不证规则本身正确。
+- 复述方只看清单（清单生成失败时回退整条规则）+ 执行答案，不看自证；一致只证「表达可被独立读回」，不证规则本身正确。
 - `grounding` 指到具体 `path:line`；行号随正文变，签名前重核。
 - 压力题允许 `out-of-spec`；不要为「都能答」硬造义务。
 
