@@ -9,7 +9,7 @@
 //          node scripts/rule-cross.mjs ingest --model <模型 id> --file tmp/<模型 id>.json --out <评测文件夹>
 //   report 汇总 cross-model.json 里全部模型的作答，生成 cross-model-report.md：
 //          node scripts/rule-cross.mjs report --out <评测文件夹>
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { extractJsonObject } from './rule-report.mjs'
@@ -23,14 +23,13 @@ const safe = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-')
 
 function parseArgs(argv) {
   const [sub, ...rest] = argv
-  const o = { sub, rule: 'evidence-before-conclusion', limit: 0 }
+  const o = { sub, rule: 'evidence-before-conclusion' }
   for (let i = 0; i < rest.length; i += 1) {
     const a = rest[i]
     if (a === '--rule') o.rule = rest[++i]
     else if (a === '--model') o.model = rest[++i]
     else if (a === '--file') o.file = resolve(rest[++i])
     else if (a === '--out') o.out = resolve(rest[++i])
-    else if (a === '--limit') o.limit = Number(rest[++i]) || 0
     else throw new Error(`未知参数：${a}`)
   }
   if (!['packet', 'ingest', 'report'].includes(o.sub)) throw new Error('子命令只许 packet / ingest / report（没有 run：禁止本地模型，作答一律走 agent 当前可调用的模型）')

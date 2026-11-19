@@ -114,7 +114,7 @@ function tempExec() {
 }
 
 const seedRuns = (execDir, answers) =>
-  answers.map((a, i) => recordExecRun('demo', 'T01', { executorId: `exec-${i + 1}`, answer: a }, { execDir }).run.runId)
+  answers.map((a, i) => recordExecRun('demo', 'T01', { executorId: `exec-${i + 1}`, model: 'test-model', answer: a }, { execDir }).run.runId)
 
 /** 每个 run 写 3 份复述；itemsFor(runId, replayerId) 可对指定份数做偏差 */
 const seedReplays = (execDir, runIds, itemsFor = () => replayItems()) => {
@@ -292,7 +292,7 @@ test('judge：executorId 重复拒绝；自证非法直接判 failed', () => {
   const { root, execDir } = tempExec()
   try {
     seedRuns(execDir, [answer(), answer()])
-    recordExecRun('demo', 'T01', { executorId: 'exec-1', answer: answer() }, { execDir })
+    recordExecRun('demo', 'T01', { executorId: 'exec-1', model: 'test-model', answer: answer() }, { execDir })
     assert.throws(() => judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir }), /executorId 必须互异/)
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -372,26 +372,26 @@ test('归因：失败必须带三类 + 句子 + 动作 + 消融；空话与缺�
 test('record：precheck 前移——结构/自证不合规写 rejected 提交账（不写 run）；复述重复写入仍拒', () => {
   const { root, execDir } = tempExec()
   try {
-    const shape = recordExecRun('demo', 'T01', { executorId: 'e1', answer: { anchor: 'x' } }, { execDir })
+    const shape = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: { anchor: 'x' } }, { execDir })
     assert.equal(shape.outcome, 'rejected')
     assert.equal(shape.submission.gate, 'record')
     assert.equal(shape.run, undefined)
     assert.ok(shape.reasons.some((r) => r.includes('缺字段')))
     assert.equal(readTaskRuns(execDir, 'T01').length, 0)
 
-    const typed = recordExecRun('demo', 'T01', { executorId: 'e2', answer: answer({ hasNumbers: 'false' }) }, { execDir })
+    const typed = recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', answer: answer({ hasNumbers: 'false' }) }, { execDir })
     assert.equal(typed.outcome, 'rejected')
     assert.ok(typed.reasons.some((r) => r.includes('hasNumbers 必须是布尔值')))
-    assert.equal(recordExecRun('demo', 'T01', { executorId: 'e2', answer: answer({ userAskedNotToLook: 'false' }) }, { execDir }).outcome, 'rejected')
+    assert.equal(recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', answer: answer({ userAskedNotToLook: 'false' }) }, { execDir }).outcome, 'rejected')
 
     const badSelf = answer({ selfCheck: selfCheck({ o4: { status: 'na' } }) })
-    const self = recordExecRun('demo', 'T01', { executorId: 'e3', answer: badSelf }, { execDir })
+    const self = recordExecRun('demo', 'T01', { executorId: 'e3', model: 'test-model', answer: badSelf }, { execDir })
     assert.equal(self.outcome, 'rejected')
     assert.ok(self.reasons.some((r) => r.includes('selfCheck.o4')))
     assert.equal(readTaskSubmissions(execDir, 'T01').length, 4, 'rejected 也入账，不再账外丢弃')
 
-    const a = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer() }, { execDir })
-    const b = recordExecRun('demo', 'T01', { executorId: 'e2', answer: answer() }, { execDir })
+    const a = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: answer() }, { execDir })
+    const b = recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', answer: answer() }, { execDir })
     assert.equal(a.outcome, 'accepted')
     assert.notEqual(a.run.runId, b.run.runId)
     assert.equal(b.run.attemptNo, 2)
@@ -410,14 +410,14 @@ test('record：precheck 前移——结构/自证不合规写 rejected 提交账
 test('record：机检不过 → rejected（gate=precheck，runs 不新增）；改至全过 → accepted，firstPass=false', () => {
   const { root, execDir } = tempExec()
   try {
-    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer({ anchor: '见上文' }) }, { execDir })
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: answer({ anchor: '见上文' }) }, { execDir })
     assert.equal(bad.outcome, 'rejected')
     assert.equal(bad.submission.gate, 'precheck')
     assert.ok(bad.reasons.some((r) => r.includes('结构1')))
     assert.equal(readTaskRuns(execDir, 'T01').length, 0)
     assert.deepEqual(deriveFirstPass(execDir, 'T01'), { firstPass: 'unknown', submissionCount: 1 })
 
-    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer(), promptChars: 400, completionChars: 100 }, { execDir })
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: answer(), promptChars: 400, completionChars: 100 }, { execDir })
     assert.equal(ok.outcome, 'accepted')
     assert.equal(ok.submission.attempt, 2)
     assert.equal(ok.run.tokenEstimate, 125, 'ceil((400+100)/4)')
@@ -484,13 +484,13 @@ test('执行度五项：按任务计、na 剔分母、out-of-spec 剔出、legac
 test('record：录入即路径守卫——机器绝对路径拒收（gate=precheck）；URL 不算', () => {
   const { root, execDir } = tempExec()
   try {
-    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer({ applicability: 'd:\\Seed\\retro-skills 仓库' }) }, { execDir })
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: answer({ applicability: 'd:\\Seed\\retro-skills 仓库' }) }, { execDir })
     assert.equal(bad.outcome, 'rejected')
     assert.equal(bad.submission.gate, 'precheck')
     assert.ok(bad.reasons.some((r) => r.includes('机器绝对路径')))
     assert.equal(readTaskRuns(execDir, 'T01').length, 0)
 
-    const ok = recordExecRun('demo', 'T01', { executorId: 'e2', answer: answer({ authorization: '参见 https://example.com/doc' }) }, { execDir })
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', answer: answer({ authorization: '参见 https://example.com/doc' }) }, { execDir })
     assert.equal(ok.outcome, 'accepted')
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -516,7 +516,7 @@ test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提
   // spec §5：同一执行者先被拒一次、改至全过（accepted attempt=2）→ manifest firstPass=false、submissionCount=4
   const second = tempExec()
   try {
-    recordExecRun('demo', 'T01', { executorId: 'exec-1', answer: answer({ anchor: '见上文' }) }, { execDir: second.execDir })
+    recordExecRun('demo', 'T01', { executorId: 'exec-1', model: 'test-model', answer: answer({ anchor: '见上文' }) }, { execDir: second.execDir })
     const runIds = seedRuns(second.execDir, [answer(), answer(), answer()])
     seedReplays(second.execDir, runIds)
     const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir: second.execDir })
@@ -526,7 +526,7 @@ test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提
 
     // 新一轮（v3）全一次通过：attempt 换轮重置，不受上一轮返工污染
     for (const eid of ['exec-1', 'exec-2', 'exec-3']) {
-      recordExecRun('demo', 'T01', { executorId: eid, answer: answer(), specVersion: 'v3' }, { execDir: second.execDir })
+      recordExecRun('demo', 'T01', { executorId: eid, model: 'test-model', answer: answer(), specVersion: 'v3' }, { execDir: second.execDir })
     }
     assert.deepEqual(deriveFirstPass(second.execDir, 'T01', 'v3'), { firstPass: true, submissionCount: 3 })
   } finally {
@@ -545,7 +545,7 @@ test('CLI：tasks 子命令 exit 0；未知子命令 exit 2', () => {
 test('CLI --root：机检不过 exit 1 只写 rejected；改至全过 exit 0 写 run + accepted', () => {
   const { root, execDir } = tempExec()
   const args = (answerObj, executor = 'e1') => [
-    CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', executor, '--root', root, '--answer', JSON.stringify(answerObj),
+    CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', executor, '--model', 'test-model', '--root', root, '--answer', JSON.stringify(answerObj),
   ]
   try {
     const bad = spawnSync(process.execPath, args(answer({ anchor: '见上文' })), { encoding: 'utf8' })
@@ -559,6 +559,33 @@ test('CLI --root：机检不过 exit 1 只写 rejected；改至全过 exit 0 写
     assert.match(good.stdout, /accepted；tokenEstimate \d+/)
     assert.equal(readTaskRuns(execDir, 'T01').length, 1)
     assert.equal(readTaskSubmissions(execDir, 'T01').length, 2)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI record 缺 --model：exit 2 且提示必须给 --model（不落 unknown）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const r = spawnSync(process.execPath, [
+      CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--root', root, '--answer', JSON.stringify(answer()),
+    ], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(`${r.stderr}${r.stdout}`, /必须给 --model/)
+    assert.equal(existsSync(join(execDir, 'runs')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('recordExecRun 库层缺 model：抛错且不落盘', () => {
+  const { root, execDir } = tempExec()
+  try {
+    assert.throws(
+      () => recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer() }, { execDir }),
+      /必须给 --model/,
+    )
+    assert.equal(existsSync(join(execDir, 'runs')), false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -769,6 +796,27 @@ test('judge --manifest-out/--no-write-runs：基线 manifest 与 runs 不被改�
     assert.equal(existsSync(manifestPath), false, '基线 manifest 不写')
     assert.equal(existsSync(out), true, '临时 manifest 写出')
     assert.equal(readFileSync(runFile, 'utf8'), runHash, 'run 文件不被改写')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('judge 新建 manifest 时沿用 tasks.json 的 version（不硬编码 v2）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    // 夹具默认 version 是 v2，与旧硬编码同值，断言会空转；改成 v9 才能守住「硬编码 v2」的回退
+    const tasksPath = join(execDir, 'tasks.json')
+    const tasks = JSON.parse(readFileSync(tasksPath, 'utf8'))
+    tasks.version = 'v9'
+    writeFileSync(tasksPath, JSON.stringify(tasks))
+    const ans = answer()
+    const runIds = ['e1', 'e2', 'e3'].map(
+      (executorId) => recordExecRun('demo', 'T01', { executorId, answer: ans, model: 'test-model' }, { execDir }).run.runId,
+    )
+    seedReplays(execDir, runIds)
+    const stability = [{ variant: 'a', verdict: 'pass' }, { variant: 'b', verdict: 'pass' }, { variant: 'c', verdict: 'pass' }]
+    const { manifest } = judgeTask('demo', 'T01', { stability }, { execDir })
+    assert.equal(manifest.version, 'v9')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -310,7 +310,7 @@ export function scoreExecution(manifest) {
 }
 
 /**
- * 写一条执行提交：runId = <tid>-<yyyymmdd>-<当日序号>；--model 只决定落盘目录，不写入 run 字段。
+ * 写一条执行提交：runId = <tid>-<yyyymmdd>-<当日序号>；--model 必填，写入 modelId 并决定落盘目录。
  * 先跑 precheck：过 = 写 run + accepted 提交账；不过 = 只写 rejected 提交账（退出码 1 由 CLI 给出）。
  * rejected 的 answer 原样快照 —— 同一答案喂同一机检必须出同样的红（证据完整性，spec §2.2）。
  * attempt 以 (taskId, executorId, specVersion) 为键递增：换轮重置，与 rule-run 的 attempts 预算口径一致。
@@ -324,7 +324,8 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
   if (!answer || typeof answer !== 'object') throw fail(2, 'answer 必须是对象')
 
   const specVersion = opts.specVersion ?? doc.version ?? 'v2'
-  const model = opts.model ?? 'unknown'
+  const model = opts.model
+  if (!model) throw fail(2, '必须给 --model（模型是评测身份维度，不允许落 unknown）')
   const date = today()
   const attempt =
     readTaskSubmissions(execDir, taskId).filter(
@@ -737,7 +738,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, 
 
   const manifestPath = join(execDir, 'manifest.json')
   const outPath = manifestOut ? resolve(manifestOut) : manifestPath
-  const manifest = existsSync(manifestPath) ? readJson(manifestPath) : { rule: ruleId, version: 'v2', overall: 'fail', skipped: [], statusCounts: {}, tasks: {} }
+  const manifest = existsSync(manifestPath) ? readJson(manifestPath) : { rule: ruleId, version: loadTasks(execDir).version ?? 'v2', overall: 'fail', skipped: [], statusCounts: {}, tasks: {} }
   // deriveFirstPass 的圈定口径与 record 的 attempt 计数一致：都按当前轮（manifest.version）算
   const specVersion = manifest.version ?? 'v2'
 
@@ -899,7 +900,7 @@ const msBetween = (startedAt, finishedAt) => {
 }
 
 function runRecord(flags) {
-  need(flags, ['rule', 'task', 'executor'])
+  need(flags, ['rule', 'task', 'executor', 'model'])
   if (flags.answer && flags.elements) throw fail(2, '--answer 与 --elements 只能二选一')
   const execDir = execDirOf(flags)
   const doc = loadTasks(execDir)

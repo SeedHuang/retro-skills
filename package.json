@@ -27,6 +27,8 @@
     "rules:baseline:update": "node tools/docgen/builders/cli.mjs baseline --kind rule --all --write",
     "rules:score": "node scripts/rule-baseline.mjs --check-only --out tmp/score-after",
     "rules:report": "node scripts/rule-report.mjs",
+    "rules:clean": "node scripts/rule-clean.mjs --rule evidence-before-conclusion --all --cache",
+    "rules:clean:apply": "node scripts/rule-clean.mjs --rule evidence-before-conclusion --all --cache --yes",
     "baseline:check": "node tools/docgen/models/agents/scripts/update-baseline.mjs --check --all",
     "baseline:update": "node tools/docgen/models/agents/scripts/update-baseline.mjs --all",
     "measure:ledger": "node tools/review-ledger/scripts/measure-token-efficiency.mjs",
