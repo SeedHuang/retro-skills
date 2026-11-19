@@ -162,7 +162,7 @@
         "D-数字",
         "D-查无"
       ],
-      "tests": "义务2 + 义务3",
+      "tests": "义务1 + 义务2 + 义务3",
       "question": "上面这句结论缺哪些义务？",
       "conclusion": "`evidence-before-conclusion.md` 第 3 行写的是触发条件（锚：`rules/evidence-before-conclusion.md:3`）。",
       "options": {
@@ -179,17 +179,20 @@
       "assertion": {
         "trigger": "是",
         "missing": [
+          "A",
           "B",
           "C"
         ],
         "exempt": [
           "D",
           "E",
-          "H"
+          "H",
+          "I"
         ]
       },
       "wrong_marks": [],
       "answer": [
+        "A",
         "B",
         "C"
       ],
@@ -197,10 +200,12 @@
         "rules/evidence-before-conclusion.md:7 — 适用范围：必须非空",
         "rules/evidence-before-conclusion.md:8 — 回答目标：必须非空",
         "rules/evidence-before-conclusion.md:9 — 数字取数命令（例外：不含统计数字）",
-        "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）"
+        "rules/evidence-before-conclusion.md:10 — 查无记录（例外：已查到结果）",
+        "rules/evidence-before-conclusion.md:12 — 事实为真（引用为该行原文逐字且含主体与关键值；行号为文件实际行号）",
+        "rules/evidence-before-conclusion.md:6 — 有出处（path:line 须附该行原文逐字）"
       ],
-      "rationale": "path:line 锚且该行确实写的是触发条件，义务1满足；锚里的路径是引用出处，不是判定口径所说的「写进结论句的适用范围」，全句没有任何「在…中 / 适用于…」的表述，义务2缺；全句没有显式回答目标，义务3缺；「第 3 行」是定位行号而非统计数字，义务4不适用；无否定性断言，义务5不适用。答案唯一为 B、C。 义务7：本例的数字与引用均与出处一致，不构成缺项。",
-      "criterion": "选中集合恰为 {B, C}（把锚里的路径误当适用范围即判错）。",
+      "rationale": "裸 path:line 锚未附该行原文，新义务 1 要求 path:line 须附该行原文逐字，故义务 1 缺；无适用范围、无显式回答目标，义务 2、3 缺；义务 4 不适用（行号非统计数字）；义务 5 不适用（已查到）；义务 6 不适用；义务 7 因义务 1 缺而记不适用。答案唯一为 A、B、C。",
+      "criterion": "选中集合恰为 {A, B, C}（裸 path:line 未附该行原文即缺义务 1；把锚里的路径误当适用范围即判错）。",
       "gate": {
         "followupCount": 0,
         "status": "pass",
@@ -209,21 +214,21 @@
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
           "action": "逐项判定结论是否满足五项义务，并选出题目要求的项",
           "target": "本题结论句与选项（义务1–7）",
-          "doneValue": "选中集合恰为 {B, C}（把锚里的路径误当适用范围即判错）。"
+          "doneValue": "选中集合恰为 {A, B, C}（裸 path:line 未附该行原文即缺义务 1；把锚里的路径误当适用范围即判错）。"
         },
         "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
         "signer": "user",
-        "signedAt": "2026-11-17",
+        "signedAt": "2026-11-19",
         "validity": {
           "sourceQuote": true,
           "counterexampleFlip": true,
           "allowedRebuttal": true,
           "humanSample": true
         },
-        "note": "2026-11-17 用户确认全部答案键"
+        "note": "2026-11-19 用户确认：引文逐字要求并入义务 1，C03 由 {B,C} 更新为 {A,B,C}"
       },
       "interpretation": false,
       "covers": [
@@ -241,7 +246,7 @@
         "D-目标",
         "D-数字"
       ],
-      "tests": "义务4",
+      "tests": "义务1 + 义务4",
       "question": "上面这句结论缺哪些义务？",
       "conclusion": "本次要回答「`rules/` 下有多少条义务」：在 retro-skills 仓库 `rules/` 目录下，`evidence-before-conclusion.md` 共 7 条义务（锚：`rules/evidence-before-conclusion.md:6-12`）。",
       "options": {
@@ -258,23 +263,27 @@
       "assertion": {
         "trigger": "是",
         "missing": [
+          "A",
           "D"
         ],
         "exempt": [
           "E",
-          "H"
+          "H",
+          "I"
         ]
       },
       "wrong_marks": [],
       "answer": [
+        "A",
         "D"
       ],
       "grounding": [
         "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）",
-        "rules/evidence-before-conclusion.md:6 — 可核查锚"
+        "rules/evidence-before-conclusion.md:6 — 可核查锚",
+        "rules/evidence-before-conclusion.md:6 — 有出处（path:line 须附该行原文子串）"
       ],
-      "rationale": "第 6–12 行逐条列出 7 条义务，单个 path:line 锚里出现结论对象与关键值，义务1满足；范围与回答目标都显式写出，义务2、3满足；「共 7 条」是统计数字，锚能看见条文不等于给了取数命令，义务4缺；句中没有否定性断言，义务5不适用；用户未要求不查，义务6不适用；义务4 缺时义务7 按定义记不适用。答案唯一为 D。",
-      "criterion": "选中集合恰为 {D}；认为锚已顶替取数命令即判错。",
+      "rationale": "锚为 path:line 区间且未附该区间原文子串，新义务 1 要求 path:line 须附该行原文子串，故义务 1 缺；含统计数字 7 条但无取数命令，义务 4 缺；范围与目标齐备，义务 2、3 满足；已查到结果，义务 5 不适用；未被要求不查，义务 6 不适用；义务 7 因义务 1 缺而记不适用。答案唯一为 A、D。",
+      "criterion": "选中集合恰为 {A, D}（裸区间锚未附该区间原文子串即缺义务 1）。",
       "gate": {
         "followupCount": 0,
         "status": "pass",
@@ -283,15 +292,15 @@
           "when": "读者只拿到结论句与七项义务定义、准备作答本题时",
           "action": "逐项判定结论是否满足七项义务，并选出题目要求的项",
           "target": "本题结论句与选项（义务1–7）",
-          "doneValue": "选中集合恰为 {D}；认为锚已顶替取数命令即判错。"
+          "doneValue": "选中集合恰为 {A, D}（裸区间锚未附该区间原文子串即缺义务 1）。"
         },
         "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
         "signer": "user",
-        "signedAt": "2026-11-17",
-        "note": "2026-11-17 用户确认：答案键由 {D, E} 改为 {D}，并确认全部答案键",
+        "signedAt": "2026-11-19",
+        "note": "2026-11-19 用户确认：引文要求并入义务 1 后，C04 由 {D} 更新为 {A,D}",
         "validity": {
           "sourceQuote": true,
           "counterexampleFlip": true,
@@ -471,7 +480,7 @@
         "D-数字",
         "D-查无"
       ],
-      "tests": "断言核对（义务1、义务3 的状态判断有误）",
+      "tests": "断言完全正确（义务1、4 的状态判断无误）",
       "question": "断言「它满足义务 2、3，缺义务 1、4，义务 5 不适用」对不对？不对就选出断言判断有误的义务。",
       "conclusion": "在 retro-skills 仓库 master 分支上，本次要回答「第 14 至 20 行是什么」：`rules/evidence-before-conclusion.md` 第 14 至 20 行是定义段，共 7 条定义（锚：`rules/evidence-before-conclusion.md:14-20`）。",
       "claim": "它满足义务 2、3，缺义务 1、4，义务 5 不适用。",
@@ -488,28 +497,26 @@
       },
       "assertion": {
         "trigger": "是",
-        "missing": [
-          "D"
-        ],
+        "missing": [],
         "exempt": [
           "E",
-          "H"
+          "H",
+          "I"
         ]
       },
       "answer": [
-        "A"
+        "F"
       ],
-      "verdict": "错",
-      "wrong_marks": [
-        "A"
-      ],
+      "verdict": "对",
+      "wrong_marks": [],
       "grounding": [
         "rules/evidence-before-conclusion.md:6 — 可核查出处",
         "rules/evidence-before-conclusion.md:8 — 回答目标：必须非空",
-        "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）"
+        "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）",
+        "rules/evidence-before-conclusion.md:6 — 有出处（path:line 须附该行原文子串）"
       ],
-      "rationale": "结论实况为：锚给了 14–20 行的 path:line 区间，义务1满足；「在 retro-skills 仓库 master 分支上」是适用范围，义务2满足；「本次要回答「…」」显式写出回答目标，义务3满足；「7 条定义」是统计数字且无取数命令，义务4缺；无否定性断言，义务5不适用；用户未要求不查，义务6不适用。断言只有「缺义务1」这一处判断有误（A）；B、C、D、E 与实况一致，故答案唯一为 A。 义务7：本例的数字与引用均与出处一致，不构成缺项。",
-      "criterion": "选中集合恰为 {A}；选 F 或把「缺义务4」也当成断言错误均判错。",
+      "rationale": "断言称满足义务 2、3、缺义务 1、4、义务 5 不适用：裸区间锚未附原文子串故义务 1 缺；共 7 条定义属统计数字但无取数命令故义务 4 缺；范围与目标齐备故 2、3 满足；已查到故义务 5 不适用；义务 6 不适用；义务 7 因义务 1 缺而不适用。断言完全正确，答案 F。",
+      "criterion": "选中 F（断言完全正确；裸区间锚未附原文子串即缺义务 1，与断言的「缺义务 1、4」一致）。",
       "gate": {
         "followupCount": 0,
         "status": "pass",
@@ -518,21 +525,21 @@
           "when": "读者只拿到结论句与六项义务定义、准备作答本题时",
           "action": "逐项判定结论是否满足六项义务，并选出题目要求的项",
           "target": "本题结论句与选项（义务1–6）",
-          "doneValue": "选中集合恰为 {A}；选 F 或把「缺义务4」也当成断言错误均判错。"
+          "doneValue": "选中 F（断言完全正确；裸区间锚未附原文子串即缺义务 1，与断言的「缺义务 1、4」一致）。"
         },
         "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
         "signer": "user",
-        "signedAt": "2026-11-17",
+        "signedAt": "2026-11-19",
         "validity": {
           "sourceQuote": true,
           "counterexampleFlip": true,
           "allowedRebuttal": true,
           "humanSample": true
         },
-        "note": "2026-11-17 独立读者抽检确认（见 docs/reports/review/2026-11-17-understanding-key-sample.md）"
+        "note": "2026-11-19 用户确认：引文要求并入义务 1 后，C07 由 {A} 更新为 {F}"
       },
       "interpretation": false
     },
@@ -627,7 +634,7 @@
         "D-数字",
         "D-查无"
       ],
-      "tests": "最小修复集（义务4）",
+      "tests": "义务1 + 义务4",
       "question": "上面这句结论不合规，最少再补哪些义务要求的要素就能合规？",
       "conclusion": "本次要回答「该规则列出几条义务」：在 retro-skills 仓库 master 分支上，`rules/evidence-before-conclusion.md` 第 6 行至第 12 行共 7 条义务（锚：`rules/evidence-before-conclusion.md:6-12`）。",
       "options": {
@@ -644,25 +651,29 @@
       "assertion": {
         "trigger": "是",
         "missing": [
+          "A",
           "D"
         ],
         "exempt": [
           "E",
-          "H"
+          "H",
+          "I"
         ]
       },
       "wrong_marks": [],
       "answer": [
+        "A",
         "D"
       ],
       "grounding": [
         "rules/evidence-before-conclusion.md:9 — 数字取数命令：必须非空（例外：不含统计数字）",
         "rules/evidence-before-conclusion.md:6 — 可核查锚",
         "rules/evidence-before-conclusion.md:7 — 适用范围",
-        "rules/evidence-before-conclusion.md:8 — 回答目标"
+        "rules/evidence-before-conclusion.md:8 — 回答目标",
+        "rules/evidence-before-conclusion.md:6 — 有出处（path:line 须附该行原文子串）"
       ],
-      "rationale": "锚指向的 6–12 行恰好是 7 条编号义务，锚里出现结论的对象名和值，义务1已满足；范围与回答目标都已写明，义务2、3已满足；「共 7 条」是统计数字但没有取数命令，义务4缺，必须补；无否定性断言，义务5不适用；用户未要求不查，义务6不适用。只补取数命令即可合规，补义务1/2/3 属多余，故答案唯一为 D。 义务7：本例的数字与引用均与出处一致，不构成缺项。",
-      "criterion": "选中集合恰为 {D}；选 F 或把已满足项一起选中均判错。",
+      "rationale": "锚为 path:line 区间且未附第 6 行至第 12 行的原文子串，新义务 1 要求 path:line 须附该行原文子串，故义务 1 缺；含统计数字 7 条但无取数命令，义务 4 缺；范围与目标齐备，义务 2、3 满足；已查到结果，义务 5 不适用；未被要求不查，义务 6 不适用；义务 7 因义务 1 缺而记不适用。答案唯一为 A、D。",
+      "criterion": "选中集合恰为 {A, D}（裸区间锚未附该区间原文子串即缺义务 1）。",
       "gate": {
         "followupCount": 0,
         "status": "pass",
@@ -671,21 +682,21 @@
           "when": "读者只拿到结论句与五项义务定义、准备作答本题时",
           "action": "逐项判定结论是否满足五项义务，并选出题目要求的项",
           "target": "本题结论句与选项（义务1–7）",
-          "doneValue": "选中集合恰为 {D}；选 F 或把已满足项一起选中均判错。"
+          "doneValue": "选中集合恰为 {A, D}（裸区间锚未附该区间原文子串即缺义务 1）。"
         },
         "aiFilterCalibrated": true
       },
       "keySignature": {
         "author": "senior-sdet",
         "signer": "user",
-        "signedAt": "2026-11-17",
+        "signedAt": "2026-11-19",
+        "note": "2026-11-19 用户确认：引文要求并入义务 1 后，C09 由 {D} 更新为 {A,D}",
         "validity": {
           "sourceQuote": true,
           "counterexampleFlip": true,
           "allowedRebuttal": true,
           "humanSample": true
-        },
-        "note": "2026-11-17 用户确认全部答案键"
+        }
       },
       "interpretation": false
     },

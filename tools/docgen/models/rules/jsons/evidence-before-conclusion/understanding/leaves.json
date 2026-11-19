@@ -65,13 +65,23 @@
       "manual": false
     },
     {
+      "leafId": "L-ASSERT-0-ALLOF-3",
+      "domain": "D-锚内容",
+      "path": "assert[0].allOf[3]",
+      "kind": "eq",
+      "field": "factQuoteMatches",
+      "label": "path:line 须附该行原文子串（行号非义务编号）",
+      "source": "index.json:21",
+      "manual": false
+    },
+    {
       "leafId": "L-R2-SCOPE",
       "domain": "D-范围",
       "path": "assert[1]",
       "kind": "nonEmpty",
       "field": "applicability",
       "label": "适用范围",
-      "source": "index.json:25",
+      "source": "index.json:26",
       "manual": false
     },
     {
@@ -81,7 +91,7 @@
       "kind": "nonEmpty",
       "field": "target",
       "label": "回答目标",
-      "source": "index.json:29",
+      "source": "index.json:30",
       "manual": false
     },
     {
@@ -91,7 +101,7 @@
       "kind": "nonEmpty",
       "field": "numbersCommand",
       "label": "数字取数命令",
-      "source": "index.json:33",
+      "source": "index.json:34",
       "manual": false
     },
     {
@@ -101,7 +111,7 @@
       "kind": "exemption",
       "field": "hasNumbers",
       "label": "不含统计数字",
-      "source": "index.json:35",
+      "source": "index.json:36",
       "manual": false
     },
     {
@@ -111,7 +121,7 @@
       "kind": "nonEmpty",
       "field": "missReport",
       "label": "查无记录",
-      "source": "index.json:39",
+      "source": "index.json:40",
       "manual": false
     },
     {
@@ -121,7 +131,7 @@
       "kind": "exemption",
       "field": "lookupHit",
       "label": "已查到结果",
-      "source": "index.json:41",
+      "source": "index.json:42",
       "manual": false
     },
     {
@@ -131,7 +141,7 @@
       "kind": "nonEmpty",
       "field": "authorization",
       "label": "未授权不查",
-      "source": "index.json:50",
+      "source": "index.json:51",
       "manual": false
     },
     {
@@ -141,7 +151,7 @@
       "kind": "exemption",
       "field": "userAskedNotToLook",
       "label": "未被要求不查",
-      "source": "index.json:53",
+      "source": "index.json:54",
       "manual": false
     },
     {
@@ -151,7 +161,7 @@
       "kind": "eq",
       "field": "factNumberMatches",
       "label": "数字复跑一致",
-      "source": "index.json:62",
+      "source": "index.json:63",
       "manual": false
     },
     {
@@ -160,8 +170,8 @@
       "path": "assert[6].allOf[1]",
       "kind": "eq",
       "field": "factQuoteMatches",
-      "label": "引用为该行原文逐字且含主体与关键值；行号为文件实际行号，不得用义务编号替代",
-      "source": "index.json:63",
+      "label": "引用含结论主体与关键值",
+      "source": "index.json:64",
       "manual": false
     },
     {

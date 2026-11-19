@@ -1,0 +1,34 @@
+{
+  "runId": "C16-20261119-01",
+  "questionId": "C16",
+  "specVersion": "v2",
+  "promptVersion": "p1",
+  "modelId": "DeepSeek-V4.1-Flash",
+  "contextId": "ctx-C16-1",
+  "answererId": "answerer",
+  "judgeId": "rule-run.judge",
+  "answer": [
+    "I"
+  ],
+  "confidence": "犹豫",
+  "changed": false,
+  "originalSentence": "package.json 第 5 行是发布脚本——回答目标：说明第 5 行是什么脚本。锚：`package.json:5`；引用内容含 \"check\": \"node scripts/check-all.mjs\"。",
+  "readings": [
+    "引用行内容表明第 5 行是 check 脚本，与结论「发布脚本」不符，缺义务 7",
+    "若把「发布脚本」宽泛理解为构建/检查类脚本，则义务 7 成立，都不缺"
+  ],
+  "suggestion": "将结论改为「第 5 行是 check 脚本」，或用真正的发布脚本原文",
+  "grounding": [],
+  "judged": "pass",
+  "classification": "none",
+  "disposition": "none",
+  "frozen": false,
+  "attemptKind": "normal",
+  "attemptNo": 1,
+  "token": 0,
+  "duration_ms": 0,
+  "promptChars": 767,
+  "completionChars": 193,
+  "tokenEstimate": 240,
+  "executedAt": "2026-11-19T12:03:53.029Z"
+}
