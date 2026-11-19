@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { verifyFact } from './lib/fact-check.mjs'
 // 执行度五项（spec §1）：单源在 rule-exec；老 manifest 无 executionScore 时就地派生
-import { EXEC_ITEMS, buildReplayInput, checklistChars, findRunById, scoreExecution } from './rule-exec.mjs'
+import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './rule-exec.mjs'
 // 理解度叶子计分：单源在 rule-run；老 manifest 无 understandingScore 时就地派生
 import { scoreUnderstanding } from './rule-run.mjs'
 
@@ -239,6 +239,13 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `- 结论：${factResult.ok ? '通过' : '未过'}（${factResult.rows.filter((r) => r.ok).length}/${factResult.total}）`,
   ].join('\n')
 
+  const slimMeasured = slim.measured && slim.slimChars !== null
+  const slimCell = slimMeasured
+    ? `${slim.fullChars} / ${slim.slimChars} / ${slim.delta}；C/R ${slim.ratio !== null ? `${(slim.ratio * 100).toFixed(1)}%` : '未度量'}；整份输入比 ${slim.wholeInputRatio !== null ? `${(slim.wholeInputRatio * 100).toFixed(1)}%（观察，n=${slim.inputs}）` : '未度量'}；回退 ${slim.fallback.length} 条；used=${slim.used}`
+    : slim.measured
+      ? `${slim.used ? '已启用但清单缓存缺失（C 无法度量）' : '未启用（清单缓存缺失）'}；回退 ${slim.fallback.length} 条；used=${slim.used}`
+      : '未启用（缺清单缓存）'
+
   const metricsSection = [
     '| 指标 | 值 | 来源 |',
     '|---|---|---|',
@@ -248,7 +255,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `| 字符 / 行 / 字节 | ${m ? `${m.chars} / ${m.lines} / ${m.bytes}` : '未度量'} | \`scs eval rule --file\` |`,
     `| 作答 token 估算（chars/4，估算） | ${answerTokens.measured ? `${answerTokens.tokenEstimate} 估算（${answerTokens.n} 份作答）` : '未度量'} | execution/runs + understanding/runs 的 tokenEstimate（折算值，非真值 token） |`,
     `| 作答字符量（prompt + completion） | ${answerTokens.measured ? `${answerTokens.promptChars} / ${answerTokens.completionChars}` : '未度量'} | 包壳脚本 / record 统计（script 派生部分不计） |`,
-    `| 复述瘦身（R / C / Δ，非空白字符） | ${slim.measured && slim.slimChars !== null ? `${slim.fullChars} / ${slim.slimChars} / ${slim.delta}；C/R ${slim.ratio !== null ? `${(slim.ratio * 100).toFixed(1)}%` : '未度量'}；整份输入比 ${slim.wholeInputRatio !== null ? `${(slim.wholeInputRatio * 100).toFixed(1)}%（观察，n=${slim.inputs}）` : '未度量'}；回退 ${slim.fallback.length} 条；used=${slim.used}` : '未启用（缺清单缓存）'} | execution/replay-slim.json + tmp/checklist-cache/<sha>.txt + buildReplayInput |`,
+    `| 复述瘦身（R / C / Δ，非空白字符） | ${slimCell} | execution/replay-slim.json + tmp/checklist-cache/<sha>.txt + buildReplayInput |`,
     `| 耗时 p50 / p99 / 均值 | ${perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量'} | execution/runs/*.json 的 duration_ms${perfScope ? `（${perfScope}）` : ''}${perfP99} |`,
   ].join('\n')
 
@@ -494,11 +501,17 @@ export function replaySlimStats(root, rule) {
   let slimInputChars = null
   let wholeInputRatio = null
   if (delta !== null && existsSync(ruleFile)) {
+    // 一次扫描建 runId → run 映射，避免每个 runId 都重读整个 runs/（与 findRunFile 同口径：跳过 round.json）
+    const runs = new Map()
+    for (const f of listRunFiles(join(paths.execution, 'runs'))) {
+      const run = readJsonIf(f)
+      if (run?.runId) runs.set(run.runId, run)
+    }
     let total = 0
     for (const runId of runIds) {
-      const found = findRunById(paths.execution, runId)
-      if (!found) continue
-      total += checklistChars(buildReplayInput({ ruleId: rule, run: found.run, mode: 'full', root }))
+      const run = runs.get(runId)
+      if (!run) continue
+      total += checklistChars(buildReplayInput({ ruleId: rule, run, mode: 'full', root }))
       inputs += 1
     }
     if (inputs > 0) {

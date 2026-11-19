@@ -22,7 +22,7 @@ export const OBLIGATIONS = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6']
 export const OBLIGATION_FIELDS = { o1: 'anchor', o2: 'applicability', o3: 'target', o4: 'numbersCommand', o5: 'missReport', o6: 'authorization' }
 export const SELF_STATUS = ['satisfied', 'missing', 'na']
 /** 义务清单生成器版本：进缓存键（spec §12 R1-a=B：规则内容 + 生成器版本） */
-export const CHECKLIST_GENERATOR_VERSION = 'replay-slim-v1'
+export const CHECKLIST_GENERATOR_VERSION = 'replay-slim-v2'
 /** 清单长度上限（非空白字符，spec §10 S4 / S10） */
 export const CHECKLIST_MAX_CHARS = 300
 const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
@@ -507,17 +507,31 @@ export function buildChecklist(ruleId, { root = REPO } = {}) {
   if (!existsSync(modelPath)) throw fail(2, `缺规则模型：${modelPath}`)
   const doc = readJson(modelPath)
   const asserts = Array.isArray(doc.assert) ? doc.assert : []
-  if (asserts.length < OBLIGATIONS.length) throw fail(2, `规则模型义务不足：${asserts.length}/${OBLIGATIONS.length}`)
-  const [o1, o2, o3, o4, o5, o6] = asserts
+  // 按 OBLIGATION_FIELDS 的字段名认领断言（o1 的 field 落在 allOf 里），不按下标：模型顺序变化时宁可报错也不错配
+  const fieldsOf = (a) => [a.field, ...(Array.isArray(a.allOf) ? a.allOf.map((x) => x.field) : [])].filter(Boolean)
+  const pick = (id) => {
+    const field = OBLIGATION_FIELDS[id]
+    const a = asserts.find((x) => fieldsOf(x).includes(field))
+    if (!a) throw fail(2, `规则模型缺 ${id}（field=${field}）：${modelPath}`)
+    return a
+  }
+  // na 条件从模型的 unless 派生；形状不认识就报错，不猜
+  const naCond = (id, a) => {
+    const u = a.unless
+    if (!u || typeof u.field !== 'string' || u.op !== 'eq' || !('value' in u)) throw fail(2, `规则模型 ${id} 缺可派生的 na 条件（unless.field/op=eq/value）：${modelPath}`)
+    return `${u.field}=${u.value}`
+  }
+  const [o1, o2, o3, o4, o5, o6] = OBLIGATIONS.map(pick)
   const allOfNames = (a) => (Array.isArray(a.allOf) ? a.allOf.map((x) => x.name).filter(Boolean).join('；') : '')
   const acceptsOf = (a) => (a.gloss ?? []).flatMap((g) => (Array.isArray(g.accepts) ? g.accepts : []))
+  const o2Accepts = acceptsOf(o2)
   return [
     `o1 ${o1.label}：${allOfNames(o1)}；引用件路径须含/，裸文件名不算`,
-    `o2 ${o2.label}：${o2.field} 非空（${acceptsOf(o2).join('/')}）`,
+    `o2 ${o2.label}：${o2.field} 非空${o2Accepts.length ? `（${o2Accepts.join('/')}）` : ''}`,
     `o3 ${o3.label}：${o3.field} 非空且显式`,
-    `o4 ${o4.label}：hasNumbers=false 时 ${o4.field} 留空并 na；否则非空`,
-    `o5 ${o5.label}：lookupHit=false 且未被要求不查时 ${o5.field} 非空（范围+方式+结果）；lookupHit=true 或未授权不查→na`,
-    `o6 ${o6.label}：userAskedNotToLook=true 时 ${o6.field} 非空；否则 na`,
+    `o4 ${o4.label}：${naCond('o4', o4)} 时 ${o4.field} 留空并 na；否则非空`,
+    `o5 ${o5.label}：${naCond('o5', o5)} 或未授权不查→na；否则 ${o5.field} 非空（范围+方式+结果）`,
+    `o6 ${o6.label}：${naCond('o6', o6)} 时 na；否则 ${o6.field} 非空`,
   ].join('\n') + '\n'
 }
 
@@ -559,11 +573,22 @@ export function generateChecklist(ruleId, { root = REPO, cache = true } = {}) {
   if (!check.ok) throw fail(1, `清单不合规：${check.errors.join('；')}`)
   if (cache) {
     mkdirSync(dir, { recursive: true })
-    // 生成时清理：同目录只留当前键，旧规则 / 旧生成器的产物不再参与后续命中
-    for (const name of readdirSync(dir)) {
-      if (name !== `${key}.txt` && name.endsWith('.txt')) unlinkSync(join(dir, name))
+    // 生成时清理：只回收本规则上一版缓存；缓存目录跨规则共用，不能整目录删（spec §11 N11）
+    const indexFile = join(dir, `${safeName(ruleId)}.key.json`)
+    let prevKey = null
+    if (existsSync(indexFile)) {
+      try {
+        prevKey = readJson(indexFile).key ?? null
+      } catch {
+        prevKey = null
+      }
+    }
+    if (prevKey && prevKey !== key) {
+      const prev = join(dir, `${prevKey}.txt`)
+      if (existsSync(prev)) unlinkSync(prev)
     }
     writeFileSync(file, text, 'utf8')
+    writeJson(indexFile, { key })
   }
   return { text, key, file, cached: false, chars: check.chars }
 }
@@ -956,30 +981,33 @@ function runReplayInput(flags) {
 
   let text
   let checklistSha = null
+  let slimState = null
   if (mode === 'slim') {
     try {
       const gen = generateChecklist(flags.rule, { root })
       checklistSha = gen.key
       text = buildReplayInput({ ruleId: flags.rule, run: found.run, mode, root, checklist: gen.text })
       const state = readReplaySlim(execDir)
-      writeReplaySlim(execDir, { used: true, checklistSha, fallback: state.fallback })
+      slimState = { used: true, checklistSha, fallback: state.fallback }
     } catch (e) {
       // 清单缺项 / 生成失败 → 回退整条规则，并记一条回退（spec §4 行 4）
       const reason = e instanceof Error ? e.message : String(e)
       text = buildReplayInput({ ruleId: flags.rule, run: found.run, mode: 'full', root })
       const state = readReplaySlim(execDir)
-      writeReplaySlim(execDir, {
+      slimState = {
         used: false,
         checklistSha: state.checklistSha,
         fallback: [...state.fallback, { version: CHECKLIST_GENERATOR_VERSION, reason, at: new Date().toISOString() }],
-      })
+      }
     }
   } else {
     text = buildReplayInput({ ruleId: flags.rule, run: found.run, mode, root })
   }
 
-  // fail-closed：命中 selfCheck 即拒绝产出，且不写 dump（spec §11 N5）
+  // fail-closed：命中 selfCheck 即拒绝产出，且不写 dump、不落 replay-slim.json 状态（spec §11 N5）
   if (text.includes('selfCheck')) throw fail(1, '复述输入命中 selfCheck，拒绝产出')
+  // 状态只在产出成功后落盘，避免失败路径留下 used 与实际产出不一致
+  if (slimState) writeReplaySlim(execDir, slimState)
   if (flags['dump-input']) {
     const p = resolve(flags['dump-input'])
     mkdirSync(dirname(p), { recursive: true })

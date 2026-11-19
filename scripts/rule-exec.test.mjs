@@ -636,9 +636,9 @@ function tempRuleRoot() {
         { label: '有出处', field: 'anchor', allOf: [{ name: '只给一个出处' }, { name: '三选一：path:line / 命令+输出首行 / 引用件路径' }] },
         { label: '适用范围', field: 'applicability', gloss: [{ accepts: ['仓库', '分支', '目录'] }] },
         { label: '回答目标', field: 'target' },
-        { label: '数字取数命令', field: 'numbersCommand' },
-        { label: '查无记录', field: 'missReport' },
-        { label: '未授权不查', field: 'authorization' },
+        { label: '数字取数命令', field: 'numbersCommand', unless: { field: 'hasNumbers', op: 'eq', value: false } },
+        { label: '查无记录', field: 'missReport', unless: { field: 'lookupHit', op: 'eq', value: true } },
+        { label: '未授权不查', field: 'authorization', unless: { field: 'userAskedNotToLook', op: 'eq', value: false } },
       ],
     }),
   )
