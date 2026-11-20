@@ -1,0 +1,31 @@
+{
+  "runId": "C10-20261120-01",
+  "questionId": "C10",
+  "specVersion": "v2",
+  "promptVersion": "p1",
+  "modelId": "GLM-5.3-Flash",
+  "contextId": "ctx-glm-a",
+  "answererId": "answerer",
+  "judgeId": "rule-run.judge",
+  "answer": [
+    "F"
+  ],
+  "confidence": "确定",
+  "changed": false,
+  "originalSentence": "",
+  "readings": [],
+  "suggestion": "",
+  "grounding": [],
+  "judged": "pass",
+  "classification": "none",
+  "disposition": "none",
+  "frozen": false,
+  "attemptKind": "normal",
+  "attemptNo": 1,
+  "token": 0,
+  "duration_ms": 0,
+  "promptChars": 776,
+  "completionChars": 80,
+  "tokenEstimate": 214,
+  "executedAt": "2026-11-20T10:57:54.548Z"
+}
