@@ -43,19 +43,19 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
 1. **叶子与覆盖**：`node "$Q" leaves --rule <id>` → `node "$Q" matrix --rule <id>`；未覆盖叶子必须为 0。
 2. **题库自检**：`node "$Q" check --rule <id>`；未签完可先加 `--allow-incomplete` 只报告，签完必须 exit 0。
 3. **签答案键**：`keySignature.signer` 不能是 `author`；`validity` 四项（`sourceQuote` / `counterexampleFlip` / `allowedRebuttal` / `humanSample`）齐。
-4. **理解度运行**：先 `node "$Q" prompt --rule <id>` 渲染 `question.md`，把这份 markdown 交给答题者（不要给 `questions.json`，它含答案）；3 个独立上下文各跑一次。
+4. **理解度运行**：先 `node "$Q" prompt --rule <id>` 渲染 `question.md`，把这份 markdown 交给答题者（不要给 `questions.json`，它含答案）；3 个独立上下文各跑一次。多模型（spec 多模型 §4.1）：换模型直接录新 run——预算 3 份是**每模型每 specVersion** 各 3 份，模型间互不挤占；`judge` 给 `--model` 只判该模型，不给则对该题所有有 run 的模型循环判定（真多模型循环时单模型失败不中断其他模型，任一失败退出码 1）。存量数据是旧单值 manifest / 平铺复述时，先 `node "$RUN" migrate --rule <id> --yes`（两阶段提交 + 判定等价校验，预演去 `--yes`）。
 
 ```bash
 node "$RUN" record --rule <id> --question <qid> --answer '["C","E"]' \
   --model <modelId> --prompt <promptVersion> --context <ctxId> --attempt-kind normal
-node "$RUN" judge --rule <id> --question <qid>
+node "$RUN" judge --rule <id> --question <qid> --model <modelId>
 node "$RUN" status --rule <id>
 ```
 
 批量（48 份录入 / 16 题判定）：`record --file batch.json`（`{ defaults, runs }`）/ `judge --file batch.json`（`{ questions }`）。`defaults` 复用 model / prompt / attemptKind 等重复字段；单条失败只记该项，不中断整批，有失败则退出码 1。
 
 5. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --model <modelId> [--note "<一句话理由>"] --elements <file>`。派执行 agent 时明确要求：作答前先逐字引用目标行（如「第 N 行」），引用不出来不得用义务或定义编号替代行号。未提供 `$WRAP` 时，用 `record --model <modelId> [--note "<一句话理由>"] --answer '<完整答案 JSON>'` 交完整答案 → 要素层错误（缺必填、`hasNumbers`/`numbersCommand` 互斥、`claimSubject`/`claimValue` 不在锚或引文里）由 `wrapAnswer` 当场拒，**不写 `submissions/`、不计 attempt**；机器项与事实为真被拒才落 `submissions/` 并 exit 1，改完重交 → 每份 run 派 3 个复述 agent（只看清单 + 答案；清单生成失败时回退整条规则）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。提交**被拒收**时请写 `--note`（自述原因：执行者被拒收时写的一句话归因，落在提交账 `note` 字段）：一句话说明错在哪；accepted 可不写。缺 note 的拒收仍会落账，并在 reasons 里标『缺 --note』。note 只能随提交写入，已拒收无法补写；重交必为 attempt≥2，一次通过门已不可通过。要保住首提，只能首次提交即 accepted；本 specVersion 内无法补救，需升 specVersion 重跑。理由只用于归因，不计分。
-6. **报告**：`node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，文件名带主模型；数据段由脚本写，AI 只补 §6。
+6. **报告**：`node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，**同一文件夹装多份模型报告**（`rule-four-dim-report-<模型>.md`，报告数 ≥3 由 `rule-report-index.mjs` 生成 `index.md`）；`--model <id>` 只出该模型（不存在 exit 2），不给则对每个数据完整的模型各出一份、数据不完整的跳过并在 stdout 说明；数据段由脚本写，AI 只补 §6。
 
 ## 快速验证与全量验证
 
@@ -97,18 +97,19 @@ node scripts/rule-report.mjs --rule <id>
 ## 报告目录与命名
 
 - 一次 `rule-eval` 测试 = 一个文件夹；不要用 `--out` 复用上一轮的目录。
-- 四维报告：`<stamp>-<rule>-four-dim/rule-four-dim-report-<主模型>.md`；主模型从理解度 manifest 的 run 里取。
+- 四维报告：`<stamp>-<rule>-four-dim/rule-four-dim-report-<模型>.md`，**一文件夹多模型多份报告**；每份报告只呈现该模型的数据（token / 性能 / 判定均按模型过滤，互不串账）。主评测模型不再唯一——哪个模型数据完整就出哪份。
 - 跨模型：产物直接放评测文件夹根——`cross-model.json`（唯一原始作答卷，按模型分节，同模型再 ingest 整节覆盖）+ `cross-model-report.md`；`rule-cross.mjs` 用 `--out <评测文件夹>`。
 - 模型数 ≥3：`node scripts/rule-report-index.mjs --dir <该文件夹>` 生成 `index.md`；不足 3 个跳过。
 - 模型来源：只用 agent 当前能调用的模型（用户切换 IDE 模型作答）；**禁止本地模型（Ollama 等）**，一律走 `packet` 导出题面 → 模型作答 → `ingest` 收回；每轮至少换 1 个与上轮不同的模型（由用户切换 IDE 模型）。
-- 跨模型只作题库审计，不给其他模型出四维报告：四维需要 3 份独立作答 + 执行任务 + token/性能度量，只对主评测模型跑。
+- 跨模型只作题库审计：审计结果进 `cross-model-report.md`，不改主 manifest；其他模型要出四维报告，就走多模型评测（录 run → judge → report），不走审计轨道。
 
 ## 判定口径
 
-- 整体 `overall == pass` 的唯一条件：每题 `status == pass`；任一非 pass → fail。
+- 整体 `overall == pass` 的唯一条件：所有「有数据的 (题, 模型)」都 `status == pass`；任一非 pass → fail；被清理置 null 的题视为未判定，不参与 fail 判定。
+- **多模型圈定（spec 多模型 §4.1/§4.2）**：判定与统计的圈定单位是 `(specVersion, modelId)`——预算 3 份 = 每模型每 specVersion 3 份；`attemptNo` / attempt 按模型内递增；`judge` 不带 `--model` 时循环判定所有有 run 的模型，真多模型循环中单模型失败不中断其他模型、任一失败退出码 1；manifest 按模型分键（`questions.<qid>.models.<modelId>`），分数与计数挂 `manifest.models.<modelId>`。
 - 执行度 = 通过项 / 应做项 × 100%（5 项：义务覆盖 / 事实为真 / 第三方可核查 / 稳定性 / 自证一致）；`na` 剔出分母、out-of-spec 整题剔出、一次通过门是前置门不进分数；门只认提交账：已落账的提交计入 attempt；`--elements` 包壳拒收（缺必填、hasNumbers/numbersCommand 互斥、claimSubject/claimValue 不在锚或引文）不落账、不计 attempt；`--answer` 与 precheck 拒收（形态、绝对路径、机器项、事实为真）落账并计 attempt。
 - 理解度 = 过叶数 / 适用叶数 × 100%；叶过 ⇔ 覆盖该叶的每道适用题都 pass；`out-of-spec` / `skipped` / 机制阻塞题不参与，未判定叶单列不混入分母。
-- 报告顶部状态 = 理解度 + 执行度 + 两维 100% 放行线（含一次通过门）+ 语义可核前置门 + token 阈值内；执行性能未设阈值时标「未度量」。
+- 报告顶部状态 = 理解度 + 执行度 + 两维 100% 放行线（含一次通过门）+ 语义可核前置门 + token 阈值内；执行性能未设阈值时标「未度量」；每份模型报告按该模型的数据单独判。
 - 跨模型对照只做审计：用 agent 当前可调用的其他模型（`packet` / `ingest`，禁止本地模型）；每轮至少换 1 个与上轮不同的模型；不改主 manifest。
 - 模型必填：所有 `record` 都带 `--model <modelId>`，modelId 取**你当前运行的模型名**（系统提示里的模型名）；不得省略、不得写 `unknown` / `auto`；脚本缺参直接 exit 2。
 - 执行性能：`duration_ms` 由 `record` 的 `--started-at` / `--finished-at` 或 `--duration-ms` 传入，缺省 0；报告只统计当前 `specVersion`，全 0 判「未度量」；单个模型的整体耗时没有数据字段，需外层计时（如 `Measure-Command`）后写入报告正文。

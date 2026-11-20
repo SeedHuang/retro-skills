@@ -57,9 +57,9 @@
 
 ## Step 5 SKILL.md 同步与全量测试
 
-- [ ] 5.1 `skills/rule-eval/SKILL.md` 同步：判定口径段（模型圈定 / 循环判定 / 失败处置）、报告目录段（一文件夹多模型报告）、评测顺序（migrate 前置说明）、跨模型审计段不变（spec §2 非目标）。完成判据：SKILL.md 无「一次只伺候一个模型」式旧表述；`rules:check` 类投影检查不受影响。
-- [ ] 5.2 全量测试：`node --test scripts/rule-run.test.mjs scripts/rule-exec.test.mjs scripts/rule-report.test.mjs`（TC-AC7-01）。
-- [ ] 5.3 端到端冒烟：tmp 夹具录 GLM-5.3-Flash 3 份理解度 run → judge → 确认与 DeepSeek 键并存（AC3 完整链路演练，不碰真数据）。
+- [x] 5.1 `skills/rule-eval/SKILL.md` 同步：判定口径段（模型圈定 / 循环判定 / 失败处置）、报告目录段（一文件夹多模型报告）、评测顺序（migrate 前置说明）、跨模型审计段不变（spec §2 非目标）。完成判据：SKILL.md 无「一次只伺候一个模型」式旧表述；`rules:check` 类投影检查不受影响。
+- [x] 5.2 全量测试：`node --test scripts/rule-run.test.mjs scripts/rule-exec.test.mjs scripts/rule-report.test.mjs`（TC-AC7-01）。
+- [x] 5.3 端到端冒烟：tmp 夹具录 GLM-5.3-Flash 3 份理解度 run → judge → 确认与 DeepSeek 键并存（AC3 完整链路演练，不碰真数据）。
 - 完成判据：5.2 全绿；5.3 manifest 两模型键并存。
 - 风险与回滚：SKILL.md 回滚 `git checkout skills/rule-eval/SKILL.md`。
 
