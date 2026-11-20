@@ -1,0 +1,31 @@
+{
+  "runId": "T03-20261120-01",
+  "taskId": "T03",
+  "replayerId": "R1",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "清单认定 hasNumbers=false，答案不含统计数字，数字取数命令义务不适用"
+    },
+    "o5": {
+      "status": "na",
+      "why": "清单认定未授权不查（userAskedNotToLook=true），此时不产生查无记录，查无记录义务不适用"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

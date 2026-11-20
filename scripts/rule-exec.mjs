@@ -2,7 +2,7 @@
 // 执行度测试（spec §3.6 / §4.7）：tasks / record / replay / judge。
 // 结构项与事实为真（义务 7）由机器判；义务 1–6 由执行者逐条自证 + 3 份独立复述按三态对齐，一致才算验收。
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
-import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
@@ -1091,9 +1091,10 @@ function runReplay(flags) {
   const items = parseReplayItems(flags)
   need(flags, ['rule', 'task', 'run', 'replayer'])
   const execDir = execDirOf(flags)
-  const dir = resolveReplaysDir(execDir, flags['replays-dir'])
-  const { replay } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items }, { execDir, replaysDir: dir })
-  console.log(`replay ${replay.runId} by ${replay.replayerId}`)
+  // 未显式给 --replays-dir 时传 undefined，让 recordExecReplay 按两级「轮次/模型」目录落盘（spec 多模型 §4.2-4）
+  const dir = flags['replays-dir'] ? resolveReplaysDir(execDir, flags['replays-dir']) : undefined
+  const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items }, { execDir, replaysDir: dir })
+  console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
   return 0
 }
 

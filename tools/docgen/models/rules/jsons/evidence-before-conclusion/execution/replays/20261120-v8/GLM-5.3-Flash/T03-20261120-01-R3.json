@@ -1,0 +1,31 @@
+{
+  "runId": "T03-20261120-01",
+  "taskId": "T03",
+  "replayerId": "R3",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "hasNumbers=false，无统计数字，numbersCommand 留空属清单认定豁免"
+    },
+    "o5": {
+      "status": "na",
+      "why": "userAskedNotToLook=true，未授权不查时不产生查无记录，属清单认定豁免"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

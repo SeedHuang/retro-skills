@@ -683,7 +683,7 @@ test('parseReplayItems：文件非 JSON 报读取失败', () => {
   }
 })
 
-test('CLI replay --items-file 写出复述（happy path）', () => {
+test('CLI replay --items-file 写出复述（happy path，落两级「轮次/模型」目录，TC-EXEC-07）', () => {
   const { root, execDir } = tempExec()
   try {
     const [runId] = seedRuns(execDir, [answer()])
@@ -691,7 +691,12 @@ test('CLI replay --items-file 写出复述（happy path）', () => {
     writeFileSync(items, JSON.stringify(replayItems()))
     const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
-    const out = JSON.parse(readFileSync(join(execDir, 'replays', `${runId}-R1.json`), 'utf8'))
+    // spec 多模型 §4.2-4：CLI 不带 --replays-dir 时必须落 replays/<日期-版本>/<模型>/，不平铺
+    const flat = join(execDir, 'replays', `${runId}-R1.json`)
+    assert.equal(existsSync(flat), false, '不得平铺在 replays/ 根层')
+    const nested = join(execDir, 'replays', '20261120-v2', 'test-model', `${runId}-R1.json`)
+    assert.equal(existsSync(nested), true, `应落在 ${nested}`)
+    const out = JSON.parse(readFileSync(nested, 'utf8'))
     assert.deepEqual(out.items, replayItems())
   } finally {
     rmSync(root, { recursive: true, force: true })
