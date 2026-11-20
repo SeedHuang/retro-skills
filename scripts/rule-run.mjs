@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // 运行 / 判定 / 状态机（spec §3.4 / §4.4–§4.6）：record / judge / status。
 // 状态枚举沿 PRD §5；pass 的四条判定见 §3.3；gate 前置与校准出口见 §4.6。
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
+import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -302,8 +303,8 @@ export function singleModelView(manifest, modelId) {
   return { skipped: manifest.skipped ?? [], questions }
 }
 
-/** 按模型派生 statusCounts 与 understandingScore，挂 manifest 顶层 models.<modelId> 下（spec 多模型 §3） */
-function computePerModelStats(manifest, questions, leavesPath) {
+/** 按模型派生 statusCounts 与 understandingScore，挂 manifest 顶层 models.<modelId> 下（spec 多模型 §3）；migrate 复用 */
+export function computePerModelStats(manifest, questions, leavesPath) {
   const models = new Set()
   for (const q of Object.values(manifest.questions ?? {})) {
     if (!q) continue
@@ -450,11 +451,131 @@ export function statusReport(ruleId, { understanding = understandingDir(ruleId) 
   return { manifest, rows }
 }
 
+/** exec runs 里按 runId 找 run 文件（两级「日期/模型」或旧平铺） */
+function findExecRunFileByRunId(execRunsDir, runId) {
+  if (!existsSync(execRunsDir)) return null
+  for (const f of listJsonFiles(execRunsDir)) {
+    if (basename(f) === `${runId}.json`) return f
+  }
+  return null
+}
+
+const isPlainFile = (p) => existsSync(p) && statSync(p).isFile()
+
+/**
+ * migrate：复述平铺目录迁两级 + 两份 manifest 重写 byModel（spec 多模型 §4.5）。
+ * 两阶段提交：① 计划 + 内存重写（不落盘）→ ② 校验（迁移前后每 (题|任务, 模型) 的判定字段逐字段一致）→ ③ 提交（复制复述 → 删源 → 写 manifest）。
+ * 任一步失败 → 删除已复制的新文件，源目录与 manifest 保持尝试前布局。--yes 缺省只预演。
+ * 幂等：无平铺复述且 manifest 已是 byModel → no-op。
+ */
+export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
+  const understanding = understandingDir(ruleId, root)
+  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'execution')
+  const replaysBase = join(execDir, 'replays')
+  const uManifestPath = join(understanding, 'manifest.json')
+  const eManifestPath = join(execDir, 'manifest.json')
+
+  // ── 计划阶段：平铺复述 → replays/<日期-版本>/<模型>/ ──
+  const moves = []
+  if (existsSync(replaysBase)) {
+    for (const name of readdirSync(replaysBase)) {
+      if (!name.endsWith('.json')) continue // README.md 等非 json 原位保留（spec §4.5-1）
+      const from = join(replaysBase, name)
+      if (!isPlainFile(from)) continue
+      const runId = name.replace(/-R\d+\.json$/, '').replace(/\.json$/, '')
+      const runFile = findExecRunFileByRunId(join(execDir, 'runs'), runId)
+      if (!runFile) throw fail(2, `migrate：runId ${runId} 反查不到 run 文件（不猜，先补数据再迁移）`)
+      const run = readJson(runFile)
+      const dateSeg = runId.match(/(\d{8})-\d{2}$/)?.[1] ?? String(run.executedAt ?? '').slice(0, 10).replace(/-/g, '')
+      const model = safeName(run.modelId ?? (basename(dirname(runFile)) !== 'runs' ? basename(dirname(runFile)) : 'unknown'))
+      const specVersion = run.specVersion ?? 'v2'
+      const to = join(replaysBase, `${dateSeg}-${specVersion}`, model, name)
+      if (existsSync(to)) throw fail(2, `migrate：同名目标已存在：${relative(root, to)}`)
+      moves.push({ from, to, name })
+    }
+  }
+
+  // ── 计划阶段：manifest 内存重写（不动盘）──
+  const uBefore = existsSync(uManifestPath) ? readJson(uManifestPath) : null
+  const eBefore = existsSync(eManifestPath) ? readJson(eManifestPath) : null
+  const uManifest = uBefore ? loadManifestByModel(ruleId, uManifestPath, understanding) : null
+  const eManifest = eBefore ? loadExecManifestByModel(ruleId, eManifestPath, execDir) : null
+  if (uManifest) {
+    const questions = loadQuestions(understanding)
+    computePerModelStats(uManifest, questions, join(understanding, 'leaves.json'))
+  }
+  if (eManifest) computeExecPerModelStats(eManifest)
+
+  const upgraded = (m) => Object.values(m?.questions ?? m?.tasks ?? {}).some((x) => x?.models)
+  const alreadyDone = moves.length === 0 && (!uBefore || upgraded(uBefore)) && (!eBefore || upgraded(eBefore))
+  if (alreadyDone) {
+    console.log(`migrate ${ruleId}：已是目标布局，no-op`)
+    return { changed: false, moves: 0 }
+  }
+
+  // ── 校验阶段：迁移后的每 (题|任务, 模型) 条目，判定字段必须与迁移前逐字段一致（迁移不改判定，spec §4.5-3）──
+  const verify = (before, after, key) => {
+    for (const [id, prev] of Object.entries(before?.[key] ?? {})) {
+      if (!prev) continue
+      const afterModels = after?.[key]?.[id]?.models ?? {}
+      for (const [m, now] of Object.entries(afterModels)) {
+        // 旧单值结构的条目即唯一模型；byModel 结构按同名模型键比对
+        const entry = prev.models ? prev.models[m] : prev
+        if (!entry) throw fail(1, `migrate 校验失败：${key}.${id}.${m} 在迁移前不存在`)
+        for (const k of ['status', 'runIds', 'attempts', 'reasons', 'firstPass', 'submissionCount']) {
+          if (k in entry && JSON.stringify(entry[k]) !== JSON.stringify(now?.[k])) {
+            throw fail(1, `migrate 校验失败：${key}.${id}.${m}.${k} 与迁移前不一致（${JSON.stringify(entry[k])} → ${JSON.stringify(now?.[k])}）`)
+          }
+        }
+      }
+    }
+  }
+  if (uBefore) verify(uBefore, uManifest, 'questions')
+  if (eBefore) verify(eBefore, eManifest, 'tasks')
+
+  console.log(`migrate ${ruleId}：复述 ${moves.length} 份、manifest 重写 ${[uManifest, eManifest].filter(Boolean).length} 份`)
+  if (!yes) {
+    for (const mv of moves) console.log(`  ${relative(root, mv.from)} → ${relative(root, mv.to)}`)
+    console.log('预演完成（未写盘）；加 --yes 执行迁移')
+    return { changed: false, moves: moves.length }
+  }
+
+  // ── 提交阶段：复制复述 → 校验副本 → 删源 → 写 manifest（manifest 最后写，失败可整段回滚）──
+  const created = []
+  try {
+    for (const mv of moves) {
+      mkdirSync(dirname(mv.to), { recursive: true })
+      copyFileSync(mv.from, mv.to)
+      if (readFileSync(mv.to, 'utf8') !== readFileSync(mv.from, 'utf8')) throw fail(1, `migrate：副本与源不一致：${mv.name}`)
+      created.push(mv.to)
+    }
+    for (const mv of moves) unlinkSync(mv.from)
+    if (uManifest) writeJson(uManifestPath, uManifest)
+    if (eManifest) writeJson(eManifestPath, eManifest)
+  } catch (e) {
+    for (const p of created) {
+      try {
+        unlinkSync(p)
+      } catch {
+        /* 回滚尽力而为 */
+      }
+    }
+    throw e
+  }
+  console.log(`migrate ${ruleId}：完成（复述 ${moves.length} 份、manifest ${[uManifest, eManifest].filter(Boolean).length} 份重写为 byModel）`)
+  return { changed: true, moves: moves.length }
+}
+
 function parseFlags(argv) {
   const flags = {}
+  const booleanFlags = new Set(['yes'])
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i]
     if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
+    if (booleanFlags.has(name.slice(2))) {
+      flags[name.slice(2)] = true
+      continue
+    }
     const value = argv[i + 1]
     if (value === undefined || value.startsWith('--')) throw fail(2, `${name} 缺值`)
     flags[name.slice(2)] = value
@@ -654,13 +775,20 @@ function runStatus(flags) {
   return 0
 }
 
+function runMigrate(flags) {
+  requireFlags(flags, ['rule'])
+  migrateRule(flags.rule, { root: rootOf(flags), yes: flags.yes === true })
+  return 0
+}
+
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['record', 'judge', 'status'].includes(sub)) throw fail(2, `未知子命令：${sub}（record / judge / status）`)
+    if (!['record', 'judge', 'status', 'migrate'].includes(sub)) throw fail(2, `未知子命令：${sub}（record / judge / status / migrate）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'record') return runRecord(flags)
     if (sub === 'judge') return runJudge(flags)
+    if (sub === 'migrate') return runMigrate(flags)
     return runStatus(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)

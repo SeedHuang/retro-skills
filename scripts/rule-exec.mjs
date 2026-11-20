@@ -778,8 +778,8 @@ export function singleModelViewExec(manifest, modelId) {
   return { tasks }
 }
 
-/** 按模型派生 statusCounts 与 executionScore，挂 manifest 顶层 models.<modelId> 下（spec 多模型 §3） */
-function computeExecPerModelStats(manifest) {
+/** 按模型派生 statusCounts 与 executionScore，挂 manifest 顶层 models.<modelId> 下（spec 多模型 §3）；migrate 复用 */
+export function computeExecPerModelStats(manifest) {
   const models = new Set()
   for (const t of Object.values(manifest.tasks ?? {})) {
     if (!t) continue
