@@ -385,3 +385,123 @@ test('replaySlimStats：读 replay-slim.json，按 sha 取清单，ratio = 清�
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// ── 多模型支持（spec 多模型 §4.3 / §6 AC5）──
+import { singleModelManifestView, manifestModels, evaluatedModels, completeModels, reportPathFor } from './rule-report.mjs'
+
+/** byModel 双模型夹具：两份 manifest（理解度 2 题 × 2 模型、执行度 1 任务 × 2 模型）+ 各模型 runs */
+function multiModelFixture() {
+  const root = mkdtempSync(join(tmpdir(), 'rule-report-mm-'))
+  const write = (rel, obj) => {
+    const p = join(root, rel)
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, JSON.stringify(obj, null, 2))
+  }
+  const uEntry = (status) => ({ status, runIds: [], attempts: 3, reasons: [] })
+  const models = { DeepSeek: { statusCounts: { pass: 2 }, understandingScore: { passed: 2, failed: 0, applicable: 2, rate: 1 } }, GLM: { statusCounts: { failed: 2 }, understandingScore: { passed: 0, failed: 2, applicable: 2, rate: 0 } } }
+  write('tools/docgen/models/rules/jsons/demo/understanding/manifest.json', {
+    rule: 'demo', version: 'v2', overall: 'fail', skipped: [], nodes: {},
+    questions: { C01: { models: { DeepSeek: uEntry('pass'), GLM: uEntry('failed') } }, C02: { models: { DeepSeek: uEntry('pass'), GLM: uEntry('failed') } } },
+    models,
+  })
+  write('tools/docgen/models/rules/jsons/demo/execution/manifest.json', {
+    rule: 'demo', version: 'v8', overall: 'fail', skipped: [],
+    tasks: { T01: { models: { DeepSeek: { status: 'pass', runIds: [], runs: [], firstPass: true, submissionCount: 3 }, GLM: { status: 'failed', runIds: [], runs: [], firstPass: true, submissionCount: 3 } } } },
+    models: { DeepSeek: { statusCounts: { pass: 1 }, executionScore: { passed: 5, applicable: 5, na: 0, rate: 1 } }, GLM: { statusCounts: { failed: 1 }, executionScore: { passed: 0, applicable: 5, na: 0, rate: 0 } } },
+  })
+  write('tools/docgen/models/rules/jsons/demo/understanding/questions.json', { rule: 'demo', cases: [{ id: 'C01' }, { id: 'C02' }] })
+  write('tools/docgen/models/rules/jsons/demo/execution/tasks.json', { rule: 'demo', version: 'v8', tasks: [{ id: 'T01' }] })
+  // 各模型一份带 token 的 run（防串账断言用）
+  write('tools/docgen/models/rules/jsons/demo/understanding/runs/20261120-v2/DeepSeek/C01-20261120-01.json', { runId: 'C01-20261120-01', modelId: 'DeepSeek', specVersion: 'v2', contextId: 'd1', tokenEstimate: 100, promptChars: 300, completionChars: 100 })
+  write('tools/docgen/models/rules/jsons/demo/understanding/runs/20261120-v2/GLM/C01-20261120-01.json', { runId: 'C01-20261120-01b', modelId: 'GLM', specVersion: 'v2', contextId: 'g1', tokenEstimate: 40, promptChars: 120, completionChars: 40 })
+  return root
+}
+
+test('singleModelManifestView：byModel 提到单值形态；模型间互不串（AC5 前置）', () => {
+  const root = multiModelFixture()
+  try {
+    const u = JSON.parse(readFileSync(join(root, 'tools/docgen/models/rules/jsons/demo/understanding/manifest.json'), 'utf8'))
+    const d = singleModelManifestView(u, 'DeepSeek')
+    assert.equal(d.questions.C01.status, 'pass')
+    assert.equal(d.questions.C02.status, 'pass')
+    assert.equal(d.overall, 'pass')
+    assert.equal(d.understandingScore.rate, 1)
+    const g = singleModelManifestView(u, 'GLM')
+    assert.equal(g.questions.C01.status, 'failed')
+    assert.equal(g.overall, 'fail')
+    assert.equal(g.understandingScore.rate, 0)
+    // 旧单值 manifest 原样透传
+    const oldM = { rule: 'demo', questions: { C01: { status: 'pass' } }, overall: 'pass' }
+    assert.equal(singleModelManifestView(oldM, 'Any'), oldM)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('manifestModels / evaluatedModels：byModel 枚举两模型（TC-REP-01 前置）', () => {
+  const root = multiModelFixture()
+  try {
+    assert.deepEqual(evaluatedModels(root, 'demo'), ['DeepSeek', 'GLM'])
+    assert.deepEqual(completeModels(root, 'demo'), ['DeepSeek', 'GLM'], '两模型题+任务都齐 → 都完整')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('completeModels：缺任务判定的模型被剔出（TC-REP-03）', () => {
+  const root = multiModelFixture()
+  try {
+    const p = join(root, 'tools/docgen/models/rules/jsons/demo/execution/manifest.json')
+    const e = JSON.parse(readFileSync(p, 'utf8'))
+    delete e.tasks.T01.models.GLM
+    writeFileSync(p, JSON.stringify(e, null, 2))
+    assert.deepEqual(completeModels(root, 'demo'), ['DeepSeek'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('answerTokenStats 按模型过滤：DeepSeek 100 ≠ GLM 40，不串账（TC-REP-04）', () => {
+  const root = multiModelFixture()
+  try {
+    const d = answerTokenStats(root, 'demo', { modelId: 'DeepSeek' })
+    const g = answerTokenStats(root, 'demo', { modelId: 'GLM' })
+    const all = answerTokenStats(root, 'demo')
+    assert.equal(d.tokenEstimate, 100)
+    assert.equal(g.tokenEstimate, 40)
+    assert.equal(all.tokenEstimate, 140, '不给模型 = 全量（向后兼容）')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('reportPathFor：同一文件夹多模型两份文件名不冲突（TC-REP-01）', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rule-report-dir-'))
+  try {
+    const p1 = reportPathFor(dir, 'DeepSeek-V4.1-Flash')
+    writeFileSync(p1, 'x')
+    const p2 = reportPathFor(dir, 'GLM-5.3-Flash')
+    writeFileSync(p2, 'x')
+    assert.notEqual(p1, p2)
+    assert.match(p1, /rule-four-dim-report-DeepSeek-V4\.1-Flash\.md$/)
+    assert.match(p2, /rule-four-dim-report-GLM-5\.3-Flash\.md$/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('buildUnderstandingSection / buildExecutionSection：--model 视图只含该模型状态（TC-REP-02）', () => {
+  const root = multiModelFixture()
+  try {
+    const u = buildUnderstandingSection(root, 'demo', { modelId: 'GLM' })
+    assert.match(u, /\| C01 \| failed \|/)
+    assert.doesNotMatch(u, /\| C01 \| pass \|/)
+    const e = buildExecutionSection(root, 'demo', { modelId: 'GLM' })
+    assert.match(e, /\| T01 \| failed \|/)
+    assert.match(e, /整体：fail/)
+    const d = buildExecutionSection(root, 'demo', { modelId: 'DeepSeek' })
+    assert.match(d, /\| T01 \| pass \|/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

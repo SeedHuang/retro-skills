@@ -1,4 +1,4 @@
-// 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
+﻿// 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -216,16 +216,17 @@ test('judge：3 份执行自证 + 每份 3 份独立复述一致 → pass，mani
     const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir })
     assert.equal(out.status, 'pass')
     assert.equal(out.manifest.overall, 'pass')
-    const row = out.manifest.tasks.T01.runs[0]
+    const entry = out.manifest.tasks.T01.models['test-model']
+    const row = entry.runs[0]
     assert.equal(row.consistent, true)
     assert.deepEqual(row.replays, ['R1', 'R2', 'R3'])
     assert.deepEqual(row.selfErrors, [], '自证明细落盘：第①项不再依赖 reasons 文本兜底')
     assert.equal(row.selfCheck.o1.where, 'anchor')
-    assert.equal(out.manifest.tasks.T01.judges, undefined)
-    assert.equal(out.manifest.tasks.T01.caseItems, undefined)
-    assert.equal(out.manifest.executionScore.passed, 5)
-    assert.equal(out.manifest.executionScore.applicable, 5)
-    assert.equal(out.manifest.executionScore.rate, 1)
+    assert.equal(entry.judges, undefined)
+    assert.equal(entry.caseItems, undefined)
+    assert.equal(out.manifest.models['test-model'].executionScore.passed, 5)
+    assert.equal(out.manifest.models['test-model'].executionScore.applicable, 5)
+    assert.equal(out.manifest.models['test-model'].executionScore.rate, 1)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -241,7 +242,7 @@ test('judge：任一份复述与自证状态不一致 → failed，且必须带�
     assert.equal(out.status, 'failed')
     assert.ok(out.reasons.some((r) => r.includes('状态不一致')))
     assert.ok(out.reasons.some((r) => r.includes('R2')))
-    assert.equal(out.manifest.tasks.T01.runs[0].consistent, false)
+    assert.equal(out.manifest.tasks.T01.models['test-model'].runs[0].consistent, false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -301,7 +302,7 @@ test('judge：executorId 重复拒绝；自证非法直接判 failed', () => {
   try {
     // 绕过 record 的写入校验，模拟历史 / 手写 run：judge 必须把它判 failed，而不是崩
     const mkRun = (n, a) => {
-      const run = { runId: `T01-20261117-0${n}`, taskId: 'T01', executorId: `exec-${n}`, answer: a, attemptNo: n, judged: null, token: 0, duration_ms: 0 }
+      const run = { runId: `T01-20261117-0${n}`, taskId: 'T01', executorId: `exec-${n}`, modelId: 'test-model', answer: a, attemptNo: n, judged: null, token: 0, duration_ms: 0 }
       writeFileSync(join(bad.execDir, 'runs', `${run.runId}.json`), JSON.stringify(run))
       return run.runId
     }
@@ -325,12 +326,12 @@ test('judge：consistent 只表自证与复述一致；机器项失败记 passed
     mkdirSync(join(execDir, 'runs'), { recursive: true })
     writeFileSync(
       join(execDir, 'runs', `${badRunId}.json`),
-      JSON.stringify({ runId: badRunId, taskId: 'T01', executorId: 'exec-bad', answer: answer({ anchor: '见上文' }), attemptNo: 3, judged: null, token: 0, duration_ms: 0 }),
+      JSON.stringify({ runId: badRunId, taskId: 'T01', executorId: 'exec-bad', modelId: 'test-model', answer: answer({ anchor: '见上文' }), attemptNo: 3, judged: null, token: 0, duration_ms: 0 }),
     )
     seedReplays(execDir, [...runIds, badRunId])
     const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY, attribution: attribution() }, { execDir })
     assert.equal(out.status, 'failed')
-    const row = out.manifest.tasks.T01.runs.find((r) => r.runId === badRunId)
+    const row = out.manifest.tasks.T01.models['test-model'].runs.find((r) => r.runId === badRunId)
     assert.equal(row.consistent, true, '自证与复述一致')
     assert.equal(row.passed, false, '机器项未过')
     recordExecReplay('demo', 'T01', { runId: badRunId, replayerId: 'R4', items: replayItems() }, { execDir })
@@ -359,11 +360,12 @@ test('归因：失败必须带三类 + 句子 + 动作 + 消融；空话与缺�
     )
     const out = judgeTask('demo', 'T01', { stability: MIXED_STABILITY, attribution: attribution() }, { execDir })
     assert.equal(out.status, 'failed')
-    assert.equal(out.manifest.tasks.T01.attribution.kind, 'form-semantic')
-    assert.equal(out.manifest.tasks.T01.attribution.ablation.rerunVerdict, 'fail')
+    const entry346 = out.manifest.tasks.T01.models['test-model']
+    assert.equal(entry346.attribution.kind, 'form-semantic')
+    assert.equal(entry346.attribution.ablation.rerunVerdict, 'fail')
     const passed = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir })
     assert.equal(passed.status, 'pass')
-    assert.equal(passed.manifest.tasks.T01.attribution, undefined, '通过时不必带归因')
+    assert.equal(passed.manifest.tasks.T01.models['test-model'].attribution, undefined, '通过时不必带归因')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -555,11 +557,11 @@ test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提
     seedReplays(execDir, runIds)
     assert.deepEqual(deriveFirstPass(execDir, 'T01'), { firstPass: true, submissionCount: 3 })
     const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir })
-    assert.equal(out.manifest.tasks.T01.firstPass, true)
-    assert.equal(out.manifest.tasks.T01.submissionCount, 3)
+    assert.equal(out.manifest.tasks.T01.models['test-model'].firstPass, true)
+    assert.equal(out.manifest.tasks.T01.models['test-model'].submissionCount, 3)
     const t3 = judgeTask('demo', 'T03', {}, { execDir })
-    assert.equal(t3.manifest.tasks.T03.firstPass, 'unknown')
-    assert.equal(t3.manifest.tasks.T03.submissionCount, 0)
+    assert.equal(t3.manifest.tasks.T03.models.unknown.firstPass, 'unknown')
+    assert.equal(t3.manifest.tasks.T03.models.unknown.submissionCount, 0)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -572,8 +574,8 @@ test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提
     seedReplays(second.execDir, runIds)
     const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir: second.execDir })
     assert.equal(out.status, 'pass')
-    assert.equal(out.manifest.tasks.T01.firstPass, false)
-    assert.equal(out.manifest.tasks.T01.submissionCount, 4)
+    assert.equal(out.manifest.tasks.T01.models['test-model'].firstPass, false)
+    assert.equal(out.manifest.tasks.T01.models['test-model'].submissionCount, 4)
 
     // 新一轮（v3）全一次通过：attempt 换轮重置，不受上一轮返工污染
     for (const eid of ['exec-1', 'exec-2', 'exec-3']) {
@@ -895,3 +897,116 @@ test('CLI replay-input：slim 输入不含 selfCheck，字符数少于 full；�
   }
 })
 
+
+// ── 多模型支持（spec 多模型 §4.2 / §5 F8-F10 / §6 AC3）──
+
+/** 两模型执行度夹具：每模型 3 executor × 1 run + 每份 run 3 复述；wrongModel 的 run 可指定份数 */
+function tempTwoModelExec({ models = ['ModelA', 'ModelB'] } = {}) {
+  const { root, execDir } = tempExec()
+  const perModel = {}
+  const replayFiles = {}
+  for (const model of models) {
+    const runIds = [1, 2, 3].map((i) => recordExecRun('demo', 'T01', { executorId: `${model}-exec-${i}`, model, answer: answer() }, { execDir }).run.runId)
+    replayFiles[model] = seedReplaysFor(execDir, runIds)
+    perModel[model] = runIds
+  }
+  return { root, execDir, perModel, replayFiles }
+}
+
+const seedReplaysFor = (execDir, runIds, itemsFor = () => replayItems()) => {
+  const files = []
+  for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) files.push(recordExecReplay('demo', 'T01', { runId, replayerId: rid, items: itemsFor(runId, rid) }, { execDir }).file)
+  return files
+}
+
+test('多模型并存：两模型各 3 run + 各自复述，judge --model 各自出键（AC3/TC-EXEC-03）', () => {
+  const { root, execDir, perModel } = tempTwoModelExec()
+  try {
+    const a = judgeTask('demo', 'T01', { stability: PASS_STABILITY, modelId: 'ModelA' }, { execDir })
+    assert.equal(a.status, 'pass')
+    const b = judgeTask('demo', 'T01', { stability: PASS_STABILITY, modelId: 'ModelB' }, { execDir })
+    assert.equal(b.status, 'pass')
+    assert.equal(Object.keys(b.manifest.tasks.T01.models).length, 2, '两键并存互不覆盖')
+    assert.equal(b.manifest.overall, 'pass')
+    assert.equal(b.manifest.models.ModelA.executionScore.rate, 1)
+    assert.equal(b.manifest.models.ModelB.executionScore.rate, 1)
+    assert.ok(perModel.ModelA.every((id) => b.manifest.tasks.T01.models.ModelA.runIds.includes(id)))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('attempt 按 (task, executor, specVersion, model) 计：换模型从 1 重计（TC-EXEC-01/F10）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const bad = { anchor: '见上文' }
+    const r1 = recordExecRun('demo', 'T01', { executorId: 'f1', model: 'ModelA', note: '错1', answer: bad }, { execDir })
+    const r2 = recordExecRun('demo', 'T01', { executorId: 'f1', model: 'ModelA', note: '错2', answer: bad }, { execDir })
+    const r3 = recordExecRun('demo', 'T01', { executorId: 'f1', model: 'ModelB', note: '换模型', answer: bad }, { execDir })
+    assert.deepEqual([r1.submission.attempt, r2.submission.attempt, r3.submission.attempt], [1, 2, 1], 'ModelB 重新从 1 计')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('attemptNo 按 (task, model) 递增：ModelB 首份 run attemptNo=1（TC-EXEC-02）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    recordExecRun('demo', 'T01', { executorId: 'e1', model: 'ModelA', answer: answer() }, { execDir })
+    recordExecRun('demo', 'T01', { executorId: 'e2', model: 'ModelA', answer: answer() }, { execDir })
+    const b1 = recordExecRun('demo', 'T01', { executorId: 'e3', model: 'ModelB', answer: answer() }, { execDir })
+    assert.equal(b1.run.attemptNo, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('judgeTask 不带 --model：循环判定两模型（TC-EXEC-13）', () => {
+  const { root, execDir } = tempTwoModelExec()
+  try {
+    const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir })
+    assert.equal(out.results.length, 2)
+    assert.equal(out.failures.length, 0)
+    assert.deepEqual(out.results.map((r) => r.modelId).sort(), ['ModelA', 'ModelB'])
+    assert.equal(out.manifest.overall, 'pass')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('循环判定单模型复述不足不中断其他模型（TC-EXEC-14）', () => {
+  const { root, execDir, replayFiles } = tempTwoModelExec()
+  try {
+    // ModelB 删掉一份复述 → 该模型复述不足
+    rmSync(replayFiles.ModelB[0], { force: true })
+    const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir })
+    assert.equal(out.results.length, 1, 'ModelA 正常判定')
+    assert.equal(out.results[0].status, 'pass')
+    assert.equal(out.failures.length, 1, 'ModelB 复述不足记失败')
+    assert.match(out.failures[0].reasons.join(';'), /复述不足 3 份/)
+    assert.equal(out.manifest.tasks.T01.models.ModelA.status, 'pass')
+    assert.equal(out.manifest.tasks.T01.models.ModelB, undefined)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI status：按模型分行 5 列（taskId/modelId/status/attempts/runs）（TC-EXEC-12）', () => {
+  const { root, execDir } = tempTwoModelExec()
+  try {
+    judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir })
+    const { status, stdout } = spawnSync(process.execPath, [CLI, 'status', '--rule', 'demo', '--root', root], { encoding: 'utf8' })
+    assert.equal(status, 0)
+    const lines = stdout.trim().split('\n').filter((l) => l.startsWith('T01'))
+    assert.equal(lines.length, 2)
+    for (const line of lines) {
+      const cols = line.split('\t')
+      assert.equal(cols.length, 5, `5 列：${line}`)
+      assert.match(cols[3], /^attempts=\d+$/)
+      assert.match(cols[4], /^runs=.+/)
+    }
+    assert.match(stdout, /overall: pass/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

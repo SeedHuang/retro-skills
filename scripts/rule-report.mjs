@@ -4,7 +4,7 @@
 // 不覆盖历史报告：默认每次新建 docs/reports/evaluation/rule/<时间戳>-<rule>-four-dim/。
 // 退出码：0 成功；2 配置不全（未评测）；1 评测 FAIL 或执行错误。
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { verifyFact } from './lib/fact-check.mjs'
@@ -173,7 +173,7 @@ export function buildTables(cases, answers, result) {
   return { judgeRows, writeRows }
 }
 
-export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, fact }) {
+export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, modelId, fact }) {
   const template = readFileSync(join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'), 'utf8')
   const d = result.dimensions
   const scopes = result.byScope ?? {}
@@ -183,11 +183,12 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const writeCount = cases.filter((c) => c.require).length
 
   const paths = locateReviewData(root, cfg.rule)
-  const u = readJsonIf(paths.understandingManifest)
-  const e = readJsonIf(paths.executionManifest)
+  // 单模型视图（spec 多模型 §4.3）：报告只呈现该模型的数据；旧单值 manifest 原样透传
+  const u = singleModelManifestView(readJsonIf(paths.understandingManifest), modelId)
+  const e = singleModelManifestView(readJsonIf(paths.executionManifest), modelId)
   const sem = semanticGate(root, cfg.rule)
-  const perf = performanceStats(root, cfg.rule)
-  const answerTokens = answerTokenStats(root, cfg.rule)
+  const perf = performanceStats(root, cfg.rule, { modelId })
+  const answerTokens = answerTokenStats(root, cfg.rule, { modelId })
   const slim = replaySlimStats(root, cfg.rule)
   const limits = readJsonIf(cfg.limits)
   // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
@@ -320,8 +321,8 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     .replaceAll('{{scopeTable}}', scopeTable)
     .replaceAll('{{perCaseJudge}}', judgeRows.join('\n'))
     .replaceAll('{{perCaseWrite}}', writeRows.join('\n'))
-    .replaceAll('{{understandingSection}}', understandingSection ?? buildUnderstandingSection(root, cfg.rule))
-    .replaceAll('{{executionSection}}', executionSection ?? buildExecutionSection(root, cfg.rule))
+    .replaceAll('{{understandingSection}}', understandingSection ?? buildUnderstandingSection(root, cfg.rule, { modelId }))
+    .replaceAll('{{executionSection}}', executionSection ?? buildExecutionSection(root, cfg.rule, { modelId }))
     .replaceAll('{{rerunCommand}}', rerun)
   return md
 }
@@ -338,7 +339,7 @@ const shortHash = (s) => {
   return h.toString(36).slice(0, 6)
 }
 
-/** 本轮主模型：理解度 manifest 里引用 run 出现次数最多的 modelId */
+/** 本轮主模型：理解度 manifest 里引用 run 出现次数最多的 modelId（旧口径；多模型枚举用 evaluatedModels） */
 export function primaryModel(root, rule) {
   const paths = locateReviewData(root, rule)
   const manifest = readJsonIf(paths.understandingManifest)
@@ -354,14 +355,88 @@ export function primaryModel(root, rule) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unknown'
 }
 
-export function defaultReportPath(root, rule) {
-  const raw = primaryModel(root, rule)
-  const model = safeModelName(raw)
-  const dir = join(root, 'docs', 'reports', 'evaluation', 'rule', `${stamp()}-${rule}-four-dim`)
-  let p = join(dir, `rule-four-dim-report-${model}.md`)
-  // 清洗撞名（如 qwen2.5:7b 与 qwen2.5-7b 同名）时用原始名短哈希区分，避免两份报告互相覆盖、index 漏计模型
-  if (existsSync(p)) p = join(dir, `rule-four-dim-report-${model}-${shortHash(raw)}.md`)
+/** run 的模型身份：run JSON 的 modelId 优先；legacy run 从目录 runs/<日期>/<模型>/ 反推 */
+const runModelOf = (file, run) => run?.modelId ?? (basename(dirname(file)) !== 'runs' ? basename(dirname(file)) : undefined)
+
+/** manifest 中出现过的模型清单（spec 多模型 §4.3-2）：byModel 键枚举；旧单值 manifest 从 runIds 反推 */
+export function manifestModels(manifest, runsBase) {
+  const models = new Set()
+  let byModel = false
+  for (const q of Object.values(manifest?.questions ?? {})) {
+    if (q?.models) {
+      byModel = true
+      for (const m of Object.keys(q.models)) models.add(m)
+    }
+  }
+  if (!byModel) {
+    for (const q of Object.values(manifest?.questions ?? {})) {
+      for (const rid of q?.runIds ?? []) {
+        const f = findRunFile(runsBase, rid)
+        const m = f ? runModelOf(f, readJsonIf(f)) : null
+        if (m) models.add(m)
+      }
+    }
+  }
+  return [...models].sort()
+}
+
+/** 单模型 manifest 视图：byModel 提到旧单值形态（status/runIds/runs 在题/任务键下、分数与计数在顶层）；旧单值 manifest 原样返回（spec 多模型 §3 兼容读取） */
+export function singleModelManifestView(manifest, modelId) {
+  if (!manifest) return manifest
+  const key = 'questions' in manifest ? 'questions' : 'tasks'
+  const hasModels = Object.values(manifest[key] ?? {}).some((x) => x?.models)
+  if (!hasModels) return manifest
+  const view = { ...manifest }
+  const entries = {}
+  for (const [id, item] of Object.entries(manifest[key] ?? {})) entries[id] = item?.models?.[modelId] ?? null
+  view[key] = entries
+  const stats = manifest.models?.[modelId] ?? {}
+  view.statusCounts = stats.statusCounts ?? {}
+  if (key === 'questions') view.understandingScore = stats.understandingScore ?? null
+  else view.executionScore = stats.executionScore ?? null
+  const vals = Object.values(entries).filter((x) => x && x.status !== 'out-of-spec')
+  view.overall = vals.length > 0 && vals.every((x) => x.status === 'pass') ? 'pass' : 'fail'
+  return view
+}
+
+/** 本轮有数据的模型清单（spec 多模型 §4.3-2）：读理解度 manifest */
+export function evaluatedModels(root, rule) {
+  const paths = locateReviewData(root, rule)
+  const u = readJsonIf(paths.understandingManifest)
+  if (!u) return []
+  return manifestModels(u, join(paths.understanding, 'runs'))
+}
+
+/** 数据完整的模型（spec 多模型 §4.3-2）：questions.json 全部适用题已判 + tasks.json 全部任务已判（不硬编码题量） */
+export function completeModels(root, rule) {
+  const paths = locateReviewData(root, rule)
+  const u = readJsonIf(paths.understandingManifest)
+  if (!u) return []
+  const questions = readJsonIf(join(paths.understanding, 'questions.json'))
+  const tasksDoc = readJsonIf(join(paths.execution, 'tasks.json'))
+  const qids = (questions?.cases ?? []).map((c) => c.id)
+  const tids = (tasksDoc?.tasks ?? []).map((t) => t.id)
+  const e = readJsonIf(paths.executionManifest)
+  const ok = (manifest, key, ids, modelId) =>
+    ids.every((id) => manifest?.[key]?.[id]?.models?.[modelId] || (typeof manifest?.[key]?.[id]?.status === 'string' && !manifest?.[key]?.[id]?.models))
+  return evaluatedModels(root, rule).filter(
+    (m) => ok(u, 'questions', qids, m) && (!tids.length || ok(e, 'tasks', tids, m)),
+  )
+}
+
+/** 报告目录（spec 多模型 §4.3-1）：一次评测一个文件夹，内含多份模型报告 */
+export const reportDirFor = (root, rule) => join(root, 'docs', 'reports', 'evaluation', 'rule', `${stamp()}-${rule}-four-dim`)
+
+/** 单模型报告路径：同一文件夹下 rule-four-dim-report-<model>.md；撞名用短哈希区分 */
+export function reportPathFor(dir, model) {
+  const safe = safeModelName(model)
+  let p = join(dir, `rule-four-dim-report-${safe}.md`)
+  if (existsSync(p)) p = join(dir, `rule-four-dim-report-${safe}-${shortHash(String(model))}.md`)
   return p
+}
+
+export function defaultReportPath(root, rule) {
+  return reportPathFor(reportDirFor(root, rule), primaryModel(root, rule))
 }
 
 /** 库内题库/任务数据的位置（理解度 + 执行度） */
@@ -392,11 +467,11 @@ function findRunFile(dir, runId) {
   return null
 }
 
-/** 报告总状态：语义可核前置门 + 理解度 + 执行度 + token 阈值；性能无阈值时不参与判定 */
-export function overallStatus(root, rule, result, factInput) {
+/** 报告总状态：语义可核前置门 + 理解度 + 执行度 + token 阈值；性能无阈值时不参与判定；modelId 给了按单模型视图判 */
+export function overallStatus(root, rule, result, factInput, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
-  const u = readJsonIf(paths.understandingManifest)
-  const e = readJsonIf(paths.executionManifest)
+  const u = singleModelManifestView(readJsonIf(paths.understandingManifest), modelId)
+  const e = singleModelManifestView(readJsonIf(paths.executionManifest), modelId)
   const sem = semanticGate(root, rule)
   const cfg = locateConfig(root, rule)
   const limits = readJsonIf(cfg.limits)
@@ -425,7 +500,7 @@ export function overallStatus(root, rule, result, factInput) {
     // 一次通过门是前置门（spec §1）：第 2 次及以后才通过 = 不合格，最终答案质量不影响判定
     // out-of-spec 整题剔出（与 scoreExecution / refreshManifest 同口径），只作观察记录，不进前置门
     const gated = Object.entries(e.tasks ?? {})
-      .filter(([, t]) => t.status !== 'out-of-spec' && t.firstPass === false)
+      .filter(([, t]) => t && t.status !== 'out-of-spec' && t.firstPass === false)
       .map(([id]) => id)
     if (gated.length) parts.push(`一次通过未过（${gated.join('、')}）`)
   }
@@ -526,16 +601,18 @@ export function replaySlimStats(root, rule) {
   }
 }
 
-/** 执行性能：取 execution/runs 中当前 specVersion 的 duration_ms（legacy 无版本不计）；全 0 视为未度量 */
-export function performanceStats(root, rule) {
+/** 执行性能：取 execution/runs 中当前 specVersion 的 duration_ms（legacy 无版本不计），可按模型圈定；全 0 视为未度量 */
+export function performanceStats(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
   const dir = join(paths.execution, 'runs')
   const version = readJsonIf(join(paths.execution, 'manifest.json'))?.version
-  const ds = listJsonFiles(dir)
-    .map((f) => readJsonIf(f))
-    .filter(Boolean)
-    .filter((r) => !version || r.specVersion === version)
-    .map((r) => Number(r.duration_ms))
+  const files = listJsonFiles(dir)
+  const ds = files
+    .map((f) => ({ f, r: readJsonIf(f) }))
+    .filter((x) => x.r)
+    .filter((x) => !version || x.r.specVersion === version)
+    .filter((x) => !modelId || runModelOf(x.f, x.r) === modelId)
+    .map((x) => Number(x.r.duration_ms))
     .filter(Number.isFinite)
   if (!ds.length) return { n: 0, measured: false }
   const sorted = [...ds].sort((a, b) => a - b)
@@ -561,12 +638,14 @@ function taskScoreText(taskScore) {
   return `${values.filter((v) => v === true).length}/${values.length - na}${na ? `（na ${na}）` : ''}`
 }
 
-/** 作答侧 token 估算（token spec §5.3）：execution/runs + understanding/runs 的 tokenEstimate 加总；0 = 未度量 */
-export function answerTokenStats(root, rule) {
+/** 作答侧 token 估算（token spec §5.3）：execution/runs + understanding/runs 的 tokenEstimate 加总，可按模型圈定；0 = 未度量 */
+export function answerTokenStats(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
-  const runs = [...listJsonFiles(join(paths.execution, 'runs')), ...listJsonFiles(join(paths.understanding, 'runs'))]
-    .map((f) => readJsonIf(f))
-    .filter(Boolean)
+  const entries = [
+    ...listJsonFiles(join(paths.execution, 'runs')).map((f) => ({ f, r: readJsonIf(f) })),
+    ...listJsonFiles(join(paths.understanding, 'runs')).map((f) => ({ f, r: readJsonIf(f) })),
+  ].filter((x) => x.r)
+  const runs = (modelId ? entries.filter((x) => runModelOf(x.f, x.r) === modelId) : entries).map((x) => x.r)
   const measured = runs.filter((r) => Number(r.tokenEstimate) > 0)
   const sum = (k) => measured.reduce((a, r) => a + (Number(r[k]) || 0), 0)
   return {
@@ -586,15 +665,16 @@ export const understandingScoreText = (score) =>
     : '未判定'
 
 /** 理解度段：读 understanding/manifest.json + runs/ + matrix.json（spec §3.7） */
-export function buildUnderstandingSection(root, rule) {
+export function buildUnderstandingSection(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
-  const manifest = readJsonIf(paths.understandingManifest)
+  const manifest = singleModelManifestView(readJsonIf(paths.understandingManifest), modelId)
   if (!manifest) {
     return `未判定：缺 \`${relOf(root, paths.understandingManifest)}\`（先跑 \`node scripts/rule-run.mjs judge --rule ${rule} --question <qid>\`）。`
   }
   const runsBase = join(paths.understanding, 'runs')
-  const runFiles = (q) => (q.runIds ?? []).map((rid) => findRunFile(runsBase, rid))
+  const runFiles = (q) => ((q?.runIds ?? []).map((rid) => findRunFile(runsBase, rid)))
   const rows = Object.entries(manifest.questions ?? {}).map(([id, q]) => {
+    if (!q) return `| ${id} | 未判定 | 否 | — | — |`
     const runs = runFiles(q).map((f) => (f ? readJsonIf(f) : null)).filter(Boolean)
     const distinctContexts = new Set(runs.map((r) => r.contextId)).size === 3
     const three = runs.length === 3 && distinctContexts && new Set(runs.map((r) => normAnswer(r.answer))).size === 1
@@ -638,14 +718,15 @@ export function buildUnderstandingSection(root, rule) {
 }
 
 /** 执行度段：读 execution/manifest.json（spec §3.7） */
-export function buildExecutionSection(root, rule) {
+export function buildExecutionSection(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
-  const manifest = readJsonIf(paths.executionManifest)
+  const manifest = singleModelManifestView(readJsonIf(paths.executionManifest), modelId)
   if (!manifest) {
     return `未判定：缺 \`${relOf(root, paths.executionManifest)}\`（先跑 \`node scripts/rule-exec.mjs judge --rule ${rule} --task <tid>\`）。`
   }
   const score = manifest.executionScore ?? scoreExecution(manifest)
   const rows = Object.entries(manifest.tasks ?? {}).map(([id, t]) => {
+    if (!t) return `| ${id} | 未判定 | — | — | — | — | — | — | — |`
     const runRows = Array.isArray(t.runs) ? t.runs : []
     const machine = runRows.length
       ? `${runRows.filter((r) => Object.values(r.machine?.items ?? {}).every(Boolean)).length}/${runRows.length}`
@@ -683,6 +764,7 @@ function parseArgs(argv) {
     if (a === '--rule') opts.rule = argv[++i]
     else if (a === '--root') opts.root = resolve(argv[++i])
     else if (a === '--out') opts.out = resolve(argv[++i])
+    else if (a === '--model') opts.model = argv[++i]
   }
   return opts
 }
@@ -706,19 +788,43 @@ if (isCli) {
         commonCases: relative(opt.root, cfg.commonCases).replace(/\\/g, '/'),
         cases: relative(opt.root, cfg.cases).replace(/\\/g, '/'),
       }, ...result }, null, 2) + '\n')
-      const out = opt.out ?? defaultReportPath(opt.root, opt.rule)
-      mkdirSync(dirname(out), { recursive: true })
-      const model = primaryModel(opt.root, opt.rule)
-      // 同一批写作命令只复跑一次：fact 结果同时供报告与总状态使用
+      // fact / 用例评分与模型无关：同一批只算一次，多模型报告复用
       const fact = factGate(opt.root, cases, answers)
-      const md = renderReport({ cfg, root: opt.root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot, model, fact })
-      writeFileSync(out, md)
-      console.log(`report=${relative(opt.root, out).replace(/\\/g, '/')}`)
-      console.log(`model=${model}`)
+      // 目标模型（spec 多模型 §4.3-2）：--model 给了只出该模型（不存在 exit 2）；不给则对每个数据完整的模型各出一份
+      const evaluated = evaluatedModels(opt.root, opt.rule)
+      let targets
+      if (opt.model) {
+        if (!evaluated.includes(opt.model)) {
+          console.error(`--model ${opt.model} 在本轮数据中不存在（有数据的模型：${evaluated.join('、') || '无'}）`)
+          process.exitCode = 2
+          process.exit(2)
+        }
+        targets = [opt.model]
+      } else {
+        targets = completeModels(opt.root, opt.rule)
+        const skipped = evaluated.filter((m) => !targets.includes(m))
+        for (const m of skipped) console.log(`skip=${m}（数据不完整：缺题或缺任务判定）`)
+        if (!targets.length) {
+          console.error('没有数据完整的模型可出报告')
+          process.exitCode = 1
+          process.exit(1)
+        }
+      }
+      const dir = opt.out ? dirname(opt.out) : reportDirFor(opt.root, opt.rule)
+      let allOk = true
+      for (const model of targets) {
+        const out = opt.out && targets.length === 1 ? opt.out : reportPathFor(dir, model)
+        mkdirSync(dirname(out), { recursive: true })
+        const md = renderReport({ cfg, root: opt.root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot, model, modelId: model, fact })
+        writeFileSync(out, md)
+        const overall = overallStatus(opt.root, opt.rule, result, fact, { modelId: model })
+        console.log(`report=${relative(opt.root, out).replace(/\\/g, '/')}`)
+        console.log(`model=${model}`)
+        console.log(`status=${overall.status}`)
+        if (!overall.ok) allOk = false
+      }
       console.log(`snapshot=${relative(opt.root, cfg.snapshot).replace(/\\/g, '/')}`)
-      const overall = overallStatus(opt.root, opt.rule, result, fact)
-      console.log(`status=${overall.status}`)
-      process.exitCode = overall.ok ? 0 : 1
+      process.exitCode = allOk ? 0 : 1
     } catch (e) {
       console.error(e.message)
       process.exitCode = e.code === 'NOT_READY' ? 2 : 1

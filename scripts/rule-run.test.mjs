@@ -1,7 +1,7 @@
 // 运行/判定/状态机测试（spec §3.3 / §3.4 / §4.4–§4.6）
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -112,7 +112,7 @@ test('理解度计分：叶无显式 covers 时按 dependsOn 域回退，与 mat
   assert.deepEqual([s.passed, s.failed, s.na, s.unknown, s.applicable], [2, 0, 0, 0, 2])
 })
 
-test('judge 落盘 understandingScore：两叶两题，一过一不过 → 1/2', () => {
+test('judge 落盘 understandingScore：两叶两题，一过一不过 → 1/2（按模型派生，挂 manifest.models.<modelId>）', () => {
   const cases = [
     { id: 'C01', answer: ['C'], covers: ['L-A'], gate: { status: 'pass' } },
     { id: 'C02', answer: ['C'], covers: ['L-B'], gate: { status: 'pass' } },
@@ -127,10 +127,11 @@ test('judge 落盘 understandingScore：两叶两题，一过一不过 → 1/2',
     }
     judgeQuestion('demo', 'C01', { understanding })
     const out = judgeQuestion('demo', 'C02', { understanding })
-    assert.equal(out.manifest.questions.C01.status, 'pass')
-    assert.equal(out.manifest.questions.C02.status, 'failed')
-    assert.deepEqual([out.manifest.understandingScore.passed, out.manifest.understandingScore.failed], [1, 1])
-    assert.equal(out.manifest.understandingScore.rate, 0.5)
+    assert.equal(out.manifest.questions.C01.models.unknown.status, 'pass')
+    assert.equal(out.manifest.questions.C02.models.unknown.status, 'failed')
+    assert.equal(out.manifest.understandingScore, undefined, '顶层混算分已让位给按模型派生')
+    assert.deepEqual([out.manifest.models.unknown.understandingScore.passed, out.manifest.models.unknown.understandingScore.failed], [1, 1])
+    assert.equal(out.manifest.models.unknown.understandingScore.rate, 0.5)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -224,7 +225,7 @@ test('record：runId/attemptNo 递增，犹豫缺三件套直接拒绝', () => {
   }
 })
 
-test('judge：3 份一致写 pass 与 manifest；2 份拒绝', () => {
+test('judge：3 份一致写 pass 与 manifest（byModel 结构）；2 份拒绝', () => {
   const { root, understanding } = tempUnderstanding()
   try {
     assert.throws(() => judgeQuestion('demo', 'C01', { understanding }), (e) => e.exitCode === 1)
@@ -233,11 +234,12 @@ test('judge：3 份一致写 pass 与 manifest；2 份拒绝', () => {
     assert.equal(out.status, 'pass')
     const manifest = JSON.parse(readFileSync(join(understanding, 'manifest.json'), 'utf8'))
     assert.equal(manifest.overall, 'pass')
-    assert.equal(manifest.questions.C01.status, 'pass')
-    assert.equal(manifest.questions.C01.attempts, 3)
+    assert.equal(manifest.questions.C01.models.unknown.status, 'pass')
+    assert.equal(manifest.questions.C01.models.unknown.attempts, 3)
     assert.deepEqual(manifest.nodes, {}, '题无 dependsOn 时 nodes 为空')
     const report = statusReport('demo', { understanding })
     assert.equal(report.rows.length, 1)
+    assert.equal(report.rows[0].modelId, 'unknown')
     assert.equal(report.manifest.overall, 'pass')
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -310,9 +312,9 @@ test('CLI --file：批量 record 与批量 judge（defaults 复用，单条失�
     assert.equal(judged.status, 0, judged.stderr)
     assert.match(judged.stdout, /batch judge ok：2 题/)
     const manifest = JSON.parse(readFileSync(join(understanding, 'manifest.json'), 'utf8'))
-    assert.equal(manifest.questions.C01.status, 'pass')
-    assert.equal(manifest.questions.C02.status, 'pass')
-    assert.equal(manifest.understandingScore.rate, 1)
+    assert.equal(manifest.questions.C01.models.m.status, 'pass')
+    assert.equal(manifest.questions.C02.models.m.status, 'pass')
+    assert.equal(manifest.models.m.understandingScore.rate, 1)
 
     // 单条失败不断批：未知题号只影响自己
     writeFileSync(judgeFile, JSON.stringify(['NOPE', 'C01']))
@@ -356,4 +358,165 @@ test('status：无 manifest 时 exit 2；未知子命令 exit 2', () => {
   assert.equal(unknown.status, 2)
   const missing = spawnSync(process.execPath, [CLI, 'record', '--rule', 'evidence-before-conclusion'], { encoding: 'utf8' })
   assert.equal(missing.status, 2)
+})
+
+// ── 多模型支持（spec 多模型 §4.1 / §5 F1/F2/F7 / §6 AC3/AC4）──
+
+/** 两模型理解度夹具：ModelA 3 份正确答案，ModelB nWrong 份错误答案（默认 3） */
+function tempTwoModels({ wrongRuns = 3 } = {}) {
+  const { root, understanding } = tempUnderstanding()
+  for (const ctx of ['a1', 'a2', 'a3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: `A-${ctx}`, modelId: 'ModelA' }, { understanding })
+  for (let i = 1; i <= wrongRuns; i += 1) {
+    recordRun('demo', 'C01', { answer: ['X'], attemptKind: 'normal', contextId: `B-${i}`, modelId: 'ModelB' }, { understanding })
+  }
+  return { root, understanding }
+}
+
+test('多模型并存：两模型各 3 份互不挤占预算，judge --model 各自出键（AC3）', () => {
+  const { root, understanding } = tempTwoModels()
+  try {
+    assert.equal(countAttempts(listRunJson(understanding), { specVersion: 'v2', modelId: 'ModelA' }), 3)
+    assert.equal(countAttempts(listRunJson(understanding), { specVersion: 'v2', modelId: 'ModelB' }), 3)
+    const a = judgeQuestion('demo', 'C01', { understanding, modelId: 'ModelA' })
+    assert.equal(a.status, 'pass')
+    const b = judgeQuestion('demo', 'C01', { understanding, modelId: 'ModelB' })
+    assert.equal(b.status, 'failed')
+    assert.equal(b.manifest.questions.C01.models.ModelA.status, 'pass')
+    assert.equal(b.manifest.questions.C01.models.ModelB.status, 'failed')
+    assert.equal(Object.keys(b.manifest.questions.C01.models).length, 2, '两键并存互不覆盖')
+    assert.equal(b.manifest.overall, 'fail', '任一模型 fail → overall fail')
+    assert.deepEqual(b.manifest.models.ModelA.statusCounts, { pass: 1 })
+    assert.deepEqual(b.manifest.models.ModelB.statusCounts, { failed: 1 })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+/** 递归读 understanding/runs/ 下全部 run JSON（两级「轮次/模型」布局通用） */
+function listRunJson(understanding) {
+  const out = []
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (e.name.endsWith('.json')) out.push(JSON.parse(readFileSync(p, 'utf8')))
+    }
+  }
+  walk(join(understanding, 'runs'))
+  return out
+}
+
+test('同模型第 4 份 → 该模型该题 failed；另一模型不受影响（F1/AC4）', () => {
+  const { root, understanding } = tempTwoModels()
+  try {
+    recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: 'A-4', modelId: 'ModelA' }, { understanding })
+    const out = judgeQuestion('demo', 'C01', { understanding, modelId: 'ModelA' })
+    assert.equal(out.status, 'failed')
+    assert.match(out.reasons.join(';'), /attempts 超 3/)
+    assert.equal(out.manifest.questions.C01.models.ModelA.status, 'failed')
+    // ModelB 仍可独立判定为 failed（答案偏离键），不受 ModelA 超 3 影响
+    const b = judgeQuestion('demo', 'C01', { understanding, modelId: 'ModelB' })
+    assert.equal(b.status, 'failed')
+    assert.deepEqual(b.manifest.questions.C01.models.ModelB.reasons, ['答案偏离键'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('judge 不带 --model：循环判定两模型，各自独立出状态（F2）', () => {
+  const { root, understanding } = tempTwoModels()
+  try {
+    const out = judgeQuestion('demo', 'C01', { understanding })
+    assert.equal(out.results.length, 2)
+    assert.equal(out.failures.length, 0)
+    assert.deepEqual(out.results.map((r) => [r.modelId, r.status]).sort(), [['ModelA', 'pass'], ['ModelB', 'failed']])
+    assert.equal(out.manifest.questions.C01.models.ModelA.status, 'pass')
+    assert.equal(out.manifest.questions.C01.models.ModelB.status, 'failed')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('循环判定中单模型 run 不足不中断其他模型（§4.2-8 失败处置）', () => {
+  const { root, understanding } = tempTwoModels({ wrongRuns: 2 })
+  try {
+    const out = judgeQuestion('demo', 'C01', { understanding })
+    assert.equal(out.results.length, 1, 'ModelA 正常判定')
+    assert.equal(out.results[0].status, 'pass')
+    assert.equal(out.failures.length, 1, 'ModelB run 不足记失败')
+    assert.match(out.failures[0].reasons.join(';'), /不足 3 份/)
+    assert.equal(out.manifest.questions.C01.models.ModelA.status, 'pass')
+    assert.equal(out.manifest.questions.C01.models.ModelB, undefined, '失败模型不落键')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('judge --model 指定无 run 的模型：单目标失败抛 exit 1（TC-RUN-08）', () => {
+  const { root, understanding } = tempTwoModels()
+  try {
+    assert.throws(() => judgeQuestion('demo', 'C01', { understanding, modelId: 'ModelC' }), (e) => e.exitCode === 1 && /不足 3 份/.test(e.message))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('attemptNo 按 (questionId, specVersion, modelId) 递增；runId 序号仍全量防撞（TC-RUN-04）', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    const a1 = recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', contextId: 'x1', modelId: 'ModelA' }, { understanding })
+    const a2 = recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', contextId: 'x2', modelId: 'ModelA' }, { understanding })
+    const b1 = recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', contextId: 'x3', modelId: 'ModelB' }, { understanding })
+    assert.equal(a2.run.attemptNo, 2)
+    assert.equal(b1.run.attemptNo, 1, 'ModelB 从 1 计，不继承 ModelA 的序')
+    assert.notEqual(a1.run.runId, b1.run.runId, 'runId 当日序号全量计数，两模型不撞')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('兼容读取：旧单值 manifest 在新代码下 judge 原地升级（F7）', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx, modelId: 'LegacyM' }, { understanding })
+    // 旧单值 manifest：status 直接在题键下、无 models
+    writeFileSync(join(understanding, 'manifest.json'), JSON.stringify({ rule: 'demo', version: 'v2', overall: 'fail', skipped: [], statusCounts: {}, questions: {}, stale: [], nodes: {} }))
+    const out = judgeQuestion('demo', 'C01', { understanding })
+    assert.equal(out.status, 'pass')
+    assert.equal(out.manifest.questions.C01.models.LegacyM.status, 'pass')
+    assert.equal(out.manifest.questions.C01.status, undefined, '单值键已升级为 models.<modelId>')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('statusReport：按模型分行输出，两模型两行（TC-RUN-07）', () => {
+  const { root, understanding } = tempTwoModels()
+  try {
+    judgeQuestion('demo', 'C01', { understanding })
+    const report = statusReport('demo', { understanding })
+    assert.equal(report.rows.length, 2)
+    const byModel = Object.fromEntries(report.rows.map((r) => [r.modelId, r.status]))
+    assert.deepEqual(byModel, { ModelA: 'pass', ModelB: 'failed' })
+    assert.ok(report.rows.every((r) => r.runIds.length === 3), 'runs 证据列保留')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('overall：questions.<qid> = null 视为未判定，不参与 fail 判定（§3）', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx }, { understanding })
+    const out = judgeQuestion('demo', 'C01', { understanding })
+    out.manifest.questions.C02 = null
+    delete out.manifest.models.unknown.understandingScore
+    // 直接复用 refreshManifest 语义：经 statusReport 重算 overall
+    writeFileSync(join(understanding, 'manifest.json'), JSON.stringify(out.manifest))
+    const report = statusReport('demo', { understanding })
+    assert.equal(report.manifest.overall, 'pass', 'null 题不参与 fail 判定')
+    assert.equal(report.rows.find((r) => r.id === 'C02').status, null)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

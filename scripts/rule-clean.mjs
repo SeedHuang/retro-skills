@@ -93,15 +93,20 @@ function main() {
     }
   }
 
-  // 3) 复述：按被删 runId 精确匹配（replays / replays-slim / replays/superseded）
+  // 3) 复述：按被删 runId 精确匹配（兼容平铺与两级「轮次/模型」目录，递归）
   if (deletedRunIds.size) {
-    for (const dir of [join(dataRoot, 'execution', 'replays'), join(dataRoot, 'execution', 'replays-slim'), join(dataRoot, 'execution', 'replays', 'superseded')]) {
-      for (const f of listFiles(dir)) {
-        if (f === 'README.md') continue
-        const id = f.replace(/-R\d+\.json$/, '').replace(/\.json$/, '')
-        if (deletedRunIds.has(id)) add(join(dir, f), 'file', '复述')
+    const walkReplays = (dir) => {
+      if (!isDir(dir)) return
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name)
+        if (e.isDirectory()) walkReplays(p)
+        else if (e.isFile() && e.name.endsWith('.json') && e.name !== 'README.md') {
+          const id = e.name.replace(/-R\d+\.json$/, '').replace(/\.json$/, '')
+          if (deletedRunIds.has(id)) add(p, 'file', '复述')
+        }
       }
     }
+    for (const dir of [join(dataRoot, 'execution', 'replays'), join(dataRoot, 'execution', 'replays-slim')]) walkReplays(dir)
   }
 
   // 4) 清单与派生文件
@@ -164,13 +169,13 @@ function main() {
 
   // 执行删除
   for (const t of targets) rmSync(t.path, { recursive: true, force: true })
-  // 清掉删空的版本目录（不删 base 本身）
-  for (const base of [uRuns, join(dataRoot, 'execution', 'runs'), join(dataRoot, 'execution', 'submissions')]) pruneEmptyDirs(base)
+  // 清掉删空的版本目录（不删 base 本身）；replays 两级目录也一并修剪
+  for (const base of [uRuns, join(dataRoot, 'execution', 'runs'), join(dataRoot, 'execution', 'submissions'), join(dataRoot, 'execution', 'replays')]) pruneEmptyDirs(base)
 
-  // 按模型裁剪清单（--all 已整份删除，无需裁剪）
-  if (!o.all && deletedRunIds.size) {
-    pruneUnderstanding(understandingManifest, deletedRunIds)
-    pruneExecution(executionManifest, deletedRunIds)
+  // 按模型裁剪清单（--all 已整份删除，无需裁剪）；--model 时同时裁 manifest 的模型键（spec 多模型 §4.4）
+  if (!o.all && (deletedRunIds.size || o.models.length)) {
+    pruneUnderstanding(understandingManifest, deletedRunIds, o.models)
+    pruneExecution(executionManifest, deletedRunIds, o.models)
     pruneCrossModel(o.root, o.rule, keepLower, o.reports)
   }
 
@@ -201,12 +206,40 @@ function pruneEmptyDirs(base) {
   }
 }
 
-/** 理解度清单：剔除已删 runId；受影响题置 null（未判定），重算计数与 overall */
-function pruneUnderstanding(manifestPath, deletedRunIds) {
+/** 理解度清单：剔除已删 runId；byModel 结构按模型裁键、某题全模型删光 → 整题置 null（spec 多模型 §4.4）；旧单值结构沿用原语义 */
+function pruneUnderstanding(manifestPath, deletedRunIds, deletedModels = []) {
   if (!isFile(manifestPath)) return
   const j = readJson(manifestPath)
+  const modelSet = new Set(deletedModels)
   let touched = 0
-  for (const q of Object.values(j.questions ?? {})) {
+  for (const [qid, q] of Object.entries(j.questions ?? {})) {
+    if (!q) continue
+    if (q.models) {
+      // byModel：删掉的模型直接裁键；留下的模型若 runIds 命中已删 run 也重置
+      for (const [m, entry] of Object.entries(q.models)) {
+        if (modelSet.has(m)) {
+          delete q.models[m]
+          touched += 1
+          continue
+        }
+        const before = (entry.runIds ?? []).length
+        entry.runIds = (entry.runIds ?? []).filter((id) => !deletedRunIds.has(id))
+        if (entry.runIds.length !== before) {
+          touched += 1
+          entry.attempts = entry.runIds.length
+          entry.status = null
+          entry.statusEvidence = {}
+          entry.hesitant = false
+          entry.frozen = false
+          entry.reasons = ['已清理 run，待重判']
+        }
+      }
+      if (Object.keys(q.models).length === 0) {
+        j.questions[qid] = null
+        touched += 1
+      }
+      continue
+    }
     const before = (q.runIds ?? []).length
     q.runIds = (q.runIds ?? []).filter((id) => !deletedRunIds.has(id))
     if (q.runIds.length === before) continue
@@ -219,24 +252,55 @@ function pruneUnderstanding(manifestPath, deletedRunIds) {
     q.reasons = ['已清理 run，待重判']
   }
   if (!touched) return
-  const qs = Object.values(j.questions ?? {})
+  const qs = Object.values(j.questions ?? {}).filter(Boolean)
   const counts = {}
   for (const q of qs) {
-    const k = q.status ?? 'pending'
-    counts[k] = (counts[k] ?? 0) + 1
+    for (const entry of Object.values(q.models ?? { x: q })) {
+      const k = entry.status ?? 'pending'
+      counts[k] = (counts[k] ?? 0) + 1
+    }
   }
-  j.statusCounts = counts
-  j.overall = qs.length > 0 && qs.every((q) => q.status === 'pass') ? 'pass' : 'fail'
+  // byModel 结构：顶层不写混算 statusCounts（计数按模型派生）；旧单值结构沿用顶层计数
+  if (!qs.some((q) => q.models)) j.statusCounts = counts
+  j.models = j.models ?? {}
+  for (const m of deletedModels) delete j.models[m]
+  j.overall = qs.length > 0 && qs.every((q) => Object.values(q.models ?? {}).every((e) => e.status === 'pass')) ? 'pass' : 'fail'
   writeJson(manifestPath, j)
-  console.log(`理解度清单：${touched} 题已重置为待重判`)
+  console.log(`理解度清单：${touched} 处已重置/裁键`)
 }
 
-/** 执行度清单：剔除已删 run；受影响任务置 null（未判定）；丢弃 executionScore 让报告就地派生 */
-function pruneExecution(manifestPath, deletedRunIds) {
+/** 执行度清单：剔除已删 run；byModel 按模型裁键、全模型删光 → 整任务置 null；旧单值结构沿用原语义 */
+function pruneExecution(manifestPath, deletedRunIds, deletedModels = []) {
   if (!isFile(manifestPath)) return
   const j = readJson(manifestPath)
+  const modelSet = new Set(deletedModels)
   let touched = 0
-  for (const t of Object.values(j.tasks ?? {})) {
+  for (const [tid, t] of Object.entries(j.tasks ?? {})) {
+    if (!t) continue
+    if (t.models) {
+      for (const [m, entry] of Object.entries(t.models)) {
+        if (modelSet.has(m)) {
+          delete t.models[m]
+          touched += 1
+          continue
+        }
+        const before = (entry.runIds ?? []).length
+        entry.runIds = (entry.runIds ?? []).filter((id) => !deletedRunIds.has(id))
+        entry.runs = (entry.runs ?? []).filter((r) => !deletedRunIds.has(r.runId))
+        if (entry.runIds.length !== before) {
+          touched += 1
+          entry.status = null
+          entry.stability = null
+          entry.firstPass = null
+          entry.reasons = ['已清理 run，待重判']
+        }
+      }
+      if (Object.keys(t.models).length === 0) {
+        j.tasks[tid] = null
+        touched += 1
+      }
+      continue
+    }
     const before = (t.runIds ?? []).length
     t.runIds = (t.runIds ?? []).filter((id) => !deletedRunIds.has(id))
     t.runs = (t.runs ?? []).filter((r) => !deletedRunIds.has(r.runId))
@@ -248,17 +312,21 @@ function pruneExecution(manifestPath, deletedRunIds) {
     t.reasons = ['已清理 run，待重判']
   }
   if (!touched) return
-  const ts = Object.values(j.tasks ?? {})
+  const ts = Object.values(j.tasks ?? {}).filter(Boolean)
   const counts = {}
   for (const t of ts) {
-    const k = t.status ?? 'pending'
-    counts[k] = (counts[k] ?? 0) + 1
+    for (const entry of Object.values(t.models ?? { x: t })) {
+      const k = entry.status ?? 'pending'
+      counts[k] = (counts[k] ?? 0) + 1
+    }
   }
-  j.statusCounts = counts
-  j.overall = ts.length > 0 && ts.every((t) => t.status === 'pass') ? 'pass' : 'fail'
+  if (!ts.some((t) => t.models)) j.statusCounts = counts
+  j.models = j.models ?? {}
+  for (const m of deletedModels) delete j.models[m]
+  j.overall = ts.length > 0 && ts.every((t) => Object.values(t.models ?? {}).every((e) => e.status === 'pass')) ? 'pass' : 'fail'
   delete j.executionScore
   writeJson(manifestPath, j)
-  console.log(`执行度清单：${touched} 个任务已重置为待重判`)
+  console.log(`执行度清单：${touched} 处已重置/裁键`)
 }
 
 /** 跨模型作答卷：按模型剔除；空了就删文件 */

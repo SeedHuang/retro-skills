@@ -83,11 +83,11 @@
 - **判据**：`m.overall === 'fail'` 且 `models.ModelA.status==='pass'` 且 `models.ModelB.status==='failed'`（spec 锚 [spec:63](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-20-rule-eval-multi-model-design.md#L63)「有任一模型 fail 即 fail；无数据不算」）。
 
 #### TC-S3-03（边界）statusCounts / 理解度分按模型派生，挂在模型键下
-- **覆盖**：spec:64（`statusCounts` / `understandingScore` 改为按模型派生，结果挂 `models.<modelId>` 下）。
+- **覆盖**：spec:64（`statusCounts` / `understandingScore` 改为按模型派生，结果挂 manifest 顶层 `models.<modelId>` 下；题目级 `questions.<qid>.models.<modelId>` 只放判定字段）。
 - **前置**：TC-S3-02 完成后的 `tmp/tc-mm`。
-- **步骤**：读 manifest：`node -e "const m=require('./tmp/tc-mm/tools/docgen/models/rules/jsons/demo/understanding/manifest.json');console.log(JSON.stringify({sc:m.statusCounts,us:m.understandingScore&&Object.keys(m.understandingScore)}))"`；再检查模型键：`node -e "const m=require('./tmp/tc-mm/tools/docgen/models/rules/jsons/demo/understanding/manifest.json');console.log(JSON.stringify(m.questions.C01.models.ModelA.understandingScore||null))"`。
-- **预期**：顶层不再有全模型混算的 `understandingScore`；每模型键下有各自派生分（或顶层 statusCounts 为按 (题,模型) 展开后的计数）。
-- **判据**：`m.questions.C01.models.ModelA` 下存在该模型的派生分字段，且其值与单模型视图重算一致（用 §A A9 命令复算 ModelA 视图比对相等）（spec 锚 [spec:64](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-20-rule-eval-multi-model-design.md#L64)「接收单模型的视图后计算，结果挂 `models.<modelId>` 下」；现状锚 [rule-run.mjs:306](file:///d:/Seed/retro-skills/scripts/rule-run.mjs#L306)「manifest.understandingScore = scoreUnderstanding(…)」为全量混算）。
+- **步骤**：读 manifest：`node -e "const m=require('./tmp/tc-mm/tools/docgen/models/rules/jsons/demo/understanding/manifest.json');console.log(JSON.stringify({topSc:m.statusCounts,topUs:m.understandingScore,modelKeys:Object.keys(m.models||{}),modelA:m.models&&m.models.ModelA}))"`。
+- **预期**：顶层不再有全模型混算的 `statusCounts` / `understandingScore`；`m.models.ModelA.statusCounts` 与 `m.models.ModelA.understandingScore` 存在且为 ModelA 单模型视图的派生值。
+- **判据**：`m.models.ModelA.understandingScore` 存在且其值与单模型视图重算一致（用 §A A9 命令复算 ModelA 视图比对相等）；顶层 `m.statusCounts` 与 `m.understandingScore` 均为 undefined（spec 锚 [spec:64](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-20-rule-eval-multi-model-design.md#L64)「结果挂 **manifest 顶层 `models.<modelId>` 下**」；现状锚 [rule-run.mjs:306](file:///d:/Seed/retro-skills/scripts/rule-run.mjs#L306)「manifest.understandingScore = scoreUnderstanding(…)」为全量混算）。
 
 #### TC-S3-04（边界）skipped / nodes / stale 模型无关，留在顶层
 - **覆盖**：spec:65（`skipped` / `nodes` / `stale` 留在顶层）。

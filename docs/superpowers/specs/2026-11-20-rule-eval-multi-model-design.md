@@ -61,7 +61,7 @@ manifest 新结构（理解度；执行度同构，键名 `tasks`）：
 ```
 
 - `overall` 语义升级：所有「有数据的 (题, 模型)」状态都为 `pass` 才 `pass`（有任一模型 fail 即 fail；无数据不算）；`questions.<qid> = null`（整题置 null，如清理后）视为未判定，不参与 fail 判定。
-- `statusCounts` / `understandingScore` / `executionScore` 改为按模型派生（`scoreUnderstanding` / `scoreExecution` 接收单模型的视图后计算，结果挂 `models.<modelId>` 下）。
+- `statusCounts` / `understandingScore` / `executionScore` 改为按模型派生（`scoreUnderstanding` / `scoreExecution` 接收单模型的视图后计算），结果挂 **manifest 顶层 `models.<modelId>` 下**（如 `manifest.models.<modelId>.understandingScore`、`manifest.models.<modelId>.statusCounts`）；题目级 `questions.<qid>.models.<modelId>` 只放该题该模型的判定字段。
 - `skipped` / `nodes` / `stale` 模型无关，留在顶层。
 
 **兼容读取**：读侧若 `questions.<qid>` 缺 `models` 键（旧结构），视作单模型 manifest——模型从 `runIds` 对应 run 文件的 `modelId` 反推，行为与现在完全一致。写入一律新结构。

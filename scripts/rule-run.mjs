@@ -52,9 +52,9 @@ export function readRuns(understanding, questionId) {
     .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || a.run.runId.localeCompare(b.run.runId))
 }
 
-/** 计入预算的尝试数（ablation / stability / spec_cascade 不计）；可按 specVersion 圈定当前规格 */
-export const countAttempts = (runs, { specVersion } = {}) =>
-  runs.filter((r) => (!specVersion || r.specVersion === specVersion) && BUDGETED_KINDS.has(r.attemptKind)).length
+/** 计入预算的尝试数（ablation / stability / spec_cascade 不计）；按 (specVersion, modelId) 圈定当前规格与模型（spec 多模型 §4.1-1） */
+export const countAttempts = (runs, { specVersion, modelId } = {}) =>
+  runs.filter((r) => (!specVersion || r.specVersion === specVersion) && (!modelId || r.modelId === modelId) && BUDGETED_KINDS.has(r.attemptKind)).length
 
 /** 写入一条运行记录；runId = <qid>-<yyyymmdd>-<当日序号>（spec §4.4） */
 export function recordRun(ruleId, questionId, opts, { understanding = understandingDir(ruleId) } = {}) {
@@ -90,12 +90,14 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
     opts.completionChars ??
     JSON.stringify({ answer: opts.answer.map(String), confidence, changed, readings, suggestion: opts.suggestion ?? '' }).length
   const tokenEstimate = Math.ceil((Number(promptChars) + Number(completionChars)) / 4)
+  const modelId = opts.modelId ?? 'unknown'
+  const specVersionValue = opts.specVersion ?? currentVersion ?? 'v2'
   const run = {
     runId: `${questionId}-${date}-${String(seq).padStart(2, '0')}`,
     questionId,
-    specVersion: opts.specVersion ?? currentVersion ?? 'v2',
+    specVersion: specVersionValue,
     promptVersion: opts.promptVersion ?? 'p1',
-    modelId: opts.modelId ?? 'unknown',
+    modelId,
     contextId: opts.contextId ?? 'ctx',
     answererId: opts.answererId ?? 'answerer',
     judgeId: opts.judgeId ?? 'rule-run.judge',
@@ -111,7 +113,8 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
     disposition: 'none',
     frozen: false,
     attemptKind: opts.attemptKind,
-    attemptNo: runs.length + 1,
+    // attemptNo 按 (questionId, specVersion, modelId) 内递增（spec 多模型 §4.1-2）；runId 当日序号 seq 仍按全量计数，规则不变
+    attemptNo: runs.filter((r) => r.run.specVersion === specVersionValue && r.run.modelId === modelId).length + 1,
     token: opts.token ?? 0,
     duration_ms: opts.durationMs ?? 0,
     promptChars,
@@ -128,12 +131,12 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
 }
 
 /**
- * 判定一题（spec §3.3 四条 + §4.6 状态转移）。
+ * 判定一题（spec §3.3 四条 + §4.6 状态转移），按 (specVersion, modelId) 圈定（spec 多模型 §4.1-1）。
  * 返回 null status 表示 run 不足，调用方不写 pass。
  */
-export function computeStatus(runs, question, { calibrated = true, specVersion } = {}) {
+export function computeStatus(runs, question, { calibrated = true, specVersion, modelId } = {}) {
   const scoped = specVersion ? runs.filter((r) => r.specVersion === specVersion) : runs
-  const counted = scoped.filter((r) => BUDGETED_KINDS.has(r.attemptKind))
+  const counted = scoped.filter((r) => (!modelId || r.modelId === modelId) && BUDGETED_KINDS.has(r.attemptKind))
   if (counted.length < 3) return { status: null, reasons: [`run 不足 3 份（${counted.length}）`] }
   if (counted.length > 3) return { status: 'failed', reasons: [`attempts 超 3（${counted.length}），升级给用户`] }
   const three = counted.slice(-3)
@@ -247,9 +250,88 @@ function assertQuestionDomains(questions) {
   }
 }
 
+/** 按 runId 在 runs/（两级「轮次/模型」或旧扁平）里递归找 run 文件 */
+export function findRunFileByRunId(base, runId) {
+  if (!existsSync(base)) return null
+  for (const f of listJsonFiles(base)) {
+    if (basename(f) === `${runId}.json`) return f
+  }
+  return null
+}
+
+/**
+ * 读 manifest 并把旧单值结构原地升级为 byModel（spec 多模型 §3 兼容读取 + §4.1-4）。
+ * 旧结构 questions.<qid> 的判定字段搬入 questions.<qid>.models.<modelId>；模型从 runIds 对应 run 的 modelId 反推。
+ */
+export function loadManifestByModel(ruleId, manifestPath, understanding) {
+  const manifest = existsSync(manifestPath)
+    ? readJson(manifestPath)
+    : { rule: ruleId, version: 'v2', overall: 'fail', skipped: [], questions: {}, stale: [], nodes: {} }
+  let upgraded = false
+  for (const q of Object.values(manifest.questions ?? {})) {
+    if (!q || q.models) continue
+    const modelCounts = new Map()
+    for (const rid of q.runIds ?? []) {
+      const f = findRunFileByRunId(runsDir(understanding), rid)
+      const m = f ? readJson(f)?.modelId : null
+      if (m) modelCounts.set(m, (modelCounts.get(m) ?? 0) + 1)
+    }
+    const modelId = [...modelCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unknown'
+    const entry = {}
+    for (const k of ['status', 'runIds', 'statusEvidence', 'attempts', 'hesitant', 'needsRetest', 'frozen', 'keyDispute', 'reasons']) {
+      if (q[k] !== undefined) entry[k] = q[k]
+      delete q[k]
+    }
+    q.models = { [modelId]: entry }
+    upgraded = true
+  }
+  if (upgraded) {
+    // 旧顶层混算计数 / 混算理解度分让位给按模型派生（spec 多模型 §3）
+    delete manifest.statusCounts
+    delete manifest.understandingScore
+  }
+  return manifest
+}
+
+/** 单模型视图：把该模型在每题的状态提到题目级，供 scoreUnderstanding 等单模型口径复用 */
+export function singleModelView(manifest, modelId) {
+  const questions = {}
+  for (const [qid, q] of Object.entries(manifest.questions ?? {})) {
+    questions[qid] = q?.models?.[modelId] ?? null
+  }
+  return { skipped: manifest.skipped ?? [], questions }
+}
+
+/** 按模型派生 statusCounts 与 understandingScore，挂 manifest 顶层 models.<modelId> 下（spec 多模型 §3） */
+function computePerModelStats(manifest, questions, leavesPath) {
+  const models = new Set()
+  for (const q of Object.values(manifest.questions ?? {})) {
+    if (!q) continue
+    for (const m of Object.keys(q.models ?? {})) models.add(m)
+  }
+  manifest.models = manifest.models ?? {}
+  for (const k of Object.keys(manifest.models)) if (!models.has(k)) delete manifest.models[k]
+  const leaves = existsSync(leavesPath) ? readJson(leavesPath) : null
+  for (const modelId of models) {
+    const counts = {}
+    for (const q of Object.values(manifest.questions ?? {})) {
+      const entry = q?.models?.[modelId]
+      if (entry) counts[entry.status] = (counts[entry.status] ?? 0) + 1
+    }
+    manifest.models[modelId] = {
+      statusCounts: counts,
+      understandingScore: scoreUnderstanding(singleModelView(manifest, modelId), questions, leaves),
+    }
+  }
+}
+
 function refreshManifest(manifest, questions) {
-  const entries = Object.values(manifest.questions ?? {})
-  manifest.statusCounts = entries.reduce((acc, q) => { acc[q.status] = (acc[q.status] ?? 0) + 1; return acc }, {})
+  // overall（spec 多模型 §3）：所有「有数据的 (题, 模型)」都 pass 才 pass；questions.<qid> = null 视为未判定，不参与 fail 判定
+  const entries = []
+  for (const q of Object.values(manifest.questions ?? {})) {
+    if (!q) continue
+    for (const m of Object.values(q.models ?? {})) entries.push(m)
+  }
   manifest.overall = entries.length > 0 && entries.every((q) => q.status === 'pass') ? 'pass' : 'fail'
   manifest.nodes = buildNodes(questions)
   manifest.skipped ??= []
@@ -257,8 +339,13 @@ function refreshManifest(manifest, questions) {
   return manifest
 }
 
-/** 判定并写 manifest；run 不足时抛 exit 1，不落 pass */
-export function judgeQuestion(ruleId, questionId, { calibrated = true, classification, disposition, understanding = understandingDir(ruleId) } = {}) {
+/**
+ * 判定一题并写 manifest（spec §3.3 / §4.6 + 多模型 §4.1-1～4）。
+ * 模型来源（§4.1-5）：opts.modelId 给了只判该模型；不给则对该题下所有有 run 的模型循环判定。
+ * 单模型目标（给了 --model 或只存在一个模型）失败时抛 exit 1；多模型循环时单模型失败记入 failures 不中断其他模型（§4.2-8 同规）。
+ * 返回 { status, reasons, results, failures, manifest, manifestPath }；status / reasons 为单结果时的兼容别名。
+ */
+export function judgeQuestion(ruleId, questionId, { calibrated = true, classification, disposition, modelId, understanding = understandingDir(ruleId) } = {}) {
   const questions = loadQuestions(understanding)
   const question = questions.cases?.find((c) => c.id === questionId)
   if (!question) throw fail(2, `无此题：${questionId}`)
@@ -266,57 +353,100 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
 
   const runs = readRuns(understanding, questionId)
   const manifestPath = join(understanding, 'manifest.json')
-  const manifest = existsSync(manifestPath) ? readJson(manifestPath) : { rule: ruleId, version: 'v2', overall: 'fail', skipped: [], statusCounts: {}, questions: {}, stale: [], nodes: {} }
+  const manifest = loadManifestByModel(ruleId, manifestPath, understanding)
   // 与 recordRun 同一口径：manifest 缺 version 字段时回退 'v2'，避免 judge 混算所有 specVersion 的 run
   const specVersion = manifest.version ?? 'v2'
-  const outcome = computeStatus(runs.map((r) => r.run), question, { calibrated, specVersion })
-  if (!outcome.status) throw fail(1, outcome.reasons.join('；'))
+  const allRuns = runs.map((r) => r.run)
 
-  const scoped = runs.filter((r) => r.run.specVersion === specVersion)
-  const three = scoped.filter((r) => BUDGETED_KINDS.has(r.run.attemptKind)).slice(-3)
-  const classificationValue = outcome.classification ?? classification ?? 'none'
-  const dispositionValue = outcome.disposition ?? disposition ?? 'none'
-  if (!CLASSIFICATIONS.includes(classificationValue)) throw fail(2, `classification 非法：${classificationValue}`)
-  if (!DISPOSITIONS.includes(dispositionValue)) throw fail(2, `disposition 非法：${dispositionValue}`)
-  for (const { run, file } of three) {
-    writeJson(file, {
-      ...run,
-      judged: outcome.status === 'pass' ? 'pass' : 'fail',
-      classification: classificationValue,
-      disposition: dispositionValue,
-      frozen: outcome.status === 'key-disputed' ? true : run.frozen,
-    })
+  const presentModels = [...new Set(allRuns.map((r) => r.modelId).filter(Boolean))]
+  const modelIds = modelId ? [modelId] : presentModels
+
+  const results = []
+  const failures = []
+  for (const m of modelIds) {
+    const outcome = computeStatus(allRuns, question, { calibrated, specVersion, modelId: m })
+    if (!outcome.status) {
+      failures.push({ modelId: m, reasons: outcome.reasons })
+      continue
+    }
+    const scoped = runs.filter((r) => r.run.specVersion === specVersion && r.run.modelId === m)
+    const three = scoped.filter((r) => BUDGETED_KINDS.has(r.run.attemptKind)).slice(-3)
+    const classificationValue = outcome.classification ?? classification ?? 'none'
+    const dispositionValue = outcome.disposition ?? disposition ?? 'none'
+    if (!CLASSIFICATIONS.includes(classificationValue)) throw fail(2, `classification 非法：${classificationValue}`)
+    if (!DISPOSITIONS.includes(dispositionValue)) throw fail(2, `disposition 非法：${dispositionValue}`)
+    for (const { run, file } of three) {
+      writeJson(file, {
+        ...run,
+        judged: outcome.status === 'pass' ? 'pass' : 'fail',
+        classification: classificationValue,
+        disposition: dispositionValue,
+        frozen: outcome.status === 'key-disputed' ? true : run.frozen,
+      })
+    }
+    manifest.questions[questionId] ??= {}
+    manifest.questions[questionId].models ??= {}
+    manifest.questions[questionId].models[m] = {
+      status: outcome.status,
+      runIds: three.map((r) => r.run.runId),
+      statusEvidence: { [outcome.status]: relative(understanding, three.at(-1).file).replace(/\\/g, '/') },
+      attempts: countAttempts(allRuns, { specVersion, modelId: m }),
+      // 信心只作观察项：不否决 pass，但保留在 manifest 供报告引用
+      hesitant: outcome.hesitant === true,
+      // stale / blocked-model 的失效标记留待 S7 接入（spec §4.6）；此处恒 false，不装有效
+      needsRetest: false,
+      frozen: outcome.status === 'key-disputed',
+      keyDispute: { counterexampleFlip: false, userApproval: false },
+      reasons: outcome.reasons,
+    }
+    results.push({ modelId: m, status: outcome.status, reasons: outcome.reasons })
+  }
+  if (!modelIds.length) {
+    // 无任何 run（且未给 --model）：与旧口径一致抛 exit 1
+    const outcome = computeStatus(allRuns, question, { calibrated, specVersion })
+    throw fail(1, outcome.reasons.join('；'))
+  }
+  if (modelIds.length === 1 && failures.length) {
+    // 单模型目标（显式 --model 或只存在一个模型）失败：与旧口径一致抛 exit 1（真多模型循环才走「不中断」处置，§4.2-8）
+    throw fail(1, failures.map((f) => `${f.modelId}：${f.reasons.join('；')}`).join('；'))
   }
 
-  const attempts = countAttempts(runs.map((r) => r.run), { specVersion })
-  manifest.questions[questionId] = {
-    status: outcome.status,
-    runIds: three.map((r) => r.run.runId),
-    statusEvidence: { [outcome.status]: relative(understanding, three.at(-1).file).replace(/\\/g, '/') },
-    attempts,
-    // 信心只作观察项：不否决 pass，但保留在 manifest 供报告引用
-    hesitant: outcome.hesitant === true,
-    // stale / blocked-model 的失效标记留待 S7 接入（spec §4.6）；此处恒 false，不装有效
-    needsRetest: false,
-    frozen: outcome.status === 'key-disputed',
-    keyDispute: { counterexampleFlip: false, userApproval: false },
-    reasons: outcome.reasons,
-  }
   const leavesPath = join(understanding, 'leaves.json')
-  manifest.understandingScore = scoreUnderstanding(manifest, questions, existsSync(leavesPath) ? readJson(leavesPath) : null)
+  computePerModelStats(manifest, questions, leavesPath)
   refreshManifest(manifest, questions)
   writeJson(manifestPath, manifest)
-  return { status: outcome.status, reasons: outcome.reasons, manifest, manifestPath }
+
+  // 兼容别名：单结果（单模型目标）时 status / reasons 即该结果；循环时取聚合
+  let status, reasons
+  if (results.length === 1 && failures.length === 0) {
+    ;({ status, reasons } = results[0])
+  } else if (results.length > 0 && failures.length === 0) {
+    status = results.every((r) => r.status === 'pass') ? 'pass' : 'fail'
+    reasons = results.filter((r) => r.status !== 'pass').flatMap((r) => `${r.modelId}：${r.reasons.join('；')}`)
+  } else {
+    status = 'fail'
+    reasons = failures.flatMap((f) => `${f.modelId ?? '—'}：${f.reasons.join('；')}`)
+  }
+  return { status, reasons, results, failures, manifest, manifestPath }
 }
 
-/** 状态表（spec §3.4 status）：按 manifest 打印每题状态与整体结论 */
+/** 状态表（spec §3.4 status + 多模型 §4.1-6）：按 manifest 打印每题×每模型状态与整体结论 */
 export function statusReport(ruleId, { understanding = understandingDir(ruleId) } = {}) {
   const manifestPath = join(understanding, 'manifest.json')
   if (!existsSync(manifestPath)) throw fail(2, `尚未判定：缺 ${manifestPath}`)
   const questions = loadQuestions(understanding)
   assertQuestionDomains(questions)
-  const manifest = refreshManifest(readJson(manifestPath), questions)
-  const rows = Object.entries(manifest.questions).map(([id, q]) => ({ id, status: q.status, attempts: q.attempts, runIds: q.runIds }))
+  const manifest = refreshManifest(loadManifestByModel(ruleId, manifestPath, understanding), questions)
+  const rows = []
+  for (const [id, q] of Object.entries(manifest.questions ?? {})) {
+    if (!q) {
+      rows.push({ id, modelId: '—', status: null, attempts: 0, runIds: [] })
+      continue
+    }
+    for (const [m, entry] of Object.entries(q.models ?? {})) {
+      rows.push({ id, modelId: m, status: entry.status, attempts: entry.attempts, runIds: entry.runIds ?? [] })
+    }
+  }
   return { manifest, rows }
 }
 
@@ -433,14 +563,16 @@ function runJudgeBatch(flags) {
     try {
       if (!question) throw fail(2, '缺 question')
       const pick = (key) => (item && typeof item === 'object' ? item[key] ?? defaults[key] : defaults[key])
-      const { status, reasons } = judgeQuestion(flags.rule, question, {
+      const { results, failures: modelFailures } = judgeQuestion(flags.rule, question, {
         calibrated: pick('calibrated') ?? true,
         classification: pick('classification'),
         disposition: pick('disposition'),
+        modelId: pick('model'),
         understanding,
       })
-      console.log(`judge ${question} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}`)
-      ok += 1
+      for (const r of results) console.log(`judge ${question}（${r.modelId}）→ ${r.status}${r.reasons.length ? `（${r.reasons.join('；')}）` : ''}`)
+      for (const f of modelFailures) failures.push(`${label}（${f.modelId ?? '—'}）：${f.reasons.join('；')}`)
+      if (modelFailures.length === 0) ok += 1
     } catch (e) {
       failures.push(`${label}：${e.message}`)
     }
@@ -491,21 +623,33 @@ function runRecord(flags) {
 function runJudge(flags) {
   if (flags.file) return runJudgeBatch(flags)
   requireFlags(flags, ['rule', 'question'])
-  const { status, reasons, manifestPath } = judgeQuestion(flags.rule, flags.question, {
+  // --model 可选（spec 多模型 §4.1-5）：给了只判该模型；不给则对该题下所有有 run 的模型循环判定
+  const { results, failures, manifestPath } = judgeQuestion(flags.rule, flags.question, {
     calibrated: flags.calibrated === undefined ? true : parseBool(flags.calibrated, 'calibrated'),
     classification: flags.classification,
     disposition: flags.disposition,
+    modelId: flags.model,
     understanding: understandingDir(flags.rule, rootOf(flags)),
   })
-  console.log(`judge ${flags.question} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}；manifest: ${manifestPath}`)
+  for (const r of results) {
+    console.log(`judge ${flags.question}（${r.modelId}）→ ${r.status}${r.reasons.length ? `（${r.reasons.join('；')}）` : ''}`)
+  }
+  for (const f of failures) {
+    console.error(`judge ${flags.question}（${f.modelId ?? '—'}）失败：${f.reasons.join('；')}`)
+  }
+  if (failures.length) return 1
+  console.log(`manifest: ${manifestPath}`)
   return 0
 }
 
 function runStatus(flags) {
   requireFlags(flags, ['rule'])
   const { manifest, rows } = statusReport(flags.rule, { understanding: understandingDir(flags.rule, rootOf(flags)) })
-  for (const r of rows) console.log(`${r.id}\t${r.status}\tattempts=${r.attempts}\truns=${r.runIds.join(',') || '—'}`)
-  console.log(`overall: ${manifest.overall}（${Object.entries(manifest.statusCounts).map(([k, v]) => `${k} ${v}`).join(' / ') || '无题'}）`)
+  for (const r of rows) console.log(`${r.id}\t${r.modelId}\t${r.status ?? '未判定'}\tattempts=${r.attempts ?? 0}\truns=${r.runIds.join(',') || '—'}`)
+  const perModel = Object.entries(manifest.models ?? {})
+    .map(([m, s]) => `${m}(${Object.entries(s.statusCounts ?? {}).map(([k, v]) => `${k} ${v}`).join(' / ') || '无数据'})`)
+    .join('；')
+  console.log(`overall: ${manifest.overall}${perModel ? `｜按模型：${perModel}` : '（无数据）'}`)
   console.log(`skipped: ${manifest.skipped.length ? manifest.skipped.join('、') : '无'}`)
   return 0
 }

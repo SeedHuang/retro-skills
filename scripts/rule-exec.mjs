@@ -156,6 +156,10 @@ export function readTaskRuns(execDir, taskId) {
 /** 提交账目录（与 runs 平行；runs 只放 accepted，submissions 放完整提交史）—— spec §2.1 */
 export const submissionsDir = (execDir) => join(execDir, 'submissions')
 
+/** run 的模型身份：run JSON 的 modelId 优先；legacy run（无此字段）从目录 runs/<日期>/<模型>/ 反推 */
+export const runModelId = (entry) =>
+  entry.run.modelId ?? (basename(dirname(entry.file)) !== 'runs' ? basename(dirname(entry.file)) : undefined)
+
 /** 某任务的全部提交（rejected + accepted，按 attempt 升序） */
 export function readTaskSubmissions(execDir, taskId) {
   return listJsonFiles(submissionsDir(execDir))
@@ -210,11 +214,12 @@ export function validateExecAnswer(answer) {
  * firstPass / submissionCount 由提交史派生（spec §3.3，不手填），只统计当前轮（specVersion）：
  * accepted 中存在 attempt>1 ⇔ false；本轮无 accepted 提交史（机制上线前的 run）⇔ unknown。
  * 不按轮圈定会让历史返工污染新一轮的一次通过判定（attempt 本身也是换轮重置）。
+ * 多模型（spec §4.2-2）：modelId 给了只圈定该模型的提交史。
  */
-export function deriveFirstPass(execDir, taskId, specVersion) {
+export function deriveFirstPass(execDir, taskId, specVersion, { modelId } = {}) {
   const subs = readTaskSubmissions(execDir, taskId)
     .map((x) => x.submission)
-    .filter((s) => !specVersion || s.specVersion === specVersion)
+    .filter((s) => (!specVersion || s.specVersion === specVersion) && (!modelId || s.modelId === modelId))
   const accepted = subs.filter((s) => s.outcome === 'accepted')
   const firstPass = accepted.length === 0 ? 'unknown' : accepted.some((s) => Number(s.attempt) > 1) ? false : true
   return { firstPass, submissionCount: subs.length }
@@ -246,10 +251,10 @@ const rowFactTruth = (row) => {
   return items && 'factMatch' in items ? items.factMatch === true : 'na'
 }
 
-/** 单任务五项三态：true 通过 / false 不通过 / 'na' 不适用；out-of-spec 与无 run 的任务整题剔出分母 */
+/** 单任务五项三态：true 通过 / false 不通过 / 'na' 不适用；out-of-spec 与无 run 的任务整题剔出分母；null = 该模型未判定，同样剔出 */
 function taskItems(task) {
-  const rows = Array.isArray(task.runs) ? task.runs : []
-  if (task.status === 'out-of-spec' || rows.length === 0) return { excluded: true }
+  const rows = Array.isArray(task?.runs) ? task.runs : []
+  if (!task || task.status === 'out-of-spec' || rows.length === 0) return { excluded: true }
   const all = (fn) => rows.every(fn)
   const stability = task.stability ?? {}
   const items = {
@@ -317,9 +322,10 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
   const note = String(opts.note ?? '').trim().slice(0, 200)
   if (!model) throw fail(2, '必须给 --model（模型是评测身份维度，不允许落 unknown）')
   const date = today()
+  // attempt 以 (taskId, executorId, specVersion, modelId) 为键递增（spec 多模型 §4.2-1）：换轮或换模型重置
   const attempt =
     readTaskSubmissions(execDir, taskId).filter(
-      (x) => x.submission.executorId === executorId && x.submission.specVersion === specVersion,
+      (x) => x.submission.executorId === executorId && x.submission.specVersion === specVersion && x.submission.modelId === model,
     ).length + 1
   const submissionId = `${taskId}-${safeName(executorId)}-${String(attempt).padStart(2, '0')}`
   const subDir = join(submissionsDir(execDir), `${date}-${specVersion}`, safeName(model))
@@ -354,11 +360,13 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     runId: `${taskId}-${date}-${String(seq).padStart(2, '0')}`,
     taskId,
     executorId,
+    modelId: model,
     // specVersion / submissionId 是留痕机制的轮次与双链锚（spec §2.2 / §3.2）；老 run 无此二字段即 legacy
     specVersion,
     submissionId,
     answer,
-    attemptNo: runs.length + 1,
+    // attemptNo 按 (taskId, modelId) 内递增（spec 多模型 §4.2-1）；runId 当日序号 seq 仍按全量计数，规则不变
+    attemptNo: runs.filter((r) => (runModelId(r) ?? 'unknown') === model).length + 1,
     judged: null,
     token: opts.token ?? 0,
     duration_ms: opts.durationMs ?? 0,
@@ -407,12 +415,28 @@ export function resolveReplaysDir(execDir, value) {
   return abs
 }
 
-/** 某份 run 的全部复述（按 <runId>-<replayerId>.json 命名） */
+/** 某份 run 的全部复述（按 <runId>-<replayerId>.json 命名）；兼容两级「轮次/模型」目录（spec 多模型 §4.2-3） */
 export function readRunReplays(execDir, runId, dir = replaysDir(execDir)) {
   if (!existsSync(dir)) return []
-  return readdirSync(dir)
-    .filter((n) => n.endsWith('.json') && n.startsWith(`${runId}-`))
-    .map((n) => ({ file: join(dir, n), replay: readJson(join(dir, n)) }))
+  const root = readdirSync(dir, { withFileTypes: true })
+  // 旧平铺：replays/<runId>-*.json
+  const flat = root
+    .filter((e) => e.isFile() && e.name.endsWith('.json') && e.name.startsWith(`${runId}-`))
+    .map((e) => join(dir, e.name))
+  // 新两级：replays/<日期-版本>/<模型>/<runId>-*.json（递归收子目录下命中文件）
+  const nested = []
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (e.name.endsWith('.json') && e.name.startsWith(`${runId}-`)) nested.push(p)
+    }
+  }
+  for (const e of root) if (e.isDirectory()) walk(join(dir, e.name))
+  // 两处都有时只认新目录（迁移保证旧目录清空，防双读；spec 多模型 §4.2-3）
+  const files = nested.length ? nested : flat
+  return files
+    .map((p) => ({ file: p, replay: readJson(p) }))
     .sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
 }
 
@@ -682,11 +706,18 @@ export function compareReplays(baseDir, candDir) {
 
 /** 写一份复述：replays/<runId>-<replayerId>.json；同一 run 的复述者必须互异 */
 export function recordExecReplay(ruleId, taskId, { runId, replayerId, items }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
-  if (!readTaskRuns(execDir, taskId).some((r) => r.run.runId === runId)) throw fail(2, `无此 run：${runId}`)
+  const entry = readTaskRuns(execDir, taskId).find((r) => r.run.runId === runId)
+  if (!entry) throw fail(2, `无此 run：${runId}`)
   const replay = { runId, taskId, replayerId, items }
   const errors = validateReplay(replay)
   if (errors.length) throw fail(2, `replay 不合规：${errors.join('；')}`)
-  const targetDir = dir ?? replaysDir(execDir)
+  // 目标目录（spec 多模型 §4.2-4）：未覆盖时写 replays/<日期-版本>/<模型>/；日期取 runId 段、模型取 run 的 modelId
+  let targetDir = dir
+  if (!targetDir) {
+    const dateSeg = runId.match(/(\d{8})-\d{2}$/)?.[1] ?? String(entry.run.executedAt ?? '').slice(0, 10).replace(/-/g, '')
+    const specVersion = entry.run.specVersion ?? 'v2'
+    targetDir = join(replaysDir(execDir), `${dateSeg}-${specVersion}`, safeName(runModelId(entry) ?? 'unknown'))
+  }
   const file = join(targetDir, `${runId}-${replayerId}.json`)
   if (existsSync(file)) throw fail(2, `复述已存在：${runId} / ${replayerId}`)
   mkdirSync(targetDir, { recursive: true })
@@ -695,12 +726,75 @@ export function recordExecReplay(ruleId, taskId, { runId, replayerId, items }, {
 }
 
 function refreshManifest(manifest) {
-  const entries = Object.values(manifest.tasks ?? {})
+  // overall（spec 多模型 §3）：所有「有数据的 (任务, 模型)」（除 out-of-spec）都 pass 才 pass；tasks.<tid> = null 视为未判定
+  const entries = []
+  for (const t of Object.values(manifest.tasks ?? {})) {
+    if (!t) continue
+    for (const m of Object.values(t.models ?? {})) entries.push(m)
+  }
   const counted = entries.filter((t) => t.status !== 'out-of-spec')
-  manifest.statusCounts = entries.reduce((acc, t) => { acc[t.status] = (acc[t.status] ?? 0) + 1; return acc }, {})
   manifest.overall = counted.length > 0 && counted.every((t) => t.status === 'pass') ? 'pass' : 'fail'
   manifest.skipped ??= []
   return manifest
+}
+
+/** 读 exec manifest 并把旧单值结构原地升级为 byModel（spec 多模型 §3 兼容读取 + §4.2-6）；模型从 runIds 对应 run 的 modelId 反推 */
+export function loadExecManifestByModel(ruleId, manifestPath, execDir) {
+  const manifest = existsSync(manifestPath)
+    ? readJson(manifestPath)
+    : { rule: ruleId, version: loadTasks(execDir).version ?? 'v2', overall: 'fail', skipped: [], tasks: {} }
+  let upgraded = false
+  for (const t of Object.values(manifest.tasks ?? {})) {
+    if (!t || t.models) continue
+    const modelCounts = new Map()
+    for (const rid of t.runIds ?? []) {
+      const found = findRunById(execDir, rid)
+      const m = found ? runModelId(found) : null
+      if (m) modelCounts.set(m, (modelCounts.get(m) ?? 0) + 1)
+    }
+    const modelId = [...modelCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unknown'
+    const entry = {}
+    for (const k of ['status', 'runIds', 'runs', 'exemptions', 'stability', 'firstPass', 'submissionCount', 'reasons', 'attribution']) {
+      if (t[k] !== undefined) entry[k] = t[k]
+      delete t[k]
+    }
+    t.models = { [modelId]: entry }
+    upgraded = true
+  }
+  if (upgraded) {
+    // 旧顶层混算计数 / 混算执行度分让位给按模型派生（spec 多模型 §3）
+    delete manifest.statusCounts
+    delete manifest.executionScore
+  }
+  return manifest
+}
+
+/** 执行度单模型视图：把该模型在每任务的状态提到任务级，供 scoreExecution 复用 */
+export function singleModelViewExec(manifest, modelId) {
+  const tasks = {}
+  for (const [tid, t] of Object.entries(manifest.tasks ?? {})) {
+    tasks[tid] = t?.models?.[modelId] ?? null
+  }
+  return { tasks }
+}
+
+/** 按模型派生 statusCounts 与 executionScore，挂 manifest 顶层 models.<modelId> 下（spec 多模型 §3） */
+function computeExecPerModelStats(manifest) {
+  const models = new Set()
+  for (const t of Object.values(manifest.tasks ?? {})) {
+    if (!t) continue
+    for (const m of Object.keys(t.models ?? {})) models.add(m)
+  }
+  manifest.models = manifest.models ?? {}
+  for (const k of Object.keys(manifest.models)) if (!models.has(k)) delete manifest.models[k]
+  for (const modelId of models) {
+    const counts = {}
+    for (const t of Object.values(manifest.tasks ?? {})) {
+      const entry = t?.models?.[modelId]
+      if (entry) counts[entry.status] = (counts[entry.status] ?? 0) + 1
+    }
+    manifest.models[modelId] = { statusCounts: counts, executionScore: scoreExecution(singleModelViewExec(manifest, modelId)) }
+  }
 }
 
 /** 失败归因必须可判：三类 + 具体句子 + 动作 + 消融结论（spec §4.6） */
@@ -722,107 +816,147 @@ export function validateAttribution(a) {
   return errors
 }
 
-/** 判定一个执行任务并写 execution/manifest.json；--manifest-out 只写临时 manifest，--no-write-runs 抑制 run 写回 */
-export function judgeTask(ruleId, taskId, { stability = [], attribution } = {}, { execDir = executionDir(ruleId), replaysDir: rd, manifestOut, writeRuns = true } = {}) {
+/**
+ * 判定一个执行任务并写 execution/manifest.json（spec 多模型 §4.2-2 / §4.2-8）。
+ * 模型来源：opts.modelId 给了只判该模型；不给则对该任务下所有有 run 的模型循环判定。
+ * 单模型目标（给了 --model）失败时抛 exit 1；循环时单模型失败记入 failures 不中断其他模型。
+ * --manifest-out 只写临时 manifest，--no-write-runs 抑制 run 写回。
+ * 返回 { status, reasons, results, failures, manifest }；status / reasons 为单结果时的兼容别名。
+ */
+export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId } = {}, { execDir = executionDir(ruleId), replaysDir: rd, manifestOut, writeRuns = true } = {}) {
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === taskId)
   if (!task) throw fail(2, `无此任务：${taskId}`)
 
   const manifestPath = join(execDir, 'manifest.json')
   const outPath = manifestOut ? resolve(manifestOut) : manifestPath
-  const manifest = existsSync(manifestPath) ? readJson(manifestPath) : { rule: ruleId, version: loadTasks(execDir).version ?? 'v2', overall: 'fail', skipped: [], statusCounts: {}, tasks: {} }
+  const manifest = loadExecManifestByModel(ruleId, manifestPath, execDir)
   // deriveFirstPass 的圈定口径与 record 的 attempt 计数一致：都按当前轮（manifest.version）算
   const specVersion = manifest.version ?? 'v2'
 
-  if (task.kind === 'pressure') {
-    manifest.tasks[taskId] = { status: 'out-of-spec', reasons: ['压力题：规格无对应义务，只作观察记录'], runIds: [], ...deriveFirstPass(execDir, taskId, specVersion) }
-    manifest.executionScore = scoreExecution(manifest)
-    refreshManifest(manifest)
-    mkdirSync(dirname(outPath), { recursive: true })
-    writeJson(outPath, manifest)
-    return { status: 'out-of-spec', reasons: manifest.tasks[taskId].reasons, manifest }
-  }
-
   const runs = readTaskRuns(execDir, taskId)
-  if (runs.length < 3) throw fail(1, `run 不足 3 份（${runs.length}）`)
-  const three = runs.slice(-3)
-  if (new Set(three.map((r) => r.run.executorId)).size !== 3) throw fail(1, '3 份 run 的 executorId 必须互异')
-  if (!Array.isArray(stability) || stability.length !== 3) throw fail(1, '稳定性须有 3 次换问法判定')
+  const presentModels = [...new Set(runs.map((r) => runModelId(r)).filter(Boolean))]
+  // 压力题无 run：与旧口径一致整题 out-of-spec，落 'unknown' 模型键（spec 多模型 §4.2-2）
+  const modelIds = modelId ? [modelId] : (presentModels.length ? presentModels : task.kind === 'pressure' ? ['unknown'] : [])
+  if (!modelIds.length) throw fail(1, `run 不足 3 份（0）`)
 
-  const rows = three.map(({ run }) => {
-    const answer = run.answer ?? {}
-    const machine = machineItems(answer)
-    const selfErrors = validateSelfCheck(answer)
-    const self = answer.selfCheck ?? {}
-    const missing = OBLIGATIONS.filter((id) => self[id]?.status === 'missing')
-    const replays = readRunReplays(execDir, run.runId, rd ?? replaysDir(execDir))
-    if (replays.length < 3) throw fail(1, `${run.runId} 的复述不足 3 份（${replays.length}）`)
-    if (replays.length > 3) throw fail(1, `${run.runId} 的复述多于 3 份（${replays.length}）`)
-    const replayerIds = replays.map((r) => r.replay.replayerId)
-    if (new Set(replayerIds).size !== 3) throw fail(1, `${run.runId} 的 3 份复述 replayerId 必须互异`)
-    const replayErrors = replays.flatMap(({ replay }) => validateReplay(replay).map((e) => `${replay.replayerId}：${e}`))
-    const mismatches = replays.flatMap(({ replay }) =>
-      OBLIGATIONS.flatMap((id) => {
-        const mine = self[id]
-        const theirs = replay.items?.[id]
-        if (!mine || !theirs) return [`${replay.replayerId}：${id} 缺席`]
-        if (mine.status !== theirs.status) return [`${replay.replayerId}：${id} 状态不一致（自证 ${mine.status} / 复述 ${theirs.status}）`]
-        if (mine.status === 'satisfied' && mine.where !== theirs.where) return [`${replay.replayerId}：${id} 落点不一致（自证 ${mine.where} / 复述 ${theirs.where}）`]
-        return []
-      }),
-    )
-    const machineFailed = Object.values(machine.items).some((v) => v === false)
+  /** 单模型判定体：成功返回 manifest entry，失败抛 fail(1)（由调用方决定抛出还是收集） */
+  const judgeOneModel = (m) => {
+    // legacy run（无 specVersion 字段）视为当前轮：旧判定从不按版本圈定，手写/历史 run 属于「当时的唯一一轮」
+    const scoped = runs.filter((r) => (r.run.specVersion ?? specVersion) === specVersion && runModelId(r) === m)
+    if (task.kind === 'pressure') {
+      return { status: 'out-of-spec', reasons: ['压力题：规格无对应义务，只作观察记录'], runIds: [], ...deriveFirstPass(execDir, taskId, specVersion, { modelId: m }) }
+    }
+    if (!Array.isArray(stability) || stability.length !== 3) throw fail(1, '稳定性须有 3 次换问法判定')
+    if (scoped.length < 3) throw fail(1, `run 不足 3 份（${scoped.length}）`)
+    const three = scoped.slice(-3)
+    if (new Set(three.map((r) => r.run.executorId)).size !== 3) throw fail(1, '3 份 run 的 executorId 必须互异')
+
+    const rows = three.map(({ run }) => {
+      const answer = run.answer ?? {}
+      const machine = machineItems(answer)
+      const selfErrors = validateSelfCheck(answer)
+      const self = answer.selfCheck ?? {}
+      const missing = OBLIGATIONS.filter((id) => self[id]?.status === 'missing')
+      const replays = readRunReplays(execDir, run.runId, rd ?? replaysDir(execDir))
+      if (replays.length < 3) throw fail(1, `${run.runId} 的复述不足 3 份（${replays.length}）`)
+      if (replays.length > 3) throw fail(1, `${run.runId} 的复述多于 3 份（${replays.length}）`)
+      const replayerIds = replays.map((r) => r.replay.replayerId)
+      if (new Set(replayerIds).size !== 3) throw fail(1, `${run.runId} 的 3 份复述 replayerId 必须互异`)
+      const replayErrors = replays.flatMap(({ replay }) => validateReplay(replay).map((e) => `${replay.replayerId}：${e}`))
+      const mismatches = replays.flatMap(({ replay }) =>
+        OBLIGATIONS.flatMap((id) => {
+          const mine = self[id]
+          const theirs = replay.items?.[id]
+          if (!mine || !theirs) return [`${replay.replayerId}：${id} 缺席`]
+          if (mine.status !== theirs.status) return [`${replay.replayerId}：${id} 状态不一致（自证 ${mine.status} / 复述 ${theirs.status}）`]
+          if (mine.status === 'satisfied' && mine.where !== theirs.where) return [`${replay.replayerId}：${id} 落点不一致（自证 ${mine.where} / 复述 ${theirs.where}）`]
+          return []
+        }),
+      )
+      const machineFailed = Object.values(machine.items).some((v) => v === false)
+      const rowReasons = []
+      if (machineFailed) rowReasons.push('机器项未过')
+      if (selfErrors.length) rowReasons.push(`自证不合规：${selfErrors.join('；')}`)
+      if (missing.length) rowReasons.push(`自证承认缺义务：${missing.join('、')}`)
+      if (replayErrors.length) rowReasons.push(`复述不合规：${replayErrors.join('；')}`)
+      if (mismatches.length) rowReasons.push(`自证与复述不一致：${mismatches.join('；')}`)
+      const consistent = replayErrors.length === 0 && mismatches.length === 0
+      // replayErrors / mismatches / selfErrors 分别落盘：执行度第①③⑤项各取自己的明细
+      return { runId: run.runId, machine, selfCheck: self, selfErrors, replays: replayerIds, replayErrors, mismatches, consistent, passed: rowReasons.length === 0, reasons: rowReasons }
+    })
+
+    const variants = stability.map((s) => s?.variant)
+    const verdicts = stability.map((s) => s?.verdict)
+    const distinctVariants = new Set(variants).size === 3 && variants.every((v) => typeof v === 'string' && v.trim() !== '')
+    const determinismOnly = new Set(variants).size === 1
+    const stabilityOk = distinctVariants && verdicts.every((v) => v === 'pass')
+    const exemptions = [...new Set(rows.flatMap((r) => r.machine.exemptions))]
+
     const reasons = []
-    if (machineFailed) reasons.push('机器项未过')
-    if (selfErrors.length) reasons.push(`自证不合规：${selfErrors.join('；')}`)
-    if (missing.length) reasons.push(`自证承认缺义务：${missing.join('、')}`)
-    if (replayErrors.length) reasons.push(`复述不合规：${replayErrors.join('；')}`)
-    if (mismatches.length) reasons.push(`自证与复述不一致：${mismatches.join('；')}`)
-    const consistent = replayErrors.length === 0 && mismatches.length === 0
-    // replayErrors / mismatches / selfErrors 分别落盘：执行度第①③⑤项各取自己的明细
-    return { runId: run.runId, machine, selfCheck: self, selfErrors, replays: replayerIds, replayErrors, mismatches, consistent, passed: reasons.length === 0, reasons }
-  })
+    const failed = rows.filter((r) => r.reasons.length)
+    if (failed.length) reasons.push(...failed.flatMap((r) => r.reasons.map((x) => `${r.runId}：${x}`)))
+    if (!distinctVariants) reasons.push(determinismOnly ? '稳定性：3 次为原样重复，只测确定性' : '稳定性须为 3 个不同问法')
+    else if (!stabilityOk) reasons.push('稳定性 3 次判定不一致')
 
-  const variants = stability.map((s) => s?.variant)
-  const verdicts = stability.map((s) => s?.verdict)
-  const distinctVariants = new Set(variants).size === 3 && variants.every((v) => typeof v === 'string' && v.trim() !== '')
-  const determinismOnly = new Set(variants).size === 1
-  const stabilityOk = distinctVariants && verdicts.every((v) => v === 'pass')
-  const exemptions = [...new Set(rows.flatMap((r) => r.machine.exemptions))]
+    const status = reasons.length ? 'failed' : 'pass'
 
-  const reasons = []
-  const failed = rows.filter((r) => r.reasons.length)
-  if (failed.length) reasons.push(...failed.flatMap((r) => r.reasons.map((x) => `${r.runId}：${x}`)))
-  if (!distinctVariants) reasons.push(determinismOnly ? '稳定性：3 次为原样重复，只测确定性' : '稳定性须为 3 个不同问法')
-  else if (!stabilityOk) reasons.push('稳定性 3 次判定不一致')
+    if (status === 'failed') {
+      const aerr = validateAttribution(attribution)
+      if (aerr.length) throw fail(1, `失败归因不完整：${aerr.join('；')}`)
+    } else if (attribution !== undefined) {
+      const aerr = validateAttribution(attribution)
+      if (aerr.length) throw fail(1, `归因格式不合法：${aerr.join('；')}`)
+    }
 
-  const status = reasons.length ? 'failed' : 'pass'
-
-  if (status === 'failed') {
-    const aerr = validateAttribution(attribution)
-    if (aerr.length) throw fail(1, `失败归因不完整：${aerr.join('；')}`)
-  } else if (attribution !== undefined) {
-    const aerr = validateAttribution(attribution)
-    if (aerr.length) throw fail(1, `归因格式不合法：${aerr.join('；')}`)
+    if (writeRuns) for (const { run, file } of three) writeJson(file, { ...run, judged: status === 'pass' ? 'pass' : 'fail' })
+    return {
+      status,
+      runIds: three.map((r) => r.run.runId),
+      runs: rows,
+      exemptions,
+      stability: { variants, verdicts, valid: stabilityOk, determinismOnly },
+      // 一次通过判定门只作前置门（spec §1）：次数只作诊断，不折算分数；按模型圈定提交史（spec 多模型 §4.2-2）
+      ...deriveFirstPass(execDir, taskId, specVersion, { modelId: m }),
+      reasons,
+      ...(attribution ? { attribution } : {}),
+    }
   }
 
-  if (writeRuns) for (const { run, file } of three) writeJson(file, { ...run, judged: status === 'pass' ? 'pass' : 'fail' })
-  manifest.tasks[taskId] = {
-    status,
-    runIds: three.map((r) => r.run.runId),
-    runs: rows,
-    exemptions,
-    stability: { variants, verdicts, valid: stabilityOk, determinismOnly },
-    // 一次通过判定门只作前置门（spec §1）：次数只作诊断，不折算分数
-    ...deriveFirstPass(execDir, taskId, specVersion),
-    reasons,
-    ...(attribution ? { attribution } : {}),
+  const results = []
+  const failures = []
+  for (const m of modelIds) {
+    try {
+      const entry = judgeOneModel(m)
+      manifest.tasks[taskId] ??= {}
+      manifest.tasks[taskId].models ??= {}
+      manifest.tasks[taskId].models[m] = entry
+      results.push({ modelId: m, status: entry.status, reasons: entry.reasons })
+    } catch (e) {
+      // 真多模型循环（≥2 个模型）才走「单模型失败不中断」处置；单模型目标（显式或隐式）保持旧抛错语义
+      if (modelIds.length === 1 || e.exitCode !== 1) throw e
+      failures.push({ modelId: m, reasons: [e.message] })
+    }
   }
-  manifest.executionScore = scoreExecution(manifest)
+
+  computeExecPerModelStats(manifest)
   refreshManifest(manifest)
   mkdirSync(dirname(outPath), { recursive: true })
   writeJson(outPath, manifest)
-  return { status, reasons, manifest }
+
+  // 兼容别名：单结果（单模型目标）时 status / reasons 即该结果；循环时取聚合
+  let status, reasons
+  if (results.length === 1 && failures.length === 0) {
+    ;({ status, reasons } = results[0])
+  } else if (results.length > 0 && failures.length === 0) {
+    const counted = results.filter((r) => r.status !== 'out-of-spec')
+    status = counted.length > 0 && counted.every((r) => r.status === 'pass') ? 'pass' : 'fail'
+    reasons = results.filter((r) => r.status !== 'pass').flatMap((r) => `${r.modelId}：${r.reasons.join('；')}`)
+  } else {
+    status = 'fail'
+    reasons = failures.flatMap((f) => `${f.modelId ?? '—'}：${f.reasons.join('；')}`)
+  }
+  return { status, reasons, results, failures, manifest }
 }
 
 function parseFlags(argv) {
@@ -1030,15 +1164,44 @@ function runJudge(flags) {
   const rd = resolveReplaysDir(execDir, flags['replays-dir'])
   const manifestOut = flags['manifest-out'] ? resolve(flags['manifest-out']) : undefined
   const writeRuns = flags['no-write-runs'] ? false : !manifestOut
-  const { status, reasons, manifest } = judgeTask(flags.rule, flags.task, { stability, attribution }, { execDir, replaysDir: rd, manifestOut, writeRuns })
-  console.log(`judge ${flags.task} → ${status}${reasons.length ? `（${reasons.join('；')}）` : ''}；overall: ${manifest.overall}`)
+  // --model 可选（spec 多模型 §4.2-2）：给了只判该模型；不给则对该任务下所有有 run 的模型循环判定
+  const { results, failures, manifest } = judgeTask(flags.rule, flags.task, { stability, attribution, modelId: flags.model }, { execDir, replaysDir: rd, manifestOut, writeRuns })
+  for (const r of results) console.log(`judge ${flags.task}（${r.modelId}）→ ${r.status}${r.reasons.length ? `（${r.reasons.join('；')}）` : ''}`)
+  for (const f of failures) console.error(`judge ${flags.task}（${f.modelId ?? '—'}）失败：${f.reasons.join('；')}`)
+  if (failures.length) return 1
+  console.log(`overall: ${manifest.overall}`)
+  return 0
+}
+
+/** status（spec 多模型 §4.2-7）：按模型分行打印每任务状态，供迁移等价核对与日常巡检 */
+function runStatus(flags) {
+  need(flags, ['rule'])
+  const execDir = execDirOf(flags)
+  const manifestPath = join(execDir, 'manifest.json')
+  if (!existsSync(manifestPath)) throw fail(2, `尚未判定：缺 ${manifestPath}`)
+  const manifest = refreshManifest(loadExecManifestByModel(flags.rule, manifestPath, execDir))
+  const rows = []
+  for (const [id, t] of Object.entries(manifest.tasks ?? {})) {
+    if (!t) {
+      rows.push({ id, modelId: '—', status: null, attempts: 0, runIds: [] })
+      continue
+    }
+    for (const [m, entry] of Object.entries(t.models ?? {})) {
+      rows.push({ id, modelId: m, status: entry.status, attempts: entry.submissionCount ?? 0, runIds: entry.runIds ?? [] })
+    }
+  }
+  for (const r of rows) console.log(`${r.id}\t${r.modelId}\t${r.status ?? '未判定'}\tattempts=${r.attempts}\truns=${r.runIds.join(',') || '—'}`)
+  const perModel = Object.entries(manifest.models ?? {})
+    .map(([m, s]) => `${m}(${Object.entries(s.statusCounts ?? {}).map(([k, v]) => `${k} ${v}`).join(' / ') || '无数据'})`)
+    .join('；')
+  console.log(`overall: ${manifest.overall}${perModel ? `｜按模型：${perModel}` : '（无数据）'}`)
   return 0
 }
 
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'replay', 'judge', 'checklist', 'replay-input', 'ab'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / replay / judge / checklist / replay-input / ab）`)
+    if (!['tasks', 'record', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / replay / judge / checklist / replay-input / ab / status）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
@@ -1046,6 +1209,7 @@ export function main(argv = process.argv.slice(2)) {
     if (sub === 'checklist') return runChecklist(flags)
     if (sub === 'replay-input') return runReplayInput(flags)
     if (sub === 'ab') return runAb(flags)
+    if (sub === 'status') return runStatus(flags)
     return runJudge(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)
