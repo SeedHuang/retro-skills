@@ -324,3 +324,73 @@
 - 结论一句话：**P0-1 关闭，P0 / P1 清零，交付物可进入执行；P2 六条不阻塞，按上表处置，其中 P2-15（`npm run check` 实跑）须在进入执行前由申报人补证。**
 - 打回清单：**空**（无 P0 / P1）。
 - 本审计动作：只读核对 + 仅写本文件；未执行 git 写操作，未提交，未改 spec / testcase / plan。
+
+## 收尾（第 4 轮）
+
+> **复核声明**
+> - 适用范围：仓库 `d:\Seed\retro-skills` 当前工作区（2026-11-20）；对象为 `docs/superpowers/plans/2026-11-19-rule-modeling-eval-lessons.md`（plan）、`docs/superpowers/specs/2026-11-19-rule-modeling-eval-lessons-design-testcase.md`（testcase）、`docs/superpowers/plans/current.json`、`tmp/check-evidence.txt` 与本报告。
+> - 回答目标：逐条判定 P2-4、P2-5、P2-11、P2-12、P2-13、P2-15 六条是否已修；给出剩余 P0 / P1 / P2 条数与「可进入执行 / 仍打回」结论。
+> - 审计人：reviewer-audit（本实例独立填写，无代填；越界处置动作 0 次，仅写本文件）。未改 spec / testcase / plan，未执行任何 git 写操作，未提交。
+> - 工具限制：本会话工具集为 Read / Glob / Grep / Write / Edit，**无 shell / RunCommand**；6 条均按盘上原文核对，构建类证据取自 `tmp/check-evidence.txt`（生成时间见该文件 `:1`）。
+> - 数字取数命令与输出首行：testcase 用例计数 Grep `^\| TC-[A-Z0-9]+-[0-9]+ \| (正例|负例|边界)` → 首行 `49`，分类型 `23` / `14` / `12`。plan 覆盖表 `^\| TC-[A-Z0-9]+-[0-9]+ \| (正例|负例|边界) \|` → 首行 `49`。plan 13 条主题表 `^\| R[12]-[0-9]+ \|` → 首行 `13`。
+> - 查无记录：对 `docs/devworkflows` 以检索式 `rule-modeling-eval-lessons|2026-11-19` 检索，结果 No matches found（0 条）；据此本任务仍无 `gate-record.md`。
+> - 未授权不查：未被要求不查；只读仓库内上述路径，未访问仓外路径。
+> - 事实为真：下列 `path:line` 原文子串均已与盘上文件逐条比对；49 计数与 plan 覆盖表 49 行、13 条主题表 13 行为本轮 Grep 复跑值。
+
+### 逐条复核（用户指定 6 条 P2）
+
+| # | 上轮项 | 本轮核对内容 | 新状态 | 证据 |
+|---|---|---|---|---|
+| R4-1 | P2-4 | plan 是否有「风险 → 触发信号 → 处置」表，且含条款膨胀 / 术语重复 / 误伤既有条款 / 越界改动 4 行 | hit（关闭） | `plan:212`「## 风险与触发信号」；`plan:216`「条款膨胀」、`plan:217`「术语重复」、`plan:218`「误伤既有条款」、`plan:219`「越界改动」；对应 `spec:111` 三条风险 + 越界一条 |
+| R4-2 | P2-5 | `current.json` 是否登记本 plan（status=进行中）；plan 是否有 `**Testcase:**` 行与「附录 A」 | hit（关闭） | `current.json:15` `"id": "rule-modeling-eval-lessons"`、`:17` `"status": "进行中"`；`plan:9`「**Testcase:** …design-testcase.md」；`plan:240`「## 附录 A 覆盖总表说明（testcase 49 条 TC 逐条映射）」；`tmp/check-evidence.txt:4`「map: missing 0 dangling 0（cases 66 / mapped 66） => ok」 |
+| R4-3 | P2-11 | plan Step 4 是否有 `npm run check:plans` 与期望 `=> ok` | hit（关闭） | `plan:166`「4.4 `npm run check:plans`；期望首行含 `=> ok`」；`plan:185` 命令、`plan:192` 期望；`tmp/check-evidence.txt:2`「$ npm run check:plans（exit 0）」、`:3`「… => ok」 |
+| R4-4 | P2-12 | testcase:79、:81 承接列是否已改为 `skills/rule-eval/references/lessons.md` | hit（关闭） | `testcase:79` 承接条目列「`skills/rule-eval/references/lessons.md`」；`testcase:81` 同列同值 |
+| R4-5 | P2-13 | plan Step 4.2 是否同时给 `git status --porcelain -- …` 与 `git show --name-only --format= HEAD -- …` | hit（关闭） | `plan:177` 判据同时写明两命令；`plan:186`「git status --porcelain -- skills/rule-modeling skills/rule-eval」；`plan:187`「git show --name-only --format= HEAD -- skills/rule-modeling skills/rule-eval」 |
+| R4-6 | P2-15 | `tmp/check-evidence.txt` 是否含 `npm run check:plans`、`npm run check` 的末行与退出码 | hit（关闭） | `tmp/check-evidence.txt:2`「$ npm run check:plans（exit 0）」、`:3` 首行；`:5`「$ npm run check（exit 0）」、`:6`「check 全部通过」、`:64`–`:65`「check 全部通过」「exit code: 0」；`:7`「git status --porcelain …（exit 0，无输出）」 |
+
+### A 节 过程闭环（第 4 轮）
+
+| 项 | 核对内容 | 结果 | 证据 |
+|---|---|---|---|
+| A1 终态对账 | 三份在盘、状态可定位 | hit | `spec:3`「状态：待评审」；`plan:5`「状态：进行中」；`testcase:90` 用例总数 49；`current.json:17` 进行中 |
+| A2 P0 / P1 清零 | P0 = 0 且 P1 = 0 | hit | 第 3 轮 P0-1 已关闭、P1 已清零；本轮 6 条均为 P2，无新增 P0 / P1 |
+| A3 落点抽查 ≥ 3 | 锚点行存在且内容匹配 | hit | 抽查 12 处：`plan:212`、`plan:216-219`、`plan:166`、`plan:185`、`plan:192`、`plan:9`、`plan:240`、`plan:177`、`plan:186-187`、`testcase:79`、`testcase:81`、`current.json:15-17`，原文均一致 |
+| A4 P2 三态齐 | 每条 P2 有明确处置结论 | hit | 本轮 6 条全部「本轮修 → 关闭」；P2-7 已随状态改为「进行中」消解；P2-14 维持「接受风险」，无悬空项 |
+| A5 数字一致 | 求和 = 用例数；覆盖表行数一致 | hit | 49 = 23 + 14 + 12（Grep 复跑）；plan 覆盖表 49 行；13 条主题表 13 行；`tmp/check-evidence.txt:4` cases 66 = 49 TC + 17 锚点（`plan:244` 说明） |
+| A6 升级项终裁 | 是否需用户 / 议长终裁 | hit | 无待终裁 P0 / P1；6 条 P2 均由作者侧回写完成，不构成升级项 |
+
+### B 节 按完成判据逐交付物核对（第 4 轮）
+
+| 交付物 | 完成判据核对 | 结果 | 证据 |
+|---|---|---|---|
+| plan 风险表 | 4 行且覆盖四类风险 | hit | `plan:212`、`plan:216-219` |
+| current.json 登记 | status=进行中，含 plan / spec / testcase | hit | `current.json:15-23` |
+| plan 机器可读头 | `**Testcase:**` 行 + 附录 A | hit | `plan:9`、`plan:240` |
+| plan 门禁 | Step 4 含 `check:plans` 与 `=> ok` 期望 | hit | `plan:166`、`plan:185`、`plan:192` |
+| testcase §2.1 承接列 | 与 plan 落点同口径（lessons.md） | hit | `testcase:79`、`testcase:81`；`plan:14`、`plan:78` |
+| Step 4.2 命令形态 | 未提交 / 已提交两种情形均有命令 | hit | `plan:177`、`plan:186-187` |
+| AC4 实跑证据 | `npm run check` 末行 + 退出码 0 | hit | `tmp/check-evidence.txt:5-6`、`:64-65` |
+| gate-record 行 | 本次交付有 gate-record 且可核 | na | 不适用：`docs/devworkflows` 检索 `rule-modeling-eval-lessons|2026-11-19` 为 0 条（查无记录，见复核声明） |
+
+### 本席清单（8 项，第 4 轮）
+
+| # | 条目 | 判定 | 理由与证据 |
+|---|---|---|---|
+| 1 | 审计席卡：卡片合规核对 | na | 本轮未产生问题卡（issue-card），无卡片可核 |
+| 2 | 审计席卡：级别匹配核对 | na | 同上，无问题卡 |
+| 3 | 审计席卡：答辩合规核对 | na | 同上，无问题卡 |
+| 4 | 审计席卡：计数一致核对 | hit | 问题卡数 0，求和 0 = 0；testcase 49 = plan 覆盖表 49 = 23 + 14 + 12 |
+| 5 | 审计席卡：轮际对账核对 | hit | 第 3 轮 6 项未关闭 P2 逐条在 R4-1…R4-6 对账，无漏项 |
+| 6 | 审计席卡：落点真实核对 | hit | 抽查 12 处锚点全部存在且原文匹配（A3） |
+| 7 | 审计席卡：证据复算核对 | hit | Grep 复跑输出 49 / 49 / 13，与记录一致 |
+| 8 | 审计席卡：转录核对 | na | 本任务无 `gate-record.md`，无签字摘句可转录 |
+
+### 结论（第 4 轮）
+
+- 6 条 P2：**全部 hit，关闭**（P2-4、P2-5、P2-11、P2-12、P2-13、P2-15）。
+- 条数：**P0 = 0、P1 = 0、P2 未关闭 = 0**；另 P2-7 已随 `plan:5` 改「进行中」消解，P2-14 维持「接受风险」（历史轮证据不追改）。
+- 结论一句话：**六条 P2 已全部修复，P0 / P1 / P2 清零，可进入执行。**
+- 打回清单：**空**。
+- 证据时点限制：`tmp/check-evidence.txt` 生成于本次追加之前（`:1` 生成时间 2026-11-20），其中 `ok delivery-audit.md`（`:37`）对应追加前版本；本轮新增表格未再跑 `npm run check`，执行前可复跑一次。
+- 落点采纳：本文件路径按用户指令（`docs/reports/review/2026-11-19-rule-modeling-eval-lessons/`），依「用户 > 规则」采纳。
+- 本审计动作：只读核对 + 仅写本文件；未改 spec / testcase / plan，未提交 git。

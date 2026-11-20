@@ -86,7 +86,7 @@ R2-3 / R2-4 / R2-6 与既有条款同义，按 F2 合并进既有条目（R2-3 �
 |---|---|
 | AC1 | 13 条主题全覆盖；允许与既有条款合并，合并项须在 testcase 覆盖表注明承接条目 |
 | AC2 | 写作侧 3 条与评测侧 10 条均含「判据 + 反例」两段 |
-| AC3 | 受版本管理的改动只含 `skills/` 下三份文档：`rule-modeling/SKILL.md`、`rule-eval/SKILL.md`、`rule-eval/references/lessons.md`；spec / testcase / plan 为新建未跟踪文件，不计入 |
+| AC3 | 受版本管理的实现改动只含 `skills/` 下三份文档：`rule-modeling/SKILL.md`、`rule-eval/SKILL.md`、`rule-eval/references/lessons.md`；spec / testcase / plan 与 `plans/current.json` 登记属流程簿记，不计入 |
 | AC4 | `npm run check` 末行 `check 全部通过` |
 | AC5 | 每份目标文档内同一术语只定义一次（引用处用链接指向定义，不重复解释） |
 | AC6 | 每份目标文档内术语首次出现处有中文解释 |

@@ -76,9 +76,9 @@
 | R2-5 | §3.2-5 | verdict、wrong_marks、同步 | 反例、冗余字段、矛盾 | — | 未落盘（lessons 无 `wrong_marks`） |
 | R2-6 | §3.2-6 | 复述、独立读回、已签 | 反例、一致、不证 | `skills/rule-eval/SKILL.md:133` | 同义句已存在（SKILL.md:133），按 `spec:45` 合并、不复制 |
 | R2-7 | §3.2-7 | `--reports`、过期、报告 | 反例、清数据、报告 | — | 未落盘（`--reports` 在 skills/ 0 命中） |
-| R2-8 | §3.2-8 | 新建、报告目录 | 反例、复用、旧目录 | `skills/rule-eval/SKILL.md:74` | 同义句已存在（SKILL.md:74），不新增 |
+| R2-8 | §3.2-8 | 新建、报告目录 | 反例、复用、旧目录 | `skills/rule-eval/references/lessons.md` | 未落盘（同义句按 TC-R2-08 前置与 testcase:129 步骤迁入 lessons.md，不新增第二处） |
 | R2-9 | §3.2-9 | `promptChars`、字符数、token | 反例、旧版、重算 | — | 未落盘（`promptChars` 在 skills/ 0 命中） |
-| R2-10 | §3.2-10 | 目标行、逐字引用 | 反例、编造、声称 | `skills/rule-eval/SKILL.md:57` | 片段已存在（SKILL.md:57 已要求先逐字引用目标行），按 F2 合并 |
+| R2-10 | §3.2-10 | 目标行、逐字引用 | 反例、编造、声称 | `skills/rule-eval/references/lessons.md` | 片段迁入（按 TC-R2-10 前置与 testcase:131 步骤并入 lessons.md，不新增第二处） |
 
 - U1 已关闭：`spec:45` 现行映射为「R2-3 → `skills/rule-eval/SKILL.md:109`；R2-4 → `:57`；R2-6 → `:133`」，不再列 `:74`；`:109` 原文含「一次通过门」，与 R2-3 主题对应（见 §6 U1）。
 - 反例关键词列对合并项仍须核验：合并进既有条目后，不得丢掉反例（`spec:47-52` 每条均带反例）。
@@ -166,9 +166,9 @@
 
 | 编号 | 类型 | 覆盖 | 前置 | 步骤 | 预期 | 判据 |
 |---|---|---|---|---|---|---|
-| TC-SCOPE-01 | 正例 | AC3／F5 | 实施完成且已提交。 | `git status --porcelain`；`git diff --name-only`（受版本管理改动）。 | 受版本管理的改动仅三份 tracked 文档：`skills/rule-modeling/SKILL.md`、`skills/rule-eval/SKILL.md`、`skills/rule-eval/references/lessons.md`；spec/testcase/plan 若为 `??` 未跟踪则不计入。 | tracked 改动集合 ⊆ 三份 tracked 文档（依据 `spec:89`；F5 的「只允许改 `skills/`」按 AC3 三份口径解读，见 `spec:81`）。 |
+| TC-SCOPE-01 | 正例 | AC3／F5 | 实施完成且已提交。 | `git status --porcelain`；`git diff --name-only`（受版本管理改动）。 | 受版本管理的实现改动仅三份 tracked 文档：`skills/rule-modeling/SKILL.md`、`skills/rule-eval/SKILL.md`、`skills/rule-eval/references/lessons.md`；spec / testcase / plan 与 `plans/current.json` 登记属流程簿记，不计入（AC3）。 | tracked 改动集合 ⊆ 三份 tracked 文档，`plans/current.json` 不计入（依据 `spec:89`；F5 的「只允许改 `skills/`」按 AC3 三份口径解读，见 `spec:81`）。 |
 | TC-SCOPE-02 | 负例 | F5／§2.2 | 实施完成。 | `git status --porcelain -- rules scripts tools`；`git diff -- tools/docgen/models/rules/jsons`。 | 两条均无输出；`questions.json`、脚本、`rules/` 均不得改动。 | 两条命令空输出（依据 `spec:31`、`spec:81`）。 |
-| TC-SCOPE-03 | 边界 | AC3（未跟踪文件不计） | 本文件已落盘且未提交。 | `git status --porcelain`；看本文件与 spec 的前缀。 | spec、本 testcase、plan 若显示 `??`（未跟踪），按 AC3 不计入受版本管理改动；只有 tracked 三份文档计入。 | 未跟踪文件不计入，tracked 集合仍只有三份 tracked 文档（依据 `spec:89`）。 |
+| TC-SCOPE-03 | 边界 | AC3（流程簿记不计） | 本文件已落盘且未提交；`plans/current.json` 已登记本任务。 | `git status --porcelain`；看本文件、spec 与 `plans/current.json` 的前缀。 | spec、本 testcase、plan 在 `git status --porcelain` 中若显示 `??`（未跟踪），与 `plans/current.json` 一并属流程簿记，按 AC3 不计入受版本管理改动；只有 tracked 三份文档计入。 | 未跟踪的 spec/testcase/plan 与 `plans/current.json` 均不计入，tracked 集合仍只有三份 tracked 文档（依据 `spec:89`）。 |
 | TC-SCOPE-04 | 负例 | §2.2（不新增工具／命令） | 实施完成。 | `git diff -- package.json`；`rg -n "lessons" package.json`。 | 两条均空／0 命中；不得新增 npm 脚本或工具。 | 0 改动 + 0 命中（依据 `spec:32`）。 |
 
 ### 3.7 AC4 检查门
@@ -214,7 +214,7 @@
 |---|---|---|---|
 | 1 | §3.3 与 AC5 的关键词唯一性互斥 | 已关闭 | `spec:60` 改为「同一术语只在一处定义，其余处引用，不重复解释」；`spec:91` AC5 改为「同一术语在目标文档中只定义一次（引用处用链接指向定义，不重复解释）」；两处读法已统一（TC-FMT-05、TC-AC5-01） |
 | 2 | §3.2 十条只给判据、缺反例 | 已关闭 | `spec:47-56` 十条每条均带「反例：」；`spec:88` AC2 明确「写作侧 3 条与评测侧 10 条均含判据 + 反例」（TC-FMT-01、TC-R2-01～10） |
-| 3 | AC3 未覆盖本 testcase 自身路径 | 已关闭 | `spec:89` 明确「受版本管理的改动只含 `skills/` 下三份文档：`rule-modeling/SKILL.md`、`rule-eval/SKILL.md`、`rule-eval/references/lessons.md`；spec / testcase / plan 为新建未跟踪文件，不计入」（TC-SCOPE-01、TC-SCOPE-03） |
+| 3 | AC3 未覆盖本 testcase 自身路径 | 已关闭 | `spec:89` 明确「受版本管理的实现改动只含 `skills/` 下三份文档：`rule-modeling/SKILL.md`、`rule-eval/SKILL.md`、`rule-eval/references/lessons.md`；spec / testcase / plan 与 `plans/current.json` 登记属流程簿记，不计入」（TC-SCOPE-01、TC-SCOPE-03） |
 | 4 | AC1 的 13 条在 F2 合并后无法按条计数 | 已关闭 | `spec:87` 改为「13 条主题全覆盖；允许与既有条款合并，合并项须在 testcase 覆盖表注明承接条目」；`spec:45` 指定合并去向（TC-R2-13、TC-R2-15、§2.1 承接条目列） |
 | 5 | F3 禁题号与 §3.1-2 反例含题号冲突 | 已关闭 | `spec:79` 改为「反例可写具体题号，但通用条款只写『条件 → 处置』」；判据段抽象、反例段可带题号（TC-R1-06、TC-R1-07） |
 | 6 | R2-3/R2-4/R2-6 与既有文档同义、合并方式未定 | 已关闭 | `spec:45` 明确「按 F2 合并进既有条目（R2-3 → `skills/rule-eval/SKILL.md:109`；R2-4 → `:57`；R2-6 → `:133`），不新增」（TC-R2-11、TC-R2-12、TC-R2-13、§2.1 承接条目列） |
@@ -284,9 +284,9 @@
 | TC-R2-05 | §3.2-5／R2／AC1／AC2 | 正例 | verdict／wrong_marks 同步 |
 | TC-R2-06 | §3.2-6／R2／AC1／AC2 | 正例 | 复述只证表达可读回（并入 `SKILL.md:133`） |
 | TC-R2-07 | §3.2-7／R2／AC1／AC2 | 正例 | 清数据不等于清报告 |
-| TC-R2-08 | §3.2-8／R2／AC1／AC2 | 正例 | 改规则后新建报告目录 |
+| TC-R2-08 | §3.2-8／R2／AC1／AC2 | 正例 | 改规则后新建报告目录（落 lessons.md） |
 | TC-R2-09 | §3.2-9／R2／AC1／AC2 | 正例 | token 度量按新版重算 |
-| TC-R2-10 | §3.2-10／R2／AC1／AC2 | 正例 | 目标行先逐字引用（并入 `SKILL.md:57`） |
+| TC-R2-10 | §3.2-10／R2／AC1／AC2 | 正例 | 目标行先逐字引用（落 lessons.md，原 SKILL.md 片段迁入） |
 | TC-R2-11 | F2／§3.2-6 | 负例 | 独立读回同义句不重复 |
 | TC-R2-12 | F2／§3.2-3／§3.2-4 | 负例 | 一次通过门定义 ≤1／缺 note 不另起第二条 |
 | TC-R2-13 | AC1／F2 | 边界 | 合并项承接锚存在且含关键词 |
@@ -304,9 +304,9 @@
 | TC-TERM-02 | AC6 | 负例 | 现状首现无解释 |
 | TC-TERM-03 | AC6 | 边界 | 括号／「指」两种形态均可 |
 | TC-TERM-04 | AC6 | 边界 | 首现范围限两份文档 |
-| TC-SCOPE-01 | AC3／F5 | 正例 | tracked 改动仅三份 tracked 文档 |
+| TC-SCOPE-01 | AC3／F5 | 正例 | tracked 改动仅三份 tracked 文档；`plans/current.json` 不计 |
 | TC-SCOPE-02 | F5／§2.2 | 负例 | rules／scripts／tools 零改动 |
-| TC-SCOPE-03 | AC3 | 边界 | 未跟踪文件不计入 |
+| TC-SCOPE-03 | AC3 | 边界 | 未跟踪文件与 `plans/current.json` 不计入 |
 | TC-SCOPE-04 | §2.2 | 负例 | 不新增工具或 npm 命令 |
 | TC-GATE-01 | AC4 | 正例 | check 末行通过 |
 | TC-GATE-02 | AC4 | 负例 | 检查失败不得标生效 |

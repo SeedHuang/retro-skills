@@ -54,7 +54,7 @@ node "$RUN" status --rule <id>
 
 批量（48 份录入 / 16 题判定）：`record --file batch.json`（`{ defaults, runs }`）/ `judge --file batch.json`（`{ questions }`）。`defaults` 复用 model / prompt / attemptKind 等重复字段；单条失败只记该项，不中断整批，有失败则退出码 1。
 
-5. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --model <modelId> [--note "<一句话理由>"] --elements <file>`。派执行 agent 时明确要求：作答前先逐字引用目标行（如「第 N 行」），引用不出来不得用义务或定义编号替代行号。未提供 `$WRAP` 时，用 `record --model <modelId> [--note "<一句话理由>"] --answer '<完整答案 JSON>'` 交完整答案 → 要素层错误（缺必填、`hasNumbers`/`numbersCommand` 互斥、`claimSubject`/`claimValue` 不在锚或引文里）由 `wrapAnswer` 当场拒，**不写 `submissions/`、不计 attempt**；机器项与事实为真被拒才落 `submissions/` 并 exit 1，改完重交 → 每份 run 派 3 个复述 agent（只看清单 + 答案；清单生成失败时回退整条规则）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。提交**被拒收**时请写 `--note`：一句话说明错在哪；accepted 可不写。缺 note 的拒收仍会落账，并在 reasons 里标『缺 --note』，请补一句后重交。理由只用于归因，不计分。
+5. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --model <modelId> [--note "<一句话理由>"] --elements <file>`。派执行 agent 时明确要求：作答前先逐字引用目标行（如「第 N 行」），引用不出来不得用义务或定义编号替代行号。未提供 `$WRAP` 时，用 `record --model <modelId> [--note "<一句话理由>"] --answer '<完整答案 JSON>'` 交完整答案 → 要素层错误（缺必填、`hasNumbers`/`numbersCommand` 互斥、`claimSubject`/`claimValue` 不在锚或引文里）由 `wrapAnswer` 当场拒，**不写 `submissions/`、不计 attempt**；机器项与事实为真被拒才落 `submissions/` 并 exit 1，改完重交 → 每份 run 派 3 个复述 agent（只看清单 + 答案；清单生成失败时回退整条规则）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。提交**被拒收**时请写 `--note`（自述原因：执行者被拒收时写的一句话归因，落在提交账 `note` 字段）：一句话说明错在哪；accepted 可不写。缺 note 的拒收仍会落账，并在 reasons 里标『缺 --note』。note 只能随提交写入，已拒收无法补写；重交必为 attempt≥2，一次通过门已不可通过。要保住首提，只能首次提交即 accepted；本 specVersion 内无法补救，需升 specVersion 重跑。理由只用于归因，不计分。
 6. **报告**：`node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，文件名带主模型；数据段由脚本写，AI 只补 §6。
 
 ## 快速验证与全量验证
@@ -106,7 +106,7 @@ node scripts/rule-report.mjs --rule <id>
 ## 判定口径
 
 - 整体 `overall == pass` 的唯一条件：每题 `status == pass`；任一非 pass → fail。
-- 执行度 = 通过项 / 应做项 × 100%（5 项：义务覆盖 / 事实为真 / 第三方可核查 / 稳定性 / 自证一致）；`na` 剔出分母、out-of-spec 整题剔出、一次通过门是前置门不进分数。
+- 执行度 = 通过项 / 应做项 × 100%（5 项：义务覆盖 / 事实为真 / 第三方可核查 / 稳定性 / 自证一致）；`na` 剔出分母、out-of-spec 整题剔出、一次通过门是前置门不进分数；门只认提交账：已落账的提交计入 attempt；`--elements` 包壳拒收（缺必填、hasNumbers/numbersCommand 互斥、claimSubject/claimValue 不在锚或引文）不落账、不计 attempt；`--answer` 与 precheck 拒收（形态、绝对路径、机器项、事实为真）落账并计 attempt。
 - 理解度 = 过叶数 / 适用叶数 × 100%；叶过 ⇔ 覆盖该叶的每道适用题都 pass；`out-of-spec` / `skipped` / 机制阻塞题不参与，未判定叶单列不混入分母。
 - 报告顶部状态 = 理解度 + 执行度 + 两维 100% 放行线（含一次通过门）+ 语义可核前置门 + token 阈值内；执行性能未设阈值时标「未度量」。
 - 跨模型对照只做审计：用 agent 当前可调用的其他模型（`packet` / `ingest`，禁止本地模型）；每轮至少换 1 个与上轮不同的模型；不改主 manifest。
@@ -130,7 +130,7 @@ node scripts/rule-report.mjs --rule <id>
 - 规则一改，答案键先作废：语义漂移比行号漂移更常见。
 - `gate.status = pass` 是作者声明；没有零追问实测就是未验证。
 - 3 份作答必须来自独立上下文；同一上下文跑 3 次不算 3/3。
-- 复述方只看清单（清单生成失败时回退整条规则）+ 执行答案，不看自证；一致只证「表达可被独立读回」，不证规则本身正确。
+- 复述方只看清单（清单生成失败时回退整条规则）+ 执行答案，不看自证；一致只证「表达可被独立读回」，不证规则本身正确。回退路径的复述仍计入复述一致性；报告须在观察项标注 fallback 的版本与时间。若要剔除，须先加 source 字段并固定分母。
 - `grounding` 指到具体 `path:line`；行号随正文变，签名前重核。
 - 压力题允许 `out-of-spec`；不要为「都能答」硬造义务。
 
