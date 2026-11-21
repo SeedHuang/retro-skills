@@ -5,6 +5,7 @@
 // 否则 3 个执行者答案会逐字节相同，执行度第④项（稳定性）与第⑤项（自证一致）失去测量意义。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -31,6 +32,11 @@ function loadFormatSpec() {
 
 /** 作答格式说明：发给执行者的那部分输入，计入 promptChars（token spec §3.1） */
 export const FORMAT_SPEC = loadFormatSpec()
+
+/** 格式规范短哈希（12 位十六进制）：派发文本指纹，执行者原样复制到要素文件首行，record --elements 校验用 */
+export function formatSpecSha() {
+  return createHash('sha256').update(FORMAT_SPEC, 'utf8').digest('hex').slice(0, 12)
+}
 
 const fail = (exitCode, message) => {
   const e = new Error(message)

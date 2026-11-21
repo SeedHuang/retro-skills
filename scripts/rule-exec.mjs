@@ -10,8 +10,9 @@ import { verifyFact } from './lib/fact-check.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
 // 机器绝对路径判据单源（复盘改进项 B：录入即守卫，不另写第二份正则）
 import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
-// 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）
-import { ANSWER_FIELDS, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
+// 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）；
+// FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
+import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -1018,6 +1019,57 @@ function runChecklist(flags) {
   return 0
 }
 
+/** 要素文件指纹行的识别式：允许行首 # 注释形态（SKILL 步骤 5：首行须含 format-spec-sha） */
+const SHA_LINE_RE = /^\s*(?:#\s*)?format-spec-sha\s*[:：]\s*([0-9a-fA-F]+)\s*$/m
+
+/**
+ * exec-prompt：渲染派发给执行者的文本（SKILL 步骤 5）。
+ * 格式规范从 wrap-answer 的 FORMAT_SPEC 原样注入（单一来源，禁止编排方手抄细则）；
+ * 指纹行由 formatSpecSha() 派生，执行者原样复制到要素文件首行，record --elements 据此校验。
+ */
+function runExecPrompt(flags) {
+  need(flags, ['rule', 'task', 'executor'])
+  const doc = loadTasks(execDirOf(flags))
+  const task = doc.tasks?.find((t) => t.id === flags.task)
+  if (!task) throw fail(2, `无此任务：${flags.task}`)
+  const lines = [
+    `# 派发文本：rule=${flags.rule} task=${flags.task} executor=${flags.executor}`,
+    '',
+    '## 任务',
+    String(task.task ?? ''),
+  ]
+  for (const req of task.answerRequirements ?? []) lines.push(`- ${req}`)
+  lines.push(
+    '',
+    '## 作答格式（必须严格遵守，一条不缺）',
+    FORMAT_SPEC,
+    '',
+    '## 自检',
+    '- claimSubject / claimValue 必须逐字出现在锚或引文里；',
+    '- hasNumbers 与 numbersCommand 互斥；',
+    '- path:line 锚须给 anchorQuote 该行原文逐字子串；',
+    '- 命令锚的输出首行不得含空格。',
+    '',
+    '## 指纹',
+    '把下行原样复制到要素文件首行：',
+    `format-spec-sha: ${formatSpecSha()}`,
+    '',
+    '## 禁读',
+    '不得读取 tools/docgen/models/rules/jsons/ 下任何文件。',
+    '',
+  )
+  const text = lines.join('\n')
+  if (flags.out) {
+    const out = resolve(flags.out)
+    mkdirSync(dirname(out), { recursive: true })
+    writeFileSync(out, text, 'utf8')
+    console.log(`exec-prompt ${flags.rule}/${flags.task} → ${out}`)
+  } else {
+    process.stdout.write(text)
+  }
+  return 0
+}
+
 const msBetween = (startedAt, finishedAt) => {
   const from = Date.parse(startedAt)
   const to = Date.parse(finishedAt)
@@ -1038,7 +1090,15 @@ function runRecord(flags) {
   if (flags.elements) {
     // 要素化路径（spec §8）：缺实质要素当场拒（exit 1），不进提交账——排版层错误在此结构性不存在
     const text = readFileSync(resolve(flags.elements), 'utf8')
-    const parsed = parseElements(text)
+    // 指纹校验（SKILL 步骤 5）：要素文件首行须原样复制派发文本里的 format-spec-sha；
+    // 缺失或不匹配 = 编排偏差（派发文本没走 exec-prompt 或抄漏），当场拒、不落提交账、不计 attempt
+    const shaMatches = [...text.matchAll(new RegExp(SHA_LINE_RE.source, 'gm'))]
+    if (shaMatches.length === 0) throw fail(1, '要素文件缺 format-spec-sha 行（派发文本指纹未复制）：判为编排偏差，不落提交账、不计 attempt')
+    const expectedSha = formatSpecSha()
+    const badSha = shaMatches.find((m) => m[1] !== expectedSha)
+    if (badSha) throw fail(1, `format-spec-sha 不匹配（要素文件=${badSha[1]}，当前格式规范=${expectedSha}）：判为编排偏差，不落提交账、不计 attempt`)
+    // 剔除指纹行后再交 parseElements（否则按未知键报错）；completionChars 仍用原始 text.length，语义不变
+    const parsed = parseElements(text.replace(new RegExp(SHA_LINE_RE.source, 'gm'), ''))
     const wrapped = parsed.errors.length ? { ok: false, errors: parsed.errors } : wrapAnswer(parsed.elements, task)
     if (!wrapped.ok) throw fail(1, `要素不合规：${wrapped.errors.join('；')}`)
     answer = wrapped.answer
@@ -1202,10 +1262,11 @@ function runStatus(flags) {
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / replay / judge / checklist / replay-input / ab / status）`)
+    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
+    if (sub === 'exec-prompt') return runExecPrompt(flags)
     if (sub === 'replay') return runReplay(flags)
     if (sub === 'checklist') return runChecklist(flags)
     if (sub === 'replay-input') return runReplayInput(flags)

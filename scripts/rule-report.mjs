@@ -300,7 +300,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `  --file ${rel(cfg.ruleFile)}`,
   ].join('\n')
 
-  const status = overallStatus(root, cfg.rule, result).status
+  const status = overallStatus(root, cfg.rule, result, factResult, { modelId }).status
 
   const md = template
     .replaceAll('{{rule}}', cfg.rule)

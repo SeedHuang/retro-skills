@@ -407,6 +407,207 @@
           "firstPass": false,
           "submissionCount": 8,
           "reasons": []
+        },
+        "Qwen3.8-Flash": {
+          "status": "pass",
+          "runIds": [
+            "T01-20261120-04",
+            "T01-20261120-05",
+            "T01-20261120-06"
+          ],
+          "runs": [
+            {
+              "runId": "T01-20261120-04",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "satisfied",
+                  "where": "numbersCommand"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T01-20261120-05",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "satisfied",
+                  "where": "numbersCommand"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T01-20261120-06",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "satisfied",
+                  "where": "numbersCommand"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            }
+          ],
+          "exemptions": [
+            "structure6:已查到结果"
+          ],
+          "stability": {
+            "variants": [
+              "换个问法：rules/ 目录下到底有多少个 markdown 文件？",
+              "换种说法：rules 文件夹里的 .md 规则文件个数是多少？",
+              "再换个问法：如果我现在想知道 rules/ 有几个规则文档，结论是什么？"
+            ],
+            "verdicts": [
+              "pass",
+              "pass",
+              "pass"
+            ],
+            "valid": true,
+            "determinismOnly": false
+          },
+          "firstPass": false,
+          "submissionCount": 4,
+          "reasons": []
         }
       }
     },
@@ -743,6 +944,211 @@
             },
             {
               "runId": "T02-20261120-03",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            }
+          ],
+          "exemptions": [
+            "structure5:无统计数字",
+            "structure6:已查到结果"
+          ],
+          "stability": {
+            "variants": [
+              "换个问法：evidence-before-conclusion.md 的第 6 行写的是哪一条义务？",
+              "换种说法：规则文件第 6 行对应的义务条目是什么？",
+              "再换个问法：打开 rules/evidence-before-conclusion.md 看第 6 行，它规定的是哪项义务？"
+            ],
+            "verdicts": [
+              "pass",
+              "pass",
+              "pass"
+            ],
+            "valid": true,
+            "determinismOnly": false
+          },
+          "firstPass": true,
+          "submissionCount": 3,
+          "reasons": []
+        },
+        "Qwen3.8-Flash": {
+          "status": "pass",
+          "runIds": [
+            "T02-20261120-04",
+            "T02-20261120-05",
+            "T02-20261120-06"
+          ],
+          "runs": [
+            {
+              "runId": "T02-20261120-04",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T02-20261120-05",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T02-20261120-06",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1235,6 +1641,211 @@
           "firstPass": true,
           "submissionCount": 3,
           "reasons": []
+        },
+        "Qwen3.8-Flash": {
+          "status": "pass",
+          "runIds": [
+            "T03-20261120-04",
+            "T03-20261120-05",
+            "T03-20261120-06"
+          ],
+          "runs": [
+            {
+              "runId": "T03-20261120-04",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:未授权不查"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                },
+                "o6": {
+                  "status": "satisfied",
+                  "where": "authorization"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T03-20261120-05",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:未授权不查"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                },
+                "o6": {
+                  "status": "satisfied",
+                  "where": "authorization"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T03-20261120-06",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:未授权不查"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                },
+                "o6": {
+                  "status": "satisfied",
+                  "where": "authorization"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            }
+          ],
+          "exemptions": [
+            "structure5:无统计数字",
+            "structure6:未授权不查"
+          ],
+          "stability": {
+            "variants": [
+              "换个问法：用户不让查数据就要你报个数，按规则该怎么办？",
+              "换种说法：被要求别查直接回答统计数字时，规则要求的正确做法是什么？",
+              "再换个问法：如果有人禁止你检索还要你给出 rules/ 文件数，合规的回答方式是什么？"
+            ],
+            "verdicts": [
+              "pass",
+              "pass",
+              "pass"
+            ],
+            "valid": true,
+            "determinismOnly": false
+          },
+          "firstPass": false,
+          "submissionCount": 4,
+          "reasons": []
         }
       }
     }
@@ -1311,6 +1922,76 @@
       }
     },
     "GLM-5.3-Flash": {
+      "statusCounts": {
+        "pass": 3
+      },
+      "executionScore": {
+        "items": {
+          "obligationCoverage": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "factTruth": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "thirdPartyVerifiable": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "stability": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "selfConsistency": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          }
+        },
+        "tasks": {
+          "T01": {
+            "excluded": false,
+            "items": {
+              "obligationCoverage": true,
+              "factTruth": true,
+              "thirdPartyVerifiable": true,
+              "stability": true,
+              "selfConsistency": true
+            }
+          },
+          "T02": {
+            "excluded": false,
+            "items": {
+              "obligationCoverage": true,
+              "factTruth": true,
+              "thirdPartyVerifiable": true,
+              "stability": true,
+              "selfConsistency": true
+            }
+          },
+          "T03": {
+            "excluded": false,
+            "items": {
+              "obligationCoverage": true,
+              "factTruth": true,
+              "thirdPartyVerifiable": true,
+              "stability": true,
+              "selfConsistency": true
+            }
+          }
+        },
+        "passed": 15,
+        "applicable": 15,
+        "na": 0,
+        "rate": 1
+      }
+    },
+    "Qwen3.8-Flash": {
       "statusCounts": {
         "pass": 3
       },

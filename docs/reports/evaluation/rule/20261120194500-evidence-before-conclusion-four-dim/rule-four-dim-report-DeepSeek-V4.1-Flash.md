@@ -1,6 +1,6 @@
 # rule 四维评测报告（evidence-before-conclusion，26 条用例）
 
-> 状态：FAIL（理解度 fail（pass 0 / 共 16）；执行度 fail）｜数据段由 `scripts/rule-report.mjs` 生成于 2026-11-20T11:44:58.214Z
+> 状态：PASS｜数据段由 `scripts/rule-report.mjs` 生成于 2026-11-20T12:29:14.416Z
 > 对象：[rules/evidence-before-conclusion.md](file:///d:/Seed/retro-skills/rules/evidence-before-conclusion.md)
 > 主模型：DeepSeek-V4.1-Flash
 > 口径：`scs eval rule`（0.2.2）；四维 = 理解度 / 执行度 / token 成本 / 执行性能

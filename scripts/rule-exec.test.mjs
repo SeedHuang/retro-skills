@@ -1,4 +1,4 @@
-﻿// 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
+﻿﻿// 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { FORMAT_SPEC, formatSpecSha, promptCharsFor, tokenEstimateOf } from './wrap-answer.mjs'
 import {
   CHECKLIST_MAX_CHARS,
   EXEC_ITEMS,
@@ -644,6 +645,102 @@ test('recordExecRun 库层缺 model：抛错且不落盘', () => {
   }
 })
 
+// ── 派发文本与指纹（SKILL 步骤 5：exec-prompt 渲染 + record --elements 指纹校验）──
+
+/** 与 answer() 夹具同口径的要素行（T01 答案在沙箱 demo 任务下可被机检接受） */
+const goodElements = [
+  'hasNumbers: false',
+  'lookupHit: true',
+  `anchor: rules/${RULE}.md:6`,
+  'anchorQuote: 1. 有出处',
+  'applicability: 在 retro-skills 仓库中',
+  'target: rules/evidence-before-conclusion.md 第 6 行写的义务',
+  'claimSubject: evidence-before-conclusion.md',
+  'claimValue: 1. 有出处',
+]
+
+const recordElements = (root, file) => spawnSync(process.execPath, [
+  CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'test-model', '--root', root, '--elements', file,
+], { encoding: 'utf8' })
+
+test('exec-prompt：输出含 FORMAT_SPEC 逐行、指纹行、任务文本与 answerRequirements', () => {
+  const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1'], { encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  const first = r.stdout.split('\n')[0]
+  assert.ok(first.startsWith('# ') && first.includes(RULE) && first.includes('T02') && first.includes('E1'), `标题行缺要素：${first}`)
+  for (const line of FORMAT_SPEC.split('\n')) assert.ok(r.stdout.includes(line), `缺格式规范行：${line}`)
+  assert.ok(r.stdout.includes(`format-spec-sha: ${formatSpecSha()}`), '缺指纹行')
+  assert.ok(r.stdout.includes('回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务'), '缺任务文本')
+  assert.ok(r.stdout.includes('- 作答前先逐字引用 rules/evidence-before-conclusion.md 第 6 行原文'), '缺 answerRequirements')
+})
+
+test('exec-prompt --out：写出 UTF-8 无 BOM、LF，含指纹行', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'exec-prompt-'))
+  try {
+    const out = join(dir, 'nested', 'prompt.md')
+    const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--out', out], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    const buf = readFileSync(out)
+    assert.notEqual(buf[0], 0xef, '不得带 BOM')
+    const text = buf.toString('utf8')
+    assert.equal(text.includes('\r'), false, '只允许 LF')
+    assert.ok(text.includes(`format-spec-sha: ${formatSpecSha()}`))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('record --elements：缺 format-spec-sha 行 → exit 1，submissions/ 与 runs/ 均不新增', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const file = join(root, 'elements.txt')
+    writeFileSync(file, `${goodElements.join('\n')}\n`, 'utf8')
+    const r = recordElements(root, file)
+    assert.equal(r.status, 1, `${r.stdout}${r.stderr}`)
+    assert.match(`${r.stderr}${r.stdout}`, /要素文件缺 format-spec-sha 行/)
+    assert.equal(existsSync(join(execDir, 'submissions')), false)
+    assert.equal(existsSync(join(execDir, 'runs')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('record --elements：format-spec-sha 不匹配 → exit 1，消息带两个值，同样不落盘', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const file = join(root, 'elements.txt')
+    writeFileSync(file, `format-spec-sha: 000000000000\n${goodElements.join('\n')}\n`, 'utf8')
+    const r = recordElements(root, file)
+    assert.equal(r.status, 1, `${r.stdout}${r.stderr}`)
+    const both = `${r.stderr}${r.stdout}`
+    assert.match(both, /format-spec-sha 不匹配/)
+    assert.match(both, /要素文件=000000000000/)
+    assert.ok(both.includes(`当前格式规范=${formatSpecSha()}`), '消息须带期望值')
+    assert.equal(existsSync(join(execDir, 'submissions')), false)
+    assert.equal(existsSync(join(execDir, 'runs')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('record --elements：指纹正确 + 要素合规 → accepted 不回归；completionChars 仍按原始 text 计', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const file = join(root, 'elements.txt')
+    const text = `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`
+    writeFileSync(file, text, 'utf8')
+    const doc = JSON.parse(readFileSync(join(execDir, 'tasks.json'), 'utf8'))
+    const task = doc.tasks.find((t) => t.id === 'T01')
+    const expected = tokenEstimateOf(promptCharsFor({ root, rule: 'demo', task }), text.length)
+    const r = recordElements(root, file)
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.match(r.stdout, new RegExp(`accepted；tokenEstimate ${expected}）`), `tokenEstimate 应按原始 text 计，实际输出：${r.stdout}`)
+    assert.equal(readTaskRuns(execDir, 'T01').length, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('parseReplayItems：--items 与 --items-file 互斥', () => {
   assert.throws(
     () => parseReplayItems({ items: '{}', 'items-file': 'x.json' }),
@@ -694,7 +791,8 @@ test('CLI replay --items-file 写出复述（happy path，落两级「轮次/模
     // spec 多模型 §4.2-4：CLI 不带 --replays-dir 时必须落 replays/<日期-版本>/<模型>/，不平铺
     const flat = join(execDir, 'replays', `${runId}-R1.json`)
     assert.equal(existsSync(flat), false, '不得平铺在 replays/ 根层')
-    const nested = join(execDir, 'replays', '20261120-v2', 'test-model', `${runId}-R1.json`)
+    // 轮次目录名 = runId 的日期段 + 版本（recordExecReplay 同口径）；不得硬编码当天日期，跨日即红
+    const nested = join(execDir, 'replays', `${runId.split('-')[1]}-v2`, 'test-model', `${runId}-R1.json`)
     assert.equal(existsSync(nested), true, `应落在 ${nested}`)
     const out = JSON.parse(readFileSync(nested, 'utf8'))
     assert.deepEqual(out.items, replayItems())

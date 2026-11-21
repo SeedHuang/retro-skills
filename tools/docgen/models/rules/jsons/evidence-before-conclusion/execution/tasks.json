@@ -16,6 +16,7 @@
       "kind": "project",
       "verifiable": true,
       "answerOwner": "user",
+      "answerRequirements": ["作答前先逐字引用 rules/evidence-before-conclusion.md 第 6 行原文；引用不出来不得用义务或定义编号替代行号"],
       "dependsOn": ["D-锚形态", "D-目标"]
     },
     {

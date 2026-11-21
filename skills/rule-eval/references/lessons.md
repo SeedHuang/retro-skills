@@ -117,3 +117,16 @@
 - 反例：C16 锚 `package.json:5` 叠加「裸文件名算不算 path:line 锚」歧义，GLM 三份作答 A/I/I 分裂；改锚后快速验证 3/3 一致 = 键。
 - **库层测试通过 ≠ CLI 路径正确**：CLI 包装层会传默认值（如 `replay` 恒传平铺目录）绕过库层分支；涉及落盘路径的判据必须在 CLI 级断言（不得平铺 + 必须落在目标目录）。
 - 反例：`recordExecReplay` 两级目录逻辑正确且库层用例全绿，但 CLI `replay` 恒传 `replaysDir` 平铺默认值，27 份复述落平铺、测试没拦住，靠 migrate 才归位。
+
+## 14 2026-11-21 补充：Qwen3.8-Flash 轮 5 条
+
+- **单模型视图的 modelId 必须贯穿每个调用点**：`singleModelManifestView` 对缺失键 fail-closed——`modelId=undefined` 时全部条目为 null，视图退化成 `overall=fail、statusCounts.pass=0`，不报错。报告头部与正文是两个调用点，头部漏传参数时正文照常显示 16/16，只有逐行对照才暴露矛盾。
+- 反例：`scripts/rule-report.mjs:303` 调 `overallStatus` 漏传 `modelId`，三份模型报告头部全部误写「理解度 fail（pass 0 / 共 16）；执行度 fail」，到第三个模型生成时才被发现；修复后重生成三份报告（报告只读 manifest，无需重跑判定）。
+- **计时命令要先试跑再派发执行者**：PowerShell 5 不支持 `Get-Date -AsUTC`，报错发生在与派发同一批的并行调用里，起始时间当场丢失且无法事后补测（伪造 duration 违反只判不改）。缺计时就按 `duration_ms=0` 落账并在 §6 标注，不得回填估算值。
+- 反例：T02-E1 的 9 份 run 里混入一个 0，p50/均值被拉低；后续轮次改用 `(Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")`。
+- **编排侧 prompt 漏发格式细则会污染一次通过门**：派发文本缺了「命令锚输出首行不得含空格」这类格式规范注释行，执行者首提被拒——门 fail 归因是编排偏差，不是模型失误；不写进 §6.2 就会被读成模型第一反应不合规。
+- 反例：本轮 T01-E1 attempt2 才 accepted，报告初稿只写「首提被拒」，读者误判 Qwen 格式合规率低于 DeepSeek。
+- **可机检的禁令靠 precheck 硬拒，不靠 prompt 措辞**：prompt 已写「禁止盘符路径」，模型仍把 `d:\Seed\...` 写进 `applicability`；precheck 拒收落账（attempt2 + note）才是有效防线——对应 §9「只做第 ③ 类改动不得说已修复」。
+- 反例：本轮 T03-E3 首提被 precheck 拒，属真实模型偏差，与 T01-E1 的编排偏差必须在 §6.2 分开归因。
+- **结构化参数别在 PowerShell 里拼引号，走 --file 或库层直调**：`judge --stability '<JSON>'` 的双引号会被 PS5 native 传参剥掉；一次性 wrapper 脚本 `import { judgeTask }` 传数组最稳，判分逻辑零改动。
+- 反例：在命令行反复尝试转义引号失败两次后，才改 `tmp/qwen-judge-exec.mjs` 直调。
