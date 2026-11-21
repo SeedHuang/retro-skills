@@ -188,6 +188,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const e = singleModelManifestView(readJsonIf(paths.executionManifest), modelId)
   const sem = semanticGate(root, cfg.rule)
   const perf = performanceStats(root, cfg.rule, { modelId })
+  const roundMeta = roundMetaOf(root, cfg.rule, modelId, e?.version)
   const answerTokens = answerTokenStats(root, cfg.rule, { modelId })
   const slim = replaySlimStats(root, cfg.rule)
   const limits = readJsonIf(cfg.limits)
@@ -259,6 +260,9 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `| 作答字符量（prompt + completion） | ${answerTokens.measured ? `${answerTokens.promptChars} / ${answerTokens.completionChars}` : '未度量'} | 包壳脚本 / record 统计（script 派生部分不计） |`,
     `| 复述瘦身（R / C / Δ，非空白字符） | ${slimCell} | execution/replay-slim.json + tmp/checklist-cache/<sha>.txt + buildReplayInput |`,
     `| 耗时 p50 / p99 / 均值 | ${perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量'} | execution/runs/*.json 的 duration_ms${perfScope ? `（${perfScope}）` : ''}${perfP99} |`,
+    roundMeta
+      ? `| 端到端总时长（轮次） | ${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms） | execution/round-meta.json（measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}） |`
+      : '| 端到端总时长（轮次） | 未度量 | execution/round-meta.json（用 rule-exec round-meta 记录本轮） |',
   ].join('\n')
 
   const dimLine = (k, name) => `| ${name} | ${d[k].passed}/${d[k].total} | 机器判定，逐题见 [§2](#sec2) |`
@@ -618,6 +622,16 @@ export function performanceStats(root, rule, { modelId } = {}) {
   const sorted = [...ds].sort((a, b) => a - b)
   const pick = (p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))]
   return { n: ds.length, measured: ds.some((v) => v > 0), p50: pick(0.5), p99: pick(0.99), mean: ds.reduce((a, b) => a + b, 0) / ds.length }
+}
+
+/** 端到端总时长（轮次）：execution/round-meta.json 里该模型、本轮的记录；文件缺失 / 无该模型 / durationMs 非正 / 不属于本轮 → null */
+export function roundMetaOf(root, rule, modelId, specVersion) {
+  if (!modelId) return null
+  const rec = readJsonIf(join(locateReviewData(root, rule).execution, 'round-meta.json'))?.models?.[modelId]
+  if (!rec || !Number.isFinite(Number(rec.durationMs)) || Number(rec.durationMs) <= 0) return null
+  // 与 §5 的 p50/p99 同口径：按当前轮 specVersion 圈定，旧轮记录不得当本轮结果展示
+  if (specVersion && rec.specVersion !== specVersion) return null
+  return rec
 }
 
 /** 性能行的单源文案：有版本写本轮 specVersion，无版本注明含 legacy */

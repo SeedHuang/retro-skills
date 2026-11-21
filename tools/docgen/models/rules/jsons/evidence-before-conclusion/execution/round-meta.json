@@ -1,0 +1,19 @@
+{
+  "rule": "evidence-before-conclusion",
+  "models": {
+    "Qwen3.8-Flash": {
+      "specVersion": "v8",
+      "durationMs": 2280000,
+      "measure": "session-observation",
+      "note": "分钟级观察（约 38 分钟），非窗口实测",
+      "recordedAt": "2026-11-21T03:29:08.843Z"
+    },
+    "GLM-5.3-Flash": {
+      "specVersion": "v8",
+      "durationMs": 1860000,
+      "measure": "session-observation",
+      "note": "分钟级观察（约 31 分钟），非窗口实测",
+      "recordedAt": "2026-11-21T03:29:08.885Z"
+    }
+  }
+}

@@ -40,6 +40,13 @@ function fixture() {
     write(`${base}/execution/replays/20261120-v8/${model}/T01-20261120-${s}-R1.json`, { runId: `T01-20261120-${s}`, replayerId: 'R1', items: {} })
   }
   write(`${base}/understanding/leaves.json`, { rule: 'demo', leaves: [] })
+  write(`${base}/execution/round-meta.json`, {
+    rule: 'demo',
+    models: {
+      ModelA: { specVersion: 'v8', durationMs: 1000, measure: 'measure-command' },
+      ModelB: { specVersion: 'v8', durationMs: 2000, measure: 'measure-command' },
+    },
+  })
   return root
 }
 
@@ -65,6 +72,33 @@ test('clean --model ModelA：裁 A 键与 A 目录，B 完好；全模型删光 
     assert.equal(e.tasks.T01.models.ModelA, undefined)
     assert.equal(e.tasks.T01.models.ModelB.status, 'pass')
     assert.equal(e.models.ModelA, undefined)
+    // round-meta：只裁 A 键，B 保留，文件不删
+    const rm = JSON.parse(readFileSync(join(base, 'execution/round-meta.json'), 'utf8'))
+    assert.equal(rm.models.ModelA, undefined)
+    assert.equal(rm.models.ModelB.durationMs, 2000)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('clean --model 裁光全部模型：round-meta 删空 → 整文件删除', () => {
+  const root = fixture()
+  try {
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--model', 'ModelA,ModelB', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /round-meta：已清空并删除/)
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/execution/round-meta.json')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('clean --all：round-meta 整文件删除', () => {
+  const root = fixture()
+  try {
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--all', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/execution/round-meta.json')), false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

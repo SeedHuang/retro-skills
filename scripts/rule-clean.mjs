@@ -125,12 +125,22 @@ function main() {
     for (const ver of listDirs(uRuns)) add(join(uRuns, ver, 'round.json'), 'file', '清单')
   }
 
-  // 5) 缓存（仅 --all + --cache；缓存与模型无关）
+  // 5) 端到端总时长：--all 整文件删；--model 只裁 models[modelId] 键（删空则删文件）
+  const roundMeta = join(dataRoot, 'execution', 'round-meta.json')
+  if (o.all) {
+    add(roundMeta, 'file', 'round-meta')
+  } else if (isFile(roundMeta)) {
+    const j = readJson(roundMeta)
+    const drop = o.models.filter((m) => Object.prototype.hasOwnProperty.call(j.models ?? {}, m))
+    if (drop.length) targets.push({ path: roundMeta, kind: 'prune', bucket: 'round-meta', files: Object.keys(j.models).length === drop.length ? 1 : 0 })
+  }
+
+  // 6) 缓存（仅 --all + --cache；缓存与模型无关）
   if (o.all && o.cache) {
     for (const d of CACHE_DIRS) add(join(o.root, 'tmp', d), 'dir', '缓存')
   }
 
-  // 6) 报告（--reports 才动）
+  // 7) 报告（--reports 才动）
   if (o.reports) {
     const repRoot = join(o.root, 'docs', 'reports', 'evaluation', 'rule')
     for (const folder of listDirs(repRoot)) {
@@ -154,7 +164,7 @@ function main() {
   for (const t of targets) {
     const cur = byBucket.get(t.bucket) ?? { n: 0, files: 0 }
     cur.n += 1
-    cur.files += countFiles(t.path)
+    cur.files += t.kind === 'prune' ? (t.files ?? 0) : countFiles(t.path)
     byBucket.set(t.bucket, cur)
   }
   const totalFiles = [...byBucket.values()].reduce((n, v) => n + v.files, 0)
@@ -167,8 +177,8 @@ function main() {
     return
   }
 
-  // 执行删除
-  for (const t of targets) rmSync(t.path, { recursive: true, force: true })
+  // 执行删除（prune 项只裁键，由 pruneRoundMeta 处理，不整文件删）
+  for (const t of targets) if (t.kind !== 'prune') rmSync(t.path, { recursive: true, force: true })
   // 清掉删空的版本目录（不删 base 本身）；replays 两级目录也一并修剪
   for (const base of [uRuns, join(dataRoot, 'execution', 'runs'), join(dataRoot, 'execution', 'submissions'), join(dataRoot, 'execution', 'replays')]) pruneEmptyDirs(base)
 
@@ -176,6 +186,7 @@ function main() {
   if (!o.all && (deletedRunIds.size || o.models.length)) {
     pruneUnderstanding(understandingManifest, deletedRunIds, o.models)
     pruneExecution(executionManifest, deletedRunIds, o.models)
+    pruneRoundMeta(roundMeta, o.models)
     pruneCrossModel(o.root, o.rule, keepLower, o.reports)
   }
 
@@ -327,6 +338,26 @@ function pruneExecution(manifestPath, deletedRunIds, deletedModels = []) {
   delete j.executionScore
   writeJson(manifestPath, j)
   console.log(`执行度清单：${touched} 处已重置/裁键`)
+}
+
+/** 轮次总时长：按模型裁 models 键；删空则删整个文件 */
+function pruneRoundMeta(roundMetaPath, deletedModels = []) {
+  if (!isFile(roundMetaPath)) return
+  const j = readJson(roundMetaPath)
+  let touched = 0
+  for (const m of deletedModels) {
+    if (!Object.prototype.hasOwnProperty.call(j.models ?? {}, m)) continue
+    delete j.models[m]
+    touched += 1
+  }
+  if (!touched) return
+  if (Object.keys(j.models).length === 0) {
+    rmSync(roundMetaPath, { force: true })
+    console.log('round-meta：已清空并删除')
+  } else {
+    writeJson(roundMetaPath, j)
+    console.log(`round-meta：${touched} 项已裁键`)
+  }
 }
 
 /** 跨模型作答卷：按模型剔除；空了就删文件 */

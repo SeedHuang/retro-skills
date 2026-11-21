@@ -1113,3 +1113,109 @@ test('CLI status：按模型分行 5 列（taskId/modelId/status/attempts/runs�
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// ── 端到端总时长（round-meta）：数据源固化 ──
+
+const readRoundMeta = (execDir) => JSON.parse(readFileSync(join(execDir, 'round-meta.json'), 'utf8'))
+const roundMetaCli = (root, ...args) => spawnSync(process.execPath, [CLI, 'round-meta', '--rule', 'demo', '--root', root, ...args], { encoding: 'utf8' })
+
+test('CLI round-meta：--started-at/--finished-at 写入差值，落 --out-dir 指定沙箱', () => {
+  const { root } = tempExec()
+  const outDir = join(root, 'custom-round-meta')
+  try {
+    const r = roundMetaCli(root, '--model', 'ModelA', '--out-dir', outDir, '--started-at', '2026-11-20T11:51:20Z', '--finished-at', '2026-11-20T12:29:20Z', '--note', '分钟级观察')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const doc = JSON.parse(readFileSync(join(outDir, 'round-meta.json'), 'utf8'))
+    assert.equal(doc.rule, 'demo')
+    assert.equal(doc.models.ModelA.specVersion, 'v2', '缺省取 tasks.json 的 version')
+    assert.equal(doc.models.ModelA.durationMs, 2280000)
+    assert.equal(doc.models.ModelA.startedAt, '2026-11-20T11:51:20Z')
+    assert.equal(doc.models.ModelA.finishedAt, '2026-11-20T12:29:20Z')
+    assert.equal(doc.models.ModelA.measure, 'session-observation', '默认口径是人工观察')
+    assert.equal(doc.models.ModelA.note, '分钟级观察')
+    assert.match(doc.models.ModelA.recordedAt, /^\d{4}-\d{2}-\d{2}T/)
+    assert.match(r.stdout, /round-meta demo\/ModelA：2280000ms（session-observation，v2）→ custom-round-meta\/round-meta\.json/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI round-meta：同模型二次写入覆盖，不产生重复键', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const first = roundMetaCli(root, '--model', 'ModelA', '--duration-ms', '1000', '--note', '人工观察')
+    assert.equal(first.status, 0, first.stderr)
+    const second = roundMetaCli(root, '--model', 'ModelA', '--duration-ms', '2000', '--measure', 'measure-command', '--note', 'Measure-Command', '--spec-version', 'v9')
+    assert.equal(second.status, 0, second.stderr)
+    const doc = readRoundMeta(execDir)
+    assert.deepEqual(Object.keys(doc.models), ['ModelA'])
+    assert.equal(doc.models.ModelA.durationMs, 2000)
+    assert.equal(doc.models.ModelA.measure, 'measure-command')
+    assert.equal(doc.models.ModelA.note, 'Measure-Command')
+    assert.equal(doc.models.ModelA.specVersion, 'v9', '显式 --spec-version 优先')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI round-meta：缺 --model / 三选一冲突 / --measure 非法 → exit 2', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const missingModel = spawnSync(process.execPath, [CLI, 'round-meta', '--rule', 'demo', '--root', root, '--duration-ms', '1000'], { encoding: 'utf8' })
+    assert.equal(missingModel.status, 2)
+    assert.match(`${missingModel.stdout}${missingModel.stderr}`, /必须给 --model/)
+
+    const both = roundMetaCli(root, '--model', 'ModelA', '--duration-ms', '1000', '--started-at', '2026-11-20T11:51:20Z', '--finished-at', '2026-11-20T12:29:20Z')
+    assert.equal(both.status, 2)
+    assert.match(`${both.stdout}${both.stderr}`, /只能二选一/)
+
+    const half = roundMetaCli(root, '--model', 'ModelA', '--started-at', '2026-11-20T11:51:20Z')
+    assert.equal(half.status, 2)
+    assert.match(`${half.stdout}${half.stderr}`, /必须给 --finished-at/)
+
+    const none = roundMetaCli(root, '--model', 'ModelA')
+    assert.equal(none.status, 2)
+    assert.match(`${none.stdout}${none.stderr}`, /必须给 --started-at/)
+
+    const badMeasure = roundMetaCli(root, '--model', 'ModelA', '--duration-ms', '1000', '--measure', 'stopwatch')
+    assert.equal(badMeasure.status, 2)
+    assert.match(`${badMeasure.stdout}${badMeasure.stderr}`, /--measure 只能是/)
+
+    const noNote = roundMetaCli(root, '--model', 'ModelA', '--duration-ms', '1000')
+    assert.equal(noNote.status, 2, '人工观察口径必须有 note')
+    assert.match(`${noNote.stdout}${noNote.stderr}`, /必须用 --note 注明不可复核/)
+
+    assert.equal(existsSync(join(execDir, 'round-meta.json')), false, '非法输入不落盘')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI round-meta：rule 不存在 → exit 2，且不建目录', () => {
+  const { root } = tempExec()
+  try {
+    const ghost = join(root, 'tools/docgen/models/rules/jsons')
+    const r = spawnSync(process.execPath, [CLI, 'round-meta', '--rule', 'nope', '--root', root, '--model', 'ModelA', '--duration-ms', '1000', '--note', 'x'], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(`${r.stdout}${r.stderr}`, /找不到 rule 的执行度目录/)
+    assert.equal(existsSync(join(ghost, 'nope')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI round-meta：写盘无 BOM、2 空格缩进、末尾换行', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const r = roundMetaCli(root, '--model', 'ModelA', '--duration-ms', '2280000', '--note', '仅校验文件形态')
+    assert.equal(r.status, 0, r.stderr)
+    const buf = readFileSync(join(execDir, 'round-meta.json'))
+    assert.notEqual(buf[0], 0xef, '不得带 BOM')
+    const text = buf.toString('utf8')
+    assert.equal(text.includes('\r'), false, '只允许 LF')
+    assert.ok(text.endsWith('\n') && !text.endsWith('\n\n'), '末尾单换行')
+    assert.match(text, /\n  "models": \{\n    "ModelA": \{/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

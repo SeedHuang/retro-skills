@@ -56,7 +56,7 @@ node "$RUN" status --rule <id>
 批量（48 份录入 / 16 题判定）：`record --file batch.json`（`{ defaults, runs }`）/ `judge --file batch.json`（`{ questions }`）。`defaults` 复用 model / prompt / attemptKind 等重复字段；单条失败只记该项，不中断整批，有失败则退出码 1。
 
 5. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --model <modelId> [--note "<一句话理由>"] --elements <file>`。派发文本必须来自 `node "$EXEC" exec-prompt --rule <id> --task <tid> --executor <eid>` 渲染件（项目未提供时按 `$PROMPT` 回退条款原样注入格式规范），禁止编排方手抄格式细则。派执行 agent 时明确要求：作答前先逐字引用目标行（如「第 N 行」），引用不出来不得用义务或定义编号替代行号；要素文件首行须含 `format-spec-sha: <短哈希>`（从派发文本原样复制）。`record --elements` 校验该指纹：缺失或不匹配 → 当场拒、不写 `submissions/`、不计 attempt，报告 §6.2 记「编排偏差」，不得归因模型。未提供 `$WRAP` 时，用 `record --model <modelId> [--note "<一句话理由>"] --answer '<完整答案 JSON>'` 交完整答案 → 要素层错误（缺必填、`hasNumbers`/`numbersCommand` 互斥、`claimSubject`/`claimValue` 不在锚或引文里）由 `wrapAnswer` 当场拒，**不写 `submissions/`、不计 attempt**；机器项与事实为真被拒才落 `submissions/` 并 exit 1，改完重交 → 每份 run 派 3 个复述 agent（只看清单 + 答案；清单生成失败时回退整条规则）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。提交**被拒收**时请写 `--note`（自述原因：执行者被拒收时写的一句话归因，落在提交账 `note` 字段）：一句话说明错在哪；accepted 可不写。缺 note 的拒收仍会落账，并在 reasons 里标『缺 --note』。note 只能随提交写入，已拒收无法补写；重交必为 attempt≥2，一次通过门已不可通过。要保住首提，只能首次提交即 accepted；本 specVersion 内无法补救，需升 specVersion 重跑。理由只用于归因，不计分。
-6. **报告**：`node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，**同一文件夹装多份模型报告**（`rule-four-dim-report-<模型>.md`，报告数 ≥3 由 `rule-report-index.mjs` 生成 `index.md`）；`--model <id>` 只出该模型（不存在 exit 2），不给则对每个数据完整的模型各出一份、数据不完整的跳过并在 stdout 说明；数据段由脚本写，AI 只补 §6。
+6. **报告**：先记本轮端到端时长 `node "$EXEC" round-meta --rule <id> --model <modelId> --duration-ms <毫秒> --measure measure-command`（无外层实测时用 `--started-at/--finished-at`；只有人工观察时 `--measure session-observation` 并在 `--note` 注明不可复核），再 `node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，**同一文件夹装多份模型报告**（`rule-four-dim-report-<模型>.md`，报告数 ≥3 由 `rule-report-index.mjs` 生成 `index.md`）；`--model <id>` 只出该模型（不存在 exit 2），不给则对每个数据完整的模型各出一份、数据不完整的跳过并在 stdout 说明；数据段由脚本写，AI 只补 §6。
 
 ## 快速验证与全量验证
 
@@ -113,7 +113,7 @@ node scripts/rule-report.mjs --rule <id>
 - 报告顶部状态 = 理解度 + 执行度 + 两维 100% 放行线（含一次通过门）+ 语义可核前置门 + token 阈值内；执行性能未设阈值时标「未度量」；每份模型报告按该模型的数据单独判。
 - 跨模型对照只做审计：用 agent 当前可调用的其他模型（`packet` / `ingest`，禁止本地模型）；每轮至少换 1 个与上轮不同的模型；不改主 manifest。
 - 模型必填：所有 `record` 都带 `--model <modelId>`，modelId 取**你当前运行的模型名**（系统提示里的模型名）；不得省略、不得写 `unknown` / `auto`；脚本缺参直接 exit 2。
-- 执行性能：`duration_ms` 由 `record` 的 `--started-at` / `--finished-at` 或 `--duration-ms` 传入，缺省 0；报告只统计当前 `specVersion`，全 0 判「未度量」；单个模型的整体耗时没有数据字段，需外层计时（如 `Measure-Command`）后写入报告正文。
+- 执行性能：`duration_ms` 由 `record` 的 `--started-at` / `--finished-at` 或 `--duration-ms` 传入，缺省 0；报告只统计当前 `specVersion`，全 0 判「未度量」；轮次端到端总时长由 `rule-exec round-meta` 写入 `execution/round-meta.json`（按模型记 `durationMs`、`measure` 与本轮 `specVersion`，缺省从 `execution/tasks.json` 的 `version` 取），报告 §5 只认本轮记录，重生成不丢。
 - `gate.status != pass` 时 `rule-run judge` 拒绝写 pass；零追问门没过就不算通过。
 - `stability` 不一致，或 `attempt` 累计 3 次仍失败 → 不计 pass。
 - `skipped` 题不进分母，也不写状态。

@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf } from './rule-report.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
@@ -501,6 +501,87 @@ test('buildUnderstandingSection / buildExecutionSection：--model 视图只含�
     assert.match(e, /整体：fail/)
     const d = buildExecutionSection(root, 'demo', { modelId: 'DeepSeek' })
     assert.match(d, /\| T01 \| pass \|/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// ── 端到端总时长（§5 渲染）：round-meta.json 单模型圈定 ──
+
+const ROUND_META_REL = 'tools/docgen/models/rules/jsons/demo/execution/round-meta.json'
+const EXEC_MANIFEST_REL = 'tools/docgen/models/rules/jsons/demo/execution/manifest.json'
+
+function putExecManifest(root, version) {
+  const p = join(root, EXEC_MANIFEST_REL)
+  mkdirSync(dirname(p), { recursive: true })
+  writeFileSync(p, JSON.stringify({ rule: 'demo', version, overall: 'fail', skipped: [], tasks: {} }, null, 2) + '\n')
+}
+
+function renderModelReport(root, modelId) {
+  const cfg = locateConfig(root, 'demo')
+  const { cases, answers } = loadInputs(cfg)
+  return renderReport({ cfg, root, result: RESULT, cases, answers, version: '0.2.2', generatedAt: '2026-11-14T00:00:00Z', snapshotPath: cfg.snapshot, model: modelId, modelId })
+}
+
+function putRoundMeta(root, models) {
+  const p = join(root, ROUND_META_REL)
+  mkdirSync(dirname(p), { recursive: true })
+  writeFileSync(p, JSON.stringify({ rule: 'demo', models }, null, 2) + '\n')
+}
+
+test('§5 端到端总时长：有记录时渲染分钟数与 measure', () => {
+  const root = fixture()
+  try {
+    putRoundMeta(root, { DeepSeek: { durationMs: 2280000, measure: 'session-observation', note: '分钟级观察（约 38 分钟）' } })
+    const md = renderModelReport(root, 'DeepSeek')
+    assert.match(md, /\| 端到端总时长（轮次） \| 38\.0 分钟（2280000ms） \| execution\/round-meta\.json（measure=session-observation；分钟级观察（约 38 分钟）） \|/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('§5 端到端总时长：无记录时显示未度量', () => {
+  const root = fixture()
+  try {
+    const md = renderModelReport(root, 'DeepSeek')
+    assert.match(md, /\| 端到端总时长（轮次） \| 未度量 \| execution\/round-meta\.json（用 rule-exec round-meta 记录本轮） \|/)
+    assert.equal(roundMetaOf(root, 'demo', 'DeepSeek'), null)
+    assert.equal(roundMetaOf(root, 'demo', undefined), null)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('§5 端到端总时长：两模型各自只显示自己的时长（modelId 圈定）', () => {
+  const root = fixture()
+  try {
+    putRoundMeta(root, {
+      'DeepSeek-V4.1-Flash': { durationMs: 2280000, measure: 'session-observation' },
+      'GLM-5.3-Flash': { durationMs: 1860000, measure: 'session-observation' },
+    })
+    const d = renderModelReport(root, 'DeepSeek-V4.1-Flash')
+    assert.match(d, /38\.0 分钟（2280000ms）/)
+    assert.doesNotMatch(d, /31\.0 分钟|1860000ms/)
+    const g = renderModelReport(root, 'GLM-5.3-Flash')
+    assert.match(g, /31\.0 分钟（1860000ms）/)
+    assert.doesNotMatch(g, /38\.0 分钟|2280000ms/)
+    assert.equal(roundMetaOf(root, 'demo', '不存在'), null)
+    assert.equal(roundMetaOf(root, 'demo', 'GLM-5.3-Flash').durationMs, 1860000)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('§5 端到端总时长：按本轮 specVersion 圈定，旧轮记录不算本轮', () => {
+  const root = fixture()
+  try {
+    putExecManifest(root, 'v9')
+    putRoundMeta(root, { DeepSeek: { specVersion: 'v8', durationMs: 2280000, measure: 'session-observation', note: '旧轮' } })
+    assert.match(renderModelReport(root, 'DeepSeek'), /\| 端到端总时长（轮次） \| 未度量 \|/)
+    assert.equal(roundMetaOf(root, 'demo', 'DeepSeek', 'v9'), null)
+    putRoundMeta(root, { DeepSeek: { specVersion: 'v9', durationMs: 2280000, measure: 'session-observation', note: '本轮' } })
+    assert.match(renderModelReport(root, 'DeepSeek'), /38\.0 分钟（2280000ms）/)
+    assert.equal(roundMetaOf(root, 'demo', 'DeepSeek', 'v9').specVersion, 'v9')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

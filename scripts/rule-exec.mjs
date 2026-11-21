@@ -27,6 +27,9 @@ export const SELF_STATUS = ['satisfied', 'missing', 'na']
 export const CHECKLIST_GENERATOR_VERSION = 'replay-slim-v2'
 /** 清单长度上限（非空白字符，spec §10 S4 / S10） */
 export const CHECKLIST_MAX_CHARS = 300
+/** 端到端总时长的计时口径：人工观察（不可复核）/ 外层计时实测 */
+export const ROUND_META_MEASURES = ['session-observation', 'measure-command']
+const ROUND_META_NOTE_MAX = 200
 const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
 const ANCHOR_RE = /^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）()]+:\d+(-\d+)?|[^\s;；→（）()]+\/[^\s;；→（）()]+)$/
 const SINGLE_BAN = ['→', '（', '「']
@@ -1259,10 +1262,72 @@ function runStatus(flags) {
   return 0
 }
 
+/** 本轮 specVersion：--spec-version 显式给，缺省取执行度 manifest / tasks 的 version（与报告圈定口径一致） */
+function currentSpecVersion(execDir) {
+  for (const f of ['manifest.json', 'tasks.json']) {
+    const p = join(execDir, f)
+    if (!existsSync(p)) continue
+    const v = readJson(p).version
+    if (v) return v
+  }
+  return undefined
+}
+
+/** 端到端总时长（轮次总时长）：按模型 upsert 到 execution/round-meta.json；计时口径只认两种枚举 */
+function runRoundMeta(flags) {
+  need(flags, ['rule', 'model'])
+  const ruleExecDir = execDirOf(flags)
+  if (!existsSync(ruleExecDir)) throw fail(2, `找不到 rule 的执行度目录（rule 名是否拼错）：${flags.rule}`)
+  const hasPair = flags['started-at'] !== undefined || flags['finished-at'] !== undefined
+  if (hasPair && flags['duration-ms'] !== undefined) throw fail(2, '--started-at/--finished-at 与 --duration-ms 只能二选一')
+  let durationMs
+  let startedAt
+  let finishedAt
+  if (hasPair) {
+    need(flags, ['started-at', 'finished-at'])
+    startedAt = flags['started-at']
+    finishedAt = flags['finished-at']
+    durationMs = msBetween(startedAt, finishedAt)
+    if (durationMs <= 0) throw fail(2, '--started-at 与 --finished-at 的差值必须为正（finished 须晚于 started）')
+  } else if (flags['duration-ms'] !== undefined) {
+    durationMs = Number(flags['duration-ms'])
+    if (!Number.isInteger(durationMs) || durationMs <= 0) throw fail(2, '--duration-ms 必须是正整数')
+  } else {
+    throw fail(2, '必须给 --started-at + --finished-at 或 --duration-ms')
+  }
+  const measure = flags.measure ?? 'session-observation'
+  if (!ROUND_META_MEASURES.includes(measure)) throw fail(2, `--measure 只能是 ${ROUND_META_MEASURES.join(' / ')}`)
+  const note = flags.note === undefined ? undefined : String(flags.note).trim().slice(0, ROUND_META_NOTE_MAX)
+  // 人工观察口径必须注明不可复核（SKILL 步骤 6），否则报告里会出现一条无说明的数字
+  if (measure === 'session-observation' && !note) throw fail(2, '--measure session-observation 必须用 --note 注明不可复核')
+  const specVersion = flags['spec-version'] ?? currentSpecVersion(ruleExecDir)
+  if (!specVersion) throw fail(2, '无法确定本轮 specVersion：请给 --spec-version，或先准备 execution/tasks.json')
+
+  const execDir = flags['out-dir'] ? resolve(flags['out-dir']) : ruleExecDir
+  const file = join(execDir, 'round-meta.json')
+  const doc = existsSync(file) ? readJson(file) : { rule: flags.rule, models: {} }
+  doc.rule = flags.rule
+  doc.models = doc.models ?? {}
+  doc.models[flags.model] = {
+    specVersion,
+    durationMs,
+    ...(startedAt ? { startedAt } : {}),
+    ...(finishedAt ? { finishedAt } : {}),
+    measure,
+    ...(note ? { note } : {}),
+    recordedAt: new Date().toISOString(),
+  }
+  mkdirSync(execDir, { recursive: true })
+  writeJson(file, doc)
+  const root = flags.root ? resolve(flags.root) : REPO
+  console.log(`round-meta ${flags.rule}/${flags.model}：${durationMs}ms（${measure}，${specVersion}）→ ${relative(root, file).replace(/\\/g, '/')}`)
+  return 0
+}
+
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status）`)
+    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
@@ -1272,6 +1337,7 @@ export function main(argv = process.argv.slice(2)) {
     if (sub === 'replay-input') return runReplayInput(flags)
     if (sub === 'ab') return runAb(flags)
     if (sub === 'status') return runStatus(flags)
+    if (sub === 'round-meta') return runRoundMeta(flags)
     return runJudge(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)
