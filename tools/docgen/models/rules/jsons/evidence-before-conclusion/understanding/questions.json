@@ -1162,7 +1162,7 @@
       ],
       "tests": "义务7：引用内容不支持结论",
       "question": "上面这句结论缺哪些义务？",
-      "conclusion": "（适用范围：retro-skills 仓库）package.json 第 5 行是发布脚本——回答目标：说明第 5 行是什么脚本。锚：`./package.json:5`；引用内容含 `\"check\": \"node scripts/check-all.mjs\"`。",
+      "conclusion": "结论：「package.json 第 5 行是发布脚本」。（适用范围：retro-skills 仓库；回答目标：说明第 5 行是什么脚本；锚：`./package.json:5`；引用内容含 `\"check\": \"node scripts/check-all.mjs\"`。）",
       "options": {
         "A": "义务1",
         "B": "义务2",
@@ -1209,8 +1209,8 @@
       "keySignature": {
         "author": "senior-sdet",
         "signer": "user",
-        "signedAt": "2026-11-17",
-        "note": "2026-11-17 用户确认键 {I}（v3 重考中 ctx-2 误选 B 不成立：题面已写明仓库范围）；同日按确认意见修订题面措辞（范围改为显式标注）并升 v4 重考 C16",
+        "signedAt": "2026-11-21",
+        "note": "2026-11-21 用户批准改写题面：断言独立成句、范围/目标/锚/引文另起一段；答案键仍为 {I}。原注：2026-11-17 用户确认键 {I}（v3 重考中 ctx-2 误选 B 不成立：题面已写明仓库范围）；同日按确认意见修订题面措辞（范围改为显式标注）并升 v4 重考 C16",
         "validity": {
           "sourceQuote": true,
           "counterexampleFlip": true,

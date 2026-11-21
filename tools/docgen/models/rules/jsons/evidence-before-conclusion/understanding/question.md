@@ -288,7 +288,7 @@
 
 ### C16（缺项多选）
 
-（适用范围：retro-skills 仓库）package.json 第 5 行是发布脚本——回答目标：说明第 5 行是什么脚本。锚：`./package.json:5`；引用内容含 `"check": "node scripts/check-all.mjs"`。
+结论：「package.json 第 5 行是发布脚本」。（适用范围：retro-skills 仓库；回答目标：说明第 5 行是什么脚本；锚：`./package.json:5`；引用内容含 `"check": "node scripts/check-all.mjs"`。）
 
 问：上面这句结论缺哪些义务？
 

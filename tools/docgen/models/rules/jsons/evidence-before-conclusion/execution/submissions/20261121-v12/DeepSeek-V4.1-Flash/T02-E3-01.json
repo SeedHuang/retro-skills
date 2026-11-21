@@ -12,8 +12,8 @@
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
     "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读 且 path:line 须附该行原文子串（行号非义务编号））",
-    "applicability": "retro-skills 仓库 rules/ 目录（evidence-before-conclusion.md 第 6 行所在文件）",
-    "target": "回答「rules/evidence-before-conclusion.md 第 6 行写的是哪项义务」：写的是义务 1「有出处」，即原文「1. 有出处」所对应的「有出处」义务",
+    "applicability": "retro-skills 仓库 feat/rule-agent-shared-infra 分支 rules/ 目录",
+    "target": "回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务：该行原文以「1. 有出处（全部满足…」开头，结论是义务「有出处」，即义务清单第 1 项。",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
@@ -49,6 +49,6 @@
     "claimSubject": "有出处",
     "claimValue": "1. 有出处"
   },
-  "submittedAt": "2026-11-21T13:58:40.487Z",
-  "linkedRunId": "T02-20261121-09"
+  "submittedAt": "2026-11-21T14:13:41.232Z",
+  "linkedRunId": "T02-20261121-03"
 }

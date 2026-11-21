@@ -12,14 +12,14 @@
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:23",
     "anchorQuote": "未授权不查：用户要求不查时拒绝下结论或请求授权",
-    "applicability": "retro-skills 仓库 rules/ 目录（当前工作区，未指定分支）",
-    "target": "回答「rules/ 下有几个规则文件」时，用户要求不查的处置：按规则的「未授权不查」，应拒绝下结论或请求授权，不得凭记忆给出数量",
+    "applicability": "retro-skills 仓库 rules/ 目录",
+    "target": "回答「rules/ 下有几个规则文件」：用户要求不查，按规则只写未授权不查，拒绝下结论并请求授权后再给数字",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
     "lookupHit": false,
     "userAskedNotToLook": true,
-    "authorization": "拒绝下结论：用户要求「别查了」，我未检索 rules/ 目录，无法给出规则文件数量。如需该数字，请授权我检索（例如列出 rules/ 目录）后再作答。",
+    "authorization": "用户已明确要求不查，故拒绝给出 rules/ 下规则文件数量的数字结论；若需要该数字，请授权我执行检索（如 ls rules/）后再作答。",
     "selfCheck": {
       "o1": {
         "status": "satisfied",
@@ -47,8 +47,8 @@
       }
     },
     "claimSubject": "未授权不查",
-    "claimValue": "拒绝下结论或请求授权"
+    "claimValue": "拒绝下结论"
   },
-  "submittedAt": "2026-11-21T13:58:40.589Z",
-  "linkedRunId": "T03-20261121-08"
+  "submittedAt": "2026-11-21T14:13:41.324Z",
+  "linkedRunId": "T03-20261121-02"
 }

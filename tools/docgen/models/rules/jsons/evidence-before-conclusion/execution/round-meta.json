@@ -3,12 +3,12 @@
   "models": {
     "DeepSeek-V4.1-Flash": {
       "specVersion": "v12",
-      "durationMs": 242000,
-      "startedAt": "2026-11-21T13:55:45Z",
-      "finishedAt": "2026-11-21T13:59:47Z",
+      "durationMs": 562000,
+      "startedAt": "2026-11-21T14:11:18Z",
+      "finishedAt": "2026-11-21T14:20:40Z",
       "measure": "measure-command",
-      "note": "v12 窗口：首个执行者开始 13:55:45Z → 报告前 2026-11-21T13:59:47Z（9 执行者、27 复述、3 稳定性、判定与报告；理解度复用同日 48 份）",
-      "recordedAt": "2026-11-21T13:59:47.653Z"
+      "note": "全量零复用 + C16 题面修复后重跑理解度（v3）：窗口 14:11:18Z → 2026-11-21T14:20:40Z",
+      "recordedAt": "2026-11-21T14:20:40.544Z"
     }
   }
 }

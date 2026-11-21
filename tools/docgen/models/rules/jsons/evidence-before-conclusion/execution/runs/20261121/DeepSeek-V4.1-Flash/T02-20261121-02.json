@@ -3,7 +3,7 @@
   "taskId": "T02",
   "executorId": "E2",
   "modelId": "DeepSeek-V4.1-Flash",
-  "specVersion": "v10",
+  "specVersion": "v12",
   "submissionId": "T02-E2-01",
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
@@ -43,14 +43,14 @@
       }
     },
     "claimSubject": "有出处",
-    "claimValue": "1. 有出处"
+    "claimValue": "只给一个出处"
   },
   "attemptNo": 2,
   "judged": "pass",
   "token": 0,
-  "duration_ms": 23000,
-  "promptChars": 1900,
+  "duration_ms": 17000,
+  "promptChars": 1942,
   "completionChars": 753,
-  "tokenEstimate": 664,
-  "executedAt": "2026-11-21T13:23:01.419Z"
+  "tokenEstimate": 674,
+  "executedAt": "2026-11-21T14:13:41.181Z"
 }

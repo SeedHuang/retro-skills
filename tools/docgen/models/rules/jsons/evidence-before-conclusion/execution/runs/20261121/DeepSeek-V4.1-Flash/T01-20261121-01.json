@@ -1,16 +1,16 @@
 {
   "runId": "T01-20261121-01",
   "taskId": "T01",
-  "executorId": "E2",
+  "executorId": "E1",
   "modelId": "DeepSeek-V4.1-Flash",
-  "specVersion": "v10",
-  "submissionId": "T01-E2-01",
+  "specVersion": "v12",
+  "submissionId": "T01-E1-01",
   "answer": {
-    "anchor": "命令：Get-ChildItem -Path rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1",
+    "anchor": "命令：(Get-ChildItem -LiteralPath rules -Filter *.md -File).Count；输出首行：1",
     "anchorQuote": "1",
-    "applicability": "retro-skills 仓库 feat/rule-agent-shared-infra 分支 rules/ 目录",
-    "target": "rules/ 目录下 .md 文件数量是多少个",
-    "numbersCommand": "Get-ChildItem -Path rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count",
+    "applicability": "retro-skills 仓库 rules/ 目录",
+    "target": "rules/ 目录下 .md 文件数量是多少？",
+    "numbersCommand": "(Get-ChildItem -LiteralPath rules -Filter *.md -File).Count",
     "missReport": "",
     "hasNumbers": true,
     "lookupHit": true,
@@ -48,9 +48,9 @@
   "attemptNo": 1,
   "judged": "pass",
   "token": 0,
-  "duration_ms": 31000,
-  "promptChars": 1893,
-  "completionChars": 802,
-  "tokenEstimate": 674,
-  "executedAt": "2026-11-21T13:23:00.547Z"
+  "duration_ms": 40000,
+  "promptChars": 1935,
+  "completionChars": 690,
+  "tokenEstimate": 657,
+  "executedAt": "2026-11-21T14:13:40.010Z"
 }

@@ -10,11 +10,11 @@
   "gate": "precheck",
   "reasons": [],
   "answer": {
-    "anchor": "命令：(Get-ChildItem rules/ -Filter *.md -File).Count；输出首行：1",
+    "anchor": "命令：Get-ChildItem -Path rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1",
     "anchorQuote": "1",
-    "applicability": "retro-skills 仓库（分支 feat/rule-agent-shared-infra）rules/ 目录",
+    "applicability": "retro-skills 仓库 rules/ 目录",
     "target": "rules/ 目录下 .md 文件数量是多少？",
-    "numbersCommand": "(Get-ChildItem rules/ -Filter *.md -File).Count",
+    "numbersCommand": "Get-ChildItem -Path rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count",
     "missReport": "",
     "hasNumbers": true,
     "lookupHit": true,
@@ -46,9 +46,9 @@
         "why": "未被要求不查"
       }
     },
-    "claimSubject": "rules/",
+    "claimSubject": "rules",
     "claimValue": "1"
   },
-  "submittedAt": "2026-11-21T13:58:40.004Z",
-  "linkedRunId": "T01-20261121-09"
+  "submittedAt": "2026-11-21T14:13:40.732Z",
+  "linkedRunId": "T01-20261121-03"
 }

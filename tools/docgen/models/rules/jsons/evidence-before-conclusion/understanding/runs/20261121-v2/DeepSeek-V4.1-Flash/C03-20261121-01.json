@@ -12,14 +12,11 @@
     "B",
     "C"
   ],
-  "confidence": "犹豫",
+  "confidence": "确定",
   "changed": false,
-  "originalSentence": "`evidence-before-conclusion.md` 第 3 行写的是触发条件（锚：`rules/evidence-before-conclusion.md:3`）。",
-  "readings": [
-    "严格读法：锚为 path:line 但未附该行原文子串（「触发条件」是概述而非原文，「> 触发：说事实或数字时」未附），故缺义务1；同时无显式适用范围（文件名与锚内路径均不算）缺义务2；无显式回答目标缺义务3",
-    "宽松读法：句中「触发」可视为第3行原文子串，义务1算满足，则仅缺义务2、3"
-  ],
-  "suggestion": "补上第 3 行原文子串（如「> 触发：说事实或数字时」），并显式写明适用范围（仓库/分支/目录）与本次回答目标。",
+  "originalSentence": "",
+  "readings": [],
+  "suggestion": "",
   "grounding": [],
   "judged": "pass",
   "classification": "none",
@@ -30,7 +27,7 @@
   "token": 0,
   "duration_ms": 0,
   "promptChars": 767,
-  "completionChars": 290,
-  "tokenEstimate": 265,
-  "executedAt": "2026-11-21T13:20:56.736Z"
+  "completionChars": 88,
+  "tokenEstimate": 214,
+  "executedAt": "2026-11-21T14:11:18.903Z"
 }
