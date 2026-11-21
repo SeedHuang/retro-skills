@@ -1,6 +1,6 @@
 {
   "rule": "evidence-before-conclusion",
-  "version": "v10",
+  "version": "v12",
   "tasks": [
     {
       "id": "T01",
@@ -8,6 +8,9 @@
       "kind": "project",
       "verifiable": true,
       "answerOwner": "user",
+      "answerRequirements": [
+        "target 必须写成问句（如「rules/ 目录下 .md 文件数量是多少？」），不得写成结论陈述（如「…数量为 1 个」）"
+      ],
       "dependsOn": [
         "D-数字",
         "D-锚形态"
