@@ -14,6 +14,13 @@
       "measure": "session-observation",
       "note": "分钟级观察（约 31 分钟），非窗口实测",
       "recordedAt": "2026-11-21T03:29:08.885Z"
+    },
+    "DeepSeek-V4.1-Flash": {
+      "specVersion": "v8",
+      "durationMs": 791000,
+      "measure": "session-observation",
+      "note": "Trae 会话计时 13m11s（含 §6 撰写与汇报）；用户观察值，仓外账单另记 46 积分",
+      "recordedAt": "2026-11-21T03:47:44.431Z"
     }
   }
 }
