@@ -128,3 +128,25 @@ test('clean 预演（无 --yes）：不写盘（TC-MIG-08 同口径）', () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('clean --all：A/B 证据（ab-*.json）一并删除', () => {
+  const root = fixture()
+  try {
+    const ab = join(root, 'tools/docgen/models/rules/jsons/demo/execution/ab-v8-v9.json')
+    writeFileSync(ab, JSON.stringify({ from: 'v8', to: 'v9', diffs: 0 }))
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--all', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(existsSync(ab), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('clean --model：A/B 证据保留（跨模型审计件）', () => {
+  const root = fixture()
+  try {
+    const ab = join(root, 'tools/docgen/models/rules/jsons/demo/execution/ab-v8-v9.json')
+    writeFileSync(ab, JSON.stringify({ from: 'v8', to: 'v9', diffs: 0 }))
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--model', 'ModelA', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(existsSync(ab), true)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

@@ -622,6 +622,38 @@ test('CLI --root：机检不过 exit 1 只写 rejected；改至全过 exit 0 写
   }
 })
 
+test('CLI --answer-file：合法 JSON 与 --answer 同口径落盘；非法/缺失/与 --answer 同给均 exit 2', () => {
+  const { root, execDir } = tempExec()
+  const record = (...extra) => spawnSync(process.execPath, [
+    CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'test-model', '--root', root, ...extra,
+  ], { encoding: 'utf8' })
+  try {
+    const okFile = join(root, 'answer.json')
+    writeFileSync(okFile, JSON.stringify(answer()))
+    const ok = record('--answer-file', okFile)
+    assert.equal(ok.status, 0, ok.stderr)
+    assert.equal(readTaskRuns(execDir, 'T01').length, 1)
+    assert.equal(readTaskSubmissions(execDir, 'T01').length, 1)
+
+    const bad = join(root, 'bad.json')
+    writeFileSync(bad, '{ 不是 JSON')
+    const badRun = record('--answer-file', bad)
+    assert.equal(badRun.status, 2)
+    assert.match(`${badRun.stderr}${badRun.stdout}`, /--answer-file 读取失败/)
+
+    const missing = record('--answer-file', join(root, 'not-exist.json'))
+    assert.equal(missing.status, 2)
+    assert.match(`${missing.stderr}${missing.stdout}`, /--answer-file 读取失败/)
+
+    const both = record('--answer', JSON.stringify(answer()), '--answer-file', okFile)
+    assert.equal(both.status, 2)
+    assert.match(`${both.stderr}${both.stdout}`, /只能二选一/)
+    assert.equal(readTaskRuns(execDir, 'T01').length, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('CLI record 缺 --model：exit 2 且提示必须给 --model（不落 unknown）', () => {
   const { root, execDir } = tempExec()
   try {

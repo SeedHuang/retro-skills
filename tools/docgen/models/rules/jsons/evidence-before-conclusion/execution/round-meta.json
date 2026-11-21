@@ -1,28 +1,14 @@
 {
   "rule": "evidence-before-conclusion",
   "models": {
-    "Qwen3.8-Flash": {
-      "specVersion": "v9",
-      "durationMs": 727000,
-      "startedAt": "2026-11-21T04:31:14Z",
-      "finishedAt": "2026-11-21T04:43:21Z",
-      "measure": "measure-command",
-      "note": "窗口实测：2026-11-21T04:31:14Z→2026-11-21T04:43:21Z（9 执行者两波+27 复述五波+3 稳定性+判定与报告；理解度复用 v2 不重跑）",
-      "recordedAt": "2026-11-21T04:43:21.856Z"
-    },
-    "GLM-5.3-Flash": {
-      "specVersion": "v8",
-      "durationMs": 1860000,
-      "measure": "session-observation",
-      "note": "分钟级观察（约 31 分钟），非窗口实测",
-      "recordedAt": "2026-11-21T03:29:08.885Z"
-    },
     "DeepSeek-V4.1-Flash": {
-      "specVersion": "v8",
-      "durationMs": 791000,
-      "measure": "session-observation",
-      "note": "Trae 会话计时 13m11s（含 §6 撰写与汇报）；用户观察值，仓外账单另记 46 积分",
-      "recordedAt": "2026-11-21T03:47:44.431Z"
+      "specVersion": "v10",
+      "durationMs": 341000,
+      "startedAt": "2026-11-21T13:20:56Z",
+      "finishedAt": "2026-11-21T13:26:37Z",
+      "measure": "measure-command",
+      "note": "窗口实测：首份 run 落账 13:20:56Z → 报告前 2026-11-21T13:26:37Z（含理解度 48 份、执行度 9 份、27 复述、3 稳定性、判定与报告；起点取自首份 run，略晚于实际开始）",
+      "recordedAt": "2026-11-21T13:26:37.220Z"
     }
   }
 }

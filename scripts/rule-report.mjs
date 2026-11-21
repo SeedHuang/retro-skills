@@ -256,7 +256,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     samples: {
       runs: perf.n,
       replays: factReplays,
-      stability: ['T01', 'T02', 'T03'].map((t) => e?.tasks?.[t]?.stability?.length ?? null),
+      stability: ['T01', 'T02', 'T03'].map((t) => stabilityCount(e?.tasks?.[t]?.stability)),
     },
   })
 
@@ -677,6 +677,10 @@ export function batchSuspect(durations) {
   const k = new Set(ds).size
   return { n, k, suspect: n >= 3 && k <= Math.max(2, Math.ceil(n / 3)) }
 }
+
+/** 稳定性问法个数：兼容数组与 manifest 里的 {variants:[...]} 两种形态 */
+export const stabilityCount = (stability) =>
+  Array.isArray(stability) ? stability.length : (Array.isArray(stability?.variants) ? stability.variants.length : null)
 
 /** §6 事实块：五句固定句式，只放脚本能算的事实；AI 判断段不得复算其中数字 */
 export function renderFactBlock({ dims, submissions, specVersion, roundMeta, samples }) {

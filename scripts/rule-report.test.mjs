@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf } from './rule-report.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
@@ -151,6 +151,12 @@ test('报告 §5：同版本 9 份同值告警；跨版本不计入同批', () =
     assert.match(md, /疑似批次计时（5 份仅 1 个不同值）/)
     assert.doesNotMatch(md, /9 份仅/)
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('stabilityCount：数组与 manifest 的 {variants} 两种形态', () => {
+  assert.equal(stabilityCount([3, 3, 3]), 3)
+  assert.equal(stabilityCount({ variants: ['v1', 'v2', 'v3'], verdicts: ['pass', 'pass', 'pass'] }), 3)
+  assert.equal(stabilityCount(undefined), null)
 })
 
 test('renderFactBlock：五句固定句式 + 标记；缺失/不一致走兜底', () => {

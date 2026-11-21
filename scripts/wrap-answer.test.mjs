@@ -20,7 +20,7 @@ const commandElements = () => ({
   commandOutputFirstLine: '1',
   lookupHit: 'true',
   applicability: 'retro-skills 仓库 rules/ 目录',
-  target: '统计 .md 文件数量',
+  target: '统计 console.log(1) 输出的文件数量',
   claimSubject: 'console.log(1)',
   claimValue: '1',
 })
@@ -39,8 +39,8 @@ test('FORMAT_SPEC：S4 五条约束齐备，且非要素行一律为 # 注释（
   assert.match(FORMAT_SPEC, /锚内不得出现 →、（、「/)
   assert.match(FORMAT_SPEC, /输出首行不得含空格/)
   assert.match(FORMAT_SPEC, /anchorQuote 必须是原文的逐字子串/)
-  assert.match(FORMAT_SPEC, /claimSubject: .*从锚或引文里逐字复制.*只写在 target 里不算/)
-  assert.match(FORMAT_SPEC, /claimValue: .*从锚或引文里逐字复制.*只写在 target 里不算/)
+  assert.match(FORMAT_SPEC, /claimSubject: .*从锚或引文里逐字复制.*必须同时出现在锚或引文与 target（结论）里.*只写在一处不算/)
+  assert.match(FORMAT_SPEC, /claimValue: .*从锚或引文里逐字复制.*必须同时出现在锚或引文与 target（结论）里.*只写在一处不算/)
   assert.match(FORMAT_SPEC, /路径一律用仓库相对路径（如 rules\/x\.md），禁止盘符路径（如 d:\\…），否则 precheck 拒收/)
   assert.deepEqual(parseElements(FORMAT_SPEC).errors, [])
 })
@@ -53,8 +53,8 @@ test('FORMAT_SPEC 与配置文件逐字节一致（迁移不改文本）', () =>
 })
 
 test('FORMAT_SPEC 迁移快照：长度与 sha256 不变（防文本被改短）', () => {
-  assert.equal(FORMAT_SPEC.length, 1084)
-  assert.equal(createHash('sha256').update(FORMAT_SPEC).digest('hex'), 'dbff5011c6ca84c8b5d7ac65cf6f663c15442f16c9ee744d239bf75e7445ea92')
+  assert.equal(FORMAT_SPEC.length, 1126)
+  assert.equal(createHash('sha256').update(FORMAT_SPEC).digest('hex'), 'cb2774207075ada60788f557f382303cc378d61db556d18a7396caae7db69b5a')
 })
 
 test('wrapAnswer：applicability / target / anchor 含盘符绝对路径均当场拒；相对表述与 URL 不误伤', () => {
@@ -73,7 +73,7 @@ test('wrapAnswer：applicability / target / anchor 含盘符绝对路径均当�
   const okRel = wrapAnswer({ ...bases, applicability: 'retro-skills 仓库 rules/ 目录' }, {})
   assert.equal(okRel.ok, true)
 
-  const okUrl = wrapAnswer({ ...bases, target: '统计 https://example.com 指向的文件数' }, {})
+  const okUrl = wrapAnswer({ ...bases, target: '统计 console.log(1) 指向的 https://example.com 文件数' }, {})
   assert.equal(okUrl.ok, true)
 })
 
@@ -379,4 +379,44 @@ test('TC-M3-03b：锚不可解析 → exit 2 且指名锚', () => {
     assert.match(r.stdout + r.stderr, /锚不可解析/)
     assert.match(r.stdout + r.stderr, /rules\/not-exist\.md:6/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('wrapAnswer：锚形态不合规 → 当场拒（与机器项同一判据）', () => {
+  const bad = { ...commandElements(), anchor: '命令：Get-ChildItem rules -Filter *.md；输出首行：rules 目录下 .md 文件数=1' }
+  const r = wrapAnswer(bad, {})
+  assert.equal(r.ok, false)
+  assert.ok(r.errors.some((e) => e.includes('anchor 形态不合规')))
+  assert.ok(r.errors.some((e) => e.includes('输出首行')))
+
+  const multi = wrapAnswer({ ...commandElements(), anchor: 'rules/' + RULE + '.md:6 → rules/' + RULE + '.md:7' }, {})
+  assert.equal(multi.ok, false)
+  assert.ok(multi.errors.some((e) => e.includes('anchor 形态不合规')))
+})
+
+test('wrapAnswer：claimSubject / claimValue 必须同时出现在结论里', () => {
+  const base = {
+    hasNumbers: 'false', lookupHit: 'true',
+    anchor: 'rules/' + RULE + '.md:6',
+    anchorQuote: '1. 有出处（全部满足：只给一个出处 且 三选一）',
+    applicability: 'retro-skills 仓库 rules/ 目录',
+    target: '回答第 6 行写的义务',
+    claimSubject: '1. 有出处',
+    claimValue: '只给一个出处',
+  }
+  const ok = wrapAnswer(base, {})
+  assert.equal(ok.ok, true)
+  const badSubject = wrapAnswer({ ...base, target: '回答第 6 行写的义务', claimSubject: 'evidence-before-conclusion.md' }, {})
+  assert.equal(badSubject.ok, false)
+  assert.ok(badSubject.errors.some((e) => e.includes('claimSubject')))
+  const badValue = wrapAnswer({
+    hasNumbers: 'true', lookupHit: 'true',
+    anchor: '命令：node -e "console.log(1)"；输出首行：1',
+    anchorQuote: '1',
+    applicability: 'retro-skills 仓库 rules/ 目录',
+    target: '统计文件数量',
+    claimSubject: 'node',
+    claimValue: 'console.log(1)',
+    numbersCommand: 'node -e "console.log(1)"',
+  }, {})
+  assert.ok(badValue.errors.some((e) => e.includes('claimValue')))
 })

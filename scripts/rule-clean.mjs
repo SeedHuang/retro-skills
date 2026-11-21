@@ -123,6 +123,9 @@ function main() {
     add(snapshot, 'file', '结果快照')
     // 版本批次元数据 round.json（模型无关）
     for (const ver of listDirs(uRuns)) add(join(uRuns, ver, 'round.json'), 'file', '清单')
+    // A/B 审计证据（spec §3.5）：跨模型、按版本对命名；仅全量清理时移除，--model 保留以便事后审计
+    const execHome = join(dataRoot, 'execution')
+    for (const f of listFiles(execHome)) if (/^ab-.+\.json$/.test(f)) add(join(execHome, f), 'file', 'ab 证据')
   }
 
   // 5) 端到端总时长：--all 整文件删；--model 只裁 models[modelId] 键（删空则删文件）

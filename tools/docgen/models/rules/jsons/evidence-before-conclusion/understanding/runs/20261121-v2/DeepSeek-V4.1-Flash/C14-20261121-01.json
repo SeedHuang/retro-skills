@@ -4,7 +4,7 @@
   "specVersion": "v2",
   "promptVersion": "p1",
   "modelId": "DeepSeek-V4.1-Flash",
-  "contextId": "ctx-deepseek-a",
+  "contextId": "ctx1",
   "answererId": "answerer",
   "judgeId": "rule-run.judge",
   "answer": [
@@ -27,5 +27,5 @@
   "promptChars": 767,
   "completionChars": 80,
   "tokenEstimate": 212,
-  "executedAt": "2026-11-21T03:36:30.167Z"
+  "executedAt": "2026-11-21T13:20:56.744Z"
 }

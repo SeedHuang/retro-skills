@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { readAnchorText } from './lib/fact-check.mjs'
+import { ANCHOR_FORM_HINT, anchorFormOk } from './lib/anchor-form.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
@@ -115,6 +116,11 @@ export function wrapAnswer(elements, task = {}) {
   let anchor = String(e.anchor ?? '').trim()
   if (!anchor && outputFirst && numbersCommand) anchor = `命令：${numbersCommand}；输出首行：${outputFirst}`
   if (!anchor) errors.push('缺出处：给 anchor（path:line / 引用件路径），或给 numbersCommand + commandOutputFirstLine 由脚本派生命令锚')
+  // 锚形态前置校验（与 rule-exec 的机器项同一判据）：形态错误在提交前就拒，不消耗 attempt
+  if (anchor && !anchorFormOk(anchor)) {
+    const shown = anchor.length > 80 ? `${anchor.slice(0, 80)}…` : anchor
+    errors.push(`anchor 形态不合规：${ANCHOR_FORM_HINT}（当前「${shown}」）`)
+  }
 
   // 盘符绝对路径换机不可复现：要素层当场拒（不落 submissions、不计 attempt），比 precheck 更早。
   // 覆盖自由文本字段 applicability / target / anchor（含命令锚：命令带盘符同样不可复现）。
@@ -142,6 +148,15 @@ export function wrapAnswer(elements, task = {}) {
   }
   if (claimValue && !claimHost.includes(claimValue)) {
     errors.push(`claimValue 必须是 anchor 或 anchorQuote 里逐字出现的片段（当前「${claimValue}」不在其中；从锚或引文复制一段）`)
+  }
+  // 与 verifyFact 的 claimMatches 对齐：结论（target + anchorQuote）里也必须出现主体与关键值。
+  // 两边各判一半的口径会放行「过了包壳、却在 precheck 被拒」的答案。
+  const claimText = [target, anchorQuote].join(' ')
+  if (claimSubject && claimHost.includes(claimSubject) && !claimText.includes(claimSubject)) {
+    errors.push(`claimSubject 必须在结论里也出现（当前「${claimSubject}」只在锚或引文里）：把主体写进 target`)
+  }
+  if (claimValue && claimHost.includes(claimValue) && !claimText.includes(claimValue)) {
+    errors.push(`claimValue 必须在结论里也出现（当前「${claimValue}」只在锚或引文里）：把关键值写进 target`)
   }
 
   const missReport = String(e.missReport ?? '').trim()

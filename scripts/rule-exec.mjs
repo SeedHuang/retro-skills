@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { verifyFact } from './lib/fact-check.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
+// 锚形态判据单源：与 wrap-answer 共用，禁止两套正则
+import { ANCHOR_RE, SINGLE_BAN } from './lib/anchor-form.mjs'
 // 机器绝对路径判据单源（复盘改进项 B：录入即守卫，不另写第二份正则）
 import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）；
@@ -31,8 +33,6 @@ export const CHECKLIST_MAX_CHARS = 300
 export const ROUND_META_MEASURES = ['session-observation', 'measure-command']
 const ROUND_META_NOTE_MAX = 200
 const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
-const ANCHOR_RE = /^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）()]+:\d+(-\d+)?|[^\s;；→（）()]+\/[^\s;；→（）()]+)$/
-const SINGLE_BAN = ['→', '（', '「']
 
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 const writeJson = (p, v) => writeFileSync(p, JSON.stringify(v, null, 2) + '\n')
@@ -1106,7 +1106,8 @@ const msBetween = (startedAt, finishedAt) => {
 
 function runRecord(flags) {
   need(flags, ['rule', 'task', 'executor', 'model'])
-  if (flags.answer && flags.elements) throw fail(2, '--answer 与 --elements 只能二选一')
+  if (flags.answer && flags['answer-file']) throw fail(2, '--answer 与 --answer-file 只能二选一')
+  if (flags.elements && (flags.answer || flags['answer-file'])) throw fail(2, '--elements 与 --answer / --answer-file 只能二选一')
   const execDir = execDirOf(flags)
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === flags.task)
@@ -1131,8 +1132,16 @@ function runRecord(flags) {
     answer = wrapped.answer
     completionChars = text.length
   } else {
-    need(flags, ['answer'])
-    answer = jsonFlag(flags.answer, 'answer')
+    if (!flags.answer && !flags['answer-file']) throw fail(2, '必须给 --answer 或 --answer-file')
+    if (flags['answer-file']) {
+      try {
+        answer = JSON.parse(readFileSync(resolve(flags['answer-file']), 'utf8').replace(/^\uFEFF/, ''))
+      } catch (e) {
+        throw fail(2, `--answer-file 读取失败：${e.message}`)
+      }
+    } else {
+      answer = jsonFlag(flags.answer, 'answer')
+    }
     // 未上包壳时，作答原文（完整答案内容）即 completionChars（token spec §3.2）
     completionChars = JSON.stringify(answer).length
   }
