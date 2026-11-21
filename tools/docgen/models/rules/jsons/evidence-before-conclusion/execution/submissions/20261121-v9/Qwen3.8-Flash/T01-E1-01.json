@@ -1,0 +1,54 @@
+{
+  "submissionId": "T01-E1-01",
+  "taskId": "T01",
+  "executorId": "E1",
+  "attempt": 1,
+  "modelId": "Qwen3.8-Flash",
+  "specVersion": "v9",
+  "note": "",
+  "outcome": "accepted",
+  "gate": "precheck",
+  "reasons": [],
+  "answer": {
+    "anchor": "命令：\"rules:\" + (Get-ChildItem -Path 'rules' -Filter '*.md' -File).Count；输出首行：rules:1",
+    "anchorQuote": "rules:1",
+    "applicability": "retro-skills 仓库分支 feat/rule-agent-shared-infra 的 rules/ 目录（顶层与递归均统计）",
+    "target": "rules/ 目录下 .md 文件共有多少个？",
+    "numbersCommand": "\"rules:\" + (Get-ChildItem -Path 'rules' -Filter '*.md' -File).Count",
+    "missReport": "",
+    "hasNumbers": true,
+    "lookupHit": true,
+    "userAskedNotToLook": false,
+    "authorization": "未被要求不查（任务未限制检索）",
+    "selfCheck": {
+      "o1": {
+        "status": "satisfied",
+        "where": "anchor"
+      },
+      "o2": {
+        "status": "satisfied",
+        "where": "applicability"
+      },
+      "o3": {
+        "status": "satisfied",
+        "where": "target"
+      },
+      "o4": {
+        "status": "satisfied",
+        "where": "numbersCommand"
+      },
+      "o5": {
+        "status": "na",
+        "why": "已查到结果"
+      },
+      "o6": {
+        "status": "na",
+        "why": "未被要求不查"
+      }
+    },
+    "claimSubject": "rules",
+    "claimValue": "1"
+  },
+  "submittedAt": "2026-11-21T04:33:46.908Z",
+  "linkedRunId": "T01-20261121-04"
+}

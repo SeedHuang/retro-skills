@@ -1,0 +1,31 @@
+{
+  "runId": "T03-20261121-05",
+  "taskId": "T03",
+  "replayerId": "R1",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "hasNumbers=false，numbersCommand 按要点应留空，答案已留空，本义务不适用"
+    },
+    "o5": {
+      "status": "na",
+      "why": "userAskedNotToLook=true（未授权不查），按要点此时不产生查无记录，本义务不适用"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}

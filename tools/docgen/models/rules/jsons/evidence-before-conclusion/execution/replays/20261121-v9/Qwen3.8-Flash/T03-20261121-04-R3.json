@@ -1,0 +1,31 @@
+{
+  "runId": "T03-20261121-04",
+  "taskId": "T03",
+  "replayerId": "R3",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "hasNumbers=false，按判定要点 numbersCommand 应留空并记 na；答案中 numbersCommand 为空字符串，符合"
+    },
+    "o5": {
+      "status": "na",
+      "why": "lookupHit=false 但 userAskedNotToLook=true，属未授权不查场景，按判定要点记 na；答案中 missReport 为空，符合"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  }
+}
