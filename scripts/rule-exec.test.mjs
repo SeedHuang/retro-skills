@@ -741,6 +741,31 @@ test('record --elements：指纹正确 + 要素合规 → accepted 不回归；c
   }
 })
 
+test('record --elements：applicability / target / anchor 含盘符绝对路径 → exit 1（要素层拒），submissions/ 与 runs/ 均不新增', () => {
+  const cases = [
+    ['applicability', 'applicability: retro-skills 仓库（工作区 d:\\Seed\\retro-skills）rules/ 目录'],
+    ['target', 'target: 统计 d:\\Seed\\retro-skills 下 .md 数量'],
+    ['anchor', 'anchor: d:\\Seed\\retro-skills\\rules\\x.md:6'],
+    ['anchor', 'anchor: 详见 [x](file:///d:/Seed/rules/x.md:6)'],
+  ]
+  for (const [field, replacement] of cases) {
+    const { root, execDir } = tempExec()
+    try {
+      const file = join(root, 'elements.txt')
+      const bad = goodElements.map((l) => (l.startsWith(`${field}:`) ? replacement : l))
+      writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${bad.join('\n')}\n`, 'utf8')
+      const r = recordElements(root, file)
+      assert.equal(r.status, 1, `${field}：${r.stdout}${r.stderr}`)
+      assert.match(`${r.stderr}${r.stdout}`, /盘符/)
+      assert.match(`${r.stderr}${r.stdout}`, new RegExp(field))
+      assert.equal(existsSync(join(execDir, 'submissions')), false)
+      assert.equal(existsSync(join(execDir, 'runs')), false)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+})
+
 test('parseReplayItems：--items 与 --items-file 互斥', () => {
   assert.throws(
     () => parseReplayItems({ items: '{}', 'items-file': 'x.json' }),
@@ -796,6 +821,60 @@ test('CLI replay --items-file 写出复述（happy path，落两级「轮次/模
     assert.equal(existsSync(nested), true, `应落在 ${nested}`)
     const out = JSON.parse(readFileSync(nested, 'utf8'))
     assert.deepEqual(out.items, replayItems())
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI replay --file：批量落账 + defaults 合并；单条失败不中断整批且 exit 1', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer()])
+    const items = join(root, 'items.json')
+    writeFileSync(items, JSON.stringify(replayItems()))
+    const batch = join(root, 'batch-replay.json')
+    writeFileSync(batch, JSON.stringify({
+      defaults: { task: 'T01', itemsFile: items },
+      replays: [
+        { run: runIds[0], replayer: 'R1' },
+        { run: runIds[1], replayer: 'R2' },
+        { run: runIds[1], replayer: 'R1' },
+        { run: 'no-such-run', replayer: 'R9' },
+        { replayer: 'R4' },
+        { run: runIds[0], replayer: 'R2', items: replayItems(), itemsFile: items },
+      ],
+    }), 'utf8')
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 1, `stdout=${r.stdout}\nstderr=${r.stderr}`)
+    assert.match(r.stdout, /batch replay 失败：3\/6 项/)
+    assert.match(r.stderr, /第 4 项（no-such-run \/ R9）：无此 run/)
+    assert.match(r.stderr, /第 5 项（\? \/ R4）：缺 task \/ run \/ replayer/)
+    assert.match(r.stderr, /第 6 项（.* \/ R2）：items 与 itemsFile 只能二选一/)
+    for (const [runId, rid] of [[runIds[0], 'R1'], [runIds[1], 'R2'], [runIds[1], 'R1']]) {
+      const nested = join(execDir, 'replays', `${runId.split('-')[1]}-v2`, 'test-model', `${runId}-${rid}.json`)
+      assert.equal(existsSync(nested), true, `应落在 ${nested}`)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI replay --file：--replays-dir 覆盖 defaults.replaysDir', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const [runId] = seedRuns(execDir, [answer()])
+    const items = join(root, 'items.json')
+    writeFileSync(items, JSON.stringify(replayItems()))
+    const batch = join(root, 'batch-replay.json')
+    writeFileSync(batch, JSON.stringify({
+      defaults: { task: 'T01', itemsFile: items, replaysDir: 'replays-from-defaults' },
+      replays: [{ run: runId, replayer: 'R1' }],
+    }), 'utf8')
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root, '--replays-dir', 'replays-from-flag'], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /batch replay ok：1 项/)
+    assert.equal(existsSync(join(execDir, 'replays-from-flag', `${runId}-R1.json`)), true)
+    assert.equal(existsSync(join(execDir, 'replays-from-defaults')), false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

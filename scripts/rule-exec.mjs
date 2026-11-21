@@ -1151,6 +1151,7 @@ export function parseReplayItems(flags) {
 }
 
 function runReplay(flags) {
+  if (flags.file) return runReplayBatch(flags)
   const items = parseReplayItems(flags)
   need(flags, ['rule', 'task', 'run', 'replayer'])
   const execDir = execDirOf(flags)
@@ -1159,6 +1160,45 @@ function runReplay(flags) {
   const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items }, { execDir, replaysDir: dir })
   console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
   return 0
+}
+
+/** 批量 replay：一次进程落账多份复述，减少编排往返；单条失败只记该项，不中断整批 */
+function runReplayBatch(flags) {
+  need(flags, ['rule', 'file'])
+  let doc
+  try {
+    doc = JSON.parse(readFileSync(resolve(flags.file), 'utf8').replace(/^\uFEFF/, ''))
+  } catch (e) {
+    throw fail(2, `--file 读取失败：${e.message}`)
+  }
+  if (!Array.isArray(doc?.replays) || doc.replays.length === 0) throw fail(2, '--file 须是 { replays: [...] } 且非空')
+  const defaults = doc.defaults ?? {}
+  const execDir = execDirOf(flags)
+  const dir = (flags['replays-dir'] ?? defaults.replaysDir) ? resolveReplaysDir(execDir, flags['replays-dir'] ?? defaults.replaysDir) : undefined
+  const failures = []
+  let ok = 0
+  doc.replays.forEach((item, i) => {
+    const run = item?.run
+    const replayer = item?.replayer
+    const label = `第 ${i + 1} 项（${run ?? '?'} / ${replayer ?? '?'}）`
+    try {
+      const task = item?.task ?? defaults.task
+      if (!task || !run || !replayer) throw fail(2, '缺 task / run / replayer（task 可在 defaults 提供）')
+      const inlineItems = item?.items ?? defaults.items
+      const itemsFile = item?.itemsFile ?? defaults.itemsFile
+      if (inlineItems && itemsFile) throw fail(2, 'items 与 itemsFile 只能二选一')
+      const items = inlineItems ?? (itemsFile ? JSON.parse(readFileSync(resolve(itemsFile), 'utf8').replace(/^\uFEFF/, '')) : undefined)
+      if (!items) throw fail(2, '缺 items（或 itemsFile）')
+      const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items }, { execDir, replaysDir: dir })
+      console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
+      ok += 1
+    } catch (e) {
+      failures.push(`${label}：${e.message}`)
+    }
+  })
+  for (const f of failures) console.error(f)
+  console.log(`batch replay ${failures.length ? `失败：${ok}/${doc.replays.length} 项` : `ok：${ok} 项`}`)
+  return failures.length ? 1 : 0
 }
 
 /** replay-input：构造复述输入（full = 整条规则；slim = 义务清单），可 dump 供 A/B 复现 */

@@ -57,6 +57,26 @@ test('FORMAT_SPEC 迁移快照：长度与 sha256 不变（防文本被改短）
   assert.equal(createHash('sha256').update(FORMAT_SPEC).digest('hex'), 'dbff5011c6ca84c8b5d7ac65cf6f663c15442f16c9ee744d239bf75e7445ea92')
 })
 
+test('wrapAnswer：applicability / target / anchor 含盘符绝对路径均当场拒；相对表述与 URL 不误伤', () => {
+  const bases = commandElements()
+  for (const [field, value] of [
+    ['applicability', 'retro-skills 仓库（工作区 d:\\Seed\\retro-skills）rules/ 目录'],
+    ['target', '统计 d:\\Seed\\retro-skills 下 .md 数量'],
+    ['anchor', 'd:\\Seed\\retro-skills\\rules\\x.md:6'],
+    ['anchor', '详见 [x](file:///d:/Seed/rules/x.md:6)'],
+  ]) {
+    const r = wrapAnswer({ ...bases, [field]: value }, {})
+    assert.equal(r.ok, false, `${field} 应被拒`)
+    assert.ok(r.errors.some((e) => e.includes(field) && e.includes('盘符')), `${field} 应提示盘符`)
+  }
+
+  const okRel = wrapAnswer({ ...bases, applicability: 'retro-skills 仓库 rules/ 目录' }, {})
+  assert.equal(okRel.ok, true)
+
+  const okUrl = wrapAnswer({ ...bases, target: '统计 https://example.com 指向的文件数' }, {})
+  assert.equal(okUrl.ok, true)
+})
+
 test('wrapAnswer：命令锚由命令 + 输出首行派生；selfCheck o1–o6 全派生', () => {
   const { ok, errors, answer } = wrapAnswer(commandElements(), {})
   assert.deepEqual(errors, [])

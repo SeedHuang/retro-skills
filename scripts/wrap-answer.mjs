@@ -115,6 +115,21 @@ export function wrapAnswer(elements, task = {}) {
   if (!anchor && outputFirst && numbersCommand) anchor = `命令：${numbersCommand}；输出首行：${outputFirst}`
   if (!anchor) errors.push('缺出处：给 anchor（path:line / 引用件路径），或给 numbersCommand + commandOutputFirstLine 由脚本派生命令锚')
 
+  // 盘符绝对路径换机不可复现：要素层当场拒（不落 submissions、不计 attempt），比 precheck 更早。
+  // 覆盖自由文本字段 applicability / target / anchor（含命令锚：命令带盘符同样不可复现）。
+  // 口径对齐 check-machine-paths.mjs 的 MACHINE_PATH_RE（含 file:///d:/ 形式）；前导更严是为避免自由文本误伤（如 "R&D:x/y"）。
+  const DRIVE_PATH = /(?:^|[\s（(；;：:])[A-Za-z]:[\\/]|file:\/\/\/[A-Za-z]:[\\/]/i
+  const driveFields = [
+    ['applicability', applicability, '改写成仓库相对表述，如「retro-skills 仓库 rules/ 目录」'],
+    ['target', target, '改写成仓库内相对表述，不要带机器盘符'],
+    ['anchor', anchor, '改用 path:line / 引用件路径 / 不含盘符的命令锚'],
+  ]
+  for (const [field, value, advice] of driveFields) {
+    if (value && DRIVE_PATH.test(value)) {
+      errors.push(`${field} 含盘符绝对路径（换机不可复现）：${advice}`)
+    }
+  }
+
   const anchorQuote = String(e.anchorQuote ?? '').trim() || outputFirst
   if (!anchorQuote) errors.push('缺 anchorQuote：path:line 锚须给该行原文逐字引用')
 
