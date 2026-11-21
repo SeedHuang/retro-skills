@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf } from './rule-report.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
@@ -114,6 +114,97 @@ test('渲染报告：数据段填好、AI 段留白、库内两段缺 manifest �
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('batchSuspect：阈值两侧与空数组', () => {
+  assert.deepEqual(batchSuspect([116000, 116000, 116000, 116000, 116000, 116000, 116000, 116000, 116000]), { n: 9, k: 1, suspect: true })
+  assert.equal(batchSuspect([1, 2, 3, 1, 2, 3, 1, 2, 3]).suspect, true)   // k=3，等于阈值 3
+  assert.equal(batchSuspect([1, 2, 3, 4, 1, 2, 3, 4, 1]).suspect, false)  // k=4，高于阈值
+  assert.equal(batchSuspect([1, 2, 3, 4, 5, 6, 7, 8, 8]).suspect, false)  // k=8
+  assert.equal(batchSuspect([]).suspect, false)
+  // n<3 无分布可言：去重值再少也不告警
+  assert.equal(batchSuspect([5]).suspect, false)
+  assert.equal(batchSuspect([1, 2]).suspect, false)
+  assert.equal(batchSuspect([1, 1]).suspect, false)
+})
+
+test('报告 §5：同版本 9 份同值告警；跨版本不计入同批', () => {
+  const root = fixture()
+  try {
+    const cfg = locateConfig(root, 'demo')
+    const { cases, answers } = loadInputs(cfg)
+    const render = () => renderReport({ cfg, root, result: RESULT, cases, answers, version: 'v9', generatedAt: '2026-11-21T00:00:00Z', snapshotPath: cfg.snapshot, model: 'test-model', modelId: 'test-model' })
+    const exec = join(root, 'tools/docgen/models/rules/jsons/demo/execution')
+    const runs = join(exec, 'runs')
+    mkdirSync(runs, { recursive: true })
+    writeFileSync(join(exec, 'manifest.json'), JSON.stringify({ rule: 'demo', version: 'v9', overall: 'fail', skipped: [], tasks: {} }))
+    const write = (i, specVersion) => writeFileSync(join(runs, `T01-x-${i}.json`), JSON.stringify({ runId: `T01-x-${i}`, specVersion, modelId: 'test-model', duration_ms: 116000 }))
+
+    for (let i = 0; i < 9; i += 1) write(i, 'v9')
+    assert.match(render(), /疑似批次计时（9 份仅 1 个不同值）/)
+
+    rmSync(runs, { recursive: true, force: true })
+    mkdirSync(runs, { recursive: true })
+    for (let i = 0; i < 5; i += 1) write(i, 'v9')
+    for (let i = 5; i < 9; i += 1) write(i, 'v8')
+    const md = render()
+    assert.match(md, /疑似批次计时（5 份仅 1 个不同值）/)
+    assert.doesNotMatch(md, /9 份仅/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('renderFactBlock：五句固定句式 + 标记；缺失/不一致走兜底', () => {
+  const dims = { understanding: 'pass', execution: 'pass', token: '阈值内', perf: '已度量' }
+  const submissions = [
+    { outcome: 'accepted', attempt: 1 }, { outcome: 'accepted', attempt: 1 },
+    { outcome: 'accepted', attempt: 1 }, { outcome: 'rejected', attempt: 1 },
+  ]
+  const block = renderFactBlock({ dims, submissions, specVersion: 'v9', roundMeta: { durationMs: 727000, measure: 'measure-command' }, samples: { runs: 9, replays: 27, stability: [3, 3, 3] } })
+  const lines = block.split('\n').filter((l) => l.trim() && !l.startsWith('<!--'))
+  assert.equal(lines.length, 5)
+  assert.equal(lines[0], '四维：理解度 pass、执行度 pass、token 阈值内、性能 已度量（来源：§1–§5 与 eval/limits.json）。')
+  assert.equal(lines[1], '提交：一次通过 3/4 份，拒收 1 份（来源：submissions/）。')
+  assert.equal(lines[2], '版本：本轮 v9（来源：manifest.version）。')
+  assert.equal(lines[3], '端到端：12.1 分钟（727000ms，measure=measure-command）（来源：round-meta.json）。')
+  assert.equal(lines[4], '样本：run 9 份、复述 27 份、稳定性问法 3 个（来源：runs/、replays/、manifest 的 stability 字段）。')
+
+  const fallback = renderFactBlock({ dims, submissions: [], specVersion: 'v9', roundMeta: null, samples: { runs: 0, replays: 0, stability: [3, 3, 2] } })
+  assert.match(fallback, /端到端：未记录。/)
+  assert.match(fallback, /稳定性问法 不一致（3\/3\/2）/)
+})
+
+test('§6 事实块复述计数：按 run 反查版本/模型，不依赖目录名转义', () => {
+  const root = fixture()
+  try {
+    const base = 'tools/docgen/models/rules/jsons/demo/execution'
+    const put = (rel, obj) => {
+      const p = join(root, rel)
+      mkdirSync(dirname(p), { recursive: true })
+      writeFileSync(p, JSON.stringify(obj))
+    }
+    put(`${base}/manifest.json`, { rule: 'demo', version: 'v9', overall: 'fail', skipped: [], tasks: {} })
+    // run 的 modelId 含空格：目录被 safeName 转义成 DeepSeek-V4.1-Flash
+    put(`${base}/runs/20261121/DeepSeek V4.1 Flash/T01-a.json`, { runId: 'T01-a', specVersion: 'v9', modelId: 'DeepSeek V4.1 Flash' })
+    put(`${base}/runs/20261120/DeepSeek V4.1 Flash/T01-old.json`, { runId: 'T01-old', specVersion: 'v8', modelId: 'DeepSeek V4.1 Flash' })
+    put(`${base}/replays/20261121-v9/DeepSeek-V4.1-Flash/T01-a-R1.json`, { runId: 'T01-a', replayerId: 'R1' })
+    put(`${base}/replays/20261120-v8/DeepSeek-V4.1-Flash/T01-old-R1.json`, { runId: 'T01-old', replayerId: 'R1' })
+    put(`${base}/replays/superseded/T01-a-R1.json`, { runId: 'T01-a', replayerId: 'R1' })
+    const md = renderModelReport(root, 'DeepSeek V4.1 Flash')
+    assert.match(md, /样本：run 0 份、复述 1 份/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('renderReport：§6 含事实块、不残留占位、AI 段不复算毫秒数', () => {
+  const root = fixture()
+  try {
+    putRoundMeta(root, { 'test-model': { specVersion: 'v9', durationMs: 727000, measure: 'measure-command' } })
+    const md = renderModelReport(root, 'test-model')
+    assert.match(md, /<!-- fact-block:start -->[\s\S]*<!-- fact-block:end -->/)
+    assert.doesNotMatch(md, /\{\{factBlock\}\}/)
+    assert.match(md, /端到端：12\.1 分钟（727000ms，measure=measure-command）/)
+    const ai = md.split('### 6.1')[1] ?? ''
+    assert.doesNotMatch(ai, /727000/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 test('§1 执行性能含整轮端到端时长（round-meta）', () => {
@@ -226,7 +317,7 @@ test('四维口径：语义可核前置门与执行性能统计', () => {
     assert.equal(performanceStats(root, 'demo').measured, false)
     put(`${base}/execution/runs/T01-01.json`, { duration_ms: 120 })
     put(`${base}/execution/runs/T01-02.json`, { duration_ms: 80 })
-    assert.deepEqual(performanceStats(root, 'demo'), { n: 2, measured: true, p50: 80, p99: 120, mean: 100 })
+    assert.deepEqual(performanceStats(root, 'demo'), { n: 2, measured: true, p50: 80, p99: 120, mean: 100, durations: [120, 80] })
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -348,7 +439,7 @@ test('performanceStats：只统计当前 specVersion', () => {
   put(`${base}/runs/20261118/DeepSeek/a.json`, { runId: 'T01-20261118-01', specVersion: 'v5', duration_ms: 100 })
   put(`${base}/runs/20261118/DeepSeek/b.json`, { runId: 'T01-20261118-02', specVersion: 'v5', duration_ms: 300 })
   try {
-    assert.deepEqual(performanceStats(root, 'demo'), { n: 2, measured: true, p50: 100, p99: 300, mean: 200 })
+    assert.deepEqual(performanceStats(root, 'demo'), { n: 2, measured: true, p50: 100, p99: 300, mean: 200, durations: [100, 300] })
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

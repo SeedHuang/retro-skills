@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { readAnchorText } from './lib/fact-check.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
@@ -188,12 +189,58 @@ function parseFlags(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i]
     if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
+    const bare = name.slice(2)
+    if (bare === 'conclusion' || bare.startsWith('conclusion')) {
+      throw fail(2, `未知参数：${name}；不代写结论（红线见 scripts/wrap-answer.mjs:4-5）`)
+    }
     const value = argv[i + 1]
     if (value === undefined || value.startsWith('--')) throw fail(2, `${name} 缺值`)
-    flags[name.slice(2)] = value
+    flags[bare] = value
     i += 1
   }
   return flags
+}
+
+/** flags 模式下可单独给的字段（与 --elements 互斥） */
+const FIELD_FLAGS = ['anchor', 'applicability', 'target', 'has-numbers', 'lookup-hit', 'numbers-command', 'claim-subject', 'claim-value', 'claim-subject-file', 'claim-value-file', 'anchor-quote-file', 'miss-report', 'miss-report-file', 'authorization', 'authorization-file']
+
+const readFieldFile = (flags, key) => {
+  const p = flags[key]
+  if (p === undefined) return undefined
+  const abs = resolve(p)
+  if (!existsSync(abs)) throw fail(2, `单值文件为空：--${key}（文件不存在：${p}）`)
+  const text = readFileSync(abs, 'utf8').trim()
+  if (!text) throw fail(2, `单值文件为空：--${key}`)
+  return text
+}
+
+const pickField = (flags, name) => {
+  const direct = flags[name]
+  const fromFile = readFieldFile(flags, `${name}-file`)
+  if (direct !== undefined && fromFile !== undefined) throw fail(2, `--${name} 与 --${name}-file 只能二选一`)
+  return direct ?? fromFile
+}
+
+/** 由字段 flag 组装要素（不派生任何实质值，只做取值与文件读取） */
+function elementsFromFlags(flags) {
+  if (flags.anchor === undefined || String(flags.anchor).trim() === '') {
+    throw fail(2, '缺 --anchor：形如 rules/evidence-before-conclusion.md:6，或「命令：…；输出首行：…」')
+  }
+  const e = {
+    anchor: flags.anchor,
+    applicability: flags.applicability,
+    target: flags.target,
+    hasNumbers: flags['has-numbers'],
+    lookupHit: flags['lookup-hit'],
+    numbersCommand: flags['numbers-command'],
+    claimSubject: pickField(flags, 'claim-subject'),
+    claimValue: pickField(flags, 'claim-value'),
+    anchorQuote: readFieldFile(flags, 'anchor-quote-file'),
+    missReport: pickField(flags, 'miss-report'),
+    authorization: pickField(flags, 'authorization'),
+  }
+  for (const k of Object.keys(e)) if (e[k] === undefined) delete e[k]
+  return e
 }
 
 const need = (flags, names) => {
@@ -203,7 +250,11 @@ const need = (flags, names) => {
 function main(argv = process.argv.slice(2)) {
   try {
     const flags = parseFlags(argv)
-    need(flags, ['rule', 'task', 'elements'])
+    need(flags, ['rule', 'task'])
+    const hasElements = flags.elements !== undefined
+    const fieldGiven = FIELD_FLAGS.filter((f) => flags[f] !== undefined)
+    if (hasElements && fieldGiven.length) throw fail(2, '--elements 与字段 flag 互斥：二选一')
+    if (!hasElements && fieldGiven.length === 0) throw fail(2, '必须给 --elements，或字段 flags（如 --anchor）')
     const root = flags.root ? resolve(flags.root) : REPO
     const tasksPath = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', flags.rule, 'execution', 'tasks.json')
     if (!existsSync(tasksPath)) throw fail(2, `缺 tasks.json：${tasksPath}`)
@@ -211,13 +262,24 @@ function main(argv = process.argv.slice(2)) {
     const task = doc.tasks?.find((t) => t.id === flags.task)
     if (!task) throw fail(2, `无此任务：${flags.task}`)
 
-    const text = readFileSync(resolve(flags.elements), 'utf8')
-    const parsed = parseElements(text)
+    const text = hasElements ? readFileSync(resolve(flags.elements), 'utf8') : JSON.stringify(elementsFromFlags(flags))
+    const parsed = hasElements ? parseElements(text) : { elements: elementsFromFlags(flags), errors: [] }
     const wrapped = parsed.errors.length ? { ok: false, errors: parsed.errors } : wrapAnswer(parsed.elements, task)
     if (!wrapped.ok) {
       for (const e of wrapped.errors) console.error(`wrap-answer: ${e}`)
       console.log(`wrap-answer 失败：${wrapped.errors.length} 个错误`)
       return 1
+    }
+    // 引文校验（flags 模式）：复用 fact-check 的读行函数，禁止另写一套（spec §3.2）
+    if (!hasElements) {
+      const anchor = wrapped.answer.anchor
+      const hay = readAnchorText(anchor, root)
+      if (hay === null && !/^命令\s*[:：]/.test(anchor)) {
+        throw fail(2, `锚不可解析：${anchor}；请给真实存在的 path:line 或引用件路径（命令锚不受此校验）`)
+      }
+      if (hay !== null && !hay.includes(wrapped.answer.anchorQuote)) {
+        throw fail(2, `anchorQuote 不是锚指向行的原文子串：锚 ${anchor}；原文片段「${hay.slice(0, 40)}」`)
+      }
     }
     const promptChars = promptCharsFor({ root, rule: flags.rule, task })
     const completionChars = text.length

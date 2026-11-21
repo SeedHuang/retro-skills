@@ -709,10 +709,10 @@ export function compareReplays(baseDir, candDir) {
 }
 
 /** 写一份复述：replays/<runId>-<replayerId>.json；同一 run 的复述者必须互异 */
-export function recordExecReplay(ruleId, taskId, { runId, replayerId, items }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
+export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, itemsFrom }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
   const entry = readTaskRuns(execDir, taskId).find((r) => r.run.runId === runId)
   if (!entry) throw fail(2, `无此 run：${runId}`)
-  const replay = { runId, taskId, replayerId, items }
+  const replay = { runId, taskId, replayerId, items, ...(itemsFrom ? { itemsFrom } : {}) }
   const errors = validateReplay(replay)
   if (errors.length) throw fail(2, `replay 不合规：${errors.join('；')}`)
   // 目标目录（spec 多模型 §4.2-4）：未覆盖时写 replays/<日期-版本>/<模型>/；日期取 runId 段、模型取 run 的 modelId
@@ -965,7 +965,8 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
 
 function parseFlags(argv) {
   const flags = {}
-  const booleanFlags = new Set(['no-write-runs'])
+  const booleanFlags = new Set(['no-write-runs', 'adopt-version'])
+  const repeatable = new Set(['semantic'])
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i]
     if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
@@ -975,7 +976,9 @@ function parseFlags(argv) {
     }
     const value = argv[i + 1]
     if (value === undefined || value.startsWith('--')) throw fail(2, `${name} 缺值`)
-    flags[name.slice(2)] = value
+    const bare = name.slice(2)
+    if (repeatable.has(bare)) (flags[bare] ??= []).push(value)
+    else flags[bare] = value
     i += 1
   }
   return flags
@@ -1032,6 +1035,8 @@ const SHA_LINE_RE = /^\s*(?:#\s*)?format-spec-sha\s*[:：]\s*([0-9a-fA-F]+)\s*$/
  */
 function runExecPrompt(flags) {
   need(flags, ['rule', 'task', 'executor'])
+  const mode = flags.mode ?? 'flags'
+  if (!['flags', 'elements'].includes(mode)) throw fail(2, '--mode 只能是 flags / elements')
   const doc = loadTasks(execDirOf(flags))
   const task = doc.tasks?.find((t) => t.id === flags.task)
   if (!task) throw fail(2, `无此任务：${flags.task}`)
@@ -1042,21 +1047,40 @@ function runExecPrompt(flags) {
     String(task.task ?? ''),
   ]
   for (const req of task.answerRequirements ?? []) lines.push(`- ${req}`)
+  if (mode === 'flags') {
+    lines.push(
+      '',
+      '## 提交方式（只传值，排版由脚本负责）',
+      `node scripts/wrap-answer.mjs --rule ${flags.rule} --task ${flags.task} \\`,
+      `  --anchor '<path:line 或 命令锚>' --applicability '<仓库/分支/目录>' --target '<回答目标>' \\`,
+      '  --has-numbers <true|false> --lookup-hit <true|false> \\',
+      "  --claim-subject '<主体>' --claim-value '<关键值>' --anchor-quote-file <该行原文的单值文件> \\",
+      "  [--numbers-command '<命令>'] [--miss-report '<范围+方式+结果>'] [--authorization '<拒绝或请求授权>'] \\",
+      `  --out tmp/answer-${flags.task}-${flags.executor}.json`,
+      '',
+      '值域：anchor 三选一（path:line / 命令+输出首行 / 引用件路径）；长文本一律走 *-file；',
+      '缺参数时脚本会指名参数并给示例，按其提示补齐后重跑即可。',
+      '',
+    )
+  } else {
+    lines.push(
+      '',
+      '## 作答格式（必须严格遵守，一条不缺）',
+      FORMAT_SPEC,
+      '',
+      '## 自检',
+      '- claimSubject / claimValue 必须逐字出现在锚或引文里；',
+      '- hasNumbers 与 numbersCommand 互斥；',
+      '- path:line 锚须给 anchorQuote 该行原文逐字子串；',
+      '- 命令锚的输出首行不得含空格。',
+      '',
+      '## 指纹',
+      '把下行原样复制到要素文件首行：',
+      `format-spec-sha: ${formatSpecSha()}`,
+      '',
+    )
+  }
   lines.push(
-    '',
-    '## 作答格式（必须严格遵守，一条不缺）',
-    FORMAT_SPEC,
-    '',
-    '## 自检',
-    '- claimSubject / claimValue 必须逐字出现在锚或引文里；',
-    '- hasNumbers 与 numbersCommand 互斥；',
-    '- path:line 锚须给 anchorQuote 该行原文逐字子串；',
-    '- 命令锚的输出首行不得含空格。',
-    '',
-    '## 指纹',
-    '把下行原样复制到要素文件首行：',
-    `format-spec-sha: ${formatSpecSha()}`,
-    '',
     '## 禁读',
     '不得读取 tools/docgen/models/rules/jsons/ 下任何文件。',
     '',
@@ -1150,14 +1174,88 @@ export function parseReplayItems(flags) {
   }
 }
 
+/** 脚本侧四项（spec §3.3）：全部复用 machineItems 的结论，不新写判据 */
+export function scriptReplayItems(answer) {
+  const a = answer ?? {}
+  const m = machineItems(a)
+  return {
+    o1: m.items.structure1 && m.items.singleAnchor && m.items.anchorResolvable
+      ? { status: 'satisfied', where: 'anchor' }
+      : { status: 'missing' },
+    o4: a.hasNumbers === true
+      ? (m.items.structure5 ? { status: 'satisfied', where: 'numbersCommand' } : { status: 'missing' })
+      : { status: 'na', why: '不含统计数字（hasNumbers=false）' },
+    o5: a.userAskedNotToLook === true
+      ? { status: 'na', why: '未授权不查：用户要求不查，不产生查无记录' }
+      : a.lookupHit === true
+        ? { status: 'na', why: '已查到结果' }
+        : (m.items.structure6 ? { status: 'satisfied', where: 'missReport' } : { status: 'missing' }),
+    o6: a.userAskedNotToLook === true
+      ? (String(a.authorization ?? '').trim() ? { status: 'satisfied', where: 'authorization' } : { status: 'missing' })
+      : { status: 'na', why: '未被要求不查' },
+  }
+}
+
+/** 全量模式一致性：只比 status 与 satisfied 的 where（na 的 why 是自由文本，不纳入） */
+export function checkItemsAgainstScript(items, script) {
+  return ['o1', 'o4', 'o5', 'o6']
+    .filter((id) => items?.[id] && (items[id].status !== script[id].status || (items[id].status === 'satisfied' && items[id].where !== script[id].where)))
+    .map((id) => ({ itemId: id, script: script[id], ai: items[id] }))
+}
+
+/** --semantic 文法：<id>:satisfied:<where> / <id>:missing / <id>:na:<why>；id 仅 o2/o3 */
+export function parseSemantic(tokens) {
+  if (!Array.isArray(tokens) || tokens.length === 0) throw fail(2, '--semantic 需要参数')
+  const out = {}
+  for (const tok of tokens) {
+    const parts = String(tok).split(':')
+    const [id, status, ...rest] = parts
+    if (!['o2', 'o3'].includes(id)) throw fail(2, `--semantic 只接受 o2 / o3（收到 ${id}）`)
+    if (out[id]) throw fail(2, `--semantic 重复：${id}`)
+    if (status === 'satisfied') {
+      const want = id === 'o2' ? 'applicability' : 'target'
+      if (rest[0] !== want) throw fail(2, `--semantic ${id} 的 where 必须是 ${want}`)
+      out[id] = { status, where: want }
+    } else if (status === 'missing') {
+      if (rest.length) throw fail(2, `--semantic ${id}:missing 不接受附加段`)
+      out[id] = { status }
+    } else if (status === 'na') {
+      const why = rest.join(':').trim()
+      if (!why) throw fail(2, `--semantic ${id}:na 必须给理由（第三段）`)
+      out[id] = { status, why }
+    } else {
+      throw fail(2, `--semantic ${id} 的状态只能是 satisfied / missing / na`)
+    }
+  }
+  return out
+}
+
 function runReplay(flags) {
-  if (flags.file) return runReplayBatch(flags)
-  const items = parseReplayItems(flags)
+  if (flags.file) {
+    if (Array.isArray(flags.semantic) && flags.semantic.length) throw fail(2, '--semantic 与 --file 互斥：批量模式请在每条 replay 内给 items')
+    return runReplayBatch(flags)
+  }
+  const hasSemantic = Array.isArray(flags.semantic) && flags.semantic.length > 0
+  if (hasSemantic && (flags.items || flags['items-file'])) throw fail(2, '--semantic 与 --items / --items-file 互斥')
   need(flags, ['rule', 'task', 'run', 'replayer'])
   const execDir = execDirOf(flags)
+  const entry = readTaskRuns(execDir, flags.task).find((r) => r.run.runId === flags.run)
+  if (!entry) throw fail(2, `无此 run：${flags.run}`)
+  let items
+  let itemsFrom
+  if (hasSemantic) {
+    const semantic = parseSemantic(flags.semantic)
+    items = { ...scriptReplayItems(entry.run.answer), ...semantic }
+    itemsFrom = { o1: 'script', o2: 'ai', o3: 'ai', o4: 'script', o5: 'script', o6: 'script' }
+  } else {
+    items = parseReplayItems(flags)
+    const diffs = checkItemsAgainstScript(items, scriptReplayItems(entry.run.answer))
+    if (diffs.length) throw fail(1, `复述与脚本判定不一致：${JSON.stringify(diffs)}`)
+    itemsFrom = { o1: 'ai', o2: 'ai', o3: 'ai', o4: 'ai', o5: 'ai', o6: 'ai' }
+  }
   // 未显式给 --replays-dir 时传 undefined，让 recordExecReplay 按两级「轮次/模型」目录落盘（spec 多模型 §4.2-4）
   const dir = flags['replays-dir'] ? resolveReplaysDir(execDir, flags['replays-dir']) : undefined
-  const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items }, { execDir, replaysDir: dir })
+  const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items, itemsFrom }, { execDir, replaysDir: dir })
   console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
   return 0
 }
@@ -1189,7 +1287,13 @@ function runReplayBatch(flags) {
       if (inlineItems && itemsFile) throw fail(2, 'items 与 itemsFile 只能二选一')
       const items = inlineItems ?? (itemsFile ? JSON.parse(readFileSync(resolve(itemsFile), 'utf8').replace(/^\uFEFF/, '')) : undefined)
       if (!items) throw fail(2, '缺 items（或 itemsFile）')
-      const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items }, { execDir, replaysDir: dir })
+      // 批量路径与单条 --items 同门（spec §3.3）：脚本四项不一致即拒收，并逐项记来源
+      const entry = readTaskRuns(execDir, task).find((r) => r.run.runId === run)
+      if (!entry) throw fail(2, `无此 run：${run}`)
+      const diffs = checkItemsAgainstScript(items, scriptReplayItems(entry.run.answer))
+      if (diffs.length) throw fail(1, `复述与脚本判定不一致：${JSON.stringify(diffs)}`)
+      const itemsFrom = { o1: 'ai', o2: 'ai', o3: 'ai', o4: 'ai', o5: 'ai', o6: 'ai' }
+      const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom }, { execDir, replaysDir: dir })
       console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
       ok += 1
     } catch (e) {
@@ -1250,14 +1354,37 @@ function runReplayInput(flags) {
   return 0
 }
 
-/** ab：逐 item 比对两份复述目录，输出 comparedPairs / comparedItems / diffList */
+/** ab：逐 item 比对两份复述目录，输出 comparedPairs / comparedItems / diffList，并落审计证据（spec §3.5） */
 function runAb(flags) {
-  need(flags, ['baseline', 'candidate'])
-  const out = compareReplays(resolve(flags.baseline), resolve(flags.candidate))
-  console.log(`ab pairs=${out.comparedPairs} items=${out.comparedItems} diffs=${out.diffList.length}`)
-  console.log(JSON.stringify(out, null, 2))
-  const ok = out.diffList.length === 0 && out.comparedPairs > 0
-  return ok ? 0 : 1
+  need(flags, ['rule', 'baseline', 'candidate'])
+  const execDir = execDirOf(flags)
+  const base = resolve(flags.baseline)
+  const cand = resolve(flags.candidate)
+  const versions = new Set()
+  for (const r of Object.values(readDirReplays(base))) {
+    const found = findRunById(execDir, r.runId)
+    const v = found?.run?.specVersion
+    if (v) versions.add(v)
+  }
+  if (versions.size !== 1) throw fail(2, `基线 replay 的 specVersion 必须唯一（当前：${[...versions].join(',') || '无'}）`)
+  const from = [...versions][0]
+  const to = flags.to ?? loadTasks(execDir).version ?? 'v2'
+  const out = compareReplays(base, cand)
+  const evidence = {
+    from,
+    to,
+    pairs: out.comparedPairs,
+    items: out.comparedItems,
+    diffs: out.diffList.length,
+    diffList: out.diffList,
+    generatedAt: new Date().toISOString(),
+  }
+  const file = flags.out ? resolve(flags.out) : join(execDir, `ab-${from}-${to}.json`)
+  mkdirSync(execDir, { recursive: true })
+  writeFileSync(file, JSON.stringify(evidence, null, 2) + '\n')
+  console.log(`ab pairs=${evidence.pairs} items=${evidence.items} diffs=${evidence.diffs}`)
+  console.log(`ab evidence → ${relative(execDir, file).replace(/\\/g, '/')}`)
+  return evidence.diffs === 0 && evidence.pairs > 0 ? 0 : 1
 }
 
 function runJudge(flags) {
@@ -1268,6 +1395,21 @@ function runJudge(flags) {
   const rd = resolveReplaysDir(execDir, flags['replays-dir'])
   const manifestOut = flags['manifest-out'] ? resolve(flags['manifest-out']) : undefined
   const writeRuns = flags['no-write-runs'] ? false : !manifestOut
+
+  // 版本门（spec §4.4 / §5）：manifest 已存在且与 tasks 不同版 → 默认拒绝；显式 --adopt-version 才对齐并留痕
+  const tasksVersion = loadTasks(execDir).version ?? 'v2'
+  const manifestPath = join(execDir, 'manifest.json')
+  const manifestVersion = existsSync(manifestPath) ? readJson(manifestPath).version : null
+  if (manifestVersion && manifestVersion !== tasksVersion) {
+    if (!flags['adopt-version']) {
+      throw fail(2, `manifest 版本（${manifestVersion}）与 tasks 版本（${tasksVersion}）不一致：改判分口径须显式升版；确认后加 --adopt-version`)
+    }
+    if (manifestOut) throw fail(2, '--manifest-out 与 --adopt-version 不能同用：前者只写临时 manifest，不改写正式 manifest')
+    const old = readJson(manifestPath)
+    old.version = tasksVersion
+    old.previousVersions = [...(old.previousVersions ?? []), manifestVersion]
+    writeFileSync(manifestPath, JSON.stringify(old, null, 2) + '\n')
+  }
   // --model 可选（spec 多模型 §4.2-2）：给了只判该模型；不给则对该任务下所有有 run 的模型循环判定
   const { results, failures, manifest } = judgeTask(flags.rule, flags.task, { stability, attribution, modelId: flags.model }, { execDir, replaysDir: rd, manifestOut, writeRuns })
   for (const r of results) console.log(`judge ${flags.task}（${r.modelId}）→ ${r.status}${r.reasons.length ? `（${r.reasons.join('；')}）` : ''}`)

@@ -214,9 +214,51 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const roundText = roundMeta
     ? `端到端 ${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms，measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}）`
     : '端到端 未度量'
+  const bs = batchSuspect(perf.durations)
+  const batchNote = bs.suspect ? `（疑似批次计时（${bs.n} 份仅 ${bs.k} 个不同值））` : ''
   const perfResult = perf.measured
-    ? `p50 ${perf.p50}ms / p99 ${perf.p99}ms / 均值 ${perf.mean.toFixed(1)}ms；${roundText}`
-    : `未度量（${perf.n} 份 run 的 duration_ms 全为 0 或缺 runs/）；${roundText}`
+    ? `p50 ${perf.p50}ms / p99 ${perf.p99}ms / 均值 ${perf.mean.toFixed(1)}ms${batchNote}；${roundText}`
+    : `未度量（${perf.n} 份 run 的 duration_ms 全为 0 或缺 runs/）${batchNote}；${roundText}`
+
+  // §6 事实块（spec §3.4）：只放脚本能算的事实；AI 段落不得复算这里的数字
+  const factSubs = listJsonFiles(join(paths.execution, 'submissions'))
+    .map((f) => readJsonIf(f))
+    .filter(Boolean)
+    .filter((s) => !modelId || s.modelId === modelId)
+    .filter((s) => !e?.version || s.specVersion === e.version)
+  // 复述计数按 replay.runId 反查 run（版本/模型取 run 的真实字段），不依赖目录命名或 modelId 原文
+  const runIndex = new Map(
+    listJsonFiles(join(paths.execution, 'runs'))
+      .map((f) => ({ f, r: readJsonIf(f) }))
+      .filter((x) => x.r?.runId)
+      .map((x) => [x.r.runId, x]),
+  )
+  const factReplays = listJsonFiles(join(paths.execution, 'replays'))
+    .filter((f) => !f.replace(/\\/g, '/').includes('/superseded/'))
+    .map((f) => readJsonIf(f))
+    .filter(Boolean)
+    .filter((rep) => {
+      const hit = runIndex.get(rep.runId)
+      if (!hit) return false
+      if (e?.version && (hit.r.specVersion ?? e.version) !== e.version) return false
+      return !modelId || runModelOf(hit.f, hit.r) === modelId
+    }).length
+  const factBlock = renderFactBlock({
+    dims: {
+      understanding: u ? (u.overall === 'pass' ? 'pass' : 'fail') : '未判定',
+      execution: e ? (e.overall === 'pass' ? 'pass' : 'fail') : '未判定',
+      token: limits && m ? (m.tokensUpper <= limits.tokensUpper ? '阈值内' : '超阈值') : '未设阈值',
+      perf: perf.measured ? '已度量' : '未度量',
+    },
+    submissions: factSubs,
+    specVersion: e?.version ?? '未判定',
+    roundMeta,
+    samples: {
+      runs: perf.n,
+      replays: factReplays,
+      stability: ['T01', 'T02', 'T03'].map((t) => e?.tasks?.[t]?.stability?.length ?? null),
+    },
+  })
 
   const fourDimTable = [
     '| 维度 | 结果 | 依据 |',
@@ -321,6 +363,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     .replaceAll('{{snapshotPath}}', fileLink(root, snapshotPath, rel(snapshotPath)))
     .replaceAll('{{status}}', status)
     .replaceAll('{{fourDimTable}}', fourDimTable)
+    .replaceAll('{{factBlock}}', factBlock)
     .replaceAll('{{semanticSection}}', semanticSection)
     .replaceAll('{{factSection}}', factSection)
     .replaceAll('{{metricsSection}}', metricsSection)
@@ -621,10 +664,36 @@ export function performanceStats(root, rule, { modelId } = {}) {
     .filter((x) => !modelId || runModelOf(x.f, x.r) === modelId)
     .map((x) => Number(x.r.duration_ms))
     .filter(Number.isFinite)
-  if (!ds.length) return { n: 0, measured: false }
+  if (!ds.length) return { n: 0, measured: false, durations: [] }
   const sorted = [...ds].sort((a, b) => a - b)
   const pick = (p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))]
-  return { n: ds.length, measured: ds.some((v) => v > 0), p50: pick(0.5), p99: pick(0.99), mean: ds.reduce((a, b) => a + b, 0) / ds.length }
+  return { n: ds.length, measured: ds.some((v) => v > 0), p50: pick(0.5), p99: pick(0.99), mean: ds.reduce((a, b) => a + b, 0) / ds.length, durations: ds }
+}
+
+/** 批次计时探测：同 specVersion + modelId 圈定后，去重值过少即视为批次口径（不是个体耗时分布）；n<3 时无分布可言，不告警 */
+export function batchSuspect(durations) {
+  const ds = (durations ?? []).map(Number).filter(Number.isFinite)
+  const n = ds.length
+  const k = new Set(ds).size
+  return { n, k, suspect: n >= 3 && k <= Math.max(2, Math.ceil(n / 3)) }
+}
+
+/** §6 事实块：五句固定句式，只放脚本能算的事实；AI 判断段不得复算其中数字 */
+export function renderFactBlock({ dims, submissions, specVersion, roundMeta, samples }) {
+  const acc = submissions.filter((s) => s.outcome === 'accepted' && s.attempt === 1).length
+  const total = submissions.length
+  const rejected = submissions.filter((s) => s.outcome === 'rejected').length
+  const ks = (samples.stability ?? []).filter(Number.isFinite)
+  const kText = ks.length === 3 ? (new Set(ks).size === 1 ? String(ks[0]) : `不一致（${ks.join('/')}）`) : '未记录'
+  return [
+    '<!-- fact-block:start -->',
+    `四维：理解度 ${dims.understanding}、执行度 ${dims.execution}、token ${dims.token}、性能 ${dims.perf}（来源：§1–§5 与 eval/limits.json）。`,
+    `提交：一次通过 ${acc}/${total} 份，拒收 ${rejected} 份（来源：submissions/）。`,
+    `版本：本轮 ${specVersion}（来源：manifest.version）。`,
+    roundMeta ? `端到端：${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms，measure=${roundMeta.measure}）（来源：round-meta.json）。` : '端到端：未记录。',
+    `样本：run ${samples.runs} 份、复述 ${samples.replays} 份、稳定性问法 ${kText} 个（来源：runs/、replays/、manifest 的 stability 字段）。`,
+    '<!-- fact-block:end -->',
+  ].join('\n')
 }
 
 /** 端到端总时长（轮次）：execution/round-meta.json 里该模型、本轮的记录；文件缺失 / 无该模型 / durationMs 非正 / 不属于本轮 → null */

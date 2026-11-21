@@ -6,7 +6,7 @@
 > - 数字取数命令（输出首行为结论值）：
 >   - 清单字符：`node -e "const s=require('child_process').execSync('node scripts/rule-exec.mjs checklist --rule evidence-before-conclusion').toString();console.log(s.replace(/\s/g,'').length)"` → `272`
 >   - 规则字符：`node -e "const t=require('fs').readFileSync('rules/evidence-before-conclusion.md','utf8');console.log(t.replace(/\s+/g,'').length)"` → `636`
->   - A/B：`node scripts/rule-exec.mjs ab --baseline tmp/baseline-v8 --candidate tools/docgen/models/rules/jsons/evidence-before-conclusion/execution/replays-slim` → `ab pairs=27 items=162 diffs=0`
+>   - A/B：`node scripts/rule-exec.mjs ab --rule evidence-before-conclusion --baseline tmp/baseline-v8 --candidate tools/docgen/models/rules/jsons/evidence-before-conclusion/execution/replays-slim` → `ab pairs=27 items=162 diffs=0`
 >   - 复述合规：`node tmp/verify-slim.mjs` → `checklistSha1... same=true slimReplays=27 validateErrors=0 selfCheckDumps=0`
 > - 查无记录：不适用（以上均有引用结果）。
 > - 未授权不查：不适用（用户未要求不查）。
@@ -113,7 +113,7 @@ node scripts/rule-exec.mjs replay-input --rule evidence-before-conclusion --run 
 node scripts/rule-exec.mjs replay --rule evidence-before-conclusion --task T01 --run T01-20261118-10 --replayer R1 --items-file <items.json> --replays-dir replays-slim
 
 # 4) A/B（仅取 v8 的 27 份基线）
-node scripts/rule-exec.mjs ab --baseline tmp/baseline-v8 --candidate tools/docgen/models/rules/jsons/evidence-before-conclusion/execution/replays-slim
+node scripts/rule-exec.mjs ab --rule evidence-before-conclusion --baseline tmp/baseline-v8 --candidate tools/docgen/models/rules/jsons/evidence-before-conclusion/execution/replays-slim
 
 # 5) 三任务 judge（不改基线）
 node scripts/rule-exec.mjs judge --rule evidence-before-conclusion --task T01 --stability '<3 个变体>' \

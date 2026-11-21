@@ -2,12 +2,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { ANSWER_FIELDS, ELEMENT_KEYS, FORMAT_SPEC, REPO, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
+import { ANSWER_FIELDS, ELEMENT_KEYS, FORMAT_SPEC, REPO, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer, formatSpecSha } from './wrap-answer.mjs'
 import { validateSelfCheck } from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -227,4 +227,156 @@ test('CLI：真实 rule 的 T03 走 tasks.json 的 userAskedNotToLook', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+const line6 = () => readFileSync(join(REPO, 'rules', `${RULE}.md`), 'utf8').split(/\r?\n/)[5]
+const flagArgs = (quote) => ['--rule', RULE, '--task', 'T01',
+  '--anchor', 'rules/evidence-before-conclusion.md:6',
+  '--applicability', 'retro-skills 仓库 rules/ 目录',
+  '--target', '第 6 行写的义务',
+  '--has-numbers', 'false', '--lookup-hit', 'true',
+  '--claim-subject', '有出处', '--claim-value', '1. 有出处',
+  '--anchor-quote-file', quote]
+
+test('flags 全参 → 13 键按 ANSWER_FIELDS 顺序', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-'))
+  try {
+    const quote = join(dir, 'q.txt')
+    writeFileSync(quote, line6() + '\n')
+    const out = join(dir, 'a.json')
+    const r = spawnSync(process.execPath, [CLI, ...flagArgs(quote), '--out', out], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    const json = JSON.parse(readFileSync(out, 'utf8'))
+    assert.deepEqual(Object.keys(json), ANSWER_FIELDS)
+    assert.equal(json.anchorQuote, line6())
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('缺 --anchor → exit 2，错误含 anchor 与示例', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-'))
+  try {
+    const quote = join(dir, 'q.txt')
+    writeFileSync(quote, line6() + '\n')
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--applicability', 'x', '--target', 'y', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', '有出处', '--claim-value', '1. 有出处', '--anchor-quote-file', quote], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /anchor/)
+    assert.match(r.stdout + r.stderr, /rules\/.+\.md:\d+/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('--anchor-quote-file 空 → exit 2 且含单值文件为空', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-'))
+  try {
+    const empty = join(dir, 'empty.txt')
+    writeFileSync(empty, '')
+    const r = spawnSync(process.execPath, [CLI, ...flagArgs(empty)], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /单值文件为空/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('--elements 与字段 flag 同给 → exit 2', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-'))
+  try {
+    const elem = join(dir, 'a.elements.txt')
+    writeFileSync(elem, `format-spec-sha: ${formatSpecSha()}\nhasNumbers: false\n`)
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--elements', elem, '--anchor', 'rules/x.md:1'], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /互斥/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('AC12：flags 与 elements 同值产物 sha256 相等', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-'))
+  try {
+    const quote = join(dir, 'q.txt')
+    writeFileSync(quote, line6() + '\n')
+    const a = join(dir, 'flag.json')
+    const b = join(dir, 'elem.json')
+    const r1 = spawnSync(process.execPath, [CLI, ...flagArgs(quote), '--out', a], { encoding: 'utf8' })
+    assert.equal(r1.status, 0, r1.stderr)
+    const elem = join(dir, 'a.elements.txt')
+    writeFileSync(elem, [
+      'hasNumbers: false', 'lookupHit: true',
+      'anchor: rules/evidence-before-conclusion.md:6',
+      `anchorQuote: ${line6()}`,
+      'applicability: retro-skills 仓库 rules/ 目录',
+      'target: 第 6 行写的义务',
+      'claimSubject: 有出处', 'claimValue: 1. 有出处', '',
+    ].join('\n'))
+    const r2 = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--elements', elem, '--out', b], { encoding: 'utf8' })
+    assert.equal(r2.status, 0, r2.stderr)
+    const h = (p) => createHash('sha256').update(readFileSync(p)).digest('hex')
+    assert.equal(h(a), h(b))
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('AC5：含单引号的原文经文件逐字落盘', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-'))
+  const repoFile = join(REPO, 'tmp', 'tc-apostrophe.md')
+  try {
+    mkdirSync(join(REPO, 'tmp'), { recursive: true })
+    writeFileSync(repoFile, "it isn't a measurement\n")
+    const q = join(dir, 'apostrophe.txt')
+    writeFileSync(q, "it isn't a measurement\n")
+    const out = join(dir, 'q.json')
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--anchor', 'tmp/tc-apostrophe.md:1', '--applicability', 'x', '--target', 'y', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', 'measurement', '--claim-value', "isn't a measurement", '--anchor-quote-file', q, '--out', out], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(JSON.parse(readFileSync(out, 'utf8')).anchorQuote, readFileSync(q, 'utf8').trim())
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+    rmSync(repoFile, { force: true })
+  }
+})
+
+test('TC-M3-03：引文非锚行原文 → exit 2 且指出 anchorQuote 与原行片段', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-'))
+  try {
+    const wrong = join(dir, 'wrong.txt')
+    writeFileSync(wrong, '这不是第 6 行原文\n')
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--anchor', 'rules/evidence-before-conclusion.md:6', '--applicability', 'x', '--target', 'y', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', '这', '--claim-value', '原文', '--anchor-quote-file', wrong], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /anchorQuote/)
+    assert.match(r.stdout + r.stderr, /有出处/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('TC-M3-07：--conclusion 不存在 → exit 2 且提示红线', () => {
+  const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--conclusion', 'x'], { encoding: 'utf8' })
+  assert.equal(r.status, 2)
+  assert.match(r.stdout + r.stderr, /未知参数/)
+  assert.match(r.stdout + r.stderr, /不代写结论|红线/)
+})
+
+test('TC-M3-09：flags 模式不校验指纹（错的 sha 文件不影响）', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-'))
+  try {
+    const quote = join(dir, 'q.txt')
+    writeFileSync(quote, line6() + '\n')
+    // 错指纹文件放在 flags 命令的工作目录下：本模式既不读它，也不在产物里输出指纹
+    writeFileSync(join(dir, 'bad.elements.txt'), 'format-spec-sha: 000000000000\nhasNumbers: false\n')
+    const out = join(dir, 'nofp.json')
+    const r = spawnSync(process.execPath, [CLI, ...flagArgs(quote), '--out', out], { encoding: 'utf8', cwd: dir })
+    assert.equal(r.status, 0, r.stderr)
+    assert.ok(readFileSync(out, 'utf8').includes('anchor'))
+    assert.doesNotMatch(r.stdout + r.stderr, /format-spec-sha/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('TC-M3-03b：锚不可解析 → exit 2 且指名锚', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wa-'))
+  try {
+    const quote = join(dir, 'q.txt')
+    writeFileSync(quote, '有出处\n')
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01',
+      '--anchor', 'rules/not-exist.md:6',
+      '--applicability', 'retro-skills 仓库 rules/ 目录',
+      '--target', '第 6 行写的义务',
+      '--has-numbers', 'false', '--lookup-hit', 'true',
+      '--claim-subject', '有出处', '--claim-value', '有出处',
+      '--anchor-quote-file', quote], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /锚不可解析/)
+    assert.match(r.stdout + r.stderr, /rules\/not-exist\.md:6/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })

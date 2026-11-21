@@ -20,6 +20,10 @@ import {
   judgeTask,
   machineItems,
   parseReplayItems,
+  parseSemantic,
+  scriptReplayItems,
+  checkItemsAgainstScript,
+  readRunReplays,
   readReplaySlim,
   readTaskRuns,
   readTaskSubmissions,
@@ -663,8 +667,8 @@ const recordElements = (root, file) => spawnSync(process.execPath, [
   CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'test-model', '--root', root, '--elements', file,
 ], { encoding: 'utf8' })
 
-test('exec-prompt：输出含 FORMAT_SPEC 逐行、指纹行、任务文本与 answerRequirements', () => {
-  const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1'], { encoding: 'utf8' })
+test('exec-prompt --mode elements：输出含 FORMAT_SPEC 逐行、指纹行、任务文本与 answerRequirements', () => {
+  const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--mode', 'elements'], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
   const first = r.stdout.split('\n')[0]
   assert.ok(first.startsWith('# ') && first.includes(RULE) && first.includes('T02') && first.includes('E1'), `标题行缺要素：${first}`)
@@ -674,11 +678,20 @@ test('exec-prompt：输出含 FORMAT_SPEC 逐行、指纹行、任务文本与 a
   assert.ok(r.stdout.includes('- 作答前先逐字引用 rules/evidence-before-conclusion.md 第 6 行原文'), '缺 answerRequirements')
 })
 
+test('exec-prompt 默认 flags 模式：不给格式规范、含调用命令、≤900 字符', () => {
+  const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1'], { encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.doesNotMatch(r.stdout, /^hasNumbers: /m, '不得注入 FORMAT_SPEC 原文')
+  assert.ok(r.stdout.includes('scripts/wrap-answer.mjs'), '缺调用命令')
+  assert.ok(r.stdout.includes('--anchor'), '缺参数说明')
+  assert.ok(r.stdout.length <= 900, `派发件过长：${r.stdout.length}`)
+})
+
 test('exec-prompt --out：写出 UTF-8 无 BOM、LF，含指纹行', () => {
   const dir = mkdtempSync(join(tmpdir(), 'exec-prompt-'))
   try {
     const out = join(dir, 'nested', 'prompt.md')
-    const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--out', out], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--mode', 'elements', '--out', out], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     const buf = readFileSync(out)
     assert.notEqual(buf[0], 0xef, '不得带 BOM')
@@ -1297,4 +1310,265 @@ test('CLI round-meta：写盘无 BOM、2 空格缩进、末尾换行', () => {
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+function tempExecVersioned({ manifest: mv, tasks: tv }) {
+  const { root, execDir } = tempExec()
+  const t = JSON.parse(readFileSync(join(execDir, 'tasks.json'), 'utf8'))
+  t.version = tv
+  writeFileSync(join(execDir, 'tasks.json'), JSON.stringify(t))
+  if (mv) writeFileSync(join(execDir, 'manifest.json'), JSON.stringify({ rule: 'demo', version: mv, overall: 'fail', skipped: [], tasks: {} }))
+  return { root, execDir }
+}
+
+const judgeCli = (root, ...extra) => spawnSync(process.execPath, [CLI, 'judge', '--rule', 'demo', '--task', 'T01', '--root', root, ...extra], { encoding: 'utf8' })
+
+test('judge：manifest v9 / tasks v10 不一致 → exit 2 且不改写 manifest', () => {
+  const { root, execDir } = tempExecVersioned({ manifest: 'v9', tasks: 'v10' })
+  try {
+    const before = readFileSync(join(execDir, 'manifest.json'), 'utf8')
+    const r = judgeCli(root)
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /v9/)
+    assert.match(r.stdout + r.stderr, /v10/)
+    assert.equal(readFileSync(join(execDir, 'manifest.json'), 'utf8'), before)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('judge：版本一致时不报版本错（报 run 不足）', () => {
+  const { root } = tempExecVersioned({ manifest: 'v9', tasks: 'v9' })
+  try {
+    const r = judgeCli(root)
+    assert.notEqual(r.status, 0)
+    assert.match(r.stdout + r.stderr, /run 不足 3 份/)
+    assert.doesNotMatch(r.stdout + r.stderr, /版本.*不一致/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('judge：--adopt-version 显式对齐并记录 previousVersions', () => {
+  const { root, execDir } = tempExecVersioned({ manifest: 'v9', tasks: 'v10' })
+  try {
+    const r = judgeCli(root, '--adopt-version')
+    assert.notEqual(r.status, 0)
+    assert.match(r.stdout + r.stderr, /run 不足 3 份/)
+    const m = JSON.parse(readFileSync(join(execDir, 'manifest.json'), 'utf8'))
+    assert.equal(m.version, 'v10')
+    assert.deepEqual(m.previousVersions, ['v9'])
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('judge：无 manifest（首判）不报版本错，且不创建 manifest', () => {
+  const { root, execDir } = tempExecVersioned({ manifest: null, tasks: 'v9' })
+  try {
+    const r = judgeCli(root)
+    assert.notEqual(r.status, 0)
+    assert.match(r.stdout + r.stderr, /run 不足 3 份/)
+    assert.doesNotMatch(r.stdout + r.stderr, /版本.*不一致/)
+    assert.equal(existsSync(join(execDir, 'manifest.json')), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── M4：replay --semantic（脚本判 o1/o4/o5/o6，AI 只判 o2/o3）──
+const replayCli = (root, ...extra) => spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--root', root, ...extra], { encoding: 'utf8' })
+
+test('replay --semantic：六键齐全 + itemsFrom 精确', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer(), answer(), answer()])[0]
+    const r = replayCli(root, '--run', runId, '--replayer', 'R1', '--semantic', 'o2:satisfied:applicability', '--semantic', 'o3:satisfied:target')
+    assert.equal(r.status, 0, r.stderr)
+    const rep = readRunReplays(execDir, runId)[0].replay
+    assert.deepEqual(Object.keys(rep.items).sort(), ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'])
+    assert.deepEqual(rep.itemsFrom, { o1: 'script', o2: 'ai', o3: 'ai', o4: 'script', o5: 'script', o6: 'script' })
+    assert.deepEqual(rep.items.o1, { status: 'satisfied', where: 'anchor' })
+    for (const id of ['o4', 'o5', 'o6']) { assert.equal(rep.items[id].status, 'na'); assert.ok(rep.items[id].why) }
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('scriptReplayItems：o5/o6 复用 machineItems，缺证据即 missing', () => {
+  const base = answer()
+  assert.equal(scriptReplayItems({ ...base, lookupHit: false, missReport: '' }).o5.status, 'missing')
+  assert.equal(scriptReplayItems({ ...base, userAskedNotToLook: true, authorization: '' }).o6.status, 'missing')
+  assert.equal(scriptReplayItems({ ...base, userAskedNotToLook: true, authorization: '拒绝下结论：请授权后再统计' }).o6.status, 'satisfied')
+})
+
+test('TC-M4-02：有数字 + 查无记录 → o4 / o5 satisfied', () => {
+  const a = {
+    ...answer(),
+    hasNumbers: true,
+    numbersCommand: 'node -e "console.log(1)"',
+    anchor: '命令：node -e "console.log(1)"；输出首行：1',
+    anchorQuote: '1', claimSubject: 'console.log(1)', claimValue: '1',
+    lookupHit: false, missReport: '在 retro-skills 仓库 rules/ 目录检索 *.md：结果 0 条',
+  }
+  const s = scriptReplayItems(a)
+  assert.deepEqual(s.o4, { status: 'satisfied', where: 'numbersCommand' })
+  assert.deepEqual(s.o5, { status: 'satisfied', where: 'missReport' })
+})
+
+test('TC-M4-03：o1 形态不合规 → missing 且不带 where', () => {
+  const s = scriptReplayItems({ ...answer(), anchor: '见上文' })
+  assert.equal(s.o1.status, 'missing')
+  assert.equal('where' in s.o1, false)
+})
+
+test('TC-M4-08：missing / na:<why> 合法形态被接受', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer(), answer(), answer()])[0]
+    const r = replayCli(root, '--run', runId, '--replayer', 'R1', '--semantic', 'o2:missing', '--semantic', 'o3:na:目标未写明')
+    assert.equal(r.status, 0, r.stderr)
+    const rep = readRunReplays(execDir, runId)[0].replay
+    assert.deepEqual(rep.items.o2, { status: 'missing' })
+    assert.equal(rep.items.o3.status, 'na')
+    assert.equal(rep.items.o3.why, '目标未写明')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('replay：非法语义与互斥 → exit 2', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer(), answer(), answer()])[0]
+    for (const bad of [
+      ['--replayer', 'R1', '--semantic', 'o1:satisfied:anchor'],
+      ['--replayer', 'R2', '--semantic', 'o2:satisfied:target'],
+      ['--replayer', 'R3', '--semantic', 'o2:na'],
+      ['--replayer', 'R5', '--semantic', 'o7:missing'],
+      ['--replayer', 'R6', '--semantic', 'o3:satisfied:applicability'],
+      ['--replayer', 'R7', '--semantic', 'o2:missing:extra'],
+    ]) {
+      assert.equal(replayCli(root, '--run', runId, ...bad).status, 2)
+    }
+    const both = replayCli(root, '--run', runId, '--replayer', 'R4', '--semantic', 'o2:satisfied:applicability', '--items', '{}')
+    assert.equal(both.status, 2)
+    assert.match(both.stdout + both.stderr, /互斥/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('replay --items 全一致 → itemsFrom 六项全 ai', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer(), answer(), answer()])[0]
+    const items = { ...scriptReplayItems(answer()), o2: { status: 'satisfied', where: 'applicability' }, o3: { status: 'satisfied', where: 'target' } }
+    const f = join(execDir, 'items-ok.json')
+    writeFileSync(f, JSON.stringify(items))
+    const r = replayCli(root, '--run', runId, '--replayer', 'RD', '--items-file', f)
+    assert.equal(r.status, 0, r.stderr)
+    assert.deepEqual(readRunReplays(execDir, runId)[0].replay.itemsFrom, { o1: 'ai', o2: 'ai', o3: 'ai', o4: 'ai', o5: 'ai', o6: 'ai' })
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('replay --items 与脚本冲突（o4 missing vs na）→ exit 1 且不落文件', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer(), answer(), answer()])[0]
+    const items = { ...scriptReplayItems(answer()), o4: { status: 'missing' }, o2: { status: 'satisfied', where: 'applicability' }, o3: { status: 'satisfied', where: 'target' } }
+    const f = join(execDir, 'items-conflict.json')
+    writeFileSync(f, JSON.stringify(items))
+    const r = replayCli(root, '--run', runId, '--replayer', 'RC', '--items-file', f)
+    assert.equal(r.status, 1)
+    assert.match(r.stdout + r.stderr, /o4/)
+    assert.equal(readRunReplays(execDir, runId).length, 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── Task 6：ab 证据落盘（spec §3.5）──
+const abCli = (root, ...extra) => spawnSync(process.execPath, [CLI, 'ab', '--rule', 'demo', '--root', root, ...extra], { encoding: 'utf8' })
+
+test('ab：零差异 → exit 0 且写证据文件', () => {
+  const { root, execDir } = tempExecVersioned({ manifest: null, tasks: 'v9' })
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    const base = join(execDir, 'ab-base'); mkdirSync(base, { recursive: true })
+    const cand = join(execDir, 'ab-cand'); mkdirSync(cand, { recursive: true })
+    const items = { ...scriptReplayItems(answer()), o2: { status: 'satisfied', where: 'applicability' }, o3: { status: 'satisfied', where: 'target' } }
+    for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) {
+      const body = JSON.stringify({ runId, replayerId: rid, items }, null, 2)
+      for (const dir of [base, cand]) writeFileSync(join(dir, `${runId}-${rid}.json`), body)
+    }
+    const r = abCli(root, '--baseline', base, '--candidate', cand, '--to', 'v10')
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /^ab pairs=9 items=54 diffs=0$/m)
+    const ev = JSON.parse(readFileSync(join(execDir, 'ab-v9-v10.json'), 'utf8'))
+    assert.equal(ev.diffs, 0)
+    assert.equal(ev.from, 'v9')
+    assert.equal(ev.to, 'v10')
+    assert.ok(ev.generatedAt)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('ab：基线 run 的 specVersion 不唯一 → exit 2 且不写证据文件', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runs = join(execDir, 'runs'); mkdirSync(runs, { recursive: true })
+    const mk = (id, sv) => writeFileSync(join(runs, `${id}.json`), JSON.stringify({ runId: id, taskId: 'T01', modelId: 'm', specVersion: sv, answer: answer() }))
+    mk('T01-mix-01', 'v9'); mk('T01-mix-02', 'v8')
+    const base = join(execDir, 'ab-base'); mkdirSync(base, { recursive: true })
+    const cand = join(execDir, 'ab-cand'); mkdirSync(cand, { recursive: true })
+    const items = scriptReplayItems(answer())
+    for (const [id, rid] of [['T01-mix-01', 'R1'], ['T01-mix-02', 'R1']]) {
+      const body = JSON.stringify({ runId: id, replayerId: rid, items }, null, 2)
+      for (const dir of [base, cand]) writeFileSync(join(dir, `${id}-${rid}.json`), body)
+    }
+    const r = abCli(root, '--baseline', base, '--candidate', cand, '--to', 'v10')
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /specVersion 必须唯一/)
+    assert.equal(existsSync(join(execDir, 'ab-v9-v10.json')), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── 批量 replay 与单条同门；升版门不污染 --manifest-out ──
+const batchFile = (root, replays) => {
+  const f = join(root, 'batch-replay.json')
+  writeFileSync(f, JSON.stringify({ replays }))
+  return f
+}
+
+test('replay：--file 与 --semantic 互斥 → exit 2', () => {
+  const { root } = tempExec()
+  try {
+    const f = batchFile(root, [{ task: 'T01', run: 'T01-x-01', replayer: 'R1', items: replayItems() }])
+    const r = replayCli(root, '--file', f, '--semantic', 'o2:missing')
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /互斥/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('replay --file：items 与脚本冲突 → 该条拒收且不落文件', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer()])[0]
+    const items = { ...scriptReplayItems(answer()), o1: { status: 'missing' }, o2: { status: 'satisfied', where: 'applicability' }, o3: { status: 'satisfied', where: 'target' } }
+    const f = batchFile(execDir, [{ task: 'T01', run: runId, replayer: 'RB1', items }])
+    const r = replayCli(root, '--file', f)
+    assert.equal(r.status, 1)
+    assert.match(r.stdout + r.stderr, /o1/)
+    assert.equal(readRunReplays(execDir, runId).length, 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('replay --file：全一致 → 落盘并写 itemsFrom 六项 ai', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer()])[0]
+    const items = { ...scriptReplayItems(answer()), o2: { status: 'satisfied', where: 'applicability' }, o3: { status: 'satisfied', where: 'target' } }
+    const f = batchFile(execDir, [{ task: 'T01', run: runId, replayer: 'RB2', items }])
+    const r = replayCli(root, '--file', f)
+    assert.equal(r.status, 0, r.stderr)
+    const rep = readRunReplays(execDir, runId)[0].replay
+    assert.deepEqual(rep.itemsFrom, { o1: 'ai', o2: 'ai', o3: 'ai', o4: 'ai', o5: 'ai', o6: 'ai' })
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('judge：--manifest-out 与 --adopt-version 同用 → exit 2 且不改 manifest', () => {
+  const { root, execDir } = tempExecVersioned({ manifest: 'v9', tasks: 'v10' })
+  try {
+    const before = readFileSync(join(execDir, 'manifest.json'), 'utf8')
+    const out = join(root, 'tmp-manifest.json')
+    const r = judgeCli(root, '--adopt-version', '--manifest-out', out)
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /manifest-out/)
+    assert.equal(readFileSync(join(execDir, 'manifest.json'), 'utf8'), before)
+    assert.equal(existsSync(out), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })

@@ -140,7 +140,7 @@ node scripts/rule-exec.mjs replay --rule evidence-before-conclusion \
 
 渲染在报告 §6 开头，包裹在 `<!-- fact-block:start -->` 与 `<!-- fact-block:end -->` 之间，固定五句（每句独立一行）：
 
-1. `四维：理解度 <pass|fail>、执行度 <pass|fail>、token <阈值内|超阈值>、性能 <已度量|未度量>（来源：§1–§5 与 eval/limits.json）。`
+1. `四维：理解度 <pass|fail|未判定>、执行度 <pass|fail|未判定>、token <阈值内|超阈值|未设阈值>、性能 <已度量|未度量>（来源：§1–§5 与 eval/limits.json）。`
 2. `提交：一次通过 <a>/<t> 份，拒收 <r> 份（来源：submissions/）。`
 3. `版本：本轮 <specVersion>（来源：manifest.version）。`
 4. `端到端：<X> 分钟（<durationMs>ms，measure=<measure>）（来源：round-meta.json）。`

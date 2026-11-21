@@ -1,6 +1,6 @@
 {
   "rule": "evidence-before-conclusion",
-  "version": "v9",
+  "version": "v10",
   "overall": "pass",
   "skipped": [],
   "tasks": {
@@ -2061,5 +2061,8 @@
         "rate": 1
       }
     }
-  }
+  },
+  "previousVersions": [
+    "v9"
+  ]
 }

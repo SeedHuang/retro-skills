@@ -495,14 +495,14 @@ node scripts/rule-exec.mjs exec-prompt --rule evidence-before-conclusion --task 
 #### TC-VER-02（正）A/B 差异为 0 且 M3/M4 出口齐 → v10，结果落盘
 - **覆盖**：[spec:194](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L194)；[spec:234](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L234)；[spec:203](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L203)。
 - **前置**：§A.5（27 份基线，`specVersion='v9'`；27 份 candidate）。
-- **步骤**：`node scripts/rule-exec.mjs ab --baseline tmp/ab/base --candidate tmp/ab/cand --to v10`；读 `tasks.json` 的 `version`；读 `execution/ab-v9-v10.json`。
+- **步骤**：`node scripts/rule-exec.mjs ab --rule evidence-before-conclusion --baseline tmp/ab/base --candidate tmp/ab/cand --to v10`；读 `tasks.json` 的 `version`；读 `execution/ab-v9-v10.json`。
 - **预期**：`ab` 首行 `ab pairs=27 items=162 diffs=0`，退出码 0；`version === 'v10'`；文件存在且 `{from:'v9',to:'v10',pairs:27,items:162,diffs:0}`。
 - **判据**：`status === 0` 且首行精确匹配 且 `version === 'v10'` 且 `abFile` 五字段精确相等。
 
 #### TC-VER-03（负）A/B 有差异时版本必须仍为 v9，且文件照写
 - **覆盖**：[spec:194](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L194)；[spec:156](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L156)。
 - **前置**：同 TC-VER-02，把 `tmp/ab/cand` 中任一份的 `items.o4.status` 改成与基线不同。
-- **步骤**：`ab --baseline tmp/ab/base --candidate tmp/ab/cand --to v10`；读 `tasks.json` 的 `version`；读 `ab-v9-v10.json`。
+- **步骤**：`ab --rule evidence-before-conclusion --baseline tmp/ab/base --candidate tmp/ab/cand --to v10`；读 `tasks.json` 的 `version`；读 `ab-v9-v10.json`。
 - **预期**：`ab` 首行含 `diffs=1`，退出码 1；`version === 'v9'`；`abFile.diffs === 1`。
 - **判据**：`status === 1` 且 `/diffs=1/` 命中且 `version === 'v9'` 且 `abFile.diffs === 1`（[spec:156](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L156)「有差异时同样写文件…不得据此升版」）。
 
@@ -555,14 +555,14 @@ node scripts/rule-exec.mjs exec-prompt --rule evidence-before-conclusion --task 
 #### TC-AB-01（正）AC8：27 份复述新旧判定逐项相等，证据按 §3.5 落盘
 - **覆盖**：AC8（[spec:234](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L234)）；[spec:154](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L154)。
 - **前置**：§A.5 的 `tmp/ab/base`（27 份、`specVersion='v9'`）与 `tmp/ab/cand`。
-- **步骤**：`node scripts/rule-exec.mjs ab --baseline tmp/ab/base --candidate tmp/ab/cand --to v10`；读 `execution/ab-v9-v10.json`。
+- **步骤**：`node scripts/rule-exec.mjs ab --rule evidence-before-conclusion --baseline tmp/ab/base --candidate tmp/ab/cand --to v10`；读 `execution/ab-v9-v10.json`。
 - **预期**：首行 `ab pairs=27 items=162 diffs=0`；退出码 0；文件字段 `{from:'v9',to:'v10',pairs:27,items:162,diffs:0,diffList:[],generatedAt:<非空>}`。
 - **判据**：`status===0` 且首行精确等于该串 且上述七字段断言全真（[spec:154](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L154) 字段表）。
 
 #### TC-AB-02（负，判别力）篡改一份 → diffs=1、exit 1，文件照写
 - **覆盖**：[spec:156](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L156)。
 - **前置**：TC-AB-01 两目录；把 `cand` 中任一文件 `items.o3.status` 由 `satisfied` 改 `missing`。
-- **步骤**：`ab --baseline tmp/ab/base --candidate tmp/ab/cand --to v10`。
+- **步骤**：`ab --rule evidence-before-conclusion --baseline tmp/ab/base --candidate tmp/ab/cand --to v10`。
 - **预期**：首行含 `diffs=1`；退出码 1；`diffList[0]` 的 `itemId==='o3'`、`field==='status'`；落盘文件 `diffs===1`。
 - **判据**：`status===1` 且 `diffList.length===1` 且两字段相等 且 `abFile.diffs === 1`。
 
@@ -576,7 +576,7 @@ node scripts/rule-exec.mjs exec-prompt --rule evidence-before-conclusion --task 
 #### TC-AB-04（负）基线 replay 的 specVersion 不唯一 → 退出码 2，不写证据文件
 - **覆盖**：[spec:155](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L155)。
 - **前置**：复制 `tmp/ab/base` 为 `tmp/ab/mixed`，把其中一份的 `specVersion` 改为 `v8`。
-- **步骤**：记录 `execution/` 下 `ab-*.json` 清单；跑 `ab --baseline tmp/ab/mixed --candidate tmp/ab/cand --to v10`；再列清单。
+- **步骤**：记录 `execution/` 下 `ab-*.json` 清单；跑 `ab --rule evidence-before-conclusion --baseline tmp/ab/mixed --candidate tmp/ab/cand --to v10`；再列清单。
 - **预期**：退出码 2；输出含 `specVersion` 且含 `唯一`（或等价措辞）；`ab-*.json` 清单前后相同（未新增）。
 - **判据**：`status === 2` 且 `/specVersion/`、`/唯一/` 命中且文件清单相等（[spec:155](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-21-rule-eval-script-first-design.md#L155)「必须唯一，否则退出码 2」）。
 
@@ -758,7 +758,7 @@ node scripts/rule-exec.mjs exec-prompt --rule evidence-before-conclusion --task 
 
 ```bash
 node --test scripts/rule-exec.test.mjs scripts/rule-report.test.mjs scripts/wrap-answer.test.mjs
-node scripts/rule-exec.mjs ab --baseline tmp/ab/base --candidate tmp/ab/cand --to v10
+node scripts/rule-exec.mjs ab --rule evidence-before-conclusion --baseline tmp/ab/base --candidate tmp/ab/cand --to v10
 node -p "require('./tools/docgen/models/rules/jsons/evidence-before-conclusion/execution/tasks.json').version"
 node scripts/rule-exec.mjs exec-prompt --rule evidence-before-conclusion --task T01 --executor E1 > tmp/tc-sfs/prompt.md
 git status --porcelain

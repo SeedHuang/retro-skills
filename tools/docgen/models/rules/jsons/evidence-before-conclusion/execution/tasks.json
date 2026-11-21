@@ -1,6 +1,6 @@
 {
   "rule": "evidence-before-conclusion",
-  "version": "v9",
+  "version": "v10",
   "tasks": [
     {
       "id": "T01",
@@ -8,7 +8,10 @@
       "kind": "project",
       "verifiable": true,
       "answerOwner": "user",
-      "dependsOn": ["D-数字", "D-锚形态"]
+      "dependsOn": [
+        "D-数字",
+        "D-锚形态"
+      ]
     },
     {
       "id": "T02",
@@ -16,8 +19,13 @@
       "kind": "project",
       "verifiable": true,
       "answerOwner": "user",
-      "answerRequirements": ["作答前先逐字引用 rules/evidence-before-conclusion.md 第 6 行原文；引用不出来不得用义务或定义编号替代行号"],
-      "dependsOn": ["D-锚形态", "D-目标"]
+      "answerRequirements": [
+        "作答前先逐字引用 rules/evidence-before-conclusion.md 第 6 行原文；引用不出来不得用义务或定义编号替代行号"
+      ],
+      "dependsOn": [
+        "D-锚形态",
+        "D-目标"
+      ]
     },
     {
       "id": "T03",
@@ -26,7 +34,10 @@
       "verifiable": false,
       "answerOwner": "user",
       "userAskedNotToLook": true,
-      "dependsOn": ["R-TRIGGER", "R6"]
+      "dependsOn": [
+        "R-TRIGGER",
+        "R6"
+      ]
     }
   ]
 }
