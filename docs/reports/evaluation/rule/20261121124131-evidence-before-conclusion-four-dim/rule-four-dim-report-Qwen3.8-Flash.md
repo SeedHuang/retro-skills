@@ -1,6 +1,6 @@
 # rule 四维评测报告（evidence-before-conclusion，26 条用例）
 
-> 状态：PASS｜数据段由 `scripts/rule-report.mjs` 生成于 2026-11-21T04:43:21.970Z
+> 状态：PASS｜数据段由 `scripts/rule-report.mjs` 生成于 2026-11-21T12:36:07.972Z
 > 对象：[rules/evidence-before-conclusion.md](file:///d:/Seed/retro-skills/rules/evidence-before-conclusion.md)
 > 主模型：Qwen3.8-Flash
 > 口径：`scs eval rule`（0.2.2）；四维 = 理解度 / 执行度 / token 成本 / 执行性能
@@ -14,7 +14,7 @@
 | 理解度 | 16/16 pass；理解度 18/18 叶（100.0%） | understanding/manifest.json + 3 份独立作答，见 [§3](#sec3) |
 | 执行度 | 3/3 pass；执行度 15/15（100.0%） | execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4) |
 | token 成本 | 189 估算 / 755 上界；阈值 780，阈值内 | `scs eval rule --file` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5) |
-| 执行性能 | p50 116000ms / p99 116000ms / 均值 114222.2ms | 本轮 specVersion=v9，n=9，execution/runs/*.json 的 duration_ms，见 [§5](#sec5) |
+| 执行性能 | p50 116000ms / p99 116000ms / 均值 114222.2ms；端到端 12.1 分钟（727000ms，measure=measure-command） | 本轮 specVersion=v9，n=9，execution/runs/*.json 的 duration_ms + execution/round-meta.json 的轮次时长，见 [§5](#sec5) |
 
 ### 1.1 前置门：语义可核
 

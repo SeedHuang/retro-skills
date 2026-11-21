@@ -211,9 +211,12 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     : '未度量（未给 --file）'
   const perfScope = perf.measured ? perfScopeText(e?.version, perf.n) : ''
   const perfP99 = p99Note(perf)
+  const roundText = roundMeta
+    ? `端到端 ${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms，measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}）`
+    : '端到端 未度量'
   const perfResult = perf.measured
-    ? `p50 ${perf.p50}ms / p99 ${perf.p99}ms / 均值 ${perf.mean.toFixed(1)}ms`
-    : `未度量（${perf.n} 份 run 的 duration_ms 全为 0 或缺 runs/）`
+    ? `p50 ${perf.p50}ms / p99 ${perf.p99}ms / 均值 ${perf.mean.toFixed(1)}ms；${roundText}`
+    : `未度量（${perf.n} 份 run 的 duration_ms 全为 0 或缺 runs/）；${roundText}`
 
   const fourDimTable = [
     '| 维度 | 结果 | 依据 |',
@@ -221,7 +224,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `| 理解度 | ${understandingResult} | understanding/manifest.json + 3 份独立作答，见 [§3](#sec3) |`,
     `| 执行度 | ${executionResult} | execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4) |`,
     `| token 成本 | ${tokenResult} | \`scs eval rule --file\` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5) |`,
-    `| 执行性能 | ${perfResult}${perfP99} | ${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms，见 [§5](#sec5) |`,
+    `| 执行性能 | ${perfResult}${perfP99} | ${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms + execution/round-meta.json 的轮次时长，见 [§5](#sec5) |`,
   ].join('\n')
 
   const semanticSection = [

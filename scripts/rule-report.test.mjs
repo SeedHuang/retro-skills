@@ -116,6 +116,17 @@ test('渲染报告：数据段填好、AI 段留白、库内两段缺 manifest �
   }
 })
 
+test('§1 执行性能含整轮端到端时长（round-meta）', () => {
+  const root = fixture()
+  try {
+    putRoundMeta(root, { 'test-model': { specVersion: 'v2', durationMs: 727000, measure: 'session-observation', note: '分钟级观察（不可复核）' } })
+    const md = renderModelReport(root, 'test-model')
+    assert.match(md, /\| 执行性能 \| [^|]*端到端 12\.1 分钟（727000ms，measure=session-observation；分钟级观察（不可复核））/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('总状态接线：一次通过门与两维 100% 放行线', () => {
   const root = fixture()
   try {
