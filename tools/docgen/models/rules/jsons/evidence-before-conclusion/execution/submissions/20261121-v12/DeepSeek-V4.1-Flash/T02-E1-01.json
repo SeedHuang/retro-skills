@@ -12,8 +12,8 @@
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
     "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读 且 path:line 须附该行原文子串（行号非义务编号））",
-    "applicability": "retro-skills 仓库 rules/ 目录（当前工作区分支，未指定具体分支）",
-    "target": "回答的问题是：rules/evidence-before-conclusion.md 第 6 行写的是哪项义务——该行写的是「有出处」这一项，核心要求是「只给一个出处」并三选一（path:line / 命令+输出首行 / 引用件路径）。",
+    "applicability": "retro-skills 仓库（当前工作区）rules/ 目录下的 evidence-before-conclusion.md",
+    "target": "回答「rules/evidence-before-conclusion.md 第 6 行写的是哪项义务」：第 6 行是 1. 有出处，即义务一「有出处」，要求为只给一个出处，且出处形态三选一：path:line / 命令+输出首行 / 引用件路径，并须出处存在且可读、path:line 须附该行原文子串。",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
@@ -46,9 +46,9 @@
         "why": "未被要求不查"
       }
     },
-    "claimSubject": "有出处",
+    "claimSubject": "1. 有出处",
     "claimValue": "只给一个出处"
   },
-  "submittedAt": "2026-11-21T14:13:41.134Z",
+  "submittedAt": "2026-11-21T14:26:46.465Z",
   "linkedRunId": "T02-20261121-01"
 }

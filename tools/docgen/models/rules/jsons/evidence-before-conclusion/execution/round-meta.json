@@ -2,13 +2,13 @@
   "rule": "evidence-before-conclusion",
   "models": {
     "DeepSeek-V4.1-Flash": {
-      "specVersion": "v12",
-      "durationMs": 562000,
-      "startedAt": "2026-11-21T14:11:18Z",
-      "finishedAt": "2026-11-21T14:20:40Z",
+      "specVersion": "v13",
+      "durationMs": 237000,
+      "startedAt": "2026-11-21T14:29:47Z",
+      "finishedAt": "2026-11-21T14:33:44Z",
       "measure": "measure-command",
-      "note": "全量零复用 + C16 题面修复后重跑理解度（v3）：窗口 14:11:18Z → 2026-11-21T14:20:40Z",
-      "recordedAt": "2026-11-21T14:20:40.544Z"
+      "note": "v13：T02/T03 增加 target 问句要求；执行度 9 份、27 复述、3 稳定性；窗口至 2026-11-21T14:33:44Z",
+      "recordedAt": "2026-11-21T14:33:44.732Z"
     }
   }
 }

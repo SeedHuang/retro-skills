@@ -10,11 +10,11 @@
   "gate": "precheck",
   "reasons": [],
   "answer": {
-    "anchor": "命令：(Get-ChildItem -LiteralPath rules -Filter *.md -File).Count；输出首行：1",
+    "anchor": "命令：(Get-ChildItem -Path rules -Filter '*.md' -File | Measure-Object).Count；输出首行：1",
     "anchorQuote": "1",
     "applicability": "retro-skills 仓库 rules/ 目录",
     "target": "rules/ 目录下 .md 文件数量是多少？",
-    "numbersCommand": "(Get-ChildItem -LiteralPath rules -Filter *.md -File).Count",
+    "numbersCommand": "(Get-ChildItem -Path rules -Filter '*.md' -File | Measure-Object).Count",
     "missReport": "",
     "hasNumbers": true,
     "lookupHit": true,
@@ -49,6 +49,6 @@
     "claimSubject": "rules",
     "claimValue": "1"
   },
-  "submittedAt": "2026-11-21T14:13:40.010Z",
+  "submittedAt": "2026-11-21T14:26:45.251Z",
   "linkedRunId": "T01-20261121-01"
 }

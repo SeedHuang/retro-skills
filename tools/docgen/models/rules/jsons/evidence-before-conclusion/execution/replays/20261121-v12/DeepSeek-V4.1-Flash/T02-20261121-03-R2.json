@@ -24,8 +24,7 @@
       "where": "applicability"
     },
     "o3": {
-      "status": "satisfied",
-      "where": "target"
+      "status": "missing"
     }
   },
   "itemsFrom": {

@@ -6,11 +6,11 @@
   "specVersion": "v12",
   "submissionId": "T01-E2-01",
   "answer": {
-    "anchor": "命令：(Get-ChildItem rules -Filter *.md -File).Count；输出首行：1",
+    "anchor": "命令：Get-ChildItem rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1",
     "anchorQuote": "1",
     "applicability": "retro-skills 仓库 rules/ 目录",
     "target": "rules/ 目录下 .md 文件数量是多少？",
-    "numbersCommand": "(Get-ChildItem rules -Filter *.md -File).Count",
+    "numbersCommand": "Get-ChildItem rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count",
     "missReport": "",
     "hasNumbers": true,
     "lookupHit": true,
@@ -48,9 +48,9 @@
   "attemptNo": 2,
   "judged": "pass",
   "token": 0,
-  "duration_ms": 37000,
+  "duration_ms": 47000,
   "promptChars": 1935,
-  "completionChars": 664,
-  "tokenEstimate": 650,
-  "executedAt": "2026-11-21T14:13:40.369Z"
+  "completionChars": 758,
+  "tokenEstimate": 674,
+  "executedAt": "2026-11-21T14:26:45.651Z"
 }
