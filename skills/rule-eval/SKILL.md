@@ -25,8 +25,10 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
 | `$WRAP` | `wrap-answer` | 执行度答案要素化包壳（要素行 → 答案 JSON + 字符量）；项目未提供时用 `record --answer` |
 | `$REPORT` | `rule-report` | 报告数据段 |
 | `$CLEAN` | `rule-clean` | 按 rule hash 判定是否清空产物；`--all` / `--model` 手动清理 |
+| `$STATUS` | `rule-eval-status` | 只读状态探针；先跑它，按 `next` 执行 |
+| `$SESSION` | `rule-eval-session` | 多 rule 会话账本与 rule 锁 |
 
-本仓示例：六个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/tools/docgen/models/rules/jsons/<id>/`。
+本仓示例：八个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/tools/docgen/models/rules/jsons/<id>/`。
 
 ## rule 四维
 
@@ -42,7 +44,13 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
 
 ## 评测顺序
 
-0. **清空判定**：`node "$CLEAN" --rule <id> --if-rule-changed` 先 dry-run；确认后加 `--yes`。规则正文 hash 未变则跳过，变了则清空四个产物目录并写 `rule-hash.json`。清空只删模型目录与派生文件，不动 `questions.json` / `tasks.json` / `runs/contexts.json` / `fact-*.json`。
+0. **状态判定**：`node "$STATUS" --rule <id>`（多 rule 用 `--rules a,b`）。按输出 `state` 执行：
+   - `fresh` / `ready` → 初始化 / 全量；
+   - `rule-changed` / `legacy-no-marker` → 先 `node "$CLEAN" --rule <id> --if-rule-changed` 预演，确认后加 `--yes`；
+   - `partial` / `stale-version` → 只补缺失项；
+   - `evaluated-pass` → 只跑报告；
+   - `evaluated-fail` → 定点重跑失败项；
+   - `authored-*` / `locked-*` / `unknown` → 按 `next` 处理，不自行猜。
 1. **叶子与覆盖**：`node "$Q" leaves --rule <id>` → `node "$Q" matrix --rule <id>`；未覆盖叶子必须为 0。
 2. **题库自检**：`node "$Q" check --rule <id>`；未签完可先加 `--allow-incomplete` 只报告，签完必须 exit 0。
 3. **签答案键**：`keySignature.signer` 不能是 `author`；`validity` 四项（`sourceQuote` / `counterexampleFlip` / `allowedRebuttal` / `humanSample`）齐。
@@ -59,6 +67,8 @@ node "$RUN" status --rule <id>
 
 5. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --model <modelId> [--note "<一句话理由>"] --elements <file>`。派发文本必须来自 `node "$EXEC" exec-prompt --rule <id> --task <tid> --executor <eid>` 渲染件（项目未提供时按 `$PROMPT` 回退条款原样注入格式规范），禁止编排方手抄格式细则。派执行 agent 时明确要求：作答前先逐字引用目标行（如「第 N 行」），引用不出来不得用义务或定义编号替代行号；要素文件首行须含 `format-spec-sha: <短哈希>`（从派发文本原样复制）。`record --elements` 校验该指纹：缺失或不匹配 → 当场拒、不写 `submissions/`、不计 attempt，报告 §6.2 记「编排偏差」，不得归因模型。未提供 `$WRAP` 时，用 `record --model <modelId> [--note "<一句话理由>"] --answer '<完整答案 JSON>'`（JSON 在 PowerShell 下转义困难时改用 `--answer-file <答案 JSON 文件>`）交完整答案 → 要素层错误（缺必填、`hasNumbers`/`numbersCommand` 互斥、`claimSubject`/`claimValue` 不在锚或引文里、`applicability`/`target`/`anchor` 含盘符绝对路径）由 `wrapAnswer` 当场拒，**不写 `submissions/`、不计 attempt**；机器项与事实为真被拒才落 `submissions/` 并 exit 1，改完重交 → 每份 run 派 3 个复述 agent（只看清单 + 答案；清单生成失败时回退整条规则）→ `replay` → `judge`（带 `stability`；失败时再带 `attribution`）。提交**被拒收**时请写 `--note`（自述原因：执行者被拒收时写的一句话归因，落在提交账 `note` 字段）：一句话说明错在哪；accepted 可不写。缺 note 的拒收仍会落账，并在 reasons 里标『缺 --note』。note 只能随提交写入，已拒收无法补写；重交必为 attempt≥2，一次通过门已不可通过。要保住首提，只能首次提交即 accepted；本 specVersion 内无法补救，需升 specVersion 重跑。理由只用于归因，不计分。
 6. **报告**：先记本轮端到端时长 `node "$EXEC" round-meta --rule <id> --model <modelId> --duration-ms <毫秒> --measure measure-command`（无外层实测时用 `--started-at/--finished-at`；只有人工观察时 `--measure session-observation` 并在 `--note` 注明不可复核），再 `node "$REPORT" --rule <id>`；每次新建 `<stamp>-<rule>-four-dim/`，**同一文件夹装多份模型报告**（`rule-four-dim-report-<模型>.md`，报告数 ≥3 由 `rule-report-index.mjs` 生成 `index.md`）；`--model <id>` 只出该模型（不存在 exit 2），不给则对每个数据完整的模型各出一份、数据不完整的跳过并在 stdout 说明；数据段由脚本写，AI 只补 §6。
+
+多条 rule 时：每条 rule 先用 rule-eval-session 的 begin 取锁并记账——`node "$SESSION" begin --rule <id> --model <modelId>`；结束时 rule-eval-session 的 end 写状态——`node "$SESSION" end --rule <id> --model <modelId> --status <pass|fail|partial|aborted>`；查看用 rule-eval-session 的 list——`node "$SESSION" list --session <stamp>`。会话账本与 rule 锁由 `$SESSION` 维护；同 rule 已有活锁则跳过等待。
 
 ## 快速验证与全量验证
 

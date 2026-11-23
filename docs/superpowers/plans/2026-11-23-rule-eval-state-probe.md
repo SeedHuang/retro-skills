@@ -1,6 +1,6 @@
 # rule-eval 状态探针与多 rule 编排 Implementation Plan
 
-> 状态：待执行
+> 状态：执行中（实现与测试完成，提交与复审待用户确认）
 >
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -50,7 +50,7 @@
 - `classifyRule(state)` → `{ state, next }`（14 态 + `next[0]` 模板）。
 - 不写盘；仅 `fs.readFileSync` / `readdirSync` / `statSync`。
 
-- [ ] **Step 1: 写失败测试（fresh / rule-changed / legacy / ready）**
+- [x] **Step 1: 写失败测试（fresh / rule-changed / legacy / ready）**
 
 ```js
 import { test } from 'node:test'
@@ -119,12 +119,12 @@ test('ready：标记匹配且无证据', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `node --test scripts/lib/rule-eval-state.test.mjs`
 Expected: FAIL（模块不存在）。
 
-- [ ] **Step 3: 实现最小状态库**
+- [x] **Step 3: 实现最小状态库**
 
 `scripts/lib/rule-eval-state.mjs` 至少包含：
 
@@ -357,12 +357,12 @@ export function classifyRule(s) {
 
 > 以上为最小实现；Step 5 的测试覆盖 `stale-version`、`unknown` 与完整性边界。
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `node --test scripts/lib/rule-eval-state.test.mjs`
 Expected: 4 条 PASS。
 
-- [ ] **Step 5: 补完整性/聚合测试**
+- [x] **Step 5: 补完整性/聚合测试**
 
 加：`partial`（2 run）、`stale-version`（全部旧版本）、`evaluated-pass`、`evaluated-fail`、`unknown`（manifest 引用缺失 run）、`authored-missing`、`authored-invalid`、`marker-malformed`、`models=[]`。判据按 spec AC1–AC10、AC26。
 
@@ -443,7 +443,7 @@ git add scripts/lib/rule-eval-state.mjs scripts/lib/rule-eval-state.test.mjs
 - `main(argv)` 返回退出码；`--rule`/`--rules` 互斥；`--json`；`--root`；`--report-staleness`。
 - 人类输出七字段；JSON 结构见 spec §2.1。
 
-- [ ] **Step 1: 写失败测试（文法 / exit 2 / JSON）**
+- [x] **Step 1: 写失败测试（文法 / exit 2 / JSON）**
 
 ```js
 test('--rule 与 --rules 同给 → exit 2', () => {
@@ -462,7 +462,7 @@ test('未知 rule → unknown rule: <id>', () => {
 })
 ```
 
-- [ ] **Step 1b: 补 CLI 契约测试**
+- [x] **Step 1b: 补 CLI 契约测试**
 
 ```js
 test('人类输出七字段；--json 纯 JSON + 枚举 + basis', () => {
@@ -499,7 +499,7 @@ test('next[0] 逐状态模板（14 态）', () => {
 })
 ```
 
-- [ ] **Step 1c: 报告四态与多 rule 隔离**
+- [x] **Step 1c: 报告四态与多 rule 隔离**
 
 测试文件顶部需 `import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'`、`import { acquireRuleLock } from './lib/rule-eval-session.mjs'`、`import { checklistCacheKey } from './rule-exec.mjs'`；并加两个夹具函数（顶部补 `import { utimesSync } from 'node:fs'`）：
 
@@ -561,16 +561,16 @@ test('--rules 两条 rule 隔离：证据/报告/锁互不串（AC19/AC20）', (
 })
 ```
 
-- [ ] **Step 3: 实现 CLI**
+- [x] **Step 3: 实现 CLI**
 
 参数解析、`--root`、`--rule/--rules`、`--json`、`--report-staleness`；错误统一 `fail(2, ...)`；人类输出七字段；`next[0]` 按 spec §8.1 模板。
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `node --test scripts/rule-eval-status.test.mjs`
 Expected: 全 PASS。
 
-- [ ] **Step 5: 只读性测试**
+- [x] **Step 5: 只读性测试**
 
 对 `tmp/tc-status` 跑 status 前后树指纹；断言不变，且不产生锁/会话文件。
 
@@ -595,7 +595,7 @@ git add scripts/rule-eval-status.mjs scripts/rule-eval-status.test.mjs
 - `releaseRuleLock({ root, rule, lockId })` → 删除锁或抛 `exitCode=2`
 - `beginSession/endSession/listSessions` 读写 `docs/reports/evaluation/rule/<session>-batch/session.json`
 
-- [ ] **Step 1: 写失败测试（lockId / stale / 并发）**
+- [x] **Step 1: 写失败测试（lockId / stale / 并发）**
 
 ```js
 test('同 rule 二次 acquire → exit 2；不同 rule 同时成功', () => {
@@ -619,7 +619,7 @@ test('死 pid 锁 → 替换并告警', () => {
 })
 ```
 
-- [ ] **Step 1b: 补会话失败面测试**
+- [x] **Step 1b: 补会话失败面测试**
 
 | 用例 | 断言 |
 |---|---|
@@ -674,16 +674,16 @@ test('两条 rule 并发 end：会话锁串行，两条都留', async () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `node --test scripts/lib/rule-eval-session.test.mjs`
 Expected: FAIL（模块不存在）。
 
-- [ ] **Step 3: 实现锁 + 账本**
+- [x] **Step 3: 实现锁 + 账本**
 
 锁文件 schema、TTL、`process.kill(pid,0)`（`EPERM` 视为活）、`lockId` 归属；会话账本原子写 + `<session>.session.lock` 串行；`begin` 返回 `lockId`；`end` 匹配 `lockId`。
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `node --test scripts/lib/rule-eval-session.test.mjs`
 Expected: 全 PASS。
@@ -703,7 +703,7 @@ git add scripts/lib/rule-eval-session.mjs scripts/lib/rule-eval-session.test.mjs
 - Create: `scripts/rule-eval-session.mjs`
 - Test: `scripts/rule-eval-session.test.mjs`
 
-- [ ] **Step 1: 写失败测试（begin/end/list / 非法 status / 坏账本）**
+- [x] **Step 1: 写失败测试（begin/end/list / 非法 status / 坏账本）**
 
 ```js
 test('begin 末行 lockId；end 写 finishedAt/status/report', () => {
@@ -742,16 +742,16 @@ test('begin/end 不改 round-meta', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `node --test scripts/rule-eval-session.test.mjs`
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 CLI**
+- [x] **Step 3: 实现 CLI**
 
 `begin/end/list` 三个子命令直接调用 Task 3 的 `beginSession` / `endSession` / `listSessions`，不另写一套账本逻辑。参数解析、`--root`、`--session`、`--lock-id`、`--status` 枚举；错误统一 `fail(2, ...)`；`list` 坏账本输出 `session-invalid`。
 
-- [ ] **Step 4: 跑测试确认通过**
+- [x] **Step 4: 跑测试确认通过**
 
 Run: `node --test scripts/rule-eval-session.test.mjs`
 Expected: 全 PASS。
@@ -770,7 +770,7 @@ git add scripts/rule-eval-session.mjs scripts/rule-eval-session.test.mjs
 **Files:**
 - Modify: `skills/rule-eval/SKILL.md`
 
-- [ ] **Step 1: 项目入口加 `$STATUS` / `$SESSION`**
+- [x] **Step 1: 项目入口加 `$STATUS` / `$SESSION`**
 
 在 `## 项目入口（调用前确认）` 的入口表加：
 
@@ -779,7 +779,7 @@ git add scripts/rule-eval-session.mjs scripts/rule-eval-session.test.mjs
 | `$SESSION` | `rule-eval-session` | 多 rule 会话账本与 rule 锁 |
 ```
 
-- [ ] **Step 2: 第 0 步改为“先探针”**
+- [x] **Step 2: 第 0 步改为“先探针”**
 
 ```markdown
 0. **状态判定**：`node "$STATUS" --rule <id>`（多 rule 用 `--rules a,b`）。按输出 `state` 执行：
@@ -791,13 +791,13 @@ git add scripts/rule-eval-session.mjs scripts/rule-eval-session.test.mjs
    - `authored-*` / `locked-*` / `unknown` → 按 `next` 处理，不自行猜。
 ```
 
-- [ ] **Step 3: 多 rule 段加会话**
+- [x] **Step 3: 多 rule 段加会话**
 
 ```markdown
 多条 rule 时：每条 rule 先 `node "$SESSION" begin --rule <id> --model <model>`，结束后 `end --status <pass|fail|partial|aborted>`；同 rule 已有活锁则跳过等待。
 ```
 
-- [ ] **Step 4: 断言**
+- [x] **Step 4: 断言**
 
 ```bash
 node -e "const s=require('fs').readFileSync('skills/rule-eval/SKILL.md','utf8');const lines=s.split(/\r?\n/);const step0=lines.find(l=>/^0\.\s/.test(l))??'';const ok=step0.includes('$STATUS')&&step0.includes('--rules')&&s.includes('$SESSION')&&s.includes('locked-')&&!s.includes('| 优先级 | 状态 |')&&s.indexOf('$STATUS')<s.indexOf('--if-rule-changed');console.log(ok?'PASS':'FAIL');process.exit(ok?0:1)"
@@ -821,7 +821,7 @@ git add skills/rule-eval/SKILL.md
 - Test: `scripts/rule-eval-status.test.mjs`、`scripts/rule-eval-session.test.mjs`、`scripts/lib/*.test.mjs`
 - Create: `docs/reports/review/2026-11-23-rule-eval-state-probe/code-review.md`
 
-- [ ] **Step 1: 跑新增测试与既有五套件**
+- [x] **Step 1: 跑新增测试与既有五套件**
 
 ```bash
 node --test scripts/lib/rule-eval-state.test.mjs scripts/rule-eval-status.test.mjs scripts/lib/rule-eval-session.test.mjs scripts/rule-eval-session.test.mjs
@@ -830,7 +830,7 @@ node --test scripts/rule-run.test.mjs scripts/rule-exec.test.mjs scripts/rule-cl
 
 Expected: `# fail 0`。
 
-- [ ] **Step 2: 跑全仓检查**
+- [x] **Step 2: 跑全仓检查**
 
 ```bash
 npm run check
@@ -840,7 +840,7 @@ npm run check:plans
 
 Expected: 均退出码 0。
 
-- [ ] **Step 3: 登记当前计划**
+- [x] **Step 3: 登记当前计划**
 
 在 `docs/superpowers/plans/current.json` 的 `plans` 数组追加：
 
@@ -858,7 +858,7 @@ Expected: 均退出码 0。
 Run: `npm run check:plans`
 Expected: 退出码 0。
 
-- [ ] **Step 4: 代码审查记录**
+- [x] **Step 4: 代码审查记录**
 
 在 `code-review.md` 记录：
 - `EPERM` 视为活锁的实现位置与 `try/catch`；
