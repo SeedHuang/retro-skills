@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf } from './rule-report.mjs'
+import { migrateRule } from './rule-run.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
@@ -734,6 +735,44 @@ test('§5 端到端总时长：按本轮 specVersion 圈定，旧轮记录不算
     putRoundMeta(root, { DeepSeek: { specVersion: 'v9', durationMs: 2280000, measure: 'session-observation', note: '本轮' } })
     assert.match(renderModelReport(root, 'DeepSeek'), /38\.0 分钟（2280000ms）/)
     assert.equal(roundMetaOf(root, 'demo', 'DeepSeek', 'v9').specVersion, 'v9')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('AC13：迁移前后 §3/§4 数据行一致（§3 忽略最后一列证据）', () => {
+  const root = mkdtempSync(join(tmpdir(), 'rule-report-migrate-'))
+  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  const put = (rel, obj) => {
+    const p = join(base, rel)
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, JSON.stringify(obj, null, 2))
+  }
+  try {
+    put('understanding/runs/20261121-v2/M1/C01-20261121-01.json', { runId: 'C01-20261121-01', questionId: 'C01', modelId: 'M1', specVersion: 'v2', contextId: 'c1' })
+    put('understanding/questions.json', { rule: 'demo', cases: [{ id: 'C01' }] })
+    put('understanding/leaves.json', { rule: 'demo', leaves: [{ leafId: 'L1', domain: 'D-锚' }] })
+    put('understanding/matrix.json', { rule: 'demo', coverage: { covered: 1, leaves: 1, rate: 1 } })
+    put('understanding/manifest.json', {
+      rule: 'demo', version: 'v2', overall: 'pass', skipped: [],
+      questions: { C01: { models: { M1: { status: 'pass', runIds: ['C01-20261121-01'], statusEvidence: { pass: 'runs/20261121-v2/M1/C01-20261121-01.json' }, attempts: 1, reasons: [] } } } },
+    })
+    put('execution/runs/20261121/M1/T01-20261121-01.json', { runId: 'T01-20261121-01', taskId: 'T01', modelId: 'M1', specVersion: 'v9', answer: {} })
+    put('execution/tasks.json', { rule: 'demo', version: 'v9', tasks: [{ id: 'T01' }] })
+    put('execution/manifest.json', {
+      rule: 'demo', version: 'v9', overall: 'pass', skipped: [],
+      tasks: { T01: { models: { M1: { status: 'pass', runIds: ['T01-20261121-01'], runs: [], firstPass: true, submissionCount: 0, reasons: [] } } } },
+    })
+    const before = { u: buildUnderstandingSection(root, 'demo', { modelId: 'M1' }), e: buildExecutionSection(root, 'demo', { modelId: 'M1' }) }
+    migrateRule('demo', { root, yes: true })
+    const after = { u: buildUnderstandingSection(root, 'demo', { modelId: 'M1' }), e: buildExecutionSection(root, 'demo', { modelId: 'M1' }) }
+    const stripLastColumn = (text) => text.split(/\r?\n/).map((line) => {
+      if (!line.startsWith('| ') || /^\|\s*-/.test(line)) return line
+      const cells = line.split('|')
+      return cells.slice(0, -2).join('|') + '|'
+    }).join('\n')
+    assert.equal(after.e, before.e)
+    assert.equal(stripLastColumn(after.u), stripLastColumn(before.u))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

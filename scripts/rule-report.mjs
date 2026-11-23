@@ -406,7 +406,7 @@ export function primaryModel(root, rule) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unknown'
 }
 
-/** run 的模型身份：run JSON 的 modelId 优先；legacy run 从目录 runs/<日期>/<模型>/ 反推 */
+/** run 的模型身份：run JSON 的 modelId 优先；legacy run 从目录 runs/<模型>/ 反推 */
 const runModelOf = (file, run) => run?.modelId ?? (basename(dirname(file)) !== 'runs' ? basename(dirname(file)) : undefined)
 
 /** manifest 中出现过的模型清单（spec 多模型 §4.3-2）：byModel 键枚举；旧单值 manifest 从 runIds 反推 */
@@ -504,7 +504,7 @@ export function locateReviewData(root, rule) {
 
 const readJsonIf = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')) : null)
 
-/** 按 runId 在 runs/（含「轮次/模型」两级或旧扁平）里递归找 run 文件；跳过 round.json */
+/** 按 runId 在 runs/（模型单层或迁移前旧布局）里递归找 run 文件；跳过 round.json */
 function findRunFile(dir, runId) {
   if (!existsSync(dir)) return null
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -769,7 +769,7 @@ export function buildUnderstandingSection(root, rule, { modelId } = {}) {
     const runs = runFiles(q).map((f) => (f ? readJsonIf(f) : null)).filter(Boolean)
     const distinctContexts = new Set(runs.map((r) => r.contextId)).size === 3
     const three = runs.length === 3 && distinctContexts && new Set(runs.map((r) => normAnswer(r.answer))).size === 1
-    // 证据链接指向真实落盘位置（runs/<轮次>/<模型>/<runId>.json 或旧扁平），标签为相对 understanding 的路径
+    // 证据链接指向真实落盘位置（runs/<模型>/<runId>.json 或迁移前旧布局），标签为相对 understanding 的路径
     const evidence = runFiles(q)
       .flatMap((f) => (f ? [fileLink(root, f, relative(paths.understanding, f).replace(/\\/g, '/'))] : []))
       .join('<br>') || '—'

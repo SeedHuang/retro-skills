@@ -61,14 +61,15 @@ export function checkExecSubmissions(root = REPO) {
         else acceptedByRun.set(s.linkedRunId, s)
       }
 
-      // 落盘目录层级与字段一致（spec §2.2）：submissions/<轮次(日期-specVersion)>/<模型>/<submissionId>.json
+      // 落盘层级与字段一致（spec §4.1 / §4.5）：submissions/<模型>/<specVersion>--<submissionId>.json
       const parts = relative(join(execDir, 'submissions'), file).split(/[\\/]/)
-      if (parts.length !== 3) {
-        findings.push(`${rel(file)}：提交账须落在 submissions/<轮次>/<模型>/<submissionId>.json（当前 ${parts.length} 级）`)
+      if (parts.length !== 2) {
+        findings.push(`${rel(file)}：提交账须落在 submissions/<模型>/<specVersion>--<submissionId>.json（当前 ${parts.length} 级）`)
       } else {
-        const [round, modelDir] = parts
-        if (!round.endsWith(`-${s.specVersion}`)) findings.push(`${rel(file)}：目录轮次 ${round} 与 specVersion ${s.specVersion} 不一致`)
+        const [modelDir, name] = parts
         if (modelDir !== safeName(s.modelId)) findings.push(`${rel(file)}：目录模型 ${modelDir} 与 modelId ${s.modelId} 不一致`)
+        const expected = `${s.specVersion}--${s.submissionId}.json`
+        if (name !== expected) findings.push(`${rel(file)}：文件名 ${name} 与 ${expected} 不一致`)
       }
     }
 
@@ -102,7 +103,10 @@ export function checkExecSubmissions(root = REPO) {
 
 const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isCli) {
-  const res = checkExecSubmissions()
+  // --root 只给测试与外部仓库用；默认仍扫本仓
+  const i = process.argv.indexOf('--root')
+  const root = i > -1 && process.argv[i + 1] ? resolve(process.argv[i + 1]) : REPO
+  const res = checkExecSubmissions(root)
   for (const f of res.findings) console.error(`[exec-submissions] ${f}`)
   if (!res.ok) {
     console.log(`exec-submissions 失败：${res.findings.length} 处（${res.runCount} run / ${res.acceptedCount} accepted / ${res.rejectedCount} rejected / legacy ${res.legacy}）`)

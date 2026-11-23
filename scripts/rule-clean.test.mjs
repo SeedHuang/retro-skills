@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -10,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-clean.mjs')
 
-/** 双模型夹具：理解度 runs 两级 + 执行度 runs/submissions 两级 + replays 两级 + byModel manifest */
+/** 双模型夹具：理解度 runs + 执行度 runs/submissions/replays 均为模型单层 + byModel manifest */
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'rule-clean-'))
   const write = (rel, obj) => {
@@ -34,12 +35,15 @@ function fixture() {
   write(`${base}/execution/tasks.json`, { rule: 'demo', version: 'v8', tasks: [{ id: 'T01' }] })
   for (const model of ['ModelA', 'ModelB']) {
     const s = model === 'ModelA' ? '01' : '02'
-    write(`${base}/understanding/runs/20261120-v2/${model}/C01-20261120-${s}.json`, { runId: `C01-20261120-${s}`, modelId: model })
-    write(`${base}/execution/runs/20261120/${model}/T01-20261120-${s}.json`, { runId: `T01-20261120-${s}`, modelId: model })
-    write(`${base}/execution/submissions/20261120-v8/${model}/T01-e1-01.json`, { submissionId: 'T01-e1-01', modelId: model })
-    write(`${base}/execution/replays/20261120-v8/${model}/T01-20261120-${s}-R1.json`, { runId: `T01-20261120-${s}`, replayerId: 'R1', items: {} })
+    write(`${base}/understanding/runs/${model}/C01-20261120-${s}.json`, { runId: `C01-20261120-${s}`, modelId: model })
+    write(`${base}/execution/runs/${model}/T01-20261120-${s}.json`, { runId: `T01-20261120-${s}`, modelId: model })
+    write(`${base}/execution/submissions/${model}/v8--T01-e1-${s}.json`, { submissionId: `T01-e1-${s}`, modelId: model, specVersion: 'v8' })
+    write(`${base}/execution/replays/${model}/T01-20261120-${s}-R1.json`, { runId: `T01-20261120-${s}`, replayerId: 'R1', items: {} })
   }
+  write(`${base}/understanding/runs/contexts.json`, { runId: 'C01-20261119-01' })
   write(`${base}/understanding/leaves.json`, { rule: 'demo', leaves: [] })
+  write(`${base}/execution/replay-slim.json`, { used: true, checklistSha: 'abc', fallback: [] })
+  write(`${base}/execution/ab-v8-v9.json`, { from: 'v8', to: 'v9', diffs: 0 })
   write(`${base}/execution/round-meta.json`, {
     rule: 'demo',
     models: {
@@ -47,6 +51,11 @@ function fixture() {
       ModelB: { specVersion: 'v8', durationMs: 2000, measure: 'measure-command' },
     },
   })
+  write('tools/docgen/models/rules/evals/results/demo.json', { rule: 'demo', overall: 'pass' })
+  mkdirSync(join(root, 'rules'), { recursive: true })
+  writeFileSync(join(root, 'rules', 'demo.md'), '# demo\n')
+  const sha = createHash('sha256').update(readFileSync(join(root, 'rules', 'demo.md'))).digest('hex')
+  write(`${base}/rule-hash.json`, { rule: 'demo', rulesPath: 'rules/demo.md', sha256: sha, evaluatedAt: '2026-11-23T00:00:00Z' })
   return root
 }
 
@@ -57,12 +66,17 @@ test('clean --model ModelA：裁 A 键与 A 目录，B 完好；全模型删光 
     assert.equal(r.status, 0, r.stderr)
     const base = join(root, 'tools/docgen/models/rules/jsons/demo')
     // A 的目录删除、B 的目录完好
-    assert.equal(existsSync(join(base, 'understanding/runs/20261120-v2/ModelA')), false)
-    assert.equal(existsSync(join(base, 'understanding/runs/20261120-v2/ModelB')), true)
-    assert.equal(existsSync(join(base, 'execution/runs/20261120/ModelA')), false)
-    assert.equal(existsSync(join(base, 'execution/submissions/20261120-v8/ModelA')), false)
-    assert.equal(existsSync(join(base, 'execution/replays/20261120-v8/ModelA')), false)
-    assert.equal(existsSync(join(base, 'execution/replays/20261120-v8/ModelB')), true)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), false)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelB')), true)
+    assert.equal(existsSync(join(base, 'execution/runs/ModelA')), false)
+    assert.equal(existsSync(join(base, 'execution/submissions/ModelA')), false)
+    assert.equal(existsSync(join(base, 'execution/replays/ModelA')), false)
+    assert.equal(existsSync(join(base, 'execution/replays/ModelB')), true)
+    // 派生文件在 --model 下保留
+    assert.equal(existsSync(join(base, 'execution/replay-slim.json')), true)
+    assert.equal(existsSync(join(base, 'execution/ab-v8-v9.json')), true)
+    assert.equal(existsSync(join(base, 'rule-hash.json')), true)
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/evals/results/demo.json')), true)
     // manifest：A 键裁掉、B 保留；顶层 models.<A> 也裁掉
     const u = JSON.parse(readFileSync(join(base, 'understanding/manifest.json'), 'utf8'))
     assert.equal(u.questions.C01.models.ModelA, undefined)
@@ -93,12 +107,17 @@ test('clean --model 裁光全部模型：round-meta 删空 → 整文件删除',
   }
 })
 
-test('clean --all：round-meta 整文件删除', () => {
+test('clean --all：round-meta、标记与 evals results 整文件删除', () => {
   const root = fixture()
   try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
     const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--all', '--yes', '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
-    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/execution/round-meta.json')), false)
+    assert.equal(existsSync(join(base, 'execution/round-meta.json')), false)
+    assert.equal(existsSync(join(base, 'rule-hash.json')), false)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), false)
+    assert.equal(existsSync(join(base, 'understanding/runs/contexts.json')), true)
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/evals/results/demo.json')), false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -123,7 +142,7 @@ test('clean 预演（无 --yes）：不写盘（TC-MIG-08 同口径）', () => {
     const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--model', 'ModelA', '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0)
     assert.match(r.stdout, /预演/)
-    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/understanding/runs/20261120-v2/ModelA')), true, '未真删')
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/understanding/runs/ModelA')), true, '未真删')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -148,5 +167,154 @@ test('clean --model：A/B 证据保留（跨模型审计件）', () => {
     const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--model', 'ModelA', '--yes', '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     assert.equal(existsSync(ab), true)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── rule hash 清空（spec §5）──
+const markerOf = (root) => join(root, 'tools/docgen/models/rules/jsons/demo/rule-hash.json')
+const readMarkerOf = (root) => JSON.parse(readFileSync(markerOf(root), 'utf8'))
+
+test('--if-rule-changed：hash 相同 → 跳过，退出 0', () => {
+  const root = fixture()
+  try {
+    const before = readMarkerOf(root).sha256
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /rule 未变/)
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/understanding/runs/ModelA')), true)
+    assert.equal(readMarkerOf(root).sha256, before)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--if-rule-changed：hash 不同 → 清模型目录，保留 authored，写新标记', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\nchanged\n')
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), false)
+    assert.equal(existsSync(join(base, 'execution/replays/superseded')), false)
+    assert.equal(existsSync(join(base, 'understanding/questions.json')), true)
+    assert.equal(existsSync(join(base, 'understanding/runs/contexts.json')), true)
+    const marker = JSON.parse(readFileSync(join(base, 'rule-hash.json'), 'utf8'))
+    assert.match(marker.sha256, /^[0-9a-f]{64}$/)
+    assert.equal(typeof marker.evaluatedAt, 'string')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--if-rule-changed：dry-run 不写盘；S1 hash 不同打印清理计划', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    const before = readFileSync(join(base, 'rule-hash.json'), 'utf8')
+    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\nchanged\n')
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /将清理 \d+ 项；将写标记 [0-9a-f]{64}/)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), true)
+    assert.equal(readFileSync(join(base, 'rule-hash.json'), 'utf8'), before)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--if-rule-changed：S0 有模型子目录 + dry-run → 打印将清理，不删', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    rmSync(join(base, 'rule-hash.json'), { force: true })
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /将清理 \d+ 项；将写标记 [0-9a-f]{64}/)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), true)
+    assert.equal(existsSync(join(base, 'rule-hash.json')), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--if-rule-changed：S0 无模型子目录 + dry-run → 只提示将写标记', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    rmSync(join(base, 'rule-hash.json'), { force: true })
+    for (const p of ['understanding/runs/ModelA', 'understanding/runs/ModelB', 'execution/runs/ModelA', 'execution/runs/ModelB', 'execution/submissions/ModelA', 'execution/submissions/ModelB', 'execution/replays/ModelA', 'execution/replays/ModelB']) {
+      rmSync(join(base, p), { recursive: true, force: true })
+    }
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /将写标记 [0-9a-f]{64}/)
+    assert.equal(existsSync(join(base, 'understanding/manifest.json')), true)
+    assert.equal(existsSync(join(base, 'rule-hash.json')), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--if-rule-changed：hash 相同且产物目录缺失 → 退出 0，不报错', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    for (const p of ['understanding/runs/ModelA', 'understanding/runs/ModelB', 'execution/runs/ModelA', 'execution/runs/ModelB', 'execution/submissions/ModelA', 'execution/submissions/ModelB', 'execution/replays/ModelA', 'execution/replays/ModelB']) {
+      rmSync(join(base, p), { recursive: true, force: true })
+    }
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /rule 未变/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--if-rule-changed：标记损坏 / 字段不符 → 退出 2，不删', () => {
+  const cases = [
+    ['{bad json', '标记不可解析'],
+    [JSON.stringify({ rule: 'other', rulesPath: 'rules/demo.md', sha256: 'a'.repeat(64) }), 'rule=other'],
+    [JSON.stringify({ rule: 'demo', rulesPath: 'rules/other.md', sha256: 'a'.repeat(64) }), 'rulesPath='],
+    [JSON.stringify({ rule: 'demo', rulesPath: 'rules/demo.md', sha256: 'xyz' }), 'sha256'],
+  ]
+  for (const [text, msg] of cases) {
+    const root = fixture()
+    try {
+      const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+      writeFileSync(join(base, 'rule-hash.json'), text)
+      const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+      assert.equal(r.status, 2, `case=${msg}\n${r.stderr}`)
+      assert.match(r.stdout + r.stderr, new RegExp(msg))
+      assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), true)
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  }
+})
+
+test('--if-rule-changed：evaluatedAt 缺失仍有效；规则缺失 exit 2', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    const j = readMarkerOf(root)
+    delete j.evaluatedAt
+    writeFileSync(join(base, 'rule-hash.json'), JSON.stringify(j))
+    let r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /rule 未变/)
+
+    rmSync(join(root, 'rules', 'demo.md'), { force: true })
+    r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--if-rule-changed 与 --all / --model 同给 → 退出 2', () => {
+  for (const extra of [['--all'], ['--model', 'ModelA']]) {
+    const root = fixture()
+    try {
+      const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', ...extra, '--root', root], { encoding: 'utf8' })
+      assert.equal(r.status, 2)
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  }
+})
+
+test('--if-rule-changed：仅 CRLF/LF 差异 → 哈希不同 → 清空', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    const old = readMarkerOf(root).sha256
+    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\r\n')
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), false)
+    assert.notEqual(readMarkerOf(root).sha256, old)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

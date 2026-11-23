@@ -859,7 +859,7 @@ test('parseReplayItems：文件非 JSON 报读取失败', () => {
   }
 })
 
-test('CLI replay --items-file 写出复述（happy path，落两级「轮次/模型」目录，TC-EXEC-07）', () => {
+test('CLI replay --items-file 写出复述（happy path，落模型单层目录，TC-EXEC-07）', () => {
   const { root, execDir } = tempExec()
   try {
     const [runId] = seedRuns(execDir, [answer()])
@@ -867,11 +867,10 @@ test('CLI replay --items-file 写出复述（happy path，落两级「轮次/模
     writeFileSync(items, JSON.stringify(replayItems()))
     const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
-    // spec 多模型 §4.2-4：CLI 不带 --replays-dir 时必须落 replays/<日期-版本>/<模型>/，不平铺
+    // 目标布局：replays/<模型>/<runId>-R1.json，不平铺、不带轮次层
     const flat = join(execDir, 'replays', `${runId}-R1.json`)
     assert.equal(existsSync(flat), false, '不得平铺在 replays/ 根层')
-    // 轮次目录名 = runId 的日期段 + 版本（recordExecReplay 同口径）；不得硬编码当天日期，跨日即红
-    const nested = join(execDir, 'replays', `${runId.split('-')[1]}-v2`, 'test-model', `${runId}-R1.json`)
+    const nested = join(execDir, 'replays', 'test-model', `${runId}-R1.json`)
     assert.equal(existsSync(nested), true, `应落在 ${nested}`)
     const out = JSON.parse(readFileSync(nested, 'utf8'))
     assert.deepEqual(out.items, replayItems())
@@ -905,7 +904,7 @@ test('CLI replay --file：批量落账 + defaults 合并；单条失败不中断
     assert.match(r.stderr, /第 5 项（\? \/ R4）：缺 task \/ run \/ replayer/)
     assert.match(r.stderr, /第 6 项（.* \/ R2）：items 与 itemsFile 只能二选一/)
     for (const [runId, rid] of [[runIds[0], 'R1'], [runIds[1], 'R2'], [runIds[1], 'R1']]) {
-      const nested = join(execDir, 'replays', `${runId.split('-')[1]}-v2`, 'test-model', `${runId}-${rid}.json`)
+      const nested = join(execDir, 'replays', 'test-model', `${runId}-${rid}.json`)
       assert.equal(existsSync(nested), true, `应落在 ${nested}`)
     }
   } finally {
@@ -1647,4 +1646,33 @@ test('judge：--manifest-out 与 --adopt-version 同用 → exit 2 且不改 man
     assert.equal(readFileSync(join(execDir, 'manifest.json'), 'utf8'), before)
     assert.equal(existsSync(out), false)
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('recordExecRun：run 与提交账均落模型单层，提交账文件名带 specVersion 前缀', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const { run, submission, runFile, file } = recordExecRun('demo', 'T01', {
+      executorId: 'E1', model: 'DeepSeek-V4.1-Flash', answer: answer(), specVersion: 'v9',
+    }, { execDir })
+    assert.match(runFile.replace(/\\/g, '/'), /\/execution\/runs\/DeepSeek-V4\.1-Flash\/T01-\d{8}-01\.json$/)
+    assert.match(file.replace(/\\/g, '/'), /\/execution\/submissions\/DeepSeek-V4\.1-Flash\/v9--T01-E1-01\.json$/)
+    assert.equal(run.modelId, 'DeepSeek-V4.1-Flash')
+    assert.equal(submission.submissionId, 'T01-E1-01')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('recordExecRun：跨 specVersion 同名 submissionId 两份共存、不覆盖', () => {
+  const { root, execDir } = tempExec()
+  try {
+    recordExecRun('demo', 'T01', { executorId: 'E1', model: 'M1', answer: answer(), specVersion: 'v9' }, { execDir })
+    recordExecRun('demo', 'T01', { executorId: 'E1', model: 'M1', answer: answer(), specVersion: 'v10' }, { execDir })
+    const dir = join(execDir, 'submissions', 'M1')
+    assert.deepEqual(readdirSync(dir).sort(), ['v10--T01-E1-01.json', 'v9--T01-E1-01.json'])
+    assert.equal(JSON.parse(readFileSync(join(dir, 'v9--T01-E1-01.json'), 'utf8')).specVersion, 'v9')
+    assert.equal(JSON.parse(readFileSync(join(dir, 'v10--T01-E1-01.json'), 'utf8')).specVersion, 'v10')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

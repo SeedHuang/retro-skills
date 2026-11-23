@@ -40,8 +40,8 @@ function fixture({ runs = [run()], subs = [accepted()] } = {}) {
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, JSON.stringify(obj))
   }
-  for (const r of runs) write(join('runs', '20261117', 'm', `${r.runId}.json`), r)
-  for (const s of subs) write(join('submissions', `20261117-${s.specVersion}`, s.modelId, `${s.submissionId}.json`), s)
+  for (const r of runs) write(join('runs', 'm', `${r.runId}.json`), r)
+  for (const s of subs) write(join('submissions', s.modelId, `${s.specVersion}--${s.submissionId}.json`), s)
   return { root, execDir }
 }
 
@@ -103,27 +103,43 @@ test('双向链不闭合 / 指向不存在的 run → 红', () => {
   }
 })
 
-test('提交账目录与字段不一致（轮次 / 模型）→ 红', () => {
+test('提交账目录模型与字段不一致 → 红；跨轮同 submissionId 允许', () => {
   const { root, execDir } = fixture()
   try {
-    const from = join(execDir, 'submissions', '20261117-v2', 'm', `${SUB_ID}.json`)
-    const to = join(execDir, 'submissions', '20261117-v9', 'm', `${SUB_ID}.json`)
+    const from = join(execDir, 'submissions', 'm', `v2--${SUB_ID}.json`)
+    const to = join(execDir, 'submissions', 'other', `v2--${SUB_ID}.json`)
     mkdirSync(dirname(to), { recursive: true })
     renameSync(from, to)
     const res = checkExecSubmissions(root)
     assert.equal(res.ok, false)
-    assert.ok(res.findings.some((f) => f.includes('与 specVersion v2 不一致')))
+    assert.ok(res.findings.some((f) => f.includes('目录模型 other 与 modelId m 不一致')))
+    assert.ok(!res.findings.some((f) => f.includes('与 specVersion')))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
 
-    const { root: root2, execDir: exec2 } = fixture()
-    try {
-      const f2 = join(exec2, 'submissions', '20261117-v2', 'm', `${SUB_ID}.json`)
-      const to2 = join(exec2, 'submissions', '20261117-v2', 'other', `${SUB_ID}.json`)
-      mkdirSync(dirname(to2), { recursive: true })
-      renameSync(f2, to2)
-      assert.ok(checkExecSubmissions(root2).findings.some((f) => f.includes('与 modelId m 不一致')))
-    } finally {
-      rmSync(root2, { recursive: true, force: true })
-    }
+test('三级提交账目录 → 报「当前 3 级」', () => {
+  const root = mkdtempSync(join(tmpdir(), 'exec-subs-'))
+  try {
+    const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    mkdirSync(join(execDir, 'submissions', '20261117-v2', 'm'), { recursive: true })
+    writeFileSync(join(execDir, 'submissions', '20261117-v2', 'm', `${SUB_ID}.json`), JSON.stringify(accepted()))
+    const res = checkExecSubmissions(root)
+    assert.ok(res.findings.some((f) => f.includes('（当前 3 级）')))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('文件名与字段不一致 → 报逐字文案', () => {
+  const root = mkdtempSync(join(tmpdir(), 'exec-subs-'))
+  try {
+    const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    mkdirSync(join(execDir, 'submissions', 'm'), { recursive: true })
+    writeFileSync(join(execDir, 'submissions', 'm', 'weird.json'), JSON.stringify(accepted()))
+    const res = checkExecSubmissions(root)
+    assert.ok(res.findings.some((f) => f.includes('文件名 weird.json 与 v2--T01-e1-01.json 不一致')))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -180,8 +196,13 @@ test('rejected 必须给非空 reasons 且 linkedRunId=null；accepted reasons �
 })
 
 test('CLI 首行格式与 check-all 契约一致', () => {
-  const r = spawnSync(process.execPath, [CLI], { encoding: 'utf8' })
-  const first = (r.stdout || '').split(/\r?\n/)[0]
-  assert.equal(r.status, 0, r.stderr)
-  assert.match(first, /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
+  const { root } = fixture()
+  try {
+    const r = spawnSync(process.execPath, [CLI, '--root', root], { encoding: 'utf8' })
+    const first = (r.stdout || '').split(/\r?\n/)[0]
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(first, /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })

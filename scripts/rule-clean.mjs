@@ -6,12 +6,19 @@
 //   node scripts/rule-clean.mjs --rule <id> --all --yes               # 真删
 //   node scripts/rule-clean.mjs --rule <id> --model DeepSeek-V4.1-Flash --yes   # 只删该模型
 //   可选：--cache（连带清 tmp 缓存，仅 --all 生效）、--reports（连带删报告）、--root <路径>（测试用）
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
+
+function fail(exitCode, message) {
+  const e = new Error(message)
+  e.exitCode = exitCode
+  return e
+}
 
 const CACHE_DIRS = [
   'checklist-cache',
@@ -24,7 +31,7 @@ const CACHE_DIRS = [
 ]
 
 function parseArgs(argv) {
-  const o = { rule: 'evidence-before-conclusion', models: [], all: false, yes: false, reports: false, cache: false, root: REPO }
+  const o = { rule: 'evidence-before-conclusion', models: [], all: false, yes: false, reports: false, cache: false, ifRuleChanged: false, root: REPO }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
     if (a === '--rule') o.rule = argv[++i]
@@ -33,11 +40,15 @@ function parseArgs(argv) {
     else if (a === '--yes') o.yes = true
     else if (a === '--reports') o.reports = true
     else if (a === '--cache') o.cache = true
+    else if (a === '--if-rule-changed') o.ifRuleChanged = true
     else if (a === '--root') o.root = resolve(argv[++i])
-    else throw new Error(`未知参数：${a}`)
+    else throw fail(2, `未知参数：${a}`)
   }
-  if (!o.all && !o.models.length) throw new Error('必须给 --all 或 --model <modelId>（避免误删）')
-  if (o.all && o.models.length) throw new Error('--all 与 --model 不能同时给')
+  if (o.ifRuleChanged) {
+    if (o.all || o.models.length) throw fail(2, '--if-rule-changed 不能与 --all / --model 同用')
+  } else if (!o.all && !o.models.length) {
+    throw fail(2, '必须给 --all 或 --model <modelId>（避免误删）')
+  }
   return o
 }
 
@@ -55,10 +66,135 @@ function countFiles(p) {
   return readdirSync(p).reduce((n, f) => n + countFiles(join(p, f)), 0)
 }
 
-function main() {
-  const o = parseArgs(process.argv.slice(2))
+// ── rule hash 清空（spec §5）──
+const ruleFileOf = (root, rule) => join(root, 'rules', `${rule}.md`)
+const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
+const markerPathOf = (dataRoot) => join(dataRoot, 'rule-hash.json')
+
+const MODEL_BASES = (dataRoot) => [
+  join(dataRoot, 'understanding', 'runs'),
+  join(dataRoot, 'execution', 'runs'),
+  join(dataRoot, 'execution', 'submissions'),
+  join(dataRoot, 'execution', 'replays'),
+]
+
+function currentRuleSha(root, rule) {
+  const p = ruleFileOf(root, rule)
+  if (!isFile(p)) throw fail(2, `找不到规则正文：${rel(root, p)}`)
+  return sha256(readFileSync(p))
+}
+
+function readMarker(p) {
+  if (!isFile(p)) return null
+  let j
+  try {
+    j = JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
+  } catch {
+    throw fail(2, `标记不可解析：${rel(REPO, p)}`)
+  }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) throw fail(2, `标记不是对象：${rel(REPO, p)}`)
+  return j
+}
+
+function assertMarker(j, rule) {
+  if (j.rule !== rule) throw fail(2, `标记 rule=${j.rule} 与入参 ${rule} 不一致`)
+  if (j.rulesPath !== `rules/${rule}.md`) throw fail(2, `标记 rulesPath=${j.rulesPath} 不符`)
+  if (typeof j.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(j.sha256)) throw fail(2, '标记 sha256 不是 64 位小写十六进制')
+}
+
+function writeMarker(p, rule, sha) {
+  const tmp = `${p}.tmp`
+  writeFileSync(tmp, JSON.stringify({ rule, rulesPath: `rules/${rule}.md`, sha256: sha, evaluatedAt: new Date().toISOString() }, null, 2) + '\n')
+  renameSync(tmp, p)
+}
+
+function hasModelDirs(dataRoot) {
+  for (const base of MODEL_BASES(dataRoot)) {
+    for (const m of listDirs(base)) {
+      if (base.endsWith('replays') && m === 'superseded') continue
+      return true
+    }
+  }
+  return false
+}
+
+function collectModelTargets(dataRoot) {
+  const out = []
+  for (const base of MODEL_BASES(dataRoot)) {
+    for (const m of listDirs(base)) {
+      if (base.endsWith('replays') && m === 'superseded') continue
+      out.push({ path: join(base, m) })
+    }
+  }
+  return out
+}
+
+function collectDerivedTargets(o, dataRoot) {
+  const out = []
+  const push = (p) => {
+    if (existsSync(p)) out.push({ path: p })
+  }
+  for (const f of ['understanding/manifest.json', 'execution/manifest.json', 'execution/replay-slim.json', 'execution/round-meta.json']) push(join(dataRoot, ...f.split('/')))
+  const execHome = join(dataRoot, 'execution')
+  for (const f of listFiles(execHome)) if (/^ab-.+\.json$/.test(f)) push(join(execHome, f))
+  push(join(o.root, 'tools', 'docgen', 'models', 'rules', 'evals', 'results', `${o.rule}.json`))
+  if (o.reports) {
+    for (const folder of listDirs(join(o.root, 'docs', 'reports', 'evaluation', 'rule'))) {
+      if (folder.endsWith(`-${o.rule}-four-dim`)) push(join(o.root, 'docs', 'reports', 'evaluation', 'rule', folder))
+    }
+  }
+  return out
+}
+
+function runIfRuleChanged(o, dataRoot) {
+  const sha = currentRuleSha(o.root, o.rule)
+  const markerFile = markerPathOf(dataRoot)
+  const marker = readMarker(markerFile)
+  if (marker) assertMarker(marker, o.rule)
+  if (marker && marker.sha256 === sha) {
+    console.log(`rule 未变（sha=${sha}），跳过清理`)
+    return
+  }
+  // S0（无标记）且无模型目录：只写标记，不删任何东西；
+  // S1（有标记）hash 不同：即使没有模型目录，也要清派生文件（spec §5.4）。
+  const shouldClean = marker ? true : hasModelDirs(dataRoot)
+  const targets = shouldClean ? [...collectModelTargets(dataRoot), ...collectDerivedTargets(o, dataRoot)] : []
+  if (!o.yes) {
+    const head = targets.length ? `将清理 ${targets.length} 项；将写标记 ${sha}` : `将写标记 ${sha}`
+    console.log(`预演（dry-run，未删除）：rule=${o.rule}｜${head}`)
+    for (const t of targets) console.log(`  ${rel(REPO, t.path)}`)
+    return
+  }
+  const removed = []
+  const failed = []
+  for (const t of targets) {
+    try {
+      rmSync(t.path, { recursive: true, force: true })
+      removed.push(t.path)
+    } catch (e) {
+      failed.push({ path: t.path, message: e.message })
+    }
+  }
+  if (failed.length) {
+    for (const p of removed) console.error(`已删：${rel(REPO, p)}`)
+    for (const f of failed) console.error(`删除失败：${rel(REPO, f.path)}（${f.message}）`)
+    try {
+      if (isFile(markerFile)) rmSync(markerFile, { force: true })
+    } catch {
+      /* 尽力删除；下次按损坏标记退出 2，人工介入 */
+    }
+    process.exitCode = 1
+    return
+  }
+  writeMarker(markerFile, o.rule, sha)
+  console.log(`清理完成；已写标记 ${sha}`)
+}
+
+function run(argv) {
+  const o = parseArgs(argv)
   const dataRoot = join(o.root, 'tools', 'docgen', 'models', 'rules', 'jsons', o.rule)
-  if (!isDir(dataRoot)) throw new Error(`找不到 rule 数据目录：${rel(o.root, dataRoot)}`)
+  if (!isDir(dataRoot)) throw fail(2, `找不到 rule 数据目录：${rel(o.root, dataRoot)}`)
+  if (o.ifRuleChanged) return runIfRuleChanged(o, dataRoot)
 
   const keepLower = o.models.map((m) => m.toLowerCase())
   const modelMatch = (name) => o.all || keepLower.includes(name.toLowerCase())
@@ -69,31 +205,26 @@ function main() {
     targets.push({ path, kind, bucket })
   }
 
-  // 1) 理解度 runs：<版本>/<模型>/
+  // 1) 理解度 runs：<模型>/
   const uRuns = join(dataRoot, 'understanding', 'runs')
-  for (const ver of listDirs(uRuns)) {
-    for (const model of listDirs(join(uRuns, ver))) {
-      if (!modelMatch(model)) continue
-      const mp = join(uRuns, ver, model)
-      for (const f of listFiles(mp)) deletedRunIds.add(f.replace(/\.json$/, ''))
-      add(mp, 'dir', '理解度 runs')
-    }
+  for (const model of listDirs(uRuns)) {
+    if (!modelMatch(model)) continue
+    const mp = join(uRuns, model)
+    for (const f of listFiles(mp)) deletedRunIds.add(f.replace(/\.json$/, ''))
+    add(mp, 'dir', '理解度 runs')
   }
 
-  // 2) 执行度 runs：<日期>/<模型>/ 与 submissions：<版本>/<模型>/
-  for (const bucket of ['runs', 'submissions']) {
+  // 2) 执行度 runs / submissions / replays：<模型>/（replays 跳过 superseded）
+  for (const bucket of ['runs', 'submissions', 'replays']) {
     const base = join(dataRoot, 'execution', bucket)
-    for (const ver of listDirs(base)) {
-      for (const model of listDirs(join(base, ver))) {
-        if (!modelMatch(model)) continue
-        const mp = join(base, ver, model)
-        if (bucket === 'runs') for (const f of listFiles(mp)) deletedRunIds.add(f.replace(/\.json$/, ''))
-        add(mp, 'dir', `执行度 ${bucket}`)
-      }
+    for (const model of listDirs(base)) {
+      if (bucket === 'replays' && model === 'superseded') continue
+      if (!modelMatch(model)) continue
+      add(join(base, model), 'dir', `执行度 ${bucket}`)
     }
   }
 
-  // 3) 复述：按被删 runId 精确匹配（兼容平铺与两级「轮次/模型」目录，递归）
+  // 3) 复述：按被删 runId 精确匹配（兼容旧轮次层/平铺目录，递归）
   if (deletedRunIds.size) {
     const walkReplays = (dir) => {
       if (!isDir(dir)) return
@@ -121,8 +252,8 @@ function main() {
     add(executionManifest, 'file', '清单')
     add(replaySlim, 'file', '清单')
     add(snapshot, 'file', '结果快照')
-    // 版本批次元数据 round.json（模型无关）
-    for (const ver of listDirs(uRuns)) add(join(uRuns, ver, 'round.json'), 'file', '清单')
+    // 清空标记（派生元数据；--all 连它一起清，回到 S0）
+    add(join(dataRoot, 'rule-hash.json'), 'file', '清空标记')
     // A/B 审计证据（spec §3.5）：跨模型、按版本对命名；仅全量清理时移除，--model 保留以便事后审计
     const execHome = join(dataRoot, 'execution')
     for (const f of listFiles(execHome)) if (/^ab-.+\.json$/.test(f)) add(join(execHome, f), 'file', 'ab 证据')
@@ -182,7 +313,7 @@ function main() {
 
   // 执行删除（prune 项只裁键，由 pruneRoundMeta 处理，不整文件删）
   for (const t of targets) if (t.kind !== 'prune') rmSync(t.path, { recursive: true, force: true })
-  // 清掉删空的版本目录（不删 base 本身）；replays 两级目录也一并修剪
+  // 清掉删空的模型目录（不删 base 本身）
   for (const base of [uRuns, join(dataRoot, 'execution', 'runs'), join(dataRoot, 'execution', 'submissions'), join(dataRoot, 'execution', 'replays')]) pruneEmptyDirs(base)
 
   // 按模型裁剪清单（--all 已整份删除，无需裁剪）；--model 时同时裁 manifest 的模型键（spec 多模型 §4.4）
@@ -386,4 +517,20 @@ function pruneCrossModel(root, rule, keepLower, reports) {
   }
 }
 
-main()
+export function main(argv = process.argv.slice(2)) {
+  try {
+    return run(argv)
+  } catch (e) {
+    console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)
+    return e.exitCode ?? 1
+  }
+}
+
+const isMain = (() => {
+  try {
+    return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+})()
+if (isMain) process.exit(main())

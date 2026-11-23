@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 运行 / 判定 / 状态机（spec §3.4 / §4.4–§4.6）：record / judge / status。
 // 状态枚举沿 PRD §5；pass 的四条判定见 §3.3；gate 前置与校准出口见 §4.6。
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
@@ -123,8 +123,8 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
     tokenEstimate,
     executedAt: new Date().toISOString(),
   }
-  // 落盘为两级目录：runs/<轮次(日期-specVersion)>/<模型>/<runId>.json
-  const roundDir = join(runsDir(understanding), `${date}-${run.specVersion}`, safeName(run.modelId))
+  // 落盘为模型单层：runs/<模型>/<runId>.json
+  const roundDir = join(runsDir(understanding), safeName(run.modelId))
   mkdirSync(roundDir, { recursive: true })
   const file = join(roundDir, `${run.runId}.json`)
   writeJson(file, run)
@@ -251,7 +251,7 @@ function assertQuestionDomains(questions) {
   }
 }
 
-/** 按 runId 在 runs/（两级「轮次/模型」或旧扁平）里递归找 run 文件 */
+/** 按 runId 在 runs/（模型单层或迁移前旧布局）里递归找 run 文件 */
 export function findRunFileByRunId(base, runId) {
   if (!existsSync(base)) return null
   for (const f of listJsonFiles(base)) {
@@ -451,51 +451,161 @@ export function statusReport(ruleId, { understanding = understandingDir(ruleId) 
   return { manifest, rows }
 }
 
-/** exec runs 里按 runId 找 run 文件（两级「日期/模型」或旧平铺） */
-function findExecRunFileByRunId(execRunsDir, runId) {
-  if (!existsSync(execRunsDir)) return null
-  for (const f of listJsonFiles(execRunsDir)) {
-    if (basename(f) === `${runId}.json`) return f
-  }
-  return null
+const ROUND_RE = /^\d{8}(-v\d+)?$/
+const immediateDirs = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name) : [])
+const immediateFiles = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name) : [])
+const readJsonIfExists = (p) => (existsSync(p) ? readJson(p) : null)
+const roundVersionOf = (name) => /^\d{8}-(v\d+)$/.exec(name)?.[1] ?? null
+
+/** 形状优先：有子目录 → 轮次目录；只有 round.json → 轮次元数据空壳；只有文件 → 模型目录；空目录按日期正则 */
+function classifyDir(dir) {
+  const entries = readdirSync(dir, { withFileTypes: true })
+  if (entries.some((e) => e.isDirectory())) return 'round'
+  if (!entries.length) return ROUND_RE.test(basename(dir)) ? 'empty-round' : 'unknown-empty'
+  const names = entries.map((e) => e.name)
+  if (names.every((n) => n === 'round.json')) return 'round-meta-only'
+  return 'model'
 }
 
-const isPlainFile = (p) => existsSync(p) && statSync(p).isFile()
+/** 提交账目标名：字段优先；specVersion 缺失才用轮次目录名；禁止从文件名回填 */
+function submissionTargetName(fileName, json, roundVersion) {
+  const version = json?.specVersion ?? roundVersion
+  const sid = json?.submissionId
+  if (!version || !sid) throw fail(2, `提交账缺 specVersion/submissionId，不允许从文件名回填：${fileName}`)
+  return `${version}--${sid}.json`
+}
+
+function planFlatten(understanding, execDir) {
+  const moves = []
+  const shells = []
+  const warnings = []
+  const conflicts = []
+  const runIndex = new Map()
+  for (const f of listJsonFiles(join(execDir, 'runs'))) {
+    const j = readJsonIfExists(f)
+    if (j?.runId) runIndex.set(j.runId, { modelId: j.modelId ?? basename(dirname(f)), specVersion: j.specVersion })
+  }
+  const baseSpecs = [
+    { base: join(understanding, 'runs'), kind: 'runs' },
+    { base: join(execDir, 'runs'), kind: 'runs' },
+    { base: join(execDir, 'submissions'), kind: 'subs' },
+    { base: join(execDir, 'replays'), kind: 'replays' },
+  ]
+  for (const { base, kind } of baseSpecs) {
+    for (const name of immediateDirs(base)) {
+      if (kind === 'replays' && name === 'superseded') continue
+      const dir = join(base, name)
+      const cls = classifyDir(dir)
+      if (cls === 'unknown-empty') throw fail(2, `无法分类的空目录：${dir}`)
+      if (cls === 'empty-round' || cls === 'round-meta-only') {
+        shells.push(dir)
+        continue
+      }
+      if (cls === 'model') continue
+      const roundVersion = roundVersionOf(name)
+      for (const f of immediateFiles(dir)) if (f === 'round.json') shells.push(join(dir, f))
+      for (const modelName of immediateDirs(dir)) {
+        const files = immediateFiles(join(dir, modelName))
+        if (!files.length) {
+          shells.push(join(dir, modelName))
+          continue
+        }
+        const models = new Set()
+        for (const f of files) {
+          const j = readJsonIfExists(join(dir, modelName, f))
+          if (j?.modelId) models.add(j.modelId)
+        }
+        if (models.size > 1) throw fail(2, `同目录内 modelId 不一致：${join(dir, modelName)}`)
+        const fieldModel = [...models][0]
+        const targetModel = fieldModel ? safeName(fieldModel) : modelName
+        if (fieldModel && targetModel !== modelName) {
+          warnings.push(`目录名 ${modelName} 与字段 modelId ${fieldModel} 不一致，已按字段迁入`)
+          warnings.push(`  → 目标：${targetModel}`)
+        }
+        for (const f of files) {
+          const from = join(dir, modelName, f)
+          const json = readJsonIfExists(from)
+          const targetName = kind === 'subs' ? submissionTargetName(f, json, roundVersion) : f
+          moves.push({ from, to: join(base, targetModel, targetName) })
+        }
+      }
+      shells.push(dir)
+    }
+    for (const f of immediateFiles(base)) {
+      const p = join(base, f)
+      if (kind === 'runs' && base === join(understanding, 'runs') && (f === 'contexts.json' || /^fact-.*\.json$/.test(f))) continue
+      if (kind === 'replays' && f.endsWith('.md')) continue
+      const json = readJsonIfExists(p)
+      if (kind === 'replays') {
+        const runId = [...runIndex.keys()].sort((a, b) => b.length - a.length).find((id) => f.startsWith(`${id}-`))
+        const hit = runId ? runIndex.get(runId) : null
+        if (!hit) throw fail(2, `replay 反查不到 run：${f}`)
+        moves.push({ from: p, to: join(base, safeName(hit.modelId ?? 'unknown'), f) })
+      } else {
+        if (!json?.modelId) throw fail(2, `反查不到 modelId：${p}`)
+        const targetName = kind === 'subs' ? submissionTargetName(f, json, null) : f
+        moves.push({ from: p, to: join(base, safeName(json.modelId), targetName) })
+      }
+    }
+  }
+  const byTarget = new Map()
+  for (const mv of moves) {
+    const bytes = readFileSync(mv.from)
+    const before = byTarget.get(mv.to)
+    if (before && !bytes.equals(readFileSync(before.from))) conflicts.push(mv.to)
+    byTarget.set(mv.to, mv)
+    if (existsSync(mv.to)) {
+      if (bytes.equals(readFileSync(mv.to))) mv.same = true
+      else conflicts.push(mv.to)
+    }
+  }
+  return { moves, shells, warnings, conflicts }
+}
+
+function validateFlatten(plan) {
+  const sources = new Set(plan.moves.map((m) => m.from))
+  if (sources.size !== plan.moves.length) throw fail(2, '同一源文件被计划了多次')
+  for (const mv of plan.moves) {
+    if (!existsSync(mv.from)) throw fail(2, `迁移源不存在：${mv.from}`)
+    const norm = mv.to.replace(/\\/g, '/')
+    if (norm.includes('/superseded/')) throw fail(2, `目标不得落在 superseded：${mv.to}`)
+    if (norm.endsWith('/contexts.json') || /\/fact-[^/]+\.json$/.test(norm)) throw fail(2, `目标不得覆盖受保护文件：${mv.to}`)
+  }
+}
+
+const runFileBases = (understanding, execDir) => [join(understanding, 'runs'), join(execDir, 'runs')]
+const runFilesIn = (understanding, execDir) => runFileBases(understanding, execDir).flatMap((b) => listJsonFiles(b))
+const isRunJson = (j) => Boolean(j?.runId && (j.questionId || j.taskId))
+const collectRunIds = (files) => files.map((p) => readJsonIfExists(p)).filter(isRunJson).map((j) => j.runId).sort()
+
+const flattenEvidence = (v) => (typeof v === 'string' ? v.replace(/^runs\/\d{8}(?:-v\d+)?\//, 'runs/') : v)
+
+/** 迁移后把 manifest 的 statusEvidence 去掉轮次段，并校验目标文件存在（此时副本已落盘） */
+function flattenManifestEvidence(manifest, understanding) {
+  const missing = []
+  for (const q of Object.values(manifest?.questions ?? {})) {
+    for (const entry of Object.values(q?.models ?? {})) {
+      for (const [k, v] of Object.entries(entry.statusEvidence ?? {})) {
+        const next = flattenEvidence(v)
+        entry.statusEvidence[k] = next
+        if (typeof next === 'string' && !existsSync(join(understanding, next))) missing.push(next)
+      }
+    }
+  }
+  if (missing.length) throw fail(1, `statusEvidence 指向不存在的文件：${missing.join('、')}`)
+}
 
 /**
- * migrate：复述平铺目录迁两级 + 两份 manifest 重写 byModel（spec 多模型 §4.5）。
- * 两阶段提交：① 计划 + 内存重写（不落盘）→ ② 校验（迁移前后每 (题|任务, 模型) 的判定字段逐字段一致）→ ③ 提交（复制复述 → 删源 → 写 manifest）。
- * 任一步失败 → 删除已复制的新文件，源目录与 manifest 保持尝试前布局。--yes 缺省只预演。
- * 幂等：无平铺复述且 manifest 已是 byModel → no-op。
+ * migrate：把四个产物目录的轮次层/平铺文件下沉为模型单层，重写 statusEvidence，并保留 manifest byModel 升级。
+ * 两阶段提交：计划（不落盘）→ 校验（判定字段 / runId 集合 / 受保护路径）→ 提交（复制 → 校验副本 → 写 manifest → 删源 → 删空壳）。
+ * --yes 缺省只预演；幂等：已是单层且 manifest 已升级 → no-op。
  */
 export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
   const understanding = understandingDir(ruleId, root)
   const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'execution')
-  const replaysBase = join(execDir, 'replays')
   const uManifestPath = join(understanding, 'manifest.json')
   const eManifestPath = join(execDir, 'manifest.json')
 
-  // ── 计划阶段：平铺复述 → replays/<日期-版本>/<模型>/ ──
-  const moves = []
-  if (existsSync(replaysBase)) {
-    for (const name of readdirSync(replaysBase)) {
-      if (!name.endsWith('.json')) continue // README.md 等非 json 原位保留（spec §4.5-1）
-      const from = join(replaysBase, name)
-      if (!isPlainFile(from)) continue
-      const runId = name.replace(/-R\d+\.json$/, '').replace(/\.json$/, '')
-      const runFile = findExecRunFileByRunId(join(execDir, 'runs'), runId)
-      if (!runFile) throw fail(2, `migrate：runId ${runId} 反查不到 run 文件（不猜，先补数据再迁移）`)
-      const run = readJson(runFile)
-      const dateSeg = runId.match(/(\d{8})-\d{2}$/)?.[1] ?? String(run.executedAt ?? '').slice(0, 10).replace(/-/g, '')
-      const model = safeName(run.modelId ?? (basename(dirname(runFile)) !== 'runs' ? basename(dirname(runFile)) : 'unknown'))
-      const specVersion = run.specVersion ?? 'v2'
-      const to = join(replaysBase, `${dateSeg}-${specVersion}`, model, name)
-      if (existsSync(to)) throw fail(2, `migrate：同名目标已存在：${relative(root, to)}`)
-      moves.push({ from, to, name })
-    }
-  }
-
-  // ── 计划阶段：manifest 内存重写（不动盘）──
   const uBefore = existsSync(uManifestPath) ? readJson(uManifestPath) : null
   const eBefore = existsSync(eManifestPath) ? readJson(eManifestPath) : null
   const uManifest = uBefore ? loadManifestByModel(ruleId, uManifestPath, understanding) : null
@@ -507,19 +617,26 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
   if (eManifest) computeExecPerModelStats(eManifest)
 
   const upgraded = (m) => Object.values(m?.questions ?? m?.tasks ?? {}).some((x) => x?.models)
-  const alreadyDone = moves.length === 0 && (!uBefore || upgraded(uBefore)) && (!eBefore || upgraded(eBefore))
+  const plan = planFlatten(understanding, execDir)
+  if (plan.conflicts.length) throw fail(2, `migrate：目标冲突 ${plan.conflicts.length} 处：${plan.conflicts.join('、')}`)
+  for (const w of plan.warnings) console.log(w)
+  validateFlatten(plan)
+  const beforeRunIds = collectRunIds(runFilesIn(understanding, execDir))
+  const moves = plan.moves.filter((m) => !m.same)
+  const sameMoves = plan.moves.filter((m) => m.same)
+  const shells = plan.shells
+  const alreadyDone = moves.length === 0 && sameMoves.length === 0 && shells.length === 0 && (!uBefore || upgraded(uBefore)) && (!eBefore || upgraded(eBefore))
   if (alreadyDone) {
     console.log(`migrate ${ruleId}：已是目标布局，no-op`)
     return { changed: false, moves: 0 }
   }
 
-  // ── 校验阶段：迁移后的每 (题|任务, 模型) 条目，判定字段必须与迁移前逐字段一致（迁移不改判定，spec §4.5-3）──
+  // ── 校验阶段：迁移后的每 (题|任务, 模型) 条目，判定字段必须与迁移前逐字段一致 ──
   const verify = (before, after, key) => {
     for (const [id, prev] of Object.entries(before?.[key] ?? {})) {
       if (!prev) continue
       const afterModels = after?.[key]?.[id]?.models ?? {}
       for (const [m, now] of Object.entries(afterModels)) {
-        // 旧单值结构的条目即唯一模型；byModel 结构按同名模型键比对
         const entry = prev.models ? prev.models[m] : prev
         if (!entry) throw fail(1, `migrate 校验失败：${key}.${id}.${m} 在迁移前不存在`)
         for (const k of ['status', 'runIds', 'attempts', 'reasons', 'firstPass', 'submissionCount']) {
@@ -533,25 +650,32 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
   if (uBefore) verify(uBefore, uManifest, 'questions')
   if (eBefore) verify(eBefore, eManifest, 'tasks')
 
-  console.log(`migrate ${ruleId}：复述 ${moves.length} 份、manifest 重写 ${[uManifest, eManifest].filter(Boolean).length} 份`)
+  console.log(`migrate ${ruleId}：移动 ${moves.length} 份、同名跳过 ${sameMoves.length} 份、空壳 ${shells.length} 个、manifest 重写 ${[uManifest, eManifest].filter(Boolean).length} 份`)
   if (!yes) {
     for (const mv of moves) console.log(`  ${relative(root, mv.from)} → ${relative(root, mv.to)}`)
+    for (const p of shells) console.log(`  删除空壳：${relative(root, p)}`)
     console.log('预演完成（未写盘）；加 --yes 执行迁移')
     return { changed: false, moves: moves.length }
   }
 
-  // ── 提交阶段：复制复述 → 校验副本 → 删源 → 写 manifest（manifest 最后写，失败可整段回滚）──
   const created = []
   try {
     for (const mv of moves) {
       mkdirSync(dirname(mv.to), { recursive: true })
       copyFileSync(mv.from, mv.to)
-      if (readFileSync(mv.to, 'utf8') !== readFileSync(mv.from, 'utf8')) throw fail(1, `migrate：副本与源不一致：${mv.name}`)
+      if (!readFileSync(mv.to).equals(readFileSync(mv.from))) throw fail(1, `migrate：副本与源不一致：${mv.from}`)
       created.push(mv.to)
     }
-    for (const mv of moves) unlinkSync(mv.from)
-    if (uManifest) writeJson(uManifestPath, uManifest)
+    const moving = new Set(plan.moves.map((m) => m.from))
+    const afterRunIds = collectRunIds(runFilesIn(understanding, execDir).filter((p) => !moving.has(p)))
+    if (JSON.stringify(afterRunIds) !== JSON.stringify(beforeRunIds)) throw fail(1, `迁移后 runId 集合不一致（${beforeRunIds.length} → ${afterRunIds.length}）`)
+    if (uManifest) {
+      flattenManifestEvidence(uManifest, understanding)
+      writeJson(uManifestPath, uManifest)
+    }
     if (eManifest) writeJson(eManifestPath, eManifest)
+    for (const mv of [...moves, ...sameMoves]) unlinkSync(mv.from)
+    for (const p of shells) rmSync(p, { recursive: true, force: true })
   } catch (e) {
     for (const p of created) {
       try {
@@ -562,7 +686,8 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
     }
     throw e
   }
-  console.log(`migrate ${ruleId}：完成（复述 ${moves.length} 份、manifest ${[uManifest, eManifest].filter(Boolean).length} 份重写为 byModel）`)
+  if (sameMoves.length) console.log(`migrate ${ruleId}：跳过 ${sameMoves.length} 份同名同内容文件`)
+  console.log(`migrate ${ruleId}：完成（移动 ${moves.length} 份、空壳 ${shells.length} 个）`)
   return { changed: true, moves: moves.length }
 }
 

@@ -1,12 +1,12 @@
 // 运行/判定/状态机测试（spec §3.3 / §3.4 / §4.4–§4.6）
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { countAttempts, computeStatus, judgeQuestion, normalizeAnswer, parseBool, recordRun, scoreUnderstanding, statusReport } from './rule-run.mjs'
+import { countAttempts, computeStatus, judgeQuestion, migrateRule, normalizeAnswer, parseBool, recordRun, scoreUnderstanding, statusReport } from './rule-run.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-run.mjs')
@@ -392,7 +392,7 @@ test('多模型并存：两模型各 3 份互不挤占预算，judge --model 各
   }
 })
 
-/** 递归读 understanding/runs/ 下全部 run JSON（两级「轮次/模型」布局通用） */
+/** 递归读 understanding/runs/ 下全部 run JSON（模型单层布局通用） */
 function listRunJson(understanding) {
   const out = []
   const walk = (d) => {
@@ -516,6 +516,103 @@ test('overall：questions.<qid> = null 视为未判定，不参与 fail 判定�
     const report = statusReport('demo', { understanding })
     assert.equal(report.manifest.overall, 'pass', 'null 题不参与 fail 判定')
     assert.equal(report.rows.find((r) => r.id === 'C02').status, null)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('record：落盘为 runs/<模型>/<runId>.json，不建日期目录', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    const { run: r, file } = recordRun('demo', 'C01', run({ modelId: 'DeepSeek-V4.1-Flash' }), { understanding })
+    const rel = file.replace(/\\/g, '/')
+    assert.match(rel, /\/understanding\/runs\/DeepSeek-V4\.1-Flash\/C01-\d{8}-\d{2}\.json$/)
+    assert.equal(/\/runs\/\d{8}/.test(rel), false, '不得出现日期目录')
+    assert.equal(r.modelId, 'DeepSeek-V4.1-Flash')
+    assert.deepEqual(readdirSync(join(understanding, 'runs')), ['DeepSeek-V4.1-Flash'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+/** 迁移夹具：理解度 + 执行度均为轮次层，含 statusEvidence、两份 manifest、round.json、superseded */
+function tempMigrate() {
+  const root = mkdtempSync(join(tmpdir(), 'rule-migrate-'))
+  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  const u = join(base, 'understanding')
+  const e = join(base, 'execution')
+  const put = (p, obj) => {
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, JSON.stringify(obj, null, 2))
+  }
+  put(join(u, 'runs', '20261121-v2', 'M1', 'C01-20261121-01.json'), { runId: 'C01-20261121-01', questionId: 'C01', modelId: 'M1', specVersion: 'v2' })
+  put(join(u, 'runs', '20261121-v2', 'round.json'), { note: 'legacy' })
+  put(join(u, 'runs', 'contexts.json'), { runId: 'C01-20261120-01', contextId: 'ctx' })
+  put(join(u, 'questions.json'), { rule: 'demo', cases: [{ id: 'C01' }] })
+  put(join(u, 'leaves.json'), { rule: 'demo', leaves: [{ leafId: 'L1', domain: 'D-锚' }] })
+  put(join(u, 'manifest.json'), {
+    rule: 'demo', version: 'v2', overall: 'pass', skipped: [],
+    questions: { C01: { models: { M1: { status: 'pass', runIds: ['C01-20261121-01'], statusEvidence: { pass: 'runs/20261121-v2/M1/C01-20261121-01.json' }, attempts: 1, reasons: [] } } } },
+  })
+  put(join(e, 'runs', '20261121', 'M1', 'T01-20261121-01.json'), { runId: 'T01-20261121-01', taskId: 'T01', modelId: 'M1', specVersion: 'v9' })
+  put(join(e, 'submissions', '20261121-v9', 'M1', 'T01-E1-01.json'), { submissionId: 'T01-E1-01', taskId: 'T01', executorId: 'E1', attempt: 1, modelId: 'M1', specVersion: 'v9', outcome: 'accepted', reasons: [], linkedRunId: 'T01-20261121-01' })
+  put(join(e, 'submissions', '20261121-v10', 'M1', 'T01-E1-01.json'), { submissionId: 'T01-E1-01', taskId: 'T01', executorId: 'E1', attempt: 1, modelId: 'M1', specVersion: 'v10', outcome: 'accepted', reasons: [], linkedRunId: 'T01-20261121-01' })
+  put(join(e, 'replays', '20261121-v9', 'M1', 'T01-20261121-01-R1.json'), { runId: 'T01-20261121-01', taskId: 'T01', replayerId: 'R1', items: {} })
+  put(join(e, 'replays', 'superseded', 'old.json'), { runId: 'T01-20261120-00', replayerId: 'R0', items: {} })
+  put(join(e, 'tasks.json'), { rule: 'demo', version: 'v9', tasks: [{ id: 'T01' }] })
+  put(join(e, 'manifest.json'), {
+    rule: 'demo', version: 'v9', overall: 'pass', skipped: [],
+    tasks: { T01: { models: { M1: { status: 'pass', runIds: ['T01-20261121-01'], runs: [], firstPass: true, submissionCount: 2, reasons: [] } } } },
+  })
+  return { root, base, u, e }
+}
+
+test('migrate：轮次层下沉为模型单层，statusEvidence 去轮次段，复跑 no-op', () => {
+  const { root, u, e } = tempMigrate()
+  try {
+    assert.equal(migrateRule('demo', { root, yes: false }).changed, false)
+    assert.equal(migrateRule('demo', { root, yes: true }).changed, true)
+    assert.equal(existsSync(join(u, 'runs', 'M1', 'C01-20261121-01.json')), true)
+    assert.equal(existsSync(join(u, 'runs', '20261121-v2')), false)
+    assert.equal(existsSync(join(u, 'runs', 'contexts.json')), true)
+    assert.equal(existsSync(join(e, 'runs', 'M1', 'T01-20261121-01.json')), true)
+    assert.equal(existsSync(join(e, 'submissions', 'M1', 'v9--T01-E1-01.json')), true)
+    assert.equal(existsSync(join(e, 'submissions', 'M1', 'v10--T01-E1-01.json')), true)
+    assert.equal(existsSync(join(e, 'replays', 'M1', 'T01-20261121-01-R1.json')), true)
+    assert.equal(existsSync(join(e, 'replays', 'superseded', 'old.json')), true)
+    const m = JSON.parse(readFileSync(join(u, 'manifest.json'), 'utf8'))
+    assert.equal(m.questions.C01.models.M1.statusEvidence.pass, 'runs/M1/C01-20261121-01.json')
+    assert.equal(migrateRule('demo', { root, yes: true }).changed, false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('migrate：同名目标内容不同 → exit 2，源不动', () => {
+  const { root, e } = tempMigrate()
+  try {
+    const target = join(e, 'submissions', 'M1', 'v9--T01-E1-01.json')
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, JSON.stringify({ submissionId: 'T01-E1-01', specVersion: 'v9', note: 'different' }))
+    assert.throws(() => migrateRule('demo', { root, yes: true }), (err) => err.exitCode === 2)
+    assert.equal(existsSync(join(e, 'submissions', '20261121-v9', 'M1', 'T01-E1-01.json')), true)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('migrate：round.json-only 目录与空日期壳删除；未知根层 JSON exit 2', () => {
+  const { root, base, u, e } = tempMigrate()
+  try {
+    mkdirSync(join(u, 'runs', '20260101-v1'), { recursive: true })
+    assert.equal(migrateRule('demo', { root, yes: true }).changed, true)
+    assert.equal(existsSync(join(u, 'runs', '20260101-v1')), false)
+    assert.equal(existsSync(join(u, 'runs', '20261121-v2')), false)
+
+    const p = join(e, 'runs', 'unknown.json')
+    writeFileSync(p, JSON.stringify({ note: 'no modelId' }))
+    assert.throws(() => migrateRule('demo', { root, yes: true }), (err) => err.exitCode === 2)
+    assert.equal(existsSync(p), true)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

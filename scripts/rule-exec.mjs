@@ -163,7 +163,7 @@ export function readTaskRuns(execDir, taskId) {
 /** 提交账目录（与 runs 平行；runs 只放 accepted，submissions 放完整提交史）—— spec §2.1 */
 export const submissionsDir = (execDir) => join(execDir, 'submissions')
 
-/** run 的模型身份：run JSON 的 modelId 优先；legacy run（无此字段）从目录 runs/<日期>/<模型>/ 反推 */
+/** run 的模型身份：run JSON 的 modelId 优先；legacy run（无此字段）从目录 runs/<模型>/ 反推 */
 export const runModelId = (entry) =>
   entry.run.modelId ?? (basename(dirname(entry.file)) !== 'runs' ? basename(dirname(entry.file)) : undefined)
 
@@ -335,7 +335,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
       (x) => x.submission.executorId === executorId && x.submission.specVersion === specVersion && x.submission.modelId === model,
     ).length + 1
   const submissionId = `${taskId}-${safeName(executorId)}-${String(attempt).padStart(2, '0')}`
-  const subDir = join(submissionsDir(execDir), `${date}-${specVersion}`, safeName(model))
+  const subDir = join(submissionsDir(execDir), safeName(model))
   const submittedAt = new Date().toISOString()
   const verdict = validateExecAnswer(answer)
 
@@ -356,7 +356,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
       linkedRunId: null,
     }
     mkdirSync(subDir, { recursive: true })
-    const file = join(subDir, `${submissionId}.json`)
+    const file = join(subDir, `${specVersion}--${submissionId}.json`)
     writeJson(file, submission)
     return { outcome: 'rejected', submission, file, reasons: submission.reasons }
   }
@@ -382,8 +382,8 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     tokenEstimate: tokenEstimateOf(opts.promptChars ?? 0, opts.completionChars ?? 0),
     executedAt: submittedAt,
   }
-  // 落盘仍为两级目录：runs/<轮次(日期)>/<模型>/<runId>.json；轮次区分只在字段与提交账目录上
-  const roundDir = join(execDir, 'runs', date, safeName(model))
+  // 落盘为模型单层：runs/<模型>/<runId>.json
+  const roundDir = join(execDir, 'runs', safeName(model))
   mkdirSync(roundDir, { recursive: true })
   const runFile = join(roundDir, `${run.runId}.json`)
   writeJson(runFile, run)
@@ -404,7 +404,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     linkedRunId: run.runId,
   }
   mkdirSync(subDir, { recursive: true })
-  const file = join(subDir, `${submissionId}.json`)
+  const file = join(subDir, `${specVersion}--${submissionId}.json`)
   writeJson(file, submission)
   return { outcome: 'accepted', submission, file, run, runFile }
 }
@@ -422,7 +422,7 @@ export function resolveReplaysDir(execDir, value) {
   return abs
 }
 
-/** 某份 run 的全部复述（按 <runId>-<replayerId>.json 命名）；兼容两级「轮次/模型」目录（spec 多模型 §4.2-3） */
+/** 某份 run 的全部复述（按 <runId>-<replayerId>.json 命名）；兼容模型单层与旧两级目录 */
 export function readRunReplays(execDir, runId, dir = replaysDir(execDir)) {
   if (!existsSync(dir)) return []
   const root = readdirSync(dir, { withFileTypes: true })
@@ -430,7 +430,7 @@ export function readRunReplays(execDir, runId, dir = replaysDir(execDir)) {
   const flat = root
     .filter((e) => e.isFile() && e.name.endsWith('.json') && e.name.startsWith(`${runId}-`))
     .map((e) => join(dir, e.name))
-  // 新两级：replays/<日期-版本>/<模型>/<runId>-*.json（递归收子目录下命中文件）
+  // 模型单层：replays/<模型>/<runId>-*.json（递归收子目录下命中文件）
   const nested = []
   const walk = (d) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
@@ -637,7 +637,7 @@ export function writeReplaySlim(execDir, value) {
   writeJson(replaySlimPath(execDir), { used: value.used === true, checklistSha: value.checklistSha ?? null, fallback: Array.isArray(value.fallback) ? value.fallback : [] })
 }
 
-/** 按 runId 在 runs/ 递归里找 run（兼容「轮次/模型」两级与旧扁平） */
+/** 按 runId 在 runs/ 递归里找 run（兼容模型单层与迁移前旧布局） */
 export function findRunById(execDir, runId) {
   for (const p of listJsonFiles(join(execDir, 'runs'))) {
     const run = readJson(p)
@@ -723,12 +723,10 @@ export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, ite
   const replay = { runId, taskId, replayerId, items, ...(itemsFrom ? { itemsFrom } : {}) }
   const errors = validateReplay(replay)
   if (errors.length) throw fail(2, `replay 不合规：${errors.join('；')}`)
-  // 目标目录（spec 多模型 §4.2-4）：未覆盖时写 replays/<日期-版本>/<模型>/；日期取 runId 段、模型取 run 的 modelId
+  // 目标目录（spec 多模型 §4.2-4）：未覆盖时写 replays/<模型>/；模型取 run 的 modelId
   let targetDir = dir
   if (!targetDir) {
-    const dateSeg = runId.match(/(\d{8})-\d{2}$/)?.[1] ?? String(entry.run.executedAt ?? '').slice(0, 10).replace(/-/g, '')
-    const specVersion = entry.run.specVersion ?? 'v2'
-    targetDir = join(replaysDir(execDir), `${dateSeg}-${specVersion}`, safeName(runModelId(entry) ?? 'unknown'))
+    targetDir = join(replaysDir(execDir), safeName(runModelId(entry) ?? 'unknown'))
   }
   const file = join(targetDir, `${runId}-${replayerId}.json`)
   if (existsSync(file)) throw fail(2, `复述已存在：${runId} / ${replayerId}`)
@@ -1270,7 +1268,7 @@ function runReplay(flags) {
     if (diffs.length) throw fail(1, `复述与脚本判定不一致：${JSON.stringify(diffs)}`)
     itemsFrom = { o1: 'ai', o2: 'ai', o3: 'ai', o4: 'ai', o5: 'ai', o6: 'ai' }
   }
-  // 未显式给 --replays-dir 时传 undefined，让 recordExecReplay 按两级「轮次/模型」目录落盘（spec 多模型 §4.2-4）
+  // 未显式给 --replays-dir 时传 undefined，让 recordExecReplay 按模型单层目录落盘（spec §4.2-4）
   const dir = flags['replays-dir'] ? resolveReplaysDir(execDir, flags['replays-dir']) : undefined
   const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items, itemsFrom }, { execDir, replaysDir: dir })
   console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)

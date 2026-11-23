@@ -24,8 +24,9 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
 | `$PROMPT` | `rule-exec exec-prompt` | 渲染执行者派发文本（任务文本 + 格式规范全文 + 自检清单 + `format-spec-sha` 指纹）；项目未提供时回退「把 `format-spec.json` 原样注入派发文本并逐行核对」 |
 | `$WRAP` | `wrap-answer` | 执行度答案要素化包壳（要素行 → 答案 JSON + 字符量）；项目未提供时用 `record --answer` |
 | `$REPORT` | `rule-report` | 报告数据段 |
+| `$CLEAN` | `rule-clean` | 按 rule hash 判定是否清空产物；`--all` / `--model` 手动清理 |
 
-本仓示例：五个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/tools/docgen/models/rules/jsons/<id>/`。
+本仓示例：六个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/tools/docgen/models/rules/jsons/<id>/`。
 
 ## rule 四维
 
@@ -41,10 +42,11 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
 
 ## 评测顺序
 
+0. **清空判定**：`node "$CLEAN" --rule <id> --if-rule-changed` 先 dry-run；确认后加 `--yes`。规则正文 hash 未变则跳过，变了则清空四个产物目录并写 `rule-hash.json`。清空只删模型目录与派生文件，不动 `questions.json` / `tasks.json` / `runs/contexts.json` / `fact-*.json`。
 1. **叶子与覆盖**：`node "$Q" leaves --rule <id>` → `node "$Q" matrix --rule <id>`；未覆盖叶子必须为 0。
 2. **题库自检**：`node "$Q" check --rule <id>`；未签完可先加 `--allow-incomplete` 只报告，签完必须 exit 0。
 3. **签答案键**：`keySignature.signer` 不能是 `author`；`validity` 四项（`sourceQuote` / `counterexampleFlip` / `allowedRebuttal` / `humanSample`）齐。
-4. **理解度运行**：先 `node "$Q" prompt --rule <id>` 渲染 `question.md`，把这份 markdown 交给答题者（不要给 `questions.json`，它含答案）；3 个独立上下文各跑一次。多模型（spec 多模型 §4.1）：换模型直接录新 run——预算 3 份是**每模型每 specVersion** 各 3 份，模型间互不挤占；`judge` 给 `--model` 只判该模型，不给则对该题所有有 run 的模型循环判定（真多模型循环时单模型失败不中断其他模型，任一失败退出码 1）。存量数据是旧单值 manifest / 平铺复述时，先 `node "$RUN" migrate --rule <id> --yes`（两阶段提交 + 判定等价校验，预演去 `--yes`）。
+4. **理解度运行**：先 `node "$Q" prompt --rule <id>` 渲染 `question.md`，把这份 markdown 交给答题者（不要给 `questions.json`，它含答案）；3 个独立上下文各跑一次。多模型（spec 多模型 §4.1）：换模型直接录新 run——预算 3 份是**每模型每 specVersion** 各 3 份，模型间互不挤占；`judge` 给 `--model` 只判该模型，不给则对该题所有有 run 的模型循环判定（真多模型循环时单模型失败不中断其他模型，任一失败退出码 1）。存量数据是旧单值 manifest / 轮次目录布局时，先 `node "$RUN" migrate --rule <id> --yes`（把四个产物目录下沉为模型单层、重写 `statusEvidence`，两阶段提交 + 判定等价校验，预演去 `--yes`）。
 
 ```bash
 node "$RUN" record --rule <id> --question <qid> --answer '["C","E"]' \
@@ -140,8 +142,8 @@ node scripts/rule-report.mjs --rule <id>
 
 下表相对路径都在项目配置目录下，不是技能目录；本仓示例见括号。
 
-- 理解度：`<id>/understanding/{leaves,matrix,questions,manifest}.json` + `runs/`
-- 执行度：`<id>/execution/{tasks,manifest}.json` + `runs/`（只放 accepted）+ `submissions/`（完整提交账，rejected 也留痕；与 run 双向链）
+- 理解度：`<id>/understanding/{leaves,matrix,questions,manifest}.json` + `runs/<模型>/<runId>.json`
+- 执行度：`<id>/execution/{tasks,manifest}.json` + `runs/<模型>/`（只放 accepted）+ `submissions/<模型>/<specVersion>--<submissionId>.json`（完整提交账，rejected 也留痕；与 run 双向链）
 - 成本 / 回归：`<id>/eval/`、公共池 `evals/common/`、结果 `evals/results/`
 - 报告：调用方指定（本仓：`docs/reports/evaluation/rule/<YYYYMMDDHHmmss>-<rule>-four-dim/`，四维报告带主模型名，跨模型与 `index.md` 同目录）
 - 报告模板：`assets/report-template.md`（技能内，脚本填占位符）
