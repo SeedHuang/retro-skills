@@ -1,6 +1,6 @@
 // markdown-generation 扫描器：生成侧出现手写表头/分隔行/标题/引用/列表前缀，或 trimEnd().split 即失败。
 // 判据与豁免来自 spec §6 与 §12.1（每项豁免必须带理由，缺理由即失败）。
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -37,11 +37,9 @@ export const ALLOWLIST = [
   { file: 'scripts/rule-eval-session.mjs', rule: 'bullet-splice', reason: 'console.log 输出前缀，非 Markdown 文件' },
   { file: 'tools/docgen/builders/cli.mjs', rule: 'bullet-splice', reason: 'diff 人读输出前缀（stdout），非 Markdown 文件' },
   { file: 'tools/docgen/models/rules/types/schema.mjs', rule: 'quote-splice', reason: '判据标签里的比较符（`>` / `>=`），非 Markdown 引用' },
-  // 二、逐字节锁定面：改 bullets() 会改 5 份 rule 投影字节（spec §4.1）
-  { file: 'tools/docgen/models/rules/render/body.mjs', rule: 'bullet-splice', reason: 'rule 投影逐字节锁定（spec §4.1）；定义项以 para 承载，改块会改投影字节' },
-  // 三、解析/写入侧非目标（spec §1.4 非目标 1）
+  // 二、解析/写入侧非目标（spec §1.4 非目标 1）
   { file: 'tools/review-ledger/fill.mjs', rule: 'table-row-splice', reason: 'review-ledger 解析/写入侧，spec §1.4 非目标 1' },
-  // 四、本单范围外：执行派发文本（PRD M1–M13 未列）
+  // 三、本单范围外：执行派发文本（PRD M1–M13 未列）
   { file: 'scripts/rule-exec.mjs', rule: 'bullet-splice', reason: '执行派发文本（prompt）拼接，不在本单迁移范围' },
 
   // A 类文件的必要行级豁免（表头/分隔行在静态模板资产内，本行只拼行体）
@@ -56,7 +54,7 @@ export function isSkipped(file) {
   const f = String(file ?? '').replace(/\\/g, '/')
   if (f.endsWith('.test.mjs')) return true
   const segs = f.split('/')
-  if (segs.some((s) => SKIP_SEGMENTS.has(s))) return true
+  if (SKIP_SEGMENTS.has(segs[0])) return true
   if (f.startsWith('tools/') && segs.includes('test')) return true
   return false
 }
@@ -122,6 +120,10 @@ function main(argv) {
         return 2
       }
       root = resolve(v)
+      if (!existsSync(root) || !statSync(root).isDirectory()) {
+        console.error(`--root 不是目录：${root}`)
+        return 2
+      }
     } else {
       console.error(`未知参数：${a}`)
       return 2

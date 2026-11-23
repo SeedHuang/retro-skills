@@ -29,5 +29,6 @@ test('3 个模型时生成 index.md，模型表 4 列对齐', () => {
     assert.ok(table.length >= 5)
     for (const line of table) assert.equal(splitRow(line).length, 4, line)
     assert.ok(lines.some((l) => l.includes('| B |')))
+    assert.ok(lines.includes('- [rule-four-dim-report-A.md](rule-four-dim-report-A.md)'), '四维报告链接不能丢')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

@@ -59,7 +59,7 @@ export function table({ headers, rows = [], align = [], sep = 'compact' } = {}) 
   const sepLine = (cells) => (sep === 'compact' ? `|${cells.join('|')}|` : `| ${cells.join(' | ')} |`)
   const lines = [rowLine(headers.map(escapeCell)), sepLine(sepCells)]
   for (const [i, row] of rows.entries()) {
-    if (!Array.isArray(row) || row.length !== width) throw new RenderError('TABLE_WIDTH', `第 ${i + 1} 行列数 ${row?.length} ≠ 表头 ${width}`)
+    if (!Array.isArray(row) || row.length !== width) throw new RenderError('TABLE_WIDTH', `第 ${i + 1} 行列数 ${Array.isArray(row) ? row.length : '非数组'} ≠ 表头 ${width}`)
     const rendered = rowLine(row.map(cellOf))
     if (splitRow(rendered).length !== width) throw new RenderError('TABLE_RAW_PIPE', `第 ${i + 1} 行含裸竖线，列数 ${splitRow(rendered).length} ≠ ${width}`)
     lines.push(rendered)
@@ -96,7 +96,7 @@ export const hr = () => '---'
 /** 块数组 → 文档字符串；有内容时末尾恰一个 \n，空数组返回 '' */
 export function renderDocument(blocks) {
   const out = renderBlocks(blocks)
-  return out === '' ? '' : out.endsWith('\n') ? out : `${out}\n`
+  return out === '' ? '' : `${out.replace(/\n+$/, '')}\n`
 }
 
 /** 链式文档构造；空行仍需显式 .blank() */

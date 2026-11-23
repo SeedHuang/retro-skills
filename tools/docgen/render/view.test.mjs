@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { table, tableLines, renderTableLines, toLines, RenderError } from './index.mjs'
-import { text, bold, italic, inlineCode, link, code, hr, renderDocument, md, h1, para } from './index.mjs'
+import { text, bold, italic, inlineCode, link, code, hr, renderDocument, md, h1, para, blank } from './index.mjs'
 import { splitRow } from '../../execution-matrix/markdown-rows.mjs'
 
 test('table 缺省 compact、末尾单换行', () => {
@@ -12,6 +12,9 @@ test('table spaced', () => {
 })
 test('列数守卫', () => {
   assert.throws(() => table({ headers: ['a', 'b'], rows: [['1']] }), (e) => e instanceof RenderError && e.code === 'TABLE_WIDTH')
+})
+test('非数组行提示「非数组」', () => {
+  assert.throws(() => table({ headers: ['a'], rows: [null] }), (e) => e.code === 'TABLE_WIDTH' && /非数组/.test(e.message))
 })
 test('raw 单元格破表守卫', () => {
   assert.throws(() => table({ headers: ['x'], rows: [[{ raw: 'a|b' }]] }), (e) => e.code === 'TABLE_RAW_PIPE')
@@ -26,6 +29,11 @@ test('切行口径', () => {
 test('转义与 splitRow 互逆', () => {
   const cells = splitRow(tableLines({ headers: ['h'], rows: [['A|B']] })[2])
   assert.deepEqual(cells, ['A|B'])
+})
+test('raw 单元格保留行内语法（链接 / 反引号不被转义）', () => {
+  const lines = tableLines({ headers: ['a'], rows: [[{ raw: '[x](y)' }], [{ raw: '`c`' }]] })
+  assert.equal(lines[2], '| [x](y) |')
+  assert.equal(lines[3], '| `c` |')
 })
 
 test('行内形态', () => {
@@ -49,6 +57,7 @@ test('code / hr', () => {
 test('renderDocument 与 md 链', () => {
   assert.equal(renderDocument([para('x')]), 'x\n')
   assert.equal(renderDocument([]), '')
+  assert.equal(renderDocument([para('x'), blank(), blank()]), 'x\n')
   assert.equal(md().toString(), '')
   assert.equal(md().h1('A').para('b').toString(), '# A\nb\n')
   assert.equal(md().h1('A').para('b').toString(), renderDocument([h1('A'), para('b')]))
