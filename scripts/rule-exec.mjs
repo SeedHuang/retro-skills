@@ -654,6 +654,8 @@ export function buildReplayInput({ ruleId, run, mode = 'full', root = REPO, chec
   return [
     `# 复述输入（${mode}）`,
     '',
+    `runId: ${run?.runId ?? ''}`,
+    '',
     '## 判定要点',
     source.trimEnd(),
     '',
@@ -662,6 +664,7 @@ export function buildReplayInput({ ruleId, run, mode = 'full', root = REPO, chec
     '',
     '## 输出要求',
     '逐条判定 o1–o6：status 取 satisfied / missing / na；satisfied 给 where（该义务的字段名）；na 给 why。只输出 items JSON。',
+    '落账时使用上面的 runId 行，不要从文件名推断 runId。',
   ].join('\n') + '\n'
 }
 

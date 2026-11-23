@@ -158,6 +158,16 @@ export function wrapAnswer(elements, task = {}) {
   if (claimValue && claimHost.includes(claimValue) && !claimText.includes(claimValue)) {
     errors.push(`claimValue 必须在结论里也出现（当前「${claimValue}」只在锚或引文里）：把关键值写进 target`)
   }
+  // target 只承载「要回答的问题」：写成陈述句或把答案值塞进 target，都是把结论与问题混写。
+  // 提示语已两轮失效（v12 T01 / v13 T02），只能在这里硬拒。
+  if (target) {
+    if (!/[?？]\s*$/.test(target)) {
+      errors.push('target 必须是一个问句（以 ? 或 ？ 结尾）：只写要回答的问题，结论放正文')
+    }
+    if (claimValue && claimValue.length >= 2 && target.includes(claimValue)) {
+      errors.push(`target 不得包含答案值「${claimValue}」：把结论放正文，target 只写问题`)
+    }
+  }
 
   const missReport = String(e.missReport ?? '').trim()
   if (lookupHit === false && !userAskedNotToLook && !missReport) errors.push('查无记录（lookupHit=false 且未被要求不查）必须给 missReport：范围 + 方式 + 结果')

@@ -1,0 +1,40 @@
+{
+  "round": 1,
+  "instance": null,
+  "items": [
+    {
+      "id": "k01",
+      "verdict": "hit",
+      "evidence": {
+        "path": "scripts/wrap-answer.mjs",
+        "line": 165,
+        "quote": "target 必须是一个问句（以 ? 或 ？ 结尾）"
+      }
+    },
+    {
+      "id": "k02",
+      "verdict": "hit",
+      "evidence": {
+        "path": "scripts/rule-exec.mjs",
+        "line": 657,
+        "quote": "runId: ${run?.runId ?? ''}"
+      }
+    },
+    {
+      "id": "k03",
+      "verdict": "hit",
+      "evidence": {
+        "path": "scripts/rule-questions.mjs",
+        "line": 353,
+        "quote": "code: 'Q-CONCLUSION-SHAPE'"
+      }
+    }
+  ],
+  "open": [],
+  "coverage": {
+    "read": 3,
+    "total": 3,
+    "skipped": []
+  },
+  "closure": "no-findings"
+}

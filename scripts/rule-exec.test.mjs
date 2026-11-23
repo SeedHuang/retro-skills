@@ -69,7 +69,7 @@ const answer = (over = {}) => ({
   claimSubject: 'evidence-before-conclusion.md',
   claimValue: '1. 有出处',
   applicability: '在 retro-skills 仓库中',
-  target: 'rules/evidence-before-conclusion.md 第 6 行写的义务',
+  target: 'rules/evidence-before-conclusion.md 第 6 行写的义务是什么？',
   numbersCommand: '',
   missReport: '',
   hasNumbers: false,
@@ -699,7 +699,7 @@ const goodElements = [
   `anchor: rules/${RULE}.md:6`,
   'anchorQuote: 1. 有出处',
   'applicability: 在 retro-skills 仓库中',
-  'target: rules/evidence-before-conclusion.md 第 6 行写的义务',
+  'target: rules/evidence-before-conclusion.md 第 6 行写的义务是什么？',
   'claimSubject: evidence-before-conclusion.md',
   'claimValue: 1. 有出处',
 ]

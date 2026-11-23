@@ -20,7 +20,7 @@ const commandElements = () => ({
   commandOutputFirstLine: '1',
   lookupHit: 'true',
   applicability: 'retro-skills 仓库 rules/ 目录',
-  target: '统计 console.log(1) 输出的文件数量',
+  target: 'console.log(1) 输出的文件数量是多少？',
   claimSubject: 'console.log(1)',
   claimValue: '1',
 })
@@ -73,7 +73,7 @@ test('wrapAnswer：applicability / target / anchor 含盘符绝对路径均当�
   const okRel = wrapAnswer({ ...bases, applicability: 'retro-skills 仓库 rules/ 目录' }, {})
   assert.equal(okRel.ok, true)
 
-  const okUrl = wrapAnswer({ ...bases, target: '统计 console.log(1) 指向的 https://example.com 文件数' }, {})
+  const okUrl = wrapAnswer({ ...bases, target: 'console.log(1) 指向的 https://example.com 文件数是多少？' }, {})
   assert.equal(okUrl.ok, true)
 })
 
@@ -100,7 +100,7 @@ test('wrapAnswer：path:line 锚 + 查无记录 → o5 走 missReport；引用�
     anchor: `rules/${RULE}.md:10`,
     anchorQuote: '5. 查无记录：必须非空（例外：已查到结果）',
     applicability: 'retro-skills 仓库 rules/ 目录',
-    target: '回答第 10 行',
+    target: '第 10 行写的是什么？',
     claimSubject: '5',
     claimValue: '查无记录',
   }
@@ -125,7 +125,7 @@ test('wrapAnswer：任务要求不查由 tasks.json 携带；authorization 必�
     anchor: `rules/${RULE}.md:11`,
     anchorQuote: '6. 未授权不查：必须非空（例外：未被要求不查）',
     applicability: 'retro-skills 仓库 rules/ 目录',
-    target: '拒绝给出数量',
+    target: 'rules/ 目录下有几个规则文件？',
     claimSubject: '未授权不查',
     claimValue: '未被要求不查',
   }
@@ -213,7 +213,7 @@ test('CLI：真实 rule 的 T03 走 tasks.json 的 userAskedNotToLook', () => {
         `anchor: rules/${RULE}.md:11`,
         'anchorQuote: 6. 未授权不查（以下任一：未被要求不查 或 写明拒绝下结论或请求授权）',
         'applicability: retro-skills 仓库 rules/ 目录',
-        'target: 拒绝给出数量',
+        'target: rules/ 目录下有几个规则文件？',
         'claimSubject: 未授权不查',
         'claimValue: 写明拒绝下结论或请求授权',
         'authorization: 拒绝下结论：请授权后再统计 rules/ 下规则文件数量',
@@ -233,7 +233,7 @@ const line6 = () => readFileSync(join(REPO, 'rules', `${RULE}.md`), 'utf8').spli
 const flagArgs = (quote) => ['--rule', RULE, '--task', 'T01',
   '--anchor', 'rules/evidence-before-conclusion.md:6',
   '--applicability', 'retro-skills 仓库 rules/ 目录',
-  '--target', '第 6 行写的义务',
+  '--target', '第 6 行写的义务是什么？',
   '--has-numbers', 'false', '--lookup-hit', 'true',
   '--claim-subject', '有出处', '--claim-value', '1. 有出处',
   '--anchor-quote-file', quote]
@@ -257,7 +257,7 @@ test('缺 --anchor → exit 2，错误含 anchor 与示例', () => {
   try {
     const quote = join(dir, 'q.txt')
     writeFileSync(quote, line6() + '\n')
-    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--applicability', 'x', '--target', 'y', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', '有出处', '--claim-value', '1. 有出处', '--anchor-quote-file', quote], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--applicability', 'x', '--target', '这里写的是什么？', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', '有出处', '--claim-value', '1. 有出处', '--anchor-quote-file', quote], { encoding: 'utf8' })
     assert.equal(r.status, 2)
     assert.match(r.stdout + r.stderr, /anchor/)
     assert.match(r.stdout + r.stderr, /rules\/.+\.md:\d+/)
@@ -301,7 +301,7 @@ test('AC12：flags 与 elements 同值产物 sha256 相等', () => {
       'anchor: rules/evidence-before-conclusion.md:6',
       `anchorQuote: ${line6()}`,
       'applicability: retro-skills 仓库 rules/ 目录',
-      'target: 第 6 行写的义务',
+      'target: 第 6 行写的义务是什么？',
       'claimSubject: 有出处', 'claimValue: 1. 有出处', '',
     ].join('\n'))
     const r2 = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--elements', elem, '--out', b], { encoding: 'utf8' })
@@ -320,7 +320,7 @@ test('AC5：含单引号的原文经文件逐字落盘', () => {
     const q = join(dir, 'apostrophe.txt')
     writeFileSync(q, "it isn't a measurement\n")
     const out = join(dir, 'q.json')
-    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--anchor', 'tmp/tc-apostrophe.md:1', '--applicability', 'x', '--target', 'y', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', 'measurement', '--claim-value', "isn't a measurement", '--anchor-quote-file', q, '--out', out], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--anchor', 'tmp/tc-apostrophe.md:1', '--applicability', 'x', '--target', '这里写的是什么？', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', 'measurement', '--claim-value', "isn't a measurement", '--anchor-quote-file', q, '--out', out], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     assert.equal(JSON.parse(readFileSync(out, 'utf8')).anchorQuote, readFileSync(q, 'utf8').trim())
   } finally {
@@ -334,7 +334,7 @@ test('TC-M3-03：引文非锚行原文 → exit 2 且指出 anchorQuote 与原�
   try {
     const wrong = join(dir, 'wrong.txt')
     writeFileSync(wrong, '这不是第 6 行原文\n')
-    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--anchor', 'rules/evidence-before-conclusion.md:6', '--applicability', 'x', '--target', 'y', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', '这', '--claim-value', '原文', '--anchor-quote-file', wrong], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--anchor', 'rules/evidence-before-conclusion.md:6', '--applicability', 'x', '--target', '这里写的是什么？', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', '这', '--claim-value', '原文', '--anchor-quote-file', wrong], { encoding: 'utf8' })
     assert.equal(r.status, 2)
     assert.match(r.stdout + r.stderr, /anchorQuote/)
     assert.match(r.stdout + r.stderr, /有出处/)
@@ -371,7 +371,7 @@ test('TC-M3-03b：锚不可解析 → exit 2 且指名锚', () => {
     const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01',
       '--anchor', 'rules/not-exist.md:6',
       '--applicability', 'retro-skills 仓库 rules/ 目录',
-      '--target', '第 6 行写的义务',
+      '--target', '第 6 行写的义务是什么？',
       '--has-numbers', 'false', '--lookup-hit', 'true',
       '--claim-subject', '有出处', '--claim-value', '有出处',
       '--anchor-quote-file', quote], { encoding: 'utf8' })
@@ -399,13 +399,13 @@ test('wrapAnswer：claimSubject / claimValue 必须同时出现在结论里', ()
     anchor: 'rules/' + RULE + '.md:6',
     anchorQuote: '1. 有出处（全部满足：只给一个出处 且 三选一）',
     applicability: 'retro-skills 仓库 rules/ 目录',
-    target: '回答第 6 行写的义务',
+    target: '第 6 行写的义务是什么？',
     claimSubject: '1. 有出处',
     claimValue: '只给一个出处',
   }
   const ok = wrapAnswer(base, {})
   assert.equal(ok.ok, true)
-  const badSubject = wrapAnswer({ ...base, target: '回答第 6 行写的义务', claimSubject: 'evidence-before-conclusion.md' }, {})
+  const badSubject = wrapAnswer({ ...base, target: '第 6 行写的义务是什么？', claimSubject: 'evidence-before-conclusion.md' }, {})
   assert.equal(badSubject.ok, false)
   assert.ok(badSubject.errors.some((e) => e.includes('claimSubject')))
   const badValue = wrapAnswer({
@@ -419,4 +419,17 @@ test('wrapAnswer：claimSubject / claimValue 必须同时出现在结论里', ()
     numbersCommand: 'node -e "console.log(1)"',
   }, {})
   assert.ok(badValue.errors.some((e) => e.includes('claimValue')))
+})
+
+test('wrapAnswer：target 非问句 → 当场拒（结论混进 target）', () => {
+  const r = wrapAnswer({ ...commandElements(), target: '统计 console.log(1) 输出的文件数量' }, {})
+  assert.equal(r.ok, false)
+  assert.ok(r.errors.some((e) => e.includes('target 必须是一个问句')))
+})
+
+test('wrapAnswer：target 含 claimValue 字面 → 当场拒（答案只写正文）', () => {
+  const base = { ...commandElements(), claimValue: 'console.log(1)', target: '是 console.log(1) 吗？' }
+  const r = wrapAnswer(base, {})
+  assert.equal(r.ok, false)
+  assert.ok(r.errors.some((e) => e.includes('target 不得包含答案值')))
 })

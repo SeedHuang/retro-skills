@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿# rule 评测多模型支持（目录迁移 + script 改造）实施计划
+# rule 评测多模型支持（目录迁移 + script 改造）实施计划
 
 > 依据：[spec](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-20-rule-eval-multi-model-design.md)（`spec:N` 指其行号）+ [testcase](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-20-rule-eval-multi-model-design-testcase.md)（50 例：正 19 / 负 12 / 边界 19；`TC-*` 指其用例号）。
 > **Testcase:** docs/superpowers/specs/2026-11-20-rule-eval-multi-model-design-testcase.md
