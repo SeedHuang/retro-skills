@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { extractJsonObject } from './rule-report.mjs'
-import { renderTable } from './lib/md-table.mjs'
+import { md } from '../tools/docgen/render/index.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -68,10 +68,10 @@ function upsertModel(per, model, rows) {
 function packet(o) {
   if (!o.model) throw new Error('packet 必须给 --model')
   const base = bank(o.rule)
-  const md = readFileSync(join(base, 'question.md'), 'utf8')
+  const questionText = readFileSync(join(base, 'question.md'), 'utf8')
   const out = o.out ?? join(REPO, 'tmp', `cross-${safe(o.model)}.md`)
   mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(out, `> 目标模型：${o.model}\n> 把本文件全文发给该模型；只接收一个 JSON 对象。\n\n${md}`)
+  writeFileSync(out, `> 目标模型：${o.model}\n> 把本文件全文发给该模型；只接收一个 JSON 对象。\n\n${questionText}`)
   console.log(`packet=${out.replace(/\\/g, '/')}`)
 }
 
@@ -157,44 +157,53 @@ function report(o) {
   })
   const disagreements = per.flatMap(({ model, rows }) => rows.filter((r) => !r.match).map((r) => ({ model, ...r })))
   const generatedAt = new Date().toISOString()
-  const md = [
-    `# rule 跨模型对照（${o.rule}）`,
-    '',
-    `> 生成：${generatedAt}｜口径：审计用，不改主理解度 15/15 结论`,
-    `> 模型：${modelIds.join('、')}｜每题 1 次｜作答走 agent 当前可调用的模型（packet / ingest）`,
-    '',
-    '## 1 模型登记与一致率',
-    '',
-    ...renderTable(['模型', '状态', '已答', '与键一致', '一致率'], perModel).trimEnd().split('\n'),
-    '',
-    '## 2 模型两两一致率',
-    '',
-    ...(pairRows.length ? renderTable(['模型对', '共同题数', '答案相同', '一致率'], pairRows).trimEnd().split('\n') : ['- 暂无可比的两个模型']),
-    '',
-    '## 3 逐题对照',
-    '',
-    ...renderTable(['题', '答案键', ...modelIds], detail).trimEnd().split('\n'),
-    '',
-    '## 4 分歧题',
-    '',
-    ...(disagreements.length
-      ? disagreements.map((r) => `- ${r.qid} / ${r.model}：键 ${JSON.stringify(r.key)}，答 ${JSON.stringify(r.answer)}${r.parseError ? `（${r.parseError}）` : ''}`)
-      : ['- 无']),
-    '',
-    '## 5 局限',
-    '',
-    '- 每个模型只跑 1 次，分歧不代表稳定；不同模型默认温度不同，不保证完全确定。',
-    '- 各模型来源与能力不同（agent 当前可调用的模型），不一致不等于答案键错，只作歧义候选。',
-    '- 本报告不写 `understanding/runs/`，不影响主 manifest。',
-    '',
-    '## 6 提醒',
-    '',
-    '- 禁止本地模型（Ollama 等）：作答一律走 packet / ingest + 用户切换的 IDE 模型；下一轮请至少换 1 个与已用模型不同的模型。',
-    '- 原始作答只有一份：`cross-model.json`（按模型分节），同模型再 ingest 整节覆盖；本报告由它汇总生成。',
-    '',
-  ].join('\n')
+  const doc = md()
+    .h1(`rule 跨模型对照（${o.rule}）`)
+    .blank()
+    .notes(`生成：${generatedAt}｜口径：审计用，不改主理解度 15/15 结论`)
+    .notes(`模型：${modelIds.join('、')}｜每题 1 次｜作答走 agent 当前可调用的模型（packet / ingest）`)
+    .blank()
+    .h2('1 模型登记与一致率')
+    .blank()
+    .table({ headers: ['模型', '状态', '已答', '与键一致', '一致率'], rows: perModel })
+    .blank()
+    .h2('2 模型两两一致率')
+    .blank()
+  if (pairRows.length) doc.table({ headers: ['模型对', '共同题数', '答案相同', '一致率'], rows: pairRows })
+  else doc.bullets(['暂无可比的两个模型'])
+  doc
+    .blank()
+    .h2('3 逐题对照')
+    .blank()
+    .table({ headers: ['题', '答案键', ...modelIds], rows: detail })
+    .blank()
+    .h2('4 分歧题')
+    .blank()
+  if (disagreements.length) {
+    doc.bullets(disagreements.map((r) => `${r.qid} / ${r.model}：键 ${JSON.stringify(r.key)}，答 ${JSON.stringify(r.answer)}${r.parseError ? `（${r.parseError}）` : ''}`))
+  } else {
+    doc.bullets(['无'])
+  }
+  const text = doc
+    .blank()
+    .h2('5 局限')
+    .blank()
+    .bullets([
+      '每个模型只跑 1 次，分歧不代表稳定；不同模型默认温度不同，不保证完全确定。',
+      '各模型来源与能力不同（agent 当前可调用的模型），不一致不等于答案键错，只作歧义候选。',
+      '本报告不写 `understanding/runs/`，不影响主 manifest。',
+    ])
+    .blank()
+    .h2('6 提醒')
+    .blank()
+    .bullets([
+      '禁止本地模型（Ollama 等）：作答一律走 packet / ingest + 用户切换的 IDE 模型；下一轮请至少换 1 个与已用模型不同的模型。',
+      '原始作答只有一份：`cross-model.json`（按模型分节），同模型再 ingest 整节覆盖；本报告由它汇总生成。',
+    ])
+    .blank()
+    .toString()
   mkdirSync(o.out, { recursive: true })
-  writeFileSync(join(o.out, 'cross-model-report.md'), md)
+  writeFileSync(join(o.out, 'cross-model-report.md'), text)
   console.log(`report=${o.out.replace(/\\/g, '/')}`)
   console.log(`models=${modelIds.length} done=${per.filter((p) => p.rows.length === cases.length).length}`)
   console.log('提醒：模型会更新，下一轮请换用不同的模型；原始作答随 --out 归档在本文件夹内。')

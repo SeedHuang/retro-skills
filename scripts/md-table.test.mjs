@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { splitRow } from '../tools/execution-matrix/markdown-rows.mjs'
 import { IntakeError } from './lib/intake.mjs'
-import { renderTable } from './lib/md-table.mjs'
+import { renderTable, tableLines } from './lib/md-table.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'md-table.mjs')
@@ -17,7 +17,7 @@ const mkRoot = () => mkdtempSync(join(tmpdir(), 'md-table-'))
 test('renderTable 与 splitRow 互逆：竖线 / 反斜杠 / 反引号 / 换行', () => {
   const headers = ['项', '证据']
   const rows = [['A|B', 'c\\d'], ['`x`', '第一行\n第二行']]
-  const lines = renderTable(headers, rows).trimEnd().split('\n')
+  const lines = tableLines({ headers, rows, sep: 'spaced' })
   assert.deepEqual(splitRow(lines[0]), ['项', '证据'])
   assert.deepEqual(splitRow(lines[1]), ['---', '---'])
   assert.deepEqual(splitRow(lines[2]), ['A|B', 'c\\d'])
@@ -31,7 +31,7 @@ test('列数不一致 / 表头为空 / align 非法 → IntakeError(exit 2)', ()
 })
 
 test('align 分隔行按列生效', () => {
-  const lines = renderTable(['a', 'b', 'c'], [], { align: ['left', 'center', 'right'] }).trimEnd().split('\n')
+  const lines = tableLines({ headers: ['a', 'b', 'c'], rows: [], align: ['left', 'center', 'right'], sep: 'spaced' })
   assert.deepEqual(splitRow(lines[1]), [':---', ':---:', '---:'])
 })
 

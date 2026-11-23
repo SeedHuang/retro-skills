@@ -43,6 +43,15 @@
       "plan": "docs/superpowers/plans/2026-11-23-rule-eval-state-probe.md",
       "spec": "docs/superpowers/specs/2026-11-23-rule-eval-state-probe-design.md",
       "testcase": "docs/superpowers/specs/2026-11-23-rule-eval-state-probe-design-testcase.md"
+    },
+    {
+      "id": "markdown-render-unify",
+      "title": "Markdown 生成层统一（函数化 View）",
+      "status": "进行中",
+      "plan": "docs/superpowers/plans/2026-11-23-markdown-render-unify.md",
+      "prd": "docs/prd/20261123170927-markdown-render-unify/index.md",
+      "spec": "docs/superpowers/specs/2026-11-23-markdown-render-unify-design.md",
+      "testcase": "docs/superpowers/specs/2026-11-23-markdown-render-unify-design-testcase.md"
     }
   ]
 }

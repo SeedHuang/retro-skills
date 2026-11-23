@@ -13,6 +13,7 @@ import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './
 // 理解度叶子计分：单源在 rule-run；老 manifest 无 understandingScore 时就地派生
 import { scoreUnderstanding } from './rule-run.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
+import { tableLines } from '../tools/docgen/render/index.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -261,14 +262,15 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     },
   })
 
-  const fourDimTable = [
-    '| 维度 | 结果 | 依据 |',
-    '|---|---|---|',
-    `| 理解度 | ${understandingResult} | understanding/manifest.json + 3 份独立作答，见 [§3](#sec3) |`,
-    `| 执行度 | ${executionResult} | execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4) |`,
-    `| token 成本 | ${tokenResult} | \`scs eval rule --file\` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5) |`,
-    `| 执行性能 | ${perfResult}${perfP99} | ${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms + execution/round-meta.json 的轮次时长，见 [§5](#sec5) |`,
-  ].join('\n')
+  const fourDimTable = tableLines({
+    headers: ['维度', '结果', '依据'],
+    rows: [
+      ['理解度', understandingResult, { raw: 'understanding/manifest.json + 3 份独立作答，见 [§3](#sec3)' }],
+      ['执行度', executionResult, { raw: 'execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4)' }],
+      ['token 成本', tokenResult, { raw: '`scs eval rule --file` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5)' }],
+      ['执行性能', `${perfResult}${perfP99}`, { raw: `${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms + execution/round-meta.json 的轮次时长，见 [§5](#sec5)` }],
+    ],
+  }).join('\n')
 
   const semanticSection = [
     `依据：${fileLink(root, join(paths.understanding, 'questions.json'))} 的 \`keySignature\`（签署人非 author、效度四项齐）与 \`grounding\` 非空。`,
@@ -281,9 +283,12 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const factSection = [
     '逐条复跑写作用例声明的命令；`path:line` / 引用件须含 `anchorQuote`；含数字须与复跑结果一致。',
     '',
-    '| 用例 | 事实为真 | 不通过原因 |',
-    '|---|---|---|',
-    ...(factResult.rows.length ? factResult.rows.map((r) => `| ${r.id} | ${r.ok ? 'PASS' : 'FAIL'} | ${esc(r.reasons.join('；') || '—')} |`) : ['| — | 未判定 | — |']),
+    ...tableLines({
+      headers: ['用例', '事实为真', '不通过原因'],
+      rows: factResult.rows.length
+        ? factResult.rows.map((r) => [r.id, r.ok ? 'PASS' : 'FAIL', { raw: esc(r.reasons.join('；') || '—') }])
+        : [['—', '未判定', '—']],
+    }),
     '',
     `- 结论：${factResult.ok ? '通过' : '未过'}（${factResult.rows.filter((r) => r.ok).length}/${factResult.total}）`,
   ].join('\n')
@@ -296,29 +301,29 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
       : '未启用（缺清单缓存）'
 
   const metricsSection = [
-    '| 指标 | 值 | 来源 |',
-    '|---|---|---|',
-    `| token 估算（chars/4） | ${m ? m.tokensBy4 : '未度量'} | \`scs eval rule --file\` |`,
-    `| token 上界 | ${m ? m.tokensUpper : '未度量'} | \`scs eval rule --file\` |`,
-    `| 阈值 | ${limits ? limits.tokensUpper : '未设'} | eval/limits.json |`,
-    `| 字符 / 行 / 字节 | ${m ? `${m.chars} / ${m.lines} / ${m.bytes}` : '未度量'} | \`scs eval rule --file\` |`,
-    `| 作答 token 估算（chars/4，估算） | ${answerTokens.measured ? `${answerTokens.tokenEstimate} 估算（${answerTokens.n} 份作答）` : '未度量'} | execution/runs + understanding/runs 的 tokenEstimate（折算值，非真值 token） |`,
-    `| 作答字符量（prompt + completion） | ${answerTokens.measured ? `${answerTokens.promptChars} / ${answerTokens.completionChars}` : '未度量'} | 包壳脚本 / record 统计（script 派生部分不计） |`,
-    `| 复述瘦身（R / C / Δ，非空白字符） | ${slimCell} | execution/replay-slim.json + tmp/checklist-cache/<sha>.txt + buildReplayInput |`,
-    `| 耗时 p50 / p99 / 均值 | ${perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量'} | execution/runs/*.json 的 duration_ms${perfScope ? `（${perfScope}）` : ''}${perfP99} |`,
-    roundMeta
-      ? `| 端到端总时长（轮次） | ${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms） | execution/round-meta.json（measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}） |`
-      : '| 端到端总时长（轮次） | 未度量 | execution/round-meta.json（用 rule-exec round-meta 记录本轮） |',
+    ...tableLines({
+      headers: ['指标', '值', '来源'],
+      rows: [
+        ['token 估算（chars/4）', m ? m.tokensBy4 : '未度量', { raw: '`scs eval rule --file`' }],
+        ['token 上界', m ? m.tokensUpper : '未度量', { raw: '`scs eval rule --file`' }],
+        ['阈值', limits ? limits.tokensUpper : '未设', 'eval/limits.json'],
+        ['字符 / 行 / 字节', m ? `${m.chars} / ${m.lines} / ${m.bytes}` : '未度量', { raw: '`scs eval rule --file`' }],
+        ['作答 token 估算（chars/4，估算）', answerTokens.measured ? `${answerTokens.tokenEstimate} 估算（${answerTokens.n} 份作答）` : '未度量', 'execution/runs + understanding/runs 的 tokenEstimate（折算值，非真值 token）'],
+        ['作答字符量（prompt + completion）', answerTokens.measured ? `${answerTokens.promptChars} / ${answerTokens.completionChars}` : '未度量', '包壳脚本 / record 统计（script 派生部分不计）'],
+        ['复述瘦身（R / C / Δ，非空白字符）', slimCell, 'execution/replay-slim.json + tmp/checklist-cache/<sha>.txt + buildReplayInput'],
+        ['耗时 p50 / p99 / 均值', perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量', { raw: `execution/runs/*.json 的 duration_ms${perfScope ? `（${perfScope}）` : ''}${perfP99}` }],
+        roundMeta
+          ? ['端到端总时长（轮次）', `${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms）`, { raw: `execution/round-meta.json（measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}）` }]
+          : ['端到端总时长（轮次）', '未度量', 'execution/round-meta.json（用 rule-exec round-meta 记录本轮）'],
+      ],
+    }),
   ].join('\n')
 
-  const dimLine = (k, name) => `| ${name} | ${d[k].passed}/${d[k].total} | 机器判定，逐题见 [§2](#sec2) |`
-  const caseScoringTable = [
-    '| 用例评分项 | 通过 | 说明 |',
-    '|---|---|---|',
-    dimLine('R1', 'R1 用例理解度'),
-    dimLine('R2', 'R2 形式执行'),
-    dimLine('R3', 'R3 锚可解析'),
-  ].join('\n')
+  const dimLine = (k, name) => [name, `${d[k].passed}/${d[k].total}`, { raw: '机器判定，逐题见 [§2](#sec2)' }]
+  const caseScoringTable = tableLines({
+    headers: ['用例评分项', '通过', '说明'],
+    rows: [dimLine('R1', 'R1 用例理解度'), dimLine('R2', 'R2 形式执行'), dimLine('R3', 'R3 锚可解析')],
+  }).join('\n')
 
   const countByScope = {
     common: cases.filter((c) => c.scope === 'common').length,
@@ -326,16 +331,17 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   }
   const scopeRow = (k, label) => {
     const s = scopes[k]
-    if (!s) return `| ${label} | — | — | — | — |`
-    return `| ${label} | ${countByScope[k]} | ${s.R1.total ? `${s.R1.passed}/${s.R1.total}` : '—'} | ${s.R2.total ? `${s.R2.passed}/${s.R2.total}` : '—'} | ${s.R3.total ? `${s.R3.passed}/${s.R3.total}` : '—'} |`
+    if (!s) return [label, '—', '—', '—', '—']
+    return [label, countByScope[k], s.R1.total ? `${s.R1.passed}/${s.R1.total}` : '—', s.R2.total ? `${s.R2.passed}/${s.R2.total}` : '—', s.R3.total ? `${s.R3.passed}/${s.R3.total}` : '—']
   }
-  const scopeTable = [
-    '| 范围 | 用例数 | R1 | R2 | R3 |',
-    '|---|---|---|---|---|',
-    scopeRow('common', 'common（公共覆盖点）'),
-    scopeRow('specific', 'specific（本 rule 专属）'),
-    `| 合计 | ${total} | ${d.R1.passed}/${d.R1.total} | ${d.R2.passed}/${d.R2.total} | ${d.R3.passed}/${d.R3.total} |`,
-  ].join('\n')
+  const scopeTable = tableLines({
+    headers: ['范围', '用例数', 'R1', 'R2', 'R3'],
+    rows: [
+      scopeRow('common', 'common（公共覆盖点）'),
+      scopeRow('specific', 'specific（本 rule 专属）'),
+      ['合计', total, `${d.R1.passed}/${d.R1.total}`, `${d.R2.passed}/${d.R2.total}`, `${d.R3.passed}/${d.R3.total}`],
+    ],
+  }).join('\n')
 
   const { judgeRows, writeRows } = buildTables(cases, answers, result)
   const rel = (p) => relative(root, p).replace(/\\/g, '/')
@@ -765,7 +771,7 @@ export function buildUnderstandingSection(root, rule, { modelId } = {}) {
   const runsBase = join(paths.understanding, 'runs')
   const runFiles = (q) => ((q?.runIds ?? []).map((rid) => findRunFile(runsBase, rid)))
   const rows = Object.entries(manifest.questions ?? {}).map(([id, q]) => {
-    if (!q) return `| ${id} | 未判定 | 否 | — | — |`
+    if (!q) return [id, '未判定', '否', '—', '—']
     const runs = runFiles(q).map((f) => (f ? readJsonIf(f) : null)).filter(Boolean)
     const distinctContexts = new Set(runs.map((r) => r.contextId)).size === 3
     const three = runs.length === 3 && distinctContexts && new Set(runs.map((r) => normAnswer(r.answer))).size === 1
@@ -773,7 +779,7 @@ export function buildUnderstandingSection(root, rule, { modelId } = {}) {
     const evidence = runFiles(q)
       .flatMap((f) => (f ? [fileLink(root, f, relative(paths.understanding, f).replace(/\\/g, '/'))] : []))
       .join('<br>') || '—'
-    return `| ${id} | ${q.status} | ${three ? '是' : '否'} | ${q.attempts ?? '—'} | ${evidence} |`
+    return [id, q.status, three ? '是' : '否', q.attempts ?? '—', { raw: evidence }]
   })
   const matrix = readJsonIf(paths.matrix)
   const cov = matrix?.coverage
@@ -785,23 +791,25 @@ export function buildUnderstandingSection(root, rule, { modelId } = {}) {
     manifest.understandingScore ??
     scoreUnderstanding(manifest, readJsonIf(join(paths.understanding, 'questions.json')), readJsonIf(join(paths.understanding, 'leaves.json')))
   const leafRows = Object.entries(score.leaves ?? {}).map(
-    ([leafId, l]) => `| ${leafId} | ${l.state} | ${l.questionIds.join('、') || '—'} | ${[...l.failingIds, ...l.pendingIds].join('、') || '—'} |`,
+    ([leafId, l]) => [leafId, l.state, l.questionIds.join('、') || '—', [...l.failingIds, ...l.pendingIds].join('、') || '—'],
   )
   return [
     `> 数据：${fileLink(root, paths.understandingManifest)}；3/3 = 三份独立上下文、答案归一化后一致。`,
     '',
-    '| 题号 | 状态 | 3/3 | attempts | 证据 |',
-    '|---|---|---|---|---|',
-    ...(rows.length ? rows : ['| — | 未判定 | — | — | — |']),
+    ...tableLines({
+      headers: ['题号', '状态', '3/3', 'attempts', '证据'],
+      rows: rows.length ? rows : [['—', '未判定', '—', '—', '—']],
+    }),
     '',
     `- 整体：${manifest.overall}`,
     `- 覆盖率（叶子口径）：${coverage}`,
     '',
     '叶子得分（分母 = 适用叶；na / 未判定单列）：',
     '',
-    '| 叶子 | 状态 | 覆盖题 | 失败/未判定题 |',
-    '|---|---|---|---|',
-    ...(leafRows.length ? leafRows : ['| — | 未判定 | — | — |']),
+    ...tableLines({
+      headers: ['叶子', '状态', '覆盖题', '失败/未判定题'],
+      rows: leafRows.length ? leafRows : [['—', '未判定', '—', '—']],
+    }),
     '',
     `- 理解度：${understandingScoreText(score)}`,
     `- skipped：${(manifest.skipped ?? []).length ? manifest.skipped.join('、') : '无'}`,
@@ -817,7 +825,7 @@ export function buildExecutionSection(root, rule, { modelId } = {}) {
   }
   const score = manifest.executionScore ?? scoreExecution(manifest)
   const rows = Object.entries(manifest.tasks ?? {}).map(([id, t]) => {
-    if (!t) return `| ${id} | 未判定 | — | — | — | — | — | — | — |`
+    if (!t) return [id, '未判定', '—', '—', '—', '—', '—', '—', '—']
     const runRows = Array.isArray(t.runs) ? t.runs : []
     const machine = runRows.length
       ? `${runRows.filter((r) => Object.values(r.machine?.items ?? {}).every(Boolean)).length}/${runRows.length}`
@@ -833,15 +841,16 @@ export function buildExecutionSection(root, rule, { modelId } = {}) {
     const why = (t.reasons ?? []).join('；') || '—'
     const firstPass = t.firstPass === true ? '是' : t.firstPass === false ? '否' : '未追溯'
     const submissionCount = t.submissionCount === undefined ? '—' : t.submissionCount
-    return `| ${id} | ${t.status} | ${machine} | ${consistent} | ${stability} | ${firstPass} | ${submissionCount} | ${taskScoreText(score.tasks?.[id])} | ${esc(why)} |`
+    return [id, t.status, machine, consistent, stability, firstPass, submissionCount, taskScoreText(score.tasks?.[id]), { raw: esc(why) }]
   })
   const outOfSpec = Object.entries(manifest.tasks ?? {}).filter(([, t]) => t.status === 'out-of-spec').map(([id]) => id)
   return [
     `> 数据：${fileLink(root, paths.executionManifest)}；机器项（9 项：结构项 1–6 + 单锚 + 锚可解析 + 事实为真）= 全过份数/份数，自证+复述 = 逐义务一致的 run 份数/份数。一次通过 = accepted 提交全为第 1 次（submissions 派生，未追溯 = 机制上线前无提交史）。五项 = 执行度通过项/应做项（na 剔出分母，out-of-spec 整题剔出）。`,
     '',
-    '| 任务 | 状态 | 机器项 | 自证+复述 | 稳定性 | 一次通过 | 提交数 | 五项 | 说明 |',
-    '|---|---|---|---|---|---|---|---|---|',
-    ...(rows.length ? rows : ['| — | 未判定 | — | — | — | — | — | — | — |']),
+    ...tableLines({
+      headers: ['任务', '状态', '机器项', '自证+复述', '稳定性', '一次通过', '提交数', '五项', '说明'],
+      rows: rows.length ? rows : [['—', '未判定', '—', '—', '—', '—', '—', '—', '—']],
+    }),
     '',
     `- 整体：${manifest.overall}`,
     `- out-of-spec：${outOfSpec.length ? outOfSpec.join('、') : '无'}`,

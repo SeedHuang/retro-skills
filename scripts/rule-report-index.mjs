@@ -2,7 +2,7 @@
 // 用法：node scripts/rule-report-index.mjs --dir docs/reports/evaluation/rule/<stamp>-<rule>-four-dim
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { renderTable } from './lib/md-table.mjs'
+import { md, link } from '../tools/docgen/render/index.mjs'
 
 function parseArgs(argv) {
   const o = { minModels: 3 }
@@ -45,31 +45,34 @@ function main() {
     : existsSync(join(o.dir, 'cross-model-report.md'))
       ? 'cross-model-report.md'
       : null
-  const md = [
-    `# 评测总结（${basename(o.dir)}）`,
-    '',
-    `> 生成：${new Date().toISOString()}｜模型数：${list.length}`,
-    `> 模型：${list.join('、')}`,
-    '',
-    '## 1 产物',
-    '',
-    ...fourDim.map((n) => `- [${n}](${n})`),
-    ...(crossPath ? [`- [跨模型对照](${crossPath})`] : []),
-    '',
-    '## 2 模型一致率',
-    '',
-    ...(rows.length ? renderTable(['模型', '已答', '与键一致', '一致率'], rows).trimEnd().split('\n') : ['- 暂无跨模型数据']),
-    '',
-    '> `—` 表示该模型未走跨模型采集；主模型的结论见上面的四维报告。',
-    '',
-    '## 3 结论与提醒',
-    '',
-    '- 主四维结论以四维报告为准；跨模型只做审计，不改主 manifest。',
-    '- 模型会更新：下一轮请至少换 1 个与本次不同的模型。',
-    '- 本 index 由 `scripts/rule-report-index.mjs` 生成，勿手改。',
-    '',
-  ].join('\n')
-  writeFileSync(join(o.dir, 'index.md'), md)
+  const doc = md()
+    .h1(`评测总结（${basename(o.dir)}）`)
+    .blank()
+    .notes(`生成：${new Date().toISOString()}｜模型数：${list.length}`)
+    .notes(`模型：${list.join('、')}`)
+    .blank()
+    .h2('1 产物')
+    .blank()
+    .bullets([...fourDim.map((n) => link(n, n)), ...(crossPath ? [link('跨模型对照', crossPath)] : [])])
+    .blank()
+    .h2('2 模型一致率')
+    .blank()
+  if (rows.length) doc.table({ headers: ['模型', '已答', '与键一致', '一致率'], rows })
+  else doc.bullets(['暂无跨模型数据'])
+  const text = doc
+    .blank()
+    .notes('`—` 表示该模型未走跨模型采集；主模型的结论见上面的四维报告。')
+    .blank()
+    .h2('3 结论与提醒')
+    .blank()
+    .bullets([
+      '主四维结论以四维报告为准；跨模型只做审计，不改主 manifest。',
+      '模型会更新：下一轮请至少换 1 个与本次不同的模型。',
+      '本 index 由 `scripts/rule-report-index.mjs` 生成，勿手改。',
+    ])
+    .blank()
+    .toString()
+  writeFileSync(join(o.dir, 'index.md'), text)
   console.log(`index=${join(o.dir, 'index.md').replace(/\\/g, '/')}`)
   console.log(`models=${list.length}`)
 }

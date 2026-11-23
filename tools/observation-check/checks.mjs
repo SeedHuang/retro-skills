@@ -2,6 +2,7 @@
 import { splitRow, escapeCell, fenceMask } from '../execution-matrix/markdown-rows.mjs';
 import { MD_BANNER, MD_TITLE, MD_OPEN_SECTION, MD_NONE, MD_ITEMS_HEADER, MD_OPEN_HEADER } from './md-format.mjs';
 import { checkEvidence } from './evidence.mjs';
+import { tableLines } from '../docgen/render/index.mjs';
 
 // 判定三值（S-C spec §11.1 R4：改为 export——加性导出、零行为变化，供跨包相等断言消费）
 export const VERDICTS = new Set(['hit', 'miss', 'na']);
@@ -156,23 +157,26 @@ const refOf = (ev, withQuote) => {
 };
 
 export function renderObservation(doc) {
-  const lines = [MD_BANNER, MD_TITLE, '', MD_ITEMS_HEADER, '|---|---|---|'];
-  for (const it of doc.items ?? []) {
+  const itemRows = (doc.items ?? []).map((it) => {
     const why = it.verdict === 'hit'
       ? refOf(it.evidence, true)
       : it.verdict === 'na' || it.verdict === 'miss'
         ? cell(it.reason)
         : '—';
-    lines.push(`| ${cell(it.id)} | ${V_LABEL[it.verdict] ?? cell(it.verdict)} | ${why} |`);
-  }
+    return [{ raw: cell(it.id) }, { raw: V_LABEL[it.verdict] ?? cell(it.verdict) }, { raw: why }];
+  });
+  const lines = [MD_BANNER, MD_TITLE, '', ...tableLines({ headers: splitRow(MD_ITEMS_HEADER), rows: itemRows, sep: 'compact' })];
   lines.push('', MD_OPEN_SECTION, '');
   if (!doc.open || doc.open.length === 0) {
     lines.push(MD_NONE);
   } else {
-    lines.push(MD_OPEN_HEADER, '|---|---|---|---|');
-    for (const o of doc.open) {
-      lines.push(`| ${cell(o.object)} | ${refOf(o.evidence, false)} | ${cell(o.impact)} | ${cell(o.suggestion)} |`);
-    }
+    const openRows = doc.open.map((o) => [
+      { raw: cell(o.object) },
+      { raw: refOf(o.evidence, false) },
+      { raw: cell(o.impact) },
+      { raw: cell(o.suggestion) },
+    ]);
+    lines.push(...tableLines({ headers: splitRow(MD_OPEN_HEADER), rows: openRows, sep: 'compact' }));
   }
   const c = doc.coverage ?? {};
   const skipped = c.skipped ?? [];

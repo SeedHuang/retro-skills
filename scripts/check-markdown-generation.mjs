@@ -1,0 +1,151 @@
+// markdown-generation 扫描器：生成侧出现手写表头/分隔行/标题/引用/列表前缀，或 trimEnd().split 即失败。
+// 判据与豁免来自 spec §6 与 §12.1（每项豁免必须带理由，缺理由即失败）。
+import { readFileSync, readdirSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+export const REPO = resolve(HERE, '..')
+
+// 命中即失败：拼表格/块前缀的基因
+export const BLACKLIST = [
+  { rule: 'table-sep-compact', re: /\|---/ },
+  { rule: 'table-sep-spaced', re: /\| ---/ },
+  { rule: 'trimend-split', re: /trimEnd\(\)\s*\.split\(/ },
+  { rule: 'heading-splice', re: /`#{1,3}\s*\$\{/ },
+  { rule: 'table-row-splice', re: /`\|\s*\$\{/ },
+  { rule: 'quote-splice', re: /`>\s*\$\{/ },
+  { rule: 'bullet-splice', re: /`-\s*\$\{/ },
+]
+
+// 文件级豁免（spec §12.1，九项逐字保留）：不得整文件豁免 A 类迁移文件；每项 reason 必填
+export const ALLOWLIST = [
+  { file: 'tools/review-ledger/scripts/run-pilot.mjs', reason: '诊断脚本；产物是一次性研究记录（M8）' },
+  { file: 'tools/docgen/render/index.mjs', reason: 'View 层唯一实现；分隔行与表格语法在此产生（生成器本体）' },
+  { file: 'scripts/check-markdown-generation.mjs', reason: '扫描器自身；黑名单模式以字符串形式存在（自指）' },
+  { file: 'tools/docgen/models/agents/render/sections.mjs', reason: 'agent 卡输出受 baseline 逐字节锁定；迁移需同批更新 baseline（M12）' },
+  { file: 'tools/observation-check/render.mjs', reason: 'S2 遗留席位 README 渲染副本；删除/迁移属 S2 修订（M13）' },
+  { file: 'tools/docgen/builders/agents/components/specTestCaseGate.mjs', reason: '不同域模板数据渲染，待单独评估（PRD §5.2）' },
+  { file: 'bak_skill/rule-inspector/scripts/gen-rule-checklist.mjs', reason: '已归档复盘套件；取回运行时再迁（M9）' },
+  { file: 'bak_skill/managing-lessons-store/scripts/lessons.mjs', reason: '已归档复盘套件（M10）' },
+  { file: 'bak_skill/review-loop/scripts/review-init.mjs', reason: '已归档复盘套件（M11）' },
+
+  // 以下按 spec §12.1 脚注追加，均收紧到「文件 + 命中规则」，不整文件放行。
+  // 一、B 类误报：目录名后缀 / console 前缀 / 输出前缀 / 比较符，不是 Markdown 结构
+  { file: 'scripts/lib/rule-eval-state.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
+  { file: 'scripts/rule-clean.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
+  { file: 'scripts/rule-eval-session.mjs', rule: 'bullet-splice', reason: 'console.log 输出前缀，非 Markdown 文件' },
+  { file: 'tools/docgen/builders/cli.mjs', rule: 'bullet-splice', reason: 'diff 人读输出前缀（stdout），非 Markdown 文件' },
+  { file: 'tools/docgen/models/rules/types/schema.mjs', rule: 'quote-splice', reason: '判据标签里的比较符（`>` / `>=`），非 Markdown 引用' },
+  // 二、逐字节锁定面：改 bullets() 会改 5 份 rule 投影字节（spec §4.1）
+  { file: 'tools/docgen/models/rules/render/body.mjs', rule: 'bullet-splice', reason: 'rule 投影逐字节锁定（spec §4.1）；定义项以 para 承载，改块会改投影字节' },
+  // 三、解析/写入侧非目标（spec §1.4 非目标 1）
+  { file: 'tools/review-ledger/fill.mjs', rule: 'table-row-splice', reason: 'review-ledger 解析/写入侧，spec §1.4 非目标 1' },
+  // 四、本单范围外：执行派发文本（PRD M1–M13 未列）
+  { file: 'scripts/rule-exec.mjs', rule: 'bullet-splice', reason: '执行派发文本（prompt）拼接，不在本单迁移范围' },
+
+  // A 类文件的必要行级豁免（表头/分隔行在静态模板资产内，本行只拼行体）
+  { file: 'scripts/rule-report.mjs', line: 158, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
+  { file: 'scripts/rule-report.mjs', line: 171, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
+]
+
+const SKIP_SEGMENTS = new Set(['node_modules', 'docs', 'skills', 'fixtures', '.git', '.superpowers', 'tmp'])
+
+/** 扫描范围（spec §6-1）：不扫文档/技能/夹具/临时区/测试；tools 下含 test 段的目录单独跳过 */
+export function isSkipped(file) {
+  const f = String(file ?? '').replace(/\\/g, '/')
+  if (f.endsWith('.test.mjs')) return true
+  const segs = f.split('/')
+  if (segs.some((s) => SKIP_SEGMENTS.has(s))) return true
+  if (f.startsWith('tools/') && segs.includes('test')) return true
+  return false
+}
+
+const hasReason = (a) => typeof a?.reason === 'string' && a.reason.trim() !== ''
+const exempts = (a, hit) =>
+  hasReason(a) && a.file === hit.file && (a.line === undefined || a.line === hit.line) && (a.rule === undefined || a.rule === hit.rule)
+
+/** 单文件文本扫描：返回未豁免命中与已豁免命中；allowlist 缺理由 → ok=false */
+export function scanText(text, { file = '', allowlist = ALLOWLIST } = {}) {
+  const invalidAllowlist = allowlist.filter((a) => !hasReason(a))
+  if (isSkipped(file)) return { ok: invalidAllowlist.length === 0, hits: [], exempted: [], invalidAllowlist }
+  const hits = []
+  const lines = String(text ?? '').split(/\r?\n/)
+  for (const [i, line] of lines.entries()) {
+    for (const { rule, re } of BLACKLIST) {
+      if (re.test(line)) hits.push({ file, line: i + 1, rule })
+    }
+  }
+  const exempted = hits.filter((h) => allowlist.some((a) => exempts(a, h)))
+  const unexempted = hits.filter((h) => !exempted.includes(h))
+  return { ok: unexempted.length === 0 && invalidAllowlist.length === 0, hits: unexempted, exempted, invalidAllowlist }
+}
+
+function walk(dir, out = []) {
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    if (ent.name === 'node_modules' || ent.name === '.git') continue
+    const p = join(dir, ent.name)
+    if (ent.isDirectory()) walk(p, out)
+    else if (ent.name.endsWith('.mjs')) out.push(p)
+  }
+  return out
+}
+
+/** 目录扫描：只统计真正读过的文件；scanned===0 由 CLI 判红 */
+export function scanFiles({ root = REPO, allowlist = ALLOWLIST } = {}) {
+  const base = resolve(root)
+  let scanned = 0
+  const hits = []
+  const exempted = []
+  const invalidAllowlist = allowlist.filter((a) => !hasReason(a))
+  for (const abs of walk(base)) {
+    const rel = relative(base, abs).replace(/\\/g, '/')
+    if (isSkipped(rel)) continue
+    scanned += 1
+    const r = scanText(readFileSync(abs, 'utf8'), { file: rel, allowlist })
+    hits.push(...r.hits)
+    exempted.push(...r.exempted)
+  }
+  return { ok: hits.length === 0 && invalidAllowlist.length === 0, scanned, hits, exempted, invalidAllowlist }
+}
+
+function main(argv) {
+  let json = false
+  let root = REPO
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i]
+    if (a === '--json') json = true
+    else if (a === '--root') {
+      const v = argv[++i]
+      if (!v) {
+        console.error('--root 需要一个目录')
+        return 2
+      }
+      root = resolve(v)
+    } else {
+      console.error(`未知参数：${a}`)
+      return 2
+    }
+  }
+  const r = scanFiles({ root })
+  if (r.scanned === 0) {
+    console.error(`markdown-generation 扫描 0 个文件（root=${root}），疑似失能`)
+    return 1
+  }
+  if (json) {
+    console.log(JSON.stringify(r, null, 2))
+    return r.ok ? 0 : 1
+  }
+  for (const h of r.hits) console.error(`HIT ${h.file}:${h.line} [${h.rule}]`)
+  for (const a of r.invalidAllowlist) console.error(`ALLOWLIST 缺理由：${a.file}`)
+  if (!r.ok) {
+    console.error(`markdown-generation 未通过：${r.hits.length} 条命中 / ${r.invalidAllowlist.length} 条豁免缺理由`)
+    return 1
+  }
+  console.log(`markdown-generation ok（${r.scanned} 个文件 / ${r.exempted.length} 条豁免）`)
+  return 0
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2))
+}

@@ -632,6 +632,7 @@ runCheck('model-prose', 'check-model-prose.mjs', /^check-model-prose ok：\d+ �
 runCheck('command-layer', 'check-command-layer.mjs', /^command-layer ok$/)
 runCheck('before-after', 'check-before-after.mjs', /^before-after ok/)
 runCheck('skill-dir', 'check-skill-dir-single-source.mjs', /^skill-dir ok$/)
+runCheck('markdown-generation', 'check-markdown-generation.mjs', /^markdown-generation ok/)
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 

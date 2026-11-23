@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { outputFormats, kinds } from './components/outputFormats.mjs'
+import { h1, h2, para, notes, bullets, blank, raw, renderBlocks, tableLines } from '../../render/index.mjs'
 
 const DIR = path.dirname(fileURLToPath(import.meta.url))
 export const ROOT = path.resolve(DIR, '..', '..', '..', '..')
@@ -12,8 +13,6 @@ export const OUT = path.join(ROOT, 'skills', 'parliament-ledger', 'assets')
 
 /** 合法块键：每个 block 必须且只能含其中 1 个；写错键 = 抛错，不静默丢段 */
 export const BLOCK_KEYS = ['h1', 'h2', 'para', 'notes', 'bullets', 'table']
-
-const cell = (s) => String(s ?? '').replace(/\|/g, '\\|')
 
 function blockKeyOf(b, file, i) {
   const keys = Object.keys(b ?? {})
@@ -45,27 +44,20 @@ function tableOf(t, defaultKind) {
 
 export function renderTemplate(tpl) {
   if (!tpl || !Array.isArray(tpl.blocks)) throw new Error(`${tpl?.file ?? '(未命名)'} 缺 blocks 数组`)
-  const out = []
+  const blocks = []
   for (const [i, b] of tpl.blocks.entries()) {
     const k = blockKeyOf(b, tpl.file, i)
-    if (k === 'h1') out.push(`# ${b.h1}`, '')
-    else if (k === 'h2') out.push(`## ${b.h2}`, '')
-    else if (k === 'para') out.push(b.para, '')
-    else if (k === 'notes') {
-      for (const n of b.notes) out.push(`> ${n}`)
-      out.push('')
-    } else if (k === 'bullets') {
-      for (const x of b.bullets) out.push(`- ${x}`)
-      out.push('')
-    } else {
+    if (k === 'h1') blocks.push(h1(b.h1), blank())
+    else if (k === 'h2') blocks.push(h2(b.h2), blank())
+    else if (k === 'para') blocks.push(para(b.para), blank())
+    else if (k === 'notes') blocks.push(...b.notes.map((n) => notes(n)), blank())
+    else if (k === 'bullets') blocks.push(bullets(b.bullets), blank())
+    else {
       const t = tableOf(b.table, tpl.kind)
-      out.push(`| ${t.columns.map(cell).join(' | ')} |`)
-      out.push(`|${t.columns.map(() => '---').join('|')}|`)
-      for (const r of t.rows) out.push(`| ${r.map(cell).join(' | ')} |`)
-      out.push('')
+      blocks.push(raw(tableLines({ headers: t.columns, rows: t.rows, sep: 'compact' })), blank())
     }
   }
-  return out.join('\n').replace(/\n+$/, '') + '\n'
+  return renderBlocks(blocks).replace(/\n+$/, '') + '\n'
 }
 
 /** 取全部账本模板条目，并校验 file 非空且唯一（同名 file 会在 --apply 时互相覆盖） */

@@ -66,7 +66,8 @@ test('字节反例：副本仓注入一字节 → generate 判漂移 exit 1（�
   try {
     cpSync('tools/docgen', join(dst, 'tools/docgen'), { recursive: true });
     // P5：模型数据源在 tools/docgen/models/agents（gate / 渲染 / 席列表都从这里读），随该目录一并带过去；
-    // cli.mjs 的 import 闭包只落在 tools/docgen 内，不需要再拷 execution-matrix / quality。
+    // cli.mjs 的 import 闭包还含 tools/execution-matrix/markdown-rows.mjs（render 层的表格转义/切分单源），故一并拷。
+    cpSync('tools/execution-matrix', join(dst, 'tools/execution-matrix'), { recursive: true });
     cpSync('agents', join(dst, 'agents'), { recursive: true });
     const target = join(dst, 'agents', 'reviewer-qa.md');
     appendFileSync(target, ' ');
@@ -86,6 +87,7 @@ test('generate --preview 写 tmp/preview/agents；正式写后清预览（副本
   const runIn = (args) => spawnSync(process.execPath, [CLI, ...args], { cwd: dst, encoding: 'utf8', env });
   try {
     cpSync('tools/docgen', join(dst, 'tools/docgen'), { recursive: true });
+    cpSync('tools/execution-matrix', join(dst, 'tools/execution-matrix'), { recursive: true });
     cpSync('agents', join(dst, 'agents'), { recursive: true });
 
     const p = runIn(['generate', '--kind', 'agent', '--name', 'reviewer-audit', '--preview']);

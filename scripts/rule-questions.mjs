@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { buildLeavesDocument } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { checkQuestions } from '../tools/docgen/models/rules/verify/question-check.mjs'
 import { checkGates } from '../tools/docgen/models/rules/verify/gate-check.mjs'
-
+import { h1, h2, h3, bullets, blank, raw, renderBlocks, renderDocument, tableLines } from '../tools/docgen/render/index.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
 const RULES_ROOT = resolve(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
@@ -82,36 +82,58 @@ export function buildMatrix(leavesDoc, questions) {
 }
 
 const cell = (v) => String(v).replace(/\|/g, '\\|')
+const rawTable = (headers, rows) => raw(tableLines({ headers, rows }))
 
 export function renderMatrixMd(leavesDoc, matrix) {
   const leaves = leavesDoc.leaves
-  const out = []
-  out.push(`# ${leavesDoc.rule} 理解度测试：谓词叶子分支矩阵`, '')
-  out.push('- 生成：`node scripts/rule-questions.mjs matrix --rule ' + leavesDoc.rule + '`（勿手改）')
-  out.push(`- 来源：\`tools/docgen/models/rules/jsons/${leavesDoc.rule}/index.json\` 的谓词树`)
-  out.push('- 口径：谓词叶子逐个列全；存量迁移题允许 1 题多叶子，但须在题号列入；覆盖率 = 已覆盖叶子 / 叶子总数')
-  out.push('- 不替代：存量 72 态矩阵仍在 `matrix.md`，本文件只做叶子覆盖对账')
-  out.push('', '## 一、叶子清单', '')
-  out.push('| # | 叶子 | 域 | 判据 | 路径 | 手工 | 来源 | 题号 | 覆盖 |')
-  out.push('|---|---|---|---|---|---|---|---|---|')
-  leaves.forEach((leaf, i) => {
+  const leafRows = leaves.map((leaf, i) => {
     const row = matrix.rows.find((r) => r.leafId === leaf.leafId)
-    out.push(
-      `| ${i + 1} | ${cell(leaf.leafId)} | ${cell(leaf.domain)} | ${cell(leaf.kind)}${leaf.form ? `（${cell(leaf.form)}）` : ''} | ${cell(leaf.path)} | ${leaf.manual ? '是' : '否'} | ${row.explicit ? '显式' : '域级'} | ${row.questionIds.length ? row.questionIds.join('、') : '—'} | ${row.covered ? '✓' : '✗'} |`,
-    )
+    return [
+      i + 1,
+      { raw: cell(leaf.leafId) },
+      { raw: cell(leaf.domain) },
+      { raw: `${cell(leaf.kind)}${leaf.form ? `（${cell(leaf.form)}）` : ''}` },
+      { raw: cell(leaf.path) },
+      leaf.manual ? '是' : '否',
+      row.explicit ? '显式' : '域级',
+      { raw: row.questionIds.length ? row.questionIds.join('、') : '—' },
+      row.covered ? '✓' : '✗',
+    ]
   })
-  out.push('', '## 二、覆盖缺口', '')
+  const wordRows = leavesDoc.unresolvedWords.map((w) => [
+    { raw: cell(w.word) },
+    { raw: cell(w.status) },
+    { raw: cell(w.followupQuote) },
+    { raw: cell(w.disposition) },
+    { raw: cell(w.affects.join('、')) },
+  ])
   const { leaves: total, covered, rate } = matrix.coverage
-  out.push(`- 叶子总数 ${total} / 已覆盖 ${covered} / 覆盖率 ${(rate * 100).toFixed(1)}%`)
-  out.push(`- 未覆盖叶子：${matrix.unassigned.length ? matrix.unassigned.join('、') : '无'}`)
-  out.push('', '## 三、未决词（按其影响域冻结相关题）', '')
-  out.push('| 词 | 状态 | 追问原文 | 处置 | 影响域 |')
-  out.push('|---|---|---|---|---|')
-  for (const w of leavesDoc.unresolvedWords) {
-    out.push(`| ${cell(w.word)} | ${cell(w.status)} | ${cell(w.followupQuote)} | ${cell(w.disposition)} | ${cell(w.affects.join('、'))} |`)
-  }
-  out.push('')
-  return out.join('\n')
+  return renderDocument([
+    h1(`${leavesDoc.rule} 理解度测试：谓词叶子分支矩阵`),
+    blank(),
+    bullets([
+      `生成：\`node scripts/rule-questions.mjs matrix --rule ${leavesDoc.rule}\`（勿手改）`,
+      `来源：\`tools/docgen/models/rules/jsons/${leavesDoc.rule}/index.json\` 的谓词树`,
+      '口径：谓词叶子逐个列全；存量迁移题允许 1 题多叶子，但须在题号列入；覆盖率 = 已覆盖叶子 / 叶子总数',
+      '不替代：存量 72 态矩阵仍在 `matrix.md`，本文件只做叶子覆盖对账',
+    ]),
+    blank(),
+    h2('一、叶子清单'),
+    blank(),
+    rawTable(['#', '叶子', '域', '判据', '路径', '手工', '来源', '题号', '覆盖'], leafRows),
+    blank(),
+    h2('二、覆盖缺口'),
+    blank(),
+    bullets([
+      `叶子总数 ${total} / 已覆盖 ${covered} / 覆盖率 ${(rate * 100).toFixed(1)}%`,
+      `未覆盖叶子：${matrix.unassigned.length ? matrix.unassigned.join('、') : '无'}`,
+    ]),
+    blank(),
+    h2('三、未决词（按其影响域冻结相关题）'),
+    blank(),
+    rawTable(['词', '状态', '追问原文', '处置', '影响域'], wordRows),
+    blank(),
+  ])
 }
 
 export function writeMatrixArtifacts(ruleId, outDir = join(ruleDir(ruleId), 'understanding')) {
@@ -144,7 +166,7 @@ export function renderPromptText(ruleId) {
   const questions = readJson(join(ruleDir(ruleId), 'understanding', 'questions.json'))
   const ruleText = readFileSync(join(REPO, 'rules', `${ruleId}.md`), 'utf8').trim()
   const out = [
-    `# ${ruleId} 理解度测试题`,
+    renderBlocks([h1(`${ruleId} 理解度测试题`)]),
     '',
     '> 只根据下面的规则正文与题目作答；不要读取仓库，不要查找答案。',
     '',
@@ -158,14 +180,14 @@ export function renderPromptText(ruleId) {
     '',
   ]
   for (const c of questions.cases ?? []) {
-    out.push(`### ${c.id}（${TYPE_LABEL[c.type] ?? c.type}）`, '')
+    out.push(renderBlocks([h3(`${c.id}（${TYPE_LABEL[c.type] ?? c.type}）`)]), '')
     if (Array.isArray(c.sentences)) {
       out.push(...c.sentences, '')
     } else {
       out.push(c.conclusion ?? '', '')
     }
     out.push(`问：${c.question}`, '', '选项：')
-    for (const [k, v] of Object.entries(c.options ?? {})) out.push(`- ${k}. ${v}`)
+    out.push(renderBlocks([bullets(Object.entries(c.options ?? {}).map(([k, v]) => `${k}. ${v}`))]))
     out.push('')
   }
   out.push(
