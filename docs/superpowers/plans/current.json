@@ -1,4 +1,4 @@
-﻿﻿﻿﻿{
+﻿﻿﻿﻿﻿﻿{
   "$comment": "当前计划清单：列「进行中」「已完成」「受阻」三种状态；完成后标「已完成」，需要腾清单时再删除条目（历史留在计划文件自身）。运行器：npm run check:plans（scripts/check-current-plans.mjs）。字段：id / title / status / plan 必填，status 只认「进行中」「已完成」「受阻」；prd + stage 同时声明才跑 coverage；stage 只在 PRD 含 F→S 覆盖表时填；spec + testcase + rounds 同时声明才跑 size；rounds 只在走 dev-workflow 计划门（有议会轮数）时填；next 是给人看的下一步，只在进行中时打印，不参与判分。",
   "updatedAt": "2026-11-20",
   "plans": [
