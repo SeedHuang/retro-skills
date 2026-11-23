@@ -25,7 +25,7 @@
       "verdict": "hit",
       "evidence": {
         "path": "scripts/rule-questions.mjs",
-        "line": 353,
+        "line": 33,
         "quote": "code: 'Q-CONCLUSION-SHAPE'"
       }
     }

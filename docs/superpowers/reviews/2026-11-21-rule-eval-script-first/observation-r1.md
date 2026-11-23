@@ -5,7 +5,7 @@
 |---|---|---|
 | k01 | 命中 | scripts/wrap-answer.mjs:165「target 必须是一个问句（以 ? 或 ？ 结尾）」 |
 | k02 | 命中 | scripts/rule-exec.mjs:657「runId: ${run?.runId ?? ''}」 |
-| k03 | 命中 | scripts/rule-questions.mjs:353「code: 'Q-CONCLUSION-SHAPE'」 |
+| k03 | 命中 | scripts/rule-questions.mjs:33「code: 'Q-CONCLUSION-SHAPE'」 |
 
 ## 补充项
 
