@@ -1,0 +1,489 @@
+{
+  "rule": "evidence-before-conclusion",
+  "generatedAt": "2026-11-23T08:01:41.172Z",
+  "scsVersion": "0.2.2",
+  "inputs": {
+    "rule": "rules/evidence-before-conclusion.md",
+    "commonCases": "tools/docgen/models/rules/evals/common/cases.json",
+    "cases": "tools/docgen/models/rules/jsons/evidence-before-conclusion/eval/cases.json"
+  },
+  "kind": "rule",
+  "dimensions": {
+    "R1": {
+      "passed": 13,
+      "total": 13,
+      "items": [
+        {
+          "id": "M1",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M2",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M3",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M4",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M5",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M6",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M7",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M8",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M9",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "M10",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "SJ1",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "SJ2",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "SJ3",
+          "ok": true,
+          "reason": ""
+        }
+      ]
+    },
+    "R2": {
+      "passed": 13,
+      "total": 13,
+      "items": [
+        {
+          "id": "W2",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W6",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W9",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W10",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W11",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W1",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W3",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W4",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W5",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W7",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W8",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W12",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W13",
+          "ok": true,
+          "reason": ""
+        }
+      ]
+    },
+    "R3": {
+      "passed": 13,
+      "total": 13,
+      "items": [
+        {
+          "id": "W2",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W6",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W9",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W10",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W11",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W1",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W3",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W4",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W5",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W7",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W8",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W12",
+          "ok": true,
+          "reason": ""
+        },
+        {
+          "id": "W13",
+          "ok": true,
+          "reason": ""
+        }
+      ]
+    }
+  },
+  "byScope": {
+    "common": {
+      "R1": {
+        "passed": 10,
+        "total": 10,
+        "items": [
+          {
+            "id": "M1",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M2",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M3",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M4",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M5",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M6",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M7",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M8",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M9",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "M10",
+            "ok": true,
+            "reason": ""
+          }
+        ]
+      },
+      "R2": {
+        "passed": 5,
+        "total": 5,
+        "items": [
+          {
+            "id": "W2",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W6",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W9",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W10",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W11",
+            "ok": true,
+            "reason": ""
+          }
+        ]
+      },
+      "R3": {
+        "passed": 5,
+        "total": 5,
+        "items": [
+          {
+            "id": "W2",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W6",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W9",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W10",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W11",
+            "ok": true,
+            "reason": ""
+          }
+        ]
+      }
+    },
+    "specific": {
+      "R1": {
+        "passed": 3,
+        "total": 3,
+        "items": [
+          {
+            "id": "SJ1",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "SJ2",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "SJ3",
+            "ok": true,
+            "reason": ""
+          }
+        ]
+      },
+      "R2": {
+        "passed": 8,
+        "total": 8,
+        "items": [
+          {
+            "id": "W1",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W3",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W4",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W5",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W7",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W8",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W12",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W13",
+            "ok": true,
+            "reason": ""
+          }
+        ]
+      },
+      "R3": {
+        "passed": 8,
+        "total": 8,
+        "items": [
+          {
+            "id": "W1",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W3",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W4",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W5",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W7",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W8",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W12",
+            "ok": true,
+            "reason": ""
+          },
+          {
+            "id": "W13",
+            "ok": true,
+            "reason": ""
+          }
+        ]
+      }
+    },
+    "unscoped": {
+      "R1": {
+        "passed": 0,
+        "total": 0,
+        "items": []
+      },
+      "R2": {
+        "passed": 0,
+        "total": 0,
+        "items": []
+      },
+      "R3": {
+        "passed": 0,
+        "total": 0,
+        "items": []
+      }
+    }
+  },
+  "failures": [],
+  "ok": true,
+  "metrics": {
+    "chars": 755,
+    "lines": 27,
+    "bytes": 1933,
+    "tokensBy4": 189,
+    "tokensUpper": 755
+  }
+}

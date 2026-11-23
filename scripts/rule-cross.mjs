@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { extractJsonObject } from './rule-report.mjs'
+import { renderTable } from './lib/md-table.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -87,7 +88,12 @@ function ingest(o) {
   } catch {
     obj = extractJsonObject(text)
   }
-  const list = Array.isArray(obj) ? obj : (obj.answers ?? [obj])
+  // 形状必须显式合规：数组或 {answers:[...]}；其余一律拒绝，不做「当成单条」的静默兜底
+  let list
+  if (Array.isArray(obj)) list = obj
+  else if (Array.isArray(obj?.answers)) list = obj.answers
+  else throw new Error(`ingest 文件形状不对：需要 [{id,answer,...}] 或 {"answers":[...]}；收到 ${JSON.stringify(obj)?.slice(0, 120)}`)
+  if (!list.length) throw new Error('ingest 文件没有任何作答')
   const per = loadPer(o.out)
   const rows = []
   for (const c of cases) {
@@ -124,7 +130,7 @@ function report(o) {
   const perModel = per.map(({ model, rows }) => {
     const ok = rows.filter((r) => r.match).length
     const status = rows.length === cases.length ? 'done' : rows.length ? 'partial' : 'pending'
-    return `| ${model} | ${status} | ${rows.length}/${cases.length} | ${ok} | ${rows.length ? ((ok / rows.length) * 100).toFixed(1) : '—'}% |`
+    return [model, status, `${rows.length}/${cases.length}`, ok, rows.length ? `${((ok / rows.length) * 100).toFixed(1)}%` : '—']
   })
   const pairRows = []
   for (let i = 0; i < per.length; i += 1) {
@@ -138,7 +144,7 @@ function report(o) {
         const rb = b.rows.find((r) => r.qid === id)
         return norm(ra.answer) === norm(rb.answer)
       }).length
-      pairRows.push(`| ${a.model} vs ${b.model} | ${shared.length} | ${agree} | ${((agree / shared.length) * 100).toFixed(1)}% |`)
+      pairRows.push([`${a.model} vs ${b.model}`, shared.length, agree, `${((agree / shared.length) * 100).toFixed(1)}%`])
     }
   }
   const detail = qOrder.map((id) => {
@@ -147,7 +153,7 @@ function report(o) {
       const c = q.cells?.[m]
       return c ? `${c.match ? '✓' : '✗'} ${JSON.stringify(c.answer)}` : '—'
     })
-    return `| ${id} | ${JSON.stringify(q.key)} | ${cells.join(' | ')} |`
+    return [id, JSON.stringify(q.key), ...cells]
   })
   const disagreements = per.flatMap(({ model, rows }) => rows.filter((r) => !r.match).map((r) => ({ model, ...r })))
   const generatedAt = new Date().toISOString()
@@ -159,19 +165,15 @@ function report(o) {
     '',
     '## 1 模型登记与一致率',
     '',
-    '| 模型 | 状态 | 已答 | 与键一致 | 一致率 |',
-    '|---|---|---|---|---|',
-    ...perModel,
+    ...renderTable(['模型', '状态', '已答', '与键一致', '一致率'], perModel).trimEnd().split('\n'),
     '',
     '## 2 模型两两一致率',
     '',
-    ...(pairRows.length ? ['| 模型对 | 共同题数 | 答案相同 | 一致率 |', '|---|---|---|---|', ...pairRows] : ['- 暂无可比的两个模型']),
+    ...(pairRows.length ? renderTable(['模型对', '共同题数', '答案相同', '一致率'], pairRows).trimEnd().split('\n') : ['- 暂无可比的两个模型']),
     '',
     '## 3 逐题对照',
     '',
-    `| 题 | 答案键 | ${modelIds.join(' | ')} |`,
-    `|---|---|${modelIds.map(() => '---').join('|')}|`,
-    ...detail,
+    ...renderTable(['题', '答案键', ...modelIds], detail).trimEnd().split('\n'),
     '',
     '## 4 分歧题',
     '',

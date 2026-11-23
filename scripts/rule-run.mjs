@@ -6,6 +6,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
+import { readJsonDoc } from './lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -748,13 +749,7 @@ export function parseBool(value, name) {
 const rootOf = (flags) => (flags.root ? resolve(flags.root) : REPO)
 
 /** --file 读取：BOM 剥离与全仓 readJson 同口径；读不到 / 非 JSON 直接判输入错误 */
-const fileJson = (p) => {
-  try {
-    return readJson(resolve(p))
-  } catch (e) {
-    throw fail(2, `--file 读取失败：${e.message}`)
-  }
-}
+const fileJson = (p) => readJsonDoc(resolve(p), '--file')
 
 /**
  * 批量 record（复盘序 2）：`{ defaults?: {...}, runs: [{ question, answer, context, ... }] }`。

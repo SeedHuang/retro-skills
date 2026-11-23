@@ -2,6 +2,7 @@
 // 用法：node scripts/rule-report-index.mjs --dir docs/reports/evaluation/rule/<stamp>-<rule>-four-dim
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
+import { renderTable } from './lib/md-table.mjs'
 
 function parseArgs(argv) {
   const o = { minModels: 3 }
@@ -37,7 +38,7 @@ function main() {
     const m = (cross?.models ?? []).find((x) => x.model === id)
     const total = m?.rows?.length ?? 0
     const ok = (m?.rows ?? []).filter((r) => r.match).length
-    return `| ${id} | ${total || '—'} | ${total ? ok : '—'} | ${total ? pct(ok, total) : '—'} |`
+    return [id, total || '—', total ? ok : '—', total ? pct(ok, total) : '—']
   })
   const crossPath = existsSync(join(o.dir, 'cross-model', 'cross-model-report.md'))
     ? 'cross-model/cross-model-report.md'
@@ -57,7 +58,7 @@ function main() {
     '',
     '## 2 模型一致率',
     '',
-    ...(rows.length ? ['| 模型 | 已答 | 与键一致 | 一致率 |', '|---|---|---|---|', ...rows] : ['- 暂无跨模型数据']),
+    ...(rows.length ? renderTable(['模型', '已答', '与键一致', '一致率'], rows).trimEnd().split('\n') : ['- 暂无跨模型数据']),
     '',
     '> `—` 表示该模型未走跨模型采集；主模型的结论见上面的四维报告。',
     '',

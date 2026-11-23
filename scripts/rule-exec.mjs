@@ -1275,7 +1275,31 @@ function runReplay(flags) {
   return 0
 }
 
-/** 批量 replay：一次进程落账多份复述，减少编排往返；单条失败只记该项，不中断整批 */
+/** 批量 semantic：接受 {o2:{status,where?,why?}, o3:{...}} 或 --semantic 同款字符串数组 */
+export function semanticItems(input) {
+  if (Array.isArray(input)) return parseSemantic(input)
+  if (!input || typeof input !== 'object') throw fail(2, 'semantic 必须是 {o2,o3} 对象或字符串数组')
+  const out = {}
+  for (const [id, v] of Object.entries(input)) {
+    if (!['o2', 'o3'].includes(id)) throw fail(2, `semantic 只接受 o2 / o3（收到 ${id}）`)
+    if (out[id]) throw fail(2, `semantic 重复：${id}`)
+    const status = v?.status
+    if (!['satisfied', 'missing', 'na'].includes(status)) throw fail(2, `semantic ${id} 的 status 只能是 satisfied / missing / na`)
+    if (status === 'satisfied') {
+      const want = id === 'o2' ? 'applicability' : 'target'
+      if (v.where !== want) throw fail(2, `semantic ${id} 的 where 必须是 ${want}`)
+      out[id] = { status, where: want }
+    } else if (status === 'missing') {
+      out[id] = { status }
+    } else {
+      const why = String(v.why ?? '').trim()
+      if (!why) throw fail(2, `semantic ${id}:na 必须给 why`)
+      out[id] = { status, why }
+    }
+  }
+  return out
+}
+
 function runReplayBatch(flags) {
   need(flags, ['rule', 'file'])
   let doc
@@ -1299,15 +1323,25 @@ function runReplayBatch(flags) {
       if (!task || !run || !replayer) throw fail(2, '缺 task / run / replayer（task 可在 defaults 提供）')
       const inlineItems = item?.items ?? defaults.items
       const itemsFile = item?.itemsFile ?? defaults.itemsFile
+      const semantic = item?.semantic ?? defaults.semantic
       if (inlineItems && itemsFile) throw fail(2, 'items 与 itemsFile 只能二选一')
-      const items = inlineItems ?? (itemsFile ? JSON.parse(readFileSync(resolve(itemsFile), 'utf8').replace(/^\uFEFF/, '')) : undefined)
-      if (!items) throw fail(2, '缺 items（或 itemsFile）')
-      // 批量路径与单条 --items 同门（spec §3.3）：脚本四项不一致即拒收，并逐项记来源
+      if ((inlineItems || itemsFile) && semantic) throw fail(2, 'items / itemsFile 与 semantic 只能二选一')
       const entry = readTaskRuns(execDir, task).find((r) => r.run.runId === run)
       if (!entry) throw fail(2, `无此 run：${run}`)
+      // semantic-only：脚本四项由 answer 派生，AI 只给 o2/o3（与单条 --semantic 同口径）
+      let items
+      let itemsFrom
+      if (semantic) {
+        items = { ...scriptReplayItems(entry.run.answer), ...semanticItems(semantic) }
+        itemsFrom = { o1: 'script', o2: 'ai', o3: 'ai', o4: 'script', o5: 'script', o6: 'script' }
+      } else {
+        items = inlineItems ?? (itemsFile ? JSON.parse(readFileSync(resolve(itemsFile), 'utf8').replace(/^\uFEFF/, '')) : undefined)
+        if (!items) throw fail(2, '缺 items（或 itemsFile / semantic）')
+        itemsFrom = { o1: 'ai', o2: 'ai', o3: 'ai', o4: 'ai', o5: 'ai', o6: 'ai' }
+      }
+      // 批量路径与单条 --items 同门（spec §3.3）：脚本四项不一致即拒收，并逐项记来源
       const diffs = checkItemsAgainstScript(items, scriptReplayItems(entry.run.answer))
       if (diffs.length) throw fail(1, `复述与脚本判定不一致：${JSON.stringify(diffs)}`)
-      const itemsFrom = { o1: 'ai', o2: 'ai', o3: 'ai', o4: 'ai', o5: 'ai', o6: 'ai' }
       const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom }, { execDir, replaysDir: dir })
       console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
       ok += 1
@@ -1410,9 +1444,22 @@ function runAb(flags) {
   return evidence.diffs === 0 && evidence.pairs > 0 ? 0 : 1
 }
 
+/** judge 的稳定性输入：inline JSON 或 --stability-file（避免 PowerShell 传参吞引号） */
+export function resolveStability(flags) {
+  if (flags.stability && flags['stability-file']) throw fail(2, '--stability 与 --stability-file 只能二选一')
+  if (flags['stability-file']) {
+    try {
+      return JSON.parse(readFileSync(resolve(flags['stability-file']), 'utf8').replace(/^\uFEFF/, ''))
+    } catch (e) {
+      throw fail(2, `--stability-file 读取失败：${e.message}`)
+    }
+  }
+  return flags.stability ? jsonFlag(flags.stability, 'stability') : []
+}
+
 function runJudge(flags) {
   need(flags, ['rule', 'task'])
-  const stability = flags.stability ? jsonFlag(flags.stability, 'stability') : []
+  const stability = resolveStability(flags)
   const attribution = flags.attribution ? jsonFlag(flags.attribution, 'attribution') : undefined
   const execDir = execDirOf(flags)
   const rd = resolveReplaysDir(execDir, flags['replays-dir'])

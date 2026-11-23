@@ -1,0 +1,14 @@
+{
+  "rule": "evidence-before-conclusion",
+  "models": {
+    "DeepSeek-V4.1-Flash": {
+      "specVersion": "v14",
+      "durationMs": 484697,
+      "startedAt": "2026-11-23T07:53:32.090Z",
+      "finishedAt": "2026-11-23T08:01:36.787Z",
+      "measure": "session-observation",
+      "note": "由标记写入到评测完成的工作区时间差估算，非独立计时命令，不可复核",
+      "recordedAt": "2026-11-23T08:01:36.862Z"
+    }
+  }
+}
