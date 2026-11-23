@@ -503,7 +503,10 @@ function planFlatten(understanding, execDir) {
       }
       if (cls === 'model') continue
       const roundVersion = roundVersionOf(name)
-      for (const f of immediateFiles(dir)) if (f === 'round.json') shells.push(join(dir, f))
+      for (const f of immediateFiles(dir)) {
+        if (f === 'round.json') shells.push(join(dir, f))
+        else throw fail(2, `轮次目录内出现无法归类的文件：${join(dir, f)}（不猜归属，请先人工处置）`)
+      }
       for (const modelName of immediateDirs(dir)) {
         const files = immediateFiles(join(dir, modelName))
         if (!files.length) {
@@ -580,13 +583,25 @@ const collectRunIds = (files) => files.map((p) => readJsonIfExists(p)).filter(is
 
 const flattenEvidence = (v) => (typeof v === 'string' ? v.replace(/^runs\/\d{8}(?:-v\d+)?\//, 'runs/') : v)
 
-/** 迁移后把 manifest 的 statusEvidence 去掉轮次段，并校验目标文件存在（此时副本已落盘） */
-function flattenManifestEvidence(manifest, understanding) {
+/** statusEvidence 的旧相对路径 → 迁移后相对路径（只收 understanding 下的移动项；exec 侧路径跳过） */
+function evidenceMoveMap(understanding, moves) {
+  const map = new Map()
+  for (const mv of moves) {
+    const from = relative(understanding, mv.from).replace(/\\/g, '/')
+    if (from.startsWith('..')) continue
+    map.set(from, relative(understanding, mv.to).replace(/\\/g, '/'))
+  }
+  return map
+}
+
+/** 迁移后把 manifest 的 statusEvidence 改写到下沉后的路径，并校验目标文件存在（此时副本已落盘） */
+function flattenManifestEvidence(manifest, understanding, moveMap) {
   const missing = []
   for (const q of Object.values(manifest?.questions ?? {})) {
     for (const entry of Object.values(q?.models ?? {})) {
       for (const [k, v] of Object.entries(entry.statusEvidence ?? {})) {
-        const next = flattenEvidence(v)
+        // 定向映射优先（覆盖根层平铺 run 迁入模型目录）；未命中的旧轮次段再按前缀剥离
+        const next = typeof v === 'string' ? moveMap.get(v) ?? flattenEvidence(v) : v
         entry.statusEvidence[k] = next
         if (typeof next === 'string' && !existsSync(join(understanding, next))) missing.push(next)
       }
@@ -670,7 +685,7 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
     const afterRunIds = collectRunIds(runFilesIn(understanding, execDir).filter((p) => !moving.has(p)))
     if (JSON.stringify(afterRunIds) !== JSON.stringify(beforeRunIds)) throw fail(1, `迁移后 runId 集合不一致（${beforeRunIds.length} → ${afterRunIds.length}）`)
     if (uManifest) {
-      flattenManifestEvidence(uManifest, understanding)
+      flattenManifestEvidence(uManifest, understanding, evidenceMoveMap(understanding, plan.moves))
       writeJson(uManifestPath, uManifest)
     }
     if (eManifest) writeJson(eManifestPath, eManifest)

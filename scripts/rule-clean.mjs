@@ -46,8 +46,9 @@ function parseArgs(argv) {
   }
   if (o.ifRuleChanged) {
     if (o.all || o.models.length) throw fail(2, '--if-rule-changed 不能与 --all / --model 同用')
-  } else if (!o.all && !o.models.length) {
-    throw fail(2, '必须给 --all 或 --model <modelId>（避免误删）')
+  } else {
+    if (!o.all && !o.models.length) throw fail(2, '必须给 --all 或 --model <modelId>（避免误删）')
+    if (o.all && o.models.length) throw fail(2, '--all 与 --model 不能同时给')
   }
   return o
 }

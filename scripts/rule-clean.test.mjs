@@ -123,6 +123,20 @@ test('clean --all：round-meta、标记与 evals results 整文件删除', () =>
   }
 })
 
+test('clean --all 与 --model 同给 → 退出 2，不删任何产物（TC-H3-07）', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--all', '--model', 'ModelA', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /--all 与 --model 不能同时给/)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), true)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelB')), true)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('clean --model 不存在的模型：零数据变更（TC-CLEAN-04）', () => {
   const root = fixture()
   try {
