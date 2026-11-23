@@ -1282,7 +1282,6 @@ export function semanticItems(input) {
   const out = {}
   for (const [id, v] of Object.entries(input)) {
     if (!['o2', 'o3'].includes(id)) throw fail(2, `semantic 只接受 o2 / o3（收到 ${id}）`)
-    if (out[id]) throw fail(2, `semantic 重复：${id}`)
     const status = v?.status
     if (!['satisfied', 'missing', 'na'].includes(status)) throw fail(2, `semantic ${id} 的 status 只能是 satisfied / missing / na`)
     if (status === 'satisfied') {

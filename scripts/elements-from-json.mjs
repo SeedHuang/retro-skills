@@ -46,6 +46,8 @@ export function main(argv = process.argv.slice(2)) {
     const o = parseArgs(argv)
     const doc = readJsonDoc(o.json)
     const items = normalizeEnvelope(doc, { batchKey: 'items' })
+    // --out 只用于单条：多项共用同一路径会静默互相覆盖，且计数虚报
+    if (items.length > 1 && o.out) throw new IntakeError('--out 只能用于单条输入；多项输入请给每项 out')
     let written = 0
     for (const [i, item] of items.entries()) {
       const out = item?.out ? resolve(item.out) : (o.out ? resolve(o.out) : null)

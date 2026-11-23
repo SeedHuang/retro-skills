@@ -79,6 +79,19 @@ test('批量：{"items":[...]} 一次写多份', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('批量 + --out：拒收，不互相覆盖', () => {
+  const root = mkRoot()
+  try {
+    const json = join(root, 'batch.json')
+    const out = join(root, 'same.txt')
+    writeFileSync(json, JSON.stringify({ items: [{ elements: baseElements }, { elements: baseElements }] }))
+    const r = runCli(['--json', json, '--out', out])
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /--out 只能用于单条输入/)
+    assert.equal(existsSync(out), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('参数缺值 / 未知参数 → exit 2', () => {
   assert.equal(runCli(['--json']).status, 2)
   assert.equal(runCli(['--json', 'x.json', '--bogus']).status, 2)
