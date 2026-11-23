@@ -57,7 +57,7 @@ function main() {
     .blank()
     .h2('2 模型一致率')
     .blank()
-  if (rows.length) doc.table({ headers: ['模型', '已答', '与键一致', '一致率'], rows, sep: 'spaced' })
+  if (rows.length) doc.table({ headers: ['模型', '已答', '与键一致', '一致率'], rows })
   else doc.bullets(['暂无跨模型数据'])
   const text = doc
     .blank()

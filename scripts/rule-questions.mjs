@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { buildLeavesDocument } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { checkQuestions } from '../tools/docgen/models/rules/verify/question-check.mjs'
 import { checkGates } from '../tools/docgen/models/rules/verify/gate-check.mjs'
-import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../tools/docgen/render/index.mjs'
+import { h1, h2, h3, bullets, blank, raw, renderBlocks, renderDocument, tableLines } from '../tools/docgen/render/index.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
 const RULES_ROOT = resolve(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
@@ -165,37 +165,39 @@ export function renderPromptText(ruleId) {
   }
   const questions = readJson(join(ruleDir(ruleId), 'understanding', 'questions.json'))
   const ruleText = readFileSync(join(REPO, 'rules', `${ruleId}.md`), 'utf8').trim()
-  const blocks = [
-    h1(`${ruleId} 理解度测试题`),
-    blank(),
-    notes('只根据下面的规则正文与题目作答；不要读取仓库，不要查找答案。'),
-    blank(),
-    h2('规则正文'),
-    blank(),
-    raw(['```markdown', ruleText, '```']),
-    blank(),
-    h2('题目'),
-    blank(),
+  const out = [
+    renderBlocks([h1(`${ruleId} 理解度测试题`)]),
+    '',
+    '> 只根据下面的规则正文与题目作答；不要读取仓库，不要查找答案。',
+    '',
+    '## 规则正文',
+    '',
+    '```markdown',
+    ruleText,
+    '```',
+    '',
+    '## 题目',
+    '',
   ]
   for (const c of questions.cases ?? []) {
-    blocks.push(h3(`${c.id}（${TYPE_LABEL[c.type] ?? c.type}）`), blank())
+    out.push(renderBlocks([h3(`${c.id}（${TYPE_LABEL[c.type] ?? c.type}）`)]), '')
     if (Array.isArray(c.sentences)) {
-      for (const sentence of c.sentences) blocks.push(para(sentence))
-      blocks.push(blank())
+      out.push(...c.sentences, '')
     } else {
-      blocks.push(para(c.conclusion ?? ''), blank())
+      out.push(c.conclusion ?? '', '')
     }
-    blocks.push(para(`问：${c.question}`), blank(), para('选项：'))
-    blocks.push(bullets(Object.entries(c.options ?? {}).map(([k, v]) => `${k}. ${v}`)), blank())
+    out.push(`问：${c.question}`, '', '选项：')
+    out.push(renderBlocks([bullets(Object.entries(c.options ?? {}).map(([k, v]) => `${k}. ${v}`))]))
+    out.push('')
   }
-  blocks.push(
-    h2('输出'),
-    blank(),
-    para('只输出 JSON：`{"answers":[{"id":"C01","answer":["<选项编号>"],"confidence":"确定"}]}`。'),
-    para('confidence 只能是「确定」或「犹豫」；犹豫时加 `"readings":["读法1","读法2"],"originalSentence":"原句","suggestion":"建议"`。'),
-    blank(),
+  out.push(
+    '## 输出',
+    '',
+    '只输出 JSON：`{"answers":[{"id":"C01","answer":["<选项编号>"],"confidence":"确定"}]}`。',
+    'confidence 只能是「确定」或「犹豫」；犹豫时加 `"readings":["读法1","读法2"],"originalSentence":"原句","suggestion":"建议"`。',
+    '',
   )
-  return renderDocument(blocks)
+  return out.join('\n')
 }
 
 export function renderPromptMd(ruleId, outDir = join(ruleDir(ruleId), 'understanding')) {
