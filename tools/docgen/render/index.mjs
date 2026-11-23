@@ -52,14 +52,14 @@ export function table({ headers, rows = [], align = [], sep = 'compact' } = {}) 
   const width = headers.length
   const sepCells = Array.from({ length: width }, (_, i) => {
     const k = align[i] ?? 'default'
-    if (!(k in ALIGNS)) throw new RenderError('TABLE_ALIGN', `align[${i}] 非法：${k}`)
+    if (!(k in ALIGNS)) throw new RenderError('TABLE_ALIGN', `align[${i}] 只支持 left / center / right / default（收到 ${k}）`)
     return ALIGNS[k]
   })
   const rowLine = (cells) => `| ${cells.join(' | ')} |`
   const sepLine = (cells) => (sep === 'compact' ? `|${cells.join('|')}|` : `| ${cells.join(' | ')} |`)
   const lines = [rowLine(headers.map(escapeCell)), sepLine(sepCells)]
   for (const [i, row] of rows.entries()) {
-    if (!Array.isArray(row) || row.length !== width) throw new RenderError('TABLE_WIDTH', `第 ${i + 1} 行列数 ${row?.length} ≠ 表头 ${width}`)
+    if (!Array.isArray(row) || row.length !== width) throw new RenderError('TABLE_WIDTH', `第 ${i + 1} 行列数 ${Array.isArray(row) ? row.length : '非数组'} ≠ 表头 ${width}`)
     const rendered = rowLine(row.map(cellOf))
     if (splitRow(rendered).length !== width) throw new RenderError('TABLE_RAW_PIPE', `第 ${i + 1} 行含裸竖线，列数 ${splitRow(rendered).length} ≠ ${width}`)
     lines.push(rendered)

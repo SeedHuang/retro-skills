@@ -268,7 +268,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
       ['理解度', understandingResult, { raw: 'understanding/manifest.json + 3 份独立作答，见 [§3](#sec3)' }],
       ['执行度', executionResult, { raw: 'execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4)' }],
       ['token 成本', tokenResult, { raw: '`scs eval rule --file` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5)' }],
-      ['执行性能', `${perfResult}${perfP99}`, { raw: `${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms + execution/round-meta.json 的轮次时长，见 [§5](#sec5)` }],
+      ['执行性能', { raw: `${perfResult}${perfP99}` }, { raw: `${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms + execution/round-meta.json 的轮次时长，见 [§5](#sec5)` }],
     ],
   }).join('\n')
 
