@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { buildMatrix, executeFact, findFact, loadLeaves, recordFact, renderMatrixMd, writeMatrixArtifacts } from './rule-questions.mjs'
+import { buildMatrix, conclusionShapeErrors, executeFact, findFact, loadLeaves, recordFact, renderMatrixMd, writeMatrixArtifacts } from './rule-questions.mjs'
 
 /** 跨平台取数命令：不依赖 powershell / sh 方言 */
 const PORTABLE_ONE = `node -e "process.stdout.write('1')"`
@@ -181,6 +181,15 @@ test('check 子命令：正常跑完给出结论（0/1 随签署状态），未�
   const missing = spawnSync(process.execPath, [CLI, 'check', '--rule', 'no-such-rule'], { encoding: 'utf8' })
   assert.equal(missing.status, 2)
   assert.match(missing.stderr, /InvalidInput/)
+})
+
+test('题面 lint：断言与「适用范围/回答目标」混写报 Q-CONCLUSION-SHAPE；独立成句与代码引用不误伤', () => {
+  const bad = conclusionShapeErrors([{ id: 'CX', conclusion: '第 5 行是发布脚本（适用范围：仓库；回答目标：说明脚本）' }])
+  assert.deepEqual(bad.map((e) => [e.code, e.questionId]), [['Q-CONCLUSION-SHAPE', 'CX']])
+  const okPrefixed = conclusionShapeErrors([{ id: 'CY', conclusion: '结论：「第 5 行是发布脚本」。（适用范围：仓库）' }])
+  assert.deepEqual(okPrefixed, [], '以「结论：」开头即视为已分离')
+  const okQuoted = conclusionShapeErrors([{ id: 'CZ', conclusion: '题面引用了 `适用范围：仓库` 这句原文。' }])
+  assert.deepEqual(okQuoted, [], '行内代码里的元信息不算混写')
 })
 
 test('事实分支与题面一致：C06 的 facts 值为 1 且 runRef 指向 fact-c06', () => {

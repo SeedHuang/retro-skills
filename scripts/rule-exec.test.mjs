@@ -1123,6 +1123,7 @@ test('CLI replay-input：slim 输入不含 selfCheck，字符数少于 full；�
     assert.equal(full.status, 0, full.stderr)
     const slimText = readFileSync(slimDump, 'utf8')
     assert.equal(slimText.includes('selfCheck'), false)
+    assert.match(slimText, /^runId: T01-/m, '复述输入必须自带 runId，复述者不得从文件名推断')
     assert.ok(checklistChars(slimText) < checklistChars(readFileSync(fullDump, 'utf8')))
     const state = readReplaySlim(dir)
     assert.equal(state.used, true)

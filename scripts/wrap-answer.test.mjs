@@ -39,8 +39,9 @@ test('FORMAT_SPEC：S4 五条约束齐备，且非要素行一律为 # 注释（
   assert.match(FORMAT_SPEC, /锚内不得出现 →、（、「/)
   assert.match(FORMAT_SPEC, /输出首行不得含空格/)
   assert.match(FORMAT_SPEC, /anchorQuote 必须是原文的逐字子串/)
-  assert.match(FORMAT_SPEC, /claimSubject: .*从锚或引文里逐字复制.*必须同时出现在锚或引文与 target（结论）里.*只写在一处不算/)
-  assert.match(FORMAT_SPEC, /claimValue: .*从锚或引文里逐字复制.*必须同时出现在锚或引文与 target（结论）里.*只写在一处不算/)
+  assert.match(FORMAT_SPEC, /target: .*以 \? 或 ？ 结尾.*不得包含 claimValue/)
+  assert.match(FORMAT_SPEC, /claimSubject: .*必须逐字出现在锚或引文里，并在正文结论中出现.*只写在一处不算/)
+  assert.match(FORMAT_SPEC, /claimValue: .*必须逐字出现在锚或引文里，并在正文结论中出现；不得写进 target.*只写在一处不算/)
   assert.match(FORMAT_SPEC, /路径一律用仓库相对路径（如 rules\/x\.md），禁止盘符路径（如 d:\\…），否则 precheck 拒收/)
   assert.deepEqual(parseElements(FORMAT_SPEC).errors, [])
 })
@@ -53,8 +54,8 @@ test('FORMAT_SPEC 与配置文件逐字节一致（迁移不改文本）', () =>
 })
 
 test('FORMAT_SPEC 迁移快照：长度与 sha256 不变（防文本被改短）', () => {
-  assert.equal(FORMAT_SPEC.length, 1126)
-  assert.equal(createHash('sha256').update(FORMAT_SPEC).digest('hex'), 'cb2774207075ada60788f557f382303cc378d61db556d18a7396caae7db69b5a')
+  assert.equal(FORMAT_SPEC.length, 1223)
+  assert.equal(createHash('sha256').update(FORMAT_SPEC).digest('hex'), '180e7f01519eb5f8b0076cdc18d6b565aa2791d66ce982073975d685a8cd64ba')
 })
 
 test('wrapAnswer：applicability / target / anchor 含盘符绝对路径均当场拒；相对表述与 URL 不误伤', () => {

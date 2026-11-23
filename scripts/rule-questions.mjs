@@ -19,6 +19,26 @@ export function ruleDir(ruleId) {
   return join(RULES_ROOT, ruleId)
 }
 
+// 题面结构 lint：断言与元信息混写会制造歧义（C16 的 A/I/I 分裂即此）。
+// 只打「内联元信息且未独立成句」这一形态，不强制全局前缀（否则现有 15 题全红）。
+// 匹配前先剥掉行内代码与引用块：题面引用规则原文里的「适用范围：」不算混写。
+export function conclusionShapeErrors(cases = []) {
+  const errors = []
+  for (const c of cases) {
+    const text = String(c?.conclusion ?? '')
+    const visible = text.replace(/`[^`]*`/g, '').replace(/^\s*>/gm, '')
+    const inlineMeta = /(适用范围|回答目标)[:：]/.test(visible)
+    if (inlineMeta && !text.trimStart().startsWith('结论：')) {
+      errors.push({
+        code: 'Q-CONCLUSION-SHAPE',
+        questionId: c.id,
+        message: 'conclusion 把断言与「适用范围/回答目标」混写：改用「结论：<断言>」开头，元信息另起括号',
+      })
+    }
+  }
+  return errors
+}
+
 export function loadLeaves(ruleId) {
   const dir = ruleDir(ruleId)
   const modelPath = join(dir, 'index.json')
@@ -342,21 +362,7 @@ export function main(argv = process.argv.slice(2)) {
     const base = checkQuestions(questions, readJson(matrixPath), { allowIncomplete: args.allowIncomplete, factRuns, obligationCount })
     const gate = checkGates(questions, leavesDoc)
     for (const w of gate.warnings) console.error(`${w.code} ${w.questionId}: ${w.message}`)
-    // 题面结构 lint：断言与元信息混写会制造歧义（C16 的 A/I/I 分裂即此）。
-    // 只打「内联元信息且未独立成句」这一形态，不强制全局前缀（否则现有 15 题全红）。
-    const shapeErrors = []
-    for (const c of questions.cases ?? []) {
-      const text = String(c.conclusion ?? '')
-      const inlineMeta = /(适用范围|回答目标)[:：]/.test(text)
-      if (inlineMeta && !text.trimStart().startsWith('结论：')) {
-        shapeErrors.push({
-          code: 'Q-CONCLUSION-SHAPE',
-          questionId: c.id,
-          message: 'conclusion 把断言与「适用范围/回答目标」混写：改用「结论：<断言>」开头，元信息另起括号',
-        })
-      }
-    }
-    const errors = [...base.errors, ...gate.errors, ...shapeErrors]
+    const errors = [...base.errors, ...gate.errors, ...conclusionShapeErrors(questions.cases)]
     for (const e of errors) console.error(`${e.code} ${e.questionId}: ${e.message}`)
     console.log(errors.length ? `check 失败：${errors.length} 个错误` : `check ok：${questions.cases.length} 题`)
     return errors.length ? 1 : 0

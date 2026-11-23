@@ -16,14 +16,15 @@
     "# anchorQuote 必须是原文的逐字子串，不得加前缀、箭头或说明",
     "applicability: <适用范围：写明仓库 / 分支 / 目录>",
     "# 路径一律用仓库相对路径（如 rules/x.md），禁止盘符路径（如 d\u003a\u005c…），否则 precheck 拒收",
-    "target: <回答目标>",
-    "claimSubject: <从锚或引文里逐字复制的最短关键串（如 rules、有出处）；必须同时出现在锚或引文与 target（结论）里；只写在一处不算>",
-    "claimValue: <从锚或引文里逐字复制的最短关键串（如 1、拒绝下结论）；必须同时出现在锚或引文与 target（结论）里；只写在一处不算>",
+    "target: <回答目标：只写要回答的问题，以 ? 或 ？ 结尾；不得写成结论句、不得包含 claimValue 答案值>",
+    "claimSubject: <从锚或引文里逐字复制的最短关键串（如 rules、有出处）；必须逐字出现在锚或引文里，并在正文结论中出现；只写在一处不算>",
+    "claimValue: <从锚或引文里逐字复制的最短关键串（如 1、拒绝下结论）；必须逐字出现在锚或引文里，并在正文结论中出现；不得写进 target；只写在一处不算>",
     "authorization: <拒绝下结论或请求授权的文本；仅任务要求不查时必填>",
     "# 义务 7 要求「引用含结论主体与关键值」；上面的逐字要求即其机检形态",
     "# 提交前自检（逐条核对后再交）：",
-    "# 1) claimSubject / claimValue 必须逐字出现在 anchor 或 anchorQuote 里，并且也出现在 target（结论）里；",
-    "# 2) hasNumbers=false 时 numbersCommand 留空；",
-    "# 3) path:line 的行号与引用原文对应（如 :6 的原文必须真在第 6 行）。"
+    "# 1) claimSubject / claimValue 必须逐字出现在 anchor 或 anchorQuote 里，并且也出现在正文结论里；",
+    "# 2) target 必须是问句（以 ? 或 ？ 结尾），且不得包含 claimValue；",
+    "# 3) hasNumbers=false 时 numbersCommand 留空；",
+    "# 4) path:line 的行号与引用原文对应（如 :6 的原文必须真在第 6 行）。"
   ]
 }
