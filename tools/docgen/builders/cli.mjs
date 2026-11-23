@@ -10,7 +10,7 @@ import { listSeats, isSeat, renderSeatText, modelWithShared, collectModelFinding
 import { BASELINE_RULES, agentPaths, renderBaseline } from './agents/components/baseline.mjs';
 import { compareBuffers, checkEnvironment } from './agents/components/compare.mjs';
 import { renderByName } from './agents/components/renderByName.mjs';
-import { RENDERED_RULES, renderedRuleAssets, writeRenderedRule, renderRenderedRule } from './agents/components/renderedAssets.mjs';
+import { RENDERED_RULES, renderedRuleAssets, renderRenderedRule } from './agents/components/renderedAssets.mjs';
 import { validatePolicy } from './agents/components/validatePolicy.mjs';
 import { exitCodeFor } from './cli/exitCodes.mjs';
 import { parseArgs, VALUE, BOOL } from './cli/args.mjs';
@@ -21,7 +21,7 @@ import { casesOf } from '../models/rules/verify/checks.mjs';
 import { baselineWrite, baselineCheck } from '../infra/baseline.mjs';
 import { listIds } from '../infra/load.mjs';
 import { gate as runGate } from '../infra/gate.mjs';
-import { publishedIds } from '../infra/artifacts.mjs';
+import { publishedIds, writeArtifact } from '../infra/artifacts.mjs';
 import { spawnSync } from 'node:child_process';
 
 // 对外仍从 cli 导出（既有测试/调用方按 cli.mjs 取渲染器）；实现已移入 components/renderByName.mjs
@@ -36,7 +36,7 @@ function assertCleanForFormalWrite(force) {
   let out;
   try { out = execFileSync('git', ['--no-optional-locks', 'status', '--porcelain'], { cwd: REPO_ROOT, encoding: 'utf8' }); }
   catch { return; }
-  const allowed = ['agents/', 'tools/docgen/models/agents/jsons/', 'tmp/'];
+  const allowed = ['agents/', 'rules/', 'tools/docgen/models/agents/jsons/', 'tools/docgen/models/rules/jsons/', 'tmp/'];
   const bad = out.split(/\r?\n/).filter(Boolean).filter((line) => {
     const p = line.slice(3).replace(/^"|"$/g, '');
     return !allowed.some((a) => p.startsWith(a));
@@ -64,9 +64,10 @@ export function cmdGenerate(args) {
   const preview = args.preview === true;
   const check = args.check === true;
   const force = args.force === true;
-  // `--apply` 仍只授权 rendered rule 落盘；agent 卡正式写盘走 generate（无 --preview）
-  const ruleWrite = args.apply && kind === 'rule' && typeof args.name === 'string';
-  if (args.apply && !ruleWrite) {
+  // 写盘语义两类产物一致：缺省 = 正式写入；--check = 只读比对；--preview = 只写 tmp/preview。
+  // `--apply` 保留为 rule 的兼容显式授权（须带 --name），语义等价于缺省写。
+  const ruleWrite = (kind === 'rule' || kind === 'all') && !check && !preview;
+  if (args.apply && !(kind === 'rule' && typeof args.name === 'string')) {
     fail('InvalidArgs', { message: 'InvalidArgs: --apply 只授权 --kind rule --name（rendered rule）落盘' });
   }
   if (args.apply && (preview || check)) fail('InvalidArgs', { message: 'InvalidArgs: --apply 不能与 --preview / --check 同用' });
@@ -115,6 +116,7 @@ export function cmdGenerate(args) {
   }
 
   let drift = 0;
+  const ruleWrites = [];
   const agentWrites = [];
   for (const o of objs) {
     if (o.kind === 'rule') {
@@ -122,7 +124,8 @@ export function cmdGenerate(args) {
       if (!existsSync(p)) fail('DanglingBaselineEntry', { message: o.path, path: o.path });
       const target = readFileSync(p, 'utf8');
       checkEnvironment(Buffer.from(target), 'target', o.path);
-      if (ruleWrite) { writeRenderedRule(o.name); console.log(`rendered rule 已写入：${o.path}`); }
+      // 收集阶段就渲染：数据非法时在任何写盘前抛错，避免批量写盘留下半更新状态
+      if (ruleWrite) ruleWrites.push({ name: o.name, path: o.path, text: renderRenderedRule(o.name) });
       else if (RENDERED_RULES.includes(o.name)) {
         if (compareBuffers(Buffer.from(renderRenderedRule(o.name), 'utf8'), Buffer.from(target, 'utf8'))) {
           drift += 1;
@@ -139,8 +142,13 @@ export function cmdGenerate(args) {
     }
   }
 
+  if (ruleWrites.length > 0 || agentWrites.length > 0) assertCleanForFormalWrite(force);
+  for (const w of ruleWrites) {
+    writeArtifact(ruleKind, w.name, w.text);
+    console.log(`rendered rule 已写入：${w.path}`);
+  }
+
   if (agentWrites.length > 0) {
-    assertCleanForFormalWrite(force);
     for (const w of agentWrites) writeFileAtomic(join(AGENTS_DIR, `${w.name}.md`), w.text);
     // 正式写盘后清掉对应预览
     const dir = join(PREVIEW_DIR, 'agents');
@@ -399,7 +407,7 @@ export function cmdDiff(args) {
 
 // ── 参数白名单（spec §6.1）：指定 sub 下只接受本文列出的旗标 ──
 const DIFF_FLAGS = { '--kind': VALUE, '--name': VALUE };
-// generate：--preview 只写 tmp/preview；--check 只读比对；缺省正式写 agents/（写后清对应预览）
+// generate：--preview 只写 tmp/preview；--check 只读比对；缺省正式写 rules/ 与 agents/（agent 写后清对应预览）
 const GENERATE_FLAGS = { '--kind': VALUE, '--name': VALUE, '--apply': BOOL, '--preview': BOOL, '--check': BOOL, '--force': BOOL };
 // dump：只读子命令，只接受 `--name`（未知旗标 → InvalidArgs exit 2）
 const DUMP_FLAGS = { '--name': VALUE };

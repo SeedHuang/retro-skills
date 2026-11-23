@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, rmSync, appendFileSync, existsSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
 import { coldRepo, runCli } from './support/card-fixtures.mjs'
 import { RENDERED_RULES, renderedRuleAssets } from '../components/renderedAssets.mjs'
 import { kind as ruleKind } from '../../../models/rules/kind.mjs'
@@ -14,6 +15,15 @@ import { renderText } from '../../../infra/render.mjs'
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..')
 const NAME = 'evidence-before-conclusion'
 const REL = `rules/${NAME}.md`
+
+// 把副本当前内容固化为干净 git 基线：让清洁门只看见 mutate 注入的改动，
+// 不受开发者本地未提交改动（如本改动自身）污染。
+const initCleanGit = (copy) => {
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...a], { cwd: copy, stdio: 'ignore' })
+  g('init')
+  g('add', '-A')
+  g('commit', '-m', 'baseline', '--no-verify')
+}
 
 test('渲染 rule 与磁盘逐字节相等，且非空白字符在 100–700 预算区', () => {
   const rendered = renderText(ruleKind, NAME)
@@ -70,6 +80,76 @@ test('改数据不重生成 → 红；generate --apply 重生成后绿', () => {
 test('注册表与渲染物清单一致（新增 rule 只加名字 + data）', () => {
   assert.deepEqual(renderedRuleAssets().map((a) => a.name), RENDERED_RULES)
   assert.equal(RENDERED_RULES.includes(NAME), true)
+})
+
+test('批量 --kind rule 缺省正式写盘（与 agent 同语义）', () => {
+  coldRepo({
+    mutate: (copy) => {
+      const dataPath = join(copy, 'tools', 'docgen', 'models', 'rules', 'jsons', NAME, 'index.json')
+      const d = JSON.parse(readFileSync(dataPath, 'utf8'))
+      d.title = '缺省写盘标题'
+      writeFileSync(dataPath, JSON.stringify(d, null, 2) + '\n', 'utf8')
+    },
+    args: ['generate', '--kind', 'rule'],
+    verify: (copy, r) => {
+      assert.equal(r.code, 0, r.out)
+      assert.match(r.out, /rendered rule 已写入：rules\/evidence-before-conclusion\.md/)
+      assert.match(readFileSync(join(copy, REL), 'utf8'), /缺省写盘标题/)
+    },
+  })
+})
+
+test('批量 --kind rule 缺省写盘：仅改模型数据（白名单）→ 清洁门放行并写盘', () => {
+  coldRepo({
+    mutate: (copy) => {
+      initCleanGit(copy)
+      const dataPath = join(copy, 'tools', 'docgen', 'models', 'rules', 'jsons', NAME, 'index.json')
+      const d = JSON.parse(readFileSync(dataPath, 'utf8'))
+      d.title = '白名单放行标题'
+      writeFileSync(dataPath, JSON.stringify(d, null, 2) + '\n', 'utf8')
+    },
+    args: ['generate', '--kind', 'rule'],
+    verify: (copy, r) => {
+      assert.equal(r.code, 0, r.out)
+      assert.match(readFileSync(join(copy, REL), 'utf8'), /白名单放行标题/)
+    },
+  })
+})
+
+test('批量 --kind rule 缺省写盘：有无关改动 → DirtyWorkTree exit 2 且不写盘', () => {
+  coldRepo({
+    mutate: (copy) => {
+      initCleanGit(copy)
+      const dataPath = join(copy, 'tools', 'docgen', 'models', 'rules', 'jsons', NAME, 'index.json')
+      const d = JSON.parse(readFileSync(dataPath, 'utf8'))
+      d.title = '门禁拦截标题'
+      writeFileSync(dataPath, JSON.stringify(d, null, 2) + '\n', 'utf8')
+      appendFileSync(join(copy, 'README.md'), '\n无关改动\n')
+    },
+    args: ['generate', '--kind', 'rule'],
+    verify: (copy, r) => {
+      assert.equal(r.code, 2, r.out)
+      assert.match(r.out, /DirtyWorkTree/)
+      assert.doesNotMatch(readFileSync(join(copy, REL), 'utf8'), /门禁拦截标题/)
+    },
+  })
+})
+
+test('批量 --kind rule --check 只比对：数据改了但未重生成 → exit 1 且磁盘不变', () => {
+  coldRepo({
+    mutate: (copy) => {
+      const dataPath = join(copy, 'tools', 'docgen', 'models', 'rules', 'jsons', NAME, 'index.json')
+      const d = JSON.parse(readFileSync(dataPath, 'utf8'))
+      d.title = '只比对不写标题'
+      writeFileSync(dataPath, JSON.stringify(d, null, 2) + '\n', 'utf8')
+    },
+    args: ['generate', '--kind', 'rule', '--check'],
+    verify: (copy, r) => {
+      assert.equal(r.code, 1, r.out)
+      assert.match(r.out, /Mismatch: rules\/evidence-before-conclusion\.md/)
+      assert.doesNotMatch(readFileSync(join(copy, REL), 'utf8'), /只比对不写标题/)
+    },
+  })
 })
 
 test('批量 --kind rule --check：真正逐份比对（截名回归）', () => {

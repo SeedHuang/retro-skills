@@ -139,9 +139,9 @@ npm run agents:generate -- --name reviewer-audit
 
 约束：
 
-- **正式写要求工作树干净**：除 `tools/docgen/models/agents/jsons/**`、`agents/**`、`tmp/**` 外有未提交改动会报 `DirtyWorkTree`（exit 2）；先提交或在分支上做，确需越过用 `--force`。
-- `agents/*.md` 禁止手改；任何变更都从模型重生成。
-- 规则（`rules/*.md`）仍走 `generate --kind rule --name <id> --apply`，不在上表。
+- **正式写要求工作树干净**：除 `tools/docgen/models/agents/jsons/**`、`tools/docgen/models/rules/jsons/**`、`agents/**`、`rules/**`、`tmp/**` 外有未提交改动会报 `DirtyWorkTree`（exit 2）；先提交或在分支上做，确需越过用 `--force`。
+- `agents/*.md` 与 `rules/*.md` 均禁止手改；任何变更都从模型重生成。
+- 规则（`rules/*.md`）与 agent 卡同一套写盘语义：`npm run rules:generate` 缺省**正式写**、`npm run rules:preview` 只写 `tmp/preview/rules/`、`npm run rules:check` 只读比对（漂移即 exit 1）；新增/改规则先改 `tools/docgen/models/rules/jsons/<id>/`。`generate --kind rule --name <id> --apply` 仍可用，等价于缺省写。
 
 ## 设计文档
 
