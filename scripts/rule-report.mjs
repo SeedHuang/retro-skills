@@ -215,10 +215,11 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     ? `端到端 ${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms，measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}）`
     : '端到端 未度量'
   const bs = batchSuspect(perf.durations)
-  const batchNote = bs.suspect ? `（疑似批次计时（${bs.n} 份仅 ${bs.k} 个不同值））` : ''
+  // 告警只对「给了时间但整批同值」有意义：全 0 = 未给出个体计时，不能同时报「未度量」和「批次计时」
+  const batchNote = perf.measured && bs.suspect ? `（疑似批次计时（${bs.n} 份仅 ${bs.k} 个不同值））` : ''
   const perfResult = perf.measured
     ? `p50 ${perf.p50}ms / p99 ${perf.p99}ms / 均值 ${perf.mean.toFixed(1)}ms${batchNote}；${roundText}`
-    : `未度量（${perf.n} 份 run 的 duration_ms 全为 0 或缺 runs/）${batchNote}；${roundText}`
+    : `未度量（${perf.n} 份 run 的 duration_ms 全为 0 或缺 runs/）；${roundText}`
 
   // §6 事实块（spec §3.4）：只放脚本能算的事实；AI 段落不得复算这里的数字
   const factSubs = listJsonFiles(join(paths.execution, 'submissions'))
@@ -256,7 +257,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     samples: {
       runs: perf.n,
       replays: factReplays,
-      stability: ['T01', 'T02', 'T03'].map((t) => stabilityCount(e?.tasks?.[t]?.stability)),
+      stability: Object.values(e?.tasks ?? {}).map((t) => stabilityCount(t?.stability)),
     },
   })
 

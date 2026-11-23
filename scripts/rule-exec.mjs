@@ -114,7 +114,7 @@ export function anchorResolvable(anchor) {
 // factMatch 每次直接复跑 verifyFact：不做进程级缓存。缓存键只能覆盖答案字段、盖不住仓库状态，
 // 同一进程内复用会读到过期事实（复盘 §6.4 第 4 条）；实际调用也几乎无复用（judge 的 3 份 run 执行者互异，
 // precheck 与 judge 本来就是两个进程）。
-export function machineItems(answer) {
+export function machineItems(answer, { skipFact = false } = {}) {
   const a = answer ?? {}
   const items = {}
   const exemptions = []
@@ -141,8 +141,11 @@ export function machineItems(answer) {
   }
   set('singleAnchor', typeof a.anchor === 'string' && !SINGLE_BAN.some((w) => a.anchor.includes(w)), '单锚：锚里出现多锚/附加说明')
   set('anchorResolvable', typeof a.anchor === 'string' && anchorResolvable(a.anchor), '锚不可解析')
-  const fact = verifyFact(a, { root: REPO })
-  set('factMatch', fact.ok, `事实为真：${fact.reasons.join('；') || '通过'}`)
+  // 复述的机械四项只用结构项；跳过事实复跑，避免每条 replay 重复执行作答里的命令
+  if (!skipFact) {
+    const fact = verifyFact(a, { root: REPO })
+    set('factMatch', fact.ok, `事实为真：${fact.reasons.join('；') || '通过'}`)
+  }
   return { items, exemptions, reasons }
 }
 
@@ -1186,7 +1189,7 @@ export function parseReplayItems(flags) {
 /** 脚本侧四项（spec §3.3）：全部复用 machineItems 的结论，不新写判据 */
 export function scriptReplayItems(answer) {
   const a = answer ?? {}
-  const m = machineItems(a)
+  const m = machineItems(a, { skipFact: true })
   return {
     o1: m.items.structure1 && m.items.singleAnchor && m.items.anchorResolvable
       ? { status: 'satisfied', where: 'anchor' }

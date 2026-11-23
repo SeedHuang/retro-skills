@@ -157,6 +157,15 @@ test('machineItems：合规答案 9 项全过；无数字与已查到结果走�
   assert.equal(machineItems(answer({ target: '第 6 行写的义务' })).items.factMatch, false)
 })
 
+test('machineItems：skipFact 只算结构项、不产生 factMatch（replay 不重复执行命令）', () => {
+  const full = machineItems(answer())
+  assert.equal(typeof full.items.factMatch, 'boolean')
+  const skip = machineItems(answer(), { skipFact: true })
+  assert.equal(skip.items.factMatch, undefined)
+  assert.equal(skip.items.structure1, full.items.structure1)
+  assert.equal(skip.items.anchorResolvable, full.items.anchorResolvable)
+})
+
 test('machineItems：锚形态 / 单锚 / 可解析三类失败，且路径不得越出仓库', () => {
   assert.equal(machineItems(answer({ anchor: '见上文' })).items.structure1, false)
   assert.equal(machineItems(answer({ anchor: 'rules/a.md:6 与 rules/b.md:9' })).items.structure1, false, '双锚含空格，形态不合规')

@@ -277,8 +277,10 @@ function main(argv = process.argv.slice(2)) {
     const task = doc.tasks?.find((t) => t.id === flags.task)
     if (!task) throw fail(2, `无此任务：${flags.task}`)
 
-    const text = hasElements ? readFileSync(resolve(flags.elements), 'utf8') : JSON.stringify(elementsFromFlags(flags))
-    const parsed = hasElements ? parseElements(text) : { elements: elementsFromFlags(flags), errors: [] }
+    // 只组装一次：completionChars 与实际落盘要素必须来自同一份取值（含 --*-file 的单次读取）
+    const elements = hasElements ? undefined : elementsFromFlags(flags)
+    const text = hasElements ? readFileSync(resolve(flags.elements), 'utf8') : JSON.stringify(elements)
+    const parsed = hasElements ? parseElements(text) : { elements, errors: [] }
     const wrapped = parsed.errors.length ? { ok: false, errors: parsed.errors } : wrapAnswer(parsed.elements, task)
     if (!wrapped.ok) {
       for (const e of wrapped.errors) console.error(`wrap-answer: ${e}`)

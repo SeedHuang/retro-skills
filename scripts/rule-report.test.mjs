@@ -153,6 +153,26 @@ test('报告 §5：同版本 9 份同值告警；跨版本不计入同批', () =
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('报告 §5：duration_ms 全为 0（未度量）时不报「疑似批次计时」', () => {
+  const root = fixture()
+  try {
+    const cfg = locateConfig(root, 'demo')
+    const { cases, answers } = loadInputs(cfg)
+    const exec = join(root, 'tools/docgen/models/rules/jsons/demo/execution')
+    const runs = join(exec, 'runs')
+    mkdirSync(runs, { recursive: true })
+    writeFileSync(join(exec, 'manifest.json'), JSON.stringify({ rule: 'demo', version: 'v9', overall: 'fail', skipped: [], tasks: {} }))
+    for (let i = 0; i < 9; i += 1) {
+      writeFileSync(join(runs, `T01-x-${i}.json`), JSON.stringify({ runId: `T01-x-${i}`, specVersion: 'v9', modelId: 'test-model', duration_ms: 0 }))
+    }
+    const md = renderReport({ cfg, root, result: RESULT, cases, answers, version: 'v9', generatedAt: '2026-11-21T00:00:00Z', snapshotPath: cfg.snapshot, model: 'test-model', modelId: 'test-model' })
+    assert.match(md, /\| 执行性能 \| 未度量（9 份 run 的 duration_ms 全为 0/)
+    assert.doesNotMatch(md, /疑似批次计时/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('stabilityCount：数组与 manifest 的 {variants} 两种形态', () => {
   assert.equal(stabilityCount([3, 3, 3]), 3)
   assert.equal(stabilityCount({ variants: ['v1', 'v2', 'v3'], verdicts: ['pass', 'pass', 'pass'] }), 3)
@@ -198,6 +218,30 @@ test('§6 事实块复述计数：按 run 反查版本/模型，不依赖目录�
     const md = renderModelReport(root, 'DeepSeek V4.1 Flash')
     assert.match(md, /样本：run 0 份、复述 1 份/)
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('§6 事实块稳定性样本：按 manifest 实际任务键取，不硬编码 T01–T03', () => {
+  const root = fixture()
+  try {
+    const base = 'tools/docgen/models/rules/jsons/demo/execution'
+    const put = (rel, obj) => {
+      const p = join(root, rel)
+      mkdirSync(dirname(p), { recursive: true })
+      writeFileSync(p, JSON.stringify(obj))
+    }
+    const entry = { status: 'pass', stability: { variants: ['a', 'b', 'c'], verdicts: ['pass', 'pass', 'pass'], valid: true, determinismOnly: false } }
+    put(`${base}/manifest.json`, {
+      rule: 'demo',
+      version: 'v9',
+      overall: 'pass',
+      skipped: [],
+      tasks: { X1: { models: { 'test-model': entry } }, X2: { models: { 'test-model': entry } }, X3: { models: { 'test-model': entry } } },
+    })
+    const md = renderModelReport(root, 'test-model')
+    assert.match(md, /稳定性问法 3 个/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('renderReport：§6 含事实块、不残留占位、AI 段不复算毫秒数', () => {
