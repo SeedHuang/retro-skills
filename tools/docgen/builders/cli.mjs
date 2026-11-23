@@ -121,13 +121,18 @@ export function cmdGenerate(args) {
   for (const o of objs) {
     if (o.kind === 'rule') {
       const p = join(REPO_ROOT, o.path);
-      if (!existsSync(p)) fail('DanglingBaselineEntry', { message: o.path, path: o.path });
-      const target = readFileSync(p, 'utf8');
-      checkEnvironment(Buffer.from(target), 'target', o.path);
-      // 收集阶段就渲染：数据非法时在任何写盘前抛错，避免批量写盘留下半更新状态
-      if (ruleWrite) ruleWrites.push({ name: o.name, path: o.path, text: renderRenderedRule(o.name) });
-      else if (RENDERED_RULES.includes(o.name)) {
-        if (compareBuffers(Buffer.from(renderRenderedRule(o.name), 'utf8'), Buffer.from(target, 'utf8'))) {
+      if (ruleWrite) {
+        // 正式写 = 创建/覆盖：目标可缺（生成即创建）；存在时先做环境预检
+        if (existsSync(p)) checkEnvironment(Buffer.from(readFileSync(p, 'utf8')), 'target', o.path);
+        // 收集阶段就渲染：数据非法时在任何写盘前抛错，避免批量写盘留下半更新状态
+        ruleWrites.push({ name: o.name, path: o.path, text: renderRenderedRule(o.name) });
+      } else {
+        // 只读比对：必须已有基线投影
+        if (!existsSync(p)) fail('DanglingBaselineEntry', { message: o.path, path: o.path });
+        const target = readFileSync(p, 'utf8');
+        checkEnvironment(Buffer.from(target), 'target', o.path);
+        if (RENDERED_RULES.includes(o.name)
+          && compareBuffers(Buffer.from(renderRenderedRule(o.name), 'utf8'), Buffer.from(target, 'utf8'))) {
           drift += 1;
           process.stderr.write(`Mismatch: ${o.path}\n`);
         }

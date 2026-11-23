@@ -135,6 +135,18 @@ test('批量 --kind rule 缺省写盘：有无关改动 → DirtyWorkTree exit 2
   })
 })
 
+test('删投影后 generate --kind rule 能重建（写 = 创建/覆盖，目标可缺）', () => {
+  coldRepo({
+    mutate: (copy) => rmSync(join(copy, REL), { force: true }),
+    args: ['generate', '--kind', 'rule'],
+    verify: (copy, r) => {
+      assert.equal(r.code, 0, r.out)
+      assert.equal(existsSync(join(copy, REL)), true)
+      assert.match(r.out, /rendered rule 已写入/)
+    },
+  })
+})
+
 test('批量 --kind rule --check 只比对：数据改了但未重生成 → exit 1 且磁盘不变', () => {
   coldRepo({
     mutate: (copy) => {
