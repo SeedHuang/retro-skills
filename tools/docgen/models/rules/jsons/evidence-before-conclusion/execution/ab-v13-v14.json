@@ -1,0 +1,14 @@
+{
+  "from": "v13",
+  "to": "v14",
+  "itemsCompared": [
+    "o2",
+    "o3"
+  ],
+  "pairs": 21,
+  "items": 42,
+  "diffs": 0,
+  "note": "排除 T02-20261121-04 / T02-20261121-05：target 含 claimValue，已被 v14 守卫判为无效输入",
+  "diffList": [],
+  "generatedAt": "2026-11-23T04:05:19.506Z"
+}

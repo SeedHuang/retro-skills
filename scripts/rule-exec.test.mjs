@@ -1539,6 +1539,40 @@ test('ab：零差异 → exit 0 且写证据文件', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('ab --items o2,o3：只比 AI 实际参与的义务，机器项差异不计入', () => {
+  const { root, execDir } = tempExecVersioned({ manifest: null, tasks: 'v9' })
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    const base = join(execDir, 'ab-base-items'); mkdirSync(base, { recursive: true })
+    const cand = join(execDir, 'ab-cand-items'); mkdirSync(cand, { recursive: true })
+    const same = { ...scriptReplayItems(answer()), o2: { status: 'satisfied', where: 'applicability' }, o3: { status: 'satisfied', where: 'target' } }
+    for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) {
+      writeFileSync(join(base, `${runId}-${rid}.json`), JSON.stringify({ runId, replayerId: rid, items: { ...same, o6: { status: 'satisfied', where: 'authorization' } } }, null, 2))
+      writeFileSync(join(cand, `${runId}-${rid}.json`), JSON.stringify({ runId, replayerId: rid, items: same }, null, 2))
+    }
+    const r = abCli(root, '--baseline', base, '--candidate', cand, '--to', 'v10', '--items', 'o2,o3', '--note', '排除样本：target 含 claimValue')
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /^ab pairs=9 items=18 diffs=0$/m)
+    assert.deepEqual(JSON.parse(readFileSync(join(execDir, 'ab-v9-v10.json'), 'utf8')).itemsCompared, ['o2', 'o3'])
+    assert.match(JSON.parse(readFileSync(join(execDir, 'ab-v9-v10.json'), 'utf8')).note, /排除样本/)
+
+    // 重复值去重：o2 只比一次，items 计数不虚高
+    const dup = abCli(root, '--baseline', base, '--candidate', cand, '--to', 'v10', '--items', 'o2,o2,o3')
+    assert.equal(dup.status, 0, dup.stderr)
+    assert.match(dup.stdout, /^ab pairs=9 items=18 diffs=0$/m)
+    assert.deepEqual(JSON.parse(readFileSync(join(execDir, 'ab-v9-v10.json'), 'utf8')).itemsCompared, ['o2', 'o3'])
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('ab --items 取值越界 → exit 2 且不写证据', () => {
+  const { root } = tempExec()
+  try {
+    const r = abCli(root, '--baseline', 'x', '--candidate', 'y', '--items', 'o9')
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /取值越界/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('ab：基线 run 的 specVersion 不唯一 → exit 2 且不写证据文件', () => {
   const { root, execDir } = tempExec()
   try {

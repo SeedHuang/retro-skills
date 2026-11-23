@@ -678,9 +678,11 @@ const readDirReplays = (dir) =>
 
 /**
  * A/B 逐 item 比对（spec §6-1 / §10 S7）：status 相等；satisfied 的 where 相等；na 的 why 非空。
+ * items 可选：只比指定义务（默认 o1–o6）。slim 只让 AI 参与 o2/o3，机器项由脚本同源保证，
+ * 全项比对会把「AI 在机器项上误判」算成模式差异，故真数据 A/B 通常传 ['o2','o3']。
  * @returns {{ comparedPairs: number, comparedItems: number, diffList: object[] }}
  */
-export function compareReplays(baseDir, candDir) {
+export function compareReplays(baseDir, candDir, items = OBLIGATIONS) {
   const base = readDirReplays(baseDir)
   const cand = readDirReplays(candDir)
   const names = [...new Set([...Object.keys(base), ...Object.keys(cand)])].sort()
@@ -697,7 +699,7 @@ export function compareReplays(baseDir, candDir) {
     comparedPairs += 1
     const runId = b.runId ?? c.runId
     const replayerId = b.replayerId ?? c.replayerId
-    for (const id of OBLIGATIONS) {
+    for (const id of items) {
       comparedItems += 1
       const lb = b.items?.[id]
       const rc = c.items?.[id]
@@ -1375,6 +1377,12 @@ function runAb(flags) {
   const execDir = execDirOf(flags)
   const base = resolve(flags.baseline)
   const cand = resolve(flags.candidate)
+  // --items o2,o3：只比 AI 实际参与的义务（机器项由脚本同源保证）；重复值先去重再计
+  const items = flags.items
+    ? [...new Set(String(flags.items).split(',').map((s) => s.trim()).filter(Boolean))]
+    : OBLIGATIONS
+  const unknown = items.filter((i) => !OBLIGATIONS.includes(i))
+  if (items.length === 0 || unknown.length) throw fail(2, `--items 取值越界：${unknown.join('、') || '(空)'}（可用 ${OBLIGATIONS.join(' / ')}）`)
   const versions = new Set()
   for (const r of Object.values(readDirReplays(base))) {
     const found = findRunById(execDir, r.runId)
@@ -1384,13 +1392,15 @@ function runAb(flags) {
   if (versions.size !== 1) throw fail(2, `基线 replay 的 specVersion 必须唯一（当前：${[...versions].join(',') || '无'}）`)
   const from = [...versions][0]
   const to = flags.to ?? loadTasks(execDir).version ?? 'v2'
-  const out = compareReplays(base, cand)
+  const out = compareReplays(base, cand, items)
   const evidence = {
     from,
     to,
+    itemsCompared: items,
     pairs: out.comparedPairs,
     items: out.comparedItems,
     diffs: out.diffList.length,
+    ...(flags.note ? { note: String(flags.note) } : {}),
     diffList: out.diffList,
     generatedAt: new Date().toISOString(),
   }
