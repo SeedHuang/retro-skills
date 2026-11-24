@@ -31,22 +31,25 @@ const CACHE_DIRS = [
 ]
 
 function parseArgs(argv) {
-  const o = { rule: 'evidence-before-conclusion', models: [], all: false, yes: false, reports: false, cache: false, ifRuleChanged: false, root: REPO }
+  const o = { rule: 'evidence-before-conclusion', models: [], all: false, yes: false, force: false, reports: false, cache: false, ifRuleChanged: false, root: REPO }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
     if (a === '--rule') o.rule = argv[++i]
     else if (a === '--model') o.models.push(...String(argv[++i]).split(',').map((s) => s.trim()).filter(Boolean))
     else if (a === '--all') o.all = true
     else if (a === '--yes') o.yes = true
+    else if (a === '--force') o.force = true
     else if (a === '--reports') o.reports = true
     else if (a === '--cache') o.cache = true
     else if (a === '--if-rule-changed') o.ifRuleChanged = true
     else if (a === '--root') o.root = resolve(argv[++i])
     else throw fail(2, `未知参数：${a}`)
   }
+  if (o.force && o.all) throw fail(2, '--force 与 --all 不能同用')
   if (o.ifRuleChanged) {
     if (o.all || o.models.length) throw fail(2, '--if-rule-changed 不能与 --all / --model 同用')
   } else {
+    if (o.force) throw fail(2, '--force 只能与 --if-rule-changed 同用')
     if (!o.all && !o.models.length) throw fail(2, '必须给 --all 或 --model <modelId>（避免误删）')
     if (o.all && o.models.length) throw fail(2, '--all 与 --model 不能同时给')
   }
@@ -103,20 +106,10 @@ function assertMarker(j, rule) {
   if (typeof j.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(j.sha256)) throw fail(2, '标记 sha256 不是 64 位小写十六进制')
 }
 
-function writeMarker(p, rule, sha) {
+export function writeMarker(p, rule, sha) {
   const tmp = `${p}.tmp`
   writeFileSync(tmp, JSON.stringify({ rule, rulesPath: `rules/${rule}.md`, sha256: sha, evaluatedAt: new Date().toISOString() }, null, 2) + '\n')
   renameSync(tmp, p)
-}
-
-function hasModelDirs(dataRoot) {
-  for (const base of MODEL_BASES(dataRoot)) {
-    for (const m of listDirs(base)) {
-      if (base.endsWith('replays') && m === 'superseded') continue
-      return true
-    }
-  }
-  return false
 }
 
 function collectModelTargets(dataRoot) {
@@ -147,6 +140,15 @@ function collectDerivedTargets(o, dataRoot) {
   return out
 }
 
+/** 清模型与派生目标并写标记；供 --if-rule-changed 与 rule-report --init 共用（spec §5.1 rule-changed） */
+export function clearForRuleChange(o, dataRoot) {
+  const sha = currentRuleSha(o.root, o.rule)
+  const targets = [...collectModelTargets(dataRoot), ...collectDerivedTargets(o, dataRoot)]
+  for (const t of targets) rmSync(t.path, { recursive: true, force: true })
+  writeMarker(markerPathOf(dataRoot), o.rule, sha)
+  return { sha, removed: targets.length }
+}
+
 function runIfRuleChanged(o, dataRoot) {
   const sha = currentRuleSha(o.root, o.rule)
   const markerFile = markerPathOf(dataRoot)
@@ -156,12 +158,13 @@ function runIfRuleChanged(o, dataRoot) {
     console.log(`rule 未变（sha=${sha}），跳过清理`)
     return
   }
-  // S0（无标记）且无模型目录：只写标记，不删任何东西；
-  // S1（有标记）hash 不同：即使没有模型目录，也要清派生文件（spec §5.4）。
-  const shouldClean = marker ? true : hasModelDirs(dataRoot)
+  // 无标记（S0）：只写标记、不删证据；清空只能显式 --force（spec §5.3 + AC7/AC8）。
+  // 有标记且 hash 不同（S1）：清模型与派生文件，再写新标记。
+  if (!marker && !o.force) console.log('未发现标记，按未变更处理；如需清空请用 --all，或加 --force 并配 --yes')
+  const shouldClean = o.force ? true : Boolean(marker)
   const targets = shouldClean ? [...collectModelTargets(dataRoot), ...collectDerivedTargets(o, dataRoot)] : []
   if (!o.yes) {
-    const head = targets.length ? `将清理 ${targets.length} 项；将写标记 ${sha}` : `将写标记 ${sha}`
+    const head = targets.length ? `将清理 ${targets.length} 项；将写标记 ${sha}` : `将写标记 ${sha}（不删除任何产物；如需清空请加 --force）`
     console.log(`预演（dry-run，未删除）：rule=${o.rule}｜${head}`)
     for (const t of targets) console.log(`  ${rel(REPO, t.path)}`)
     return
@@ -188,7 +191,7 @@ function runIfRuleChanged(o, dataRoot) {
     return
   }
   writeMarker(markerFile, o.rule, sha)
-  console.log(`清理完成；已写标记 ${sha}`)
+  console.log(targets.length ? `清理完成；已写标记 ${sha}` : `未删除任何产物；已写标记 ${sha}`)
 }
 
 function run(argv) {
@@ -255,6 +258,10 @@ function run(argv) {
     add(snapshot, 'file', '结果快照')
     // 清空标记（派生元数据；--all 连它一起清，回到 S0）
     add(join(dataRoot, 'rule-hash.json'), 'file', '清空标记')
+    // 计时与活动轮指针（spec §5.4 + AC16）：--all 清，--if-rule-changed 不碰
+    add(join(dataRoot, 'execution', 'timing'), 'dir', '计时')
+    add(join(dataRoot, 'understanding', 'timing'), 'dir', '计时')
+    add(join(dataRoot, 'execution', 'eval-run.json'), 'file', '活动轮指针')
     // A/B 审计证据（spec §3.5）：跨模型、按版本对命名；仅全量清理时移除，--model 保留以便事后审计
     const execHome = join(dataRoot, 'execution')
     for (const f of listFiles(execHome)) if (/^ab-.+\.json$/.test(f)) add(join(execHome, f), 'file', 'ab 证据')

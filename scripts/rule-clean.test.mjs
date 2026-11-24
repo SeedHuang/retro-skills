@@ -231,16 +231,77 @@ test('--if-rule-changed：dry-run 不写盘；S1 hash 不同打印清理计划',
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('--if-rule-changed：S0 有模型子目录 + dry-run → 打印将清理，不删', () => {
+test('--if-rule-changed：S0 有模型子目录 + dry-run → 只提示写标记，不删（AC7 预演）', () => {
   const root = fixture()
   try {
     const base = join(root, 'tools/docgen/models/rules/jsons/demo')
     rmSync(join(base, 'rule-hash.json'), { force: true })
     const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
-    assert.match(r.stdout, /将清理 \d+ 项；将写标记 [0-9a-f]{64}/)
+    assert.match(r.stdout, /将写标记 [0-9a-f]{64}/)
+    assert.doesNotMatch(r.stdout, /将清理/)
+    assert.match(r.stdout, /未发现标记/)
     assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), true)
     assert.equal(existsSync(join(base, 'rule-hash.json')), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('无标记但有产物：--if-rule-changed --yes 不删，只写标记（AC7）', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    rmSync(join(base, 'rule-hash.json'), { force: true })
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), true)
+    assert.equal(existsSync(join(base, 'execution/runs/ModelA')), true)
+    assert.equal(existsSync(join(base, 'rule-hash.json')), true)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('无标记但有产物：--if-rule-changed --yes --force 才清空（AC8）', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    rmSync(join(base, 'rule-hash.json'), { force: true })
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--force', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(existsSync(join(base, 'understanding/runs/ModelA')), false)
+    assert.equal(existsSync(join(base, 'rule-hash.json')), true)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--force 与 --all 同用 → exit 2，不删（spec §6）', () => {
+  const root = fixture()
+  try {
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--all', '--force', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /--force 与 --all 不能同用/)
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/understanding/runs/ModelA')), true)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--all 删除两个 timing 目录与 eval-run 指针；--if-rule-changed 不删（AC16）', () => {
+  const root = fixture()
+  try {
+    const base = join(root, 'tools/docgen/models/rules/jsons/demo')
+    for (const p of ['execution/timing/T01-E1.json', 'understanding/timing/batch-1.json', 'execution/eval-run.json']) {
+      mkdirSync(dirname(join(base, p)), { recursive: true })
+      writeFileSync(join(base, p), '{}')
+    }
+    // hash 不同 → 真正走清理分支，但 --if-rule-changed 不碰 timing
+    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\nchanged\n')
+    let r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(existsSync(join(base, 'execution/timing')), true)
+    assert.equal(existsSync(join(base, 'understanding/timing')), true)
+    assert.equal(existsSync(join(base, 'execution/eval-run.json')), true)
+
+    r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--all', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(existsSync(join(base, 'execution/timing')), false)
+    assert.equal(existsSync(join(base, 'understanding/timing')), false)
+    assert.equal(existsSync(join(base, 'execution/eval-run.json')), false)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
