@@ -1,7 +1,7 @@
 // 计时工具库：开始打点、读回、时长换算（spec §4.2 / §5.2）
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -91,4 +91,28 @@ test('路径含 model/round/kind/session', () => {
 
 test('未闭合区间不参与 unionMs 的闭合时长', () => {
   assert.equal(unionMs([{ startedAt: '2026-01-01T00:00:00Z' }]), 0)
+})
+
+test('unionMs 合并重叠与包含区间', () => {
+  assert.equal(unionMs([
+    { startedAt: '2026-01-01T00:00:00Z', endedAt: '2026-01-01T00:00:10Z' },
+    { startedAt: '2026-01-01T00:00:05Z', endedAt: '2026-01-01T00:00:15Z' },
+  ]), 15000)
+  assert.equal(unionMs([
+    { startedAt: '2026-01-01T00:00:00Z', endedAt: '2026-01-01T00:00:10Z' },
+    { startedAt: '2026-01-01T00:00:02Z', endedAt: '2026-01-01T00:00:05Z' },
+  ]), 10000)
+})
+
+test('区间写入原子替换不留临时文件；损坏文件抛错不静默跳过', () => {
+  const base = mkdtempSync(join(tmpdir(), 'timing-'))
+  try {
+    stampInterval(base, meta, new Date('2026-01-01T00:00:00Z'))
+    assert.deepEqual(readdirSync(join(base, 'timing', 'm1', 'r1', 'exec')), ['S1.json'])
+    writeFileSync(timingFileFor(base, meta), '{"intervals": [')
+    assert.throws(
+      () => readIntervals(base, { modelId: 'm1', roundId: 'r1', kind: 'exec' }),
+      SyntaxError,
+    )
+  } finally { rmSync(base, { recursive: true, force: true }) }
 })

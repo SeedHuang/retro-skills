@@ -1,5 +1,5 @@
 // 计时打点：派发时写开始时间，回收时按开始时间算时长（spec §4.2 / §5.2）
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export const timingDir = (base) => join(base, 'timing')
@@ -40,32 +40,37 @@ const safe = (s) => String(s).replace(/[^A-Za-z0-9._:-]/g, '_')
 export const timingFileFor = (base, { modelId, roundId, kind, sessionId }) =>
   join(timingDir(base), safe(modelId), safe(roundId), safe(kind), `${safe(sessionId)}.json`)
 
-const readRec = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+/** 先写同目录临时文件再 rename 原子替换，进程中断不留下半截 JSON */
+const writeRec = (file, rec) => {
+  const tmp = `${file}.${process.pid}.tmp`
+  writeFileSync(tmp, `${JSON.stringify(rec, null, 2)}\n`)
+  renameSync(tmp, file)
+}
 
 export function stampInterval(base, meta, now = new Date()) {
   const file = timingFileFor(base, meta)
   mkdirSync(dirname(file), { recursive: true })
-  const rec = existsSync(file) ? readRec(file) : { ...meta, intervals: [] }
+  const rec = existsSync(file) ? readJson(file) : { ...meta, intervals: [] }
   rec.intervals.push({ startedAt: now.toISOString() })
-  writeFileSync(file, `${JSON.stringify(rec, null, 2)}\n`)
+  writeRec(file, rec)
   return rec
 }
 
 export function closeInterval(base, meta, now = new Date()) {
   const file = timingFileFor(base, meta)
   if (!existsSync(file)) throw new Error('缺计时开始')
-  const rec = readRec(file)
+  const rec = readJson(file)
   const open = [...rec.intervals].reverse().find((x) => !x.endedAt)
   if (!open) throw new Error('无未闭合区间')
   open.endedAt = now.toISOString()
-  writeFileSync(file, `${JSON.stringify(rec, null, 2)}\n`)
+  writeRec(file, rec)
   return rec
 }
 
 export function readIntervals(base, { modelId, roundId, kind }) {
   const dir = join(timingDir(base), safe(modelId), safe(roundId), safe(kind))
   if (!existsSync(dir)) return []
-  return readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => readRec(join(dir, f)))
+  return readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => readJson(join(dir, f)))
 }
 
 export function unionMs(intervals) {
