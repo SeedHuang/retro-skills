@@ -1,0 +1,9 @@
+{
+  "rule": "evidence-before-conclusion",
+  "model": "GLM-5.3-Flash",
+  "specVersion": "v14",
+  "startedAt": "2026-11-24T04:58:47.271Z",
+  "finishedAt": "2026-11-24T05:52:51.300Z",
+  "durationMs": 3244029,
+  "measure": "wall-clock"
+}

@@ -1,10 +1,13 @@
 {
   "key": "T01-E3",
-  "startedAt": "2026-11-24T04:03:03.673Z",
+  "startedAt": "2026-11-24T05:14:16.521Z",
   "meta": {
     "kind": "exec",
     "task": "T01",
     "executor": "E3",
     "formatSpecSha": "180e7f01519e"
-  }
+  },
+  "previous": [
+    "2026-11-24T04:03:03.673Z"
+  ]
 }

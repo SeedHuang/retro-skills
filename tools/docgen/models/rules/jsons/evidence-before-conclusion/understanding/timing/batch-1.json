@@ -1,8 +1,11 @@
 {
   "key": "batch-1",
-  "startedAt": "2026-11-24T03:59:01.359Z",
+  "startedAt": "2026-11-24T04:59:11.751Z",
   "meta": {
     "kind": "understanding",
     "promptVersion": "p1"
-  }
+  },
+  "previous": [
+    "2026-11-24T03:59:01.359Z"
+  ]
 }

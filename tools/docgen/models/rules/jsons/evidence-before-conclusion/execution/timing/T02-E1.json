@@ -1,10 +1,13 @@
 {
   "key": "T02-E1",
-  "startedAt": "2026-11-24T04:03:52.090Z",
+  "startedAt": "2026-11-24T05:14:16.562Z",
   "meta": {
     "kind": "exec",
     "task": "T02",
     "executor": "E1",
     "formatSpecSha": "180e7f01519e"
-  }
+  },
+  "previous": [
+    "2026-11-24T04:03:52.090Z"
+  ]
 }

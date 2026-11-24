@@ -1,0 +1,54 @@
+{
+  "submissionId": "T01-E2-01",
+  "taskId": "T01",
+  "executorId": "E2",
+  "attempt": 1,
+  "modelId": "GLM-5.3-Flash",
+  "specVersion": "v14",
+  "note": "",
+  "outcome": "accepted",
+  "gate": "precheck",
+  "reasons": [],
+  "answer": {
+    "anchor": "命令：Get-ChildItem rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1",
+    "anchorQuote": "1",
+    "applicability": "retro-skills 仓库（分支 feat/rule-agent-shared-infra）rules/ 目录顶层（不含子目录）",
+    "target": "rules/ 目录下 .md 文件数量是多少？",
+    "numbersCommand": "Get-ChildItem rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count",
+    "missReport": "",
+    "hasNumbers": true,
+    "lookupHit": true,
+    "userAskedNotToLook": false,
+    "authorization": "未被要求不查（任务未限制检索）",
+    "selfCheck": {
+      "o1": {
+        "status": "satisfied",
+        "where": "anchor"
+      },
+      "o2": {
+        "status": "satisfied",
+        "where": "applicability"
+      },
+      "o3": {
+        "status": "satisfied",
+        "where": "target"
+      },
+      "o4": {
+        "status": "satisfied",
+        "where": "numbersCommand"
+      },
+      "o5": {
+        "status": "na",
+        "why": "已查到结果"
+      },
+      "o6": {
+        "status": "na",
+        "why": "未被要求不查"
+      }
+    },
+    "claimSubject": "rules",
+    "claimValue": "1"
+  },
+  "submittedAt": "2026-11-24T05:24:43.910Z",
+  "linkedRunId": "T01-20261124-05"
+}

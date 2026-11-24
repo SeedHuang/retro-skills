@@ -1,10 +1,13 @@
 {
   "key": "stability-T02-v3",
-  "startedAt": "2026-11-24T04:05:42.302Z",
+  "startedAt": "2026-11-24T05:38:18.963Z",
   "meta": {
     "kind": "stability",
     "task": "T02",
     "variant": "v3",
     "formatSpecSha": "180e7f01519e"
-  }
+  },
+  "previous": [
+    "2026-11-24T04:05:42.302Z"
+  ]
 }

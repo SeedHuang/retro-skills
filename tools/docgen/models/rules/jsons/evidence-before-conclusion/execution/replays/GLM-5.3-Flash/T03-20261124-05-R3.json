@@ -1,0 +1,40 @@
+{
+  "runId": "T03-20261124-05",
+  "taskId": "T03",
+  "replayerId": "R3",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "hasNumbers=false，numbersCommand 留空，按判定要点记 na"
+    },
+    "o5": {
+      "status": "na",
+      "why": "lookupHit=false 但属未授权不查（userAskedNotToLook=true），按判定要点记 na"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  },
+  "itemsFrom": {
+    "o1": "ai",
+    "o2": "ai",
+    "o3": "ai",
+    "o4": "ai",
+    "o5": "ai",
+    "o6": "ai"
+  },
+  "durationMs": 549735
+}

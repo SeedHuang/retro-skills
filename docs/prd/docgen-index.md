@@ -12,6 +12,7 @@
 | P3 | `docgen-rule-generation.md` | **rule 整文件生成扩容**：rule 六组合骨架（持续 / 条件触发 / 模式门控 × 义务 / 禁令）+ 其余手写 rule 收编；复用 P2 基建 + 草稿机制 | 暂停（2026-11-12 用户决定：先暂停 rule / skill 文件生成，见 D19） | P2 |
 | P4 | `docgen-skill-generation.md` | **skill 整文件生成**：frontmatter + 正文转录，17 个手写 skill 按需收编（D16）；复用 P2 基建 + 草稿机制 | 暂停（2026-11-12 用户决定：先暂停 rule / skill 文件生成，见 D19） | P2 |
 | P5 | `20261111145723-agent-model-pipeline.md` | **agent 卡模型化**：18 席模型 JSON →（`tools/docgen/models/agents`）确定性渲染；旧 `agentData` / `cardPipeline` / `card-model` / `docs/agents` 退场；gate 比对新基线 | **验证通过（用户终签 2026-11-12；账本 `.session/reviews/2026-11-12-1240-p5-close-r2/`）** | P2 |
+| P6 | `20261124141524-rule-eval-process-autonomy.md` | **rule-eval 流程自治化**：G0 模型核对门 + 单一来源清单（零跨轮参考）+ 并行纪律（上限 3 / 禁超发 / 3 槽流水线）+ 打点纪律（随到随记）+ initRun 重开路径；含流程图、状态转移表与全分支逻辑 | 待评审（2026-11-24，R2 修订） | 索引 |
 
 **状态词表**：生效 / 待评审 / 已定稿 / 未创建 / 验证通过 / 暂停。
 
