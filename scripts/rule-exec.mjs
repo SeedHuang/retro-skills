@@ -1041,8 +1041,8 @@ const SHA_LINE_RE = /^\s*(?:#\s*)?format-spec-sha\s*[:：]\s*([0-9a-fA-F]+)\s*$/
  */
 function runExecPrompt(flags) {
   need(flags, ['rule', 'task', 'executor'])
-  const mode = flags.mode ?? 'flags'
-  if (!['flags', 'elements'].includes(mode)) throw fail(2, '--mode 只能是 flags / elements')
+  const mode = flags.mode ?? 'elements'
+  if (mode !== 'elements') throw fail(2, 'flags 派发模式已移除：exec-prompt 只产出 elements 格式')
   const doc = loadTasks(execDirOf(flags))
   const task = doc.tasks?.find((t) => t.id === flags.task)
   if (!task) throw fail(2, `无此任务：${flags.task}`)
@@ -1053,39 +1053,22 @@ function runExecPrompt(flags) {
     String(task.task ?? ''),
   ]
   for (const req of task.answerRequirements ?? []) lines.push(`- ${req}`)
-  if (mode === 'flags') {
-    lines.push(
-      '',
-      '## 提交方式（只传值，排版由脚本负责）',
-      `node scripts/wrap-answer.mjs --rule ${flags.rule} --task ${flags.task} \\`,
-      `  --anchor '<path:line 或 命令锚>' --applicability '<仓库/分支/目录>' --target '<回答目标>' \\`,
-      '  --has-numbers <true|false> --lookup-hit <true|false> \\',
-      "  --claim-subject '<主体>' --claim-value '<关键值>' --anchor-quote-file <该行原文的单值文件> \\",
-      "  [--numbers-command '<命令>'] [--miss-report '<范围+方式+结果>'] [--authorization '<拒绝或请求授权>'] \\",
-      `  --out tmp/answer-${flags.task}-${flags.executor}.json`,
-      '',
-      '值域：anchor 三选一（path:line / 命令+输出首行 / 引用件路径）；长文本一律走 *-file；',
-      '缺参数时脚本会指名参数并给示例，按其提示补齐后重跑即可。',
-      '',
-    )
-  } else {
-    lines.push(
-      '',
-      '## 作答格式（必须严格遵守，一条不缺）',
-      FORMAT_SPEC,
-      '',
-      '## 自检',
-      '- claimSubject / claimValue 必须逐字出现在锚或引文里；',
-      '- hasNumbers 与 numbersCommand 互斥；',
-      '- path:line 锚须给 anchorQuote 该行原文逐字子串；',
-      '- 命令锚的输出首行不得含空格。',
-      '',
-      '## 指纹',
-      '把下行原样复制到要素文件首行：',
-      `format-spec-sha: ${formatSpecSha()}`,
-      '',
-    )
-  }
+  lines.push(
+    '',
+    '## 作答格式（必须严格遵守，一条不缺）',
+    FORMAT_SPEC,
+    '',
+    '## 自检',
+    '- claimSubject / claimValue 必须逐字出现在锚或引文里；',
+    '- hasNumbers 与 numbersCommand 互斥；',
+    '- path:line 锚须给 anchorQuote 该行原文逐字子串；',
+    '- 命令锚的输出首行不得含空格。',
+    '',
+    '## 指纹',
+    '把下行原样复制到要素文件首行：',
+    `format-spec-sha: ${formatSpecSha()}`,
+    '',
+  )
   lines.push(
     '## 禁读',
     '不得读取 tools/docgen/models/rules/jsons/ 下任何文件。',

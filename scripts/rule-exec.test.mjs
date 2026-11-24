@@ -719,13 +719,18 @@ test('exec-prompt --mode elements：输出含 FORMAT_SPEC 逐行、指纹行、�
   assert.ok(r.stdout.includes('- 作答前先逐字引用 rules/evidence-before-conclusion.md 第 6 行原文'), '缺 answerRequirements')
 })
 
-test('exec-prompt 默认 flags 模式：不给格式规范、含调用命令、≤900 字符', () => {
+test('exec-prompt 默认产出 elements：含格式规范与指纹（AC1）', () => {
   const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1'], { encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
-  assert.doesNotMatch(r.stdout, /^hasNumbers: /m, '不得注入 FORMAT_SPEC 原文')
-  assert.ok(r.stdout.includes('scripts/wrap-answer.mjs'), '缺调用命令')
-  assert.ok(r.stdout.includes('--anchor'), '缺参数说明')
-  assert.ok(r.stdout.length <= 900, `派发件过长：${r.stdout.length}`)
+  assert.ok(r.stdout.includes(`format-spec-sha: ${formatSpecSha()}`), '缺指纹行')
+  assert.match(r.stdout, /^hasNumbers: /m)
+  assert.doesNotMatch(r.stdout, /scripts\/wrap-answer\.mjs/, '不得再给 flags 调用命令')
+})
+
+test('exec-prompt --mode flags 退出码 2（AC2）', () => {
+  const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--mode', 'flags'], { encoding: 'utf8' })
+  assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+  assert.match(`${r.stderr}${r.stdout}`, /flags 派发模式已移除/)
 })
 
 test('exec-prompt --out：写出 UTF-8 无 BOM、LF，含指纹行', () => {
