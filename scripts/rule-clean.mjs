@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { generatorFingerprint } from './lib/generator-fingerprint.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -97,6 +98,9 @@ function readMarker(p) {
     throw fail(2, `标记不可解析：${rel(REPO, p)}`)
   }
   if (!j || typeof j !== 'object' || Array.isArray(j)) throw fail(2, `标记不是对象：${rel(REPO, p)}`)
+  if (j.generatorSha256 !== undefined && (typeof j.generatorSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(j.generatorSha256))) {
+    throw fail(2, '标记 generatorSha256 不是 64 位小写十六进制')
+  }
   return j
 }
 
@@ -106,10 +110,20 @@ function assertMarker(j, rule) {
   if (typeof j.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(j.sha256)) throw fail(2, '标记 sha256 不是 64 位小写十六进制')
 }
 
-export function writeMarker(p, rule, sha) {
+export function writeMarker(p, rule, sha, generatorSha256) {
   const tmp = `${p}.tmp`
-  writeFileSync(tmp, JSON.stringify({ rule, rulesPath: `rules/${rule}.md`, sha256: sha, evaluatedAt: new Date().toISOString() }, null, 2) + '\n')
+  const rec = { rule, rulesPath: `rules/${rule}.md`, sha256: sha, ...(generatorSha256 ? { generatorSha256 } : {}), evaluatedAt: new Date().toISOString() }
+  writeFileSync(tmp, JSON.stringify(rec, null, 2) + '\n')
   renameSync(tmp, p)
+}
+
+/** 生成器指纹（宽松）：三文件不齐时返回 null（旧仓 / 测试夹具按 legacy 处理） */
+function tryGeneratorSha(root) {
+  try {
+    return generatorFingerprint(root).sha256
+  } catch {
+    return null
+  }
 }
 
 function collectModelTargets(dataRoot) {
@@ -145,7 +159,7 @@ export function clearForRuleChange(o, dataRoot) {
   const sha = currentRuleSha(o.root, o.rule)
   const targets = [...collectModelTargets(dataRoot), ...collectDerivedTargets(o, dataRoot)]
   for (const t of targets) rmSync(t.path, { recursive: true, force: true })
-  writeMarker(markerPathOf(dataRoot), o.rule, sha)
+  writeMarker(markerPathOf(dataRoot), o.rule, sha, tryGeneratorSha(o.root))
   return { sha, removed: targets.length }
 }
 
@@ -154,7 +168,14 @@ function runIfRuleChanged(o, dataRoot) {
   const markerFile = markerPathOf(dataRoot)
   const marker = readMarker(markerFile)
   if (marker) assertMarker(marker, o.rule)
-  if (marker && marker.sha256 === sha) {
+  const shaChanged = Boolean(marker) && marker.sha256 !== sha
+  let genChanged = false
+  if (marker && typeof marker.generatorSha256 === 'string') {
+    const cur = tryGeneratorSha(o.root)
+    if (cur === null) throw fail(2, '标记含 generatorSha256 但生成器指纹文件缺失，无法核对')
+    genChanged = cur !== marker.generatorSha256
+  }
+  if (marker && !shaChanged && !genChanged) {
     console.log(`rule 未变（sha=${sha}），跳过清理`)
     return
   }
@@ -163,6 +184,8 @@ function runIfRuleChanged(o, dataRoot) {
   if (!marker && !o.force) console.log('未发现标记，按未变更处理；如需清空请用 --all，或加 --force 并配 --yes')
   const shouldClean = o.force ? true : Boolean(marker)
   const targets = shouldClean ? [...collectModelTargets(dataRoot), ...collectDerivedTargets(o, dataRoot)] : []
+  if (shaChanged) console.log('规则正文已变')
+  if (genChanged) console.log('生成器指纹已变')
   if (!o.yes) {
     const head = targets.length ? `将清理 ${targets.length} 项；将写标记 ${sha}` : `将写标记 ${sha}（不删除任何产物；如需清空请加 --force）`
     console.log(`预演（dry-run，未删除）：rule=${o.rule}｜${head}`)
@@ -190,7 +213,7 @@ function runIfRuleChanged(o, dataRoot) {
     process.exitCode = 1
     return
   }
-  writeMarker(markerFile, o.rule, sha)
+  writeMarker(markerFile, o.rule, sha, tryGeneratorSha(o.root))
   console.log(targets.length ? `清理完成；已写标记 ${sha}` : `未删除任何产物；已写标记 ${sha}`)
 }
 

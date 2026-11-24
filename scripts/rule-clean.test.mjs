@@ -1,12 +1,13 @@
 // rule-clean 测试：按模型裁 manifest 键与目录（spec 多模型 §4.4 / AC6）；预演不写盘
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { GENERATOR_INPUTS, generatorFingerprint } from './lib/generator-fingerprint.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-clean.mjs')
@@ -379,6 +380,52 @@ test('--if-rule-changed 与 --all / --model 同给 → 退出 2', () => {
       assert.equal(r.status, 2)
     } finally { rmSync(root, { recursive: true, force: true }) }
   }
+})
+
+test('--if-rule-changed：只改生成器文件 → 预演提示指纹已变，--yes 清理', () => {
+  const root = fixture()
+  try {
+    for (const rel of GENERATOR_INPUTS) {
+      const p = join(root, rel)
+      mkdirSync(dirname(p), { recursive: true })
+      writeFileSync(p, rel)
+    }
+    const marker = readMarkerOf(root)
+    writeFileSync(markerOf(root), JSON.stringify({ ...marker, generatorSha256: generatorFingerprint(root).sha256 }))
+    appendFileSync(join(root, 'scripts', 'rule-questions.mjs'), '\n// drift\n')
+
+    const dry = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--root', root], { encoding: 'utf8' })
+    assert.equal(dry.status, 0, dry.stderr)
+    assert.match(dry.stdout, /生成器指纹已变/)
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/understanding/runs/ModelA')), true)
+
+    const yes = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(yes.status, 0, yes.stderr)
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/understanding/runs/ModelA')), false)
+    assert.equal(readMarkerOf(root).generatorSha256, generatorFingerprint(root).sha256)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--if-rule-changed：marker 带非法 generatorSha256 → exit 2 不删', () => {
+  const root = fixture()
+  try {
+    const marker = readMarkerOf(root)
+    writeFileSync(markerOf(root), JSON.stringify({ ...marker, generatorSha256: 'XYZ' }))
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stdout + r.stderr, /generatorSha256/)
+    assert.equal(existsSync(join(root, 'tools/docgen/models/rules/jsons/demo/understanding/runs/ModelA')), true)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--if-rule-changed：legacy marker（无 generatorSha256）且正文未变 → 跳过，行为与旧一致', () => {
+  const root = fixture()
+  try {
+    const r = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /rule 未变/)
+    assert.equal(readMarkerOf(root).generatorSha256, undefined)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 test('--if-rule-changed：仅 CRLF/LF 差异 → 哈希不同 → 清空', () => {
