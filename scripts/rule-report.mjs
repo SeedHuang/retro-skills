@@ -3,7 +3,7 @@
 //       判断段（改动原因 / 失败归因 / 局限 / 结论）留给 AI，在模板的 AI 段落里补。
 // 不覆盖历史报告：默认每次新建 docs/reports/evaluation/rule/<时间戳>-<rule>-four-dim/。
 // 退出码：0 成功；2 配置不全（未评测）；1 评测 FAIL 或执行错误。
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -887,6 +887,7 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, now = new 
   const ruleDir = ruleDataDir(root, rule)
   const ptrFile = evalRunFile(root, rule)
   const sv = specVersion ?? readJsonIf(join(ruleDir, 'execution', 'tasks.json'))?.version
+  if (!sv) throw failReport(2, '缺 specVersion：给 --spec-version，或在 execution/tasks.json 写 version')
   if (existsSync(ptrFile)) {
     const ptr = readJsonIf(ptrFile)
     if (!ptr.finishedAt && !ptr.abandoned) throw failReport(2, '存在未完成轮：先跑 --finish，或 --abandon 后重开')
@@ -897,7 +898,15 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, now = new 
   if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
   const markerFile = join(ruleDir, 'rule-hash.json')
-  if (existsSync(markerFile) && readJsonIf(markerFile).sha256 !== sha) clearForRuleChange({ root, rule }, ruleDir)
+  let markerSha = null
+  if (existsSync(markerFile)) {
+    try {
+      markerSha = readJsonIf(markerFile)?.sha256 ?? null
+    } catch {
+      throw failReport(2, `标记不可解析：${relative(root, markerFile)}（修或删后重跑 --init）`)
+    }
+  }
+  if (markerSha !== null && markerSha !== sha) clearForRuleChange({ root, rule }, ruleDir)
   const reportDir = reportDirFor(root, rule, now)
   mkdirSync(reportDir, { recursive: true })
   writeJsonFile(join(reportDir, 'run.json'), { rule, model, specVersion: sv, startedAt: now.toISOString() })
@@ -957,12 +966,13 @@ function activeRunMeta(root, rule) {
 }
 
 /** 单模型报告生成（spec §2.1）：--finish 与普通 CLI 共用，避免两套渲染逻辑（P2-27） */
-export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath }) {
+export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath, result: preResult, fact: preFact }) {
   const cfg = locateConfig(root, rule)
   assertReady(cfg)
   const { cases, answers } = loadInputs(cfg)
-  const { result } = runEval(cfg, root)
-  const fact = factGate(root, cases, answers)
+  // result / fact 可由调用方复用（普通 CLI 已算过一次），避免同一批模型重复跑 scs eval 与事实核验
+  const result = preResult ?? runEval(cfg, root).result
+  const fact = preFact ?? factGate(root, cases, answers)
   const generatedAt = new Date().toISOString()
   mkdirSync(dirname(cfg.snapshot), { recursive: true })
   writeFileSync(cfg.snapshot, JSON.stringify({ rule, generatedAt, scsVersion: scsVersion(), inputs: {
@@ -1010,11 +1020,19 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   }
   const reportDir = join(root, ptr.reportDir)
   const runFile = join(reportDir, 'run.json')
+  // 先成功生成报告，再落 finishedAt：报告失败时本轮保持未收尾，修复后可重试 --finish
+  const originalRun = existsSync(runFile) ? readFileSync(runFile, 'utf8') : null
   writeJsonFile(runFile, { ...readJsonIf(runFile), finishedAt: now.toISOString(), durationMs, measure: 'wall-clock' })
-  writeJsonFile(ptrFile, { ...ptr, finishedAt: now.toISOString() })
   const targets = model ? [model] : completeModels(root, rule)
   const reports = []
-  for (const m of targets) reports.push(generateReports({ root, rule, outDir: reportDir, model: m }))
+  try {
+    for (const m of targets) reports.push(generateReports({ root, rule, outDir: reportDir, model: m }))
+  } catch (e) {
+    if (originalRun === null) rmSync(runFile, { force: true })
+    else writeFileSync(runFile, originalRun)
+    throw failReport(2, `报告生成失败，本轮未收尾（修复后可重试 --finish）：${e.message}`)
+  }
+  writeJsonFile(ptrFile, { ...ptr, finishedAt: now.toISOString() })
   return { reportDir, startedAt: ptr.startedAt, finishedAt: now.toISOString(), durationMs, reports }
 }
 
@@ -1086,7 +1104,7 @@ export function main(argv = process.argv.slice(2)) {
     let allOk = true
     for (const model of targets) {
       const single = opt.out && targets.length === 1 ? opt.out : undefined
-      const rep = generateReports({ root: opt.root, rule: opt.rule, outDir: dir, model, outPath: single })
+      const rep = generateReports({ root: opt.root, rule: opt.rule, outDir: dir, model, outPath: single, result, fact })
       console.log(`report=${relative(opt.root, rep.out).replace(/\\/g, '/')}`)
       console.log(`model=${model}`)
       console.log(`status=${rep.status}`)

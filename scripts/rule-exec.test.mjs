@@ -1002,6 +1002,39 @@ test('replay-input 无活动轮 → exit 2 且不写 timing', () => {
   }
 })
 
+test('replay 无活动轮 → exit 2 且写 no-active-run 偏差（spec §4.1）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const [runId] = seedRuns(execDir, [answer()])
+    const items = join(root, 'items.json')
+    writeFileSync(items, JSON.stringify(replayItems()))
+    stampReplayKey(execDir, `${runId}-R1`)
+    rmSync(join(execDir, 'eval-run.json'), { force: true })
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.equal(readDeviations(execDir).items.at(-1).kind, 'no-active-run')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('批量 replay 缺开始时间 → 整批 exit 2，不降级为单项失败', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const [runId] = seedRuns(execDir, [answer()])
+    const items = join(root, 'items.json')
+    writeFileSync(items, JSON.stringify(replayItems()))
+    const batch = join(root, 'batch.json')
+    writeFileSync(batch, JSON.stringify({ defaults: { task: 'T01', itemsFile: items }, replays: [{ run: runId, replayer: 'R9' }] }))
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /缺开始时间/)
+    assert.equal(readRunReplays(execDir, runId).length, 0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 // ── Task 9：稳定性变体计时（AC15）──
 test('AC15：stability-prompt 写三变体打点；judge 缺任一 → exit 2，齐备则 elapsedMs 全为正', () => {
   const { root, execDir } = tempExec()

@@ -876,6 +876,65 @@ test('缺执行度时长 → 顶部不为 PASS，§5 执行度格「未完成」
   }
 })
 
+test('--finish 报告生成失败 → exit 2 且本轮不收尾，修复后可重试（原子性）', () => {
+  const root = fullFixture()
+  const templateFile = join(root, 'skills', 'rule-eval', 'assets', 'report-template.md')
+  let saved = null
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    saved = readFileSync(templateFile, 'utf8')
+    rmSync(templateFile, { force: true })
+    ageRound(root)
+    const bad = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(bad.status, 2, `${bad.stdout}${bad.stderr}`)
+    assert.match(bad.stderr, /报告生成失败/)
+    assert.equal(pointerOf(root).finishedAt, null, '失败不得标记收尾')
+    assert.equal(pointerOf(root).abandoned, false)
+    const run = readJsonAt(join(root, pointerOf(root).reportDir, 'run.json'))
+    assert.equal(run.finishedAt, undefined, 'run.json 也要回滚')
+
+    writeFileSync(templateFile, saved)
+    const ok = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
+    assert.ok(pointerOf(root).finishedAt)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('--init 缺 specVersion（无 --spec-version 且 tasks.json 无 version）→ exit 2', () => {
+  const root = fullFixture()
+  try {
+    const tasksFile = join(realRuleDir(root), 'execution', 'tasks.json')
+    const tasks = readJsonAt(tasksFile)
+    delete tasks.version
+    writeFileSync(tasksFile, JSON.stringify(tasks, null, 2))
+    const no = runReport(root, '--model', REAL_MODEL, '--init')
+    assert.equal(no.status, 2, `${no.stdout}${no.stderr}`)
+    assert.match(no.stderr, /缺 specVersion/)
+
+    const ok = runReport(root, '--model', REAL_MODEL, '--spec-version', 'v99', '--init')
+    assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
+    const ptr = pointerOf(root)
+    assert.equal(readJsonAt(join(root, ptr.reportDir, 'run.json')).specVersion, 'v99')
+    assert.equal(ptr.specVersion, 'v99')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('--init 遇损坏 rule-hash.json → exit 2 且提示修/删标记', () => {
+  const root = fullFixture()
+  try {
+    writeFileSync(join(realRuleDir(root), 'rule-hash.json'), '{bad json')
+    const r = runReport(root, '--model', REAL_MODEL, '--init')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /标记不可解析/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('§5 端到端总时长：有记录时渲染分钟数与 measure', () => {
   const root = fixture()
   try {

@@ -1022,6 +1022,16 @@ function assertActiveRun(execDir, rule, model = '<model>') {
   if (ptr.abandoned) throw fail(2, `本轮已放弃：先跑 ${hint} 开新轮`)
 }
 
+/** 同 assertActiveRun，并写 no-active-run 偏差（spec §4.1：record / replay 的退出码 2 都要留痕） */
+function assertActiveRunWithDeviation(execDir, rule, model, extra = {}) {
+  try {
+    assertActiveRun(execDir, rule, model)
+  } catch (e) {
+    appendDeviation(execDir, { kind: 'no-active-run', next: `rule-report --init --rule ${rule} --model ${model}`, ...extra })
+    throw e
+  }
+}
+
 function runTasks(flags) {
   need(flags, ['rule'])
   const doc = loadTasks(execDirOf(flags))
@@ -1155,12 +1165,7 @@ function runRecord(flags) {
   if (flags.answer && flags['answer-file']) throw fail(2, '--answer 与 --answer-file 只能二选一')
   if (flags.elements && (flags.answer || flags['answer-file'])) throw fail(2, '--elements 与 --answer / --answer-file 只能二选一')
   const execDir = execDirOf(flags)
-  try {
-    assertActiveRun(execDir, flags.rule, flags.model)
-  } catch (e) {
-    appendDeviation(execDir, { kind: 'no-active-run', next: `rule-report --init --rule ${flags.rule} --model ${flags.model}` })
-    throw e
-  }
+  assertActiveRunWithDeviation(execDir, flags.rule, flags.model)
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === flags.task)
   if (!task) throw fail(2, `无此任务：${flags.task}`)
@@ -1341,7 +1346,7 @@ function runReplay(flags) {
   if (hasSemantic && (flags.items || flags['items-file'])) throw fail(2, '--semantic 与 --items / --items-file 互斥')
   need(flags, ['rule', 'task', 'run', 'replayer'])
   const execDir = execDirOf(flags)
-  assertActiveRun(execDir, flags.rule, flags.model)
+  assertActiveRunWithDeviation(execDir, flags.rule, flags.model, { run: flags.run, replayer: flags.replayer })
   const entry = readTaskRuns(execDir, flags.task).find((r) => r.run.runId === flags.run)
   if (!entry) throw fail(2, `无此 run：${flags.run}`)
   let items
@@ -1417,10 +1422,13 @@ function runReplayBatch(flags) {
   if (!Array.isArray(doc?.replays) || doc.replays.length === 0) throw fail(2, '--file 须是 { replays: [...] } 且非空')
   const defaults = doc.defaults ?? {}
   const execDir = execDirOf(flags)
-  assertActiveRun(execDir, flags.rule, flags.model)
+  assertActiveRunWithDeviation(execDir, flags.rule, flags.model)
   const dir = (flags['replays-dir'] ?? defaults.replaysDir) ? resolveReplaysDir(execDir, flags['replays-dir'] ?? defaults.replaysDir) : undefined
   const failures = []
   let ok = 0
+  let fatal = null
+  // 时序前置错误（缺/坏开始时间）属整批前置缺失：按 spec §4.1 整批 exit 2，不降级成单项失败
+  const timingFail = (message) => Object.assign(fail(2, message), { timingGuard: true })
   doc.replays.forEach((item, i) => {
     const run = item?.run
     const replayer = item?.replayer
@@ -1454,26 +1462,35 @@ function runReplayBatch(flags) {
         stamp = readStart(execDir, `${run}-${replayer}`)
       } catch {
         appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: `replay-input --rule ${flags.rule} --run ${run}` })
-        throw fail(2, 'timing 文件解析失败：回到 replay-input 重新派发')
+        throw timingFail('timing 文件解析失败：回到 replay-input 重新派发')
       }
       if (!stamp) {
         appendDeviation(execDir, { kind: 'missing-start', run, replayer, next: `replay-input --rule ${flags.rule} --run ${run}` })
-        throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs replay-input --rule ${flags.rule} --run ${run}`)
+        throw timingFail(`缺开始时间：先跑 node scripts/rule-exec.mjs replay-input --rule ${flags.rule} --run ${run}`)
       }
       let durationMs
       try {
         durationMs = durationMsOf(stamp.startedAt)
       } catch {
         appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: `replay-input --rule ${flags.rule} --run ${run}` })
-        throw fail(2, '开始时间非法（在未来或差值不为正）：回到 replay-input 重新派发')
+        throw timingFail('开始时间非法（在未来或差值不为正）：回到 replay-input 重新派发')
       }
       const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom, durationMs }, { execDir, replaysDir: dir })
       console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
       ok += 1
     } catch (e) {
+      if (e.timingGuard) {
+        fatal = e
+        return
+      }
       failures.push(`${label}：${e.message}`)
     }
   })
+  if (fatal) {
+    for (const f of failures) console.error(f)
+    console.error(fatal.message)
+    return 2
+  }
   for (const f of failures) console.error(f)
   console.log(`batch replay ${failures.length ? `失败：${ok}/${doc.replays.length} 项` : `ok：${ok} 项`}`)
   return failures.length ? 1 : 0
