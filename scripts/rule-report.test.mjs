@@ -1539,6 +1539,39 @@ test('--abandon 释放遗留激活槽：active 清空、事件含 session、下�
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('--abandon：账本损坏时仍成功（best-effort 清理），随后 --init 不被坏账本卡住', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    writeFileSync(join(realRuleDir(root), 'execution', 'scheduling.json'), '{bad json')
+    const ab = runReport(root, '--model', REAL_MODEL, '--abandon')
+    assert.equal(ab.status, 0, `${ab.stdout}${ab.stderr}`)
+    assert.match(ab.stderr, /清理遗留槽位失败/)
+    assert.equal(pointerOf(root).abandoned, true)
+    const init = runReport(root, '--model', REAL_MODEL, '--init')
+    assert.equal(init.status, 0, `${init.stdout}${init.stderr}`)
+    assert.equal(pointerOf(root).abandoned, false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('放弃轮普通重生成：不复用已放弃的旧目录，另建戳目录', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    const created = pointerOf(root).reportDir
+    const oldName = `19990101000000-${REAL_RULE}-four-dim`
+    const oldRel = `docs/reports/evaluation/rule/${oldName}`
+    renameSync(join(root, created), join(root, oldRel))
+    writeFileSync(pointerFile(root), JSON.stringify({ ...readJsonAt(pointerFile(root)), reportDir: oldRel }, null, 2))
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--abandon').status, 0)
+    runReport(root, '--model', REAL_MODEL)
+    const dirs = readdirSync(join(root, 'docs', 'reports', 'evaluation', 'rule')).sort()
+    assert.equal(dirs.length, 2, `应新建本次戳目录，实际：${dirs.join('、')}`)
+    assert.ok(dirs.includes(oldName), '旧（放弃轮）目录仍在')
+    assert.equal(existsSync(join(root, oldRel, `rule-four-dim-report-${REAL_MODEL}.md`)), false, '放弃轮目录不得被重生成写回')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('BUDGET_WARN 由 budget.warnedAt 决定（重生成不漂移）', () => {
   const root = fixture()
   try {

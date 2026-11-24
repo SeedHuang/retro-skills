@@ -962,10 +962,10 @@ const evalRunFile = (root, rule) => join(ruleDataDir(root, rule), 'execution', '
 const readPointer = (root, rule) => readJsonIf(evalRunFile(root, rule))
 const sha256Of = (buf) => createHash('sha256').update(buf).digest('hex')
 
-/** 报告输出目录：指针指向的目录存在时复用（进行中轮 / 已收尾轮单独重生成都落回原目录）；否则新建带开始时间戳的目录（spec §4.2） */
+/** 报告输出目录：指针指向的目录存在且轮未放弃时复用（进行中轮 / 已收尾轮单独重生成都落回原目录）；已放弃或无指针则新建带开始时间戳的目录（spec §4.2） */
 export function resolveReportDir(root, rule, now = new Date()) {
   const ptr = readPointer(root, rule)
-  const pointed = ptr?.reportDir ? join(root, ptr.reportDir) : null
+  const pointed = ptr?.reportDir && !ptr.abandoned ? join(root, ptr.reportDir) : null
   if (pointed && existsSync(pointed)) return pointed
   return reportDirFor(root, rule, now)
 }
@@ -985,8 +985,12 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
       if (budget !== undefined) throw failReport(2, '本轮已完成：预算只能在 --init 时设定，请开新轮')
       return { reportDir: join(root, ptr.reportDir), startedAt: ptr.startedAt, idempotent: true }
     }
-    // 已放弃：先清掉遗留 active 槽（按各自 roundId 闭合计时），再继续建新轮
-    releaseAllActive(join(ruleDir, 'execution'), { outcome: 'abandon', now })
+    // 已放弃：尽力清掉遗留 active 槽（按各自 roundId 闭合计时）；清理失败只告警，不阻断开新轮
+    try {
+      releaseAllActive(join(ruleDir, 'execution'), { outcome: 'abandon', now })
+    } catch (e) {
+      console.error(`清理遗留槽位失败：${e.message}`)
+    }
   }
   const ruleText = join(root, 'rules', `${rule}.md`)
   if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
@@ -1027,11 +1031,15 @@ export function abandonRun({ root = REPO_ROOT, rule }) {
   if (!existsSync(ptrFile)) throw failReport(2, '没有可放弃的未完成轮')
   const ptr = readJsonIf(ptrFile)
   if (ptr.finishedAt || ptr.abandoned) throw failReport(2, '没有可放弃的未完成轮')
+  // 先尽力清掉遗留 active 槽；账本损坏 / 锁冲突只告警，不得把用户锁在旧轮
+  try {
+    releaseAllActive(join(ruleDataDir(root, rule), 'execution'), { outcome: 'abandon' })
+  } catch (e) {
+    console.error(`清理遗留槽位失败：${e.message}`)
+  }
   const runFile = join(root, ptr.reportDir, 'run.json')
   if (existsSync(runFile)) writeJsonFile(runFile, { ...readJsonIf(runFile), abandoned: true })
   writeJsonFile(ptrFile, { ...ptr, abandoned: true })
-  // 放弃轮不再收尾：清掉遗留 active 槽，避免下一轮被永久顶住（闭合失败只留偏差）
-  releaseAllActive(join(ruleDataDir(root, rule), 'execution'), { outcome: 'abandon' })
   return { reportDir: join(root, ptr.reportDir) }
 }
 
