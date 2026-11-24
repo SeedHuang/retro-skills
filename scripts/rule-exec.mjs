@@ -1753,7 +1753,7 @@ function runSlotAcquire(flags) {
   const execDir = execDirOf(flags)
   assertSlotRound(execDir, flags.rule, flags.model)
   const staleAfterSec = flags['stale-after'] === undefined ? DEFAULT_STALE_AFTER_SEC : Number(flags['stale-after'])
-  if (!Number.isInteger(staleAfterSec) || staleAfterSec < 0) throw fail(2, '--stale-after 必须是非负整数')
+  if (!Number.isInteger(staleAfterSec) || staleAfterSec < 1) throw fail(2, '--stale-after 必须是正整数')
   const { active, peak } = acquireSlot(execDir, {
     modelId: flags.model,
     kind: flags.kind,

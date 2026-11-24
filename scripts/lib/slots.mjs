@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { closeInterval, stampInterval } from './timing.mjs'
+import { appendDeviation } from './deviations.mjs'
 
 const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600
@@ -37,7 +38,21 @@ function roundIdOf(execDir) {
 export function readSlots(execDir) {
   const file = ledgerFile(execDir)
   if (!existsSync(file)) return emptyState()
-  return { ...emptyState(), ...readJson(file) }
+  let doc
+  try {
+    doc = readJson(file)
+  } catch {
+    throw fail(2, `调度账本损坏：${file} 不是合法 JSON`)
+  }
+  const shapeOk =
+    doc !== null &&
+    typeof doc === 'object' &&
+    typeof doc.limit === 'number' &&
+    Array.isArray(doc.active) &&
+    typeof doc.peak === 'number' &&
+    Array.isArray(doc.events)
+  if (!shapeOk) throw fail(2, `调度账本损坏：${file} 结构不合规（需 limit/active/peak/events）`)
+  return { limit: doc.limit, active: doc.active, peak: doc.peak, events: doc.events }
 }
 
 /** mkdirSync 建目录是原子的：持锁执行，退出时释放 */
@@ -49,7 +64,7 @@ function withLock(execDir, fn) {
       mkdirSync(lock)
       break
     } catch (e) {
-      if (e.code !== 'EEXIST') throw e
+      if (e.code !== 'EEXIST') throw fail(2, `调度锁创建失败：${e.message}`)
       if (i >= LOCK_RETRY_MS.length) throw fail(2, `调度账本被占用：${lock}`)
       sleep(LOCK_RETRY_MS[i])
     }
@@ -78,16 +93,32 @@ const eventOf = (entry, action, at, extra = {}) => ({
   ...extra,
 })
 
+/** 按占槽条目自身记录的 roundId 闭合区间；失败只记偏差，不阻断账本更新（否则槽位永久卡死并 exit 1） */
+function closeSlotInterval(execDir, entry, at, action) {
+  try {
+    closeInterval(execDir, { modelId: entry.modelId, roundId: entry.roundId, kind: entry.kind, sessionId: entry.sessionId }, at)
+  } catch (e) {
+    appendDeviation(execDir, {
+      kind: 'slot-close-failed',
+      action,
+      modelId: entry.modelId,
+      sessionId: entry.sessionId,
+      slotKind: entry.kind,
+      roundId: entry.roundId,
+      reason: e.message,
+    })
+  }
+}
+
 /** 就地剔除超时占槽：写 stale-release 事件，并以检测时刻闭合区间；返回是否有变更 */
 function pruneInPlace(execDir, state, staleAfterSec, at) {
   const cutoff = at.getTime() - staleAfterSec * 1000
   const stale = state.active.filter((a) => Date.parse(a.startedAt) <= cutoff)
   if (stale.length === 0) return false
   state.active = state.active.filter((a) => Date.parse(a.startedAt) > cutoff)
-  const roundId = roundIdOf(execDir)
   for (const a of stale) {
     state.events.push(eventOf(a, 'stale-release', at))
-    closeInterval(execDir, { modelId: a.modelId, roundId, kind: a.kind, sessionId: a.sessionId }, at)
+    closeSlotInterval(execDir, a, at, 'stale-release')
   }
   return true
 }
@@ -116,8 +147,9 @@ export function acquireSlot(execDir, { modelId, kind, sessionId, staleAfterSec =
       writeState(execDir, state)
       throw fail(3, 'SLOTS_FULL: 4 个槽位已满')
     }
-    stampInterval(execDir, { modelId, roundId: roundIdOf(execDir), kind, sessionId }, at)
-    state.active.push({ ...entry, startedAt: at.toISOString() })
+    const roundId = roundIdOf(execDir)
+    stampInterval(execDir, { modelId, roundId, kind, sessionId }, at)
+    state.active.push({ ...entry, roundId, startedAt: at.toISOString() })
     state.peak = Math.max(Number(state.peak) || 0, state.active.length)
     state.events.push(eventOf(entry, 'acquire', at))
     writeState(execDir, state)
@@ -125,17 +157,18 @@ export function acquireSlot(execDir, { modelId, kind, sessionId, staleAfterSec =
   })
 }
 
-/** 释放：按 modelId + sessionId（+ kind，给了才比对）找活跃占位；找不到 exit 2 */
+/** 释放：按 modelId + sessionId（+ kind，给了才比对）找活跃占位；找不到或多条未消歧 exit 2 */
 export function releaseSlot(execDir, { modelId, kind, sessionId, outcome, now } = {}) {
   const at = toDate(now)
   return withLock(execDir, () => {
     const state = readSlots(execDir)
-    const idx = state.active.findIndex(
+    const matches = state.active.filter(
       (a) => a.modelId === modelId && a.sessionId === sessionId && (kind === undefined || a.kind === kind),
     )
-    if (idx < 0) throw fail(2, `未找到活跃槽位：${sessionId}${kind === undefined ? '' : `/${kind}`}`)
-    const [entry] = state.active.splice(idx, 1)
-    closeInterval(execDir, { modelId: entry.modelId, roundId: roundIdOf(execDir), kind: entry.kind, sessionId: entry.sessionId }, at)
+    if (matches.length === 0) throw fail(2, `未找到活跃槽位：${sessionId}${kind === undefined ? '' : `/${kind}`}`)
+    if (matches.length > 1) throw fail(2, `同会话存在多个槽位：请给 --kind 消歧（${sessionId}）`)
+    const [entry] = state.active.splice(state.active.indexOf(matches[0]), 1)
+    closeSlotInterval(execDir, entry, at, 'release')
     state.events.push(eventOf(entry, 'release', at, outcome === undefined ? {} : { outcome }))
     writeState(execDir, state)
     return state

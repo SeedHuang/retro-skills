@@ -2045,19 +2045,42 @@ test('recordExecRun：跨 specVersion 同名 submissionId 两份共存、不覆�
 })
 
 // ── 4 槽调度账本（slot-acquire / slot-release）──
-const root = mkdtempSync(join(tmpdir(), 'slot-cli-'))
-const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
-const roundDir = join(root, 'docs', 'reports', 'evaluation', 'rule', '20260101000000-demo-four-dim')
-mkdirSync(execDir, { recursive: true }); mkdirSync(roundDir, { recursive: true })
-writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({ reportDir: 'docs/reports/evaluation/rule/20260101000000-demo-four-dim', startedAt: new Date().toISOString(), specVersion: 'v1', finishedAt: null, abandoned: false }))
+const slotCliRoot = () => {
+  const root = mkdtempSync(join(tmpdir(), 'slot-cli-'))
+  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+  mkdirSync(execDir, { recursive: true })
+  writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({ reportDir: 'docs/reports/evaluation/rule/20260101000000-demo-four-dim', startedAt: new Date().toISOString(), specVersion: 'v1', finishedAt: null, abandoned: false }))
+  return { root, execDir }
+}
 
 test('slot CLI：第 5 个 exit 3；未 release 再占 exit 2；计时区间闭合', () => {
-  const run = (...a) => spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'm1', '--root', root, ...a], { encoding: 'utf8' })
-  for (const s of ['S1', 'S2', 'S3', 'S4']) assert.equal(run('--session-id', s, '--kind', 'exec').status, 0)
-  assert.equal(run('--session-id', 'S5', '--kind', 'exec').status, 3)
-  assert.equal(run('--session-id', 'S1', '--kind', 'exec').status, 2)
-  const timing = join(execDir, 'timing', 'm1', '20260101000000-demo-four-dim', 'exec', 'S1.json')
-  assert.ok(existsSync(timing))
-  assert.equal(spawnSync(process.execPath, [CLI, 'slot-release', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--outcome', 'ok', '--root', root], { encoding: 'utf8' }).status, 0)
-  assert.ok(JSON.parse(readFileSync(timing, 'utf8')).intervals[0].endedAt)
+  const { root, execDir } = slotCliRoot()
+  try {
+    const run = (...a) => spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'm1', '--root', root, ...a], { encoding: 'utf8' })
+    for (const s of ['S1', 'S2', 'S3', 'S4']) assert.equal(run('--session-id', s, '--kind', 'exec').status, 0)
+    assert.equal(run('--session-id', 'S5', '--kind', 'exec').status, 3)
+    assert.equal(run('--session-id', 'S1', '--kind', 'exec').status, 2)
+    const staleZero = run('--session-id', 'S6', '--kind', 'exec', '--stale-after', '0')
+    assert.equal(staleZero.status, 2, '--stale-after 0 非法')
+    assert.match(`${staleZero.stderr}${staleZero.stdout}`, /--stale-after/)
+    const timing = join(execDir, 'timing', 'm1', '20260101000000-demo-four-dim', 'exec', 'S1.json')
+    assert.ok(existsSync(timing))
+    assert.equal(spawnSync(process.execPath, [CLI, 'slot-release', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--outcome', 'ok', '--root', root], { encoding: 'utf8' }).status, 0)
+    assert.ok(JSON.parse(readFileSync(timing, 'utf8')).intervals[0].endedAt)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('slot CLI：缺 --model → exit 2 且不产生 timing / 账本', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    const r = spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--session-id', 'S1', '--kind', 'exec', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(`${r.stderr}${r.stdout}`, /必须给 --model/)
+    assert.equal(existsSync(join(execDir, 'timing')), false)
+    assert.equal(existsSync(join(execDir, 'scheduling.json')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
