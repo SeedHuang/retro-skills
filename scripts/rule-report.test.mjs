@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf, roundDurationOf, independenceSummary, statusWithGates, segmentSpans, collectIndependence } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf, roundDurationOf, independenceSummary, statusWithGates, segmentSpans, collectIndependence, roundGates, renderPerfRows, roundPeakOf } from './rule-report.mjs'
 import { migrateRule } from './rule-run.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
@@ -767,6 +767,15 @@ function ageRound(root, ms = 60000) {
   const ptr = readJsonAt(p)
   ptr.startedAt = new Date(Date.now() - ms).toISOString()
   writeFileSync(p, JSON.stringify(ptr, null, 2))
+  // 真实流程里 run.json 与指针的 startedAt 同值（--init 一次写入）：模拟轮龄须同步改旧
+  const runFile = join(root, ptr.reportDir, 'run.json')
+  if (existsSync(runFile)) {
+    const run = readJsonAt(runFile)
+    if (run.startedAt) {
+      run.startedAt = ptr.startedAt
+      writeFileSync(runFile, JSON.stringify(run, null, 2))
+    }
+  }
 }
 
 test('--init：建本地戳目录，写 run.json（含严格标记）、eval-run.json 与标记（AC5 / TC-RD-01/04）', () => {
@@ -1786,4 +1795,111 @@ test('BUDGET_WARN 由 budget.warnedAt 决定（重生成不漂移）', () => {
     writeFileSync(join(dir, 'budget.json'), '{bad json')
     assert.match(render(), /未设预算/, '损坏 budget.json 应降级，不抛错')
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── Task 6：SLOW 与「段 ≤ 轮」 ──
+function seedTimedRound({ peak = 4, roundMs = 600000, offsetStartMs = 0, intervalMs = null }) {
+  const root = fullFixture()
+  const base = new Date('2026-01-01T00:00:00.000Z').getTime()
+  const iso = (ms) => new Date(base + ms).toISOString()
+  const reportRel = `docs/reports/evaluation/rule/20260101000000-${REAL_RULE}-four-dim`
+  const roundId = basename(reportRel)
+  const ruleBase = `tools/docgen/models/rules/jsons/${REAL_RULE}`
+  // 真实布局（lib/timing.mjs timingFileFor）：<sub>/timing/<modelId>/<roundId>/<kind>/<sessionId>.json，记录含 intervals 数组
+  const entries = []
+  const add = (sub, kind, sessionId) => entries.push({ sub, kind, sessionId, startedAt: iso(offsetStartMs), endedAt: iso(offsetStartMs + 1000) })
+  for (const k of ['Q1', 'Q2', 'Q3', 'Q4', 'batch1', 'batch2', 'batch3', 'T-01', 'T-02', 'T-03', 'T-04', 'T-05', 'T-06']) add('understanding', 'understanding', k)
+  for (const t of ['T01', 'T02', 'T03', 'T04']) {
+    for (const i of ['1', '2', '3']) add('execution', 'exec', `${t}-${i}`)
+    for (const i of ['1', '2', '3']) for (const r of ['R1', 'R2', 'R3']) add('execution', 'replay', `${t}-${i}-${r}`)
+  }
+  for (const k of ['ST-01', 'ST-02', 'ST-03', 'ST-04']) add('execution', 'stability', k)
+  if (intervalMs != null) for (const e of entries) e.endedAt = new Date(Date.parse(e.startedAt) + intervalMs).toISOString()
+  const write = (rel, obj) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(obj)) }
+  for (const e of entries) write(`${ruleBase}/${e.sub}/timing/${REAL_MODEL}/${roundId}/${e.kind}/${e.sessionId}.json`, { modelId: REAL_MODEL, roundId, kind: e.kind, sessionId: e.sessionId, intervals: [{ startedAt: e.startedAt, endedAt: e.endedAt }] })
+  write(join(reportRel, 'run.json'), { rule: REAL_RULE, model: REAL_MODEL, startedAt: iso(0), finishedAt: iso(roundMs), durationMs: roundMs, strictIndependence: true })
+  write(`tools/docgen/models/rules/jsons/${REAL_RULE}/execution/scheduling.json`, {
+    rule: REAL_RULE, model: REAL_MODEL, limit: 4, active: [], peak,
+    events: [
+      { action: 'acquire', sessionId: 'S1', at: iso(1000) },
+      { action: 'acquire', sessionId: 'S2', at: iso(1100) },
+      { action: 'acquire', sessionId: 'S3', at: iso(1200) },
+      { action: 'acquire', sessionId: 'S4', at: iso(1300) },
+      { action: 'release', sessionId: 'S1', at: iso(roundMs - 1000) },
+      { action: 'release', sessionId: 'S2', at: iso(roundMs - 1000) },
+      { action: 'release', sessionId: 'S3', at: iso(roundMs - 1000) },
+      { action: 'release', sessionId: 'S4', at: iso(roundMs - 1000) },
+    ].filter((e) => (peak >= 4 ? true : !['S4'].includes(e.sessionId))),
+  })
+  return { root, reportRel, base }
+}
+
+// 与 generateReports 渲染路径一致：分段按轮窗口钳制后渲染 perf 行
+const renderSeeded = (root, reportRel) => {
+  const cfg = locateConfig(root, REAL_RULE)
+  const { cases, answers } = loadInputs(cfg)
+  const reportDir = join(root, reportRel)
+  const run = JSON.parse(readFileSync(join(reportDir, 'run.json'), 'utf8'))
+  const seg = segmentSpans({ root, rule: REAL_RULE, modelId: REAL_MODEL, roundId: basename(reportRel), now: new Date(run.finishedAt), legacy: false, window: { start: Date.parse(run.startedAt), end: Date.parse(run.finishedAt) } })
+  return renderReport({ cfg, root, result: RESULT, cases, answers, version: 'v9', generatedAt: '2026-01-01T00:00:00Z', snapshotPath: cfg.snapshot, model: REAL_MODEL, modelId: REAL_MODEL, reportDir, perfRows: renderPerfRows(run, seg.spans), incomplete: seg.incomplete, roundGates: roundGates(root, REAL_RULE, reportDir) })
+}
+
+test('SLOW：4 并发 10 min → INCOMPLETE（SLOW）', () => {
+  const { root, reportRel } = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    const md = renderSeeded(root, reportRel)
+    assert.match(md, /状态：INCOMPLETE（SLOW）/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('SLOW：3 并发 9/12 min 都不 SLOW，且耗时段写 3 并发，10–13 min', () => {
+  for (const roundMs of [540000, 720000]) {
+    const { root, reportRel } = seedTimedRound({ peak: 3, roundMs })
+    try {
+      const md = renderSeeded(root, reportRel)
+      assert.doesNotMatch(md, /SLOW/)
+      assert.match(md, /3 并发，10[–-]13 min/)
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  }
+})
+
+test('段 > 轮 → 该段未完成 + INCOMPLETE；起点早于轮 → clamped 且仍 INCOMPLETE', () => {
+  const a = seedTimedRound({ peak: 4, roundMs: 600000, intervalMs: 700000 })
+  try {
+    const md = renderSeeded(a.root, a.reportRel)
+    assert.match(md, /状态：INCOMPLETE｜/)
+    assert.match(md, /观察项 timing-inconsistent/)
+    assert.match(md, /\| 理解度 \| 未完成 \|/)
+  } finally { rmSync(a.root, { recursive: true, force: true }) }
+  const b = seedTimedRound({ peak: 4, roundMs: 600000, offsetStartMs: -300000 })
+  try {
+    const md = renderSeeded(b.root, b.reportRel)
+    assert.match(md, /观察项 clamped/)
+    // 区间整体早于轮窗口：钳制后无剩余 → 该段未完成（不得用窗口外时刻补齐）
+    assert.match(md, /\| 理解度 \| 未完成 \|/)
+  } finally { rmSync(b.root, { recursive: true, force: true }) }
+})
+
+test('roundPeakOf：stale-release 计释放、同时刻先释放后占、窗口外不计、at 非法整体 null（spec §5.3）', () => {
+  const iso = (ms) => new Date(Date.parse('2026-01-01T00:00:00Z') + ms).toISOString()
+  const [s, e] = [Date.parse(iso(0)), Date.parse(iso(10000))]
+  assert.equal(roundPeakOf([
+    { action: 'acquire', at: iso(1000) }, { action: 'acquire', at: iso(2000) }, { action: 'acquire', at: iso(3000) },
+    { action: 'stale-release', at: iso(4000) }, { action: 'acquire', at: iso(5000) },
+  ], s, e), 3)
+  // 同一时刻 release 先于 acquire：峰值 2 而非 3
+  assert.equal(roundPeakOf([
+    { action: 'acquire', at: iso(1000) }, { action: 'acquire', at: iso(2000) },
+    { action: 'release', at: iso(2000) }, { action: 'acquire', at: iso(2000) },
+  ], s, e), 2)
+  // 窗口外事件不计入
+  assert.equal(roundPeakOf([
+    { action: 'acquire', at: iso(-5000) }, { action: 'release', at: iso(-1000) },
+  ], s, e), 0)
+  // 未配对 release 忽略
+  assert.equal(roundPeakOf([{ action: 'release', at: iso(1000) }, { action: 'acquire', at: iso(2000) }], s, e), 1)
+  // 任一 at 缺失/非法 → null（调用方回退累计 peak）
+  assert.equal(roundPeakOf([{ action: 'acquire', at: 'nope' }], s, e), null)
+  assert.equal(roundPeakOf([{ action: 'acquire' }], s, e), null)
+  assert.equal(roundPeakOf(undefined, s, e), null)
 })

@@ -182,7 +182,7 @@ export function buildTables(cases, answers, result) {
   return { judgeRows, writeRows }
 }
 
-export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, modelId, fact, perfComplete = true, perfRows = '', reportDir, incomplete = false, independence }) {
+export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, modelId, fact, perfComplete = true, perfRows = '', reportDir, incomplete = false, independence, roundGates = null }) {
   const template = readFileSync(join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'), 'utf8')
   const d = result.dimensions
   const scopes = result.byScope ?? {}
@@ -402,7 +402,12 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   ].join('\n')
 
   const overall = overallStatus(root, cfg.rule, result, factResult, { modelId, perfComplete }).status
-  const status = statusWithGates({ strict, independence: independenceStats, incomplete, overall }).status
+  const status = statusWithGates({ strict, independence: independenceStats, incomplete, overall, slow: roundGates?.slow, inconsistent: roundGates?.inconsistent }).status
+  const gatesNotes = []
+  if (roundGates?.clamped) gatesNotes.push('> 观察项 clamped：计时区间早于轮窗口，已钳制到轮窗口')
+  if (roundGates?.inconsistent) gatesNotes.push('> 观察项 timing-inconsistent：段耗时超过整轮，该段置未完成')
+  if (roundGates?.peak != null && roundGates.peak <= 3 && roundGates.roundMs != null) gatesNotes.push(`> 性能对照：${roundGates.peak} 并发，10–13 min（4 并发基准 10 min）`)
+  const perfOut = gatesNotes.length ? `${gatesNotes.join('\n')}\n${perfRows}` : perfRows
 
   const md = template
     .replaceAll('{{rule}}', cfg.rule)
@@ -427,7 +432,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     .replaceAll('{{understandingSection}}', understandingSection ?? buildUnderstandingSection(root, cfg.rule, { modelId }))
     .replaceAll('{{executionSection}}', executionSection ?? buildExecutionSection(root, cfg.rule, { modelId }))
     .replaceAll('{{rerunCommand}}', rerun)
-    .replaceAll('{{perfRows}}', perfRows)
+    .replaceAll('{{perfRows}}', perfOut)
   return md
 }
 
@@ -1198,8 +1203,9 @@ export function independenceSummary({ under = {}, exec = {}, replay = {}, stabil
 }
 
 /** 报告总状态门（spec §5.3）：未闭合区间 → INCOMPLETE；strict 轮独立性未证明 → INCOMPLETE；否则沿用 overall */
-export function statusWithGates({ strict = false, independence, incomplete = false, overall }) {
-  if (incomplete === true) return { status: 'INCOMPLETE' }
+export function statusWithGates({ strict = false, independence, incomplete = false, overall, slow = false, inconsistent = false }) {
+  if (incomplete === true || inconsistent === true) return { status: 'INCOMPLETE' }
+  if (slow === true) return { status: 'INCOMPLETE（SLOW）' }
   if (strict === true && (independence?.proven ?? 0) < (independence?.total ?? 0)) return { status: 'INCOMPLETE' }
   return { status: overall }
 }
@@ -1297,11 +1303,13 @@ const intervalPointsOf = (base, kind, { modelId, roundId }) => {
  * start = 最早 startedAt，end = 最晚 endedAt。任一会话有未闭合区间时该段置 null（报告写「未完成」）。
  * 新路径无数据且 legacy=true 时回退旧平铺计时（按 meta.kind 聚合，段末取 now），并标记 legacy:true。
  */
-export function segmentSpans({ root, rule, modelId, roundId, now = new Date(), legacy = false }) {
+export function segmentSpans({ root, rule, modelId, roundId, now = new Date(), legacy = false, window = null }) {
   const base = ruleDataDir(root, rule)
   const nowMs = now.getTime()
   const points = Object.fromEntries(SPAN_KINDS.map(([name, kind]) => [name, intervalPointsOf(base, kind, { modelId, roundId })]))
   const incomplete = Object.values(points).some((ps) => ps.some((p) => p?.startedAt && !p?.endedAt))
+  let clamped = false
+  let inconsistent = false
   const spanOf = (ps) => {
     // 未闭合区间：该段写「未完成」，不得用收尾时刻补齐（spec §6.4 / AC8 / TIME-N1/N2）
     if (ps.some((p) => p?.startedAt && !p?.endedAt)) return null
@@ -1309,7 +1317,18 @@ export function segmentSpans({ root, rule, modelId, roundId, now = new Date(), l
     if (!starts.length) return null
     const ends = ps.map((p) => Date.parse(p?.endedAt)).filter(Number.isFinite)
     if (!ends.length) return null
-    return { start: Math.min(...starts), end: Math.max(...ends), ms: unionMs(ps) }
+    const raw = { start: Math.min(...starts), end: Math.max(...ends), ms: unionMs(ps) }
+    if (window) {
+      // 段 > 轮：物理不可能 → 该段置未完成并记 inconsistent（spec §5.3）
+      if (raw.ms > window.end - window.start) { inconsistent = true; return null }
+      if (raw.start < window.start || raw.end > window.end) {
+        clamped = true
+        const s = Math.max(raw.start, window.start)
+        const e = Math.min(raw.end, window.end)
+        return e > s ? { start: s, end: e, ms: e - s } : null
+      }
+    }
+    return raw
   }
   const spans = Object.fromEntries(SPAN_KINDS.map(([name]) => [name, spanOf(points[name])]))
   let usedLegacy = false
@@ -1333,7 +1352,52 @@ export function segmentSpans({ root, rule, modelId, roundId, now = new Date(), l
       usedLegacy = true
     }
   }
-  return { spans, incomplete, legacy: usedLegacy }
+  return { spans, incomplete, legacy: usedLegacy, clamped, inconsistent }
+}
+
+/** 本轮峰值并发（spec §5.3）：按 acquire/release 事件扫描线；at 非法/缺失 → null */
+export function roundPeakOf(events, startMs, endMs) {
+  if (!Array.isArray(events)) return null
+  const evs = []
+  for (const e of events) {
+    const t = Date.parse(e?.at ?? '')
+    if (!Number.isFinite(t)) return null
+    if (e.action === 'acquire') evs.push([t, 1])
+    else if (e.action === 'release' || e.action === 'stale-release') evs.push([t, -1])
+  }
+  evs.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  let cur = 0
+  let peak = 0
+  for (const [t, d] of evs) {
+    cur = Math.max(0, cur + d)
+    if (t >= startMs && t <= endMs && cur > peak) peak = cur
+  }
+  return peak
+}
+
+/** 本轮门值（spec §5.3）：roundMs / peak / SLOW / clamped / inconsistent */
+export function roundGates(root, rule, reportDir) {
+  const run = readJsonOrNull(join(reportDir, 'run.json'))
+  const startMs = Date.parse(run?.startedAt ?? '')
+  const endMs = Date.parse(run?.finishedAt ?? '')
+  const roundMs = Number.isFinite(run?.durationMs) && run.durationMs > 0 ? run.durationMs : (Number.isFinite(startMs) && Number.isFinite(endMs) ? endMs - startMs : null)
+  // 账本损坏不阻断（与 renderReport 的 peak 降级一致）：按 peak 未知处理
+  const sched = readJsonOrNull(join(ruleDataDir(root, rule), 'execution', 'scheduling.json'))
+  let peak = null
+  if (sched && Number.isFinite(startMs) && Number.isFinite(endMs)) {
+    try { peak = roundPeakOf(sched.events ?? [], startMs, endMs) } catch { peak = null }
+  }
+  if (peak == null) peak = Number.isFinite(sched?.peak) ? sched.peak : null
+  const p = peak ?? 4
+  const slow = roundMs != null && ((p >= 4 && roundMs >= 600000) || (p <= 3 && roundMs >= 780000))
+  let clamped = false
+  let inconsistent = false
+  if (roundMs != null && Number.isFinite(startMs) && Number.isFinite(endMs)) {
+    const seg = segmentSpans({ root, rule, modelId: run?.model, roundId: basename(reportDir), now: new Date(endMs), legacy: false, window: { start: startMs, end: endMs } })
+    clamped = seg.clamped
+    inconsistent = seg.inconsistent
+  }
+  return { roundMs, peak, slow, clamped, inconsistent }
 }
 
 /** §5 实测耗时五行；任一段缺失写「未完成」 */
@@ -1382,6 +1446,10 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
   // legacy = run.json 不存在或没有 strictIndependence 字段；显式 false 不算 legacy
   const legacy = !contextRun || !Object.prototype.hasOwnProperty.call(contextRun, 'strictIndependence')
   const runMeta = activeRunMeta(root, rule)
+  // 段 ≤ 轮（spec §5.3）：渲染路径同样按轮窗口钳制；run.json 时间不全时不钳（legacy 放行）
+  const winStart = Date.parse(contextRun?.startedAt ?? '')
+  const winEnd = Date.parse(contextRun?.finishedAt ?? '')
+  const segWindow = Number.isFinite(winStart) && Number.isFinite(winEnd) && winEnd > winStart ? { start: winStart, end: winEnd } : null
   const seg = segmentSpans({
     root,
     rule,
@@ -1389,13 +1457,15 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
     roundId: basename(contextDir),
     now: runMeta?.finishedAt ? new Date(runMeta.finishedAt) : new Date(),
     legacy,
+    window: segWindow,
   })
   const perfComplete = Boolean(runMeta?.durationMs > 0 && Object.values(seg.spans).every(Boolean))
   const independence = independenceSummary(collectIndependence(root, rule, model))
+  const gates = roundGates(root, rule, contextDir)
   const md = renderReport({
     cfg, root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot,
     model, modelId: model, fact, perfComplete, perfRows: renderPerfRows(runMeta, seg.spans),
-    reportDir: contextDir, incomplete: seg.incomplete, independence,
+    reportDir: contextDir, incomplete: seg.incomplete, independence, roundGates: gates,
   })
   writeFileSync(out, md)
   const overall = overallStatus(root, rule, result, fact, { modelId: model, perfComplete })
@@ -1404,8 +1474,10 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
     independence,
     incomplete: seg.incomplete,
     overall: overall.status,
+    slow: gates.slow,
+    inconsistent: gates.inconsistent,
   }).status
-  return { out, status, ok: overall.ok && status !== 'INCOMPLETE' }
+  return { out, status, ok: overall.ok && status !== 'INCOMPLETE', gates }
 }
 
 export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
