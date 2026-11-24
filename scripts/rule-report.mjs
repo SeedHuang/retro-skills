@@ -406,6 +406,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const gatesNotes = []
   if (roundGates?.clamped) gatesNotes.push('> 观察项 clamped：计时区间早于轮窗口，已钳制到轮窗口')
   if (roundGates?.inconsistent) gatesNotes.push('> 观察项 timing-inconsistent：段耗时超过整轮，该段置未完成')
+  if (roundGates?.duplicate) gatesNotes.push(`> 观察项 duplicate-stamp：${roundGates.duplicate} 个旧平铺计时键有重复打点（previous 非空）`)
   if (roundGates?.peak != null && roundGates.peak <= 3 && roundGates.roundMs != null) gatesNotes.push(`> 性能对照：${roundGates.peak} 并发，10–13 min（4 并发基准 10 min）`)
   const perfOut = gatesNotes.length ? `${gatesNotes.join('\n')}\n${perfRows}` : perfRows
 
@@ -1397,7 +1398,18 @@ export function roundGates(root, rule, reportDir) {
     clamped = seg.clamped
     inconsistent = seg.inconsistent
   }
-  return { roundMs, peak, slow, clamped, inconsistent }
+  // R4 观察项：旧平铺计时键 previous 非空 = 重复打点（只计数，不改状态）
+  let duplicate = 0
+  for (const sub of ['understanding', 'execution']) {
+    const dir = join(ruleDataDir(root, rule), sub, 'timing')
+    if (!existsSync(dir)) continue
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith('.json')) continue
+      const rec = readJsonOrNull(join(dir, f))
+      if (Array.isArray(rec?.previous) && rec.previous.length) duplicate += 1
+    }
+  }
+  return { roundMs, peak, slow, clamped, inconsistent, duplicate }
 }
 
 /** §5 实测耗时五行；任一段缺失写「未完成」 */

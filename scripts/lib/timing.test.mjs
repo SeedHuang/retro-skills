@@ -49,6 +49,21 @@ test('同键再次派发覆盖主记录，previous 保留历史且最多 5 条',
   }
 })
 
+test('stampStart 重复打点（previous 非空）→ stderr 告警 WARN duplicate-stamp', (t) => {
+  const base = tempBase()
+  const seen = []
+  t.mock.method(console, 'error', (...a) => seen.push(a.join(' ')))
+  try {
+    stampStart(base, 'T01-E1', {}, new Date('2026-11-23T12:00:00.000Z'))
+    assert.equal(seen.length, 0, '首次打点不告警')
+    stampStart(base, 'T01-E1', {}, new Date('2026-11-23T12:00:01.000Z'))
+    assert.equal(seen.length, 1)
+    assert.match(seen[0], /WARN duplicate-stamp T01-E1 previous=1/)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
 test('readStart：文件不存在返回 null；带 BOM 可解析', () => {
   const base = tempBase()
   try {

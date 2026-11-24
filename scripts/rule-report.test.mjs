@@ -1,7 +1,7 @@
 // rule-report 测试：配置定位 / 缺件判定 / 两池合并 / 报告渲染
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cpSync, copyFileSync, existsSync, appendFileSync, mkdtempSync, mkdirSync, readdirSync, renameSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, copyFileSync, existsSync, appendFileSync, mkdtempSync, mkdirSync, readdirSync, renameSync, statSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1902,4 +1902,22 @@ test('roundPeakOf：stale-release 计释放、同时刻先释放后占、窗口�
   assert.equal(roundPeakOf([{ action: 'acquire', at: 'nope' }], s, e), null)
   assert.equal(roundPeakOf([{ action: 'acquire' }], s, e), null)
   assert.equal(roundPeakOf(undefined, s, e), null)
+})
+
+test('重复打点观察项：旧平铺键 previous 非空 → roundGates.duplicate 计数并进报告', () => {
+  const seeded = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    const uDir = join(seeded.root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE, 'understanding', 'timing')
+    const eDir = join(seeded.root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE, 'execution', 'timing')
+    // 清掉夹具继承的平铺打点，只留本用例可控的两个键
+    for (const dir of [uDir, eDir]) for (const f of readdirSync(dir)) { const p = join(dir, f); if (statSync(p).isFile()) rmSync(p) }
+    writeFileSync(join(uDir, 'Q9.json'), JSON.stringify({ key: 'Q9', startedAt: '2026-01-01T00:00:00.000Z', previous: ['2025-12-31T00:00:00.000Z'] }))
+    writeFileSync(join(uDir, 'Q8.json'), JSON.stringify({ key: 'Q8', startedAt: '2026-01-01T00:00:00.000Z' }))
+    const gates = roundGates(seeded.root, REAL_RULE, join(seeded.root, seeded.reportRel))
+    assert.equal(gates.duplicate, 1)
+    const md = renderSeeded(seeded.root, seeded.reportRel)
+    assert.match(md, /观察项 duplicate-stamp.*重复打点/)
+    // 观察项不改状态：仍是 SLOW 那条
+    assert.match(md, /状态：INCOMPLETE（SLOW）/)
+  } finally { rmSync(seeded.root, { recursive: true, force: true }) }
 })

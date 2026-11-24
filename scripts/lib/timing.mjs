@@ -22,6 +22,8 @@ export function stampStart(base, key, meta = {}, now = new Date()) {
   const old = readStart(base, key)
   const startedAt = now.toISOString()
   const previous = old ? [...(old.previous ?? []), old.startedAt].slice(-5) : []
+  // R4：重复打点即告警（派发方不该静默覆盖上一轮计时）
+  if (previous.length) console.error(`WARN duplicate-stamp ${key} previous=${previous.length}`)
   const rec = { key, startedAt, meta, ...(previous.length ? { previous } : {}) }
   writeFileSync(file, `${JSON.stringify(rec, null, 2)}\n`)
   return rec
