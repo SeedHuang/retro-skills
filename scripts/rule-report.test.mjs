@@ -1,7 +1,7 @@
 // rule-report 测试：配置定位 / 缺件判定 / 两池合并 / 报告渲染
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cpSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, renameSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1453,5 +1453,106 @@ test('scheduling.json 损坏 → peak 写 —，--finish 不失败', () => {
     const r = runReport(root, '--model', REAL_MODEL, '--finish')
     assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
     assert.match(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /peak（累计） —/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── 收尾后单独重生成 / 独立性按 runId / abandon 清槽 / BUDGET_WARN ──
+const EXEC_CLI = fileURLToPath(new URL('./rule-exec.mjs', import.meta.url))
+const pointerFile = (root) => join(realRuleDir(root), 'execution', 'eval-run.json')
+const pickLines = (md, re) => md.split('\n').filter((l) => re.test(l))
+
+test('--finish 后单独重生成：复用原报告目录，状态 / 四段时长 / 积分行与原轮一致', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--budget', '50').status, 0)
+    // 目录戳改成远古时间，确保收尾时的“新建戳目录”逻辑一定落在不同名字上
+    const created = pointerOf(root).reportDir
+    const oldName = `19990101000000-${REAL_RULE}-four-dim`
+    const oldRel = `docs/reports/evaluation/rule/${oldName}`
+    renameSync(join(root, created), join(root, oldRel))
+    writeFileSync(pointerFile(root), JSON.stringify({ ...readJsonAt(pointerFile(root)), reportDir: oldRel }, null, 2))
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10').status, 0)
+    seedRoundSegments(root, oldName)
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0, '带区间与预算的 strict 轮可以收尾')
+
+    const file = join(root, oldRel, `rule-four-dim-report-${REAL_MODEL}.md`)
+    const md1 = readFileSync(file, 'utf8')
+    assert.match(md1, /实测 10 \/ 估算 0 \/ 上限 50/)
+    const fourSeg = (md) => pickLines(md, /^\| (整轮|理解度|执行度|复述|稳定性) \|/)
+    assert.ok(fourSeg(md1).every((l) => !l.includes('未完成')), '原轮四段应已实测')
+
+    // 无 --init / --finish 的普通重生成：必须落回原目录，不新建戳目录
+    runReport(root, '--model', REAL_MODEL)
+    assert.equal(pointerOf(root).reportDir, oldRel)
+    assert.deepEqual(readdirSync(join(root, 'docs', 'reports', 'evaluation', 'rule')), [oldName], '不得新建报告目录')
+    const md2 = readFileSync(file, 'utf8')
+    assert.deepEqual(pickLines(md2, /^> 状态：/), pickLines(md1, /^> 状态：/), '整体状态不得因重生成漂移')
+    assert.deepEqual(fourSeg(md2), fourSeg(md1), '四段时长不得因重生成漂移')
+    assert.deepEqual(pickLines(md2, /\| 积分 \|/), pickLines(md1, /\| 积分 \|/), '积分行不得因重生成漂移')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('collectIndependence：复述按 runId 聚合，旧 run 三份重复 sessionId → unproven 含该 runId', () => {
+  const root = fixture()
+  try {
+    const base = 'tools/docgen/models/rules/jsons/demo/execution'
+    const put = (rel, obj) => {
+      const p = join(root, rel)
+      mkdirSync(dirname(p), { recursive: true })
+      writeFileSync(p, JSON.stringify(obj))
+    }
+    put(`${base}/tasks.json`, { rule: 'demo', tasks: [{ id: 'T01' }] })
+    for (const runId of ['T01-1', 'T01-2', 'T01-3']) put(`${base}/runs/M1/${runId}.json`, { runId, taskId: 'T01', modelId: 'M1' })
+    const sessions = { 'T01-1': ['S1', 'S1', 'S2'], 'T01-2': ['S4', 'S5', 'S6'], 'T01-3': ['S7', 'S8', 'S9'] }
+    for (const [runId, sids] of Object.entries(sessions)) {
+      sids.forEach((sessionId, i) => put(`${base}/replays/M1/${runId}-R${i + 1}.json`, { runId, replayerId: `R${i + 1}`, sessionId, executedAt: `2026-01-01T00:0${i}:00.000Z` }))
+    }
+    const ind = collectIndependence(root, 'demo', 'M1')
+    const s = independenceSummary({ replay: ind.replay })
+    assert.deepEqual(s.unproven, ['replay:T01-1'])
+    assert.equal(s.proven, 2)
+    assert.deepEqual(Object.keys(ind.replay).sort(), ['T01-1', 'T01-2', 'T01-3'])
+
+    // 每条 run 的三份复述互异 → 全部已证明
+    for (const runId of Object.keys(sessions)) {
+      for (let i = 0; i < 3; i += 1) put(`${base}/replays/M1/${runId}-R${i + 1}.json`, { runId, replayerId: `R${i + 1}`, sessionId: `${runId}-S${i + 1}`, executedAt: `2026-01-01T00:0${i}:00.000Z` })
+    }
+    assert.equal(independenceSummary({ replay: collectIndependence(root, 'demo', 'M1').replay }).unproven.length, 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--abandon 释放遗留激活槽：active 清空、事件含 session、下一轮可立刻占槽', () => {
+  const root = fullFixture()
+  const acquire = (sid) => spawnSync(process.execPath, [EXEC_CLI, 'slot-acquire', '--rule', REAL_RULE, '--model', REAL_MODEL, '--session-id', sid, '--kind', 'exec', '--root', root], { encoding: 'utf8' })
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    assert.equal(acquire('AB1').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--abandon').status, 0)
+    const sched = readJsonAt(join(realRuleDir(root), 'execution', 'scheduling.json'))
+    assert.deepEqual(sched.active, [])
+    assert.ok(sched.events.some((e) => e.sessionId === 'AB1' && ['stale-release', 'release'].includes(e.action)), '事件里要有该 session 的释放记录')
+    assert.equal(pointerOf(root).abandoned, true)
+
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    assert.equal(acquire('AB2').status, 0, '新轮可立刻占槽，不被遗留 active 顶掉')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('BUDGET_WARN 由 budget.warnedAt 决定（重生成不漂移）', () => {
+  const root = fixture()
+  try {
+    const cfg = locateConfig(root, 'demo')
+    const { cases, answers } = loadInputs(cfg)
+    const dir = join(root, 'docs', 'reports', 'evaluation', 'rule', '20260101000000-demo-four-dim')
+    mkdirSync(dir, { recursive: true })
+    const render = () => renderReport({ cfg, root, result: RESULT, cases, answers, version: 'v9', generatedAt: '2026-01-01T00:00:00Z', snapshotPath: cfg.snapshot, model: 'test-model', modelId: 'test-model', reportDir: dir })
+    const entries = [{ credits: 5, estimated: false }]
+    writeFileSync(join(dir, 'budget.json'), JSON.stringify({ limit: 50, spent: 5, warnedAt: '2026-01-01T00:00:00.000Z', entries }))
+    assert.match(render(), /BUDGET_WARN/, '已告警轮重生成仍要保留告警')
+    writeFileSync(join(dir, 'budget.json'), JSON.stringify({ limit: 50, spent: 5, warnedAt: null, entries }))
+    assert.doesNotMatch(render(), /BUDGET_WARN/, '未到 90% 且未告警 → 不漂移出告警')
+    writeFileSync(join(dir, 'budget.json'), JSON.stringify({ limit: 50, spent: 46, warnedAt: null, entries: [{ credits: 46, estimated: false }] }))
+    assert.match(render(), /BUDGET_WARN/, '缺失 warnedAt 时回退 90% 计算')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

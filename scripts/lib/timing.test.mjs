@@ -104,7 +104,7 @@ test('unionMs 合并重叠与包含区间', () => {
   ]), 10000)
 })
 
-test('区间写入原子替换不留临时文件；损坏文件抛错不静默跳过', () => {
+test('区间写入原子替换不留临时文件；损坏文件抛错不静默跳过（exit 2）', () => {
   const base = mkdtempSync(join(tmpdir(), 'timing-'))
   try {
     stampInterval(base, meta, new Date('2026-01-01T00:00:00Z'))
@@ -112,7 +112,22 @@ test('区间写入原子替换不留临时文件；损坏文件抛错不静默�
     writeFileSync(timingFileFor(base, meta), '{"intervals": [')
     assert.throws(
       () => readIntervals(base, { modelId: 'm1', roundId: 'r1', kind: 'exec' }),
-      SyntaxError,
+      (e) => e.exitCode === 2 && /计时文件解析失败/.test(e.message),
     )
+  } finally { rmSync(base, { recursive: true, force: true }) }
+})
+
+test('safe 收口：sessionId 含 ":"、modelId 为 ".." 时文件仍在 timing/ 内且不含 ":"', () => {
+  const base = tempBase()
+  try {
+    const file = timingFileFor(base, { modelId: '..', roundId: 'r1', kind: 'exec', sessionId: 'a:b' })
+    const dir = timingDir(base)
+    assert.ok(file.startsWith(dir), `应落在 ${dir} 之下：${file}`)
+    const rest = file.slice(dir.length)
+    assert.ok(!rest.includes(':'), `不得残留冒号：${file}`)
+    assert.ok(!rest.split(/[\\/]/).includes('..'), `不得出现父目录段：${file}`)
+    const written = stampInterval(base, { modelId: '..', roundId: 'r1', kind: 'exec', sessionId: 'a:b' }, new Date('2026-01-01T00:00:00Z'))
+    assert.equal(written.sessionId, 'a:b')
+    assert.ok(existsSync(file))
   } finally { rmSync(base, { recursive: true, force: true }) }
 })

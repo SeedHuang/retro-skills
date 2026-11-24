@@ -66,7 +66,7 @@ test('ready：标记匹配且无证据', () => {
 })
 
 /** 按 spec §5.4 最小字段路径造一份模型证据；tasks 裁成单任务，便于判 complete */
-function seedModel(root, rule, model, mode = 'pass') {
+function seedModel(root, rule, model, mode = 'pass', { stabilityShape = 'object' } = {}) {
   const R = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
   const U = join(R, 'understanding')
   const E = join(R, 'execution')
@@ -109,7 +109,14 @@ function seedModel(root, rule, model, mode = 'pass') {
     status,
     runIds: mode === 'pending' ? [] : keep === 3 ? eRuns : eRuns.slice(0, 2),
     runs: eRuns.slice(0, keep).map((rid) => ({ runId: rid, replays: ['R1', 'R2', 'R3'], selfErrors: [], replayErrors: [], mismatches: [], machine: { items: {} }, consistent: status === 'pass', passed: status === 'pass' })),
-    stability: { variants: ['v1', 'v2', 'v3'], verdicts: ['same', 'same', 'same'], valid: true, determinismOnly: false },
+    // judgeTask 现在写数组 [{variant,verdict,sessionId}]；旧 manifest 仍是 {variants,verdicts}
+    stability: stabilityShape === 'array'
+      ? [
+        { variant: 'v1', verdict: 'same', sessionId: 'S1' },
+        { variant: 'v2', verdict: 'same', sessionId: 'S2' },
+        { variant: 'v3', verdict: 'same', sessionId: 'S3' },
+      ]
+      : { variants: ['v1', 'v2', 'v3'], verdicts: ['same', 'same', 'same'], valid: true, determinismOnly: false },
     firstPass: true, submissionCount: keep, reasons: [],
   }
   eMan.models[model] = { statusCounts: { [status]: 1 } }
@@ -151,6 +158,22 @@ test('evaluated-fail：证据完整但有 fail（AC7）', () => {
     assert.equal(c.state, 'evaluated-fail')
     assert.equal(c.next[0], `node scripts/rule-run.mjs status --rule ${rule}`)
     assert.ok(c.next.slice(1).some((x) => /record|replay|judge/.test(x)))
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('evaluated-pass：稳定性为数组（judgeTask 新格式）也算完整', () => {
+  const { root, rule } = makeRule({ marker: 'match' })
+  try {
+    seedModel(root, rule, 'M1', 'pass', { stabilityShape: 'array' })
+    assert.equal(classifyRule(loadRuleState(root, rule)).state, 'evaluated-pass')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('evaluated-fail：数组稳定性 + 判定 fail 算完整', () => {
+  const { root, rule } = makeRule({ marker: 'match' })
+  try {
+    seedModel(root, rule, 'M1', 'fail', { stabilityShape: 'array' })
+    assert.equal(classifyRule(loadRuleState(root, rule)).state, 'evaluated-fail')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 

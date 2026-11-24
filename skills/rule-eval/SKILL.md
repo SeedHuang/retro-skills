@@ -184,9 +184,13 @@ node scripts/rule-exec.mjs replay-input --rule <id> --run <新 runId> --replayer
 node scripts/rule-exec.mjs replay      --rule <id> --task T01 --run <新 runId> --replayer R1 --session-id R10 --items-file <file>
 node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id R10 --outcome ok
 node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T10 --kind stability
+node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T11 --kind stability
+node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T12 --kind stability
 node scripts/rule-exec.mjs stability-prompt --rule <id> --task T01 --variant v1
-node scripts/rule-exec.mjs judge       --rule <id> --model <modelId> --task T01 --stability '<3 个变体>'
+node scripts/rule-exec.mjs judge       --rule <id> --model <modelId> --task T01 --stability-file <3 变体 JSON：variant/verdict 各一，sessionId 分别填 T10/T11/T12>
 node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T10 --outcome ok
+node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T11 --outcome ok
+node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T12 --outcome ok
 
 # 理解度：只补失败题（受 3 次预算约束，超了判 failed；先占 understanding 槽或跑 prompt 打批次点）
 node scripts/rule-questions.mjs prompt --rule <id>

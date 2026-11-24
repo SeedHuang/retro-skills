@@ -1,5 +1,5 @@
 // 4 槽调度账本（会话级编排）：<execDir>/scheduling.json 互斥读写 + 计时区间开合
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { closeInterval, stampInterval } from './timing.mjs'
 import { appendDeviation } from './deviations.mjs'
@@ -9,6 +9,8 @@ const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600
 /** 锁冲突重试间隔；全部失败按前置错误 exit 2 */
 const LOCK_RETRY_MS = [10, 20, 40]
+/** 锁目录 mtime 超过该阈值视为残留锁（进程崩溃未清理），清掉后重试一次 */
+const LOCK_STALE_MS = 30_000
 
 const ledgerFile = (execDir) => join(execDir, 'scheduling.json')
 const lockDir = (execDir) => join(execDir, 'scheduling.lock')
@@ -59,17 +61,34 @@ export function readSlots(execDir) {
   return { limit: doc.limit, active: doc.active, peak: doc.peak, events: doc.events }
 }
 
-/** mkdirSync 建目录是原子的：持锁执行，退出时释放 */
+/** mkdirSync 建目录是原子的：持锁执行，退出时释放；重试耗尽后若锁目录已陈旧则清理并重试一次 */
 function withLock(execDir, fn) {
   mkdirSync(execDir, { recursive: true })
   const lock = lockDir(execDir)
+  let cleaned = false
   for (let i = 0; ; i += 1) {
     try {
       mkdirSync(lock)
       break
     } catch (e) {
       if (e.code !== 'EEXIST') throw fail(2, `调度锁创建失败：${e.message}`)
-      if (i >= LOCK_RETRY_MS.length) throw fail(2, `调度账本被占用：${lock}`)
+      if (i >= LOCK_RETRY_MS.length) {
+        if (!cleaned) {
+          cleaned = true
+          let stale = false
+          try {
+            stale = Date.now() - statSync(lock).mtimeMs > LOCK_STALE_MS
+          } catch {
+            stale = false
+          }
+          if (stale) {
+            rmSync(lock, { recursive: true, force: true })
+            i = -1 // 清理后从头重试一次
+            continue
+          }
+        }
+        throw fail(2, `调度账本被占用：${lock}`)
+      }
       sleep(LOCK_RETRY_MS[i])
     }
   }
@@ -175,6 +194,27 @@ export function releaseSlot(execDir, { modelId, kind, sessionId, outcome, now } 
     const [entry] = state.active.splice(state.active.indexOf(matches[0]), 1)
     closeSlotInterval(execDir, entry, at, 'release')
     state.events.push(eventOf(entry, 'release', at, outcome === undefined ? {} : { outcome }))
+    writeState(execDir, state)
+    return state
+  })
+}
+
+/**
+ * 清空所有遗留 active 槽（放弃轮 / 开新轮前）：按条目自身 roundId 闭合计时，闭合失败只留偏差；
+ * outcome=abandon 时事件记为 stale-release（非正常释放），否则记 release。
+ */
+export function releaseAllActive(execDir, { outcome, now } = {}) {
+  const at = toDate(now)
+  const action = outcome === 'abandon' ? 'stale-release' : 'release'
+  return withLock(execDir, () => {
+    const state = readSlots(execDir)
+    if (state.active.length === 0) return state
+    const entries = [...state.active]
+    state.active = []
+    for (const entry of entries) {
+      state.events.push(eventOf(entry, action, at, outcome === undefined ? {} : { outcome }))
+      closeSlotInterval(execDir, entry, at, action)
+    }
     writeState(execDir, state)
     return state
   })

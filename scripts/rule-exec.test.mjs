@@ -1017,6 +1017,26 @@ test('replay 缺开始时间 exit 2；slot-acquire 后 replay 成功并写 durat
   }
 })
 
+test('replay 落盘含 executedAt（ISO 格式，供独立性按 runId 排序）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const [runId] = seedRuns(execDir, [answer()])
+    const items = join(root, 'items.json')
+    writeFileSync(items, JSON.stringify(replayItems()))
+    assert.equal(
+      spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'test-model', '--session-id', 'R1', '--kind', 'replay', '--root', root], { encoding: 'utf8' }).status,
+      0,
+    )
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--session-id', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const rep = readRunReplays(execDir, runId)[0].replay
+    assert.match(rep.executedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+    assert.ok(Number.isFinite(Date.parse(rep.executedAt)))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('replay-input 无活动轮 → exit 2 且不写 timing', () => {
   const { root, execDir } = tempExec()
   try {
@@ -2124,6 +2144,24 @@ test('slot CLI：缺 --model → exit 2 且不产生 timing / 账本', () => {
     assert.match(`${r.stderr}${r.stdout}`, /必须给 --model/)
     assert.equal(existsSync(join(execDir, 'timing')), false)
     assert.equal(existsSync(join(execDir, 'scheduling.json')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('slot CLI：非法 --kind / --outcome → exit 2，不落账', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    const badKind = spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--kind', 'bogus', '--root', root], { encoding: 'utf8' })
+    assert.equal(badKind.status, 2)
+    assert.match(`${badKind.stderr}${badKind.stdout}`, /--kind/)
+    assert.equal(existsSync(join(execDir, 'scheduling.json')), false)
+
+    assert.equal(spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--kind', 'exec', '--root', root], { encoding: 'utf8' }).status, 0)
+    const badOutcome = spawnSync(process.execPath, [CLI, 'slot-release', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--outcome', 'maybe', '--root', root], { encoding: 'utf8' })
+    assert.equal(badOutcome.status, 2)
+    assert.match(`${badOutcome.stderr}${badOutcome.stdout}`, /--outcome/)
+    assert.equal(JSON.parse(readFileSync(join(execDir, 'scheduling.json'), 'utf8')).active.length, 1, '非法参数不得改动槽位')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

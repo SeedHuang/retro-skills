@@ -19,6 +19,7 @@ import { tableLines } from '../tools/docgen/render/index.mjs'
 import { clearForRuleChange, writeMarker } from './rule-clean.mjs'
 import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'
 import { readIntervals, unionMs, durationMsOf } from './lib/timing.mjs'
+import { releaseAllActive } from './lib/slots.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -202,7 +203,10 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const runMeta = reportDir ? readJsonIf(join(reportDir, 'run.json')) : null
   const strict = runMeta?.strictIndependence === true
   const budget = reportDir ? readJsonIf(join(reportDir, 'budget.json')) : null
-  const budgetWarn = Boolean(budget && Math.round((budget.spent ?? 0) * 100) >= Math.round(budget.limit * 90))
+  // 告警以首次跨 90% 落盘的 warnedAt 为准；旧 budget 无该字段时才回退按 spent 计算（重生成不漂移）
+  const budgetWarn = Boolean(budget && (budget.warnedAt
+    ? true
+    : Math.round((budget.spent ?? 0) * 100) >= Math.round(budget.limit * 90)))
   // 积分分列（spec §6.7）：entries 按 estimated 拆成「实测 / 估算」，避免把估算并进实测
   const creditsSum = (estimated) =>
     Math.round((budget?.entries ?? [])
@@ -958,10 +962,11 @@ const evalRunFile = (root, rule) => join(ruleDataDir(root, rule), 'execution', '
 const readPointer = (root, rule) => readJsonIf(evalRunFile(root, rule))
 const sha256Of = (buf) => createHash('sha256').update(buf).digest('hex')
 
-/** 报告输出目录：活动轮指针优先，无指针或已收尾时新建带开始时间戳的目录（spec §4.2） */
+/** 报告输出目录：指针指向的目录存在时复用（进行中轮 / 已收尾轮单独重生成都落回原目录）；否则新建带开始时间戳的目录（spec §4.2） */
 export function resolveReportDir(root, rule, now = new Date()) {
   const ptr = readPointer(root, rule)
-  if (ptr && !ptr.finishedAt && !ptr.abandoned && ptr.reportDir) return join(root, ptr.reportDir)
+  const pointed = ptr?.reportDir ? join(root, ptr.reportDir) : null
+  if (pointed && existsSync(pointed)) return pointed
   return reportDirFor(root, rule, now)
 }
 
@@ -980,7 +985,8 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
       if (budget !== undefined) throw failReport(2, '本轮已完成：预算只能在 --init 时设定，请开新轮')
       return { reportDir: join(root, ptr.reportDir), startedAt: ptr.startedAt, idempotent: true }
     }
-    // 已放弃：继续建新轮
+    // 已放弃：先清掉遗留 active 槽（按各自 roundId 闭合计时），再继续建新轮
+    releaseAllActive(join(ruleDir, 'execution'), { outcome: 'abandon', now })
   }
   const ruleText = join(root, 'rules', `${rule}.md`)
   if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
@@ -1024,6 +1030,8 @@ export function abandonRun({ root = REPO_ROOT, rule }) {
   const runFile = join(root, ptr.reportDir, 'run.json')
   if (existsSync(runFile)) writeJsonFile(runFile, { ...readJsonIf(runFile), abandoned: true })
   writeJsonFile(ptrFile, { ...ptr, abandoned: true })
+  // 放弃轮不再收尾：清掉遗留 active 槽，避免下一轮被永久顶住（闭合失败只留偏差）
+  releaseAllActive(join(ruleDataDir(root, rule), 'execution'), { outcome: 'abandon' })
   return { reportDir: join(root, ptr.reportDir) }
 }
 
@@ -1150,10 +1158,19 @@ export function collectIndependence(root, rule, modelId) {
   const recentBy = (list, key) => recentSessionsBy(list.filter((x) => !pressure.has(x.rec?.[key])), (r) => r[key])
   const under = withSeed(questionIds, recentSessionsBy(entries(join(paths.understanding, 'runs')), (r) => r.questionId))
   const exec = withSeed(taskIds, recentBy(entries(join(paths.execution, 'runs')), 'taskId'))
-  const replay = withSeed(
-    taskIds,
-    recentBy(entries(join(paths.execution, 'replays')).filter((x) => !x.file.replace(/\\/g, '/').includes('/superseded/')), 'taskId'),
-  )
+  // 复述按 runId 聚合：每个存在的 run 都要求自己的 3 份复述 sessionId 互异；
+  // 排序时间用 replay.executedAt（旧记录缺失时回退 runId），不按 taskId 混算，避免旧 run 的重复被新 run 洗白
+  const runIds = [...new Set(
+    entries(join(paths.execution, 'runs'))
+      .filter((x) => !pressure.has(x.rec?.taskId))
+      .map((x) => x.rec?.runId)
+      .filter(Boolean),
+  )]
+  const replayEntries = entries(join(paths.execution, 'replays'))
+    .filter((x) => !x.file.replace(/\\/g, '/').includes('/superseded/'))
+    .filter((x) => runIds.includes(x.rec?.runId))
+    .map((x) => ({ ...x, rec: { ...x.rec, executedAt: x.rec?.executedAt ?? x.rec?.runId } }))
+  const replay = withSeed(runIds, recentSessionsBy(replayEntries, (r) => r?.runId))
   const stability = Object.fromEntries(taskIds.map((id) => [id, []]))
   const manifest = readJsonIf(paths.executionManifest)
   for (const [tid, t] of Object.entries(manifest?.tasks ?? {})) {

@@ -132,7 +132,11 @@ export function completenessKind({ uEntries, eEntries, questionCount, skippedCou
       if (isExec) {
         if (!Array.isArray(entry.runs) || entry.runs.length !== 3) findings.push('runs 不足 3')
         if (!Array.isArray(entry.runs) || !entry.runs.every((r) => Array.isArray(r.replays) && r.replays.length === 3)) findings.push('复述不足 3')
-        if (!(Array.isArray(entry.stability?.verdicts) && entry.stability.verdicts.length === 3)) findings.push('verdict 不足 3')
+        // stability 双读：judgeTask 新格式是数组 [{variant,verdict,sessionId}]，旧 manifest 是 {verdicts,...}
+        const verdicts = Array.isArray(entry.stability)
+          ? entry.stability.map((s) => s?.verdict)
+          : entry.stability?.verdicts
+        if (!(Array.isArray(verdicts) && verdicts.length === 3)) findings.push('verdict 不足 3')
         if (entry.firstPass === undefined || entry.submissionCount === undefined) findings.push('派生字段缺')
       }
     }

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { acquireSlot, pruneStale, releaseSlot, readSlots } from './slots.mjs'
+import { acquireSlot, pruneStale, releaseAllActive, releaseSlot, readSlots } from './slots.mjs'
 
 const exec = () => mkdtempSync(join(tmpdir(), 'slots-'))
 const setRound = (dir, name) =>
@@ -154,5 +154,62 @@ test('账本结构损坏 → exit 2', () => {
   try {
     writeFileSync(join(dir, 'scheduling.json'), '{"limit":"4","active":[],"peak":0,"events":[]}')
     assert.throws(() => readSlots(dir), (e) => e.exitCode === 2 && /调度账本损坏/.test(e.message))
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('陈旧 scheduling.lock（mtime 超 30s）清理后重试成功', () => {
+  const dir = exec()
+  try {
+    setRound(dir, '20260101000000-r1-four-dim')
+    const lock = join(dir, 'scheduling.lock')
+    mkdirSync(lock)
+    const old = new Date(Date.now() - 60000)
+    utimesSync(lock, old, old)
+    const st = acquireSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S1', now: new Date('2026-01-01T00:00:00.000Z') })
+    assert.equal(st.active.length, 1)
+    assert.equal(existsSync(lock), false, '锁目录应在释放后移除')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('新建 scheduling.lock（未过期）仍 exit 2', () => {
+  const dir = exec()
+  try {
+    setRound(dir, '20260101000000-r1-four-dim')
+    mkdirSync(join(dir, 'scheduling.lock'))
+    assert.throws(
+      () => acquireSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S1' }),
+      (e) => e.exitCode === 2 && /调度账本被占用/.test(e.message),
+    )
+    assert.equal(readSlots(dir).active.length, 0)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('releaseAllActive：清空 active、写 stale-release 事件并闭合各自区间', () => {
+  const dir = exec()
+  try {
+    setRound(dir, '20260101000000-r1-four-dim')
+    acquireSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S1', now: new Date('2026-01-01T00:00:00.000Z') })
+    acquireSlot(dir, { modelId: 'm1', kind: 'replay', sessionId: 'R1', now: new Date('2026-01-01T00:00:00.000Z') })
+    const st = releaseAllActive(dir, { outcome: 'abandon', now: new Date('2026-01-01T00:03:00.000Z') })
+    assert.equal(st.active.length, 0)
+    const released = st.events.filter((e) => e.action === 'stale-release')
+    assert.deepEqual(released.map((e) => e.sessionId).sort(), ['R1', 'S1'])
+    assert.ok(released.every((e) => e.outcome === 'abandon'))
+    assert.equal(readJson(timingOf(dir, '20260101000000-r1-four-dim', 'exec', 'S1')).intervals[0].endedAt, '2026-01-01T00:03:00.000Z')
+    assert.equal(readJson(timingOf(dir, '20260101000000-r1-four-dim', 'replay', 'R1')).intervals[0].endedAt, '2026-01-01T00:03:00.000Z')
+    // 再占槽可立即成功（无遗留）
+    assert.equal(acquireSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S2' }).active.length, 1)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('releaseAllActive：区间闭合失败只留偏差，不阻断清槽', () => {
+  const dir = exec()
+  try {
+    setRound(dir, '20260101000000-r1-four-dim')
+    acquireSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S1', now: new Date('2026-01-01T00:00:00.000Z') })
+    rmSync(timingOf(dir, '20260101000000-r1-four-dim', 'exec', 'S1'))
+    const st = releaseAllActive(dir, { outcome: 'abandon', now: new Date('2026-01-01T00:03:00.000Z') })
+    assert.equal(st.active.length, 0)
+    assert.equal(readJson(join(dir, 'deviations.json')).items.at(-1).kind, 'slot-close-failed')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

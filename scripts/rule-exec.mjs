@@ -773,7 +773,7 @@ export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, ite
   const entry = readTaskRuns(execDir, taskId).find((r) => r.run.runId === runId)
   if (!entry) throw fail(2, `无此 run：${runId}`)
   const roundId = safeCurrentRoundId(rootOfExecDir(execDir), ruleId)
-  const replay = { runId, taskId, replayerId, sessionId, roundId, items, ...(itemsFrom ? { itemsFrom } : {}), ...(durationMs === undefined ? {} : { durationMs }) }
+  const replay = { runId, taskId, replayerId, sessionId, roundId, items, executedAt: new Date().toISOString(), ...(itemsFrom ? { itemsFrom } : {}), ...(durationMs === undefined ? {} : { durationMs }) }
   const errors = validateReplay(replay)
   if (errors.length) throw fail(2, `replay 不合规：${errors.join('；')}`)
   // 目标目录（spec 多模型 §4.2-4）：未覆盖时写 replays/<模型>/；模型取 run 的 modelId
@@ -1903,8 +1903,11 @@ function assertSlotRound(execDir, rule, model) {
 }
 
 /** slot-acquire：占 1 个槽并开计时区间；满 4 exit 3，同会话同类重复占 exit 2 */
+const SLOT_KINDS = ['understanding', 'exec', 'replay', 'stability']
+const SLOT_OUTCOMES = ['ok', 'fail', 'timeout']
 function runSlotAcquire(flags) {
   need(flags, ['rule', 'model', 'session-id', 'kind'])
+  if (!SLOT_KINDS.includes(flags.kind)) throw fail(2, `--kind 只允许 ${SLOT_KINDS.join('|')}（收到 ${JSON.stringify(String(flags.kind))}）`)
   const execDir = execDirOf(flags)
   assertSlotRound(execDir, flags.rule, flags.model)
   const staleAfterSec = flags['stale-after'] === undefined ? DEFAULT_STALE_AFTER_SEC : Number(flags['stale-after'])
@@ -1922,6 +1925,7 @@ function runSlotAcquire(flags) {
 /** slot-release：释放槽并闭合该会话最近的未闭合区间；找不到 exit 2 */
 function runSlotRelease(flags) {
   need(flags, ['rule', 'model', 'session-id', 'outcome'])
+  if (!SLOT_OUTCOMES.includes(flags.outcome)) throw fail(2, `--outcome 只允许 ${SLOT_OUTCOMES.join('|')}（收到 ${JSON.stringify(String(flags.outcome))}）`)
   const execDir = execDirOf(flags)
   assertSlotRound(execDir, flags.rule, flags.model)
   const state = releaseSlot(execDir, {

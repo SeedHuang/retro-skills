@@ -36,7 +36,11 @@ export function durationMsOf(startedAt, finishedAt = new Date()) {
   return to - from
 }
 
-const safe = (s) => String(s).replace(/[^A-Za-z0-9._:-]/g, '_')
+// Windows 下 ':' 是盘符分隔符、'.'/'..' 会抬升路径：统一映射成 '_'，保证文件永远落在 timingDir 之下
+const safe = (s) => {
+  const t = String(s).replace(/[^A-Za-z0-9._-]/g, '_')
+  return /^\.+$/.test(t) ? '_'.repeat(t.length) : t
+}
 export const timingFileFor = (base, { modelId, roundId, kind, sessionId }) =>
   join(timingDir(base), safe(modelId), safe(roundId), safe(kind), `${safe(sessionId)}.json`)
 
@@ -70,7 +74,14 @@ export function closeInterval(base, meta, now = new Date()) {
 export function readIntervals(base, { modelId, roundId, kind }) {
   const dir = join(timingDir(base), safe(modelId), safe(roundId), safe(kind))
   if (!existsSync(dir)) return []
-  return readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => readJson(join(dir, f)))
+  return readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => {
+    try {
+      return readJson(join(dir, f))
+    } catch (e) {
+      // 坏 JSON 属于前置数据错误：统一按 exit 2 暴露，不落成 1
+      throw Object.assign(new Error(`计时文件解析失败：${join(dir, f)}（${e.message}）`), { exitCode: 2 })
+    }
+  })
 }
 
 export function unionMs(intervals) {
