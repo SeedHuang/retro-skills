@@ -203,7 +203,14 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const strict = runMeta?.strictIndependence === true
   const budget = reportDir ? readJsonIf(join(reportDir, 'budget.json')) : null
   const budgetWarn = Boolean(budget && Math.round((budget.spent ?? 0) * 100) >= Math.round(budget.limit * 90))
-  const budgetText = budget ? `${budget.spent ?? 0}/${budget.limit}${budgetWarn ? ' BUDGET_WARN' : ''}` : '未设预算'
+  // 积分分列（spec §6.7）：entries 按 estimated 拆成「实测 / 估算」，避免把估算并进实测
+  const creditsSum = (estimated) =>
+    Math.round((budget?.entries ?? [])
+      .filter((e) => Boolean(e?.estimated) === estimated)
+      .reduce((n, e) => n + (Number(e?.credits) || 0), 0) * 100) / 100
+  const budgetText = budget
+    ? `实测 ${creditsSum(false)} / 估算 ${creditsSum(true)} / 上限 ${budget.limit}${budgetWarn ? ' BUDGET_WARN' : ''}`
+    : '未设预算'
   const independenceStats = independence ?? independenceSummary(collectIndependence(root, cfg.rule, modelId ?? primaryModel(root, cfg.rule)))
   // 调度账本损坏不阻断报告（--finish 不能因它 exit 2）：peak 记 —
   let scheduling = null
@@ -992,7 +999,8 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
   mkdirSync(reportDir, { recursive: true })
   writeJsonFile(join(reportDir, 'run.json'), {
     rule, model, specVersion: sv, startedAt: now.toISOString(),
-    ...(budget !== undefined ? { strictIndependence: true } : {}),
+    // 所有新轮默认严格：独立性未证明 → 报告 INCOMPLETE；只有历史轮缺该字段才是 legacy
+    strictIndependence: true,
   })
   if (budget !== undefined) {
     writeJsonFile(join(reportDir, 'budget.json'), { limit: budget, spent: 0, warnedAt: null, entries: [] })

@@ -52,7 +52,7 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
    - `evaluated-pass` / `evaluated-fail` → 先收尾（若上一轮未收尾）或直接重生成报告；
    - `authored-*` / `locked-*` / `unknown` → 按 `next` 处理，不自行猜。
    > `--if-rule-changed` 属**开工动作**：只在 `--init` 之前跑，不放到收尾。
-1. **开工（整轮）**：`node scripts/rule-report.mjs --init --rule <id> --model <modelId> [--spec-version <v>] [--budget <n>]`。它建 `<stamp(startedAt)>-<id>-four-dim/`、写 `run.json`、`execution/eval-run.json` 与 `rule-hash.json`。给了 `--budget` 时另写 `budget.json` 并在 `run.json` 写 `strictIndependence:true`（严格轮）；未给 `--budget` 的轮无该字段，按 legacy 处理。未开工（或轮已收尾/已放弃）时，`rule-questions prompt`、`exec-prompt`、`record`、`replay-input`、`replay`、`stability-prompt`、`slot-acquire`、`slot-release` 一律 exit 2。存在未完成轮时再次 `--init` → exit 2；要放弃本轮用 `--abandon`（只标状态，不删证据）。
+1. **开工（整轮）**：`node scripts/rule-report.mjs --init --rule <id> --model <modelId> [--spec-version <v>] [--budget <n>]`。它建 `<stamp(startedAt)>-<id>-four-dim/`、写 `run.json`、`execution/eval-run.json` 与 `rule-hash.json`。**所有新轮都在 `run.json` 写 `strictIndependence:true`（严格轮）；`--budget` 只控制预算门**（给了才写 `budget.json`）；只有历史轮缺该字段才是 legacy。未开工（或轮已收尾/已放弃）时，`rule-questions prompt`、`exec-prompt`、`record`、`replay-input`、`replay`、`stability-prompt`、`slot-acquire`、`slot-release` 一律 exit 2。存在未完成轮时再次 `--init` → exit 2；要放弃本轮用 `--abandon`（只标状态，不删证据）。
 2. **叶子与覆盖**：`node "$Q" leaves --rule <id>` → `node "$Q" matrix --rule <id>`；未覆盖叶子必须为 0。
 3. **题库自检**：`node "$Q" check --rule <id>`；未签完可先加 `--allow-incomplete` 只报告，签完必须 exit 0。
 4. **签答案键**：`keySignature.signer` 不能是 `author`；`validity` 四项（`sourceQuote` / `counterexampleFlip` / `allowedRebuttal` / `humanSample`）齐。
@@ -140,17 +140,17 @@ node "$RUN" status --rule <id>
 
 | 命令 | 参数 | 行为 | 失败 |
 |---|---|---|---|
-| `rule-report --init` | `--budget <n>`（可选；正数、最多 2 位小数） | 写 `budget.json`（`limit`、`spent=0`、`warnedAt:null`、`entries:[]`），并在 `run.json` 写 `strictIndependence:true` | `n` 非正 / 非十进制 → exit 2，建目录前拒绝 |
+| `rule-report --init` | `--budget <n>`（可选；正数、最多 2 位小数） | 写 `budget.json`（`limit`、`spent=0`、`warnedAt:null`、`entries:[]`）；无论是否给 `--budget`，新轮都写 `run.json.strictIndependence:true` | `n` 非正 / 非十进制 → exit 2，建目录前拒绝 |
 | `rule-report --add-credits` | `--rule`、`--model`、`--session-id`、`--credits <n>`、[`--estimated`] | 仅活动轮且预算已启用可追加；累计 `spent`；首次从 <90% 跨到 ≥90% 写 `warnedAt` 并输出一次 `BUDGET_WARN` | 未开轮 / 已收尾 / 已放弃 → exit 2；未启用预算 → exit 2 `BUDGET_DISABLED`；负数 / 非数 / 超 2 位小数 → exit 2 |
 | `rule-report --finish` | 无新增 | 收尾前过预算门；生成报告（含 FAIL / INCOMPLETE）即 exit 0 | `spent ≥ limit` → exit 2 `BUDGET_EXCEEDED`；启用预算但零用量记录 → exit 2 `BUDGET_UNMEASURED` |
 
 - 四个固定串：`BUDGET_WARN`（首次跨 90%，stdout 一次）、`BUDGET_EXCEEDED`、`BUDGET_UNMEASURED`、`BUDGET_DISABLED`；`BUDGET_*` 与 `SESSION_ACTIVE` 均为 exit 2，`SLOTS_FULL` 为 exit 3。
-- `--estimated` 只标记估算条目；仓内无账单字段，**不得把 token 估算自动换算成积分**。报告 §1 的「独立性与调度」行写三份互异通过数/应检数 + 并发 `peak（累计）`，另写「已登记，不等于已审计」；「积分」行写 `spent/limit`，≥90% 时带 `BUDGET_WARN`，未启用写「未设预算」。
+- `--estimated` 只标记估算条目；仓内无账单字段，**不得把 token 估算自动换算成积分**。报告 §1 的「独立性与调度」行写三份互异通过数/应检数 + 并发 `peak（累计）`，另写「已登记，不等于已审计」；「积分」行按 `budget.entries[].estimated` 分列 `实测 X / 估算 Y / 上限 L`，≥90% 时追加 `BUDGET_WARN`，未启用写「未设预算」。
 
 ### legacy 行为（旧轮不阻断）
 
 - `run.json` **没有** `strictIndependence` = legacy 轮：报告只写「未证明」（或「无可检对象」），**不改状态、不阻断生成**，单独重生成 exit 0。
-- `--init` 给了 `--budget` 的新轮 = 严格轮（`strictIndependence:true`）：独立性未证明 → 整体 `INCOMPLETE`，单独重生成 exit 1；但 `--finish` 只要报告成功生成（含 `INCOMPLETE` / `FAIL`）仍 exit 0。
+- **所有 `--init` 新轮都是严格轮**（`strictIndependence:true`）：独立性未证明 → 整体 `INCOMPLETE`，单独重生成 exit 1；但 `--finish` 只要报告成功生成（含 `INCOMPLETE` / `FAIL`）仍 exit 0。
 - 旧平铺计时键 `timing/<key>.json` 仍可读并标 `legacy`（轮级计入、不按模型拆分）；**只有 legacy 轮**可回退旧键，严格轮不读旧键。
 
 ## 快速验证与全量验证
@@ -175,30 +175,31 @@ node "$RUN" status --rule <id>
 
 ```bash
 # 执行度：只补失败任务（已 accepted 的 run 不动；复述只补新 run）
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id E2 --kind exec
+node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id E10 --kind exec
 node scripts/rule-exec.mjs exec-prompt --rule <id> --task T01 --executor E1
-node scripts/rule-exec.mjs record      --rule <id> --task T01 --executor E1 --model <modelId> --session-id E2 --elements <file>
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id E2 --outcome ok
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id R4 --kind replay
+node scripts/rule-exec.mjs record      --rule <id> --task T01 --executor E1 --model <modelId> --session-id E10 --elements <file>
+node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id E10 --outcome ok
+node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id R10 --kind replay
 node scripts/rule-exec.mjs replay-input --rule <id> --run <新 runId> --replayer R1
-node scripts/rule-exec.mjs replay      --rule <id> --task T01 --run <新 runId> --replayer R1 --session-id R4 --items-file <file>
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id R4 --outcome ok
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T4 --kind stability
+node scripts/rule-exec.mjs replay      --rule <id> --task T01 --run <新 runId> --replayer R1 --session-id R10 --items-file <file>
+node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id R10 --outcome ok
+node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T10 --kind stability
 node scripts/rule-exec.mjs stability-prompt --rule <id> --task T01 --variant v1
 node scripts/rule-exec.mjs judge       --rule <id> --model <modelId> --task T01 --stability '<3 个变体>'
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T4 --outcome ok
+node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T10 --outcome ok
 
 # 理解度：只补失败题（受 3 次预算约束，超了判 failed；先占 understanding 槽或跑 prompt 打批次点）
 node scripts/rule-questions.mjs prompt --rule <id>
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id U1 --kind understanding
-node scripts/rule-run.mjs record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx> --attempt-kind normal --session-id U1
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id U1 --outcome ok
+node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id U10 --kind understanding
+node scripts/rule-run.mjs record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx> --attempt-kind normal --session-id U10
+node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id U10 --outcome ok
 node scripts/rule-run.mjs judge  --rule <id> --question C16
 
 # 收尾：读 manifest 生成报告，不重跑评测
 node scripts/rule-report.mjs --finish --rule <id> --model <modelId>
 ```
 
+- 补跑不得复用该对象已用过的 `sessionId`（例如原执行用了 E1–E9，补跑从 E10 起；复述 / 稳定 / 理解度同理）。
 - 仍必须全量：改规则正文、改 `FORMAT_SPEC` / 判分器、改任务口径——全局判据一变，所有项都可能翻转。
 - 定点重跑写证据、计 attempt，不等于快速验证；理解度同题超过 3 份按 `failed` 处理（`scripts/rule-run.mjs:149`）。
 

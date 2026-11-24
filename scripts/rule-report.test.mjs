@@ -763,7 +763,7 @@ function ageRound(root, ms = 60000) {
   writeFileSync(p, JSON.stringify(ptr, null, 2))
 }
 
-test('--init：建本地戳目录，写 run.json（四键）、eval-run.json 与标记（AC5 / TC-RD-01/04）', () => {
+test('--init：建本地戳目录，写 run.json（含严格标记）、eval-run.json 与标记（AC5 / TC-RD-01/04）', () => {
   const root = fullFixture()
   try {
     const r = runReport(root, '--model', REAL_MODEL, '--init')
@@ -771,7 +771,8 @@ test('--init：建本地戳目录，写 run.json（四键）、eval-run.json 与
     const ptr = pointerOf(root)
     assert.equal(basename(ptr.reportDir), `${stampOf(ptr.startedAt)}-${REAL_RULE}-four-dim`)
     const run = readJsonAt(join(root, ptr.reportDir, 'run.json'))
-    assert.deepEqual(Object.keys(run).sort(), ['model', 'rule', 'specVersion', 'startedAt'])
+    assert.deepEqual(Object.keys(run).sort(), ['model', 'rule', 'specVersion', 'startedAt', 'strictIndependence'])
+    assert.equal(run.strictIndependence, true)
     assert.ok(existsSync(join(realRuleDir(root), 'rule-hash.json')))
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -1209,7 +1210,25 @@ test('--init --budget 50 写 budget.json 形状与 strictIndependence；报告�
     assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10').status, 0)
     ageRound(root)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
-    assert.match(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /10\/50/)
+    assert.match(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /实测 10 \/ 估算 0 \/ 上限 50/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('BUD-B2：报告积分行分列实测/估算，entries.estimated 分别 false/true', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '2').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S2', '--credits', '3.5', '--estimated').status, 0)
+    const budget = readJsonAt(join(root, pointerOf(root).reportDir, 'budget.json'))
+    assert.equal(budget.spent, 5.5)
+    assert.deepEqual(budget.entries.map((e) => e.estimated), [false, true])
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const md = readFileSync(reportFile(root, REAL_MODEL), 'utf8')
+    assert.match(md, /实测 2/)
+    assert.match(md, /估算 3\.5/)
+    assert.match(md, /上限 50/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -1400,11 +1419,28 @@ test('strict 轮独立性未证明 → INCOMPLETE；legacy 不因独立性改状
   const legacyRoot = fullFixture()
   try {
     assert.equal(runReport(legacyRoot, '--model', REAL_MODEL, '--init').status, 0)
+    // 历史轮：run.json 无 strictIndependence 才算 legacy；当前 init 总会写严格轮，这里显式移除模拟旧轮
+    const runFile = join(legacyRoot, pointerOf(legacyRoot).reportDir, 'run.json')
+    const legacyRun = readJsonAt(runFile)
+    delete legacyRun.strictIndependence
+    writeFileSync(runFile, JSON.stringify(legacyRun, null, 2))
     seedFourSegments(legacyRoot)
     ageRound(legacyRoot)
     assert.equal(runReport(legacyRoot, '--model', REAL_MODEL, '--finish').status, 0)
     assert.doesNotMatch(readFileSync(reportFile(legacyRoot, REAL_MODEL), 'utf8'), /状态：INCOMPLETE/)
   } finally { rmSync(legacyRoot, { recursive: true, force: true }) }
+})
+
+test('不设预算的新轮默认严格：缺独立性证据 → 报告 INCOMPLETE，--finish 仍 exit 0', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1').status, 0)
+    assert.equal(readJsonAt(join(root, pointerOf(root).reportDir, 'run.json')).strictIndependence, true)
+    ageRound(root)
+    const r = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.match(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /状态：INCOMPLETE/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 test('scheduling.json 损坏 → peak 写 —，--finish 不失败', () => {

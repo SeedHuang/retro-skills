@@ -744,6 +744,8 @@ test('ENTRY-B1 / ENTRY-N6：sessionId 64 合法、65 与非法字符 exit 2，�
     const ok = spawnSync(process.execPath, [CLI, ...args, '--session-id', 'a'.repeat(64)], { encoding: 'utf8' })
     assert.equal(ok.status, 0, ok.stderr)
     assert.equal(countJson(join(understanding, 'runs')), before + 1)
+    const [runFile] = readdirSync(join(understanding, 'runs', 'm1'))
+    assert.equal(JSON.parse(readFileSync(join(understanding, 'runs', 'm1', runFile), 'utf8')).sessionId, 'a'.repeat(64))
     const tooLong = spawnSync(process.execPath, [CLI, ...args, '--session-id', 'a'.repeat(65)], { encoding: 'utf8' })
     assert.equal(tooLong.status, 2)
     assert.match(tooLong.stderr, /sessionId 非法/)

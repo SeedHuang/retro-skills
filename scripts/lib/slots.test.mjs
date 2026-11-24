@@ -109,6 +109,8 @@ test('--outcome timeout 仍在 release 时刻闭合区间，事件带 outcome', 
     acquireSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S1', now: new Date('2026-01-01T00:00:00.000Z') })
     const st = releaseSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S1', outcome: 'timeout', now: new Date('2026-01-01T00:02:00.000Z') })
     const rec = readJson(timingOf(dir, '20260101000000-r1-four-dim', 'exec', 'S1'))
+    assert.equal(rec.intervals.length, 1)
+    assert.equal(rec.intervals[0].startedAt, '2026-01-01T00:00:00.000Z')
     assert.equal(rec.intervals[0].endedAt, '2026-01-01T00:02:00.000Z')
     const last = st.events.at(-1)
     assert.equal(last.action, 'release')
