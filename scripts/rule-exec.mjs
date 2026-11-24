@@ -16,6 +16,7 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 import { durationMsOf, readStart, stampStart } from './lib/timing.mjs'
+import { DEFAULT_STALE_AFTER_SEC, acquireSlot, releaseSlot } from './lib/slots.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -1739,10 +1740,49 @@ function runRoundMeta(flags) {
   return 0
 }
 
+/** 槽位命令的轮次守卫（R1 临时口径：Task 3 抽出 currentRoundId 后替换）：活动轮 + reportDir 齐备才可写计时 */
+function assertSlotRound(execDir, rule, model) {
+  assertActiveRun(execDir, rule, model)
+  const ptr = readJson(join(execDir, 'eval-run.json'))
+  if (!ptr.reportDir) throw fail(2, `活动轮指针缺 reportDir：先跑 node scripts/rule-report.mjs --init --rule ${rule} --model ${model}`)
+}
+
+/** slot-acquire：占 1 个槽并开计时区间；满 4 exit 3，同会话同类重复占 exit 2 */
+function runSlotAcquire(flags) {
+  need(flags, ['rule', 'model', 'session-id', 'kind'])
+  const execDir = execDirOf(flags)
+  assertSlotRound(execDir, flags.rule, flags.model)
+  const staleAfterSec = flags['stale-after'] === undefined ? DEFAULT_STALE_AFTER_SEC : Number(flags['stale-after'])
+  if (!Number.isInteger(staleAfterSec) || staleAfterSec < 0) throw fail(2, '--stale-after 必须是非负整数')
+  const { active, peak } = acquireSlot(execDir, {
+    modelId: flags.model,
+    kind: flags.kind,
+    sessionId: flags['session-id'],
+    staleAfterSec,
+  })
+  console.log(JSON.stringify({ active, peak }))
+  return 0
+}
+
+/** slot-release：释放槽并闭合该会话最近的未闭合区间；找不到 exit 2 */
+function runSlotRelease(flags) {
+  need(flags, ['rule', 'model', 'session-id', 'outcome'])
+  const execDir = execDirOf(flags)
+  assertSlotRound(execDir, flags.rule, flags.model)
+  const state = releaseSlot(execDir, {
+    modelId: flags.model,
+    kind: flags.kind,
+    sessionId: flags['session-id'],
+    outcome: flags.outcome,
+  })
+  console.log(JSON.stringify({ active: state.active, peak: state.peak }))
+  return 0
+}
+
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt）`)
+    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / slot-acquire / slot-release）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
@@ -1754,6 +1794,8 @@ export function main(argv = process.argv.slice(2)) {
     if (sub === 'status') return runStatus(flags)
     if (sub === 'round-meta') return runRoundMeta(flags)
     if (sub === 'stability-prompt') return runStabilityPrompt(flags)
+    if (sub === 'slot-acquire') return runSlotAcquire(flags)
+    if (sub === 'slot-release') return runSlotRelease(flags)
     return runJudge(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)
