@@ -16,7 +16,7 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 import { durationMsOf, readStart, timingDir, timingFileFor } from './lib/timing.mjs'
-import { DEFAULT_STALE_AFTER_SEC, acquireSlot, releaseSlot } from './lib/slots.mjs'
+import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from './lib/slots.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
 import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from './lib/session.mjs'
 
@@ -1914,9 +1914,17 @@ function assertSlotRound(execDir, rule, model) {
 /** slot-acquire：占 1 个槽并开计时区间；满 4 exit 3，同会话同类重复占 exit 2 */
 const SLOT_KINDS = ['understanding', 'exec', 'replay', 'stability']
 const SLOT_OUTCOMES = ['ok', 'fail', 'timeout']
+/** AC11：--queued（派发/释放时队列剩余）供 verify-scheduling 机检「队列非空⇒inFlight=4」 */
+function parseQueued(flags) {
+  if (flags.queued === undefined) return undefined
+  const q = Number(flags.queued)
+  if (!Number.isInteger(q) || q < 0) throw fail(2, '--queued 必须是非负整数')
+  return q
+}
 function runSlotAcquire(flags) {
   need(flags, ['rule', 'model', 'session-id', 'kind'])
   if (!SLOT_KINDS.includes(flags.kind)) throw fail(2, `--kind 只允许 ${SLOT_KINDS.join('|')}（收到 ${JSON.stringify(String(flags.kind))}）`)
+  const queued = parseQueued(flags)
   const execDir = execDirOf(flags)
   assertSlotRound(execDir, flags.rule, flags.model)
   // PRD 5.4.4 预算联动：spent ≥ limit 即停止派发，不动账本
@@ -1936,6 +1944,7 @@ function runSlotAcquire(flags) {
     kind: flags.kind,
     sessionId: flags['session-id'],
     staleAfterSec,
+    queued,
   })
   console.log(JSON.stringify({ active, peak }))
   return 0
@@ -1946,6 +1955,7 @@ function runSlotRelease(flags) {
   need(flags, ['rule', 'model', 'session-id', 'outcome'])
   if (!SLOT_OUTCOMES.includes(flags.outcome)) throw fail(2, `--outcome 只允许 ${SLOT_OUTCOMES.join('|')}（收到 ${JSON.stringify(String(flags.outcome))}）`)
   if (flags.kind !== undefined && !SLOT_KINDS.includes(flags.kind)) throw fail(2, `--kind 只允许 ${SLOT_KINDS.join('|')}（收到 ${JSON.stringify(String(flags.kind))}）`)
+  const queued = parseQueued(flags)
   const execDir = execDirOf(flags)
   assertSlotRound(execDir, flags.rule, flags.model)
   const state = releaseSlot(execDir, {
@@ -1953,8 +1963,57 @@ function runSlotRelease(flags) {
     kind: flags.kind,
     sessionId: flags['session-id'],
     outcome: flags.outcome,
+    queued,
   })
   console.log(JSON.stringify({ active: state.active, peak: state.peak }))
+  return 0
+}
+
+/** verify-scheduling（AC11）：账本不变量机检——峰值≤4、无超发、事件配对、队列非空⇒inFlight=4；有缺陷 exit 1 */
+function runVerifyScheduling(flags) {
+  need(flags, ['rule'])
+  const execDir = execDirOf(flags)
+  const file = join(execDir, 'scheduling.json')
+  if (!existsSync(file)) throw fail(2, `无调度账本：${file}`)
+  let state
+  try { state = readJson(file) } catch { throw fail(2, '调度账本不可解析：scheduling.json 不是合法 JSON') }
+  const events = Array.isArray(state?.events) ? state.events : []
+  const open = new Map()
+  let inFlight = 0
+  let peak = 0
+  const violations = []
+  events.forEach((ev, i) => {
+    const key = `${ev?.sessionId}|${ev?.kind}`
+    if (ev?.action === 'acquire') {
+      if ((open.get(key) ?? 0) > 0) violations.push(`DOUBLE_ACQUIRE ${ev.sessionId}/${ev.kind} @${i}`)
+      open.set(key, (open.get(key) ?? 0) + 1)
+      inFlight += 1
+      if (inFlight > peak) peak = inFlight
+      if (inFlight > SLOT_LIMIT) violations.push(`OVER_ISSUE inFlight=${inFlight} @${i}`)
+    } else if (ev?.action === 'release' || ev?.action === 'stale-release') {
+      if ((open.get(key) ?? 0) === 0) violations.push(`UNPAIRED_RELEASE ${ev.sessionId}/${ev.kind} @${i}`)
+      else open.set(key, open.get(key) - 1)
+      inFlight = Math.max(0, inFlight - 1)
+    }
+    const q = Number(ev?.queued)
+    if (Number.isInteger(q) && q > 0) {
+      if (ev.action === 'acquire' || ev.action === 'reject') {
+        if (inFlight !== SLOT_LIMIT) violations.push(`IDLE_SPIN ${ev.action} queued=${q} 但 inFlight=${inFlight} @${i}`)
+      } else if (ev.action === 'release') {
+        const next = events[i + 1]
+        if (!(next && next.action === 'acquire')) violations.push(`IDLE_SPIN release queued=${q} 未立即补位 @${i}`)
+      }
+    }
+  })
+  for (const [key, n] of open) if (n > 0) violations.push(`UNCLOSED ${key.replace('|', '/')} ×${n}`)
+  if (Number(state?.peak) > SLOT_LIMIT) violations.push(`OVER_ISSUE 账本 peak=${state.peak}`)
+  const sessions = new Set(events.filter((e) => e?.action === 'acquire').map((e) => e.sessionId)).size
+  if (violations.length) {
+    for (const v of violations) console.log(`FAIL ${v}`)
+    console.log(`verify-scheduling: ${violations.length} 项缺陷（events=${events.length} sessions=${sessions} peak=${peak}）`)
+    return 1
+  }
+  console.log(`OK events=${events.length} sessions=${sessions} peak=${peak}`)
   return 0
 }
 
@@ -2039,7 +2098,7 @@ function runMigrateTiming(flags) {
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release', 'migrate-timing'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / slot-acquire / slot-release / migrate-timing）`)
+    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release', 'verify-scheduling', 'migrate-timing'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / slot-acquire / slot-release / verify-scheduling / migrate-timing）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
@@ -2053,6 +2112,7 @@ export function main(argv = process.argv.slice(2)) {
     if (sub === 'stability-prompt') return runStabilityPrompt(flags)
     if (sub === 'slot-acquire') return runSlotAcquire(flags)
     if (sub === 'slot-release') return runSlotRelease(flags)
+    if (sub === 'verify-scheduling') return runVerifyScheduling(flags)
     if (sub === 'migrate-timing') return runMigrateTiming(flags)
     return runJudge(flags)
   } catch (e) {

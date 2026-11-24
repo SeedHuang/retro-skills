@@ -2469,3 +2469,54 @@ test('slot-acquire 预算联动：spent ≥ limit → exit 2 BUDGET_EXCEEDED 且
     assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec').status, 0)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+// ── Task 11：AC11 verify-scheduling + queued 字段 ──
+test('slot-acquire --queued 非负整数校验；事件带 queued', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    assert.match(exec('slot-acquire', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--kind', 'exec', '--queued', '-1', '--root', root).stderr, /--queued 必须是非负整数/)
+    assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec', '--queued', '2').status, 0)
+    const st = JSON.parse(readFileSync(join(execDir, 'scheduling.json'), 'utf8'))
+    assert.equal(st.events.find((e) => e.action === 'acquire').queued, 2)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('verify-scheduling：同一作业清单连跑两次均 OK（峰值≤4、配对、队列非空⇒inFlight=4）', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    const runOnce = () => {
+      for (const s of ['J1', 'J2', 'J3', 'J4']) assert.equal(slotAcq(root, '--session-id', s, '--kind', 'exec').status, 0)
+      assert.equal(slotAcq(root, '--session-id', 'J5', '--kind', 'exec', '--queued', '2').status, 3)
+      assert.equal(slotRel(root, '--session-id', 'J1', '--outcome', 'ok', '--queued', '1').status, 0)
+      assert.equal(slotAcq(root, '--session-id', 'J5', '--kind', 'exec', '--queued', '0').status, 0)
+      for (const s of ['J2', 'J3', 'J4', 'J5']) assert.equal(slotRel(root, '--session-id', s, '--outcome', 'ok').status, 0)
+      const v = exec('verify-scheduling', '--rule', 'demo', '--root', root)
+      assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+      assert.match(v.stdout, /OK .*peak=4/)
+      assert.match(v.stdout, /sessions=5/)
+    }
+    runOnce()
+    rmSync(join(execDir, 'scheduling.json'), { force: true })
+    runOnce()
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('verify-scheduling：槽位空转与未配对 release → exit 1 并点名', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    for (const s of ['J1', 'J2', 'J3', 'J4']) assert.equal(slotAcq(root, '--session-id', s, '--kind', 'exec').status, 0)
+    // J1 释放时队列还有 1，但下一个事件不是补位 acquire → 空转缺陷
+    assert.equal(slotRel(root, '--session-id', 'J1', '--outcome', 'ok', '--queued', '1').status, 0)
+    assert.equal(slotRel(root, '--session-id', 'J2', '--outcome', 'ok').status, 0)
+    let v = exec('verify-scheduling', '--rule', 'demo', '--root', root)
+    assert.equal(v.status, 1, `${v.stdout}${v.stderr}`)
+    assert.match(v.stdout + v.stderr, /IDLE_SPIN/)
+    // 清账本后手造未配对 release
+    writeFileSync(join(execDir, 'scheduling.json'), JSON.stringify({ peak: 1, active: [], events: [
+      { sessionId: 'X9', modelId: 'm1', kind: 'exec', action: 'release', at: new Date().toISOString(), outcome: 'ok' },
+    ] }))
+    v = exec('verify-scheduling', '--rule', 'demo', '--root', root)
+    assert.equal(v.status, 1)
+    assert.match(v.stdout + v.stderr, /UNPAIRED_RELEASE/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

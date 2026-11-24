@@ -5,7 +5,7 @@ import { closeInterval, stampInterval } from './timing.mjs'
 import { appendDeviation } from './deviations.mjs'
 import { formatSpecSha } from '../wrap-answer.mjs'
 
-const SLOT_LIMIT = 4
+export const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600
 /** PRD 5.4.4 单会话预期时长（ms）：U 4 min / E 2 min / P 1.5 min / T 2 min */
 export const SESSION_EXPECTED_MS = { understanding: 240000, exec: 120000, replay: 90000, stability: 120000 }
@@ -158,8 +158,8 @@ export function pruneStale(execDir, { staleAfterSec = DEFAULT_STALE_AFTER_SEC, n
   })
 }
 
-/** 占槽：满 4 写 reject 事件并抛 SLOTS_FULL（exit 3）；同会话同类已占抛 SESSION_ACTIVE（exit 2） */
-export function acquireSlot(execDir, { modelId, kind, sessionId, staleAfterSec = DEFAULT_STALE_AFTER_SEC, now } = {}) {
+/** 占槽：满 4 写 reject 事件并抛 SLOTS_FULL（exit 3）；同会话同类已占抛 SESSION_ACTIVE（exit 2）；queued=派发时队列剩余（AC11 机检用） */
+export function acquireSlot(execDir, { modelId, kind, sessionId, staleAfterSec = DEFAULT_STALE_AFTER_SEC, now, queued } = {}) {
   const at = toDate(now)
   return withLock(execDir, () => {
     const state = readSlots(execDir)
@@ -172,7 +172,7 @@ export function acquireSlot(execDir, { modelId, kind, sessionId, staleAfterSec =
     const prior = state.events.filter((ev) => ev.action === 'acquire' && ev.sessionId === sessionId && ev.kind === kind && ev.roundId === roundId).length
     if (prior >= 2) throw fail(2, `REDISPATCH_LIMIT: ${sessionId}/${kind} 本轮已派发 ${prior} 次，最多重派 1 次（PRD 5.4.4）`)
     if (state.active.length >= SLOT_LIMIT) {
-      state.events.push(eventOf(entry, 'reject', at))
+      state.events.push(eventOf(entry, 'reject', at, queued === undefined ? {} : { queued }))
       writeState(execDir, state)
       throw fail(3, 'SLOTS_FULL: 4 个槽位已满')
     }
@@ -180,14 +180,14 @@ export function acquireSlot(execDir, { modelId, kind, sessionId, staleAfterSec =
     stampInterval(timingBaseOf(execDir, kind), { modelId, roundId, kind, sessionId, ...(kind === 'exec' ? { formatSpecSha: formatSpecSha() } : {}) }, at)
     state.active.push({ ...entry, roundId, startedAt: at.toISOString() })
     state.peak = Math.max(Number(state.peak) || 0, state.active.length)
-    state.events.push(eventOf(entry, 'acquire', at, { roundId }))
+    state.events.push(eventOf(entry, 'acquire', at, queued === undefined ? { roundId } : { roundId, queued }))
     writeState(execDir, state)
     return { active: state.active, peak: state.peak }
   })
 }
 
-/** 释放：按 modelId + sessionId（+ kind，给了才比对）找活跃占位；找不到或多条未消歧 exit 2 */
-export function releaseSlot(execDir, { modelId, kind, sessionId, outcome, now } = {}) {
+/** 释放：按 modelId + sessionId（+ kind，给了才比对）找活跃占位；找不到或多条未消歧 exit 2；queued=释放时队列剩余（AC11 机检用） */
+export function releaseSlot(execDir, { modelId, kind, sessionId, outcome, now, queued } = {}) {
   const at = toDate(now)
   return withLock(execDir, () => {
     const state = readSlots(execDir)
@@ -204,7 +204,7 @@ export function releaseSlot(execDir, { modelId, kind, sessionId, outcome, now } 
       appendDeviation(execDir, { kind: 'session-timeout', sessionId: entry.sessionId, slotKind: entry.kind, elapsedMs, expectedMs })
     }
     closeSlotInterval(execDir, entry, at, 'release')
-    state.events.push(eventOf(entry, 'release', at, outcome === undefined ? {} : { outcome }))
+    state.events.push(eventOf(entry, 'release', at, { ...(outcome === undefined ? {} : { outcome }), ...(queued === undefined ? {} : { queued }) }))
     writeState(execDir, state)
     return state
   })
