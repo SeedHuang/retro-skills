@@ -4,7 +4,18 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { durationMsOf, readStart, stampStart, timingDir, timingFile } from './timing.mjs'
+import {
+  durationMsOf,
+  readStart,
+  stampStart,
+  timingDir,
+  timingFile,
+  stampInterval,
+  closeInterval,
+  readIntervals,
+  unionMs,
+  timingFileFor,
+} from './timing.mjs'
 
 const tempBase = () => mkdtempSync(join(tmpdir(), 'timing-'))
 
@@ -56,4 +67,28 @@ test('durationMsOf 返回正数；未来 / 非法时间抛错', () => {
   assert.equal(durationMsOf('2026-11-23T12:00:00.000Z', new Date('2026-11-23T12:00:05.000Z')), 5000)
   assert.throws(() => durationMsOf('2026-11-23T12:00:05.000Z', new Date('2026-11-23T12:00:00.000Z')), /差值/)
   assert.throws(() => durationMsOf('not-a-date', new Date('2026-11-23T12:00:00.000Z')), /时间戳/)
+})
+
+const meta = { modelId: 'm1', roundId: 'r1', kind: 'exec', sessionId: 'S1' }
+
+test('同会话同 kind 追加两段区间，闭合后并集正确', () => {
+  const base = mkdtempSync(join(tmpdir(), 'timing-'))
+  try {
+    stampInterval(base, meta, new Date('2026-01-01T00:00:00Z'))
+    closeInterval(base, meta, new Date('2026-01-01T00:00:10Z'))
+    stampInterval(base, meta, new Date('2026-01-01T00:00:20Z'))
+    closeInterval(base, meta, new Date('2026-01-01T00:00:30Z'))
+    const [rec] = readIntervals(base, { modelId: 'm1', roundId: 'r1', kind: 'exec' })
+    assert.equal(rec.sessionId, 'S1')
+    assert.equal(rec.intervals.length, 2)
+    assert.equal(unionMs(rec.intervals), 20000)
+  } finally { rmSync(base, { recursive: true, force: true }) }
+})
+
+test('路径含 model/round/kind/session', () => {
+  assert.match(timingFileFor('C:/x/execution', meta).replace(/\\/g, '/'), /timing\/m1\/r1\/exec\/S1\.json$/)
+})
+
+test('未闭合区间不参与 unionMs 的闭合时长', () => {
+  assert.equal(unionMs([{ startedAt: '2026-01-01T00:00:00Z' }]), 0)
 })

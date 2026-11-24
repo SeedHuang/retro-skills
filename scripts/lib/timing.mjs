@@ -1,5 +1,5 @@
 // 计时打点：派发时写开始时间，回收时按开始时间算时长（spec §4.2 / §5.2）
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export const timingDir = (base) => join(base, 'timing')
@@ -34,4 +34,52 @@ export function durationMsOf(startedAt, finishedAt = new Date()) {
   if (!Number.isFinite(from) || !Number.isFinite(to)) throw new Error('时间戳非法')
   if (to <= from) throw new Error('时间戳差值不为正')
   return to - from
+}
+
+const safe = (s) => String(s).replace(/[^A-Za-z0-9._:-]/g, '_')
+export const timingFileFor = (base, { modelId, roundId, kind, sessionId }) =>
+  join(timingDir(base), safe(modelId), safe(roundId), safe(kind), `${safe(sessionId)}.json`)
+
+const readRec = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+
+export function stampInterval(base, meta, now = new Date()) {
+  const file = timingFileFor(base, meta)
+  mkdirSync(dirname(file), { recursive: true })
+  const rec = existsSync(file) ? readRec(file) : { ...meta, intervals: [] }
+  rec.intervals.push({ startedAt: now.toISOString() })
+  writeFileSync(file, `${JSON.stringify(rec, null, 2)}\n`)
+  return rec
+}
+
+export function closeInterval(base, meta, now = new Date()) {
+  const file = timingFileFor(base, meta)
+  if (!existsSync(file)) throw new Error('缺计时开始')
+  const rec = readRec(file)
+  const open = [...rec.intervals].reverse().find((x) => !x.endedAt)
+  if (!open) throw new Error('无未闭合区间')
+  open.endedAt = now.toISOString()
+  writeFileSync(file, `${JSON.stringify(rec, null, 2)}\n`)
+  return rec
+}
+
+export function readIntervals(base, { modelId, roundId, kind }) {
+  const dir = join(timingDir(base), safe(modelId), safe(roundId), safe(kind))
+  if (!existsSync(dir)) return []
+  return readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => readRec(join(dir, f)))
+}
+
+export function unionMs(intervals) {
+  const ranges = intervals
+    .filter((x) => x.startedAt && x.endedAt)
+    .map((x) => [Date.parse(x.startedAt), Date.parse(x.endedAt)])
+    .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a)
+    .sort((x, y) => x[0] - y[0])
+  let total = 0
+  let cur = null
+  for (const [a, b] of ranges) {
+    if (!cur) cur = [a, b]
+    else if (a <= cur[1]) cur[1] = Math.max(cur[1], b)
+    else { total += cur[1] - cur[0]; cur = [a, b] }
+  }
+  return cur ? total + cur[1] - cur[0] : 0
 }
