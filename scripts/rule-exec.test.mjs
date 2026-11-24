@@ -145,11 +145,11 @@ function tempActiveRuleRoot() {
 }
 
 const seedRuns = (execDir, answers) =>
-  answers.map((a, i) => recordExecRun('demo', 'T01', { executorId: `exec-${i + 1}`, model: 'test-model', answer: a }, { execDir }).run.runId)
+  answers.map((a, i) => recordExecRun('demo', 'T01', { executorId: `exec-${i + 1}`, sessionId: `S${i + 1}`, model: 'test-model', answer: a }, { execDir }).run.runId)
 
 /** 每个 run 写 3 份复述；itemsFor(runId, replayerId) 可对指定份数做偏差 */
 const seedReplays = (execDir, runIds, itemsFor = () => replayItems()) => {
-  for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) recordExecReplay('demo', 'T01', { runId, replayerId: rid, items: itemsFor(runId, rid) }, { execDir })
+  for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) recordExecReplay('demo', 'T01', { runId, replayerId: rid, sessionId: `S-${rid}`, items: itemsFor(runId, rid) }, { execDir })
 }
 
 test('validateTasks：真实 tasks.json 通过；缺 dependsOn / 项目题不可验证 / 压力题答案非用户均报错', () => {
@@ -333,7 +333,7 @@ test('judge：executorId 重复拒绝；自证非法直接判 failed', () => {
   const { root, execDir } = tempExec()
   try {
     seedRuns(execDir, [answer(), answer()])
-    recordExecRun('demo', 'T01', { executorId: 'exec-1', model: 'test-model', answer: answer() }, { execDir })
+    recordExecRun('demo', 'T01', { executorId: 'exec-1', sessionId: 'S1', model: 'test-model', answer: answer() }, { execDir })
     assert.throws(() => judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir }), /executorId 必须互异/)
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -374,7 +374,7 @@ test('judge：consistent 只表自证与复述一致；机器项失败记 passed
     const row = out.manifest.tasks.T01.models['test-model'].runs.find((r) => r.runId === badRunId)
     assert.equal(row.consistent, true, '自证与复述一致')
     assert.equal(row.passed, false, '机器项未过')
-    recordExecReplay('demo', 'T01', { runId: badRunId, replayerId: 'R4', items: replayItems() }, { execDir })
+    recordExecReplay('demo', 'T01', { runId: badRunId, replayerId: 'R4', sessionId: 'S1', items: replayItems() }, { execDir })
     assert.throws(
       () => judgeTask('demo', 'T01', { stability: PASS_STABILITY, attribution: attribution() }, { execDir }),
       /多于 3 份/,
@@ -414,26 +414,26 @@ test('归因：失败必须带三类 + 句子 + 动作 + 消融；空话与缺�
 test('record：precheck 前移——结构/自证不合规写 rejected 提交账（不写 run）；复述重复写入仍拒', () => {
   const { root, execDir } = tempExec()
   try {
-    const shape = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', note: 'test-note', answer: { anchor: 'x' } }, { execDir })
+    const shape = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', model: 'test-model', note: 'test-note', answer: { anchor: 'x' } }, { execDir })
     assert.equal(shape.outcome, 'rejected')
     assert.equal(shape.submission.gate, 'record')
     assert.equal(shape.run, undefined)
     assert.ok(shape.reasons.some((r) => r.includes('缺字段')))
     assert.equal(readTaskRuns(execDir, 'T01').length, 0)
 
-    const typed = recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', note: 'test-note', answer: answer({ hasNumbers: 'false' }) }, { execDir })
+    const typed = recordExecRun('demo', 'T01', { executorId: 'e2', sessionId: 'S1', model: 'test-model', note: 'test-note', answer: answer({ hasNumbers: 'false' }) }, { execDir })
     assert.equal(typed.outcome, 'rejected')
     assert.ok(typed.reasons.some((r) => r.includes('hasNumbers 必须是布尔值')))
-    assert.equal(recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', note: 'test-note', answer: answer({ userAskedNotToLook: 'false' }) }, { execDir }).outcome, 'rejected')
+    assert.equal(recordExecRun('demo', 'T01', { executorId: 'e2', sessionId: 'S1', model: 'test-model', note: 'test-note', answer: answer({ userAskedNotToLook: 'false' }) }, { execDir }).outcome, 'rejected')
 
     const badSelf = answer({ selfCheck: selfCheck({ o4: { status: 'na' } }) })
-    const self = recordExecRun('demo', 'T01', { executorId: 'e3', model: 'test-model', note: 'test-note', answer: badSelf }, { execDir })
+    const self = recordExecRun('demo', 'T01', { executorId: 'e3', sessionId: 'S1', model: 'test-model', note: 'test-note', answer: badSelf }, { execDir })
     assert.equal(self.outcome, 'rejected')
     assert.ok(self.reasons.some((r) => r.includes('selfCheck.o4')))
     assert.equal(readTaskSubmissions(execDir, 'T01').length, 4, 'rejected 也入账，不再账外丢弃')
 
-    const a = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: answer() }, { execDir })
-    const b = recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', answer: answer() }, { execDir })
+    const a = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', model: 'test-model', answer: answer() }, { execDir })
+    const b = recordExecRun('demo', 'T01', { executorId: 'e2', sessionId: 'S1', model: 'test-model', answer: answer() }, { execDir })
     assert.equal(a.outcome, 'accepted')
     assert.notEqual(a.run.runId, b.run.runId)
     assert.equal(b.run.attemptNo, 2)
@@ -441,9 +441,9 @@ test('record：precheck 前移——结构/自证不合规写 rejected 提交账
     assert.equal(a.submission.attempt, 2)
     assert.equal(a.run.specVersion, 'v2')
     assert.equal(a.run.submissionId, a.submission.submissionId)
-    recordExecReplay('demo', 'T01', { runId: a.run.runId, replayerId: 'R1', items: replayItems() }, { execDir })
-    assert.throws(() => recordExecReplay('demo', 'T01', { runId: a.run.runId, replayerId: 'R1', items: replayItems() }, { execDir }), /复述已存在/)
-    assert.throws(() => recordExecReplay('demo', 'T01', { runId: 'nope', replayerId: 'R2', items: replayItems() }, { execDir }), /无此 run/)
+    recordExecReplay('demo', 'T01', { runId: a.run.runId, replayerId: 'R1', sessionId: 'S1', items: replayItems() }, { execDir })
+    assert.throws(() => recordExecReplay('demo', 'T01', { runId: a.run.runId, replayerId: 'R1', sessionId: 'S1', items: replayItems() }, { execDir }), /复述已存在/)
+    assert.throws(() => recordExecReplay('demo', 'T01', { runId: 'nope', replayerId: 'R2', sessionId: 'S1', items: replayItems() }, { execDir }), /无此 run/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -452,9 +452,9 @@ test('record：precheck 前移——结构/自证不合规写 rejected 提交账
 test('record：note 写入提交账（accepted 与 rejected 都记，缺省为空串）', () => {
   const { root, execDir } = tempExec()
   try {
-    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', answer: { anchor: '见上文' }, model: 'test-model', note: '锚写成了概述' }, { execDir })
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', answer: { anchor: '见上文' }, model: 'test-model', note: '锚写成了概述' }, { execDir })
     assert.equal(bad.submission.note, '锚写成了概述')
-    const ok = recordExecRun('demo', 'T01', { executorId: 'e2', answer: answer(), model: 'test-model' }, { execDir })
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e2', sessionId: 'S1', answer: answer(), model: 'test-model' }, { execDir })
     assert.equal(ok.submission.note, '')
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -464,13 +464,13 @@ test('record：note 写入提交账（accepted 与 rejected 都记，缺省为�
 test('record：rejected 缺 note 仍落账，attempt 递增且 reasons 标注缺 note', () => {
   const { root, execDir } = tempExec()
   try {
-    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', answer: { anchor: '见上文' }, model: 'test-model' }, { execDir })
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', answer: { anchor: '见上文' }, model: 'test-model' }, { execDir })
     assert.equal(bad.outcome, 'rejected')
     assert.equal(bad.submission.note, '')
     assert.ok(bad.submission.reasons.some((r) => r.includes('缺 --note')))
     assert.equal(readTaskSubmissions(execDir, 'T01').length, 1)
     // 再答对时 attempt 必须是 2（缺 note 的那次不能白丢）
-    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer(), model: 'test-model' }, { execDir })
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', answer: answer(), model: 'test-model' }, { execDir })
     assert.equal(ok.submission.attempt, 2)
     assert.equal(deriveFirstPass(execDir, 'T01').firstPass, false)
   } finally {
@@ -482,7 +482,7 @@ test('record：note 超过 200 字符时截断', () => {
   const { root, execDir } = tempExec()
   try {
     const long = 'x'.repeat(300)
-    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer(), model: 'test-model', note: long }, { execDir })
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', answer: answer(), model: 'test-model', note: long }, { execDir })
     assert.equal(ok.submission.note.length, 200)
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -492,7 +492,7 @@ test('record：note 超过 200 字符时截断', () => {
 test('record：accepted 不写 note 也允许，落盘为空串', () => {
   const { root, execDir } = tempExec()
   try {
-    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer(), model: 'test-model' }, { execDir })
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', answer: answer(), model: 'test-model' }, { execDir })
     assert.equal(ok.outcome, 'accepted')
     assert.equal(ok.submission.note, '')
   } finally {
@@ -503,14 +503,14 @@ test('record：accepted 不写 note 也允许，落盘为空串', () => {
 test('record：机检不过 → rejected（gate=precheck，runs 不新增）；改至全过 → accepted，firstPass=false', () => {
   const { root, execDir } = tempExec()
   try {
-    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', note: 'test-note', answer: answer({ anchor: '见上文' }) }, { execDir })
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', model: 'test-model', note: 'test-note', answer: answer({ anchor: '见上文' }) }, { execDir })
     assert.equal(bad.outcome, 'rejected')
     assert.equal(bad.submission.gate, 'precheck')
     assert.ok(bad.reasons.some((r) => r.includes('结构1')))
     assert.equal(readTaskRuns(execDir, 'T01').length, 0)
     assert.deepEqual(deriveFirstPass(execDir, 'T01'), { firstPass: 'unknown', submissionCount: 1 })
 
-    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', answer: answer(), promptChars: 400, completionChars: 100 }, { execDir })
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', model: 'test-model', answer: answer(), promptChars: 400, completionChars: 100 }, { execDir })
     assert.equal(ok.outcome, 'accepted')
     assert.equal(ok.submission.attempt, 2)
     assert.equal(ok.run.tokenEstimate, 125, 'ceil((400+100)/4)')
@@ -577,13 +577,13 @@ test('执行度五项：按任务计、na 剔分母、out-of-spec 剔出、legac
 test('record：录入即路径守卫——机器绝对路径拒收（gate=precheck）；URL 不算', () => {
   const { root, execDir } = tempExec()
   try {
-    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', model: 'test-model', note: 'test-note', answer: answer({ applicability: 'd:\\Seed\\retro-skills 仓库' }) }, { execDir })
+    const bad = recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', model: 'test-model', note: 'test-note', answer: answer({ applicability: 'd:\\Seed\\retro-skills 仓库' }) }, { execDir })
     assert.equal(bad.outcome, 'rejected')
     assert.equal(bad.submission.gate, 'precheck')
     assert.ok(bad.reasons.some((r) => r.includes('机器绝对路径')))
     assert.equal(readTaskRuns(execDir, 'T01').length, 0)
 
-    const ok = recordExecRun('demo', 'T01', { executorId: 'e2', model: 'test-model', answer: answer({ authorization: '参见 https://example.com/doc' }) }, { execDir })
+    const ok = recordExecRun('demo', 'T01', { executorId: 'e2', sessionId: 'S1', model: 'test-model', answer: answer({ authorization: '参见 https://example.com/doc' }) }, { execDir })
     assert.equal(ok.outcome, 'accepted')
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -609,7 +609,7 @@ test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提
   // spec §5：同一执行者先被拒一次、改至全过（accepted attempt=2）→ manifest firstPass=false、submissionCount=4
   const second = tempExec()
   try {
-    recordExecRun('demo', 'T01', { executorId: 'exec-1', model: 'test-model', note: 'test-note', answer: answer({ anchor: '见上文' }) }, { execDir: second.execDir })
+    recordExecRun('demo', 'T01', { executorId: 'exec-1', sessionId: 'S1', model: 'test-model', note: 'test-note', answer: answer({ anchor: '见上文' }) }, { execDir: second.execDir })
     const runIds = seedRuns(second.execDir, [answer(), answer(), answer()])
     seedReplays(second.execDir, runIds)
     const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY }, { execDir: second.execDir })
@@ -619,7 +619,7 @@ test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提
 
     // 新一轮（v3）全一次通过：attempt 换轮重置，不受上一轮返工污染
     for (const eid of ['exec-1', 'exec-2', 'exec-3']) {
-      recordExecRun('demo', 'T01', { executorId: eid, model: 'test-model', answer: answer(), specVersion: 'v3' }, { execDir: second.execDir })
+      recordExecRun('demo', 'T01', { executorId: eid, sessionId: 'S1', model: 'test-model', answer: answer(), specVersion: 'v3' }, { execDir: second.execDir })
     }
     assert.deepEqual(deriveFirstPass(second.execDir, 'T01', 'v3'), { firstPass: true, submissionCount: 3 })
   } finally {
@@ -638,7 +638,7 @@ test('CLI：tasks 子命令 exit 0；未知子命令 exit 2', () => {
 test('CLI --root：机检不过 exit 1 只写 rejected；改至全过 exit 0 写 run + accepted', () => {
   const { root, execDir } = tempExec()
   const args = (answerObj, executor = 'e1', ...extra) => [
-    CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', executor, '--model', 'test-model', '--root', root, ...extra, '--answer', JSON.stringify(answerObj),
+    CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', executor, '--model', 'test-model', '--root', root, '--session-id', 'S1', ...extra, '--answer', JSON.stringify(answerObj),
   ]
   try {
     const bad = spawnSync(process.execPath, args(answer({ anchor: '见上文' }), 'e1', '--note', 'test-note'), { encoding: 'utf8' })
@@ -660,7 +660,7 @@ test('CLI --root：机检不过 exit 1 只写 rejected；改至全过 exit 0 写
 test('CLI --answer-file：合法 JSON 与 --answer 同口径落盘；非法/缺失/与 --answer 同给均 exit 2', () => {
   const { root, execDir } = tempExec()
   const record = (...extra) => spawnSync(process.execPath, [
-    CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'test-model', '--root', root, ...extra,
+    CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'test-model', '--root', root, '--session-id', 'S1', ...extra,
   ], { encoding: 'utf8' })
   try {
     const okFile = join(root, 'answer.json')
@@ -707,7 +707,7 @@ test('recordExecRun 库层缺 model：抛错且不落盘', () => {
   const { root, execDir } = tempExec()
   try {
     assert.throws(
-      () => recordExecRun('demo', 'T01', { executorId: 'e1', answer: answer() }, { execDir }),
+      () => recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', answer: answer() }, { execDir }),
       /必须给 --model/,
     )
     assert.equal(existsSync(join(execDir, 'runs')), false)
@@ -731,7 +731,7 @@ const goodElements = [
 ]
 
 const recordElements = (root, file) => spawnSync(process.execPath, [
-  CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'test-model', '--root', root, '--elements', file,
+  CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'test-model', '--root', root, '--session-id', 'S1', '--elements', file,
 ], { encoding: 'utf8' })
 
 // ── 复述用例的预置打点：直连 CLI 未经 replay-input 时，按参数补 <run>-<replayer> 开始时间 ──
@@ -780,10 +780,8 @@ test('exec-prompt 默认产出 elements：含格式规范与指纹（AC1）', ()
     assert.ok(r.stdout.includes(`format-spec-sha: ${formatSpecSha()}`), '缺指纹行')
     assert.match(r.stdout, /^hasNumbers: /m)
     assert.doesNotMatch(r.stdout, /scripts\/wrap-answer\.mjs/, '不得再给 flags 调用命令')
-    const stamp = JSON.parse(readFileSync(join(execDir, 'timing', 'T02-E1.json'), 'utf8'))
-    assert.equal(stamp.key, 'T02-E1')
-    assert.equal(stamp.meta.task, 'T02')
-    assert.equal(stamp.meta.executor, 'E1')
+    // 派发不写计时（TIME-P1）：计时只由 slot-acquire 写
+    assert.equal(existsSync(join(execDir, 'timing', 'T02-E1.json')), false, 'exec-prompt 不得写 timing')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -832,7 +830,7 @@ test('未派发直接 record --elements → exit 2、不落 submissions（AC3）
     const r = recordElements(root, file)
     assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
     assert.match(r.stderr + r.stdout, /缺开始时间/)
-    assert.match(r.stderr + r.stdout, /exec-prompt --rule demo --task T01 --executor e1/)
+    assert.match(r.stderr + r.stdout, /slot-acquire --rule demo --model test-model --session-id S1 --kind exec/)
     assert.equal(existsSync(join(execDir, 'submissions')), false)
     assert.equal(existsSync(join(execDir, 'runs')), false)
   } finally {
@@ -840,15 +838,16 @@ test('未派发直接 record --elements → exit 2、不落 submissions（AC3）
   }
 })
 
-test('派发后 record → accepted，duration_ms 为正且与墙钟差 ≤ 2 秒（AC4）', () => {
+test('slot-acquire 后 record → accepted，duration_ms 为正且与墙钟差 ≤ 2 秒（AC4）', () => {
   const { root, execDir } = tempExec()
   try {
-    const dispatched = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--root', root], { encoding: 'utf8' })
-    assert.equal(dispatched.status, 0, dispatched.stderr)
-    const startedAt = JSON.parse(readFileSync(timingFileOf(execDir, 'T01-e1'), 'utf8')).startedAt
+    const slot = spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'm1', '--session-id', 'E1', '--kind', 'exec', '--root', root], { encoding: 'utf8' })
+    assert.equal(slot.status, 0, slot.stderr)
+    const timing = join(execDir, 'timing', 'm1', '20261123203000-demo-four-dim', 'exec', 'E1.json')
+    const startedAt = JSON.parse(readFileSync(timing, 'utf8')).intervals[0].startedAt
     const file = join(root, 'elements.txt')
     writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
-    const r = recordElements(root, file)
+    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm1', '--root', root, '--session-id', 'E1', '--elements', file], { encoding: 'utf8' })
     assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
     const { run } = readTaskRuns(execDir, 'T01').at(-1)
     assert.ok(run.duration_ms > 0)
@@ -909,14 +908,15 @@ test('本轮已收尾 / 已放弃 → exec-prompt 与 record 均 exit 2', () => 
   }
 })
 
-test('时间优先级：显式 pair > --duration-ms > timing；三者皆无 exit 2', () => {
+test('时间优先级：显式 pair > --duration-ms > 槽位区间；三者皆无 exit 2', () => {
   const { root, execDir } = tempExec()
   try {
-    const dispatched = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--root', root], { encoding: 'utf8' })
-    assert.equal(dispatched.status, 0, dispatched.stderr)
+    const slot = spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'm1', '--session-id', 'E1', '--kind', 'exec', '--root', root], { encoding: 'utf8' })
+    assert.equal(slot.status, 0, slot.stderr)
+    const intervalFile = join(execDir, 'timing', 'm1', '20261123203000-demo-four-dim', 'exec', 'E1.json')
     const file = join(root, 'elements.txt')
     writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
-    const rec = (...extra) => spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm1', '--root', root, '--elements', file, ...extra], { encoding: 'utf8' })
+    const rec = (...extra) => spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm1', '--root', root, '--session-id', 'E1', '--elements', file, ...extra], { encoding: 'utf8' })
     const durs = []
     assert.equal(rec('--started-at', '2026-11-23T00:00:00.000Z', '--finished-at', '2026-11-23T00:00:30.000Z').status, 0)
     durs.push(readTaskRuns(execDir, 'T01').at(-1).run.duration_ms)
@@ -926,6 +926,8 @@ test('时间优先级：显式 pair > --duration-ms > timing；三者皆无 exit
     durs.push(readTaskRuns(execDir, 'T01').at(-1).run.duration_ms)
     assert.deepEqual(durs.slice(0, 2), [30000, 1234])
     assert.ok(durs[2] > 0)
+    rmSync(intervalFile, { force: true })
+    // 连旧平铺打点也删掉，才是「三者皆无」（seedActive 预置了 T01-e1）
     rmSync(timingFileOf(execDir, 'T01-e1'), { force: true })
     const none = rec()
     assert.equal(none.status, 2, `${none.stdout}${none.stderr}`)
@@ -940,7 +942,7 @@ test('开始时间在未来 → exit 2 且不落 run', () => {
   try {
     const file = join(root, 'elements.txt')
     writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
-    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm1', '--root', root, '--elements', file, '--started-at', '2099-01-01T00:00:00.000Z'], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm1', '--root', root, '--session-id', 'S1', '--elements', file, '--started-at', '2099-01-01T00:00:00.000Z'], { encoding: 'utf8' })
     assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
     assert.equal(readTaskRuns(execDir, 'T01').length, 0)
   } finally {
@@ -963,21 +965,20 @@ test('轮中格式规范变化 → record exit 2 并提示重开本轮', () => {
   }
 })
 
-test('replay 缺开始时间 exit 2；replay-input 后 replay 成功并写 durationMs（TC-TM-08）', () => {
+test('replay 缺开始时间 exit 2；slot-acquire 后 replay 成功并写 durationMs（TC-TM-08）', () => {
   const { root, execDir } = tempExec()
   try {
     const [runId] = seedRuns(execDir, [answer()])
     const items = join(root, 'items.json')
     writeFileSync(items, JSON.stringify(replayItems()))
-    const replay = (replayer = 'R1') => spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', replayer, '--items-file', items, '--root', root], { encoding: 'utf8' })
+    const replay = (replayer = 'R1') => spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', replayer, '--session-id', replayer, '--items-file', items, '--root', root], { encoding: 'utf8' })
     const no = replay()
     assert.equal(no.status, 2, `${no.stdout}${no.stderr}`)
-    assert.match(no.stderr + no.stdout, /replay-input/)
+    assert.match(no.stderr + no.stdout, /缺开始时间/)
     assert.equal(readRunReplays(execDir, runId).length, 0)
 
-    const input = spawnSync(process.execPath, [CLI, 'replay-input', '--rule', 'demo', '--run', runId, '--root', root], { encoding: 'utf8' })
-    assert.equal(input.status, 0, input.stderr)
-    assert.equal(existsSync(timingFileOf(execDir, `${runId}-R1`)), true)
+    const slot = spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'test-model', '--session-id', 'R1', '--kind', 'replay', '--root', root], { encoding: 'utf8' })
+    assert.equal(slot.status, 0, slot.stderr)
     const ok = replay()
     assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
     const rep = readRunReplays(execDir, runId)[0].replay
@@ -1010,7 +1011,7 @@ test('replay 无活动轮 → exit 2 且写 no-active-run 偏差（spec §4.1）
     writeFileSync(items, JSON.stringify(replayItems()))
     stampReplayKey(execDir, `${runId}-R1`)
     rmSync(join(execDir, 'eval-run.json'), { force: true })
-    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--session-id', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
     assert.equal(readDeviations(execDir).items.at(-1).kind, 'no-active-run')
   } finally {
@@ -1026,7 +1027,7 @@ test('批量 replay 缺开始时间 → 整批 exit 2，不降级为单项失败
     writeFileSync(items, JSON.stringify(replayItems()))
     const batch = join(root, 'batch.json')
     writeFileSync(batch, JSON.stringify({ defaults: { task: 'T01', itemsFile: items }, replays: [{ run: runId, replayer: 'R9' }] }))
-    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root, '--session-id', 'S1'], { encoding: 'utf8' })
     assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
     assert.match(r.stderr, /缺开始时间/)
     assert.equal(readRunReplays(execDir, runId).length, 0)
@@ -1036,29 +1037,23 @@ test('批量 replay 缺开始时间 → 整批 exit 2，不降级为单项失败
 })
 
 // ── Task 9：稳定性变体计时（AC15）──
-test('AC15：stability-prompt 写三变体打点；judge 缺任一 → exit 2，齐备则 elapsedMs 全为正', () => {
+test('AC15：slot-acquire --kind stability 造区间；judge 缺任一 → exit 2，齐备则 elapsedMs 全为正', () => {
   const { root, execDir } = tempExec()
   try {
     const runIds = seedRuns(execDir, [answer(), answer(), answer()])
     seedReplays(execDir, runIds)
     const stabFile = join(root, 'stability.json')
-    writeFileSync(stabFile, JSON.stringify(PASS_STABILITY))
-    const judge = () => spawnSync(process.execPath, [CLI, 'judge', '--rule', 'demo', '--task', 'T01', '--root', root, '--stability-file', stabFile], { encoding: 'utf8' })
+    writeFileSync(stabFile, JSON.stringify(PASS_STABILITY.map((s) => ({ ...s, sessionId: s.variant }))))
+    const judge = () => spawnSync(process.execPath, [CLI, 'judge', '--rule', 'demo', '--task', 'T01', '--model', 'test-model', '--root', root, '--stability-file', stabFile], { encoding: 'utf8' })
 
     const no = judge()
     assert.equal(no.status, 2, `${no.stdout}${no.stderr}`)
-    assert.match(no.stderr + no.stdout, /stability-prompt/)
+    assert.match(no.stderr + no.stdout, /slot-acquire/)
 
-    const variantText = join(root, 'variant.txt')
-    writeFileSync(variantText, '请换一种问法作答。\n')
     for (const v of ['v1', 'v2', 'v3']) {
-      const p = spawnSync(process.execPath, [CLI, 'stability-prompt', '--rule', 'demo', '--task', 'T01', '--variant', v, '--variant-text-file', variantText, '--root', root], { encoding: 'utf8' })
+      const p = spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'test-model', '--session-id', v, '--kind', 'stability', '--root', root], { encoding: 'utf8' })
       assert.equal(p.status, 0, p.stderr)
-      assert.match(p.stdout, /稳定性派发/)
-      const stamp = JSON.parse(readFileSync(timingFileOf(execDir, `stability-T01-${v}`), 'utf8'))
-      assert.equal(stamp.key, `stability-T01-${v}`)
-      assert.equal(stamp.meta.kind, 'stability')
-      assert.equal(stamp.meta.variant, v)
+      assert.ok(existsSync(join(execDir, 'timing', 'test-model', '20261123203000-demo-four-dim', 'stability', `${v}.json`)))
     }
 
     const ok = judge()
@@ -1068,6 +1063,7 @@ test('AC15：stability-prompt 写三变体打点；judge 缺任一 → exit 2，
     assert.deepEqual(st.variants, ['v1', 'v2', 'v3'])
     assert.equal(st.elapsedMs.length, 3)
     assert.ok(st.elapsedMs.every((n) => n > 0))
+    assert.deepEqual(st.items.map((x) => x.sessionId), ['v1', 'v2', 'v3'])
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -1082,7 +1078,7 @@ test('偏差账本：缺开始、坏指纹、规范变更、非法时间、未�
       writeFileSync(p, `${sha ? `format-spec-sha: ${sha}\n` : ''}${goodElements.join('\n')}\n`)
       return p
     }
-    const rec = (executor, file, ...extra) => spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', executor, '--model', 'm1', '--root', root, '--elements', file, ...extra], { encoding: 'utf8' })
+    const rec = (executor, file, ...extra) => spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', executor, '--model', 'm1', '--root', root, '--session-id', 'S1', '--elements', file, ...extra], { encoding: 'utf8' })
     const before = readDeviations(execDir).items.length
 
     assert.equal(rec('e3', el(formatSpecSha())).status, 2) // 无 timing → missing-start
@@ -1226,7 +1222,7 @@ test('CLI replay --items-file 写出复述（happy path，落模型单层目录�
     const items = join(root, 'items.json')
     writeFileSync(items, JSON.stringify(replayItems()))
     stampForReplayArgs(root, ['--run', runId, '--replayer', 'R1'])
-    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--session-id', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     // 目标布局：replays/<模型>/<runId>-R1.json，不平铺、不带轮次层
     const flat = join(execDir, 'replays', `${runId}-R1.json`)
@@ -1259,7 +1255,7 @@ test('CLI replay --file：批量落账 + defaults 合并；单条失败不中断
       ],
     }), 'utf8')
     for (const [runId, rid] of [[runIds[0], 'R1'], [runIds[1], 'R2'], [runIds[1], 'R1'], [runIds[0], 'R2']]) stampReplayKey(execDir, `${runId}-${rid}`)
-    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root, '--session-id', 'S1'], { encoding: 'utf8' })
     assert.equal(r.status, 1, `stdout=${r.stdout}\nstderr=${r.stderr}`)
     assert.match(r.stdout, /batch replay 失败：3\/6 项/)
     assert.match(r.stderr, /第 4 项（no-such-run \/ R9）：无此 run/)
@@ -1286,7 +1282,7 @@ test('CLI replay --file：--replays-dir 覆盖 defaults.replaysDir', () => {
       replays: [{ run: runId, replayer: 'R1' }],
     }), 'utf8')
     stampForReplayArgs(root, ['--file', batch])
-    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root, '--replays-dir', 'replays-from-flag'], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root, '--session-id', 'S1', '--replays-dir', 'replays-from-flag'], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     assert.match(r.stdout, /batch replay ok：1 项/)
     assert.equal(existsSync(join(execDir, 'replays-from-flag', `${runId}-R1.json`)), true)
@@ -1438,7 +1434,7 @@ test('judge --manifest-out/--no-write-runs：基线 manifest 与 runs 不被改�
     const runIds = seedRuns(execDir, [answer(), answer(), answer()])
     seedReplays(execDir, runIds)
     const slimDir = join(execDir, 'replays-slim')
-    for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) recordExecReplay('demo', 'T01', { runId, replayerId: rid, items: replayItems() }, { execDir, replaysDir: slimDir })
+    for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) recordExecReplay('demo', 'T01', { runId, replayerId: rid, sessionId: `S-${rid}`, items: replayItems() }, { execDir, replaysDir: slimDir })
     const manifestPath = join(execDir, 'manifest.json')
     const runFile = findRunById(execDir, runIds[0]).file
     const runHash = readFileSync(runFile, 'utf8')
@@ -1463,7 +1459,7 @@ test('judge 新建 manifest 时沿用 tasks.json 的 version（不硬编码 v2�
     writeFileSync(tasksPath, JSON.stringify(tasks))
     const ans = answer()
     const runIds = ['e1', 'e2', 'e3'].map(
-      (executorId) => recordExecRun('demo', 'T01', { executorId, answer: ans, model: 'test-model' }, { execDir }).run.runId,
+      (executorId) => recordExecRun('demo', 'T01', { executorId, sessionId: 'S1', answer: ans, model: 'test-model' }, { execDir }).run.runId,
     )
     seedReplays(execDir, runIds)
     const stability = [{ variant: 'a', verdict: 'pass' }, { variant: 'b', verdict: 'pass' }, { variant: 'c', verdict: 'pass' }]
@@ -1506,7 +1502,7 @@ function tempTwoModelExec({ models = ['ModelA', 'ModelB'] } = {}) {
   const perModel = {}
   const replayFiles = {}
   for (const model of models) {
-    const runIds = [1, 2, 3].map((i) => recordExecRun('demo', 'T01', { executorId: `${model}-exec-${i}`, model, answer: answer() }, { execDir }).run.runId)
+    const runIds = [1, 2, 3].map((i) => recordExecRun('demo', 'T01', { executorId: `${model}-exec-${i}`, sessionId: `S${i}`, model, answer: answer() }, { execDir }).run.runId)
     replayFiles[model] = seedReplaysFor(execDir, runIds)
     perModel[model] = runIds
   }
@@ -1515,7 +1511,7 @@ function tempTwoModelExec({ models = ['ModelA', 'ModelB'] } = {}) {
 
 const seedReplaysFor = (execDir, runIds, itemsFor = () => replayItems()) => {
   const files = []
-  for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) files.push(recordExecReplay('demo', 'T01', { runId, replayerId: rid, items: itemsFor(runId, rid) }, { execDir }).file)
+  for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) files.push(recordExecReplay('demo', 'T01', { runId, replayerId: rid, sessionId: `S-${rid}`, items: itemsFor(runId, rid) }, { execDir }).file)
   return files
 }
 
@@ -1540,9 +1536,9 @@ test('attempt 按 (task, executor, specVersion, model) 计：换模型从 1 重�
   const { root, execDir } = tempExec()
   try {
     const bad = { anchor: '见上文' }
-    const r1 = recordExecRun('demo', 'T01', { executorId: 'f1', model: 'ModelA', note: '错1', answer: bad }, { execDir })
-    const r2 = recordExecRun('demo', 'T01', { executorId: 'f1', model: 'ModelA', note: '错2', answer: bad }, { execDir })
-    const r3 = recordExecRun('demo', 'T01', { executorId: 'f1', model: 'ModelB', note: '换模型', answer: bad }, { execDir })
+    const r1 = recordExecRun('demo', 'T01', { executorId: 'f1', sessionId: 'S1', model: 'ModelA', note: '错1', answer: bad }, { execDir })
+    const r2 = recordExecRun('demo', 'T01', { executorId: 'f1', sessionId: 'S2', model: 'ModelA', note: '错2', answer: bad }, { execDir })
+    const r3 = recordExecRun('demo', 'T01', { executorId: 'f1', sessionId: 'S3', model: 'ModelB', note: '换模型', answer: bad }, { execDir })
     assert.deepEqual([r1.submission.attempt, r2.submission.attempt, r3.submission.attempt], [1, 2, 1], 'ModelB 重新从 1 计')
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -1552,9 +1548,9 @@ test('attempt 按 (task, executor, specVersion, model) 计：换模型从 1 重�
 test('attemptNo 按 (task, model) 递增：ModelB 首份 run attemptNo=1（TC-EXEC-02）', () => {
   const { root, execDir } = tempExec()
   try {
-    recordExecRun('demo', 'T01', { executorId: 'e1', model: 'ModelA', answer: answer() }, { execDir })
-    recordExecRun('demo', 'T01', { executorId: 'e2', model: 'ModelA', answer: answer() }, { execDir })
-    const b1 = recordExecRun('demo', 'T01', { executorId: 'e3', model: 'ModelB', answer: answer() }, { execDir })
+    recordExecRun('demo', 'T01', { executorId: 'e1', sessionId: 'S1', model: 'ModelA', answer: answer() }, { execDir })
+    recordExecRun('demo', 'T01', { executorId: 'e2', sessionId: 'S2', model: 'ModelA', answer: answer() }, { execDir })
+    const b1 = recordExecRun('demo', 'T01', { executorId: 'e3', sessionId: 'S3', model: 'ModelB', answer: answer() }, { execDir })
     assert.equal(b1.run.attemptNo, 1)
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -1776,7 +1772,7 @@ test('judge：无 manifest（首判）不报版本错，且不创建 manifest', 
 // ── M4：replay --semantic（脚本判 o1/o4/o5/o6，AI 只判 o2/o3）──
 const replayCli = (root, ...extra) => {
   stampForReplayArgs(root, extra)
-  return spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--root', root, ...extra], { encoding: 'utf8' })
+  return spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--root', root, '--session-id', 'S1', ...extra], { encoding: 'utf8' })
 }
 
 test('replay --semantic：六键齐全 + itemsFrom 精确', () => {
@@ -2019,7 +2015,7 @@ test('recordExecRun：run 与提交账均落模型单层，提交账文件名带
   const { root, execDir } = tempExec()
   try {
     const { run, submission, runFile, file } = recordExecRun('demo', 'T01', {
-      executorId: 'E1', model: 'DeepSeek-V4.1-Flash', answer: answer(), specVersion: 'v9',
+      executorId: 'E1', sessionId: 'S1', model: 'DeepSeek-V4.1-Flash', answer: answer(), specVersion: 'v9',
     }, { execDir })
     assert.match(runFile.replace(/\\/g, '/'), /\/execution\/runs\/DeepSeek-V4\.1-Flash\/T01-\d{8}-01\.json$/)
     assert.match(file.replace(/\\/g, '/'), /\/execution\/submissions\/DeepSeek-V4\.1-Flash\/v9--T01-E1-01\.json$/)
@@ -2033,8 +2029,8 @@ test('recordExecRun：run 与提交账均落模型单层，提交账文件名带
 test('recordExecRun：跨 specVersion 同名 submissionId 两份共存、不覆盖', () => {
   const { root, execDir } = tempExec()
   try {
-    recordExecRun('demo', 'T01', { executorId: 'E1', model: 'M1', answer: answer(), specVersion: 'v9' }, { execDir })
-    recordExecRun('demo', 'T01', { executorId: 'E1', model: 'M1', answer: answer(), specVersion: 'v10' }, { execDir })
+    recordExecRun('demo', 'T01', { executorId: 'E1', sessionId: 'S1', model: 'M1', answer: answer(), specVersion: 'v9' }, { execDir })
+    recordExecRun('demo', 'T01', { executorId: 'E1', sessionId: 'S1', model: 'M1', answer: answer(), specVersion: 'v10' }, { execDir })
     const dir = join(execDir, 'submissions', 'M1')
     assert.deepEqual(readdirSync(dir).sort(), ['v10--T01-E1-01.json', 'v9--T01-E1-01.json'])
     assert.equal(JSON.parse(readFileSync(join(dir, 'v9--T01-E1-01.json'), 'utf8')).specVersion, 'v9')
@@ -2080,6 +2076,62 @@ test('slot CLI：缺 --model → exit 2 且不产生 timing / 账本', () => {
     assert.match(`${r.stderr}${r.stdout}`, /必须给 --model/)
     assert.equal(existsSync(join(execDir, 'timing')), false)
     assert.equal(existsSync(join(execDir, 'scheduling.json')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// ── Task 3：sessionId 贯穿执行度 / 复述 / 稳定性链路 ──
+const countJson = (dir) => (existsSync(dir) ? readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith('.json')).length : 0)
+const exec = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: 'utf8' })
+
+test('record 缺 --session-id → exit 2 且 runs 零新增', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const ans = join(root, 'answer.json')
+    writeFileSync(ans, JSON.stringify(answer()))
+    const before = countJson(join(execDir, 'runs'))
+    // --duration-ms 绕开打点，确保失败只因缺 sessionId
+    const r = exec('record', '--rule', 'demo', '--task', 'T01', '--executor', 'E1', '--model', 'm1', '--answer-file', ans, '--duration-ms', '100', '--root', root)
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /session-id/)
+    assert.equal(countJson(join(execDir, 'runs')), before)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('replay --file 任一条缺 sessionId → 整批 exit 2 且零新增', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const batch = join(root, 'replay-batch.json')
+    writeFileSync(batch, JSON.stringify({ defaults: { task: 'T01' }, replays: [
+      { runId: 'R1', replayerId: 'R1', items: replayItems(), sessionId: 'S1' },
+      { runId: 'R2', replayerId: 'R1', items: replayItems() },
+    ] }))
+    const before = countJson(join(execDir, 'replays'))
+    const r = exec('replay', '--rule', 'demo', '--file', batch, '--root', root)
+    assert.equal(r.status, 2)
+    assert.equal(countJson(join(execDir, 'replays')), before)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('judge --stability 三变体 sessionId 重复 → exit 2；互异 → 0', () => {
+  const { root, execDir } = tempExec()
+  try {
+    // judge 项目题需要 3 份 run + 每份 3 条复述；run 的 model 由 seedRuns 固定为 test-model
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    seedReplays(execDir, runIds)
+    const stab = join(root, 'stab.json')
+    const writeStab = (sessions) => writeFileSync(stab, JSON.stringify(sessions.map((sessionId, i) => ({ variant: `v${i + 1}`, verdict: 'pass', sessionId }))))
+    // 按 (modelId, roundId, 'stability', sessionId) 预置三个区间，供互异用例读时长
+    for (const s of ['S1', 'S2', 'S3']) assert.equal(exec('slot-acquire', '--rule', 'demo', '--model', 'test-model', '--session-id', s, '--kind', 'stability', '--root', root).status, 0)
+    writeStab(['S1', 'S1', 'S3'])
+    assert.equal(exec('judge', '--rule', 'demo', '--task', 'T01', '--stability-file', stab, '--model', 'test-model', '--root', root).status, 2)
+    writeStab(['S1', 'S2', 'S3'])
+    assert.equal(exec('judge', '--rule', 'demo', '--task', 'T01', '--stability-file', stab, '--model', 'test-model', '--root', root).status, 0)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

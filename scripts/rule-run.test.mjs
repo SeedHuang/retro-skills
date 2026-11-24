@@ -21,6 +21,7 @@ const run = (over = {}) => ({
   grounding: [],
   attemptKind: 'normal',
   contextId: `ctx-${++seq}`,
+  sessionId: 'S1',
   ...over,
 })
 const statusOf = (runs, over = {}, opts = {}) => computeStatus(runs, { ...QUESTION, ...over }, opts)
@@ -122,8 +123,8 @@ test('judge 落盘 understandingScore：两叶两题，一过一不过 → 1/2�
     writeFileSync(join(understanding, 'leaves.json'), JSON.stringify({ rule: 'demo', leaves: [{ leafId: 'L-A' }, { leafId: 'L-B' }] }))
     writeFileSync(join(understanding, 'manifest.json'), JSON.stringify({ rule: 'demo', version: 'v2', questions: {}, statusCounts: {} }))
     for (const [i] of ['x', 'y', 'z'].entries()) {
-      recordRun('demo', 'C01', { ...run({ contextId: `c01-${i}` }), answer: ['C'] }, { understanding })
-      recordRun('demo', 'C02', { ...run({ contextId: `c02-${i}` }), answer: ['E'] }, { understanding })
+      recordRun('demo', 'C01', { ...run({ contextId: `c01-${i}`, sessionId: `S${i + 1}` }), answer: ['C'] }, { understanding })
+      recordRun('demo', 'C02', { ...run({ contextId: `c02-${i}`, sessionId: `S${i + 1}` }), answer: ['E'] }, { understanding })
     }
     judgeQuestion('demo', 'C01', { understanding })
     const out = judgeQuestion('demo', 'C02', { understanding })
@@ -212,14 +213,14 @@ test('attempts 预算：当前 specVersion 只数 3 份；超过 3 份判失败'
 test('record：runId/attemptNo 递增，犹豫缺三件套直接拒绝', () => {
   const { root, understanding } = tempUnderstanding()
   try {
-    const r1 = recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: 'ctx-1' }, { understanding })
-    const r2 = recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: 'ctx-2' }, { understanding })
+    const r1 = recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: 'ctx-1', sessionId: 'S1' }, { understanding })
+    const r2 = recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: 'ctx-2', sessionId: 'S2' }, { understanding })
     assert.notEqual(r1.run.runId, r2.run.runId)
     assert.equal(r2.run.attemptNo, 2)
     assert.equal(JSON.parse(readFileSync(r1.file, 'utf8')).contextId, 'ctx-1')
-    assert.throws(() => recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', confidence: '犹豫' }, { understanding }), /三件套|originalSentence/)
-    assert.throws(() => recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'unknown' }, { understanding }), /attempt-kind/)
-    assert.throws(() => recordRun('demo', 'C99', { answer: ['C'], attemptKind: 'normal' }, { understanding }), /无此题/)
+    assert.throws(() => recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', confidence: '犹豫', sessionId: 'S1' }, { understanding }), /三件套|originalSentence/)
+    assert.throws(() => recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'unknown', sessionId: 'S1' }, { understanding }), /attempt-kind/)
+    assert.throws(() => recordRun('demo', 'C99', { answer: ['C'], attemptKind: 'normal', sessionId: 'S1' }, { understanding }), /无此题/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -229,7 +230,7 @@ test('judge：3 份一致写 pass 与 manifest（byModel 结构）；2 份拒绝
   const { root, understanding } = tempUnderstanding()
   try {
     assert.throws(() => judgeQuestion('demo', 'C01', { understanding }), (e) => e.exitCode === 1)
-    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['E', 'C'], attemptKind: 'normal', contextId: ctx }, { understanding })
+    for (const [i, ctx] of ['ctx-1', 'ctx-2', 'ctx-3'].entries()) recordRun('demo', 'C01', { answer: ['E', 'C'], attemptKind: 'normal', contextId: ctx, sessionId: `S${i + 1}` }, { understanding })
     const out = judgeQuestion('demo', 'C01', { understanding })
     assert.equal(out.status, 'pass')
     const manifest = JSON.parse(readFileSync(join(understanding, 'manifest.json'), 'utf8'))
@@ -249,7 +250,7 @@ test('judge：3 份一致写 pass 与 manifest（byModel 结构）；2 份拒绝
 test('judge：gate 未过时拒写 pass，manifest 落 blocked-gate', () => {
   const { root, understanding } = tempUnderstanding([{ ...QUESTION, gate: { status: 'blocked-gate' } }])
   try {
-    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx }, { understanding })
+    for (const [i, ctx] of ['ctx-1', 'ctx-2', 'ctx-3'].entries()) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx, sessionId: `S${i + 1}` }, { understanding })
     const out = judgeQuestion('demo', 'C01', { understanding })
     assert.equal(out.status, 'blocked-gate')
     assert.equal(out.manifest.overall, 'fail')
@@ -262,7 +263,7 @@ test('P0-29：nodes → questions 双向一致；重复域去重；旧名在 jud
   const question = { ...QUESTION, dependsOn: ['D-锚内容', 'D-锚内容'] }
   const { root, understanding } = tempUnderstanding([question])
   try {
-    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx }, { understanding })
+    for (const [i, ctx] of ['ctx-1', 'ctx-2', 'ctx-3'].entries()) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx, sessionId: `S${i + 1}` }, { understanding })
     const out = judgeQuestion('demo', 'C01', { understanding })
     assert.deepEqual(out.manifest.nodes, { 'D-锚内容': ['C01'] }, '同题同域只列一次')
     for (const [domain, ids] of Object.entries(out.manifest.nodes)) {
@@ -274,7 +275,7 @@ test('P0-29：nodes → questions 双向一致；重复域去重；旧名在 jud
 
   const legacy = tempUnderstanding([{ ...QUESTION, dependsOn: ['D-锚支撑'] }])
   try {
-    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx }, { understanding: legacy.understanding })
+    for (const [i, ctx] of ['ctx-1', 'ctx-2', 'ctx-3'].entries()) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx, sessionId: `S${i + 1}` }, { understanding: legacy.understanding })
     assert.throws(() => judgeQuestion('demo', 'C01', { understanding: legacy.understanding }), /不在 PRD §5 现值域：D-锚支撑/)
     writeFileSync(join(legacy.understanding, 'manifest.json'), JSON.stringify({ questions: {} }))
     assert.throws(() => statusReport('demo', { understanding: legacy.understanding }), /不在 PRD §5 现值域：D-锚支撑/)
@@ -295,7 +296,7 @@ test('CLI --file：批量 record 与批量 judge（defaults 复用，单条失�
     writeFileSync(
       batchFile,
       JSON.stringify({
-        defaults: { model: 'm', prompt: 'p1', attemptKind: 'normal' },
+        defaults: { model: 'm', prompt: 'p1', attemptKind: 'normal', sessionId: 'S1' },
         runs: [
           ...['a', 'b', 'c'].map((context) => ({ question: 'C01', answer: ['C'], context })),
           ...['a', 'b', 'c'].map((context) => ({ question: 'C02', answer: ['E'], context })),
@@ -335,7 +336,7 @@ test('CLI --file：question 也可由 defaults 提供（校验与调用同口径
     writeFileSync(
       batchFile,
       JSON.stringify({
-        defaults: { question: 'C01', model: 'm', prompt: 'p1', attemptKind: 'normal' },
+        defaults: { question: 'C01', model: 'm', prompt: 'p1', attemptKind: 'normal', sessionId: 'S1' },
         runs: ['a', 'b', 'c'].map((context) => ({ answer: ['C'], context })),
       }),
     )
@@ -350,11 +351,11 @@ test('CLI --file：question 也可由 defaults 提供（校验与调用同口径
 test('CLI record：缺批次打点 → exit 2 不写 run；打点后 duration_ms 为正（TC-QU-03/04）', () => {
   const { root, understanding } = tempUnderstanding([QUESTION])
   try {
-    const args = ['--question', 'C01', '--answer', '["C"]', '--model', 'm', '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal']
+    const args = ['--question', 'C01', '--answer', '["C"]', '--model', 'm', '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal', '--session-id', 'S1']
     const record = () => spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--root', root, ...args], { encoding: 'utf8' })
     const no = record()
     assert.equal(no.status, 2, `${no.stdout}${no.stderr}`)
-    assert.match(no.stderr + no.stdout, /rule-questions\.mjs prompt --rule demo/)
+    assert.match(no.stderr + no.stdout, /slot-acquire --kind understanding/)
     assert.equal(existsSync(join(understanding, 'runs')), false)
     const dev = JSON.parse(readFileSync(join(understanding, 'deviations.json'), 'utf8'))
     assert.equal(dev.items.at(-1).kind, 'missing-start')
@@ -378,7 +379,7 @@ test('CLI record：显式 --duration-ms 优先于批次打点', () => {
   try {
     mkdirSync(join(understanding, 'timing'), { recursive: true })
     writeFileSync(join(understanding, 'timing', 'batch-1.json'), JSON.stringify({ key: 'batch-1', startedAt: new Date(Date.now() - 60000).toISOString(), meta: {} }))
-    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--root', root, '--question', 'C01', '--answer', '["C"]', '--model', 'm', '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal', '--duration-ms', '1234'], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--root', root, '--question', 'C01', '--answer', '["C"]', '--model', 'm', '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal', '--session-id', 'S1', '--duration-ms', '1234'], { encoding: 'utf8' })
     assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
     const modelDir = join(understanding, 'runs', 'm')
     const [file] = readdirSync(modelDir)
@@ -406,9 +407,9 @@ test('status：无 manifest 时 exit 2；未知子命令 exit 2', () => {
 /** 两模型理解度夹具：ModelA 3 份正确答案，ModelB nWrong 份错误答案（默认 3） */
 function tempTwoModels({ wrongRuns = 3 } = {}) {
   const { root, understanding } = tempUnderstanding()
-  for (const ctx of ['a1', 'a2', 'a3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: `A-${ctx}`, modelId: 'ModelA' }, { understanding })
+  for (const ctx of ['a1', 'a2', 'a3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: `A-${ctx}`, modelId: 'ModelA', sessionId: `A-${ctx}` }, { understanding })
   for (let i = 1; i <= wrongRuns; i += 1) {
-    recordRun('demo', 'C01', { answer: ['X'], attemptKind: 'normal', contextId: `B-${i}`, modelId: 'ModelB' }, { understanding })
+    recordRun('demo', 'C01', { answer: ['X'], attemptKind: 'normal', contextId: `B-${i}`, modelId: 'ModelB', sessionId: `B-${i}` }, { understanding })
   }
   return { root, understanding }
 }
@@ -450,7 +451,7 @@ function listRunJson(understanding) {
 test('同模型第 4 份 → 该模型该题 failed；另一模型不受影响（F1/AC4）', () => {
   const { root, understanding } = tempTwoModels()
   try {
-    recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: 'A-4', modelId: 'ModelA' }, { understanding })
+    recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: 'A-4', modelId: 'ModelA', sessionId: 'A-4' }, { understanding })
     const out = judgeQuestion('demo', 'C01', { understanding, modelId: 'ModelA' })
     assert.equal(out.status, 'failed')
     assert.match(out.reasons.join(';'), /attempts 超 3/)
@@ -505,9 +506,9 @@ test('judge --model 指定无 run 的模型：单目标失败抛 exit 1（TC-RUN
 test('attemptNo 按 (questionId, specVersion, modelId) 递增；runId 序号仍全量防撞（TC-RUN-04）', () => {
   const { root, understanding } = tempUnderstanding()
   try {
-    const a1 = recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', contextId: 'x1', modelId: 'ModelA' }, { understanding })
-    const a2 = recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', contextId: 'x2', modelId: 'ModelA' }, { understanding })
-    const b1 = recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', contextId: 'x3', modelId: 'ModelB' }, { understanding })
+    const a1 = recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', contextId: 'x1', modelId: 'ModelA', sessionId: 'S1' }, { understanding })
+    const a2 = recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', contextId: 'x2', modelId: 'ModelA', sessionId: 'S2' }, { understanding })
+    const b1 = recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', contextId: 'x3', modelId: 'ModelB', sessionId: 'S3' }, { understanding })
     assert.equal(a2.run.attemptNo, 2)
     assert.equal(b1.run.attemptNo, 1, 'ModelB 从 1 计，不继承 ModelA 的序')
     assert.notEqual(a1.run.runId, b1.run.runId, 'runId 当日序号全量计数，两模型不撞')
@@ -519,7 +520,7 @@ test('attemptNo 按 (questionId, specVersion, modelId) 递增；runId 序号仍�
 test('兼容读取：旧单值 manifest 在新代码下 judge 原地升级（F7）', () => {
   const { root, understanding } = tempUnderstanding()
   try {
-    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx, modelId: 'LegacyM' }, { understanding })
+    for (const [i, ctx] of ['ctx-1', 'ctx-2', 'ctx-3'].entries()) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx, modelId: 'LegacyM', sessionId: `S${i + 1}` }, { understanding })
     // 旧单值 manifest：status 直接在题键下、无 models
     writeFileSync(join(understanding, 'manifest.json'), JSON.stringify({ rule: 'demo', version: 'v2', overall: 'fail', skipped: [], statusCounts: {}, questions: {}, stale: [], nodes: {} }))
     const out = judgeQuestion('demo', 'C01', { understanding })
@@ -548,7 +549,7 @@ test('statusReport：按模型分行输出，两模型两行（TC-RUN-07）', ()
 test('overall：questions.<qid> = null 视为未判定，不参与 fail 判定（§3）', () => {
   const { root, understanding } = tempUnderstanding()
   try {
-    for (const ctx of ['ctx-1', 'ctx-2', 'ctx-3']) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx }, { understanding })
+    for (const [i, ctx] of ['ctx-1', 'ctx-2', 'ctx-3'].entries()) recordRun('demo', 'C01', { answer: ['C', 'E'], attemptKind: 'normal', contextId: ctx, sessionId: `S${i + 1}` }, { understanding })
     const out = judgeQuestion('demo', 'C01', { understanding })
     out.manifest.questions.C02 = null
     delete out.manifest.models.unknown.understandingScore
@@ -692,6 +693,42 @@ test('migrate：轮次目录内散落文件 → exit 2，文件与源均不动',
     assert.throws(() => migrateRule('demo', { root, yes: true }), (err) => err.exitCode === 2)
     assert.equal(existsSync(stray), true)
     assert.equal(existsSync(join(u, 'runs', '20261121-v2', 'M1', 'C01-20261121-01.json')), true)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// ── Task 3：sessionId 贯穿理解度落盘链路 ──
+const countJson = (dir) => (existsSync(dir) ? readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith('.json')).length : 0)
+
+test('理解度 record 缺 sessionId → exit 2 且零新增', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    const before = countJson(join(understanding, 'runs'))
+    // --duration-ms 绕开批次打点，确保失败只因缺 sessionId（否则会先报「缺批次开始时间」）
+    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--question', 'C01', '--answer', '["C","E"]',
+      '--model', 'm1', '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal',
+      '--duration-ms', '100', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /session-id/)
+    assert.equal(countJson(join(understanding, 'runs')), before)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('理解度 --file 任一条缺 sessionId → 整批 exit 2 且零新增', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    const batch = join(root, 'under-batch.json')
+    writeFileSync(batch, JSON.stringify({ defaults: { model: 'm1', prompt: 'p1', context: 'ctx1', attemptKind: 'normal' }, runs: [
+      { question: 'C01', answer: ['C', 'E'], sessionId: 'S1' },
+      { question: 'C01', answer: ['C', 'E'] },
+    ] }))
+    const before = countJson(join(understanding, 'runs'))
+    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--file', batch, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2)
+    assert.equal(countJson(join(understanding, 'runs')), before)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

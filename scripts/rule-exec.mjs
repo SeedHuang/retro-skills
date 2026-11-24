@@ -15,9 +15,10 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）；
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
-import { durationMsOf, readStart, stampStart } from './lib/timing.mjs'
+import { durationMsOf, readIntervals, readStart } from './lib/timing.mjs'
 import { DEFAULT_STALE_AFTER_SEC, acquireSlot, releaseSlot } from './lib/slots.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
+import { currentRoundId, validateSessionId } from './lib/session.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -44,6 +45,49 @@ function fail(exitCode, message) {
   const e = new Error(message)
   e.exitCode = exitCode
   return e
+}
+
+const SESSION_REQUIRED = '缺 sessionId：--session-id <id>'
+
+/** execution 目录反推仓库根（<root>/tools/docgen/models/rules/jsons/<rule>/execution） */
+const rootOfExecDir = (execDir) => resolve(execDir, '..', '..', '..', '..', '..', '..', '..')
+
+/** 无活动轮时 roundId 记 null；有指针则取 reportDir basename */
+function safeCurrentRoundId(root, rule) {
+  try {
+    return currentRoundId(root, rule)
+  } catch {
+    return null
+  }
+}
+
+/** 同 (modelId, roundId, kind, sessionId) 的最早 startedAt；roundId / modelId 缺失时跳过区间 */
+function sessionStartedAt(base, { modelId, roundId, kind, sessionId }) {
+  if (!modelId || !roundId || !sessionId) return null
+  const rec = readIntervals(base, { modelId, roundId, kind }).find((r) => r.sessionId === sessionId)
+  const starts = (rec?.intervals ?? []).map((x) => x.startedAt).filter(Boolean).sort()
+  return starts[0] ?? null
+}
+
+/** 旧轮判定：报告目录 run.json 存在且无 strictIndependence 才允许回退平铺打点；run.json 缺失视为新轮 */
+function isLegacyRound(root, rule) {
+  const ptrPath = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json')
+  if (!existsSync(ptrPath)) return false
+  let ptr
+  try {
+    ptr = readJson(ptrPath)
+  } catch {
+    return false
+  }
+  if (!ptr?.reportDir) return false
+  const runPath = join(isAbsolute(String(ptr.reportDir)) ? String(ptr.reportDir) : join(root, String(ptr.reportDir)), 'run.json')
+  if (!existsSync(runPath)) return false
+  try {
+    const run = readJson(runPath)
+    return run !== null && !('strictIndependence' in run)
+  } catch {
+    return false
+  }
 }
 
 const today = () => {
@@ -320,7 +364,9 @@ export function scoreExecution(manifest) {
  * attempt 以 (taskId, executorId, specVersion) 为键递增：换轮重置，与 rule-run 的 attempts 预算口径一致。
  */
 export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(ruleId) } = {}) {
+  if (!validateSessionId(opts.sessionId)) throw fail(2, SESSION_REQUIRED)
   const { executorId, answer } = opts
+  const roundId = safeCurrentRoundId(rootOfExecDir(execDir), ruleId)
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === taskId)
   if (!task) throw fail(2, `无此任务：${taskId}`)
@@ -350,6 +396,8 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
       attempt,
       modelId: model,
       specVersion,
+      sessionId: opts.sessionId,
+      roundId,
       note,
       outcome: 'rejected',
       gate: verdict.gate,
@@ -371,6 +419,8 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     taskId,
     executorId,
     modelId: model,
+    sessionId: opts.sessionId,
+    roundId,
     // specVersion / submissionId 是留痕机制的轮次与双链锚（spec §2.2 / §3.2）；老 run 无此二字段即 legacy
     specVersion,
     submissionId,
@@ -398,6 +448,8 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     attempt,
     modelId: model,
     specVersion,
+    sessionId: opts.sessionId,
+    roundId,
     note,
     outcome: 'accepted',
     gate: 'precheck',
@@ -720,10 +772,12 @@ export function compareReplays(baseDir, candDir, items = OBLIGATIONS) {
 }
 
 /** 写一份复述：replays/<runId>-<replayerId>.json；同一 run 的复述者必须互异 */
-export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, itemsFrom, durationMs }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
+export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, itemsFrom, durationMs, sessionId }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
+  if (!validateSessionId(sessionId)) throw fail(2, SESSION_REQUIRED)
   const entry = readTaskRuns(execDir, taskId).find((r) => r.run.runId === runId)
   if (!entry) throw fail(2, `无此 run：${runId}`)
-  const replay = { runId, taskId, replayerId, items, ...(itemsFrom ? { itemsFrom } : {}), ...(durationMs === undefined ? {} : { durationMs }) }
+  const roundId = safeCurrentRoundId(rootOfExecDir(execDir), ruleId)
+  const replay = { runId, taskId, replayerId, sessionId, roundId, items, ...(itemsFrom ? { itemsFrom } : {}), ...(durationMs === undefined ? {} : { durationMs }) }
   const errors = validateReplay(replay)
   if (errors.length) throw fail(2, `replay 不合规：${errors.join('；')}`)
   // 目标目录（spec 多模型 §4.2-4）：未覆盖时写 replays/<模型>/；模型取 run 的 modelId
@@ -928,7 +982,20 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
       runIds: three.map((r) => r.run.runId),
       runs: rows,
       exemptions,
-      stability: { variants, verdicts, valid: stabilityOk, determinismOnly, ...(stability.every((s) => typeof s?.elapsedMs === 'number') ? { elapsedMs: stability.map((s) => s.elapsedMs) } : {}) },
+      stability: {
+        variants,
+        verdicts,
+        valid: stabilityOk,
+        determinismOnly,
+        // 每变体会话身份（spec §4.2：stability[] 每项 {variant, verdict, sessionId}），并保留 variants/elapsedMs 形状
+        items: stability.map((s) => ({
+          variant: s?.variant,
+          verdict: s?.verdict,
+          sessionId: s?.sessionId ?? null,
+          ...(typeof s?.elapsedMs === 'number' ? { elapsedMs: s.elapsedMs } : {}),
+        })),
+        ...(stability.every((s) => typeof s?.elapsedMs === 'number') ? { elapsedMs: stability.map((s) => s.elapsedMs) } : {}),
+      },
       // 一次通过判定门只作前置门（spec §1）：次数只作诊断，不折算分数；按模型圈定提交史（spec 多模型 §4.2-2）
       ...deriveFirstPass(execDir, taskId, specVersion, { modelId: m }),
       reasons,
@@ -1113,16 +1180,10 @@ function runExecPrompt(flags) {
   } else {
     process.stdout.write(text)
   }
-  stampStart(execDir, `${flags.task}-${flags.executor}`, {
-    kind: 'exec',
-    task: flags.task,
-    executor: flags.executor,
-    formatSpecSha: formatSpecSha(),
-  })
   return 0
 }
 
-/** stability-prompt：派发稳定性换问法文本并写开始时间；judge 据此写三变体时长（spec §2.1 / AC15） */
+/** stability-prompt：派发稳定性换问法文本（计时只由 slot-acquire --kind stability 写，spec §2.1 / AC15） */
 function runStabilityPrompt(flags) {
   need(flags, ['rule', 'task', 'variant'])
   const execDir = execDirOf(flags)
@@ -1145,12 +1206,6 @@ function runStabilityPrompt(flags) {
     '',
   ].join('\n')
   process.stdout.write(text)
-  stampStart(execDir, `stability-${flags.task}-${flags.variant}`, {
-    kind: 'stability',
-    task: flags.task,
-    variant: flags.variant,
-    formatSpecSha: formatSpecSha(),
-  })
   return 0
 }
 
@@ -1162,7 +1217,8 @@ const msBetween = (startedAt, finishedAt) => {
 }
 
 function runRecord(flags) {
-  need(flags, ['rule', 'task', 'executor', 'model'])
+  need(flags, ['rule', 'task', 'executor', 'model', 'session-id'])
+  if (!validateSessionId(flags['session-id'])) throw fail(2, SESSION_REQUIRED)
   if (flags.answer && flags['answer-file']) throw fail(2, '--answer 与 --answer-file 只能二选一')
   if (flags.elements && (flags.answer || flags['answer-file'])) throw fail(2, '--elements 与 --answer / --answer-file 只能二选一')
   const execDir = execDirOf(flags)
@@ -1211,14 +1267,15 @@ function runRecord(flags) {
   }
 
   const token = flags.token === undefined ? 0 : Number(flags.token)
+  const sessionId = flags['session-id']
   const stampKey = `${flags.task}-${flags.executor}`
-  const nextDispatch = `exec-prompt --rule ${flags.rule} --task ${flags.task} --executor ${flags.executor}`
+  const nextDispatch = `slot-acquire --rule ${flags.rule} --model ${flags.model} --session-id ${sessionId} --kind exec`
   let stamp
   try {
     stamp = readStart(execDir, stampKey)
   } catch {
     appendDeviation(execDir, { kind: 'invalid-time', task: flags.task, executor: flags.executor, next: nextDispatch })
-    throw fail(2, 'timing 文件解析失败：回到 exec-prompt 重新派发')
+    throw fail(2, 'timing 文件解析失败：改用 slot-acquire 重新占槽')
   }
   let durationMs
   if (flags['started-at'] !== undefined || flags['finished-at'] !== undefined) {
@@ -1230,20 +1287,31 @@ function runRecord(flags) {
       durationMs = msBetween(flags['started-at'], flags['finished-at'])
     } catch {
       appendDeviation(execDir, { kind: 'invalid-time', task: flags.task, executor: flags.executor, next: nextDispatch })
-      throw fail(2, '起止时间非法：请用 exec-prompt 重新派发，或给合法的 --started-at/--finished-at')
+      throw fail(2, '起止时间非法：请给合法的 --started-at/--finished-at，或重新 slot-acquire --kind exec')
     }
   } else if (flags['duration-ms'] !== undefined) {
     durationMs = Number(flags['duration-ms'])
-  } else if (stamp) {
-    try {
-      durationMs = durationMsOf(stamp.startedAt)
-    } catch {
-      appendDeviation(execDir, { kind: 'invalid-time', task: flags.task, executor: flags.executor, next: nextDispatch })
-      throw fail(2, '开始时间非法（在未来或差值不为正）：回到 exec-prompt 重新派发')
-    }
   } else {
-    appendDeviation(execDir, { kind: 'missing-start', task: flags.task, executor: flags.executor, next: nextDispatch })
-    throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs ${nextDispatch}`)
+    const roundId = safeCurrentRoundId(flags.root ? resolve(flags.root) : REPO, flags.rule)
+    const startedAt = sessionStartedAt(execDir, { modelId: flags.model, roundId, kind: 'exec', sessionId })
+    if (startedAt) {
+      try {
+        durationMs = durationMsOf(startedAt)
+      } catch {
+        appendDeviation(execDir, { kind: 'invalid-time', task: flags.task, executor: flags.executor, next: nextDispatch })
+        throw fail(2, '开始时间非法（在未来或差值不为正）：重新 slot-acquire --kind exec')
+      }
+    } else if (stamp) {
+      try {
+        durationMs = durationMsOf(stamp.startedAt)
+      } catch {
+        appendDeviation(execDir, { kind: 'invalid-time', task: flags.task, executor: flags.executor, next: nextDispatch })
+        throw fail(2, '开始时间非法（在未来或差值不为正）：重新 slot-acquire --kind exec')
+      }
+    } else {
+      appendDeviation(execDir, { kind: 'missing-start', task: flags.task, executor: flags.executor, next: nextDispatch })
+      throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs ${nextDispatch}`)
+    }
   }
   if (stamp?.meta?.formatSpecSha && stamp.meta.formatSpecSha !== formatSpecSha()) {
     appendDeviation(execDir, { kind: 'format-spec-changed', task: flags.task, executor: flags.executor, next: 'rule-report --abandon 后 --init' })
@@ -1254,6 +1322,7 @@ function runRecord(flags) {
   const { outcome, run, submission, reasons } = recordExecRun(flags.rule, flags.task, {
     executorId: flags.executor,
     answer,
+    sessionId,
     token,
     durationMs,
     model: flags.model,
@@ -1345,7 +1414,8 @@ function runReplay(flags) {
   }
   const hasSemantic = Array.isArray(flags.semantic) && flags.semantic.length > 0
   if (hasSemantic && (flags.items || flags['items-file'])) throw fail(2, '--semantic 与 --items / --items-file 互斥')
-  need(flags, ['rule', 'task', 'run', 'replayer'])
+  need(flags, ['rule', 'task', 'run', 'replayer', 'session-id'])
+  if (!validateSessionId(flags['session-id'])) throw fail(2, SESSION_REQUIRED)
   const execDir = execDirOf(flags)
   assertActiveRunWithDeviation(execDir, flags.rule, flags.model, { run: flags.run, replayer: flags.replayer })
   const entry = readTaskRuns(execDir, flags.task).find((r) => r.run.runId === flags.run)
@@ -1364,26 +1434,54 @@ function runReplay(flags) {
   }
   // 未显式给 --replays-dir 时传 undefined，让 recordExecReplay 按模型单层目录落盘（spec §4.2-4）
   const dir = flags['replays-dir'] ? resolveReplaysDir(execDir, flags['replays-dir']) : undefined
-  const stampKey = `${flags.run}-${flags.replayer}`
-  let stamp
-  try {
-    stamp = readStart(execDir, stampKey)
-  } catch {
-    appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: `replay-input --rule ${flags.rule} --run ${flags.run}` })
-    throw fail(2, 'timing 文件解析失败：回到 replay-input 重新派发')
-  }
-  if (!stamp) {
-    appendDeviation(execDir, { kind: 'missing-start', run: flags.run, replayer: flags.replayer, next: `replay-input --rule ${flags.rule} --run ${flags.run}` })
-    throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs replay-input --rule ${flags.rule} --run ${flags.run}`)
-  }
+  const sessionId = flags['session-id']
+  const modelFor = runModelId(entry) ?? flags.model
+  const nextStart = `slot-acquire --rule ${flags.rule} --model ${modelFor ?? '<model>'} --session-id ${sessionId} --kind replay`
+  const roundId = safeCurrentRoundId(flags.root ? resolve(flags.root) : REPO, flags.rule)
   let durationMs
-  try {
-    durationMs = durationMsOf(stamp.startedAt)
-  } catch {
-    appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: `replay-input --rule ${flags.rule} --run ${flags.run}` })
-    throw fail(2, '开始时间非法（在未来或差值不为正）：回到 replay-input 重新派发')
+  if (flags['started-at'] !== undefined || flags['finished-at'] !== undefined) {
+    if (flags['started-at'] === undefined || flags['finished-at'] === undefined) {
+      appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: nextStart })
+      throw fail(2, '--started-at 与 --finished-at 必须同时给')
+    }
+    try {
+      durationMs = msBetween(flags['started-at'], flags['finished-at'])
+    } catch {
+      appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: nextStart })
+      throw fail(2, '起止时间非法：请给合法的 --started-at/--finished-at，或重新 slot-acquire --kind replay')
+    }
+  } else if (flags['duration-ms'] !== undefined) {
+    durationMs = Number(flags['duration-ms'])
+  } else {
+    const startedAt = sessionStartedAt(execDir, { modelId: modelFor, roundId, kind: 'replay', sessionId })
+    if (startedAt) {
+      try {
+        durationMs = durationMsOf(startedAt)
+      } catch {
+        appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: nextStart })
+        throw fail(2, '开始时间非法（在未来或差值不为正）：重新 slot-acquire --kind replay')
+      }
+    } else {
+      let stamp
+      try {
+        stamp = readStart(execDir, `${flags.run}-${flags.replayer}`)
+      } catch {
+        appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: nextStart })
+        throw fail(2, 'timing 文件解析失败：改用 slot-acquire 重新占槽')
+      }
+      if (!stamp) {
+        appendDeviation(execDir, { kind: 'missing-start', run: flags.run, replayer: flags.replayer, next: nextStart })
+        throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs ${nextStart}`)
+      }
+      try {
+        durationMs = durationMsOf(stamp.startedAt)
+      } catch {
+        appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: nextStart })
+        throw fail(2, '开始时间非法（在未来或差值不为正）：重新 slot-acquire --kind replay')
+      }
+    }
   }
-  const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items, itemsFrom, durationMs }, { execDir, replaysDir: dir })
+  const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items, itemsFrom, durationMs, sessionId }, { execDir, replaysDir: dir })
   console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
   return 0
 }
@@ -1425,6 +1523,14 @@ function runReplayBatch(flags) {
   const execDir = execDirOf(flags)
   assertActiveRunWithDeviation(execDir, flags.rule, flags.model)
   const dir = (flags['replays-dir'] ?? defaults.replaysDir) ? resolveReplaysDir(execDir, flags['replays-dir'] ?? defaults.replaysDir) : undefined
+  // 批量 sessionId 属整批前置缺失：任何写盘前全量扫描，任一条缺失/非法 → 整批 exit 2、零新增
+  const sessionOf = (item) => item?.sessionId ?? defaults.sessionId ?? flags['session-id']
+  const badIndex = doc.replays.findIndex((item) => !validateSessionId(sessionOf(item)))
+  if (badIndex >= 0) {
+    const bad = doc.replays[badIndex]
+    throw fail(2, `缺 sessionId：第 ${badIndex + 1} 项（${bad?.run ?? bad?.runId ?? '?'}）；每条须给 sessionId（或 defaults.sessionId）`)
+  }
+  const roundId = safeCurrentRoundId(flags.root ? resolve(flags.root) : REPO, flags.rule)
   const failures = []
   let ok = 0
   let fatal = null
@@ -1458,25 +1564,55 @@ function runReplayBatch(flags) {
       // 批量路径与单条 --items 同门（spec §3.3）：脚本四项不一致即拒收，并逐项记来源
       const diffs = checkItemsAgainstScript(items, scriptReplayItems(entry.run.answer))
       if (diffs.length) throw fail(1, `复述与脚本判定不一致：${JSON.stringify(diffs)}`)
-      let stamp
-      try {
-        stamp = readStart(execDir, `${run}-${replayer}`)
-      } catch {
-        appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: `replay-input --rule ${flags.rule} --run ${run}` })
-        throw timingFail('timing 文件解析失败：回到 replay-input 重新派发')
-      }
-      if (!stamp) {
-        appendDeviation(execDir, { kind: 'missing-start', run, replayer, next: `replay-input --rule ${flags.rule} --run ${run}` })
-        throw timingFail(`缺开始时间：先跑 node scripts/rule-exec.mjs replay-input --rule ${flags.rule} --run ${run}`)
-      }
+      const sessionId = sessionOf(item)
+      const modelFor = runModelId(entry) ?? flags.model
+      const nextStart = `slot-acquire --rule ${flags.rule} --model ${modelFor ?? '<model>'} --session-id ${sessionId} --kind replay`
+      const startedAtRaw = item?.startedAt ?? defaults.startedAt
+      const finishedAtRaw = item?.finishedAt ?? defaults.finishedAt
       let durationMs
-      try {
-        durationMs = durationMsOf(stamp.startedAt)
-      } catch {
-        appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: `replay-input --rule ${flags.rule} --run ${run}` })
-        throw timingFail('开始时间非法（在未来或差值不为正）：回到 replay-input 重新派发')
+      if (startedAtRaw !== undefined || finishedAtRaw !== undefined) {
+        if (startedAtRaw === undefined || finishedAtRaw === undefined) {
+          appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: nextStart })
+          throw timingFail('--started-at 与 --finished-at 必须同时给')
+        }
+        try {
+          durationMs = msBetween(startedAtRaw, finishedAtRaw)
+        } catch {
+          appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: nextStart })
+          throw timingFail('起止时间非法：请给合法的 --started-at/--finished-at，或重新 slot-acquire --kind replay')
+        }
+      } else if ((item?.durationMs ?? defaults.durationMs) !== undefined) {
+        durationMs = Number(item?.durationMs ?? defaults.durationMs)
+      } else {
+        const startedAt = sessionStartedAt(execDir, { modelId: modelFor, roundId, kind: 'replay', sessionId })
+        if (startedAt) {
+          try {
+            durationMs = durationMsOf(startedAt)
+          } catch {
+            appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: nextStart })
+            throw timingFail('开始时间非法（在未来或差值不为正）：重新 slot-acquire --kind replay')
+          }
+        } else {
+          let stamp
+          try {
+            stamp = readStart(execDir, `${run}-${replayer}`)
+          } catch {
+            appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: nextStart })
+            throw timingFail('timing 文件解析失败：改用 slot-acquire 重新占槽')
+          }
+          if (!stamp) {
+            appendDeviation(execDir, { kind: 'missing-start', run, replayer, next: nextStart })
+            throw timingFail(`缺开始时间：先跑 node scripts/rule-exec.mjs ${nextStart}`)
+          }
+          try {
+            durationMs = durationMsOf(stamp.startedAt)
+          } catch {
+            appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: nextStart })
+            throw timingFail('开始时间非法（在未来或差值不为正）：重新 slot-acquire --kind replay')
+          }
+        }
       }
-      const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom, durationMs }, { execDir, replaysDir: dir })
+      const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom, durationMs, sessionId }, { execDir, replaysDir: dir })
       console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
       ok += 1
     } catch (e) {
@@ -1544,9 +1680,6 @@ function runReplayInput(flags) {
   }
   process.stdout.write(text)
   console.error(`replay-input ${flags.run}（${mode}${checklistSha ? `，checklist ${checklistSha.slice(0, 12)}` : ''}）`)
-  // 复述开始时间按 <runId>-<replayerId> 记；--replayer 缺省 R1（TC-TM-08 的默认口径）
-  const replayer = flags.replayer ?? 'R1'
-  stampStart(execDir, `${flags.run}-${replayer}`, { kind: 'replay', run: flags.run, replayer })
   return 0
 }
 
@@ -1609,21 +1742,40 @@ function runJudge(flags) {
   const stability = resolveStability(flags)
   const attribution = flags.attribution ? jsonFlag(flags.attribution, 'attribution') : undefined
   const execDir = execDirOf(flags)
-  // 稳定性变体时长（spec §4.2 / AC15）：三变体各需 stability-prompt 打点，缺一即 exit 2
+  const root = flags.root ? resolve(flags.root) : REPO
+  // 稳定性会话身份（spec §4.2 / §6.11）：三变体 sessionId 必须合法且互异
+  if (stability.length) {
+    const seen = new Set()
+    for (const s of stability) {
+      if (!validateSessionId(s?.sessionId)) throw fail(2, '缺稳定性 sessionId：每个变体须给合法 sessionId（^[A-Za-z0-9._:-]{1,64}$）')
+      if (seen.has(s.sessionId)) throw fail(2, `稳定性变体 sessionId 必须互异：${s.sessionId} 重复`)
+      seen.add(s.sessionId)
+    }
+  }
+  // 变体时长（spec §4.2 / AC15）：按 (modelId, roundId, 'stability', sessionId) 读区间起点 → judge 时刻；
+  // 仅 legacy 轮（run.json 无 strictIndependence）才回退旧 stability-<task>-<variant> 平铺打点
+  const roundId = safeCurrentRoundId(root, flags.rule)
+  const legacy = isLegacyRound(root, flags.rule)
   for (const s of stability) {
     const variant = s?.variant
     if (!variant) continue
-    let start
-    try {
-      start = readStart(execDir, `stability-${flags.task}-${variant}`)
-    } catch {
-      throw fail(2, '稳定性打点文件解析失败：回到 stability-prompt 重新派发')
+    const modelFor = flags.model ?? s.model
+    let startAt = sessionStartedAt(execDir, { modelId: modelFor, roundId, kind: 'stability', sessionId: s.sessionId })
+    if (!startAt && legacy) {
+      let flat
+      try {
+        flat = readStart(execDir, `stability-${flags.task}-${variant}`)
+      } catch {
+        throw fail(2, '稳定性打点文件解析失败：改用 slot-acquire --kind stability 重新占槽')
+      }
+      startAt = flat?.startedAt ?? null
     }
-    if (!start) throw fail(2, `缺稳定性开始时间：先跑 node scripts/rule-exec.mjs stability-prompt --rule ${flags.rule} --task ${flags.task} --variant ${variant}`)
+    const next = `node scripts/rule-exec.mjs slot-acquire --rule ${flags.rule} --model ${modelFor ?? '<model>'} --session-id ${s.sessionId} --kind stability`
+    if (!startAt) throw fail(2, `缺稳定性开始时间：先跑 ${next}`)
     try {
-      s.elapsedMs = durationMsOf(start.startedAt)
+      s.elapsedMs = durationMsOf(startAt)
     } catch {
-      throw fail(2, '稳定性开始时间非法（在未来或差值不为正）：回到 stability-prompt 重新派发')
+      throw fail(2, `稳定性开始时间非法（在未来或差值不为正）：重新跑 ${next}`)
     }
   }
   const rd = resolveReplaysDir(execDir, flags['replays-dir'])
@@ -1740,11 +1892,14 @@ function runRoundMeta(flags) {
   return 0
 }
 
-/** 槽位命令的轮次守卫（R1 临时口径：Task 3 抽出 currentRoundId 后替换）：活动轮 + reportDir 齐备才可写计时 */
+/** 槽位命令的轮次守卫：活动轮 + reportDir 齐备才可写计时（roundId 单源走 currentRoundId） */
 function assertSlotRound(execDir, rule, model) {
   assertActiveRun(execDir, rule, model)
-  const ptr = readJson(join(execDir, 'eval-run.json'))
-  if (!ptr.reportDir) throw fail(2, `活动轮指针缺 reportDir：先跑 node scripts/rule-report.mjs --init --rule ${rule} --model ${model}`)
+  try {
+    currentRoundId(rootOfExecDir(execDir), rule)
+  } catch {
+    throw fail(2, `活动轮指针缺 reportDir：先跑 node scripts/rule-report.mjs --init --rule ${rule} --model ${model}`)
+  }
 }
 
 /** slot-acquire：占 1 个槽并开计时区间；满 4 exit 3，同会话同类重复占 exit 2 */
