@@ -1200,7 +1200,7 @@ test('预算告警边界：limit=13 / spent=11.7 触发 BUDGET_WARN（整数分�
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('--init --budget 50 写 budget.json 形状与 strictIndependence；报告积分行 10/50', () => {
+test('--init --budget 50 写 budget.json 形状与 strictIndependence；报告积分行分列实测/估算', () => {
   const root = fullFixture()
   try {
     assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
@@ -1490,6 +1490,14 @@ test('--finish 后单独重生成：复用原报告目录，状态 / 四段时�
     assert.deepEqual(pickLines(md2, /^> 状态：/), pickLines(md1, /^> 状态：/), '整体状态不得因重生成漂移')
     assert.deepEqual(fourSeg(md2), fourSeg(md1), '四段时长不得因重生成漂移')
     assert.deepEqual(pickLines(md2, /\| 积分 \|/), pickLines(md1, /\| 积分 \|/), '积分行不得因重生成漂移')
+
+    // --out 指自定义目录：只改输出位置，roundId / 预算 / 四段仍取自活动轮
+    const customFile = join(root, 'custom-out', 'one-model.md')
+    const custom = runReport(root, '--model', REAL_MODEL, '--out', customFile)
+    assert.ok(existsSync(customFile), `${custom.stdout}${custom.stderr}`)
+    const md3 = readFileSync(customFile, 'utf8')
+    assert.deepEqual(fourSeg(md3), fourSeg(md1), '--out 不得改变分段计时')
+    assert.deepEqual(pickLines(md3, /\| 积分 \|/), pickLines(md1, /\| 积分 \|/), '--out 不得改变积分行')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -1519,6 +1527,29 @@ test('collectIndependence：复述按 runId 聚合，旧 run 三份重复 sessio
       for (let i = 0; i < 3; i += 1) put(`${base}/replays/M1/${runId}-R${i + 1}.json`, { runId, replayerId: `R${i + 1}`, sessionId: `${runId}-S${i + 1}`, executedAt: `2026-01-01T00:0${i}:00.000Z` })
     }
     assert.equal(independenceSummary({ replay: collectIndependence(root, 'demo', 'M1').replay }).unproven.length, 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('collectIndependence：只圈当前 specVersion，历史轮证据不算已证明', () => {
+  const root = fixture()
+  try {
+    const base = 'tools/docgen/models/rules/jsons/demo/execution'
+    const put = (rel, obj) => {
+      const p = join(root, rel)
+      mkdirSync(dirname(p), { recursive: true })
+      writeFileSync(p, JSON.stringify(obj))
+    }
+    put(`${base}/tasks.json`, { rule: 'demo', version: 'v2', tasks: [{ id: 'T01' }] })
+    put(`${base}/manifest.json`, { rule: 'demo', version: 'v2', tasks: {} })
+    for (const [i, sessionId] of ['S1', 'S2', 'S3'].entries()) {
+      put(`${base}/runs/M1/T01-0${i + 1}.json`, { runId: `T01-0${i + 1}`, taskId: 'T01', modelId: 'M1', specVersion: 'v1', sessionId, executedAt: `2026-01-01T00:0${i}:00.000Z` })
+    }
+    assert.deepEqual(collectIndependence(root, 'demo', 'M1').exec.T01, [], 'v1 历史 run 不得充 v2 本轮证据')
+
+    for (const [i, sessionId] of ['S1', 'S2', 'S3'].entries()) {
+      put(`${base}/runs/M1/T01-0${i + 1}.json`, { runId: `T01-0${i + 1}`, taskId: 'T01', modelId: 'M1', specVersion: 'v2', sessionId, executedAt: `2026-01-01T00:0${i}:00.000Z` })
+    }
+    assert.equal(independenceSummary({ exec: collectIndependence(root, 'demo', 'M1').exec }).proven, 1)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -1587,5 +1618,8 @@ test('BUDGET_WARN 由 budget.warnedAt 决定（重生成不漂移）', () => {
     assert.doesNotMatch(render(), /BUDGET_WARN/, '未到 90% 且未告警 → 不漂移出告警')
     writeFileSync(join(dir, 'budget.json'), JSON.stringify({ limit: 50, spent: 46, warnedAt: null, entries: [{ credits: 46, estimated: false }] }))
     assert.match(render(), /BUDGET_WARN/, '缺失 warnedAt 时回退 90% 计算')
+    // 坏 budget.json 不阻断渲染：降级为「未设预算」，不得抛裸错让 CLI exit 1
+    writeFileSync(join(dir, 'budget.json'), '{bad json')
+    assert.match(render(), /未设预算/, '损坏 budget.json 应降级，不抛错')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

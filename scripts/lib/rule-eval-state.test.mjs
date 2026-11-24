@@ -177,6 +177,18 @@ test('evaluated-fail：数组稳定性 + 判定 fail 算完整', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('数组稳定性只有 3 个空对象 → 不算完整（verdict 必须非空）', () => {
+  const { root, rule } = makeRule({ marker: 'match' })
+  try {
+    seedModel(root, rule, 'M1', 'pass', { stabilityShape: 'array' })
+    const manPath = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'manifest.json')
+    const man = JSON.parse(readFileSync(manPath, 'utf8'))
+    man.tasks.T01.models.M1.stability = [{}, {}, {}]
+    writeFileSync(manPath, JSON.stringify(man, null, 2))
+    assert.notEqual(classifyRule(loadRuleState(root, rule)).state, 'evaluated-pass')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('stale-version：全部证据只属旧 specVersion（AC8 前半）', () => {
   const { root, rule } = makeRule({ marker: 'match' })
   try {

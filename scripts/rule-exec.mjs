@@ -18,7 +18,7 @@ import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFo
 import { durationMsOf, readStart } from './lib/timing.mjs'
 import { DEFAULT_STALE_AFTER_SEC, acquireSlot, releaseSlot } from './lib/slots.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
-import { currentRoundId, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from './lib/session.mjs'
+import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from './lib/session.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -1264,10 +1264,11 @@ function runRecord(flags) {
   const stampKey = `${flags.task}-${flags.executor}`
   const nextDispatch = `slot-acquire --rule ${flags.rule} --model ${flags.model} --session-id ${sessionId} --kind exec`
   const roundId = safeCurrentRoundId(flags.root ? resolve(flags.root) : REPO, flags.rule)
+  const strictRound = isStrictRound(flags.root ? resolve(flags.root) : REPO, flags.rule)
   const interval = sessionInterval(execDir, { modelId: flags.model, roundId, kind: 'exec', sessionId })
-  // 旧平铺打点只在「无区间」时读：有合法区间时坏旧文件不得打断
+  // 旧平铺打点只在「无区间且非严格轮」时读：严格轮禁止回退旧键（spec §6.5）
   let stamp = null
-  if (!interval) {
+  if (!interval && !strictRound) {
     try {
       stamp = readStart(execDir, stampKey)
     } catch {
@@ -1435,6 +1436,7 @@ function runReplay(flags) {
   const modelFor = runModelId(entry) ?? flags.model
   const nextStart = `slot-acquire --rule ${flags.rule} --model ${modelFor ?? '<model>'} --session-id ${sessionId} --kind replay`
   const roundId = safeCurrentRoundId(flags.root ? resolve(flags.root) : REPO, flags.rule)
+  const strictRound = isStrictRound(flags.root ? resolve(flags.root) : REPO, flags.rule)
   let durationMs
   if (flags['started-at'] !== undefined || flags['finished-at'] !== undefined) {
     if (flags['started-at'] === undefined || flags['finished-at'] === undefined) {
@@ -1458,6 +1460,9 @@ function runReplay(flags) {
         appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: nextStart })
         throw fail(2, '开始时间非法（在未来或差值不为正）：重新 slot-acquire --kind replay')
       }
+    } else if (strictRound) {
+      appendDeviation(execDir, { kind: 'missing-start', run: flags.run, replayer: flags.replayer, next: nextStart })
+      throw fail(2, `缺开始时间：严格轮不回退旧打点，先跑 node scripts/rule-exec.mjs ${nextStart}`)
     } else {
       let stamp
       try {
@@ -1528,6 +1533,7 @@ function runReplayBatch(flags) {
     throw fail(2, `第 ${badIndex + 1} 项（${bad?.run ?? '?'}）：${sessionIdError(sessionOf(bad))}；每条须给 sessionId（或 defaults.sessionId）`)
   }
   const roundId = safeCurrentRoundId(flags.root ? resolve(flags.root) : REPO, flags.rule)
+  const strictRound = isStrictRound(flags.root ? resolve(flags.root) : REPO, flags.rule)
   const failures = []
   let ok = 0
   let fatal = null
@@ -1589,6 +1595,9 @@ function runReplayBatch(flags) {
             appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: nextStart })
             throw timingFail('开始时间非法（在未来或差值不为正）：重新 slot-acquire --kind replay')
           }
+        } else if (strictRound) {
+          appendDeviation(execDir, { kind: 'missing-start', run, replayer, next: nextStart })
+          throw timingFail(`缺开始时间：严格轮不回退旧打点，先跑 node scripts/rule-exec.mjs ${nextStart}`)
         } else {
           let stamp
           try {
@@ -1926,6 +1935,7 @@ function runSlotAcquire(flags) {
 function runSlotRelease(flags) {
   need(flags, ['rule', 'model', 'session-id', 'outcome'])
   if (!SLOT_OUTCOMES.includes(flags.outcome)) throw fail(2, `--outcome 只允许 ${SLOT_OUTCOMES.join('|')}（收到 ${JSON.stringify(String(flags.outcome))}）`)
+  if (flags.kind !== undefined && !SLOT_KINDS.includes(flags.kind)) throw fail(2, `--kind 只允许 ${SLOT_KINDS.join('|')}（收到 ${JSON.stringify(String(flags.kind))}）`)
   const execDir = execDirOf(flags)
   assertSlotRound(execDir, flags.rule, flags.model)
   const state = releaseSlot(execDir, {

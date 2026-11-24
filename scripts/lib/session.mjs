@@ -1,6 +1,6 @@
 // 会话身份与活动轮：sessionId 校验、当前轮 id、会话区间读取（spec §4.2 / §5）
 import { existsSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, isAbsolute, join } from 'node:path'
 import { readIntervals } from './timing.mjs'
 
 export const SESSION_ID_RE = /^[A-Za-z0-9._:-]{1,64}$/
@@ -36,6 +36,30 @@ export function safeCurrentRoundId(root, rule) {
     return currentRoundId(root, rule)
   } catch {
     return null
+  }
+}
+
+/**
+ * 严格轮：活动轮 run.json 明确写 `strictIndependence:true`。
+ * 缺指针 / 缺 run.json / 旧轮（无该字段）一律 false——只有显式 strict 才禁止回退旧平铺打点。
+ */
+export function isStrictRound(root, rule) {
+  const ptr = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json')
+  if (!existsSync(ptr)) return false
+  let doc
+  try {
+    doc = JSON.parse(readFileSync(ptr, 'utf8').replace(/^\uFEFF/, ''))
+  } catch {
+    return false
+  }
+  const dir = doc?.reportDir
+  if (!dir) return false
+  const runFile = join(isAbsolute(String(dir)) ? String(dir) : join(root, String(dir)), 'run.json')
+  if (!existsSync(runFile)) return false
+  try {
+    return JSON.parse(readFileSync(runFile, 'utf8').replace(/^\uFEFF/, '')).strictIndependence === true
+  } catch {
+    return false
   }
 }
 

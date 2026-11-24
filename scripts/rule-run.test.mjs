@@ -735,6 +735,28 @@ test('理解度 --file 任一条缺 sessionId → 整批 exit 2 且零新增', (
   }
 })
 
+test('严格轮禁止回退旧批次打点：只有 batch-1 时 record exit 2', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    const round = '20260101000000-demo-four-dim'
+    const reportDir = join(root, 'docs', 'reports', 'evaluation', 'rule', round)
+    mkdirSync(reportDir, { recursive: true })
+    writeFileSync(join(reportDir, 'run.json'), JSON.stringify({ rule: 'demo', strictIndependence: true }))
+    const execution = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    mkdirSync(execution, { recursive: true })
+    writeFileSync(join(execution, 'eval-run.json'), JSON.stringify({ reportDir: `docs/reports/evaluation/rule/${round}`, startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }))
+    mkdirSync(join(understanding, 'timing'), { recursive: true })
+    writeFileSync(join(understanding, 'timing', 'batch-1.json'), JSON.stringify({ key: 'batch-1', startedAt: new Date(Date.now() - 60000).toISOString(), meta: { kind: 'understanding' } }))
+    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--question', 'C01', '--answer', '["C","E"]',
+      '--model', 'm1', '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal', '--session-id', 'S1', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr + r.stdout, /严格轮不回退旧打点|缺开始时间/)
+    assert.equal(existsSync(join(understanding, 'runs')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('ENTRY-B1 / ENTRY-N6：sessionId 64 合法、65 与非法字符 exit 2，仅合法那条落盘', () => {
   const { root, understanding } = tempUnderstanding()
   try {

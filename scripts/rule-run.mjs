@@ -10,7 +10,7 @@ import { readJsonDoc } from './lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
 import { durationMsOf, readStart } from './lib/timing.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
-import { safeCurrentRoundId, sessionIdError, sessionStartedAt } from './lib/session.mjs'
+import { isStrictRound, safeCurrentRoundId, sessionIdError, sessionStartedAt } from './lib/session.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -895,12 +895,15 @@ function runRecord(flags) {
         throw fail(2, '开始时间非法（在未来或差值不为正）：重新 slot-acquire --kind understanding')
       }
     } else {
-      let start
-      try {
-        start = readStart(understanding, 'batch-1')
-      } catch {
-        appendDeviation(understanding, { kind: 'invalid-time', question: flags.question, next: nextStart })
-        throw fail(2, '批次打点文件解析失败：回到 rule-questions prompt 重新派发')
+      const strictRound = isStrictRound(rootOf(flags), flags.rule)
+      let start = null
+      if (!strictRound) {
+        try {
+          start = readStart(understanding, 'batch-1')
+        } catch {
+          appendDeviation(understanding, { kind: 'invalid-time', question: flags.question, next: nextStart })
+          throw fail(2, '批次打点文件解析失败：回到 rule-questions prompt 重新派发')
+        }
       }
       if (!start) {
         appendDeviation(understanding, { kind: 'missing-start', question: flags.question, next: nextStart })

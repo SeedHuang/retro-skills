@@ -2158,6 +2158,9 @@ test('slot CLI：非法 --kind / --outcome → exit 2，不落账', () => {
     assert.equal(existsSync(join(execDir, 'scheduling.json')), false)
 
     assert.equal(spawnSync(process.execPath, [CLI, 'slot-acquire', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--kind', 'exec', '--root', root], { encoding: 'utf8' }).status, 0)
+    const badKindRelease = spawnSync(process.execPath, [CLI, 'slot-release', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--kind', 'bogus', '--outcome', 'ok', '--root', root], { encoding: 'utf8' })
+    assert.equal(badKindRelease.status, 2)
+    assert.match(`${badKindRelease.stderr}${badKindRelease.stdout}`, /--kind/)
     const badOutcome = spawnSync(process.execPath, [CLI, 'slot-release', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--outcome', 'maybe', '--root', root], { encoding: 'utf8' })
     assert.equal(badOutcome.status, 2)
     assert.match(`${badOutcome.stderr}${badOutcome.stdout}`, /--outcome/)
@@ -2182,6 +2185,26 @@ test('record 缺 --session-id → exit 2 且 runs 零新增', () => {
     assert.equal(r.status, 2)
     assert.match(r.stderr, /session-id/)
     assert.equal(countJson(join(execDir, 'runs')), before)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('严格轮禁止回退旧平铺打点：只有旧 stamp 时 record exit 2', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const round = '20260101000000-demo-four-dim'
+    const reportDir = join(root, 'docs', 'reports', 'evaluation', 'rule', round)
+    mkdirSync(reportDir, { recursive: true })
+    writeFileSync(join(reportDir, 'run.json'), JSON.stringify({ rule: 'demo', strictIndependence: true }))
+    writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({ reportDir: `docs/reports/evaluation/rule/${round}`, startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }))
+    writeFileSync(timingFileOf(execDir, 'T01-E1'), JSON.stringify({ key: 'T01-E1', startedAt: new Date(Date.now() - 60000).toISOString(), meta: {} }))
+    const ans = join(root, 'answer.json')
+    writeFileSync(ans, JSON.stringify(answer()))
+    const r = exec('record', '--rule', 'demo', '--task', 'T01', '--executor', 'E1', '--model', 'm1', '--session-id', 'S1', '--answer-file', ans, '--root', root)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr + r.stdout, /严格轮不回退旧打点|缺开始时间/)
+    assert.equal(readTaskRuns(execDir, 'T01').length, 0)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

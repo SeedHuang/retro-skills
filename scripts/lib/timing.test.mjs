@@ -129,5 +129,8 @@ test('safe 收口：sessionId 含 ":"、modelId 为 ".." 时文件仍在 timing/
     const written = stampInterval(base, { modelId: '..', roundId: 'r1', kind: 'exec', sessionId: 'a:b' }, new Date('2026-01-01T00:00:00Z'))
     assert.equal(written.sessionId, 'a:b')
     assert.ok(existsSync(file))
+    // ':' 走 '~'，不得与本来就含 '_' 的 sessionId 撞同一个计时文件
+    const underscore = timingFileFor(base, { modelId: '..', roundId: 'r1', kind: 'exec', sessionId: 'a_b' })
+    assert.notEqual(file, underscore)
   } finally { rmSync(base, { recursive: true, force: true }) }
 })

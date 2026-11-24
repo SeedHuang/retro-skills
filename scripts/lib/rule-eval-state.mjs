@@ -136,7 +136,7 @@ export function completenessKind({ uEntries, eEntries, questionCount, skippedCou
         const verdicts = Array.isArray(entry.stability)
           ? entry.stability.map((s) => s?.verdict)
           : entry.stability?.verdicts
-        if (!(Array.isArray(verdicts) && verdicts.length === 3)) findings.push('verdict 不足 3')
+        if (!(Array.isArray(verdicts) && verdicts.length === 3 && verdicts.every((v) => typeof v === 'string' && v.trim()))) findings.push('verdict 不足 3')
         if (entry.firstPass === undefined || entry.submissionCount === undefined) findings.push('派生字段缺')
       }
     }

@@ -36,9 +36,10 @@ export function durationMsOf(startedAt, finishedAt = new Date()) {
   return to - from
 }
 
-// Windows 下 ':' 是盘符分隔符、'.'/'..' 会抬升路径：统一映射成 '_'，保证文件永远落在 timingDir 之下
+// Windows 下 ':' 是盘符分隔符、'.'/'..' 会抬升路径：':' 映射成 '~'（sessionId 正则不接受 '~'，不会与合法 id 撞名），
+// 其余非法字符映射成 '_'，保证文件永远落在 timingDir 之下
 const safe = (s) => {
-  const t = String(s).replace(/[^A-Za-z0-9._-]/g, '_')
+  const t = String(s).replace(/:/g, '~').replace(/[^A-Za-z0-9._~-]/g, '_')
   return /^\.+$/.test(t) ? '_'.repeat(t.length) : t
 }
 export const timingFileFor = (base, { modelId, roundId, kind, sessionId }) =>

@@ -200,9 +200,9 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const slim = replaySlimStats(root, cfg.rule, { modelId })
   const limits = readJsonIf(cfg.limits)
   // 预算 / 严格独立性锚定「被渲染的报告目录」，旧轮重生成不会读到活动指针指向的另一轮
-  const runMeta = reportDir ? readJsonIf(join(reportDir, 'run.json')) : null
+  const runMeta = reportDir ? readJsonOrNull(join(reportDir, 'run.json')) : null
   const strict = runMeta?.strictIndependence === true
-  const budget = reportDir ? readJsonIf(join(reportDir, 'budget.json')) : null
+  const budget = reportDir ? readJsonOrNull(join(reportDir, 'budget.json')) : null
   // 告警以首次跨 90% 落盘的 warnedAt 为准；旧 budget 无该字段时才回退按 spent 计算（重生成不漂移）
   const budgetWarn = Boolean(budget && (budget.warnedAt
     ? true
@@ -550,6 +550,14 @@ export function locateReviewData(root, rule) {
 }
 
 const readJsonIf = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')) : null)
+/** 读取损坏文件不抛：报告生成不得因 run.json / budget.json 坏掉而 exit 1 */
+const readJsonOrNull = (p) => {
+  try {
+    return readJsonIf(p)
+  } catch {
+    return null
+  }
+}
 
 /** 按 runId 在 runs/（模型单层或迁移前旧布局）里递归找 run 文件；跳过 round.json */
 function findRunFile(dir, runId) {
@@ -1164,12 +1172,18 @@ export function collectIndependence(root, rule, modelId) {
     return out
   }
   const recentBy = (list, key) => recentSessionsBy(list.filter((x) => !pressure.has(x.rec?.[key])), (r) => r[key])
-  const under = withSeed(questionIds, recentSessionsBy(entries(join(paths.understanding, 'runs')), (r) => r.questionId))
-  const exec = withSeed(taskIds, recentBy(entries(join(paths.execution, 'runs')), 'taskId'))
+  // 圈定当前轮：判定与统计的单位是 (specVersion, modelId)，独立性也不得拿历史轮证据充数
+  const uVer = readJsonIf(paths.understandingManifest)?.version
+  const eVer = readJsonIf(paths.executionManifest)?.version
+  const inVersion = (rec, version) => !version || (rec?.specVersion ?? version) === version
+  const underEntries = entries(join(paths.understanding, 'runs')).filter((x) => inVersion(x.rec, uVer))
+  const execEntries = entries(join(paths.execution, 'runs')).filter((x) => inVersion(x.rec, eVer))
+  const under = withSeed(questionIds, recentSessionsBy(underEntries, (r) => r.questionId))
+  const exec = withSeed(taskIds, recentBy(execEntries, 'taskId'))
   // 复述按 runId 聚合：每个存在的 run 都要求自己的 3 份复述 sessionId 互异；
   // 排序时间用 replay.executedAt（旧记录缺失时回退 runId），不按 taskId 混算，避免旧 run 的重复被新 run 洗白
   const runIds = [...new Set(
-    entries(join(paths.execution, 'runs'))
+    execEntries
       .filter((x) => !pressure.has(x.rec?.taskId))
       .map((x) => x.rec?.runId)
       .filter(Boolean),
@@ -1285,16 +1299,20 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
   const out = outPath ?? reportPathFor(outDir, model)
   mkdirSync(dirname(out), { recursive: true })
   const renderedDir = dirname(out)
-  const renderedRun = readJsonIf(join(renderedDir, 'run.json'))
-  const strict = renderedRun?.strictIndependence === true
+  // 轮次上下文独立于输出位置：--out 指自定义目录时，runId / run.json / budget.json 仍取自活动轮
+  const ptr = readPointer(root, rule)
+  const pointerDir = ptr?.reportDir && !ptr.abandoned ? join(root, ptr.reportDir) : null
+  const contextDir = pointerDir && existsSync(pointerDir) ? pointerDir : renderedDir
+  const contextRun = readJsonOrNull(join(contextDir, 'run.json'))
+  const strict = contextRun?.strictIndependence === true
   // legacy = run.json 不存在或没有 strictIndependence 字段；显式 false 不算 legacy
-  const legacy = !renderedRun || !Object.prototype.hasOwnProperty.call(renderedRun, 'strictIndependence')
+  const legacy = !contextRun || !Object.prototype.hasOwnProperty.call(contextRun, 'strictIndependence')
   const runMeta = activeRunMeta(root, rule)
   const seg = segmentSpans({
     root,
     rule,
     modelId: model,
-    roundId: basename(renderedDir),
+    roundId: basename(contextDir),
     now: runMeta?.finishedAt ? new Date(runMeta.finishedAt) : new Date(),
     legacy,
   })
@@ -1303,7 +1321,7 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
   const md = renderReport({
     cfg, root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot,
     model, modelId: model, fact, perfComplete, perfRows: renderPerfRows(runMeta, seg.spans),
-    reportDir: renderedDir, incomplete: seg.incomplete, independence,
+    reportDir: contextDir, incomplete: seg.incomplete, independence,
   })
   writeFileSync(out, md)
   const overall = overallStatus(root, rule, result, fact, { modelId: model, perfComplete })
