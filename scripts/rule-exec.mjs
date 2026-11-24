@@ -718,10 +718,10 @@ export function compareReplays(baseDir, candDir, items = OBLIGATIONS) {
 }
 
 /** 写一份复述：replays/<runId>-<replayerId>.json；同一 run 的复述者必须互异 */
-export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, itemsFrom }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
+export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, itemsFrom, durationMs }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
   const entry = readTaskRuns(execDir, taskId).find((r) => r.run.runId === runId)
   if (!entry) throw fail(2, `无此 run：${runId}`)
-  const replay = { runId, taskId, replayerId, items, ...(itemsFrom ? { itemsFrom } : {}) }
+  const replay = { runId, taskId, replayerId, items, ...(itemsFrom ? { itemsFrom } : {}), ...(durationMs === undefined ? {} : { durationMs }) }
   const errors = validateReplay(replay)
   if (errors.length) throw fail(2, `replay 不合规：${errors.join('；')}`)
   // 目标目录（spec 多模型 §4.2-4）：未覆盖时写 replays/<模型>/；模型取 run 的 modelId
@@ -1288,6 +1288,7 @@ function runReplay(flags) {
   if (hasSemantic && (flags.items || flags['items-file'])) throw fail(2, '--semantic 与 --items / --items-file 互斥')
   need(flags, ['rule', 'task', 'run', 'replayer'])
   const execDir = execDirOf(flags)
+  assertActiveRun(execDir, flags.rule, flags.model)
   const entry = readTaskRuns(execDir, flags.task).find((r) => r.run.runId === flags.run)
   if (!entry) throw fail(2, `无此 run：${flags.run}`)
   let items
@@ -1304,7 +1305,23 @@ function runReplay(flags) {
   }
   // 未显式给 --replays-dir 时传 undefined，让 recordExecReplay 按模型单层目录落盘（spec §4.2-4）
   const dir = flags['replays-dir'] ? resolveReplaysDir(execDir, flags['replays-dir']) : undefined
-  const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items, itemsFrom }, { execDir, replaysDir: dir })
+  const stampKey = `${flags.run}-${flags.replayer}`
+  let stamp
+  try {
+    stamp = readStart(execDir, stampKey)
+  } catch {
+    throw fail(2, 'timing 文件解析失败：回到 replay-input 重新派发')
+  }
+  if (!stamp) {
+    throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs replay-input --rule ${flags.rule} --run ${flags.run}`)
+  }
+  let durationMs
+  try {
+    durationMs = durationMsOf(stamp.startedAt)
+  } catch {
+    throw fail(2, '开始时间非法（在未来或差值不为正）：回到 replay-input 重新派发')
+  }
+  const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items, itemsFrom, durationMs }, { execDir, replaysDir: dir })
   console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
   return 0
 }
@@ -1344,6 +1361,7 @@ function runReplayBatch(flags) {
   if (!Array.isArray(doc?.replays) || doc.replays.length === 0) throw fail(2, '--file 须是 { replays: [...] } 且非空')
   const defaults = doc.defaults ?? {}
   const execDir = execDirOf(flags)
+  assertActiveRun(execDir, flags.rule, flags.model)
   const dir = (flags['replays-dir'] ?? defaults.replaysDir) ? resolveReplaysDir(execDir, flags['replays-dir'] ?? defaults.replaysDir) : undefined
   const failures = []
   let ok = 0
@@ -1375,7 +1393,20 @@ function runReplayBatch(flags) {
       // 批量路径与单条 --items 同门（spec §3.3）：脚本四项不一致即拒收，并逐项记来源
       const diffs = checkItemsAgainstScript(items, scriptReplayItems(entry.run.answer))
       if (diffs.length) throw fail(1, `复述与脚本判定不一致：${JSON.stringify(diffs)}`)
-      const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom }, { execDir, replaysDir: dir })
+      let stamp
+      try {
+        stamp = readStart(execDir, `${run}-${replayer}`)
+      } catch {
+        throw fail(2, 'timing 文件解析失败：回到 replay-input 重新派发')
+      }
+      if (!stamp) throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs replay-input --rule ${flags.rule} --run ${run}`)
+      let durationMs
+      try {
+        durationMs = durationMsOf(stamp.startedAt)
+      } catch {
+        throw fail(2, '开始时间非法（在未来或差值不为正）：回到 replay-input 重新派发')
+      }
+      const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom, durationMs }, { execDir, replaysDir: dir })
       console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
       ok += 1
     } catch (e) {
@@ -1392,6 +1423,7 @@ function runReplayInput(flags) {
   need(flags, ['rule', 'run'])
   const root = flags.root ? resolve(flags.root) : REPO
   const execDir = executionDir(flags.rule, root)
+  assertActiveRun(execDir, flags.rule, flags.model)
   const found = findRunById(execDir, flags.run)
   if (!found) throw fail(2, `无此 run：${flags.run}`)
   const mode = flags.mode ?? 'full'
@@ -1433,6 +1465,9 @@ function runReplayInput(flags) {
   }
   process.stdout.write(text)
   console.error(`replay-input ${flags.run}（${mode}${checklistSha ? `，checklist ${checklistSha.slice(0, 12)}` : ''}）`)
+  // 复述开始时间按 <runId>-<replayerId> 记；--replayer 缺省 R1（TC-TM-08 的默认口径）
+  const replayer = flags.replayer ?? 'R1'
+  stampStart(execDir, `${flags.run}-${replayer}`, { kind: 'replay', run: flags.run, replayer })
   return 0
 }
 

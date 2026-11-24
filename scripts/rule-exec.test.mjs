@@ -116,6 +116,9 @@ function tempExec() {
     }),
   )
   seedActive(execDir)
+  // replay-input 的 full 模式读规则正文
+  mkdirSync(join(root, 'rules'), { recursive: true })
+  writeFileSync(join(root, 'rules', 'demo.md'), `# demo\n\n${'1. 有出处：只给一个出处，且必须可核。\n'.repeat(40)}`)
   return { root, execDir }
 }
 
@@ -730,6 +733,28 @@ const recordElements = (root, file) => spawnSync(process.execPath, [
   CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'test-model', '--root', root, '--elements', file,
 ], { encoding: 'utf8' })
 
+// ── 复述用例的预置打点：直连 CLI 未经 replay-input 时，按参数补 <run>-<replayer> 开始时间 ──
+const demoExecDir = (root) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+const stampReplayKey = (execDir, key) => {
+  mkdirSync(join(execDir, 'timing'), { recursive: true })
+  writeFileSync(join(execDir, 'timing', `${key}.json`), JSON.stringify({ key, startedAt: new Date().toISOString(), meta: {} }))
+}
+const stampForReplayArgs = (root, args) => {
+  const get = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined }
+  const execDir = demoExecDir(root)
+  const run = get('--run')
+  const replayer = get('--replayer')
+  if (run && replayer) stampReplayKey(execDir, `${run}-${replayer}`)
+  const file = get('--file')
+  if (file) {
+    try {
+      for (const r of JSON.parse(readFileSync(file, 'utf8')).replays ?? []) if (r.run && r.replayer) stampReplayKey(execDir, `${r.run}-${r.replayer}`)
+    } catch {
+      /* 解析失败交给 CLI 报 */
+    }
+  }
+}
+
 test('exec-prompt --mode elements：输出含 FORMAT_SPEC 逐行、指纹行、任务文本与 answerRequirements', () => {
   const { root } = tempActiveRuleRoot()
   try {
@@ -937,6 +962,45 @@ test('轮中格式规范变化 → record exit 2 并提示重开本轮', () => {
   }
 })
 
+test('replay 缺开始时间 exit 2；replay-input 后 replay 成功并写 durationMs（TC-TM-08）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const [runId] = seedRuns(execDir, [answer()])
+    const items = join(root, 'items.json')
+    writeFileSync(items, JSON.stringify(replayItems()))
+    const replay = (replayer = 'R1') => spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', replayer, '--items-file', items, '--root', root], { encoding: 'utf8' })
+    const no = replay()
+    assert.equal(no.status, 2, `${no.stdout}${no.stderr}`)
+    assert.match(no.stderr + no.stdout, /replay-input/)
+    assert.equal(readRunReplays(execDir, runId).length, 0)
+
+    const input = spawnSync(process.execPath, [CLI, 'replay-input', '--rule', 'demo', '--run', runId, '--root', root], { encoding: 'utf8' })
+    assert.equal(input.status, 0, input.stderr)
+    assert.equal(existsSync(timingFileOf(execDir, `${runId}-R1`)), true)
+    const ok = replay()
+    assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
+    const rep = readRunReplays(execDir, runId)[0].replay
+    assert.equal(rep.replayerId, 'R1')
+    assert.ok(rep.durationMs > 0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('replay-input 无活动轮 → exit 2 且不写 timing', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const [runId] = seedRuns(execDir, [answer()])
+    rmSync(join(execDir, 'eval-run.json'), { force: true })
+    const r = spawnSync(process.execPath, [CLI, 'replay-input', '--rule', 'demo', '--run', runId, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr + r.stdout, /rule-report\.mjs --init/)
+    assert.equal(existsSync(timingFileOf(execDir, `${runId}-R1`)), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('record --elements：缺 format-spec-sha 行 → exit 1，submissions/ 与 runs/ 均不新增', () => {
   const { root, execDir } = tempExec()
   try {
@@ -1058,6 +1122,7 @@ test('CLI replay --items-file 写出复述（happy path，落模型单层目录�
     const [runId] = seedRuns(execDir, [answer()])
     const items = join(root, 'items.json')
     writeFileSync(items, JSON.stringify(replayItems()))
+    stampForReplayArgs(root, ['--run', runId, '--replayer', 'R1'])
     const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     // 目标布局：replays/<模型>/<runId>-R1.json，不平铺、不带轮次层
@@ -1090,6 +1155,7 @@ test('CLI replay --file：批量落账 + defaults 合并；单条失败不中断
         { run: runIds[0], replayer: 'R2', items: replayItems(), itemsFile: items },
       ],
     }), 'utf8')
+    for (const [runId, rid] of [[runIds[0], 'R1'], [runIds[1], 'R2'], [runIds[1], 'R1'], [runIds[0], 'R2']]) stampReplayKey(execDir, `${runId}-${rid}`)
     const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 1, `stdout=${r.stdout}\nstderr=${r.stderr}`)
     assert.match(r.stdout, /batch replay 失败：3\/6 项/)
@@ -1116,6 +1182,7 @@ test('CLI replay --file：--replays-dir 覆盖 defaults.replaysDir', () => {
       defaults: { task: 'T01', itemsFile: items, replaysDir: 'replays-from-defaults' },
       replays: [{ run: runId, replayer: 'R1' }],
     }), 'utf8')
+    stampForReplayArgs(root, ['--file', batch])
     const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root, '--replays-dir', 'replays-from-flag'], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     assert.match(r.stdout, /batch replay ok：1 项/)
@@ -1151,6 +1218,7 @@ function tempRuleRoot() {
     }),
   )
   writeFileSync(join(execDir, 'runs', 'T01-20261118-10.json'), JSON.stringify({ runId: 'T01-20261118-10', taskId: 'T01', answer: answer() }))
+  writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }))
   return { root, dir: execDir }
 }
 
@@ -1603,7 +1671,10 @@ test('judge：无 manifest（首判）不报版本错，且不创建 manifest', 
 })
 
 // ── M4：replay --semantic（脚本判 o1/o4/o5/o6，AI 只判 o2/o3）──
-const replayCli = (root, ...extra) => spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--root', root, ...extra], { encoding: 'utf8' })
+const replayCli = (root, ...extra) => {
+  stampForReplayArgs(root, extra)
+  return spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--root', root, ...extra], { encoding: 'utf8' })
+}
 
 test('replay --semantic：六键齐全 + itemsFrom 精确', () => {
   const { root, execDir } = tempExec()
