@@ -735,6 +735,27 @@ test('理解度 --file 任一条缺 sessionId → 整批 exit 2 且零新增', (
   }
 })
 
+test('ENTRY-B1 / ENTRY-N6：sessionId 64 合法、65 与非法字符 exit 2，仅合法那条落盘', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    const args = ['record', '--rule', 'demo', '--question', 'C01', '--answer', '["C","E"]', '--model', 'm1',
+      '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal', '--duration-ms', '100', '--root', root]
+    const before = countJson(join(understanding, 'runs'))
+    const ok = spawnSync(process.execPath, [CLI, ...args, '--session-id', 'a'.repeat(64)], { encoding: 'utf8' })
+    assert.equal(ok.status, 0, ok.stderr)
+    assert.equal(countJson(join(understanding, 'runs')), before + 1)
+    const tooLong = spawnSync(process.execPath, [CLI, ...args, '--session-id', 'a'.repeat(65)], { encoding: 'utf8' })
+    assert.equal(tooLong.status, 2)
+    assert.match(tooLong.stderr, /sessionId 非法/)
+    const badChar = spawnSync(process.execPath, [CLI, ...args, '--session-id', 'S 1'], { encoding: 'utf8' })
+    assert.equal(badChar.status, 2)
+    assert.match(badChar.stderr, /sessionId 非法/)
+    assert.equal(countJson(join(understanding, 'runs')), before + 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('slot-acquire --kind understanding 后 record 从区间取 duration（TC-TIME-understanding）', () => {
   const { root, understanding } = tempUnderstanding()
   try {

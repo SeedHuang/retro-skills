@@ -2166,6 +2166,22 @@ test('replay --file 任一条缺 sessionId → 整批 exit 2 且零新增', () =
   }
 })
 
+test('replay 单条缺 --session-id → exit 2 且 replays 零新增', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const [runId] = seedRuns(execDir, [answer()])
+    const items = join(root, 'items.json')
+    writeFileSync(items, JSON.stringify(replayItems()))
+    const before = countJson(join(execDir, 'replays'))
+    const r = exec('replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--items-file', items, '--root', root)
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /--session-id/)
+    assert.equal(countJson(join(execDir, 'replays')), before)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('replay --file defaults.sessionId 且条目全合法 → 成功落盘', () => {
   const { root, execDir } = tempExec()
   try {
