@@ -63,7 +63,7 @@ test('replay --file semantic-only：脚本四项派生，成功落盘', () => {
   try {
     const batch = join(root, 'batch.json')
     writeFileSync(batch, JSON.stringify({
-      defaults: { task: 'T01' },
+      defaults: { task: 'T01', sessionId: 'S1' },
       replays: [{ run: 'T01-20260101-01', replayer: 'R1', semantic: { o2: { status: 'satisfied', where: 'applicability' }, o3: { status: 'satisfied', where: 'target' } } }],
     }))
     stampReplays(root, ['T01-20260101-01-R1'])
@@ -78,7 +78,7 @@ test('replay --file：semantic 与 items 互斥；未知 o1 → 该项失败', (
   try {
     const batch = join(root, 'batch.json')
     writeFileSync(batch, JSON.stringify({
-      defaults: { task: 'T01' },
+      defaults: { task: 'T01', sessionId: 'S1' },
       replays: [
         { run: 'T01-20260101-01', replayer: 'R1', items: { o1: { status: 'missing' } }, semantic: { o2: { status: 'missing' } } },
         { run: 'T01-20260101-01', replayer: 'R2', semantic: { o1: { status: 'missing' } } },
