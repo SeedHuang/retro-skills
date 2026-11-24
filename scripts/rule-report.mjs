@@ -20,6 +20,8 @@ import { clearForRuleChange, writeMarker } from './rule-clean.mjs'
 import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'
 import { readIntervals, unionMs, durationMsOf } from './lib/timing.mjs'
 import { releaseAllActive } from './lib/slots.mjs'
+import { generatorFingerprint } from './lib/generator-fingerprint.mjs'
+import { appendDeviation } from './lib/deviations.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -213,8 +215,11 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
       .filter((e) => Boolean(e?.estimated) === estimated)
       .reduce((n, e) => n + (Number(e?.credits) || 0), 0) * 100) / 100
   const budgetText = budget
-    ? `实测 ${creditsSum(false)} / 估算 ${creditsSum(true)} / 上限 ${budget.limit}${budgetWarn ? ' BUDGET_WARN' : ''}`
+    ? `实测 ${creditsSum(false)} / 估算 ${creditsSum(true)} / 上限 ${budget.limit}${budgetWarn ? ' BUDGET_WARN' : ''}${!(budget.entries ?? []).length ? '；未登记用量' : ''}`
     : '未设预算'
+  // 生成器指纹（spec §4.2）：旧标记无字段 → 固定文本 generator-fingerprint: legacy
+  const markerForReport = readJsonOrNull(join(ruleDataDir(root, cfg.rule), 'rule-hash.json'))
+  const genText = markerForReport?.generatorSha256 ? `${String(markerForReport.generatorSha256).slice(0, 12)}…` : 'generator-fingerprint: legacy'
   const independenceStats = independence ?? independenceSummary(collectIndependence(root, cfg.rule, modelId ?? primaryModel(root, cfg.rule)))
   // 调度账本损坏不阻断报告（--finish 不能因它 exit 2）：peak 记 —
   let scheduling = null
@@ -354,6 +359,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
           : ['端到端总时长（轮次）', '未度量', 'run.json（rule-report --finish 写入）或 execution/round-meta.json（legacy）'],
         ['独立性与调度', `${independenceText}；peak（累计） ${peak ?? '—'}；已登记，不等于已审计`, { raw: 'understanding/runs、execution/runs+replays、manifest 的 stability 的 sessionId；execution/scheduling.json 的 peak' }],
         ['积分', budgetText, budget ? { raw: '被渲染报告目录的 budget.json（--init --budget 与 --add-credits 登记）' } : 'run.json（--init 时未给 --budget）'],
+        ['生成器指纹', genText, { raw: '<rule>/rule-hash.json 的 generatorSha256（tools/docgen/builders/cli.mjs + scripts/rule-questions.mjs + scripts/rule-baseline.mjs 内容哈希）' }],
       ],
     }),
   ].join('\n')
@@ -978,7 +984,7 @@ export function resolveReportDir(root, rule, now = new Date()) {
   return reportDirFor(root, rule, now)
 }
 
-export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, now = new Date() }) {
+export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, noBudget, now = new Date() }) {
   if (!model) throw failReport(2, '--model 必填')
   // 预算先校验：不合法时不建目录、不写指针与 budget.json
   if (budget !== undefined && !(Number.isFinite(budget) && budget > 0)) throw failReport(2, '--budget 必须是正数')
@@ -990,7 +996,7 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
     const ptr = readJsonIf(ptrFile)
     if (!ptr.finishedAt && !ptr.abandoned) throw failReport(2, '存在未完成轮：先跑 --finish，或 --abandon 后重开')
     if (ptr.finishedAt && !ptr.abandoned) {
-      if (budget !== undefined) throw failReport(2, '本轮已完成：预算只能在 --init 时设定，请开新轮')
+      if (budget !== undefined || noBudget) throw failReport(2, '本轮已完成：预算只能在 --init 时设定，请开新轮')
       return { reportDir: join(root, ptr.reportDir), startedAt: ptr.startedAt, idempotent: true }
     }
     // 已放弃：尽力清掉遗留 active 槽（按各自 roundId 闭合计时）；清理失败只告警，不阻断开新轮
@@ -1003,6 +1009,13 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
   const ruleText = join(root, 'rules', `${rule}.md`)
   if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
+  // 生成器指纹严格校验：缺文件 → exit 2 且零落盘（spec §4.2）
+  let genSha
+  try {
+    genSha = generatorFingerprint(root).sha256
+  } catch (e) {
+    throw failReport(2, e.message)
+  }
   const markerFile = join(ruleDir, 'rule-hash.json')
   let markerSha = null
   if (existsSync(markerFile)) {
@@ -1020,8 +1033,10 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
     // 所有新轮默认严格：独立性未证明 → 报告 INCOMPLETE；只有历史轮缺该字段才是 legacy
     strictIndependence: true,
   })
-  if (budget !== undefined) {
-    writeJsonFile(join(reportDir, 'budget.json'), { limit: budget, spent: 0, warnedAt: null, entries: [] })
+  // 默认预算 50；--no-budget 不落 budget.json（spec §5.3）
+  const limit = noBudget ? undefined : (budget === undefined ? 50 : budget)
+  if (limit !== undefined) {
+    writeJsonFile(join(reportDir, 'budget.json'), { limit, spent: 0, warnedAt: null, entries: [] })
   }
   writeJsonFile(ptrFile, {
     reportDir: relative(root, reportDir).replace(/\\/g, '/'),
@@ -1030,8 +1045,67 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
     finishedAt: null,
     abandoned: false,
   })
-  writeMarker(markerFile, rule, sha)
+  writeMarker(markerFile, rule, sha, genSha)
   return { reportDir, startedAt: now.toISOString() }
+}
+
+/** 已收尾轮重开（spec §5.2 / AC13）：新目录 + 指针重置，旧目录零写入；指纹不一致 → exit 2 指路 clean/apply/重签 */
+export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, noBudget, now = new Date() }) {
+  if (!model) throw failReport(2, '--model 必填')
+  if (budget !== undefined && !(Number.isFinite(budget) && budget > 0)) throw failReport(2, '--budget 必须是正数')
+  const ptrFile = evalRunFile(root, rule)
+  if (!existsSync(ptrFile)) throw failReport(2, '没有已收尾轮可 reopen：先 --init 并 --finish')
+  const ptr = readJsonIf(ptrFile)
+  if (ptr.abandoned) throw failReport(2, '本轮已放弃：用 --init 开新轮')
+  if (!ptr.finishedAt) throw failReport(2, '活动轮不可 reopen：先 --finish 收尾或 --abandon 放弃')
+  const sv = specVersion ?? ptr.specVersion
+  if (!sv) throw failReport(2, '缺 specVersion：给 --spec-version')
+  const ruleText = join(root, 'rules', `${rule}.md`)
+  if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
+  const sha = sha256Of(readFileSync(ruleText))
+  const markerFile = join(ruleDataDir(root, rule), 'rule-hash.json')
+  const hint = '规则正文或生成器已变：先跑 rule-clean --if-rule-changed --yes，再 npm run rules:apply，重签答案键，最后 --reopen'
+  if (existsSync(markerFile)) {
+    const marker = readJsonIf(markerFile)
+    if (!marker || marker.sha256 !== sha) throw failReport(2, hint)
+    if (typeof marker.generatorSha256 === 'string') {
+      let cur
+      try {
+        cur = generatorFingerprint(root).sha256
+      } catch (e) {
+        throw failReport(2, `生成器指纹无法计算：${e.message}`)
+      }
+      if (cur !== marker.generatorSha256) throw failReport(2, hint)
+    }
+  }
+  const limit = noBudget ? undefined : (budget === undefined ? 50 : budget)
+  const reportDir = reportDirFor(root, rule, now)
+  mkdirSync(reportDir, { recursive: true })
+  writeJsonFile(join(reportDir, 'run.json'), {
+    rule, model, specVersion: sv, startedAt: now.toISOString(),
+    strictIndependence: true,
+    reopenedFrom: ptr.reportDir,
+  })
+  if (limit !== undefined) writeJsonFile(join(reportDir, 'budget.json'), { limit, spent: 0, warnedAt: null, entries: [] })
+  if (!existsSync(markerFile)) {
+    let gen
+    try {
+      gen = generatorFingerprint(root).sha256
+    } catch (e) {
+      throw failReport(2, e.message)
+    }
+    writeMarker(markerFile, rule, sha, gen)
+    appendDeviation(join(ruleDataDir(root, rule), 'execution'), { kind: 'marker-rebuilt', note: '--reopen 时标记缺失：按当前正文 sha 与生成器指纹重建' })
+  }
+  writeJsonFile(ptrFile, {
+    reportDir: relative(root, reportDir).replace(/\\/g, '/'),
+    startedAt: now.toISOString(),
+    specVersion: sv,
+    finishedAt: null,
+    abandoned: false,
+  })
+  appendDeviation(join(ruleDataDir(root, rule), 'execution'), { kind: 'reopen', from: ptr.reportDir, to: relative(root, reportDir).replace(/\\/g, '/') })
+  return { reportDir, from: ptr.reportDir }
 }
 
 export function abandonRun({ root = REPO_ROOT, rule }) {
@@ -1096,8 +1170,8 @@ export function budgetGate({ root = REPO_ROOT, rule }) {
   if (!budget) return { ok: true }
   const spent = budget.spent ?? 0
   if (spent >= budget.limit) throw failReport(2, `BUDGET_EXCEEDED：积分已用 ${spent}/${budget.limit}，不得收尾`)
-  if (!(budget.entries ?? []).length) throw failReport(2, `BUDGET_UNMEASURED：本轮设了预算 ${budget.limit} 但没有用量登记（--add-credits）`)
-  return { ok: true, spent, limit: budget.limit }
+  // 零用量不再阻断收尾（spec §5.3）：报告写「未登记用量」
+  return { ok: true, spent, limit: budget.limit, unmeasured: !(budget.entries ?? []).length }
 }
 
 /**
@@ -1340,11 +1414,23 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   const ptr = readJsonIf(ptrFile)
   if (ptr.finishedAt) throw failReport(2, '本轮已收尾：先跑 --init 开新轮')
   if (ptr.abandoned) throw failReport(2, '本轮已放弃：先跑 --init 开新轮')
-  budgetGate({ root, rule })
+  // 指纹门（spec §4.3）：先于预算门校验；旧 marker 无 generatorSha256 → legacy 跳过并记偏差
   const ruleText = join(root, 'rules', `${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
   const marker = readJsonIf(join(ruleDataDir(root, rule), 'rule-hash.json'))
   if (!marker || marker.sha256 !== sha) throw failReport(2, '规则正文已变：请重开本轮（--abandon 后 --init）')
+  if (typeof marker.generatorSha256 === 'string') {
+    let cur
+    try {
+      cur = generatorFingerprint(root).sha256
+    } catch (e) {
+      throw failReport(2, `生成器指纹无法计算：${e.message}`)
+    }
+    if (cur !== marker.generatorSha256) throw failReport(2, '生成逻辑已变：--abandon 后 rules:apply + 重签')
+  } else {
+    appendDeviation(join(ruleDataDir(root, rule), 'execution'), { kind: 'generator-fingerprint', note: '旧标记无 generatorSha256：跳过生成器门（legacy）' })
+  }
+  budgetGate({ root, rule })
   const state = classifyRule(loadRuleState(root, rule)).state
   if (!['evaluated-pass', 'evaluated-fail'].includes(state)) {
     throw failReport(2, `理解度 / 执行度判定未完成（当前状态 ${state}）：先生成判定再 --finish`)
@@ -1384,9 +1470,11 @@ function parseArgs(argv) {
     else if (a === '--spec-version') opts['spec-version'] = argv[++i]
     else if (a === '--init') opts.init = true
     else if (a === '--finish') opts.finish = true
+    else if (a === '--reopen') opts.reopen = true
     else if (a === '--abandon') opts.abandon = true
     else if (a === '--add-credits') opts['add-credits'] = true
     else if (a === '--budget') opts.budget = argv[++i]
+    else if (a === '--no-budget') opts['no-budget'] = true
     else if (a === '--credits') opts.credits = argv[++i]
     else if (a === '--session-id') opts['session-id'] = argv[++i]
     else if (a === '--estimated') opts.estimated = true
@@ -1397,15 +1485,23 @@ function parseArgs(argv) {
 export function main(argv = process.argv.slice(2)) {
   try {
     const opt = parseArgs(argv)
-    const modes = ['init', 'finish', 'abandon', 'add-credits'].filter((k) => opt[k])
-    if (modes.length > 1) throw failReport(2, '--init / --finish / --abandon / --add-credits 只能选一个')
+    const modes = ['init', 'finish', 'reopen', 'abandon', 'add-credits'].filter((k) => opt[k])
+    if (modes.length > 1) throw failReport(2, '--init / --finish / --reopen / --abandon / --add-credits 只能选一个')
     if (!opt.rule) throw failReport(2, '缺 --rule <规则 id>')
     if (modes.length === 1) {
       if (!opt.model) throw failReport(2, '--model 必填')
       if (opt.init) {
+        if (opt['no-budget'] && opt.budget !== undefined) throw failReport(2, '--no-budget 与 --budget 互斥')
         const budget = opt.budget === undefined ? undefined : parseDecimalArg(opt.budget, '--budget')
-        const r = initRun({ root: opt.root, rule: opt.rule, model: opt.model, specVersion: opt['spec-version'], budget })
+        const r = initRun({ root: opt.root, rule: opt.rule, model: opt.model, specVersion: opt['spec-version'], budget, noBudget: opt['no-budget'] })
         console.log(`init=${relative(opt.root, r.reportDir).replace(/\\/g, '/')}${r.idempotent ? '（已完成轮，幂等返回）' : ''}`)
+        return 0
+      }
+      if (opt.reopen) {
+        if (opt['no-budget'] && opt.budget !== undefined) throw failReport(2, '--no-budget 与 --budget 互斥')
+        const budget = opt.budget === undefined ? undefined : parseDecimalArg(opt.budget, '--budget')
+        const r = reopenRun({ root: opt.root, rule: opt.rule, model: opt.model, specVersion: opt['spec-version'], budget, noBudget: opt['no-budget'] })
+        console.log(`reopen=${relative(opt.root, r.reportDir).replace(/\\/g, '/')} from=${r.from}`)
         return 0
       }
       if (opt.abandon) {
@@ -1421,6 +1517,14 @@ export function main(argv = process.argv.slice(2)) {
         console.log(`credits=${r.spent}/${r.limit} session=${opt['session-id']}`)
         if (r.warn) console.log(`BUDGET_WARN：本轮积分已用 ${r.spent}/${r.limit}（≥90%）`)
         return 0
+      }
+      if (opt.budget !== undefined) {
+        // --finish --budget n：覆盖本轮上限（budget.json 必须已存在）
+        const n = parseDecimalArg(opt.budget, '--budget')
+        const ptr = readPointer(opt.root, opt.rule)
+        const bf = ptr?.reportDir ? budgetFileOf(opt.root, ptr.reportDir) : null
+        if (!bf || !existsSync(bf)) throw failReport(2, '本轮未设预算：--finish --budget 需要 budget.json（--init 时给 --budget）')
+        writeJsonFile(bf, { ...readJsonIf(bf), limit: n })
       }
       const r = finishRun({ root: opt.root, rule: opt.rule, model: opt.model })
       console.log(`finish=${relative(opt.root, r.reportDir).replace(/\\/g, '/')} durationMs=${r.durationMs}`)

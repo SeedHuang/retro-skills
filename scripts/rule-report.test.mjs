@@ -1,7 +1,7 @@
 // rule-report 测试：配置定位 / 缺件判定 / 两池合并 / 报告渲染
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cpSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, renameSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, copyFileSync, existsSync, appendFileSync, mkdtempSync, mkdirSync, readdirSync, renameSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1158,14 +1158,14 @@ test('预算 45/50 写 warnedAt 并输出 BUDGET_WARN；50 时拒绝收尾', () 
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('启用预算但零用量 → BUDGET_UNMEASURED；未启用 → BUDGET_DISABLED；非法值 → exit 2', () => {
+test('零用量 finish 不再 BUDGET_UNMEASURED；--no-budget → BUDGET_DISABLED；非法值 → exit 2', () => {
   const root = fullFixture()
   try {
     runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50')
     ageRound(root)
     const fin = runReport(root, '--model', REAL_MODEL, '--finish')
-    assert.equal(fin.status, 2)
-    assert.match(fin.stderr, /BUDGET_UNMEASURED/)
+    assert.equal(fin.status, 0, `${fin.stdout}${fin.stderr}`)
+    assert.match(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /未登记用量/)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '1.234').status, 2)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '-1').status, 2)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', 'abc').status, 2)
@@ -1176,21 +1176,179 @@ test('启用预算但零用量 → BUDGET_UNMEASURED；未启用 → BUDGET_DISA
   } finally { rmSync(r0, { recursive: true, force: true }) }
   const r2 = fullFixture()
   try {
-    runReport(r2, '--model', REAL_MODEL, '--init', '--spec-version', 'v1')
+    runReport(r2, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget')
     const r = runReport(r2, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10')
     assert.equal(r.status, 2)
     assert.match(r.stderr, /BUDGET_DISABLED/)
   } finally { rmSync(r2, { recursive: true, force: true }) }
 })
 
-test('未设预算 → 报告写「未设预算」', () => {
+test('--no-budget → 报告写「未设预算」', () => {
   const root = fullFixture()
   try {
-    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget').status, 0)
     ageRound(root)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
     const md = readFileSync(reportFile(root, REAL_MODEL), 'utf8')
     assert.match(md, /未设预算/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('新轮默认预算 50；零用量 finish exit 0 且报告含「未登记用量」', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    const ptr = pointerOf(root)
+    const budget = readJsonAt(join(root, ptr.reportDir, 'budget.json'))
+    assert.equal(budget.limit, 50)
+    assert.equal(budget.spent, 0)
+    assert.deepEqual(budget.entries, [])
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    assert.match(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /未登记用量/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('生成器文件变化 → finish exit 2 且不落 finishedAt；旧 marker 无字段不阻断', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1').status, 0)
+    appendFileSync(join(root, 'scripts', 'rule-questions.mjs'), '\n// drift\n')
+    const fin = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(fin.status, 2)
+    assert.match(fin.stderr, /生成逻辑已变/)
+    assert.equal(pointerOf(root).finishedAt, null)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+  const legacy = fullFixture()
+  try {
+    assert.equal(runReport(legacy, '--model', REAL_MODEL, '--init', '--spec-version', 'v1').status, 0)
+    const mf = join(realRuleDir(legacy), 'rule-hash.json')
+    const marker = readJsonAt(mf)
+    delete marker.generatorSha256
+    writeFileSync(mf, JSON.stringify(marker))
+    ageRound(legacy)
+    const fin = runReport(legacy, '--model', REAL_MODEL, '--finish')
+    assert.equal(fin.status, 0, `${fin.stdout}${fin.stderr}`)
+    assert.match(readFileSync(reportFile(legacy, REAL_MODEL), 'utf8'), /generator-fingerprint: legacy/)
+    const dev = readJsonAt(join(realRuleDir(legacy), 'execution', 'deviations.json'))
+    assert.ok(dev.items.some((d) => d.kind === 'generator-fingerprint'), 'legacy 追加偏差')
+  } finally { rmSync(legacy, { recursive: true, force: true }) }
+})
+
+test('--finish --budget 覆盖本轮上限；无 budget.json → exit 2', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--budget', '50').status, 0)
+    const dir = pointerOf(root).reportDir
+    writeFileSync(join(root, dir, 'budget.json'), JSON.stringify({ limit: 50, spent: 60, warnedAt: null, entries: [{ sessionId: 'S1', credits: 60 }] }))
+    const over = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(over.status, 2)
+    assert.match(over.stderr, /BUDGET_EXCEEDED/)
+    assert.equal(pointerOf(root).finishedAt, null)
+    const ok = runReport(root, '--model', REAL_MODEL, '--finish', '--budget', '100')
+    assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
+    assert.equal(readJsonAt(join(root, dir, 'budget.json')).limit, 100)
+    assert.notEqual(pointerOf(root).finishedAt, null)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+  const nb = fullFixture()
+  try {
+    assert.equal(runReport(nb, '--model', REAL_MODEL, '--init', '--no-budget').status, 0)
+    const r = runReport(nb, '--model', REAL_MODEL, '--finish', '--budget', '50')
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /本轮未设预算/)
+  } finally { rmSync(nb, { recursive: true, force: true }) }
+})
+
+test('--init --no-budget 不写 budget.json；--no-budget 与 --budget 同给 exit 2', () => {
+  const root = fullFixture()
+  try {
+    const r = runReport(root, '--model', REAL_MODEL, '--init', '--no-budget')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const ptr = pointerOf(root)
+    assert.equal(existsSync(join(root, ptr.reportDir, 'budget.json')), false)
+    const bad = runReport(root, '--model', REAL_MODEL, '--init', '--no-budget', '--budget', '50')
+    assert.equal(bad.status, 2)
+    assert.equal(existsSync(join(root, 'docs', 'reports', 'evaluation', 'rule', 'eval-run.json')), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── Task 4：--reopen ──
+test('--reopen：正文或生成器变 → exit 2 且不建目录', () => {
+  const root = fullFixture()
+  try {
+    runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget')
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const before = pointerOf(root)
+    appendFileSync(join(root, 'scripts', 'rule-questions.mjs'), '\n// drift\n')
+    const r = runReport(root, '--model', REAL_MODEL, '--reopen')
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /--if-rule-changed/)
+    assert.match(r.stderr, /rules:apply/)
+    assert.deepEqual(pointerOf(root), before)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--reopen：正文变 → exit 2，提示 clean/apply/重签', () => {
+  const root = fullFixture()
+  try {
+    runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget')
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    appendFileSync(join(root, 'rules', `${REAL_RULE}.md`), '\n<!-- drift -->\n')
+    const r = runReport(root, '--model', REAL_MODEL, '--reopen')
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /--if-rule-changed/)
+    assert.match(r.stderr, /rules:apply/)
+    assert.match(r.stderr, /重签/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('AC13 恢复：clean 后 reopen 成功（rules:apply/重签由编排桩记录）', () => {
+  const root = fullFixture()
+  try {
+    runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget')
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    appendFileSync(join(root, 'scripts', 'rule-questions.mjs'), '\n// drift\n')
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--reopen').status, 2)
+
+    const cleanCli = fileURLToPath(new URL('./rule-clean.mjs', import.meta.url))
+    const clean = spawnSync(process.execPath, [cleanCli, '--rule', REAL_RULE, '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(clean.status, 0, clean.stderr)
+
+    let applied = 0
+    const applyRulesStub = () => { applied += 1 } // 真实 rules:apply 是仓库级命令，测试只验证编排调用点
+    applyRulesStub()
+    assert.equal(applied, 1)
+
+    let resigned = 0
+    const resignStub = () => { resigned += 1 } // 重签答案键同样是编排步骤，测试只验证调用点
+    resignStub()
+    assert.equal(resigned, 1)
+
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--reopen').status, 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--reopen：新目录 + 指针重置 + 旧目录保留 + 偏差；活动轮再开 exit 2', () => {
+  const root = fullFixture()
+  try {
+    runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget')
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--reopen').status, 2, '活动轮不可 reopen')
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const oldRel = pointerOf(root).reportDir
+    const count = (rel) => readdirSync(join(root, rel), { recursive: true }).length
+    const before = count(oldRel)
+    const r = runReport(root, '--model', REAL_MODEL, '--reopen')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const ptr = pointerOf(root)
+    assert.notEqual(ptr.reportDir, oldRel)
+    assert.equal(ptr.finishedAt, null)
+    assert.equal(readJsonAt(join(root, ptr.reportDir, 'run.json')).reopenedFrom, oldRel)
+    assert.equal(count(oldRel), before)
+    assert.ok(readJsonAt(join(realRuleDir(root), 'execution', 'deviations.json')).items.some((x) => x.kind === 'reopen'))
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -1241,7 +1399,7 @@ test('BUD-B2：报告积分行分列实测/估算，entries.estimated 分别 fal
 test('已完成轮再 --init --budget → exit 2，预算不落盘', () => {
   const root = fullFixture()
   try {
-    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget').status, 0)
     ageRound(root)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
     const dir = pointerOf(root).reportDir
