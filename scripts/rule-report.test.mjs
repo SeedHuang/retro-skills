@@ -749,6 +749,12 @@ function fullFixture() {
   // 只保留 authored 配置与既有证据；去掉“运行期状态”（活动轮指针 / 计时），否则夹具会继承真实仓库的已收尾轮
   const base = realRuleDir(root)
   for (const rel of ['execution/eval-run.json', 'understanding/timing', 'execution/timing']) rmSync(join(base, ...rel.split('/')), { recursive: true, force: true })
+  // 生成器指纹输入三文件（spec §4.3）
+  for (const rel of ['tools/docgen/builders/cli.mjs', 'scripts/rule-questions.mjs', 'scripts/rule-baseline.mjs']) {
+    const p = join(root, rel)
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, readFileSync(join(REPO, rel)))
+  }
   return root
 }
 
