@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { verifyFact } from './lib/fact-check.mjs'
 // 执行度五项（spec §1）：单源在 rule-exec；老 manifest 无 executionScore 时就地派生
@@ -14,6 +15,10 @@ import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './
 import { scoreUnderstanding } from './rule-run.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
 import { tableLines } from '../tools/docgen/render/index.mjs'
+// 清理与标记单源在 rule-clean；状态判定单源在 rule-eval-state（--init/--finish 复用，不另写判据）
+import { clearForRuleChange, writeMarker } from './rule-clean.mjs'
+import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'
+import { durationMsOf } from './lib/timing.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -174,7 +179,7 @@ export function buildTables(cases, answers, result) {
   return { judgeRows, writeRows }
 }
 
-export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, modelId, fact }) {
+export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, modelId, fact, perfComplete = true, perfRows = '' }) {
   const template = readFileSync(join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'), 'utf8')
   const d = result.dimensions
   const scopes = result.byScope ?? {}
@@ -356,7 +361,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `  --file ${rel(cfg.ruleFile)}`,
   ].join('\n')
 
-  const status = overallStatus(root, cfg.rule, result, factResult, { modelId }).status
+  const status = overallStatus(root, cfg.rule, result, factResult, { modelId, perfComplete }).status
 
   const md = template
     .replaceAll('{{rule}}', cfg.rule)
@@ -381,6 +386,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     .replaceAll('{{understandingSection}}', understandingSection ?? buildUnderstandingSection(root, cfg.rule, { modelId }))
     .replaceAll('{{executionSection}}', executionSection ?? buildExecutionSection(root, cfg.rule, { modelId }))
     .replaceAll('{{rerunCommand}}', rerun)
+    .replaceAll('{{perfRows}}', perfRows)
   return md
 }
 
@@ -481,8 +487,8 @@ export function completeModels(root, rule) {
   )
 }
 
-/** 报告目录（spec 多模型 §4.3-1）：一次评测一个文件夹，内含多份模型报告 */
-export const reportDirFor = (root, rule) => join(root, 'docs', 'reports', 'evaluation', 'rule', `${stamp()}-${rule}-four-dim`)
+/** 报告目录（spec 多模型 §4.3-1）：一次评测一个文件夹；目录戳用开始时间（本地时区，spec §4.2） */
+export const reportDirFor = (root, rule, startedAt = new Date()) => join(root, 'docs', 'reports', 'evaluation', 'rule', `${stamp(new Date(startedAt))}-${rule}-four-dim`)
 
 /** 单模型报告路径：同一文件夹下 rule-four-dim-report-<model>.md；撞名用短哈希区分 */
 export function reportPathFor(dir, model) {
@@ -524,8 +530,9 @@ function findRunFile(dir, runId) {
   return null
 }
 
-/** 报告总状态：语义可核前置门 + 理解度 + 执行度 + token 阈值；性能无阈值时不参与判定；modelId 给了按单模型视图判 */
-export function overallStatus(root, rule, result, factInput, { modelId } = {}) {
+/** 报告总状态：语义可核前置门 + 理解度 + 执行度 + token 阈值；性能无阈值时不参与判定；modelId 给了按单模型视图判；perfComplete=false 直接 INCOMPLETE（spec §5.3 / AC12） */
+export function overallStatus(root, rule, result, factInput, { modelId, perfComplete = true } = {}) {
+  if (!perfComplete) return { status: 'INCOMPLETE', ok: false }
   const paths = locateReviewData(root, rule)
   const u = singleModelManifestView(readJsonIf(paths.understandingManifest), modelId)
   const e = singleModelManifestView(readJsonIf(paths.executionManifest), modelId)
@@ -857,6 +864,160 @@ export function buildExecutionSection(root, rule, { modelId } = {}) {
   ].join('\n')
 }
 
+// ── 整轮状态机（spec §5.1）：--init / --finish / --abandon ──
+const failReport = (exitCode, message) => Object.assign(new Error(message), { exitCode })
+const writeJsonFile = (p, v) => {
+  mkdirSync(dirname(p), { recursive: true })
+  writeFileSync(p, `${JSON.stringify(v, null, 2)}\n`)
+}
+const ruleDataDir = (root, rule) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+const evalRunFile = (root, rule) => join(ruleDataDir(root, rule), 'execution', 'eval-run.json')
+const readPointer = (root, rule) => readJsonIf(evalRunFile(root, rule))
+const sha256Of = (buf) => createHash('sha256').update(buf).digest('hex')
+
+/** 报告输出目录：活动轮指针优先，无指针或已收尾时新建带开始时间戳的目录（spec §4.2） */
+export function resolveReportDir(root, rule, now = new Date()) {
+  const ptr = readPointer(root, rule)
+  if (ptr && !ptr.finishedAt && !ptr.abandoned && ptr.reportDir) return join(root, ptr.reportDir)
+  return reportDirFor(root, rule, now)
+}
+
+export function initRun({ root = REPO_ROOT, rule, model, specVersion, now = new Date() }) {
+  if (!model) throw failReport(2, '--model 必填')
+  const ruleDir = ruleDataDir(root, rule)
+  const ptrFile = evalRunFile(root, rule)
+  const sv = specVersion ?? readJsonIf(join(ruleDir, 'execution', 'tasks.json'))?.version
+  if (existsSync(ptrFile)) {
+    const ptr = readJsonIf(ptrFile)
+    if (!ptr.finishedAt && !ptr.abandoned) throw failReport(2, '存在未完成轮：先跑 --finish，或 --abandon 后重开')
+    if (ptr.finishedAt && !ptr.abandoned) return { reportDir: join(root, ptr.reportDir), startedAt: ptr.startedAt, idempotent: true }
+    // 已放弃：继续建新轮
+  }
+  const ruleText = join(root, 'rules', `${rule}.md`)
+  if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
+  const sha = sha256Of(readFileSync(ruleText))
+  const markerFile = join(ruleDir, 'rule-hash.json')
+  if (existsSync(markerFile) && readJsonIf(markerFile).sha256 !== sha) clearForRuleChange({ root, rule }, ruleDir)
+  const reportDir = reportDirFor(root, rule, now)
+  mkdirSync(reportDir, { recursive: true })
+  writeJsonFile(join(reportDir, 'run.json'), { rule, model, specVersion: sv, startedAt: now.toISOString() })
+  writeJsonFile(ptrFile, {
+    reportDir: relative(root, reportDir).replace(/\\/g, '/'),
+    startedAt: now.toISOString(),
+    specVersion: sv,
+    finishedAt: null,
+    abandoned: false,
+  })
+  writeMarker(markerFile, rule, sha)
+  return { reportDir, startedAt: now.toISOString() }
+}
+
+export function abandonRun({ root = REPO_ROOT, rule }) {
+  const ptrFile = evalRunFile(root, rule)
+  if (!existsSync(ptrFile)) throw failReport(2, '没有可放弃的未完成轮')
+  const ptr = readJsonIf(ptrFile)
+  if (ptr.finishedAt || ptr.abandoned) throw failReport(2, '没有可放弃的未完成轮')
+  const runFile = join(root, ptr.reportDir, 'run.json')
+  if (existsSync(runFile)) writeJsonFile(runFile, { ...readJsonIf(runFile), abandoned: true })
+  writeJsonFile(ptrFile, { ...ptr, abandoned: true })
+  return { reportDir: join(root, ptr.reportDir) }
+}
+
+/** 分段时长：各段起点取该 kind 的最早打点，段末一律取收尾时刻（spec §4.2 §5） */
+export function segmentSpans({ root, rule, now = new Date() }) {
+  const base = ruleDataDir(root, rule)
+  const readTiming = (dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => readJsonIf(join(dir, f))).filter(Boolean) : [])
+  const all = [...readTiming(join(base, 'understanding', 'timing')), ...readTiming(join(base, 'execution', 'timing'))]
+  const span = (kind) => {
+    const starts = all.filter((x) => x.meta?.kind === kind).map((x) => Date.parse(x.startedAt)).filter(Number.isFinite)
+    if (!starts.length) return null
+    const start = Math.min(...starts)
+    return { start, end: now.getTime(), ms: now.getTime() - start }
+  }
+  return { understanding: span('understanding'), execution: span('exec'), replay: span('replay'), stability: span('stability') }
+}
+
+/** §5 实测耗时五行；任一段缺失写「未完成」 */
+export function renderPerfRows(run, spans) {
+  const fmt = (ms) => (ms == null ? '未完成' : `${(ms / 60000).toFixed(1)} 分钟（${ms}ms）`)
+  return [
+    `| 整轮 | ${fmt(run?.durationMs)} | run.json |`,
+    `| 理解度 | ${fmt(spans.understanding?.ms)} | timing |`,
+    `| 执行度 | ${fmt(spans.execution?.ms)} | timing |`,
+    `| 复述 | ${fmt(spans.replay?.ms)} | timing |`,
+    `| 稳定性 | ${fmt(spans.stability?.ms)} | timing |`,
+  ].join('\n')
+}
+
+/** 活动轮的 run.json（含 finish 写入的 durationMs）；无轮或无 run.json 返回 null */
+function activeRunMeta(root, rule) {
+  const ptr = readPointer(root, rule)
+  if (!ptr) return null
+  return readJsonIf(join(root, ptr.reportDir, 'run.json'))
+}
+
+/** 单模型报告生成（spec §2.1）：--finish 与普通 CLI 共用，避免两套渲染逻辑（P2-27） */
+export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath }) {
+  const cfg = locateConfig(root, rule)
+  assertReady(cfg)
+  const { cases, answers } = loadInputs(cfg)
+  const { result } = runEval(cfg, root)
+  const fact = factGate(root, cases, answers)
+  const generatedAt = new Date().toISOString()
+  mkdirSync(dirname(cfg.snapshot), { recursive: true })
+  writeFileSync(cfg.snapshot, JSON.stringify({ rule, generatedAt, scsVersion: scsVersion(), inputs: {
+    rule: relative(root, cfg.ruleFile).replace(/\\/g, '/'),
+    commonCases: relative(root, cfg.commonCases).replace(/\\/g, '/'),
+    cases: relative(root, cfg.cases).replace(/\\/g, '/'),
+  }, ...result }, null, 2) + '\n')
+  const out = outPath ?? reportPathFor(outDir, model)
+  mkdirSync(dirname(out), { recursive: true })
+  const runMeta = activeRunMeta(root, rule)
+  const spans = segmentSpans({
+    root,
+    rule,
+    now: runMeta?.finishedAt ? new Date(runMeta.finishedAt) : new Date(),
+  })
+  const perfComplete = Boolean(runMeta?.durationMs > 0 && Object.values(spans).every(Boolean))
+  const md = renderReport({
+    cfg, root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot,
+    model, modelId: model, fact, perfComplete, perfRows: renderPerfRows(runMeta, spans),
+  })
+  writeFileSync(out, md)
+  const overall = overallStatus(root, rule, result, fact, { modelId: model, perfComplete })
+  return { out, status: overall.status, ok: overall.ok }
+}
+
+export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
+  const ptrFile = evalRunFile(root, rule)
+  if (!existsSync(ptrFile)) throw failReport(2, '没有未完成轮：先跑 node scripts/rule-report.mjs --init')
+  const ptr = readJsonIf(ptrFile)
+  if (ptr.finishedAt) throw failReport(2, '本轮已收尾：先跑 --init 开新轮')
+  if (ptr.abandoned) throw failReport(2, '本轮已放弃：先跑 --init 开新轮')
+  const ruleText = join(root, 'rules', `${rule}.md`)
+  const sha = sha256Of(readFileSync(ruleText))
+  const marker = readJsonIf(join(ruleDataDir(root, rule), 'rule-hash.json'))
+  if (!marker || marker.sha256 !== sha) throw failReport(2, '规则正文已变：请重开本轮（--abandon 后 --init）')
+  const state = classifyRule(loadRuleState(root, rule)).state
+  if (!['evaluated-pass', 'evaluated-fail'].includes(state)) {
+    throw failReport(2, `理解度 / 执行度判定未完成（当前状态 ${state}）：先生成判定再 --finish`)
+  }
+  let durationMs
+  try {
+    durationMs = durationMsOf(ptr.startedAt, now)
+  } catch {
+    throw failReport(2, '本轮开始时间非法（在未来或差值不为正）：--abandon 后 --init 重开')
+  }
+  const reportDir = join(root, ptr.reportDir)
+  const runFile = join(reportDir, 'run.json')
+  writeJsonFile(runFile, { ...readJsonIf(runFile), finishedAt: now.toISOString(), durationMs, measure: 'wall-clock' })
+  writeJsonFile(ptrFile, { ...ptr, finishedAt: now.toISOString() })
+  const targets = model ? [model] : completeModels(root, rule)
+  const reports = []
+  for (const m of targets) reports.push(generateReports({ root, rule, outDir: reportDir, model: m }))
+  return { reportDir, startedAt: ptr.startedAt, finishedAt: now.toISOString(), durationMs, reports }
+}
+
 function parseArgs(argv) {
   const opts = { root: REPO_ROOT }
   for (let i = 0; i < argv.length; i++) {
@@ -865,69 +1026,79 @@ function parseArgs(argv) {
     else if (a === '--root') opts.root = resolve(argv[++i])
     else if (a === '--out') opts.out = resolve(argv[++i])
     else if (a === '--model') opts.model = argv[++i]
+    else if (a === '--spec-version') opts['spec-version'] = argv[++i]
+    else if (a === '--init') opts.init = true
+    else if (a === '--finish') opts.finish = true
+    else if (a === '--abandon') opts.abandon = true
   }
   return opts
 }
 
-const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-if (isCli) {
-  const opt = parseArgs(process.argv.slice(2))
-  if (!opt.rule) {
-    console.error('缺 --rule <规则 id>')
-    process.exitCode = 2
-  } else {
-    try {
-      const cfg = locateConfig(opt.root, opt.rule)
-      assertReady(cfg)
-      const { cases, answers } = loadInputs(cfg)
-      const { result } = runEval(cfg, opt.root)
-      const generatedAt = new Date().toISOString()
-      mkdirSync(dirname(cfg.snapshot), { recursive: true })
-      writeFileSync(cfg.snapshot, JSON.stringify({ rule: opt.rule, generatedAt, scsVersion: scsVersion(), inputs: {
-        rule: relative(opt.root, cfg.ruleFile).replace(/\\/g, '/'),
-        commonCases: relative(opt.root, cfg.commonCases).replace(/\\/g, '/'),
-        cases: relative(opt.root, cfg.cases).replace(/\\/g, '/'),
-      }, ...result }, null, 2) + '\n')
-      // fact / 用例评分与模型无关：同一批只算一次，多模型报告复用
-      const fact = factGate(opt.root, cases, answers)
-      // 目标模型（spec 多模型 §4.3-2）：--model 给了只出该模型（不存在 exit 2）；不给则对每个数据完整的模型各出一份
-      const evaluated = evaluatedModels(opt.root, opt.rule)
-      let targets
-      if (opt.model) {
-        if (!evaluated.includes(opt.model)) {
-          console.error(`--model ${opt.model} 在本轮数据中不存在（有数据的模型：${evaluated.join('、') || '无'}）`)
-          process.exitCode = 2
-          process.exit(2)
-        }
-        targets = [opt.model]
-      } else {
-        targets = completeModels(opt.root, opt.rule)
-        const skipped = evaluated.filter((m) => !targets.includes(m))
-        for (const m of skipped) console.log(`skip=${m}（数据不完整：缺题或缺任务判定）`)
-        if (!targets.length) {
-          console.error('没有数据完整的模型可出报告')
-          process.exitCode = 1
-          process.exit(1)
-        }
+export function main(argv = process.argv.slice(2)) {
+  try {
+    const opt = parseArgs(argv)
+    const modes = ['init', 'finish', 'abandon'].filter((k) => opt[k])
+    if (modes.length > 1) throw failReport(2, '--init / --finish / --abandon 只能选一个')
+    if (!opt.rule) throw failReport(2, '缺 --rule <规则 id>')
+    if (modes.length === 1) {
+      if (!opt.model) throw failReport(2, '--model 必填')
+      if (opt.init) {
+        const r = initRun({ root: opt.root, rule: opt.rule, model: opt.model, specVersion: opt['spec-version'] })
+        console.log(`init=${relative(opt.root, r.reportDir).replace(/\\/g, '/')}${r.idempotent ? '（已完成轮，幂等返回）' : ''}`)
+        return 0
       }
-      const dir = opt.out ? dirname(opt.out) : reportDirFor(opt.root, opt.rule)
-      let allOk = true
-      for (const model of targets) {
-        const out = opt.out && targets.length === 1 ? opt.out : reportPathFor(dir, model)
-        mkdirSync(dirname(out), { recursive: true })
-        const md = renderReport({ cfg, root: opt.root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot, model, modelId: model, fact })
-        writeFileSync(out, md)
-        const overall = overallStatus(opt.root, opt.rule, result, fact, { modelId: model })
-        console.log(`report=${relative(opt.root, out).replace(/\\/g, '/')}`)
-        console.log(`model=${model}`)
-        console.log(`status=${overall.status}`)
-        if (!overall.ok) allOk = false
+      if (opt.abandon) {
+        const r = abandonRun({ root: opt.root, rule: opt.rule })
+        console.log(`abandon=${relative(opt.root, r.reportDir).replace(/\\/g, '/')}`)
+        return 0
       }
-      console.log(`snapshot=${relative(opt.root, cfg.snapshot).replace(/\\/g, '/')}`)
-      process.exitCode = allOk ? 0 : 1
-    } catch (e) {
-      console.error(e.message)
-      process.exitCode = e.code === 'NOT_READY' ? 2 : 1
+      const r = finishRun({ root: opt.root, rule: opt.rule, model: opt.model })
+      console.log(`finish=${relative(opt.root, r.reportDir).replace(/\\/g, '/')} durationMs=${r.durationMs}`)
+      for (const rep of r.reports) console.log(`report=${relative(opt.root, rep.out).replace(/\\/g, '/')} status=${rep.status}`)
+      // spec §4.1：--finish 只认 0 成功 / 2 前置缺失；评测结论由报告状态承载，不改本命令退出码
+      return 0
     }
+
+    const cfg = locateConfig(opt.root, opt.rule)
+    assertReady(cfg)
+    const { cases, answers } = loadInputs(cfg)
+    const { result } = runEval(cfg, opt.root)
+    const fact = factGate(opt.root, cases, answers)
+    // 目标模型（spec 多模型 §4.3-2）：--model 给了只出该模型（不存在 exit 2）；不给则对每个数据完整的模型各出一份
+    const evaluated = evaluatedModels(opt.root, opt.rule)
+    let targets
+    if (opt.model) {
+      if (!evaluated.includes(opt.model)) {
+        console.error(`--model ${opt.model} 在本轮数据中不存在（有数据的模型：${evaluated.join('、') || '无'}）`)
+        return 2
+      }
+      targets = [opt.model]
+    } else {
+      targets = completeModels(opt.root, opt.rule)
+      const skipped = evaluated.filter((m) => !targets.includes(m))
+      for (const m of skipped) console.log(`skip=${m}（数据不完整：缺题或缺任务判定）`)
+      if (!targets.length) {
+        console.error('没有数据完整的模型可出报告')
+        return 1
+      }
+    }
+    const dir = opt.out ? dirname(opt.out) : resolveReportDir(opt.root, opt.rule)
+    let allOk = true
+    for (const model of targets) {
+      const single = opt.out && targets.length === 1 ? opt.out : undefined
+      const rep = generateReports({ root: opt.root, rule: opt.rule, outDir: dir, model, outPath: single })
+      console.log(`report=${relative(opt.root, rep.out).replace(/\\/g, '/')}`)
+      console.log(`model=${model}`)
+      console.log(`status=${rep.status}`)
+      if (!rep.ok) allOk = false
+    }
+    console.log(`snapshot=${relative(opt.root, cfg.snapshot).replace(/\\/g, '/')}`)
+    return allOk ? 0 : 1
+  } catch (e) {
+    console.error(e.message)
+    return Number.isInteger(e.exitCode) ? e.exitCode : (e.code === 'NOT_READY' ? 2 : 1)
   }
 }
+
+const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isCli) process.exit(main())

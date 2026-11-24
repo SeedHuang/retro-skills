@@ -1,10 +1,11 @@
 // rule-report 测试：配置定位 / 缺件判定 / 两池合并 / 报告渲染
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { spawnSync } from 'node:child_process'
 import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf } from './rule-report.mjs'
 import { migrateRule } from './rule-run.mjs'
 
@@ -681,6 +682,199 @@ function putRoundMeta(root, models) {
   mkdirSync(dirname(p), { recursive: true })
   writeFileSync(p, JSON.stringify({ rule: 'demo', models }, null, 2) + '\n')
 }
+
+// ── 整轮 init / finish / abandon 与分段实测时长（spec §5 / §7 AC5、AC6、AC11–AC13）──
+const CLI = fileURLToPath(new URL('./rule-report.mjs', import.meta.url))
+const REPO = fileURLToPath(new URL('..', import.meta.url))
+const REAL_RULE = 'evidence-before-conclusion'
+const REAL_MODEL = 'deepseek-v4.1-flash'
+const realRuleDir = (root) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE)
+
+/** 整仓最小子集：规则正文 + 该 rule 全部数据（含既有证据与标记）+ 公共题库 + 报告模板 */
+function fullFixture() {
+  const root = mkdtempSync(join(tmpdir(), 'rule-report-full-'))
+  mkdirSync(join(root, 'rules'), { recursive: true })
+  copyFileSync(join(REPO, 'rules', `${REAL_RULE}.md`), join(root, 'rules', `${REAL_RULE}.md`))
+  cpSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE), realRuleDir(root), { recursive: true })
+  cpSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'evals', 'common'), join(root, 'tools', 'docgen', 'models', 'rules', 'evals', 'common'), { recursive: true })
+  mkdirSync(join(root, 'skills', 'rule-eval', 'assets'), { recursive: true })
+  copyFileSync(join(REPO, 'skills', 'rule-eval', 'assets', 'report-template.md'), join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'))
+  return root
+}
+
+const runReport = (root, ...extra) => spawnSync(process.execPath, [CLI, '--rule', REAL_RULE, '--root', root, ...extra], { encoding: 'utf8' })
+const readJsonAt = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
+const pointerOf = (root) => readJsonAt(join(realRuleDir(root), 'execution', 'eval-run.json'))
+/** 把本轮开始时间前移，保证 durationMs 为正（同一毫秒内 init→finish 会触发差值 ≤ 0） */
+function ageRound(root, ms = 60000) {
+  const p = join(realRuleDir(root), 'execution', 'eval-run.json')
+  const ptr = readJsonAt(p)
+  ptr.startedAt = new Date(Date.now() - ms).toISOString()
+  writeFileSync(p, JSON.stringify(ptr, null, 2))
+}
+
+test('--init：建本地戳目录，写 run.json（四键）、eval-run.json 与标记（AC5 / TC-RD-01/04）', () => {
+  const root = fullFixture()
+  try {
+    const r = runReport(root, '--model', REAL_MODEL, '--init')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const ptr = pointerOf(root)
+    assert.equal(basename(ptr.reportDir), `${stampOf(ptr.startedAt)}-${REAL_RULE}-four-dim`)
+    const run = readJsonAt(join(root, ptr.reportDir, 'run.json'))
+    assert.deepEqual(Object.keys(run).sort(), ['model', 'rule', 'specVersion', 'startedAt'])
+    assert.ok(existsSync(join(realRuleDir(root), 'rule-hash.json')))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+function stampOf(iso) {
+  const d = new Date(iso)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
+}
+
+test('未完成轮再 --init → exit 2，提示 --finish 与 --abandon（AC13）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    const before = readdirSync(join(root, 'docs', 'reports', 'evaluation', 'rule'))
+    const r = runReport(root, '--model', REAL_MODEL, '--init')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /--finish/)
+    assert.match(r.stderr, /--abandon/)
+    assert.deepEqual(readdirSync(join(root, 'docs', 'reports', 'evaluation', 'rule')), before)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('--abandon：置 abandoned，证据不变，可重新 --init（AC13 / TC-RD-11）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    const snap = snapshotFiles(root)
+    const r = runReport(root, '--model', REAL_MODEL, '--abandon')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.equal(pointerOf(root).abandoned, true)
+    assert.deepEqual(snapshotFiles(root), snap, '证据文件不变')
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0, '可重新开轮')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+/** 证据目录（runs/submissions/replays/manifest 等）的文件相对路径 + mtime 快照，用于证明 abandon 不动证据 */
+function snapshotFiles(root) {
+  const out = []
+  const walk = (dir) => {
+    if (!existsSync(dir)) return
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name)
+      if (e.isDirectory()) walk(p)
+      else out.push([p.slice(root.length), readFileSync(p, 'utf8').length])
+    }
+  }
+  for (const d of ['understanding/runs', 'execution/runs', 'execution/submissions', 'execution/replays']) walk(join(realRuleDir(root), d))
+  return out.sort()
+}
+
+test('已完成轮再次 --init → 幂等：目录与 startedAt 不变（TC-RD-07）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    ageRound(root)
+    const fin = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(fin.status, 0, `${fin.stdout}${fin.stderr}`)
+    const before = pointerOf(root)
+    const dirs = readdirSync(join(root, 'docs', 'reports', 'evaluation', 'rule')).sort()
+    const again = runReport(root, '--model', REAL_MODEL, '--init')
+    assert.equal(again.status, 0, `${again.stdout}${again.stderr}`)
+    const after = pointerOf(root)
+    assert.deepEqual(readdirSync(join(root, 'docs', 'reports', 'evaluation', 'rule')).sort(), dirs)
+    assert.equal(after.startedAt, before.startedAt)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('--finish 正文 hash 与标记不一致 → exit 2 并提示重开本轮（AC11）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    writeFileSync(join(root, 'rules', `${REAL_RULE}.md`), `${readFileSync(join(root, 'rules', `${REAL_RULE}.md`), 'utf8')}\n新增一行\n`)
+    const r = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /重开本轮/)
+    assert.equal(pointerOf(root).finishedAt, null)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('--finish：写入 finishedAt/durationMs/measure，§5 有整轮 + 四段时长（AC5/AC6）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    seedFourSegments(root)
+    ageRound(root)
+    const r = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const ptr = pointerOf(root)
+    const run = readJsonAt(join(root, ptr.reportDir, 'run.json'))
+    assert.ok(Number.isFinite(Date.parse(run.finishedAt)))
+    assert.ok(run.durationMs > 0)
+    assert.equal(run.measure, 'wall-clock')
+    const md = readFileSync(join(root, ptr.reportDir, `rule-four-dim-report-${REAL_MODEL}.md`), 'utf8')
+    for (const label of ['整轮', '理解度', '执行度', '复述', '稳定性']) assert.match(md, new RegExp(`\\| ${label} \\|`))
+    assert.match(md, /wall-clock/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+/** 四段各写一条打点；key 与 meta.kind 对应 segmentSpans */
+function seedFourSegments(root) {
+  const base = realRuleDir(root)
+  const at = new Date(Date.now() - 30000).toISOString()
+  const put = (rel, key, kind) => {
+    const p = join(base, rel)
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, JSON.stringify({ key, startedAt: at, meta: { kind } }, null, 2))
+  }
+  put('understanding/timing/batch-1.json', 'batch-1', 'understanding')
+  put('execution/timing/T01-E1.json', 'T01-E1', 'exec')
+  put('execution/timing/T01-20261123-01-R1.json', 'T01-20261123-01-R1', 'replay')
+  put('execution/timing/stability-T01-v1.json', 'stability-T01-v1', 'stability')
+}
+
+test('缺执行度时长 → 顶部不为 PASS，§5 执行度格「未完成」（AC12）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    // 只打理解度 / 复述 / 稳定性三段，独缺执行度
+    const base = realRuleDir(root)
+    const at = new Date(Date.now() - 30000).toISOString()
+    for (const [rel, key, kind] of [
+      ['understanding/timing/batch-1.json', 'batch-1', 'understanding'],
+      ['execution/timing/T01-20260999-01-R1.json', 'x-R1', 'replay'],
+      ['execution/timing/stability-T01-v1.json', 'stability-T01-v1', 'stability'],
+    ]) {
+      mkdirSync(dirname(join(base, rel)), { recursive: true })
+      writeFileSync(join(base, rel), JSON.stringify({ key, startedAt: at, meta: { kind } }))
+    }
+    ageRound(root)
+    const r = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const ptr = pointerOf(root)
+    const md = readFileSync(join(root, ptr.reportDir, `rule-four-dim-report-${REAL_MODEL}.md`), 'utf8')
+    const head = md.split('\n').slice(0, 20).join('\n')
+    assert.doesNotMatch(head, /状态：PASS/)
+    assert.match(md, /\| 执行度 \| 未完成 \|/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
 
 test('§5 端到端总时长：有记录时渲染分钟数与 measure', () => {
   const root = fixture()

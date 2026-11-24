@@ -18,7 +18,15 @@ function fixture() {
   mkdirSync(join(R, 'runs', 'M1'), { recursive: true })
   writeFileSync(join(R, 'tasks.json'), JSON.stringify({ rule: 'demo', version: 'v9', tasks: [{ id: 'T01' }] }))
   writeFileSync(join(R, 'runs', 'M1', 'T01-20260101-01.json'), JSON.stringify({ runId: 'T01-20260101-01', taskId: 'T01', modelId: 'M1', specVersion: 'v9', answer: {} }))
+  writeFileSync(join(R, 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), specVersion: 'v9', finishedAt: null, abandoned: false }))
   return root
+}
+
+/** 预置复述开始时间（spec §5.3 replay 守卫）；批量用例直连 CLI，未经 replay-input */
+function stampReplays(root, keys) {
+  const dir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution', 'timing')
+  mkdirSync(dir, { recursive: true })
+  for (const key of keys) writeFileSync(join(dir, `${key}.json`), JSON.stringify({ key, startedAt: new Date().toISOString(), meta: {} }))
 }
 
 const replayCount = (root) => {
@@ -58,6 +66,7 @@ test('replay --file semantic-only：脚本四项派生，成功落盘', () => {
       defaults: { task: 'T01' },
       replays: [{ run: 'T01-20260101-01', replayer: 'R1', semantic: { o2: { status: 'satisfied', where: 'applicability' }, o3: { status: 'satisfied', where: 'target' } } }],
     }))
+    stampReplays(root, ['T01-20260101-01-R1'])
     const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     assert.equal(replayCount(root), 1)
@@ -75,6 +84,7 @@ test('replay --file：semantic 与 items 互斥；未知 o1 → 该项失败', (
         { run: 'T01-20260101-01', replayer: 'R2', semantic: { o1: { status: 'missing' } } },
       ],
     }))
+    stampReplays(root, ['T01-20260101-01-R1', 'T01-20260101-01-R2'])
     const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 1)
     assert.equal(replayCount(root), 0)
