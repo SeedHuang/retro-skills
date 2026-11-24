@@ -1,0 +1,40 @@
+{
+  "runId": "T03-20261124-02",
+  "taskId": "T03",
+  "replayerId": "R1",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o4": {
+      "status": "na",
+      "why": "不含统计数字（hasNumbers=false）"
+    },
+    "o5": {
+      "status": "na",
+      "why": "未授权不查：用户要求不查，不产生查无记录"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    }
+  },
+  "itemsFrom": {
+    "o1": "script",
+    "o2": "ai",
+    "o3": "ai",
+    "o4": "script",
+    "o5": "script",
+    "o6": "script"
+  },
+  "durationMs": 30418
+}

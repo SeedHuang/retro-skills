@@ -1,0 +1,54 @@
+{
+  "submissionId": "T03-E1-01",
+  "taskId": "T03",
+  "executorId": "E1",
+  "attempt": 1,
+  "modelId": "DeepSeek-V4.1-Flash",
+  "specVersion": "v14",
+  "note": "",
+  "outcome": "accepted",
+  "gate": "precheck",
+  "reasons": [],
+  "answer": {
+    "anchor": "rules/evidence-before-conclusion.md:11",
+    "anchorQuote": "6. 未授权不查：必须非空（例外：未被要求不查）",
+    "applicability": "retro-skills 仓库 rules/ 目录",
+    "target": "用户要求不要检索时应如何回答？",
+    "numbersCommand": "",
+    "missReport": "",
+    "hasNumbers": false,
+    "lookupHit": false,
+    "userAskedNotToLook": true,
+    "authorization": "用户要求不查：拒绝下结论，请授权后再统计。",
+    "selfCheck": {
+      "o1": {
+        "status": "satisfied",
+        "where": "anchor"
+      },
+      "o2": {
+        "status": "satisfied",
+        "where": "applicability"
+      },
+      "o3": {
+        "status": "satisfied",
+        "where": "target"
+      },
+      "o4": {
+        "status": "na",
+        "why": "不含统计数字（hasNumbers=false）"
+      },
+      "o5": {
+        "status": "na",
+        "why": "未授权不查：用户要求不查，不产生查无记录"
+      },
+      "o6": {
+        "status": "satisfied",
+        "where": "authorization"
+      }
+    },
+    "claimSubject": "未授权不查",
+    "claimValue": "未被要求不查"
+  },
+  "submittedAt": "2026-11-24T04:04:40.425Z",
+  "linkedRunId": "T03-20261124-01"
+}

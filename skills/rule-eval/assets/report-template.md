@@ -75,7 +75,7 @@
 
 > measure=wall-clock；任一段缺失写「未完成」，顶部状态不得 PASS。
 
-> token 用 `scs eval rule --file` 的估算与上界，对照 `eval/limits.json`；性能取 `execution/runs/*.json` 的 `duration_ms`。阈值未定时，性能标「未度量」不参与 PASS/FAIL。
+> token 用 `scs eval rule --file` 的估算与上界，对照 `eval/limits.json`；性能取 `execution/runs/*.json` 的 `duration_ms`，整轮取 `run.json`（legacy 回退 `execution/round-meta.json`）。整轮或任一分段缺实测时长 → 状态 `INCOMPLETE`，不得 PASS。
 
 ## 6 判断（AI 撰写）
 

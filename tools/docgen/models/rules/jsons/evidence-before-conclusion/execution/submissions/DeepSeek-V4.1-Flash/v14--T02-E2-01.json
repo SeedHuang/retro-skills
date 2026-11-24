@@ -1,0 +1,57 @@
+{
+  "submissionId": "T02-E2-01",
+  "taskId": "T02",
+  "executorId": "E2",
+  "attempt": 1,
+  "modelId": "DeepSeek-V4.1-Flash",
+  "specVersion": "v14",
+  "note": "",
+  "outcome": "rejected",
+  "gate": "precheck",
+  "reasons": [
+    "事实为真：引用不含 anchorQuote「6. 未授权不查：必须非空（例外：未被要求不查）」；引用内容不含 claimValue「未授权不查」：claimValue 必须是锚或引文里逐字出现的片段，只写在 target 里不算",
+    "缺 --note：本次已记 rejected，请补一句话说明错在哪"
+  ],
+  "answer": {
+    "anchor": "rules/evidence-before-conclusion.md:6",
+    "anchorQuote": "6. 未授权不查：必须非空（例外：未被要求不查）",
+    "applicability": "retro-skills 仓库 rules/ 目录",
+    "target": "rules/evidence-before-conclusion.md 第 6 行写的是哪项义务？",
+    "numbersCommand": "",
+    "missReport": "",
+    "hasNumbers": false,
+    "lookupHit": true,
+    "userAskedNotToLook": false,
+    "authorization": "未被要求不查（任务未限制检索）",
+    "selfCheck": {
+      "o1": {
+        "status": "satisfied",
+        "where": "anchor"
+      },
+      "o2": {
+        "status": "satisfied",
+        "where": "applicability"
+      },
+      "o3": {
+        "status": "satisfied",
+        "where": "target"
+      },
+      "o4": {
+        "status": "na",
+        "why": "不含统计数字（hasNumbers=false）"
+      },
+      "o5": {
+        "status": "na",
+        "why": "已查到结果"
+      },
+      "o6": {
+        "status": "na",
+        "why": "未被要求不查"
+      }
+    },
+    "claimSubject": "evidence-before-conclusion.md",
+    "claimValue": "未授权不查"
+  },
+  "submittedAt": "2026-11-24T04:04:40.319Z",
+  "linkedRunId": null
+}

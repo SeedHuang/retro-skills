@@ -1,0 +1,10 @@
+{
+  "key": "T03-E2",
+  "startedAt": "2026-11-24T04:03:52.263Z",
+  "meta": {
+    "kind": "exec",
+    "task": "T03",
+    "executor": "E2",
+    "formatSpecSha": "180e7f01519e"
+  }
+}

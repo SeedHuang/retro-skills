@@ -1,0 +1,9 @@
+{
+  "rule": "evidence-before-conclusion",
+  "model": "DeepSeek-V4.1-Flash",
+  "specVersion": "v14",
+  "startedAt": "2026-11-24T03:58:53.360Z",
+  "finishedAt": "2026-11-24T04:06:25.649Z",
+  "durationMs": 452289,
+  "measure": "wall-clock"
+}

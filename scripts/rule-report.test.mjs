@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf, roundDurationOf } from './rule-report.mjs'
 import { migrateRule } from './rule-run.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
@@ -199,6 +199,10 @@ test('renderFactBlock：五句固定句式 + 标记；缺失/不一致走兜底'
   const fallback = renderFactBlock({ dims, submissions: [], specVersion: 'v9', roundMeta: null, samples: { runs: 0, replays: 0, stability: [3, 3, 2] } })
   assert.match(fallback, /端到端：未记录。/)
   assert.match(fallback, /稳定性问法 不一致（3\/3\/2）/)
+
+  // 来源随取数位置走：run.json 的整轮时长不得再标成 round-meta.json
+  const fromRun = renderFactBlock({ dims, submissions, specVersion: 'v9', roundMeta: { durationMs: 727000, measure: 'wall-clock', source: 'run.json' }, samples: { runs: 9, replays: 27, stability: [3, 3, 3] } })
+  assert.match(fromRun, /端到端：12\.1 分钟（727000ms，measure=wall-clock）（来源：run\.json）。/)
 })
 
 test('§6 事实块复述计数：按 run 反查版本/模型，不依赖目录名转义', () => {
@@ -534,6 +538,17 @@ test('replaySlimStats：读 replay-slim.json，按 sha 取清单，ratio = 清�
     assert.ok(o.fullInputChars > 0)
     assert.equal(o.slimInputChars, o.fullInputChars - 394)
     assert.equal(o.wholeInputRatio, o.slimInputChars / o.fullInputChars)
+    // 旧单值 manifest 传了 modelId 也不能被清空（没有 models 字段时回退 t.runIds）
+    assert.equal(replaySlimStats(root, 'demo', { modelId: 'DeepSeek' }).inputs, 1)
+
+    // byModel manifest：runIds 在 models.<modelId> 下，按模型取数（此前只读 t.runIds 会误判未度量）
+    put('tools/docgen/models/rules/jsons/demo/execution/manifest.json', JSON.stringify({ tasks: { T01: { models: { DeepSeek: { runIds: ['T01-20261118-10'] } } } } }))
+    const bm = replaySlimStats(root, 'demo', { modelId: 'DeepSeek' })
+    assert.equal(bm.inputs, 1)
+    assert.equal(bm.wholeInputRatio, bm.slimInputChars / bm.fullInputChars)
+    const other = replaySlimStats(root, 'demo', { modelId: 'GLM' })
+    assert.equal(other.inputs, 0)
+    assert.equal(other.wholeInputRatio, null)
     assert.equal(replaySlimStats(root, 'missing').measured, false)
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -687,7 +702,7 @@ function putRoundMeta(root, models) {
 const CLI = fileURLToPath(new URL('./rule-report.mjs', import.meta.url))
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 const REAL_RULE = 'evidence-before-conclusion'
-const REAL_MODEL = 'deepseek-v4.1-flash'
+const REAL_MODEL = 'DeepSeek-V4.1-Flash'
 const realRuleDir = (root) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE)
 
 /** 整仓最小子集：规则正文 + 该 rule 全部数据（含既有证据与标记）+ 公共题库 + 报告模板 */
@@ -699,6 +714,9 @@ function fullFixture() {
   cpSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'evals', 'common'), join(root, 'tools', 'docgen', 'models', 'rules', 'evals', 'common'), { recursive: true })
   mkdirSync(join(root, 'skills', 'rule-eval', 'assets'), { recursive: true })
   copyFileSync(join(REPO, 'skills', 'rule-eval', 'assets', 'report-template.md'), join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'))
+  // 只保留 authored 配置与既有证据；去掉“运行期状态”（活动轮指针 / 计时），否则夹具会继承真实仓库的已收尾轮
+  const base = realRuleDir(root)
+  for (const rel of ['execution/eval-run.json', 'understanding/timing', 'execution/timing']) rmSync(join(base, ...rel.split('/')), { recursive: true, force: true })
   return root
 }
 
@@ -946,11 +964,62 @@ test('§5 端到端总时长：有记录时渲染分钟数与 measure', () => {
   }
 })
 
+test('§5 端到端优先读 run.json.durationMs，round-meta 仅作回退', () => {
+  const root = fixture()
+  try {
+    const dirRel = 'docs/reports/evaluation/rule/20260101000000-demo-four-dim'
+    const dir = join(root, dirRel)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'run.json'), JSON.stringify({
+      rule: 'demo', model: 'DeepSeek', specVersion: 'v9',
+      startedAt: '2026-01-01T00:00:00.000Z', finishedAt: '2026-01-01T00:38:00.000Z',
+      durationMs: 2280000, measure: 'wall-clock',
+    }))
+    const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    mkdirSync(execDir, { recursive: true })
+    writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({
+      reportDir: dirRel, startedAt: '2026-01-01T00:00:00.000Z', specVersion: 'v9',
+      finishedAt: '2026-01-01T00:38:00.000Z', abandoned: false,
+    }))
+    // legacy 记录同时在：必须被 run.json 压过
+    putRoundMeta(root, { DeepSeek: { durationMs: 60000, measure: 'measure-command' } })
+    const md = renderModelReport(root, 'DeepSeek')
+    assert.match(md, /端到端 38\.0 分钟（2280000ms，measure=wall-clock）/)
+    assert.match(md, /\| 端到端总时长（轮次） \| 38\.0 分钟（2280000ms） \| run\.json（measure=wall-clock） \|/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('§5 端到端：有活动轮但未收尾 → 不回退旧 round-meta', () => {
+  const root = fixture()
+  try {
+    const dirRel = 'docs/reports/evaluation/rule/20260101000000-demo-four-dim'
+    const dir = join(root, dirRel)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'run.json'), JSON.stringify({
+      rule: 'demo', model: 'DeepSeek', specVersion: 'v9', startedAt: '2026-01-01T00:00:00.000Z',
+    }))
+    const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    mkdirSync(execDir, { recursive: true })
+    writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({
+      reportDir: dirRel, startedAt: '2026-01-01T00:00:00.000Z', specVersion: 'v9', finishedAt: null, abandoned: false,
+    }))
+    // 旧轮 round-meta 同 specVersion：不得被当成当前轮结果
+    putRoundMeta(root, { DeepSeek: { durationMs: 60000, measure: 'measure-command', specVersion: 'v9' } })
+    assert.equal(roundDurationOf(root, 'demo', 'DeepSeek', 'v9'), null)
+    const md = renderModelReport(root, 'DeepSeek')
+    assert.match(md, /端到端 未度量/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('§5 端到端总时长：无记录时显示未度量', () => {
   const root = fixture()
   try {
     const md = renderModelReport(root, 'DeepSeek')
-    assert.match(md, /\| 端到端总时长（轮次） \| 未度量 \| execution\/round-meta\.json（用 rule-exec round-meta 记录本轮） \|/)
+    assert.match(md, /\| 端到端总时长（轮次） \| 未度量 \| run\.json（rule-report --finish 写入）或 execution\/round-meta\.json（legacy） \|/)
     assert.equal(roundMetaOf(root, 'demo', 'DeepSeek'), null)
     assert.equal(roundMetaOf(root, 'demo', undefined), null)
   } finally {

@@ -194,9 +194,9 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const e = singleModelManifestView(readJsonIf(paths.executionManifest), modelId)
   const sem = semanticGate(root, cfg.rule)
   const perf = performanceStats(root, cfg.rule, { modelId })
-  const roundMeta = roundMetaOf(root, cfg.rule, modelId, e?.version)
+  const roundMeta = roundDurationOf(root, cfg.rule, modelId, e?.version)
   const answerTokens = answerTokenStats(root, cfg.rule, { modelId })
-  const slim = replaySlimStats(root, cfg.rule)
+  const slim = replaySlimStats(root, cfg.rule, { modelId })
   const limits = readJsonIf(cfg.limits)
   // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
   const factResult = fact ?? factGate(root, cases, answers)
@@ -273,7 +273,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
       ['理解度', understandingResult, { raw: 'understanding/manifest.json + 3 份独立作答，见 [§3](#sec3)' }],
       ['执行度', executionResult, { raw: 'execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4)' }],
       ['token 成本', tokenResult, { raw: '`scs eval rule --file` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5)' }],
-      ['执行性能', `${perfResult}${perfP99}`, { raw: `${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms + execution/round-meta.json 的轮次时长，见 [§5](#sec5)` }],
+      ['执行性能', `${perfResult}${perfP99}`, { raw: `${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms + 整轮时长（run.json，legacy 回退 execution/round-meta.json），见 [§5](#sec5)` }],
     ],
   }).join('\n')
 
@@ -318,8 +318,8 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
         ['复述瘦身（R / C / Δ，非空白字符）', slimCell, 'execution/replay-slim.json + tmp/checklist-cache/<sha>.txt + buildReplayInput'],
         ['耗时 p50 / p99 / 均值', perf.measured ? `${perf.p50}ms / ${perf.p99}ms / ${perf.mean.toFixed(1)}ms` : '未度量', { raw: `execution/runs/*.json 的 duration_ms${perfScope ? `（${perfScope}）` : ''}${perfP99}` }],
         roundMeta
-          ? ['端到端总时长（轮次）', `${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms）`, { raw: `execution/round-meta.json（measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}）` }]
-          : ['端到端总时长（轮次）', '未度量', 'execution/round-meta.json（用 rule-exec round-meta 记录本轮）'],
+          ? ['端到端总时长（轮次）', `${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms）`, { raw: `${roundMeta.source}（measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}）` }]
+          : ['端到端总时长（轮次）', '未度量', 'run.json（rule-report --finish 写入）或 execution/round-meta.json（legacy）'],
       ],
     }),
   ].join('\n')
@@ -610,7 +610,7 @@ export function factGate(root, cases, answers) {
 }
 
 /** 复述瘦身（spec §13 口径）：读 execution/replay-slim.json；C/R 是成本门，Δ 与整份输入比是观察项 */
-export function replaySlimStats(root, rule) {
+export function replaySlimStats(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
   const p = join(paths.execution, 'replay-slim.json')
   const slim = readJsonIf(p)
@@ -623,7 +623,19 @@ export function replaySlimStats(root, rule) {
 
   // 观察项：按 manifest 当前 runIds 重建 full 输入；slim = full − Δ（答案与输出要求在两侧逐字相同）
   const manifest = readJsonIf(paths.executionManifest)
-  const runIds = Object.values(manifest?.tasks ?? {}).flatMap((t) => (Array.isArray(t.runIds) ? t.runIds : []))
+  // 兼容两种 manifest：byModel（runIds 在 models.<modelId> 下）与旧单值（runIds 在任务键下）
+  const runIds = [...new Set(
+    Object.values(manifest?.tasks ?? {}).flatMap((t) => {
+      if (!t) return []
+      if (modelId && t.models) return Array.isArray(t.models[modelId]?.runIds) ? t.models[modelId].runIds : []
+      // 无 models 字段 = 旧单值 manifest：runIds 直接挂在任务键下，按 modelId 过滤无从谈起，照旧读取
+      if (modelId) return Array.isArray(t.runIds) ? t.runIds : []
+      return [
+        ...(Array.isArray(t.runIds) ? t.runIds : []),
+        ...Object.values(t.models ?? {}).flatMap((m) => (Array.isArray(m?.runIds) ? m.runIds : [])),
+      ]
+    }),
+  )]
   let inputs = 0
   let fullInputChars = null
   let slimInputChars = null
@@ -708,7 +720,7 @@ export function renderFactBlock({ dims, submissions, specVersion, roundMeta, sam
     `四维：理解度 ${dims.understanding}、执行度 ${dims.execution}、token ${dims.token}、性能 ${dims.perf}（来源：§1–§5 与 eval/limits.json）。`,
     `提交：一次通过 ${acc}/${total} 份，拒收 ${rejected} 份（来源：submissions/）。`,
     `版本：本轮 ${specVersion}（来源：manifest.version）。`,
-    roundMeta ? `端到端：${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms，measure=${roundMeta.measure}）（来源：round-meta.json）。` : '端到端：未记录。',
+    roundMeta ? `端到端：${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms，measure=${roundMeta.measure}）（来源：${roundMeta.source ?? 'round-meta.json'}）。` : '端到端：未记录。',
     `样本：run ${samples.runs} 份、复述 ${samples.replays} 份、稳定性问法 ${kText} 个（来源：runs/、replays/、manifest 的 stability 字段）。`,
     '<!-- fact-block:end -->',
   ].join('\n')
@@ -722,6 +734,27 @@ export function roundMetaOf(root, rule, modelId, specVersion) {
   // 与 §5 的 p50/p99 同口径：按当前轮 specVersion 圈定，旧轮记录不得当本轮结果展示
   if (specVersion && rec.specVersion !== specVersion) return null
   return rec
+}
+
+/**
+ * 整轮时长取数（spec §4.2）：活动轮 run.json 的 durationMs 优先；
+ * execution/round-meta.json 只作 legacy 回退（新流程 --init/--finish 不再写它）。
+ * @returns {{durationMs: number, measure: string, note?: string, source: string} | null}
+ */
+export function roundDurationOf(root, rule, modelId, specVersion) {
+  if (!modelId) return null
+  const ptr = readJsonIf(join(locateReviewData(root, rule).execution, 'eval-run.json'))
+  if (ptr?.reportDir) {
+    const run = readJsonIf(join(root, ptr.reportDir, 'run.json'))
+    const ms = Number(run?.durationMs)
+    if (Number.isFinite(ms) && ms > 0 && (!specVersion || run.specVersion === specVersion)) {
+      return { durationMs: ms, measure: run.measure ?? 'wall-clock', source: 'run.json' }
+    }
+    // 有活动轮指针但本轮未收尾（或 run.json 值非法）：不得拿旧 round-meta 冒充本轮结果
+    return null
+  }
+  const legacy = roundMetaOf(root, rule, modelId, specVersion)
+  return legacy ? { ...legacy, source: 'execution/round-meta.json' } : null
 }
 
 /** 性能行的单源文案：有版本写本轮 specVersion，无版本注明含 legacy */
@@ -951,10 +984,10 @@ export function renderPerfRows(run, spans) {
   const fmt = (ms) => (ms == null ? '未完成' : `${(ms / 60000).toFixed(1)} 分钟（${ms}ms）`)
   return [
     `| 整轮 | ${fmt(run?.durationMs)} | run.json |`,
-    `| 理解度 | ${fmt(spans.understanding?.ms)} | timing |`,
-    `| 执行度 | ${fmt(spans.execution?.ms)} | timing |`,
-    `| 复述 | ${fmt(spans.replay?.ms)} | timing |`,
-    `| 稳定性 | ${fmt(spans.stability?.ms)} | timing |`,
+    `| 理解度 | ${fmt(spans.understanding?.ms)} | understanding/timing |`,
+    `| 执行度 | ${fmt(spans.execution?.ms)} | execution/timing |`,
+    `| 复述 | ${fmt(spans.replay?.ms)} | execution/timing |`,
+    `| 稳定性 | ${fmt(spans.stability?.ms)} | execution/timing |`,
   ].join('\n')
 }
 

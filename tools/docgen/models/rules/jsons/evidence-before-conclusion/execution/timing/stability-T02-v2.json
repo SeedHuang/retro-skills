@@ -1,0 +1,10 @@
+{
+  "key": "stability-T02-v2",
+  "startedAt": "2026-11-24T04:05:42.259Z",
+  "meta": {
+    "kind": "stability",
+    "task": "T02",
+    "variant": "v2",
+    "formatSpecSha": "180e7f01519e"
+  }
+}
