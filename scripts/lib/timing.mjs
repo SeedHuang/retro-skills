@@ -1,0 +1,37 @@
+// 计时打点：派发时写开始时间，回收时按开始时间算时长（spec §4.2 / §5.2）
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+
+export const timingDir = (base) => join(base, 'timing')
+
+export const timingFile = (base, key) => join(timingDir(base), `${key}.json`)
+
+const readJson = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+
+/** 读开始时间；文件不存在返回 null（解析错误抛给调用方转成 exit 2） */
+export function readStart(base, key) {
+  const file = timingFile(base, key)
+  if (!existsSync(file)) return null
+  return readJson(file)
+}
+
+/** 写开始时间；同键再派发覆盖主记录，previous 保留最近 5 条历史 */
+export function stampStart(base, key, meta = {}, now = new Date()) {
+  const file = timingFile(base, key)
+  mkdirSync(dirname(file), { recursive: true })
+  const old = readStart(base, key)
+  const startedAt = now.toISOString()
+  const previous = old ? [...(old.previous ?? []), old.startedAt].slice(-5) : []
+  const rec = { key, startedAt, meta, ...(previous.length ? { previous } : {}) }
+  writeFileSync(file, `${JSON.stringify(rec, null, 2)}\n`)
+  return rec
+}
+
+/** 毫秒差；任一时间非法或差值 ≤ 0 抛错（spec §6：开始时间在未来 / 差值 ≤ 0 → exit 2） */
+export function durationMsOf(startedAt, finishedAt = new Date()) {
+  const from = Date.parse(startedAt)
+  const to = finishedAt instanceof Date ? finishedAt.getTime() : Date.parse(finishedAt)
+  if (!Number.isFinite(from) || !Number.isFinite(to)) throw new Error('时间戳非法')
+  if (to <= from) throw new Error('时间戳差值不为正')
+  return to - from
+}

@@ -1,0 +1,59 @@
+// 计时工具库：开始打点、读回、时长换算（spec §4.2 / §5.2）
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { durationMsOf, readStart, stampStart, timingDir, timingFile } from './timing.mjs'
+
+const tempBase = () => mkdtempSync(join(tmpdir(), 'timing-'))
+
+test('timingDir / timingFile 落在 <base>/timing/<key>.json', () => {
+  assert.equal(timingDir('C:/x'), join('C:/x', 'timing'))
+  assert.equal(timingFile('C:/x', 'T01-E1'), join('C:/x', 'timing', 'T01-E1.json'))
+})
+
+test('stampStart 写入并可读回；键与 meta 保留', () => {
+  const base = tempBase()
+  try {
+    const rec = stampStart(base, 'T01-E1', { task: 'T01' }, new Date('2026-11-23T12:00:00.000Z'))
+    assert.equal(rec.key, 'T01-E1')
+    assert.equal(rec.startedAt, '2026-11-23T12:00:00.000Z')
+    assert.deepEqual(readStart(base, 'T01-E1').meta, { task: 'T01' })
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('同键再次派发覆盖主记录，previous 保留历史且最多 5 条', () => {
+  const base = tempBase()
+  try {
+    for (let i = 0; i < 7; i += 1) stampStart(base, 'T01-E1', {}, new Date(`2026-11-23T12:00:0${i}.000Z`))
+    const rec = readStart(base, 'T01-E1')
+    assert.equal(rec.startedAt, '2026-11-23T12:00:06.000Z')
+    assert.equal(rec.previous.length, 5)
+    assert.equal(rec.previous.at(-1), '2026-11-23T12:00:05.000Z')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('readStart：文件不存在返回 null；带 BOM 可解析', () => {
+  const base = tempBase()
+  try {
+    assert.equal(readStart(base, 'none'), null)
+    stampStart(base, 'T01-E1', {}, new Date('2026-11-23T12:00:00.000Z'))
+    const file = timingFile(base, 'T01-E1')
+    writeFileSync(file, `\uFEFF${JSON.stringify({ key: 'T01-E1', startedAt: '2026-11-23T12:00:00.000Z' })}`)
+    assert.equal(readStart(base, 'T01-E1').startedAt, '2026-11-23T12:00:00.000Z')
+    assert.equal(existsSync(file), true)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('durationMsOf 返回正数；未来 / 非法时间抛错', () => {
+  assert.equal(durationMsOf('2026-11-23T12:00:00.000Z', new Date('2026-11-23T12:00:05.000Z')), 5000)
+  assert.throws(() => durationMsOf('2026-11-23T12:00:05.000Z', new Date('2026-11-23T12:00:00.000Z')), /差值/)
+  assert.throws(() => durationMsOf('not-a-date', new Date('2026-11-23T12:00:00.000Z')), /时间戳/)
+})
