@@ -2412,3 +2412,60 @@ test('migrate-timing：--dry-run 只打印计划零落盘；轮次缺失 exit 2 
     assert.ok(existsSync(join(execDir, 'timing', 'm1', 'R-9', 'exec', 'E3.json')))
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+// ── Task 10：PRD 5.4.4 超时偏差 / 重派上限 / 预算联动 ──
+const slotAcq = (root, ...a) => exec('slot-acquire', '--rule', 'demo', '--model', 'm1', '--root', root, ...a)
+const slotRel = (root, ...a) => exec('slot-release', '--rule', 'demo', '--model', 'm1', '--root', root, ...a)
+
+test('slot-release 超该 kind 预期时长 → deviations 记 session-timeout；未超不记', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    assert.equal(slotAcq(root, '--session-id', 'S2', '--kind', 'exec').status, 0)
+    assert.equal(slotRel(root, '--session-id', 'S2', '--outcome', 'ok').status, 0)
+    const dev0 = existsSync(join(execDir, 'deviations.json')) ? JSON.parse(readFileSync(join(execDir, 'deviations.json'), 'utf8')).items : []
+    assert.equal(dev0.some((i) => i.kind === 'session-timeout'), false, '未超时不记')
+
+    assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec').status, 0)
+    const ledger = JSON.parse(readFileSync(join(execDir, 'scheduling.json'), 'utf8'))
+    ledger.active[0].startedAt = new Date(Date.now() - 130000).toISOString() // exec 预期 2 min
+    writeFileSync(join(execDir, 'scheduling.json'), JSON.stringify(ledger))
+    assert.equal(slotRel(root, '--session-id', 'S1', '--outcome', 'ok').status, 0)
+    const dev = JSON.parse(readFileSync(join(execDir, 'deviations.json'), 'utf8')).items
+    const item = dev.find((i) => i.kind === 'session-timeout')
+    assert.ok(item, '超时应记偏差')
+    assert.equal(item.sessionId, 'S1')
+    assert.equal(item.slotKind, 'exec')
+    assert.ok(item.elapsedMs > 120000 && item.expectedMs === 120000, JSON.stringify(item))
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('同一对象最多重派 1 次：第 2 次占槽可以，第 3 次 exit 2', () => {
+  const { root } = slotCliRoot()
+  try {
+    assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec').status, 0)
+    assert.equal(slotRel(root, '--session-id', 'S1', '--outcome', 'ok').status, 0)
+    assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec').status, 0, '重派 1 次应放行')
+    assert.equal(slotRel(root, '--session-id', 'S1', '--outcome', 'ok').status, 0)
+    const third = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(third.status, 2, `${third.stdout}${third.stderr}`)
+    assert.match(third.stderr + third.stdout, /REDISPATCH/)
+    // 别的会话不受影响；同会话不同 kind 也不误伤
+    assert.equal(slotAcq(root, '--session-id', 'S2', '--kind', 'exec').status, 0)
+    assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'replay').status, 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('slot-acquire 预算联动：spent ≥ limit → exit 2 BUDGET_EXCEEDED 且不落账；未超放行', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    const reportDir = join(root, 'docs', 'reports', 'evaluation', 'rule', '20260101000000-demo-four-dim')
+    mkdirSync(reportDir, { recursive: true })
+    writeFileSync(join(reportDir, 'budget.json'), JSON.stringify({ limit: 50, spent: 50, entries: [{ credits: 50 }] }))
+    const blocked = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(blocked.status, 2, `${blocked.stdout}${blocked.stderr}`)
+    assert.match(blocked.stderr + blocked.stdout, /BUDGET_EXCEEDED/)
+    assert.equal(existsSync(join(execDir, 'scheduling.json')), false, '预算超限不得动账本')
+    writeFileSync(join(reportDir, 'budget.json'), JSON.stringify({ limit: 50, spent: 49.9, entries: [{ credits: 49.9 }] }))
+    assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec').status, 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

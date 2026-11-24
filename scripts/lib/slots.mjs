@@ -7,6 +7,8 @@ import { formatSpecSha } from '../wrap-answer.mjs'
 
 const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600
+/** PRD 5.4.4 单会话预期时长（ms）：U 4 min / E 2 min / P 1.5 min / T 2 min */
+export const SESSION_EXPECTED_MS = { understanding: 240000, exec: 120000, replay: 90000, stability: 120000 }
 /** 锁冲突重试间隔；全部失败按前置错误 exit 2 */
 const LOCK_RETRY_MS = [10, 20, 40]
 /** 锁目录 mtime 超过该阈值视为残留锁（进程崩溃未清理），清掉后重试一次 */
@@ -163,19 +165,22 @@ export function acquireSlot(execDir, { modelId, kind, sessionId, staleAfterSec =
     const state = readSlots(execDir)
     if (pruneInPlace(execDir, state, staleAfterSec, at)) writeState(execDir, state)
     const entry = { sessionId, modelId, kind }
+    const roundId = roundIdOf(execDir)
     // 重入判定先于满槽判定：满槽时重复占位仍应报 SESSION_ACTIVE，而不是 SLOTS_FULL
     if (state.active.some((a) => a.sessionId === sessionId && a.kind === kind)) throw fail(2, `SESSION_ACTIVE: ${sessionId}/${kind} 已在槽位中`)
+    // PRD 5.4.4 重试上限：同一对象最多重派 1 次（本轮第 3 次占槽 → exit 2）
+    const prior = state.events.filter((ev) => ev.action === 'acquire' && ev.sessionId === sessionId && ev.kind === kind && ev.roundId === roundId).length
+    if (prior >= 2) throw fail(2, `REDISPATCH_LIMIT: ${sessionId}/${kind} 本轮已派发 ${prior} 次，最多重派 1 次（PRD 5.4.4）`)
     if (state.active.length >= SLOT_LIMIT) {
       state.events.push(eventOf(entry, 'reject', at))
       writeState(execDir, state)
       throw fail(3, 'SLOTS_FULL: 4 个槽位已满')
     }
-    const roundId = roundIdOf(execDir)
     // exec 的区间带当前格式指纹，record 据此守卫「轮中格式规范变化」
     stampInterval(timingBaseOf(execDir, kind), { modelId, roundId, kind, sessionId, ...(kind === 'exec' ? { formatSpecSha: formatSpecSha() } : {}) }, at)
     state.active.push({ ...entry, roundId, startedAt: at.toISOString() })
     state.peak = Math.max(Number(state.peak) || 0, state.active.length)
-    state.events.push(eventOf(entry, 'acquire', at))
+    state.events.push(eventOf(entry, 'acquire', at, { roundId }))
     writeState(execDir, state)
     return { active: state.active, peak: state.peak }
   })
@@ -192,6 +197,12 @@ export function releaseSlot(execDir, { modelId, kind, sessionId, outcome, now } 
     if (matches.length === 0) throw fail(2, `未找到活跃槽位：${sessionId}${kind === undefined ? '' : `/${kind}`}`)
     if (matches.length > 1) throw fail(2, `同会话存在多个槽位：请给 --kind 消歧（${sessionId}）`)
     const [entry] = state.active.splice(state.active.indexOf(matches[0]), 1)
+    // PRD 5.4.4 单会话超时：超该 kind 预期时长记偏差（报告列观察项）
+    const expectedMs = SESSION_EXPECTED_MS[entry.kind]
+    const elapsedMs = at.getTime() - Date.parse(entry.startedAt)
+    if (expectedMs && Number.isFinite(elapsedMs) && elapsedMs > expectedMs) {
+      appendDeviation(execDir, { kind: 'session-timeout', sessionId: entry.sessionId, slotKind: entry.kind, elapsedMs, expectedMs })
+    }
     closeSlotInterval(execDir, entry, at, 'release')
     state.events.push(eventOf(entry, 'release', at, outcome === undefined ? {} : { outcome }))
     writeState(execDir, state)

@@ -1921,3 +1921,18 @@ test('重复打点观察项：旧平铺键 previous 非空 → roundGates.duplic
     assert.match(md, /状态：INCOMPLETE（SLOW）/)
   } finally { rmSync(seeded.root, { recursive: true, force: true }) }
 })
+
+test('session-timeout 观察项：deviations 有 session-timeout → roundGates.timeouts 计数并进报告', () => {
+  const seeded = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    const execDir = join(seeded.root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE, 'execution')
+    writeFileSync(join(execDir, 'deviations.json'), JSON.stringify({ rule: REAL_RULE, items: [
+      { kind: 'session-timeout', sessionId: 'S1', slotKind: 'exec', elapsedMs: 130000, expectedMs: 120000 },
+      { kind: 'other', note: '不参与计数' },
+    ] }))
+    const gates = roundGates(seeded.root, REAL_RULE, join(seeded.root, seeded.reportRel))
+    assert.equal(gates.timeouts, 1)
+    const md = renderSeeded(seeded.root, seeded.reportRel)
+    assert.match(md, /观察项 session-timeout/)
+  } finally { rmSync(seeded.root, { recursive: true, force: true }) }
+})

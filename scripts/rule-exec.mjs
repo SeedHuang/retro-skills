@@ -1919,6 +1919,16 @@ function runSlotAcquire(flags) {
   if (!SLOT_KINDS.includes(flags.kind)) throw fail(2, `--kind 只允许 ${SLOT_KINDS.join('|')}（收到 ${JSON.stringify(String(flags.kind))}）`)
   const execDir = execDirOf(flags)
   assertSlotRound(execDir, flags.rule, flags.model)
+  // PRD 5.4.4 预算联动：spent ≥ limit 即停止派发，不动账本
+  let ptr = null
+  try { ptr = readJson(join(execDir, 'eval-run.json')) } catch { ptr = null }
+  let budget = null
+  if (ptr?.reportDir) {
+    try { budget = readJson(join(rootOfExecDir(execDir), String(ptr.reportDir), 'budget.json')) } catch { budget = null }
+  }
+  if (budget && Number.isFinite(budget.limit) && (budget.spent ?? 0) >= budget.limit) {
+    throw fail(2, `BUDGET_EXCEEDED: 已用 ${budget.spent} ≥ 上限 ${budget.limit}，停止派发，按当前结果收尾`)
+  }
   const staleAfterSec = flags['stale-after'] === undefined ? DEFAULT_STALE_AFTER_SEC : Number(flags['stale-after'])
   if (!Number.isInteger(staleAfterSec) || staleAfterSec < 1) throw fail(2, '--stale-after 必须是正整数')
   const { active, peak } = acquireSlot(execDir, {

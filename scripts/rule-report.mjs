@@ -407,6 +407,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   if (roundGates?.clamped) gatesNotes.push('> 观察项 clamped：计时区间早于轮窗口，已钳制到轮窗口')
   if (roundGates?.inconsistent) gatesNotes.push('> 观察项 timing-inconsistent：段耗时超过整轮，该段置未完成')
   if (roundGates?.duplicate) gatesNotes.push(`> 观察项 duplicate-stamp：${roundGates.duplicate} 个旧平铺计时键有重复打点（previous 非空）`)
+  if (roundGates?.timeouts) gatesNotes.push(`> 观察项 session-timeout：${roundGates.timeouts} 个会话超该 kind 预期时长（PRD 5.4.4，已记偏差）`)
   if (roundGates?.peak != null && roundGates.peak <= 3 && roundGates.roundMs != null) gatesNotes.push(`> 性能对照：${roundGates.peak} 并发，10–13 min（4 并发基准 10 min）`)
   const perfOut = gatesNotes.length ? `${gatesNotes.join('\n')}\n${perfRows}` : perfRows
 
@@ -1409,7 +1410,10 @@ export function roundGates(root, rule, reportDir) {
       if (Array.isArray(rec?.previous) && rec.previous.length) duplicate += 1
     }
   }
-  return { roundMs, peak, slow, clamped, inconsistent, duplicate }
+  // PRD 5.4.4 观察项：slot-release 超时偏差计数（只计数，不改状态）
+  const dev = readJsonOrNull(join(ruleDataDir(root, rule), 'execution', 'deviations.json'))
+  const timeouts = (Array.isArray(dev?.items) ? dev.items : []).filter((i) => i?.kind === 'session-timeout').length
+  return { roundMs, peak, slow, clamped, inconsistent, duplicate, timeouts }
 }
 
 /** §5 实测耗时五行；任一段缺失写「未完成」 */
