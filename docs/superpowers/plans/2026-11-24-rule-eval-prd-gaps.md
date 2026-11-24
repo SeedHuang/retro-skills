@@ -906,4 +906,23 @@ git commit -m "docs(rule-eval): PRD 缺口协议"
 
 ---
 
+## 范围增补（2026-11-24 执行期修订）
+
+用户确认原 spec §2.2 非目标 1/2/3 纳入本轮，新增三个 Task（执行顺序 1→2→3→4→5→6→7→9→10→11→8）：
+
+| Task | 内容 | 落点 | 测试 |
+|---|---|---|---|
+| Task 9 | R4 重复打点告警：`stampStart` 遇 `previous` 非空 → stderr `WARN duplicate-stamp`；`--finish` 报告列 `duplicate-stamp` 观察项（`roundGates.duplicate`） | `scripts/lib/timing.mjs`、`scripts/rule-report.mjs` | `timing.test.mjs`、`rule-report.test.mjs` |
+| Task 10 | PRD 5.4.4 三门：`slot-release` 超 kind 预期时长（U 4min / E 2min / P 1.5min / T 2min）→ `session-timeout` 偏差 + 报告观察项；同对象本轮第 3 次占槽 → exit 2 `REDISPATCH_LIMIT`；`slot-acquire` 前查预算（`spent ≥ limit` → exit 2 `BUDGET_EXCEEDED`，不动账本） | `scripts/lib/slots.mjs`、`scripts/rule-exec.mjs` | `rule-exec.test.mjs` |
+| Task 11 | PRD 验收 11：`rule-exec verify-scheduling` 机检账本不变量（`DOUBLE_ACQUIRE` / `OVER_ISSUE` / `UNPAIRED_RELEASE` / `UNCLOSED` / `IDLE_SPIN`，缺陷 exit 1）；事件加 `--queued` 字段；同一作业清单连跑两次全 OK 单测 | `scripts/rule-exec.mjs`、`scripts/lib/slots.mjs` | `rule-exec.test.mjs` |
+
+### 执行期偏差记录
+
+- **PRD 验收 11 ≠ testcase AC11**：testcase 的 AC11 是「单独重生成退出码」（TC-AC11-01..03 → `rule-report.test.mjs`）；PRD 验收 11「同一作业清单连跑两次」由 Task 11 承担，落点在 `rule-exec.test.mjs`。
+- **TC-AC11-01（PASS→0）未单独建全 pass 夹具**：以 TC-AC11-02/03（FAIL→1 / INCOMPLETE→1 + 连跑不漂移）覆盖退出码映射的非 0 分支；0 分支由 `--finish` 生成报告 exit 0 的既有用例覆盖同一 `allOk ? 0 : 1` 出口。
+- **用例按行为合并而非逐 ID**：TC-G0-01..19 合并为 `rule-eval-status.test.mjs` 的 G0-A..D 四组；TC-MIG-01..11 合并为 3 条 migrate 用例；其余组合并原则相同，行为逐条对应 testcase 表。
+- 提交策略：逐任务本地 commit，不 push。
+
+---
+
 全过、无问题（本轮无未解决项；P2 见审计表，均记录不阻塞）。

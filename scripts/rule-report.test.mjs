@@ -1776,6 +1776,38 @@ test('放弃轮普通重生成：不复用已放弃的旧目录，另建戳目�
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('单独重生成退出码：INCOMPLETE→1（AC11 / TC-AC11-03）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--budget', '50').status, 0)
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0, '零分段收尾仍 exit 0')
+    const inc = runReport(root, '--model', REAL_MODEL)
+    assert.equal(inc.status, 1, `${inc.stdout}${inc.stderr}`)
+    assert.match(inc.stdout, /status=INCOMPLETE/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('单独重生成退出码：FAIL→1，连跑两次不漂移（AC11 / TC-AC11-02）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--budget', '50').status, 0)
+    // legacy 轮（无 strictIndependence）：独立性不压状态，真实 manifest overall=fail → FAIL
+    const runFile = join(root, pointerOf(root).reportDir, 'run.json')
+    const legacyRun = readJsonAt(runFile)
+    delete legacyRun.strictIndependence
+    writeFileSync(runFile, JSON.stringify(legacyRun, null, 2))
+    seedRoundSegments(root, basename(pointerOf(root).reportDir))
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const f1 = runReport(root, '--model', REAL_MODEL)
+    assert.equal(f1.status, 1, `${f1.stdout}${f1.stderr}`)
+    assert.match(f1.stdout, /status=FAIL/)
+    const f2 = runReport(root, '--model', REAL_MODEL)
+    assert.equal(f2.status, f1.status, '重生成退出码不得漂移')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('BUDGET_WARN 由 budget.warnedAt 决定（重生成不漂移）', () => {
   const root = fixture()
   try {
