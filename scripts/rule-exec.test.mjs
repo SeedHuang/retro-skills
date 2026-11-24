@@ -530,7 +530,11 @@ test('执行度五项：按任务计、na 剔分母、out-of-spec 剔出、legac
     reasons: [],
     ...over,
   })
-  const passStab = { valid: true, verdicts: ['pass', 'pass', 'pass'], determinismOnly: false }
+  const passStab = [
+    { variant: 'v1', verdict: 'pass', sessionId: 'S1' },
+    { variant: 'v2', verdict: 'pass', sessionId: 'S2' },
+    { variant: 'v3', verdict: 'pass', sessionId: 'S3' },
+  ]
   const manifest = {
     tasks: {
       T01: { status: 'pass', runs: [row(), row(), row()], stability: passStab },
@@ -549,7 +553,11 @@ test('执行度五项：按任务计、na 剔分母、out-of-spec 剔出、legac
 
   // determinismOnly（3 次原样重复）→ 稳定性 na，剔出分母
   const det = scoreExecution({
-    tasks: { T01: { status: 'failed', runs: [row(), row(), row()], stability: { valid: false, verdicts: ['pass', 'pass', 'pass'], determinismOnly: true }, reasons: ['原样重复'] } },
+    tasks: { T01: { status: 'failed', runs: [row(), row(), row()], stability: [
+      { variant: 'v1', verdict: 'pass', sessionId: 'S1' },
+      { variant: 'v1', verdict: 'pass', sessionId: 'S2' },
+      { variant: 'v1', verdict: 'pass', sessionId: 'S3' },
+    ], reasons: ['原样重复'] } },
   })
   assert.equal(det.tasks.T01.items.stability, 'na')
   assert.equal(det.applicable, 4)
@@ -965,6 +973,26 @@ test('轮中格式规范变化 → record exit 2 并提示重开本轮', () => {
   }
 })
 
+test('slot-acquire exec 的区间 meta 参与格式规范守卫：坏 sha → record exit 2', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const slot = exec('slot-acquire', '--rule', 'demo', '--model', 'test-model', '--session-id', 'S1', '--kind', 'exec', '--root', root)
+    assert.equal(slot.status, 0, slot.stderr)
+    const intervalFile = join(execDir, 'timing', 'test-model', '20261123203000-demo-four-dim', 'exec', 'S1.json')
+    const rec = JSON.parse(readFileSync(intervalFile, 'utf8'))
+    assert.equal(rec.formatSpecSha, formatSpecSha(), 'acquire 须把当前格式指纹写进区间 meta')
+    rec.formatSpecSha = 'deadbeef0000'
+    writeFileSync(intervalFile, JSON.stringify(rec))
+    const file = join(root, 'elements.txt')
+    writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
+    const r = recordElements(root, file)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr + r.stdout, /本轮格式规范已变化/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('replay 缺开始时间 exit 2；slot-acquire 后 replay 成功并写 durationMs（TC-TM-08）', () => {
   const { root, execDir } = tempExec()
   try {
@@ -1059,11 +1087,31 @@ test('AC15：slot-acquire --kind stability 造区间；judge 缺任一 → exit 
     const ok = judge()
     assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
     const manifest = JSON.parse(readFileSync(join(execDir, 'manifest.json'), 'utf8'))
-    const st = manifest.tasks.T01.models['test-model'].stability
-    assert.deepEqual(st.variants, ['v1', 'v2', 'v3'])
-    assert.equal(st.elapsedMs.length, 3)
-    assert.ok(st.elapsedMs.every((n) => n > 0))
-    assert.deepEqual(st.items.map((x) => x.sessionId), ['v1', 'v2', 'v3'])
+    const entry = manifest.tasks.T01.models['test-model']
+    const st = entry.stability
+    assert.ok(Array.isArray(st), 'stability 必须是数组')
+    assert.equal(st.length, 3)
+    assert.deepEqual(st.map((x) => x.variant), ['v1', 'v2', 'v3'])
+    assert.deepEqual(st.map((x) => x.sessionId), ['v1', 'v2', 'v3'])
+    assert.ok(st.every((x) => typeof x.elapsedMs === 'number' && x.elapsedMs > 0))
+    assert.equal(entry.stabilitySummary.valid, true)
+    assert.equal(entry.stabilitySummary.determinismOnly, false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('judge --stability 缺 --model → exit 2 且提示必须给 --model', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    seedReplays(execDir, runIds)
+    const stabFile = join(root, 'stability.json')
+    writeFileSync(stabFile, JSON.stringify(PASS_STABILITY.map((s) => ({ ...s, sessionId: s.variant }))))
+    for (const v of ['v1', 'v2', 'v3']) assert.equal(exec('slot-acquire', '--rule', 'demo', '--model', 'test-model', '--session-id', v, '--kind', 'stability', '--root', root).status, 0)
+    const r = exec('judge', '--rule', 'demo', '--task', 'T01', '--stability-file', stabFile, '--root', root)
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /judge --stability 必须给 --model/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -2106,13 +2154,28 @@ test('replay --file 任一条缺 sessionId → 整批 exit 2 且零新增', () =
   try {
     const batch = join(root, 'replay-batch.json')
     writeFileSync(batch, JSON.stringify({ defaults: { task: 'T01' }, replays: [
-      { runId: 'R1', replayerId: 'R1', items: replayItems(), sessionId: 'S1' },
-      { runId: 'R2', replayerId: 'R1', items: replayItems() },
+      { run: 'R1', replayer: 'R1', items: replayItems(), sessionId: 'S1' },
+      { run: 'R2', replayer: 'R1', items: replayItems() },
     ] }))
     const before = countJson(join(execDir, 'replays'))
     const r = exec('replay', '--rule', 'demo', '--file', batch, '--root', root)
     assert.equal(r.status, 2)
     assert.equal(countJson(join(execDir, 'replays')), before)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('replay --file defaults.sessionId 且条目全合法 → 成功落盘', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const [runId] = seedRuns(execDir, [answer()])
+    stampReplayKey(execDir, `${runId}-R1`)
+    const batch = join(root, 'replay-batch-ok.json')
+    writeFileSync(batch, JSON.stringify({ defaults: { task: 'T01', sessionId: 'S1' }, replays: [{ run: runId, replayer: 'R1', items: replayItems() }] }))
+    const r = exec('replay', '--rule', 'demo', '--file', batch, '--root', root)
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.equal(readRunReplays(execDir, runId).length, 1)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -2132,6 +2195,65 @@ test('judge --stability 三变体 sessionId 重复 → exit 2；互异 → 0', (
     assert.equal(exec('judge', '--rule', 'demo', '--task', 'T01', '--stability-file', stab, '--model', 'test-model', '--root', root).status, 2)
     writeStab(['S1', 'S2', 'S3'])
     assert.equal(exec('judge', '--rule', 'demo', '--task', 'T01', '--stability-file', stab, '--model', 'test-model', '--root', root).status, 0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// ── legacy 轮稳定性回退：只认报告目录 run.json 的 strictIndependence ──
+const STAB_SESSIONS = [
+  { variant: 'v1', verdict: 'pass', sessionId: 'S1' },
+  { variant: 'v2', verdict: 'pass', sessionId: 'S2' },
+  { variant: 'v3', verdict: 'pass', sessionId: 'S3' },
+]
+
+function legacyJudgeFixture({ runJson }) {
+  const { root, execDir } = tempExec()
+  const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+  seedReplays(execDir, runIds)
+  for (const v of ['v1', 'v2', 'v3']) {
+    writeFileSync(timingFileOf(execDir, `stability-T01-${v}`), JSON.stringify({ key: `stability-T01-${v}`, startedAt: new Date().toISOString(), meta: {} }))
+  }
+  if (runJson !== undefined) {
+    const reportDir = join(root, 'docs', 'reports', 'evaluation', 'rule', '20261123203000-demo-four-dim')
+    mkdirSync(reportDir, { recursive: true })
+    writeFileSync(join(reportDir, 'run.json'), JSON.stringify({ rule: 'demo', model: 'test-model', specVersion: 'v2', ...runJson }))
+  }
+  const stab = join(root, 'stab.json')
+  writeFileSync(stab, JSON.stringify(STAB_SESSIONS))
+  return { root, execDir, stab }
+}
+
+test('legacy 轮（run.json 无 strictIndependence）回退平铺打点 → judge 0', () => {
+  const { root, execDir, stab } = legacyJudgeFixture({ runJson: { startedAt: new Date().toISOString() } })
+  try {
+    const r = exec('judge', '--rule', 'demo', '--task', 'T01', '--stability-file', stab, '--model', 'test-model', '--root', root)
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const st = JSON.parse(readFileSync(join(execDir, 'manifest.json'), 'utf8')).tasks.T01.models['test-model'].stability
+    assert.equal(st.length, 3)
+    assert.ok(st.every((s) => s.elapsedMs > 0))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('run.json 不存在视为新轮：只有旧平铺打点 → judge exit 2', () => {
+  const { root, stab } = legacyJudgeFixture({ runJson: undefined })
+  try {
+    const r = exec('judge', '--rule', 'demo', '--task', 'T01', '--stability-file', stab, '--model', 'test-model', '--root', root)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /缺稳定性开始时间/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('strict 新轮（strictIndependence:true）：只有旧平铺打点 → judge exit 2', () => {
+  const { root, stab } = legacyJudgeFixture({ runJson: { strictIndependence: true, startedAt: new Date().toISOString() } })
+  try {
+    const r = exec('judge', '--rule', 'demo', '--task', 'T01', '--stability-file', stab, '--model', 'test-model', '--root', root)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /缺稳定性开始时间/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { acquireSlot, pruneStale, releaseSlot, readSlots } from './slots.mjs'
@@ -102,6 +102,23 @@ test('同会话多槽未给 kind → exit 2；给 kind 只释放对应槽', () =
     const st = releaseSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S1', outcome: 'ok' })
     assert.deepEqual(st.active.map((a) => a.kind), ['stability'])
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('kind=understanding 的区间落在同级 understanding/timing，release 闭合同一文件', () => {
+  const parent = mkdtempSync(join(tmpdir(), 'slots-understanding-'))
+  const dir = join(parent, 'execution')
+  try {
+    mkdirSync(dir, { recursive: true })
+    setRound(dir, '20260101000000-r1-four-dim')
+    acquireSlot(dir, { modelId: 'm1', kind: 'understanding', sessionId: 'S1', now: new Date('2026-01-01T00:00:00.000Z') })
+    const file = join(parent, 'understanding', 'timing', 'm1', '20260101000000-r1-four-dim', 'understanding', 'S1.json')
+    assert.equal(readJson(file).intervals[0].startedAt, '2026-01-01T00:00:00.000Z')
+    assert.equal(existsSync(join(dir, 'timing')), false, 'exec 侧不得写 understanding 区间')
+    releaseSlot(dir, { modelId: 'm1', kind: 'understanding', sessionId: 'S1', outcome: 'ok', now: new Date('2026-01-01T00:01:00.000Z') })
+    assert.equal(readJson(file).intervals[0].endedAt, '2026-01-01T00:01:00.000Z')
+  } finally {
+    rmSync(parent, { recursive: true, force: true })
+  }
 })
 
 test('账本结构损坏 → exit 2', () => {

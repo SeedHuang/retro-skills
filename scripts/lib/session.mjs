@@ -1,11 +1,19 @@
-// 会话身份与活动轮：sessionId 校验、当前轮 id（spec §4.2 / §5）
+// 会话身份与活动轮：sessionId 校验、当前轮 id、会话区间读取（spec §4.2 / §5）
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import { readIntervals } from './timing.mjs'
 
 export const SESSION_ID_RE = /^[A-Za-z0-9._:-]{1,64}$/
 
 /** sessionId 合法：1–64 个 [A-Za-z0-9._:-] */
 export const validateSessionId = (id) => typeof id === 'string' && SESSION_ID_RE.test(id)
+
+/** 缺失 / 非法的可读错误；合法返回 null（缺失与格式非法分开说，避免被默认值掩盖） */
+export const sessionIdError = (id) => {
+  if (id === undefined || id === null || id === '') return '缺 sessionId：--session-id <id>'
+  if (!validateSessionId(id)) return `sessionId 非法：须匹配 ${SESSION_ID_RE.source}（收到 ${JSON.stringify(String(id))}）`
+  return null
+}
 
 /** 活动轮 roundId：eval-run.json.reportDir 的 basename；缺指针 / 缺 reportDir / 不可解析一律抛错 */
 export function currentRoundId(root, rule) {
@@ -20,4 +28,26 @@ export function currentRoundId(root, rule) {
   const dir = doc?.reportDir
   if (!dir) throw new Error(`活动轮指针缺 reportDir：${ptr}`)
   return basename(String(dir))
+}
+
+/** 无活动轮时 roundId 记 null，不阻断落盘；有指针则取 reportDir basename */
+export function safeCurrentRoundId(root, rule) {
+  try {
+    return currentRoundId(root, rule)
+  } catch {
+    return null
+  }
+}
+
+/** 同 (modelId, roundId, kind, sessionId) 的区间记录；roundId / modelId / sessionId 缺失返回 null */
+export function sessionInterval(base, { modelId, roundId, kind, sessionId }) {
+  if (!modelId || !roundId || !sessionId) return null
+  return readIntervals(base, { modelId, roundId, kind }).find((r) => r.sessionId === sessionId) ?? null
+}
+
+/** 同键区间的最早 startedAt；无区间返回 null */
+export function sessionStartedAt(base, meta) {
+  const rec = sessionInterval(base, meta)
+  const starts = (rec?.intervals ?? []).map((x) => x.startedAt).filter(Boolean).sort()
+  return starts[0] ?? null
 }

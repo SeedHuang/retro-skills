@@ -8,9 +8,9 @@ import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
 import { readJsonDoc } from './lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
-import { durationMsOf, readIntervals, readStart } from './lib/timing.mjs'
+import { durationMsOf, readStart } from './lib/timing.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
-import { currentRoundId, validateSessionId } from './lib/session.mjs'
+import { safeCurrentRoundId, sessionIdError, sessionStartedAt } from './lib/session.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -31,27 +31,8 @@ function fail(exitCode, message) {
   return e
 }
 
-const SESSION_REQUIRED = '缺 sessionId：--session-id <id>'
-
 /** understanding 目录反推仓库根（<root>/tools/docgen/models/rules/jsons/<rule>/understanding） */
 const rootOfUnderstanding = (understanding) => resolve(understanding, '..', '..', '..', '..', '..', '..', '..')
-
-/** 无活动轮时 roundId 记 null，不阻断落盘；有指针则取 reportDir basename */
-function safeCurrentRoundId(root, rule) {
-  try {
-    return currentRoundId(root, rule)
-  } catch {
-    return null
-  }
-}
-
-/** 同 (modelId, roundId, kind, sessionId) 的最早 startedAt；roundId / modelId 缺失时跳过区间 */
-function sessionStartedAt(base, { modelId, roundId, kind, sessionId }) {
-  if (!modelId || !roundId || !sessionId) return null
-  const rec = readIntervals(base, { modelId, roundId, kind }).find((r) => r.sessionId === sessionId)
-  const starts = (rec?.intervals ?? []).map((x) => x.startedAt).filter(Boolean).sort()
-  return starts[0] ?? null
-}
 
 const today = () => {
   const d = new Date()
@@ -85,7 +66,8 @@ export const countAttempts = (runs, { specVersion, modelId } = {}) =>
 
 /** 写入一条运行记录；runId = <qid>-<yyyymmdd>-<当日序号>（spec §4.4） */
 export function recordRun(ruleId, questionId, opts, { understanding = understandingDir(ruleId) } = {}) {
-  if (!validateSessionId(opts.sessionId)) throw fail(2, SESSION_REQUIRED)
+  const sidError = sessionIdError(opts.sessionId)
+  if (sidError) throw fail(2, sidError)
   const questions = loadQuestions(understanding)
   if (!questions.cases?.some((c) => c.id === questionId)) throw fail(2, `无此题：${questionId}`)
   if (!ATTEMPT_KINDS.includes(opts.attemptKind)) throw fail(2, `attempt-kind 非法：${opts.attemptKind}`)
@@ -791,9 +773,10 @@ function runRecordBatch(flags) {
   const defaults = doc.defaults ?? {}
   const understanding = understandingDir(flags.rule, rootOf(flags))
   // 批量 sessionId 属整批前置缺失：在任何写盘前全量扫描，任一条缺失/非法 → 整批 exit 2、零新增
-  const badIndex = doc.runs.findIndex((item) => !validateSessionId(item?.sessionId ?? defaults.sessionId))
+  const badIndex = doc.runs.findIndex((item) => sessionIdError(item?.sessionId ?? defaults.sessionId))
   if (badIndex >= 0) {
-    throw fail(2, `缺 sessionId：第 ${badIndex + 1} 项（${doc.runs[badIndex]?.question ?? '?'}）；每条须给 sessionId（或 defaults.sessionId）`)
+    const bad = doc.runs[badIndex]
+    throw fail(2, `第 ${badIndex + 1} 项（${bad?.question ?? '?'}）：${sessionIdError(bad?.sessionId ?? defaults.sessionId)}；每条须给 sessionId（或 defaults.sessionId）`)
   }
   const failures = []
   let ok = 0
@@ -876,7 +859,8 @@ function runJudgeBatch(flags) {
 function runRecord(flags) {
   if (flags.file) return runRecordBatch(flags)
   requireFlags(flags, ['rule', 'question', 'answer', 'model', 'prompt', 'context', 'attempt-kind', 'session-id'])
-  if (!validateSessionId(flags['session-id'])) throw fail(2, SESSION_REQUIRED)
+  const sidError = sessionIdError(flags['session-id'])
+  if (sidError) throw fail(2, sidError)
   const answer = parseJsonFlag(flags.answer, 'answer')
   if (!Array.isArray(answer)) throw fail(2, '--answer 必须是 JSON 数组')
   const readings = flags.readings ? parseJsonFlag(flags.readings, 'readings') : []

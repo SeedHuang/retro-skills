@@ -10,6 +10,7 @@ import { countAttempts, computeStatus, judgeQuestion, migrateRule, normalizeAnsw
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-run.mjs')
+const EXEC_CLI = join(HERE, 'rule-exec.mjs')
 const QUESTION = { id: 'C01', answer: ['C', 'E'], gate: { status: 'pass' } }
 
 let seq = 0
@@ -729,6 +730,26 @@ test('理解度 --file 任一条缺 sessionId → 整批 exit 2 且零新增', (
     const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--file', batch, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 2)
     assert.equal(countJson(join(understanding, 'runs')), before)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('slot-acquire --kind understanding 后 record 从区间取 duration（TC-TIME-understanding）', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    const execution = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    mkdirSync(execution, { recursive: true })
+    writeFileSync(
+      join(execution, 'eval-run.json'),
+      JSON.stringify({ reportDir: 'docs/reports/evaluation/rule/20260101000000-demo-four-dim', startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }),
+    )
+    const slot = spawnSync(process.execPath, [EXEC_CLI, 'slot-acquire', '--rule', 'demo', '--model', 'm1', '--session-id', 'S1', '--kind', 'understanding', '--root', root], { encoding: 'utf8' })
+    assert.equal(slot.status, 0, slot.stderr)
+    const rec = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--question', 'C01', '--answer', '["C","E"]', '--model', 'm1', '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal', '--session-id', 'S1', '--root', root], { encoding: 'utf8' })
+    assert.equal(rec.status, 0, `${rec.stdout}${rec.stderr}`)
+    const [file] = readdirSync(join(understanding, 'runs', 'm1'))
+    assert.ok(JSON.parse(readFileSync(join(understanding, 'runs', 'm1', file), 'utf8')).duration_ms > 0)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

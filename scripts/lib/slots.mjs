@@ -1,8 +1,9 @@
 // 4 槽调度账本（会话级编排）：<execDir>/scheduling.json 互斥读写 + 计时区间开合
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { closeInterval, stampInterval } from './timing.mjs'
 import { appendDeviation } from './deviations.mjs'
+import { formatSpecSha } from '../wrap-answer.mjs'
 
 const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600
@@ -22,6 +23,9 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEF
 const emptyState = () => ({ limit: SLOT_LIMIT, active: [], peak: 0, events: [] })
 const toDate = (now) => (now === undefined ? new Date() : now instanceof Date ? now : new Date(now))
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+/** 计时基址：understanding 与 execution 同级，落在 <rule>/understanding/timing；其余落 <execDir>/timing */
+const timingBaseOf = (execDir, kind) => (kind === 'understanding' ? join(dirname(execDir), 'understanding') : execDir)
 
 /** 活动轮的 roundId：eval-run.json 的 reportDir basename（Task 3 抽出 currentRoundId 后替换） */
 function roundIdOf(execDir) {
@@ -96,7 +100,7 @@ const eventOf = (entry, action, at, extra = {}) => ({
 /** 按占槽条目自身记录的 roundId 闭合区间；失败只记偏差，不阻断账本更新（否则槽位永久卡死并 exit 1） */
 function closeSlotInterval(execDir, entry, at, action) {
   try {
-    closeInterval(execDir, { modelId: entry.modelId, roundId: entry.roundId, kind: entry.kind, sessionId: entry.sessionId }, at)
+    closeInterval(timingBaseOf(execDir, entry.kind), { modelId: entry.modelId, roundId: entry.roundId, kind: entry.kind, sessionId: entry.sessionId }, at)
   } catch (e) {
     appendDeviation(execDir, {
       kind: 'slot-close-failed',
@@ -148,7 +152,8 @@ export function acquireSlot(execDir, { modelId, kind, sessionId, staleAfterSec =
       throw fail(3, 'SLOTS_FULL: 4 个槽位已满')
     }
     const roundId = roundIdOf(execDir)
-    stampInterval(execDir, { modelId, roundId, kind, sessionId }, at)
+    // exec 的区间带当前格式指纹，record 据此守卫「轮中格式规范变化」
+    stampInterval(timingBaseOf(execDir, kind), { modelId, roundId, kind, sessionId, ...(kind === 'exec' ? { formatSpecSha: formatSpecSha() } : {}) }, at)
     state.active.push({ ...entry, roundId, startedAt: at.toISOString() })
     state.peak = Math.max(Number(state.peak) || 0, state.active.length)
     state.events.push(eventOf(entry, 'acquire', at))
