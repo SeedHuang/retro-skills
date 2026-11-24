@@ -708,6 +708,24 @@ export function batchSuspect(durations) {
 export const stabilityCount = (stability) =>
   Array.isArray(stability) ? stability.length : (Array.isArray(stability?.variants) ? stability.variants.length : null)
 
+/** 报告用稳定性摘要：数组优先读 stabilitySummary，摘要缺失时从数组派生；旧对象保持原字段 */
+export function stabilityReportFlags(stability, summary) {
+  if (Array.isArray(stability)) {
+    const variants = stability.map((s) => s?.variant)
+    const distinct = new Set(variants).size
+    const derived = {
+      valid: stability.length === 3 && distinct === 3 && variants.every((v) => typeof v === 'string' && v.trim() !== ''),
+      determinismOnly: stability.length === 3 && distinct === 1,
+    }
+    return {
+      valid: summary && 'valid' in summary ? summary.valid === true : derived.valid,
+      determinismOnly: summary && 'determinismOnly' in summary ? summary.determinismOnly === true : derived.determinismOnly,
+    }
+  }
+  const legacy = stability ?? {}
+  return { valid: legacy.valid === true, determinismOnly: legacy.determinismOnly === true }
+}
+
 /** §6 事实块：五句固定句式，只放脚本能算的事实；AI 判断段不得复算其中数字 */
 export function renderFactBlock({ dims, submissions, specVersion, roundMeta, samples }) {
   const acc = submissions.filter((s) => s.outcome === 'accepted' && s.attempt === 1).length
@@ -871,13 +889,8 @@ export function buildExecutionSection(root, rule, { modelId } = {}) {
       ? `${runRows.filter((r) => Object.values(r.machine?.items ?? {}).every(Boolean)).length}/${runRows.length}`
       : '—'
     const consistent = runRows.length ? `${runRows.filter((r) => r.consistent).length}/${runRows.length}` : '—'
-    const stability = t.stability
-      ? t.stability.valid
-        ? '3 问法一致'
-        : t.stability.determinismOnly
-          ? '原样重复（不计）'
-          : '不一致'
-      : '—'
+    const stFlags = t.stability ? stabilityReportFlags(t.stability, t.stabilitySummary) : null
+    const stability = !stFlags ? '—' : stFlags.valid ? '3 问法一致' : stFlags.determinismOnly ? '原样重复（不计）' : '不一致'
     const why = (t.reasons ?? []).join('；') || '—'
     const firstPass = t.firstPass === true ? '是' : t.firstPass === false ? '否' : '未追溯'
     const submissionCount = t.submissionCount === undefined ? '—' : t.submissionCount

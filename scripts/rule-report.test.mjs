@@ -675,6 +675,38 @@ test('buildUnderstandingSection / buildExecutionSection：--model 视图只含�
   }
 })
 
+test('buildExecutionSection：stability 数组按摘要/派生显示，不落「不一致」', () => {
+  const root = multiModelFixture()
+  const manifestPath = join(root, 'tools/docgen/models/rules/jsons/demo/execution/manifest.json')
+  const rowOf = () => buildExecutionSection(root, 'demo', { modelId: 'DeepSeek' }).split('\n').find((l) => l.startsWith('| T01 |'))
+  const writeStability = (stability, summary) => {
+    const doc = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    const entry = doc.tasks.T01.models.DeepSeek
+    entry.stability = stability
+    if (summary === undefined) delete entry.stabilitySummary
+    else entry.stabilitySummary = summary
+    writeFileSync(manifestPath, JSON.stringify(doc, null, 2))
+  }
+  const variants = (names) => names.map((variant, i) => ({ variant, verdict: 'pass', sessionId: `S${i + 1}` }))
+  try {
+    // 3 项互异、无摘要 → 从数组派生 valid
+    writeStability(variants(['v1', 'v2', 'v3']))
+    assert.match(rowOf(), /3 问法一致/)
+    assert.doesNotMatch(rowOf(), /不一致/)
+
+    // 3 项同一个 variant、无摘要 → 确定性文案
+    writeStability(variants(['v1', 'v1', 'v1']))
+    assert.match(rowOf(), /原样重复/)
+    assert.doesNotMatch(rowOf(), /不一致/)
+
+    // 摘要优先：数组看似 3 互异，但摘要 valid=false → 不一致
+    writeStability(variants(['v1', 'v2', 'v3']), { valid: false, determinismOnly: false })
+    assert.match(rowOf(), /不一致/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 // ── 端到端总时长（§5 渲染）：round-meta.json 单模型圈定 ──
 
 const ROUND_META_REL = 'tools/docgen/models/rules/jsons/demo/execution/round-meta.json'
