@@ -1,7 +1,7 @@
 ﻿﻿// 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -115,6 +115,28 @@ function tempExec() {
       ],
     }),
   )
+  seedActive(execDir)
+  return { root, execDir }
+}
+
+/** 活动轮指针 + T01-e1 打点（spec §A.8）：多数 CLI record 用例依赖；测守卫的用例自行删掉 */
+function seedActive(execDir, key = 'T01-e1') {
+  writeFileSync(
+    join(execDir, 'eval-run.json'),
+    JSON.stringify({ reportDir: 'docs/reports/evaluation/rule/20261123203000-demo-four-dim', startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }, null, 2),
+  )
+  mkdirSync(join(execDir, 'timing'), { recursive: true })
+  writeFileSync(join(execDir, 'timing', `${key}.json`), JSON.stringify({ key, startedAt: new Date().toISOString(), meta: {} }, null, 2))
+  return execDir
+}
+
+/** 真实 rule 的任务定义复制到临时 root，并预置活动轮（exec-prompt 用例需要 --root 才能打点） */
+function tempActiveRuleRoot() {
+  const root = mkdtempSync(join(tmpdir(), 'rule-exec-active-'))
+  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution')
+  mkdirSync(execDir, { recursive: true })
+  copyFileSync(join(HERE, '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), join(execDir, 'tasks.json'))
+  writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }))
   return { root, execDir }
 }
 
@@ -709,35 +731,56 @@ const recordElements = (root, file) => spawnSync(process.execPath, [
 ], { encoding: 'utf8' })
 
 test('exec-prompt --mode elements：输出含 FORMAT_SPEC 逐行、指纹行、任务文本与 answerRequirements', () => {
-  const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--mode', 'elements'], { encoding: 'utf8' })
-  assert.equal(r.status, 0, r.stderr)
-  const first = r.stdout.split('\n')[0]
-  assert.ok(first.startsWith('# ') && first.includes(RULE) && first.includes('T02') && first.includes('E1'), `标题行缺要素：${first}`)
-  for (const line of FORMAT_SPEC.split('\n')) assert.ok(r.stdout.includes(line), `缺格式规范行：${line}`)
-  assert.ok(r.stdout.includes(`format-spec-sha: ${formatSpecSha()}`), '缺指纹行')
-  assert.ok(r.stdout.includes('回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务'), '缺任务文本')
-  assert.ok(r.stdout.includes('- 作答前先逐字引用 rules/evidence-before-conclusion.md 第 6 行原文'), '缺 answerRequirements')
+  const { root } = tempActiveRuleRoot()
+  try {
+    const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--mode', 'elements', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    const first = r.stdout.split('\n')[0]
+    assert.ok(first.startsWith('# ') && first.includes(RULE) && first.includes('T02') && first.includes('E1'), `标题行缺要素：${first}`)
+    for (const line of FORMAT_SPEC.split('\n')) assert.ok(r.stdout.includes(line), `缺格式规范行：${line}`)
+    assert.ok(r.stdout.includes(`format-spec-sha: ${formatSpecSha()}`), '缺指纹行')
+    assert.ok(r.stdout.includes('回答 rules/evidence-before-conclusion.md 第 6 行写的是哪项义务'), '缺任务文本')
+    assert.ok(r.stdout.includes('- 作答前先逐字引用 rules/evidence-before-conclusion.md 第 6 行原文'), '缺 answerRequirements')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('exec-prompt 默认产出 elements：含格式规范与指纹（AC1）', () => {
-  const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1'], { encoding: 'utf8' })
-  assert.equal(r.status, 0, r.stderr)
-  assert.ok(r.stdout.includes(`format-spec-sha: ${formatSpecSha()}`), '缺指纹行')
-  assert.match(r.stdout, /^hasNumbers: /m)
-  assert.doesNotMatch(r.stdout, /scripts\/wrap-answer\.mjs/, '不得再给 flags 调用命令')
+  const { root, execDir } = tempActiveRuleRoot()
+  try {
+    const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.ok(r.stdout.includes(`format-spec-sha: ${formatSpecSha()}`), '缺指纹行')
+    assert.match(r.stdout, /^hasNumbers: /m)
+    assert.doesNotMatch(r.stdout, /scripts\/wrap-answer\.mjs/, '不得再给 flags 调用命令')
+    const stamp = JSON.parse(readFileSync(join(execDir, 'timing', 'T02-E1.json'), 'utf8'))
+    assert.equal(stamp.key, 'T02-E1')
+    assert.equal(stamp.meta.task, 'T02')
+    assert.equal(stamp.meta.executor, 'E1')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('exec-prompt --mode flags 退出码 2（AC2）', () => {
-  const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--mode', 'flags'], { encoding: 'utf8' })
-  assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
-  assert.match(`${r.stderr}${r.stdout}`, /flags 派发模式已移除/)
+  const { root, execDir } = tempActiveRuleRoot()
+  try {
+    const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--mode', 'flags', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(`${r.stderr}${r.stdout}`, /flags 派发模式已移除/)
+    assert.equal(existsSync(join(execDir, 'timing', 'T02-E1.json')), false, '不得写 timing')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('exec-prompt --out：写出 UTF-8 无 BOM、LF，含指纹行', () => {
+  const { root } = tempActiveRuleRoot()
   const dir = mkdtempSync(join(tmpdir(), 'exec-prompt-'))
   try {
     const out = join(dir, 'nested', 'prompt.md')
-    const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--mode', 'elements', '--out', out], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--mode', 'elements', '--out', out, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     const buf = readFileSync(out)
     assert.notEqual(buf[0], 0xef, '不得带 BOM')
@@ -746,6 +789,151 @@ test('exec-prompt --out：写出 UTF-8 无 BOM、LF，含指纹行', () => {
     assert.ok(text.includes(`format-spec-sha: ${formatSpecSha()}`))
   } finally {
     rmSync(dir, { recursive: true, force: true })
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// ── 计时与活轮守卫（spec §4.1 / §5.3 / §7 AC3、AC4、AC17）──
+
+const timingFileOf = (execDir, key) => join(execDir, 'timing', `${key}.json`)
+
+test('未派发直接 record --elements → exit 2、不落 submissions（AC3）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    rmSync(timingFileOf(execDir, 'T01-e1'), { force: true })
+    const file = join(root, 'elements.txt')
+    writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
+    const r = recordElements(root, file)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr + r.stdout, /缺开始时间/)
+    assert.match(r.stderr + r.stdout, /exec-prompt --rule demo --task T01 --executor e1/)
+    assert.equal(existsSync(join(execDir, 'submissions')), false)
+    assert.equal(existsSync(join(execDir, 'runs')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('派发后 record → accepted，duration_ms 为正且与墙钟差 ≤ 2 秒（AC4）', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const dispatched = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--root', root], { encoding: 'utf8' })
+    assert.equal(dispatched.status, 0, dispatched.stderr)
+    const startedAt = JSON.parse(readFileSync(timingFileOf(execDir, 'T01-e1'), 'utf8')).startedAt
+    const file = join(root, 'elements.txt')
+    writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
+    const r = recordElements(root, file)
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const { run } = readTaskRuns(execDir, 'T01').at(-1)
+    assert.ok(run.duration_ms > 0)
+    assert.ok(Math.abs(run.duration_ms - (Date.now() - Date.parse(startedAt))) <= 2000, `duration_ms=${run.duration_ms}`)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('AC17：锚行号越界 → exit 1、rejected、attempt +1', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const dispatched = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--root', root], { encoding: 'utf8' })
+    assert.equal(dispatched.status, 0, dispatched.stderr)
+    const file = join(root, 'bad-anchor.txt')
+    const lines = goodElements.map((l) => (l.startsWith('anchor: ') ? `anchor: rules/${RULE}.md:99999` : l))
+    writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${lines.join('\n')}\n`, 'utf8')
+    const r = recordElements(root, file)
+    assert.equal(r.status, 1, `${r.stdout}${r.stderr}`)
+    const subs = readTaskSubmissions(execDir, 'T01')
+    assert.equal(subs.length, 1)
+    assert.equal(subs[0].submission.outcome, 'rejected')
+    assert.equal(subs[0].submission.attempt, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('本轮未开工直接 exec-prompt → exit 2 且提示 rule-report --init', () => {
+  const { root, execDir } = tempActiveRuleRoot()
+  try {
+    rmSync(join(execDir, 'eval-run.json'), { force: true })
+    const r = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', RULE, '--task', 'T02', '--executor', 'E1', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr + r.stdout, /rule-report\.mjs --init/)
+    assert.equal(existsSync(join(execDir, 'timing', 'T02-E1.json')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('本轮已收尾 / 已放弃 → exec-prompt 与 record 均 exit 2', () => {
+  for (const over of [{ finishedAt: new Date().toISOString() }, { abandoned: true }]) {
+    const { root, execDir } = tempExec()
+    try {
+      writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false, ...over }))
+      const ep = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--root', root], { encoding: 'utf8' })
+      assert.equal(ep.status, 2, `${ep.stdout}${ep.stderr}`)
+      assert.match(ep.stderr + ep.stdout, /rule-report\.mjs --init/)
+      const file = join(root, 'elements.txt')
+      writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
+      const rc = recordElements(root, file)
+      assert.equal(rc.status, 2, `${rc.stdout}${rc.stderr}`)
+      assert.match(rc.stderr + rc.stdout, /rule-report\.mjs --init/)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+})
+
+test('时间优先级：显式 pair > --duration-ms > timing；三者皆无 exit 2', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const dispatched = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--root', root], { encoding: 'utf8' })
+    assert.equal(dispatched.status, 0, dispatched.stderr)
+    const file = join(root, 'elements.txt')
+    writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
+    const rec = (...extra) => spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm1', '--root', root, '--elements', file, ...extra], { encoding: 'utf8' })
+    const durs = []
+    assert.equal(rec('--started-at', '2026-11-23T00:00:00.000Z', '--finished-at', '2026-11-23T00:00:30.000Z').status, 0)
+    durs.push(readTaskRuns(execDir, 'T01').at(-1).run.duration_ms)
+    assert.equal(rec('--duration-ms', '1234').status, 0)
+    durs.push(readTaskRuns(execDir, 'T01').at(-1).run.duration_ms)
+    assert.equal(rec().status, 0)
+    durs.push(readTaskRuns(execDir, 'T01').at(-1).run.duration_ms)
+    assert.deepEqual(durs.slice(0, 2), [30000, 1234])
+    assert.ok(durs[2] > 0)
+    rmSync(timingFileOf(execDir, 'T01-e1'), { force: true })
+    const none = rec()
+    assert.equal(none.status, 2, `${none.stdout}${none.stderr}`)
+    assert.match(none.stderr + none.stdout, /缺开始时间/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('开始时间在未来 → exit 2 且不落 run', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const file = join(root, 'elements.txt')
+    writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
+    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm1', '--root', root, '--elements', file, '--started-at', '2099-01-01T00:00:00.000Z'], { encoding: 'utf8' })
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.equal(readTaskRuns(execDir, 'T01').length, 0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('轮中格式规范变化 → record exit 2 并提示重开本轮', () => {
+  const { root, execDir } = tempExec()
+  try {
+    writeFileSync(timingFileOf(execDir, 'T01-e1'), JSON.stringify({ key: 'T01-e1', startedAt: new Date().toISOString(), meta: { task: 'T01', executor: 'e1', formatSpecSha: 'deadbeef0000' } }))
+    const file = join(root, 'elements.txt')
+    writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${goodElements.join('\n')}\n`, 'utf8')
+    const r = recordElements(root, file)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr + r.stdout, /本轮格式规范已变化/)
+    assert.match(r.stderr + r.stdout, /--abandon/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
 

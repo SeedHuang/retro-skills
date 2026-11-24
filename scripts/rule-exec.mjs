@@ -15,6 +15,7 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）；
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
+import { durationMsOf, readStart, stampStart } from './lib/timing.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -1005,6 +1006,21 @@ const jsonFlag = (value, name) => {
 /** --root 只给测试与迁移用：默认落本仓（与 rule-report 的 --root 同口径） */
 const execDirOf = (flags) => executionDir(flags.rule, flags.root ? resolve(flags.root) : REPO)
 
+/** 活动轮守卫（spec §5.3）：无指针 / 已收尾 / 已放弃一律 exit 2，不写任何模型账 */
+function assertActiveRun(execDir, rule, model = '<model>') {
+  const ptrFile = join(execDir, 'eval-run.json')
+  const hint = `node scripts/rule-report.mjs --init --rule ${rule} --model ${model}`
+  if (!existsSync(ptrFile)) throw fail(2, `本轮未开工：先跑 ${hint}`)
+  let ptr
+  try {
+    ptr = readJson(ptrFile)
+  } catch {
+    throw fail(2, `活动轮指针不可解析：先跑 ${hint} 开新轮`)
+  }
+  if (ptr.finishedAt) throw fail(2, `本轮已收尾：先跑 ${hint} 开新轮`)
+  if (ptr.abandoned) throw fail(2, `本轮已放弃：先跑 ${hint} 开新轮`)
+}
+
 function runTasks(flags) {
   need(flags, ['rule'])
   const doc = loadTasks(execDirOf(flags))
@@ -1043,7 +1059,9 @@ function runExecPrompt(flags) {
   need(flags, ['rule', 'task', 'executor'])
   const mode = flags.mode ?? 'elements'
   if (mode !== 'elements') throw fail(2, 'flags 派发模式已移除：exec-prompt 只产出 elements 格式')
-  const doc = loadTasks(execDirOf(flags))
+  const execDir = execDirOf(flags)
+  assertActiveRun(execDir, flags.rule, flags.model)
+  const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === flags.task)
   if (!task) throw fail(2, `无此任务：${flags.task}`)
   const lines = [
@@ -1083,13 +1101,19 @@ function runExecPrompt(flags) {
   } else {
     process.stdout.write(text)
   }
+  stampStart(execDir, `${flags.task}-${flags.executor}`, {
+    kind: 'exec',
+    task: flags.task,
+    executor: flags.executor,
+    formatSpecSha: formatSpecSha(),
+  })
   return 0
 }
 
 const msBetween = (startedAt, finishedAt) => {
   const from = Date.parse(startedAt)
   const to = Date.parse(finishedAt)
-  if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) throw fail(2, '--started-at / --finished-at 必须是可解析的 ISO 时间且 finished ≥ started')
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) throw fail(2, '--started-at / --finished-at 必须是可解析的 ISO 时间且 finished > started')
   return to - from
 }
 
@@ -1098,6 +1122,7 @@ function runRecord(flags) {
   if (flags.answer && flags['answer-file']) throw fail(2, '--answer 与 --answer-file 只能二选一')
   if (flags.elements && (flags.answer || flags['answer-file'])) throw fail(2, '--elements 与 --answer / --answer-file 只能二选一')
   const execDir = execDirOf(flags)
+  assertActiveRun(execDir, flags.rule, flags.model)
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === flags.task)
   if (!task) throw fail(2, `无此任务：${flags.task}`)
@@ -1136,9 +1161,35 @@ function runRecord(flags) {
   }
 
   const token = flags.token === undefined ? 0 : Number(flags.token)
-  const durationMs = flags['started-at'] !== undefined || flags['finished-at'] !== undefined
-    ? msBetween(flags['started-at'], flags['finished-at'])
-    : flags['duration-ms'] === undefined ? 0 : Number(flags['duration-ms'])
+  const stampKey = `${flags.task}-${flags.executor}`
+  let stamp
+  try {
+    stamp = readStart(execDir, stampKey)
+  } catch {
+    throw fail(2, 'timing 文件解析失败：回到 exec-prompt 重新派发')
+  }
+  let durationMs
+  if (flags['started-at'] !== undefined || flags['finished-at'] !== undefined) {
+    if (flags['started-at'] === undefined || flags['finished-at'] === undefined) throw fail(2, '--started-at 与 --finished-at 必须同时给')
+    try {
+      durationMs = msBetween(flags['started-at'], flags['finished-at'])
+    } catch {
+      throw fail(2, '起止时间非法：请用 exec-prompt 重新派发，或给合法的 --started-at/--finished-at')
+    }
+  } else if (flags['duration-ms'] !== undefined) {
+    durationMs = Number(flags['duration-ms'])
+  } else if (stamp) {
+    try {
+      durationMs = durationMsOf(stamp.startedAt)
+    } catch {
+      throw fail(2, '开始时间非法（在未来或差值不为正）：回到 exec-prompt 重新派发')
+    }
+  } else {
+    throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs exec-prompt --rule ${flags.rule} --task ${flags.task} --executor ${flags.executor}`)
+  }
+  if (stamp?.meta?.formatSpecSha && stamp.meta.formatSpecSha !== formatSpecSha()) {
+    throw fail(2, '本轮格式规范已变化：请重开本轮（rule-report --abandon 后 --init）')
+  }
   if (!Number.isFinite(token) || !Number.isFinite(durationMs)) throw fail(2, 'token / duration-ms 必须是数字')
 
   const { outcome, run, submission, reasons } = recordExecRun(flags.rule, flags.task, {
