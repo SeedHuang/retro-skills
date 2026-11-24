@@ -347,6 +347,44 @@ test('CLI --file：question 也可由 defaults 提供（校验与调用同口径
   }
 })
 
+test('CLI record：缺批次打点 → exit 2 不写 run；打点后 duration_ms 为正（TC-QU-03/04）', () => {
+  const { root, understanding } = tempUnderstanding([QUESTION])
+  try {
+    const args = ['--question', 'C01', '--answer', '["C"]', '--model', 'm', '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal']
+    const record = () => spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--root', root, ...args], { encoding: 'utf8' })
+    const no = record()
+    assert.equal(no.status, 2, `${no.stdout}${no.stderr}`)
+    assert.match(no.stderr + no.stdout, /rule-questions\.mjs prompt --rule demo/)
+    assert.equal(existsSync(join(understanding, 'runs')), false)
+
+    mkdirSync(join(understanding, 'timing'), { recursive: true })
+    writeFileSync(join(understanding, 'timing', 'batch-1.json'), JSON.stringify({ key: 'batch-1', startedAt: new Date().toISOString(), meta: { kind: 'understanding' } }))
+    const ok = record()
+    assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
+    const modelDir = join(understanding, 'runs', 'm')
+    const [file] = readdirSync(modelDir)
+    const saved = JSON.parse(readFileSync(join(modelDir, file), 'utf8'))
+    assert.ok(saved.duration_ms > 0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI record：显式 --duration-ms 优先于批次打点', () => {
+  const { root, understanding } = tempUnderstanding([QUESTION])
+  try {
+    mkdirSync(join(understanding, 'timing'), { recursive: true })
+    writeFileSync(join(understanding, 'timing', 'batch-1.json'), JSON.stringify({ key: 'batch-1', startedAt: new Date(Date.now() - 60000).toISOString(), meta: {} }))
+    const r = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--root', root, '--question', 'C01', '--answer', '["C"]', '--model', 'm', '--prompt', 'p1', '--context', 'ctx1', '--attempt-kind', 'normal', '--duration-ms', '1234'], { encoding: 'utf8' })
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const modelDir = join(understanding, 'runs', 'm')
+    const [file] = readdirSync(modelDir)
+    assert.equal(JSON.parse(readFileSync(join(modelDir, file), 'utf8')).duration_ms, 1234)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('status：无 manifest 时 exit 2；未知子命令 exit 2', () => {
   const { root, understanding } = tempUnderstanding()
   try {

@@ -8,15 +8,17 @@ import { spawnSync } from 'node:child_process'
 import { buildLeavesDocument } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { checkQuestions } from '../tools/docgen/models/rules/verify/question-check.mjs'
 import { checkGates } from '../tools/docgen/models/rules/verify/gate-check.mjs'
+import { stampStart } from './lib/timing.mjs'
 import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../tools/docgen/render/index.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
-const RULES_ROOT = resolve(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons')
-
+/** --root 只给测试与迁移用：默认落本仓 */
+let ROOT = REPO
+const rulesRoot = () => join(ROOT, 'tools', 'docgen', 'models', 'rules', 'jsons')
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 
 export function ruleDir(ruleId) {
-  return join(RULES_ROOT, ruleId)
+  return join(rulesRoot(), ruleId)
 }
 
 // 题面结构 lint：断言与元信息混写会制造歧义（C16 的 A/I/I 分裂即此）。
@@ -164,7 +166,7 @@ export function renderPromptText(ruleId) {
     attribution: '归因多选',
   }
   const questions = readJson(join(ruleDir(ruleId), 'understanding', 'questions.json'))
-  const ruleText = readFileSync(join(REPO, 'rules', `${ruleId}.md`), 'utf8').trim()
+  const ruleText = readFileSync(join(ROOT, 'rules', `${ruleId}.md`), 'utf8').trim()
   const blocks = [
     h1(`${ruleId} 理解度测试题`),
     blank(),
@@ -280,6 +282,16 @@ function parseArgs(argv) {
       i += 1
       continue
     }
+    if (argv[i] === '--root') {
+      const v = argv[i + 1]
+      if (!v || v.startsWith('--')) {
+        console.error('InvalidArgs: --root 缺值')
+        process.exit(2)
+      }
+      ROOT = resolve(v)
+      i += 1
+      continue
+    }
     if (argv[i] === '--rule' || argv[i] === '--fact') {
       const key = argv[i] === '--rule' ? 'rule' : 'fact'
       if (key === 'fact' && args.sub !== 'fact') {
@@ -318,7 +330,8 @@ function parseArgs(argv) {
 export function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv)
   if (args.sub === 'prompt') {
-    const outDir = args.out ?? join(ruleDir(args.rule), 'understanding')
+    const undDir = join(ruleDir(args.rule), 'understanding')
+    const outDir = args.out ?? undDir
     if (args.check) {
       const file = join(outDir, 'question.md')
       const current = existsSync(file) ? readFileSync(file, 'utf8') : null
@@ -329,7 +342,22 @@ export function main(argv = process.argv.slice(2)) {
       console.log(`prompt ok：${file}`)
       return 0
     }
+    // 开工守卫（spec §5.3 + AC10）：未 --init 或轮已收尾/放弃 → exit 2，不写题面与打点
+    const ptrFile = join(ruleDir(args.rule), 'execution', 'eval-run.json')
+    let ptr = null
+    if (existsSync(ptrFile)) {
+      try {
+        ptr = readJson(ptrFile)
+      } catch {
+        ptr = null
+      }
+    }
+    if (!ptr || ptr.finishedAt || ptr.abandoned) {
+      console.error(`本轮未开工：先跑 node scripts/rule-report.mjs --init --rule ${args.rule} --model <model>`)
+      return 2
+    }
     const { file } = renderPromptMd(args.rule, outDir)
+    stampStart(undDir, 'batch-1', { kind: 'understanding', promptVersion: 'p1' })
     console.log(`prompt: ${file}`)
     return 0
   }

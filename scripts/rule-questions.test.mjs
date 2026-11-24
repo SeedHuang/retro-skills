@@ -1,7 +1,7 @@
 // 出题 CLI 测试（spec §3.3 / §4.2）：leaves 只读、matrix 落盘、题按域挂叶子、覆盖率实算、fact 执行与记录
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -43,12 +43,29 @@ test('matrix 子命令：落 leaves.json / matrix.json / matrix-leaves.md，不�
   }
 })
 
+/** 临时 root：复制规则正文与题库，可选预置活动轮（spec §5.3 开工守卫） */
+function promptRoot({ active = true } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'rule-prompt-root-'))
+  mkdirSync(join(root, 'rules'), { recursive: true })
+  copyFileSync(join(REPO, 'rules', `${RULE}.md`), join(root, 'rules', `${RULE}.md`))
+  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE)
+  const und = join(base, 'understanding')
+  mkdirSync(und, { recursive: true })
+  copyFileSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', 'questions.json'), join(und, 'questions.json'))
+  if (active) {
+    mkdirSync(join(base, 'execution'), { recursive: true })
+    writeFileSync(join(base, 'execution', 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }))
+  }
+  return { root, und }
+}
+
 test('prompt 子命令：渲染 question.md，含规则正文与 12 题，不含答案字段', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'rule-prompt-'))
+  const out = mkdtempSync(join(tmpdir(), 'rule-prompt-'))
+  const { root, und } = promptRoot()
   try {
-    const r = spawnSync(process.execPath, [CLI, 'prompt', '--rule', RULE, '--out', dir], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, 'prompt', '--rule', RULE, '--root', root, '--out', out], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
-    const md = readFileSync(join(dir, 'question.md'), 'utf8')
+    const md = readFileSync(join(out, 'question.md'), 'utf8')
     assert.match(md, /# 说出口的结论必须有可核出处/)
     assert.match(md, /### C01（缺项多选）/)
     assert.match(md, /### C12（归因多选）/)
@@ -56,8 +73,29 @@ test('prompt 子命令：渲染 question.md，含规则正文与 12 题，不含
     for (const leak of ['assertion', 'wrong_marks', 'keySignature', 'grounding', 'rationale', 'criterion']) {
       assert.ok(!md.includes(leak), `题面泄漏：${leak}`)
     }
+    // 批次打点（spec §4.2）：key=batch-1，meta.promptVersion 非空（TC-QU-02）
+    const batch = JSON.parse(readFileSync(join(und, 'timing', 'batch-1.json'), 'utf8'))
+    assert.equal(batch.key, 'batch-1')
+    assert.ok(Number.isFinite(Date.parse(batch.startedAt)))
+    assert.ok(String(batch.meta.promptVersion).length > 0)
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(out, { recursive: true, force: true })
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('prompt 未开工 → exit 2，提示完整 init 命令，不写题面与打点（TC-QU-01）', () => {
+  const out = mkdtempSync(join(tmpdir(), 'rule-prompt-'))
+  const { root, und } = promptRoot({ active: false })
+  try {
+    const r = spawnSync(process.execPath, [CLI, 'prompt', '--rule', RULE, '--root', root, '--out', out], { encoding: 'utf8' })
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, new RegExp(`node scripts/rule-report\\.mjs --init --rule ${RULE}`))
+    assert.equal(existsSync(join(out, 'question.md')), false)
+    assert.equal(existsSync(join(und, 'timing')), false)
+  } finally {
+    rmSync(out, { recursive: true, force: true })
+    rmSync(root, { recursive: true, force: true })
   }
 })
 

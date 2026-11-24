@@ -8,6 +8,7 @@ import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
 import { readJsonDoc } from './lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
+import { durationMsOf, readStart } from './lib/timing.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -846,7 +847,25 @@ function runRecord(flags) {
   const readings = flags.readings ? parseJsonFlag(flags.readings, 'readings') : []
   const grounding = flags.grounding ? parseJsonFlag(flags.grounding, 'grounding') : []
   const token = flags.token === undefined ? 0 : Number(flags.token)
-  const durationMs = flags['duration-ms'] === undefined ? 0 : Number(flags['duration-ms'])
+  // 时间优先级（spec §4.1）：显式 --duration-ms > 理解度批次打点；都没有 exit 2（不再静默写 0）
+  const understanding = understandingDir(flags.rule, rootOf(flags))
+  let durationMs
+  if (flags['duration-ms'] !== undefined) {
+    durationMs = Number(flags['duration-ms'])
+  } else {
+    let start
+    try {
+      start = readStart(understanding, 'batch-1')
+    } catch {
+      throw fail(2, '批次打点文件解析失败：回到 rule-questions prompt 重新派发')
+    }
+    if (!start) throw fail(2, `缺理解度批次开始时间：先跑 node scripts/rule-questions.mjs prompt --rule ${flags.rule}`)
+    try {
+      durationMs = durationMsOf(start.startedAt)
+    } catch {
+      throw fail(2, '开始时间非法（在未来或差值不为正）：回到 rule-questions prompt 重新派发')
+    }
+  }
   if (!Number.isFinite(token) || !Number.isFinite(durationMs)) throw fail(2, 'token / duration-ms 必须是数字')
   const numFlag = (name) => {
     if (flags[name] === undefined) return undefined
