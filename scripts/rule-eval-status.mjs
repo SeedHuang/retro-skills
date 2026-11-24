@@ -3,7 +3,7 @@
 //   node scripts/rule-eval-status.mjs --rule <id> [--json] [--report-staleness mtime|existence] [--root <dir>]
 //   node scripts/rule-eval-status.mjs --rules a,b [--json]
 // spec：docs/superpowers/specs/2026-11-23-rule-eval-state-probe-design.md §2.1
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'
@@ -33,6 +33,11 @@ function parseArgs(argv) {
     else if (a === '--rules') rulesArg = valueOf(i++, '--rules')
     else if (a === '--json') o.json = true
     else if (a === '--root') o.root = resolve(valueOf(i++, '--root'))
+    else if (a === '--current-model') {
+      const v = valueOf(i++, '--current-model')
+      if (!/^[A-Za-z0-9._-]{1,64}$/.test(v)) throw fail(2, `--current-model 非法：需匹配 [A-Za-z0-9._-]{1,64}（收到 ${JSON.stringify(v)}）`, 'bad_arg')
+      o.currentModel = v
+    }
     else if (a === '--report-staleness') o.staleness = valueOf(i++, '--report-staleness')
     else if (a.startsWith('--report-staleness=')) o.staleness = a.slice('--report-staleness='.length)
     else throw fail(2, `未知参数：${a}`, 'bad_arg')
@@ -71,8 +76,32 @@ function assertKnownRule(root, rule) {
   }
 }
 
-function toRuleOut(st, c) {
-  return {
+function readPointer(root, rule) {
+  try {
+    return JSON.parse(readFileSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json'), 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+/** G0 模型核对门（spec §3）：四值 + 对应 next 行 */
+function modelGateOf(root, rule, st, cls, currentModel) {
+  const state = cls.state
+  if (/^authored-/.test(state) || /^locked-/.test(state) || state === 'unknown') {
+    return { gate: 'unknown', nextLine: 'ask-user: 先确认 authored/locked 状态' }
+  }
+  const m = (st.evidence?.models ?? []).find((x) => x.model === currentModel)
+  if (!m || m.understanding !== 'complete' || m.execution !== 'complete') {
+    return { gate: 'new-model', nextLine: `node scripts/rule-report.mjs --init --rule ${rule} --model ${currentModel}` }
+  }
+  const ptr = readPointer(root, rule)
+  if (!ptr || ptr.abandoned) return { gate: 'unknown', nextLine: 'ask-user: 先 --init 开新轮' }
+  if (ptr.finishedAt) return { gate: 'complete-finished', nextLine: 'ask-user: 是否重跑该模型完整四维评估？（拒绝=重生成报告；同意=按 hash/指纹分流）' }
+  return { gate: 'complete-active', nextLine: `node scripts/rule-report.mjs --finish --rule ${rule} --model ${currentModel}` }
+}
+
+function toRuleOut(st, c, currentModel, root) {
+  const out = {
     rule: st.rule,
     state: c.state,
     marker: { present: st.marker.present, sha256: st.marker.sha256, matches: st.marker.matches },
@@ -89,6 +118,12 @@ function toRuleOut(st, c) {
     lock: { state: st.lock.state, pid: st.lock.pid, lockId: st.lock.lockId ?? null },
     next: c.next,
   }
+  if (currentModel) {
+    const g = modelGateOf(root, st.rule, st, c, currentModel)
+    out.modelGate = g.gate
+    out.next = [...out.next, g.nextLine]
+  }
+  return out
 }
 
 function printHuman(rules) {
@@ -96,6 +131,7 @@ function printHuman(rules) {
   for (const r of rules) {
     lines.push(`rule: ${r.rule}`)
     lines.push(`state: ${r.state}`)
+    if (r.modelGate) lines.push(`modelGate: ${r.modelGate}`)
     lines.push(`marker: present=${r.marker.present} sha256=${r.marker.sha256 ?? '-'} matches=${r.marker.matches}`)
     lines.push(`authored: ok=${r.authored.ok}${r.authored.missing.length ? ` missing=${r.authored.missing.join(',')}` : ''}`)
     lines.push(`models: ${r.models.length}`)
@@ -117,7 +153,7 @@ export function main(argv = process.argv.slice(2)) {
     const rules = o.rules.map((rule) => {
       assertKnownRule(o.root, rule)
       const st = loadRuleState(o.root, rule, { reportStaleness: o.staleness })
-      return toRuleOut(st, classifyRule(st))
+      return toRuleOut(st, classifyRule(st), o.currentModel, o.root)
     })
     if (o.json) {
       process.stdout.write(`${JSON.stringify({ root: o.root, generatedAt: new Date().toISOString(), rules }, null, 2)}\n`)

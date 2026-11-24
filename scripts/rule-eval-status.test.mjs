@@ -1,7 +1,7 @@
 // rule-eval-status CLI 测试：文法 / JSON 契约 / 报告四态 / 只读 / 多 rule 隔离
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -247,4 +247,126 @@ test('rule 数据目录不存在 → exit 2 且 next 提示先建配置', () => 
     assert.equal(typeof j.error.code, 'string')
     assert.match(JSON.stringify(j.next), /questions\.json|配置/)
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── Task 5：G0 --current-model 模型核对门 ──
+function completeRoot({ finished = true, abandoned = false } = {}) {
+  const rule = 'evidence-before-conclusion'
+  const root = mkdtempSync(join(tmpdir(), 'rule-g0-'))
+  cpSync(SRC, join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule), { recursive: true })
+  mkdirSync(join(root, 'rules'), { recursive: true })
+  copyFileSync(join(process.cwd(), 'rules', `${rule}.md`), join(root, 'rules', `${rule}.md`))
+  const reportRel = 'docs/reports/evaluation/rule/20260101000000-demo-four-dim'
+  mkdirSync(join(root, reportRel), { recursive: true })
+  writeFileSync(join(root, reportRel, 'run.json'), JSON.stringify({ rule, model: 'DeepSeek-V4.1-Flash', strictIndependence: true, startedAt: '2026-01-01T00:00:00.000Z', ...(finished ? { finishedAt: '2026-01-01T00:10:00.000Z' } : {}) }))
+  writeFileSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json'), JSON.stringify({ reportDir: reportRel, startedAt: '2026-01-01T00:00:00.000Z', specVersion: 'v14', finishedAt: finished ? '2026-01-01T00:10:00.000Z' : null, abandoned }))
+  return { root, rule }
+}
+
+test('G0-A：complete-finished/active、无指针/已放弃、ask-user 与 JSON', () => {
+  const { root, rule } = completeRoot({ finished: true })
+  try {
+    const r = runCli(['--rule', rule, '--root', root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
+    assert.equal(r.status, 0, r.stderr)
+    const out = JSON.parse(r.stdout)
+    assert.equal(out.rules[0].modelGate, 'complete-finished')
+    assert.ok(out.rules[0].next.some((x) => x.startsWith('ask-user:')))
+
+    const human = runCli(['--rule', rule, '--root', root, '--current-model', 'DeepSeek-V4.1-Flash'])
+    assert.match(human.stdout, /ask-user:/) // TC-G0-14
+
+    rmSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json'))
+    const r2 = runCli(['--rule', rule, '--root', root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
+    assert.equal(JSON.parse(r2.stdout).rules[0].modelGate, 'unknown')
+    assert.ok(JSON.parse(r2.stdout).rules[0].next.some((x) => x.startsWith('ask-user: 先 --init 开新轮')))
+  } finally { rmSync(root, { recursive: true, force: true }) }
+
+  // TC-G0-18：模型完整但指针已放弃 → unknown
+  const ab = completeRoot({ finished: true, abandoned: true })
+  try {
+    const r = runCli(['--rule', ab.rule, '--root', ab.root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
+    assert.equal(JSON.parse(r.stdout).rules[0].modelGate, 'unknown')
+  } finally { rmSync(ab.root, { recursive: true, force: true }) }
+})
+
+test('G0-B：complete-active / new-model / 不完整 / 非法', () => {
+  const active = completeRoot({ finished: false })
+  try {
+    const r = runCli(['--rule', active.rule, '--root', active.root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
+    assert.equal(JSON.parse(r.stdout).rules[0].modelGate, 'complete-active')
+    assert.ok(JSON.parse(r.stdout).rules[0].next.some((x) => x.includes('--finish')))
+  } finally { rmSync(active.root, { recursive: true, force: true }) }
+
+  const other = completeRoot({ finished: true })
+  try {
+    const r = runCli(['--rule', other.rule, '--root', other.root, '--current-model', 'Other-Model', '--json'])
+    assert.equal(JSON.parse(r.stdout).rules[0].modelGate, 'new-model')
+    assert.ok(JSON.parse(r.stdout).rules[0].next.some((x) => x.includes('--init')))
+  } finally { rmSync(other.root, { recursive: true, force: true }) }
+
+  const partial = completeRoot({ finished: true })
+  try {
+    const p = join(partial.root, 'tools', 'docgen', 'models', 'rules', 'jsons', partial.rule, 'execution', 'manifest.json')
+    const m = JSON.parse(readFileSync(p, 'utf8'))
+    delete m.tasks.T01.models['DeepSeek-V4.1-Flash']
+    writeFileSync(p, JSON.stringify(m))
+    const r = runCli(['--rule', partial.rule, '--root', partial.root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
+    assert.equal(JSON.parse(r.stdout).rules[0].modelGate, 'new-model')
+  } finally { rmSync(partial.root, { recursive: true, force: true }) }
+
+  const bad = completeRoot({ finished: true })
+  try {
+    assert.equal(runCli(['--rule', bad.rule, '--root', bad.root, '--current-model', 'M 1', '--json']).status, 2)
+    assert.equal(runCli(['--rule', bad.rule, '--root', bad.root, '--current-model', '', '--json']).status, 2)       // TC-G0-07
+    assert.equal(runCli(['--rule', bad.rule, '--root', bad.root, '--current-model', 'a'.repeat(65), '--json']).status, 2) // TC-G0-13
+  } finally { rmSync(bad.root, { recursive: true, force: true }) }
+})
+
+test('G0-C：缺省不出门、合法点号、未知 rule、两 rule', () => {
+  const { root, rule } = completeRoot({ finished: true })
+  try {
+    const strip = (s) => s.replace(/"generatedAt": "[^"]*"/, '')
+    const a = runCli(['--rule', rule, '--root', root, '--json']).stdout
+    const b = runCli(['--rule', rule, '--root', root, '--json']).stdout
+    assert.equal(strip(a), strip(b)) // TC-G0-19：两次输出一致（除时间戳）
+    const row = JSON.parse(a).rules[0]
+    assert.equal('modelGate' in row, false) // TC-G0-09/19：缺省不出门
+    assert.deepEqual(Object.keys(row).sort(), ['authored', 'lock', 'marker', 'models', 'next', 'report', 'rule', 'state'])
+
+    const dotted = runCli(['--rule', rule, '--root', root, '--current-model', 'M1.Alt-2', '--json'])
+    assert.equal(dotted.status, 0) // TC-G0-11：点/连字符不判非法
+    assert.ok(['new-model', 'complete-active', 'complete-finished', 'unknown'].includes(JSON.parse(dotted.stdout).rules[0].modelGate))
+
+    const R2 = 'demo2'
+    cpSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule), join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', R2), { recursive: true })
+    copyFileSync(join(root, 'rules', `${rule}.md`), join(root, 'rules', `${R2}.md`))
+    const two = runCli(['--rules', `${rule},${R2}`, '--root', root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
+    assert.equal(two.status, 0) // TC-G0-10：每条 rule 各一个 modelGate
+    assert.equal(JSON.parse(two.stdout).rules.length, 2)
+    assert.ok(JSON.parse(two.stdout).rules.every((x) => x.modelGate === 'complete-finished'))
+  } finally { rmSync(root, { recursive: true, force: true }) }
+
+  const unknown = completeRoot({ finished: true })
+  try {
+    assert.equal(runCli(['--rule', 'no-such', '--root', unknown.root, '--current-model', 'M1', '--json']).status, 2) // TC-G0-12
+  } finally { rmSync(unknown.root, { recursive: true, force: true }) }
+})
+
+test('G0-D：authored/locked → unknown', () => {
+  const authored = makeRoot()
+  try {
+    rmSync(join(authored.root, 'tools', 'docgen', 'models', 'rules', 'jsons', authored.rule, 'understanding', 'questions.json'))
+    const r = runCli(['--rule', authored.rule, '--root', authored.root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
+    const row = JSON.parse(r.stdout).rules[0]
+    assert.equal(row.modelGate, 'unknown') // TC-G0-05
+    assert.ok(row.next.some((x) => x.includes('ask-user: 先确认 authored/locked 状态'))) // TC-G0-15
+  } finally { rmSync(authored.root, { recursive: true, force: true }) }
+
+  const locked = makeRoot()
+  try {
+    mkdirSync(join(locked.root, 'tmp', 'rule-eval-locks'), { recursive: true })
+    writeFileSync(join(locked.root, 'tmp', 'rule-eval-locks', `${locked.rule}.lock`), JSON.stringify({ lockId: 's1:demo:M1', pid: process.pid, startedAt: new Date().toISOString(), model: 'M1', session: 's1' }))
+    const r = runCli(['--rule', locked.rule, '--root', locked.root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
+    assert.equal(JSON.parse(r.stdout).rules[0].modelGate, 'unknown') // TC-G0-06
+  } finally { rmSync(locked.root, { recursive: true, force: true }) }
 })
