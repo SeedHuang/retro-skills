@@ -52,6 +52,19 @@ function treeFingerprint(dir) {
 
 const runCli = (args, opts = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', ...opts })
 
+test('legacy-no-marker 的 next 仍是 dry-run clean，且按 next 执行后不删产物（AC7 / TC-ST-01）', () => {
+  const { root, rule } = makeRoot()
+  try {
+    seedEvidence(root, rule, 'm1')
+    const r = classifyRule(loadRuleState(root, rule))
+    assert.equal(r.state, 'legacy-no-marker')
+    assert.match(r.next[0], /rule-clean\.mjs .*--if-rule-changed/)
+    const clean = spawnSync(process.execPath, [join(HERE, 'rule-clean.mjs'), '--rule', rule, '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
+    assert.equal(clean.status, 0, clean.stderr)
+    assert.ok(existsSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'understanding/runs/m1')), '无标记不得误删证据')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('--rule 与 --rules 同给 → exit 2', () => {
   const { root, rule } = makeRoot()
   try {
