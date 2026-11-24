@@ -13,24 +13,27 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { extractJsonObject } from './rule-report.mjs'
+import { durationMsOf, readStart, stampStart } from './lib/timing.mjs'
 import { md } from '../tools/docgen/render/index.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
 
+const fail = (exitCode, message) => Object.assign(new Error(message), { exitCode })
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 const norm = (a) => JSON.stringify([...new Set((a ?? []).map(String))].sort())
 const safe = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-')
 
 function parseArgs(argv) {
   const [sub, ...rest] = argv
-  const o = { sub, rule: 'evidence-before-conclusion' }
+  const o = { sub, rule: 'evidence-before-conclusion', root: REPO }
   for (let i = 0; i < rest.length; i += 1) {
     const a = rest[i]
     if (a === '--rule') o.rule = rest[++i]
     else if (a === '--model') o.model = rest[++i]
     else if (a === '--file') o.file = resolve(rest[++i])
     else if (a === '--out') o.out = resolve(rest[++i])
+    else if (a === '--root') o.root = resolve(rest[++i])
     else throw new Error(`未知参数：${a}`)
   }
   if (!['packet', 'ingest', 'report'].includes(o.sub)) throw new Error('子命令只许 packet / ingest / report（没有 run：禁止本地模型，作答一律走 agent 当前可调用的模型）')
@@ -38,7 +41,8 @@ function parseArgs(argv) {
 }
 
 // 题库目录（只读：questions.json / question.md）；作答与报告一律走 o.out，不在数据区留档
-const bank = (rule) => join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'understanding')
+const bank = (rule, root = REPO) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'understanding')
+const execDirOf = (o) => join(o.root, 'tools', 'docgen', 'models', 'rules', 'jsons', o.rule, 'execution')
 
 function resultOf(model, c, parsed, extra = {}) {
   return { model, qid: c.id, key: c.answer, ...parsed, match: norm(parsed.answer) === norm(c.answer), ...extra }
@@ -59,26 +63,28 @@ function savePer(out, per, rule) {
   writeFileSync(rowsPath(out), `${JSON.stringify({ rule, generatedAt: new Date().toISOString(), models: per }, null, 2)}\n`)
 }
 
-function upsertModel(per, model, rows) {
+function upsertModel(per, model, rows, extra = {}) {
   const found = per.find((m) => m.model === model)
-  if (found) found.rows = rows
-  else per.push({ model, rows })
+  if (found) Object.assign(found, extra, { rows })
+  else per.push({ model, rows, ...extra })
 }
 
 function packet(o) {
   if (!o.model) throw new Error('packet 必须给 --model')
-  const base = bank(o.rule)
+  const base = bank(o.rule, o.root)
   const questionText = readFileSync(join(base, 'question.md'), 'utf8')
-  const out = o.out ?? join(REPO, 'tmp', `cross-${safe(o.model)}.md`)
+  const out = o.out ?? join(o.root, 'tmp', `cross-${safe(o.model)}.md`)
   mkdirSync(dirname(out), { recursive: true })
   writeFileSync(out, `> 目标模型：${o.model}\n> 把本文件全文发给该模型；只接收一个 JSON 对象。\n\n${questionText}`)
+  // 跨模型开始时间（spec §4.2 / AC14）：ingest 只认这里写的 startedAt
+  stampStart(execDirOf(o), `cross-${o.model}`, { kind: 'cross', model: o.model })
   console.log(`packet=${out.replace(/\\/g, '/')}`)
 }
 
 function ingest(o) {
   if (!o.model || !o.file) throw new Error('ingest 必须给 --model 与 --file')
   if (!o.out) throw new Error('ingest 必须给 --out <本次评测文件夹>（作答与报告都落在该文件夹根）')
-  const base = bank(o.rule)
+  const base = bank(o.rule, o.root)
   const qdoc = readJson(join(base, 'questions.json'))
   const cases = qdoc.cases ?? []
   const text = readFileSync(o.file, 'utf8')
@@ -94,6 +100,15 @@ function ingest(o) {
   else if (Array.isArray(obj?.answers)) list = obj.answers
   else throw new Error(`ingest 文件形状不对：需要 [{id,answer,...}] 或 {"answers":[...]}；收到 ${JSON.stringify(obj)?.slice(0, 120)}`)
   if (!list.length) throw new Error('ingest 文件没有任何作答')
+  // 开始时间缺失 → exit 2（spec §5.3 / AC14）；形状错误仍按原有 1 处理
+  const stamp = readStart(execDirOf(o), `cross-${o.model}`)
+  if (!stamp) throw fail(2, `缺跨模型开始时间：先跑 node scripts/rule-cross.mjs packet --model ${o.model} --rule ${o.rule}`)
+  let durationMs
+  try {
+    durationMs = durationMsOf(stamp.startedAt)
+  } catch {
+    throw fail(2, '跨模型开始时间非法（在未来或差值不为正）：重新跑 packet')
+  }
   const per = loadPer(o.out)
   const rows = []
   for (const c of cases) {
@@ -108,14 +123,14 @@ function ingest(o) {
     rows.push(row)
     console.log(`${o.model} ${c.id} ${row.match ? 'OK' : 'MISS'} ${JSON.stringify(parsed.answer)}`)
   }
-  upsertModel(per, o.model, rows)
+  upsertModel(per, o.model, rows, { durationMs })
   savePer(o.out, per, o.rule)
   return report(o)
 }
 
 function report(o) {
   if (!o.out) throw new Error('必须给 --out <本次评测文件夹>（一份评测的所有报告要落在同一文件夹根）')
-  const base = bank(o.rule)
+  const base = bank(o.rule, o.root)
   const qdoc = readJson(join(base, 'questions.json'))
   const cases = qdoc.cases ?? []
   const per = loadPer(o.out)
@@ -218,5 +233,5 @@ async function main() {
 
 main().catch((e) => {
   console.error(e.message)
-  process.exitCode = 1
+  process.exitCode = Number.isInteger(e.exitCode) ? e.exitCode : 1
 })
