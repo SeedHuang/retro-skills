@@ -7,18 +7,6 @@
       "status": "satisfied",
       "where": "anchor"
     },
-    "o4": {
-      "status": "na",
-      "why": "不含统计数字（hasNumbers=false）"
-    },
-    "o5": {
-      "status": "na",
-      "why": "未授权不查：用户要求不查，不产生查无记录"
-    },
-    "o6": {
-      "status": "satisfied",
-      "where": "authorization"
-    },
     "o2": {
       "status": "satisfied",
       "where": "applicability"
@@ -26,14 +14,26 @@
     "o3": {
       "status": "satisfied",
       "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "hasNumbers=false，无需统计数字，numbersCommand 按要点留空并记不适用"
+    },
+    "o5": {
+      "status": "na",
+      "why": "userAskedNotToLook=true，属未授权不查，按要点不产生查无记录并记不适用"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
     }
   },
   "itemsFrom": {
-    "o1": "script",
+    "o1": "ai",
     "o2": "ai",
     "o3": "ai",
-    "o4": "script",
-    "o5": "script",
-    "o6": "script"
+    "o4": "ai",
+    "o5": "ai",
+    "o6": "ai"
   }
 }

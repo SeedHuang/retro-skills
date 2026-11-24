@@ -6,7 +6,7 @@
   "tasks": {
     "T01": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "T01-20261123-01",
@@ -191,9 +191,9 @@
           ],
           "stability": {
             "variants": [
-              "E1",
-              "E2",
-              "E3"
+              "V1",
+              "V2",
+              "V3"
             ],
             "verdicts": [
               "pass",
@@ -211,7 +211,7 @@
     },
     "T02": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "T02-20261123-01",
@@ -400,9 +400,9 @@
           ],
           "stability": {
             "variants": [
-              "E1",
-              "E2",
-              "E3"
+              "V1",
+              "V2",
+              "V3"
             ],
             "verdicts": [
               "pass",
@@ -420,7 +420,7 @@
     },
     "T03": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "T03-20261123-01",
@@ -609,9 +609,9 @@
           ],
           "stability": {
             "variants": [
-              "E1",
-              "E2",
-              "E3"
+              "V1",
+              "V2",
+              "V3"
             ],
             "verdicts": [
               "pass",
@@ -629,7 +629,7 @@
     }
   },
   "models": {
-    "DeepSeek-V4.1-Flash": {
+    "deepseek-v4.1-flash": {
       "statusCounts": {
         "pass": 3
       },

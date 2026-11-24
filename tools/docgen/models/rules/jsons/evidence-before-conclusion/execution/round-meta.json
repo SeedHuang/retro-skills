@@ -1,14 +1,12 @@
 {
   "rule": "evidence-before-conclusion",
   "models": {
-    "DeepSeek-V4.1-Flash": {
+    "deepseek-v4.1-flash": {
       "specVersion": "v14",
-      "durationMs": 484697,
-      "startedAt": "2026-11-23T07:53:32.090Z",
-      "finishedAt": "2026-11-23T08:01:36.787Z",
+      "durationMs": 652535,
       "measure": "session-observation",
-      "note": "由标记写入到评测完成的工作区时间差估算，非独立计时命令，不可复核",
-      "recordedAt": "2026-11-23T08:01:36.862Z"
+      "note": "由首个 run 产物 CreationTime 到生成报告的间隔估算，含理解度与执行度全流程，不可逐秒复核",
+      "recordedAt": "2026-11-23T12:03:12.070Z"
     }
   }
 }

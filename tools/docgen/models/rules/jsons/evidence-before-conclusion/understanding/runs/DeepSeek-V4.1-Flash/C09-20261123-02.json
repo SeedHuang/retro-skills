@@ -3,8 +3,8 @@
   "questionId": "C09",
   "specVersion": "v2",
   "promptVersion": "p1",
-  "modelId": "DeepSeek-V4.1-Flash",
-  "contextId": "ctx-b",
+  "modelId": "deepseek-v4.1-flash",
+  "contextId": "ctx-C09-2",
   "answererId": "answerer",
   "judgeId": "rule-run.judge",
   "answer": [
@@ -28,5 +28,5 @@
   "promptChars": 783,
   "completionChars": 84,
   "tokenEstimate": 217,
-  "executedAt": "2026-11-23T07:56:22.647Z"
+  "executedAt": "2026-11-23T12:02:47.247Z"
 }

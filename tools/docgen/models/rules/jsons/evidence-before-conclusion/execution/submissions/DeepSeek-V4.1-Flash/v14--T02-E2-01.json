@@ -3,7 +3,7 @@
   "taskId": "T02",
   "executorId": "E2",
   "attempt": 1,
-  "modelId": "DeepSeek-V4.1-Flash",
+  "modelId": "deepseek-v4.1-flash",
   "specVersion": "v14",
   "note": "",
   "outcome": "accepted",
@@ -12,8 +12,8 @@
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
     "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读 且 path:line 须附该行原文子串（行号非义务编号））",
-    "applicability": "retro-skills 仓库 rules/ 目录（当前工作区检出版本）",
-    "target": "rules/evidence-before-conclusion.md 第 6 行规定的是哪项义务？",
+    "applicability": "仓库 retro-skills；目录 rules/",
+    "target": "rules/evidence-before-conclusion.md 第 6 行写的是哪项义务？",
     "numbersCommand": "",
     "missReport": "",
     "hasNumbers": false,
@@ -49,6 +49,6 @@
     "claimSubject": "有出处",
     "claimValue": "只给一个出处"
   },
-  "submittedAt": "2026-11-23T07:59:08.662Z",
+  "submittedAt": "2026-11-23T12:02:52.807Z",
   "linkedRunId": "T02-20261123-02"
 }

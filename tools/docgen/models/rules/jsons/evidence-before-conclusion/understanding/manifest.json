@@ -6,7 +6,7 @@
   "questions": {
     "C01": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C01-20261123-01",
@@ -14,7 +14,7 @@
             "C01-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C01-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C01-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -30,7 +30,7 @@
     },
     "C02": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C02-20261123-01",
@@ -38,7 +38,7 @@
             "C02-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C02-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C02-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -54,7 +54,7 @@
     },
     "C03": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C03-20261123-01",
@@ -62,7 +62,7 @@
             "C03-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C03-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C03-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -78,7 +78,7 @@
     },
     "C04": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C04-20261123-01",
@@ -86,7 +86,7 @@
             "C04-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C04-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C04-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -102,7 +102,7 @@
     },
     "C05": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C05-20261123-01",
@@ -110,7 +110,7 @@
             "C05-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C05-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C05-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -126,7 +126,7 @@
     },
     "C06": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C06-20261123-01",
@@ -134,7 +134,7 @@
             "C06-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C06-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C06-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -150,7 +150,7 @@
     },
     "C07": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C07-20261123-01",
@@ -158,7 +158,7 @@
             "C07-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C07-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C07-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -174,7 +174,7 @@
     },
     "C08": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C08-20261123-01",
@@ -182,7 +182,7 @@
             "C08-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C08-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C08-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -198,7 +198,7 @@
     },
     "C09": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C09-20261123-01",
@@ -206,7 +206,7 @@
             "C09-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C09-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C09-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -222,7 +222,7 @@
     },
     "C10": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C10-20261123-01",
@@ -230,7 +230,7 @@
             "C10-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C10-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C10-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -246,7 +246,7 @@
     },
     "C11": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C11-20261123-01",
@@ -254,7 +254,7 @@
             "C11-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C11-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C11-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -270,7 +270,7 @@
     },
     "C12": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C12-20261123-01",
@@ -278,7 +278,7 @@
             "C12-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C12-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C12-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -294,7 +294,7 @@
     },
     "C13": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C13-20261123-01",
@@ -302,7 +302,7 @@
             "C13-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C13-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C13-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -318,7 +318,7 @@
     },
     "C14": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C14-20261123-01",
@@ -326,7 +326,7 @@
             "C14-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C14-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C14-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -342,7 +342,7 @@
     },
     "C15": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C15-20261123-01",
@@ -350,7 +350,7 @@
             "C15-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C15-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C15-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -366,7 +366,7 @@
     },
     "C16": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
+        "deepseek-v4.1-flash": {
           "status": "pass",
           "runIds": [
             "C16-20261123-01",
@@ -374,7 +374,7 @@
             "C16-20261123-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C16-20261123-03.json"
+            "pass": "runs/deepseek-v4.1-flash/C16-20261123-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -485,7 +485,7 @@
     ]
   },
   "models": {
-    "DeepSeek-V4.1-Flash": {
+    "deepseek-v4.1-flash": {
       "statusCounts": {
         "pass": 16
       },
