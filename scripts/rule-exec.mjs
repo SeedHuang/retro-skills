@@ -926,7 +926,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
       runIds: three.map((r) => r.run.runId),
       runs: rows,
       exemptions,
-      stability: { variants, verdicts, valid: stabilityOk, determinismOnly },
+      stability: { variants, verdicts, valid: stabilityOk, determinismOnly, ...(stability.every((s) => typeof s?.elapsedMs === 'number') ? { elapsedMs: stability.map((s) => s.elapsedMs) } : {}) },
       // 一次通过判定门只作前置门（spec §1）：次数只作诊断，不折算分数；按模型圈定提交史（spec 多模型 §4.2-2）
       ...deriveFirstPass(execDir, taskId, specVersion, { modelId: m }),
       reasons,
@@ -1105,6 +1105,38 @@ function runExecPrompt(flags) {
     kind: 'exec',
     task: flags.task,
     executor: flags.executor,
+    formatSpecSha: formatSpecSha(),
+  })
+  return 0
+}
+
+/** stability-prompt：派发稳定性换问法文本并写开始时间；judge 据此写三变体时长（spec §2.1 / AC15） */
+function runStabilityPrompt(flags) {
+  need(flags, ['rule', 'task', 'variant'])
+  const execDir = execDirOf(flags)
+  assertActiveRun(execDir, flags.rule, flags.model)
+  const task = loadTasks(execDir).tasks?.find((t) => t.id === flags.task)
+  if (!task) throw fail(2, `无此任务：${flags.task}`)
+  const variantText = flags['variant-text-file'] ? readFileSync(resolve(flags['variant-text-file']), 'utf8').trim() : ''
+  const text = [
+    `# 稳定性派发：task=${flags.task} variant=${flags.variant}`,
+    '',
+    '## 任务',
+    String(task.task ?? ''),
+    ...(variantText ? ['', '## 问法变体', variantText] : []),
+    '',
+    '## 作答格式',
+    FORMAT_SPEC,
+    '',
+    '## 指纹',
+    `format-spec-sha: ${formatSpecSha()}`,
+    '',
+  ].join('\n')
+  process.stdout.write(text)
+  stampStart(execDir, `stability-${flags.task}-${flags.variant}`, {
+    kind: 'stability',
+    task: flags.task,
+    variant: flags.variant,
     formatSpecSha: formatSpecSha(),
   })
   return 0
@@ -1530,6 +1562,23 @@ function runJudge(flags) {
   const stability = resolveStability(flags)
   const attribution = flags.attribution ? jsonFlag(flags.attribution, 'attribution') : undefined
   const execDir = execDirOf(flags)
+  // 稳定性变体时长（spec §4.2 / AC15）：三变体各需 stability-prompt 打点，缺一即 exit 2
+  for (const s of stability) {
+    const variant = s?.variant
+    if (!variant) continue
+    let start
+    try {
+      start = readStart(execDir, `stability-${flags.task}-${variant}`)
+    } catch {
+      throw fail(2, '稳定性打点文件解析失败：回到 stability-prompt 重新派发')
+    }
+    if (!start) throw fail(2, `缺稳定性开始时间：先跑 node scripts/rule-exec.mjs stability-prompt --rule ${flags.rule} --task ${flags.task} --variant ${variant}`)
+    try {
+      s.elapsedMs = durationMsOf(start.startedAt)
+    } catch {
+      throw fail(2, '稳定性开始时间非法（在未来或差值不为正）：回到 stability-prompt 重新派发')
+    }
+  }
   const rd = resolveReplaysDir(execDir, flags['replays-dir'])
   const manifestOut = flags['manifest-out'] ? resolve(flags['manifest-out']) : undefined
   const writeRuns = flags['no-write-runs'] ? false : !manifestOut
@@ -1647,7 +1696,7 @@ function runRoundMeta(flags) {
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta）`)
+    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
@@ -1658,6 +1707,7 @@ export function main(argv = process.argv.slice(2)) {
     if (sub === 'ab') return runAb(flags)
     if (sub === 'status') return runStatus(flags)
     if (sub === 'round-meta') return runRoundMeta(flags)
+    if (sub === 'stability-prompt') return runStabilityPrompt(flags)
     return runJudge(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)

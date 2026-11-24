@@ -1001,6 +1001,44 @@ test('replay-input 无活动轮 → exit 2 且不写 timing', () => {
   }
 })
 
+// ── Task 9：稳定性变体计时（AC15）──
+test('AC15：stability-prompt 写三变体打点；judge 缺任一 → exit 2，齐备则 elapsedMs 全为正', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    seedReplays(execDir, runIds)
+    const stabFile = join(root, 'stability.json')
+    writeFileSync(stabFile, JSON.stringify(PASS_STABILITY))
+    const judge = () => spawnSync(process.execPath, [CLI, 'judge', '--rule', 'demo', '--task', 'T01', '--root', root, '--stability-file', stabFile], { encoding: 'utf8' })
+
+    const no = judge()
+    assert.equal(no.status, 2, `${no.stdout}${no.stderr}`)
+    assert.match(no.stderr + no.stdout, /stability-prompt/)
+
+    const variantText = join(root, 'variant.txt')
+    writeFileSync(variantText, '请换一种问法作答。\n')
+    for (const v of ['v1', 'v2', 'v3']) {
+      const p = spawnSync(process.execPath, [CLI, 'stability-prompt', '--rule', 'demo', '--task', 'T01', '--variant', v, '--variant-text-file', variantText, '--root', root], { encoding: 'utf8' })
+      assert.equal(p.status, 0, p.stderr)
+      assert.match(p.stdout, /稳定性派发/)
+      const stamp = JSON.parse(readFileSync(timingFileOf(execDir, `stability-T01-${v}`), 'utf8'))
+      assert.equal(stamp.key, `stability-T01-${v}`)
+      assert.equal(stamp.meta.kind, 'stability')
+      assert.equal(stamp.meta.variant, v)
+    }
+
+    const ok = judge()
+    assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
+    const manifest = JSON.parse(readFileSync(join(execDir, 'manifest.json'), 'utf8'))
+    const st = manifest.tasks.T01.models['test-model'].stability
+    assert.deepEqual(st.variants, ['v1', 'v2', 'v3'])
+    assert.equal(st.elapsedMs.length, 3)
+    assert.ok(st.elapsedMs.every((n) => n > 0))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('record --elements：缺 format-spec-sha 行 → exit 1，submissions/ 与 runs/ 均不新增', () => {
   const { root, execDir } = tempExec()
   try {
