@@ -1186,3 +1186,94 @@ test('未设预算 → 报告写「未设预算」', () => {
     assert.match(md, /未设预算/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+// ── 预算门修复项：告警边界 / 幂等 init / 严格十进制 / 门返回值 / 必填与落盘 ──
+test('预算告警边界：limit=13 / spent=11.7 触发 BUDGET_WARN（整数分比较）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '13').status, 0)
+    const r = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '11.7')
+    assert.equal(r.status, 0, r.stderr)
+    assert.match(r.stdout, /BUDGET_WARN/)
+    assert.ok(readJsonAt(join(root, pointerOf(root).reportDir, 'budget.json')).warnedAt)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--init --budget 50 写 budget.json 形状与 strictIndependence；报告积分行 10/50', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    const dir = pointerOf(root).reportDir
+    assert.deepEqual(readJsonAt(join(root, dir, 'budget.json')), { limit: 50, spent: 0, warnedAt: null, entries: [] })
+    assert.equal(readJsonAt(join(root, dir, 'run.json')).strictIndependence, true)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10').status, 0)
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    assert.match(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /10\/50/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('已完成轮再 --init --budget → exit 2，预算不落盘', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1').status, 0)
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const dir = pointerOf(root).reportDir
+    assert.equal(existsSync(join(root, dir, 'budget.json')), false)
+    const again = runReport(root, '--model', REAL_MODEL, '--init', '--budget', '50')
+    assert.equal(again.status, 2, `${again.stdout}${again.stderr}`)
+    assert.match(again.stderr, /预算只能在 --init 时设定/)
+    assert.equal(existsSync(join(root, dir, 'budget.json')), false)
+    assert.equal(readdirSync(join(root, 'docs', 'reports', 'evaluation', 'rule')).length, 1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('预算数值只收十进制：--budget 1e3 / --credits 0x10 / 带空格 → exit 2', () => {
+  const root = fullFixture()
+  try {
+    const b = runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '1e3')
+    assert.equal(b.status, 2, `${b.stdout}${b.stderr}`)
+    assert.equal(existsSync(join(realRuleDir(root), 'execution', 'eval-run.json')), false)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '0x10').status, 2)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', ' 10').status, 2)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10.123').status, 2)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--add-credits 缺 --credits → exit 2 并提示必填', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    const r = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1')
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /--credits 必填/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('--budget 0 → exit 2 且零落盘（无指针、无报告目录、无 budget.json）', () => {
+  const root = fullFixture()
+  try {
+    const markerFile = join(realRuleDir(root), 'rule-hash.json')
+    const markerBefore = readFileSync(markerFile, 'utf8')
+    const r = runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '0')
+    assert.equal(r.status, 2)
+    assert.equal(existsSync(join(realRuleDir(root), 'execution', 'eval-run.json')), false)
+    assert.equal(existsSync(join(root, 'docs', 'reports', 'evaluation', 'rule')), false)
+    assert.equal(readFileSync(markerFile, 'utf8'), markerBefore, '标记不得被改写')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('已收尾轮再 --add-credits → exit 2', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10').status, 0)
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const r = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S2', '--credits', '5')
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /本轮已收尾/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

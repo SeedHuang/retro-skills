@@ -915,6 +915,12 @@ export function buildExecutionSection(root, rule, { modelId } = {}) {
 
 // ── 整轮状态机（spec §5.1）：--init / --finish / --abandon ──
 const failReport = (exitCode, message) => Object.assign(new Error(message), { exitCode })
+const DECIMAL_ARG = /^\d+(\.\d{1,2})?$/
+/** CLI 数值参数只收十进制（拒 1e3 / 0x10 / 前后空白），最多 2 位小数 */
+const parseDecimalArg = (raw, name) => {
+  if (typeof raw !== 'string' || !DECIMAL_ARG.test(raw)) throw failReport(2, `${name} 必须是十进制数（最多 2 位小数）`)
+  return Number(raw)
+}
 const writeJsonFile = (p, v) => {
   mkdirSync(dirname(p), { recursive: true })
   writeFileSync(p, `${JSON.stringify(v, null, 2)}\n`)
@@ -942,7 +948,10 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
   if (existsSync(ptrFile)) {
     const ptr = readJsonIf(ptrFile)
     if (!ptr.finishedAt && !ptr.abandoned) throw failReport(2, '存在未完成轮：先跑 --finish，或 --abandon 后重开')
-    if (ptr.finishedAt && !ptr.abandoned) return { reportDir: join(root, ptr.reportDir), startedAt: ptr.startedAt, idempotent: true }
+    if (ptr.finishedAt && !ptr.abandoned) {
+      if (budget !== undefined) throw failReport(2, '本轮已完成：预算只能在 --init 时设定，请开新轮')
+      return { reportDir: join(root, ptr.reportDir), startedAt: ptr.startedAt, idempotent: true }
+    }
     // 已放弃：继续建新轮
   }
   const ruleText = join(root, 'rules', `${rule}.md`)
@@ -1015,7 +1024,7 @@ export function addCredits({ root = REPO_ROOT, rule, sessionId, credits, estimat
   const spent = round2((state.spent ?? 0) + credits)
   let warnedAt = state.warnedAt ?? null
   let warn = false
-  if (warnedAt === null && spent >= state.limit * 0.9) {
+  if (warnedAt === null && Math.round(spent * 100) >= Math.round(state.limit * 90)) {
     warnedAt = now.toISOString()
     warn = true
   }
@@ -1035,7 +1044,7 @@ export function budgetGate({ root = REPO_ROOT, rule }) {
   const spent = budget.spent ?? 0
   if (spent >= budget.limit) throw failReport(2, `BUDGET_EXCEEDED：积分已用 ${spent}/${budget.limit}，不得收尾`)
   if (!(budget.entries ?? []).length) throw failReport(2, `BUDGET_UNMEASURED：本轮设了预算 ${budget.limit} 但没有用量登记（--add-credits）`)
-  return { ok: true }
+  return { ok: true, spent, limit: budget.limit }
 }
 
 /** 分段时长：各段起点取该 kind 的最早打点，段末一律取收尾时刻（spec §4.2 §5） */
@@ -1156,8 +1165,8 @@ function parseArgs(argv) {
     else if (a === '--finish') opts.finish = true
     else if (a === '--abandon') opts.abandon = true
     else if (a === '--add-credits') opts['add-credits'] = true
-    else if (a === '--budget') opts.budget = Number(argv[++i])
-    else if (a === '--credits') opts.credits = Number(argv[++i])
+    else if (a === '--budget') opts.budget = argv[++i]
+    else if (a === '--credits') opts.credits = argv[++i]
     else if (a === '--session-id') opts['session-id'] = argv[++i]
     else if (a === '--estimated') opts.estimated = true
   }
@@ -1173,7 +1182,8 @@ export function main(argv = process.argv.slice(2)) {
     if (modes.length === 1) {
       if (!opt.model) throw failReport(2, '--model 必填')
       if (opt.init) {
-        const r = initRun({ root: opt.root, rule: opt.rule, model: opt.model, specVersion: opt['spec-version'], budget: opt.budget })
+        const budget = opt.budget === undefined ? undefined : parseDecimalArg(opt.budget, '--budget')
+        const r = initRun({ root: opt.root, rule: opt.rule, model: opt.model, specVersion: opt['spec-version'], budget })
         console.log(`init=${relative(opt.root, r.reportDir).replace(/\\/g, '/')}${r.idempotent ? '（已完成轮，幂等返回）' : ''}`)
         return 0
       }
@@ -1184,7 +1194,9 @@ export function main(argv = process.argv.slice(2)) {
       }
       if (opt['add-credits']) {
         if (!opt['session-id']) throw failReport(2, '--session-id 必填')
-        const r = addCredits({ root: opt.root, rule: opt.rule, sessionId: opt['session-id'], credits: opt.credits, estimated: opt.estimated })
+        if (opt.credits === undefined) throw failReport(2, '--credits 必填')
+        const credits = parseDecimalArg(opt.credits, '--credits')
+        const r = addCredits({ root: opt.root, rule: opt.rule, sessionId: opt['session-id'], credits, estimated: opt.estimated })
         console.log(`credits=${r.spent}/${r.limit} session=${opt['session-id']}`)
         if (r.warn) console.log(`BUDGET_WARN：本轮积分已用 ${r.spent}/${r.limit}（≥90%）`)
         return 0
