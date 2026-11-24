@@ -1131,3 +1131,58 @@ test('AC13：迁移前后 §3/§4 数据行一致（§3 忽略最后一列证据
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// ── 积分预算门（spec §6 / --budget / --add-credits）──
+const reportFile = (root, model) => join(root, pointerOf(root).reportDir, `rule-four-dim-report-${model}.md`)
+
+test('预算 45/50 写 warnedAt 并输出 BUDGET_WARN；50 时拒绝收尾', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    const a = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '45')
+    assert.equal(a.status, 0, a.stderr)
+    assert.match(a.stdout, /BUDGET_WARN/)
+    const b = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S2', '--credits', '5')
+    assert.equal(b.status, 0)
+    assert.doesNotMatch(b.stdout, /BUDGET_WARN/)
+    const fin = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(fin.status, 2)
+    assert.match(fin.stderr, /BUDGET_EXCEEDED/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('启用预算但零用量 → BUDGET_UNMEASURED；未启用 → BUDGET_DISABLED；非法值 → exit 2', () => {
+  const root = fullFixture()
+  try {
+    runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50')
+    ageRound(root)
+    const fin = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(fin.status, 2)
+    assert.match(fin.stderr, /BUDGET_UNMEASURED/)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '1.234').status, 2)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '-1').status, 2)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', 'abc').status, 2)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+  const r0 = fullFixture()
+  try {
+    assert.equal(runReport(r0, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '0').status, 2)
+  } finally { rmSync(r0, { recursive: true, force: true }) }
+  const r2 = fullFixture()
+  try {
+    runReport(r2, '--model', REAL_MODEL, '--init', '--spec-version', 'v1')
+    const r = runReport(r2, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10')
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /BUDGET_DISABLED/)
+  } finally { rmSync(r2, { recursive: true, force: true }) }
+})
+
+test('未设预算 → 报告写「未设预算」', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1').status, 0)
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const md = readFileSync(reportFile(root, REAL_MODEL), 'utf8')
+    assert.match(md, /未设预算/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

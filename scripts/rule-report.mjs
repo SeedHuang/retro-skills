@@ -198,6 +198,8 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const answerTokens = answerTokenStats(root, cfg.rule, { modelId })
   const slim = replaySlimStats(root, cfg.rule, { modelId })
   const limits = readJsonIf(cfg.limits)
+  const budget = activeBudget(root, cfg.rule)
+  const budgetText = budget ? `${budget.spent ?? 0}/${budget.limit}` : '未设预算'
   // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
   const factResult = fact ?? factGate(root, cases, answers)
 
@@ -320,6 +322,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
         roundMeta
           ? ['端到端总时长（轮次）', `${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms）`, { raw: `${roundMeta.source}（measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}）` }]
           : ['端到端总时长（轮次）', '未度量', 'run.json（rule-report --finish 写入）或 execution/round-meta.json（legacy）'],
+        ['积分', budgetText, budget ? { raw: 'budget.json（--init --budget 与 --add-credits 登记）' } : 'run.json（--init 时未给 --budget）'],
       ],
     }),
   ].join('\n')
@@ -928,8 +931,10 @@ export function resolveReportDir(root, rule, now = new Date()) {
   return reportDirFor(root, rule, now)
 }
 
-export function initRun({ root = REPO_ROOT, rule, model, specVersion, now = new Date() }) {
+export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, now = new Date() }) {
   if (!model) throw failReport(2, '--model 必填')
+  // 预算先校验：不合法时不建目录、不写指针与 budget.json
+  if (budget !== undefined && !(Number.isFinite(budget) && budget > 0)) throw failReport(2, '--budget 必须是正数')
   const ruleDir = ruleDataDir(root, rule)
   const ptrFile = evalRunFile(root, rule)
   const sv = specVersion ?? readJsonIf(join(ruleDir, 'execution', 'tasks.json'))?.version
@@ -955,7 +960,13 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, now = new 
   if (markerSha !== null && markerSha !== sha) clearForRuleChange({ root, rule }, ruleDir)
   const reportDir = reportDirFor(root, rule, now)
   mkdirSync(reportDir, { recursive: true })
-  writeJsonFile(join(reportDir, 'run.json'), { rule, model, specVersion: sv, startedAt: now.toISOString() })
+  writeJsonFile(join(reportDir, 'run.json'), {
+    rule, model, specVersion: sv, startedAt: now.toISOString(),
+    ...(budget !== undefined ? { strictIndependence: true } : {}),
+  })
+  if (budget !== undefined) {
+    writeJsonFile(join(reportDir, 'budget.json'), { limit: budget, spent: 0, warnedAt: null, entries: [] })
+  }
   writeJsonFile(ptrFile, {
     reportDir: relative(root, reportDir).replace(/\\/g, '/'),
     startedAt: now.toISOString(),
@@ -976,6 +987,55 @@ export function abandonRun({ root = REPO_ROOT, rule }) {
   if (existsSync(runFile)) writeJsonFile(runFile, { ...readJsonIf(runFile), abandoned: true })
   writeJsonFile(ptrFile, { ...ptr, abandoned: true })
   return { reportDir: join(root, ptr.reportDir) }
+}
+
+const budgetFileOf = (root, reportDir) => join(root, reportDir, 'budget.json')
+const round2 = (n) => Math.round(n * 100) / 100
+/** 积分只允许 > 0 且最多 2 位小数（用容差判整分，避开 0.1*100=10.000000000000002） */
+const validCredits = (c) => Number.isFinite(c) && c > 0 && Math.abs(c * 100 - Math.round(c * 100)) < 1e-9
+
+/** 活动轮的积分预算（budget.json）；无轮或未设预算返回 null */
+function activeBudget(root, rule) {
+  const ptr = readPointer(root, rule)
+  if (!ptr?.reportDir) return null
+  return readJsonIf(budgetFileOf(root, ptr.reportDir))
+}
+
+/** 积分用量登记（spec §6）：只允许活动轮；首次跨 90% 写 warnedAt 并返回 warn */
+export function addCredits({ root = REPO_ROOT, rule, sessionId, credits, estimated, now = new Date() }) {
+  const ptrFile = evalRunFile(root, rule)
+  if (!existsSync(ptrFile)) throw failReport(2, '没有活动轮：先跑 --init')
+  const ptr = readJsonIf(ptrFile)
+  if (ptr.finishedAt) throw failReport(2, '本轮已收尾：先跑 --init 开新轮')
+  if (ptr.abandoned) throw failReport(2, '本轮已放弃：先跑 --init 开新轮')
+  const budgetFile = budgetFileOf(root, ptr.reportDir)
+  if (!existsSync(budgetFile)) throw failReport(2, 'BUDGET_DISABLED：本轮未设预算（--init 时给 --budget）')
+  if (!validCredits(credits)) throw failReport(2, '--credits 必须是正数且最多 2 位小数')
+  const state = readJsonIf(budgetFile)
+  const spent = round2((state.spent ?? 0) + credits)
+  let warnedAt = state.warnedAt ?? null
+  let warn = false
+  if (warnedAt === null && spent >= state.limit * 0.9) {
+    warnedAt = now.toISOString()
+    warn = true
+  }
+  writeJsonFile(budgetFile, {
+    ...state,
+    spent,
+    warnedAt,
+    entries: [...(state.entries ?? []), { credits, sessionId, estimated: estimated ?? false, at: now.toISOString() }],
+  })
+  return { spent, limit: state.limit, warn }
+}
+
+/** 收尾前的积分门：未启用放行；超限 / 零用量拒绝（--finish 在活动轮检查后、规则 hash 前调用） */
+export function budgetGate({ root = REPO_ROOT, rule }) {
+  const budget = activeBudget(root, rule)
+  if (!budget) return { ok: true }
+  const spent = budget.spent ?? 0
+  if (spent >= budget.limit) throw failReport(2, `BUDGET_EXCEEDED：积分已用 ${spent}/${budget.limit}，不得收尾`)
+  if (!(budget.entries ?? []).length) throw failReport(2, `BUDGET_UNMEASURED：本轮设了预算 ${budget.limit} 但没有用量登记（--add-credits）`)
+  return { ok: true }
 }
 
 /** 分段时长：各段起点取该 kind 的最早打点，段末一律取收尾时刻（spec §4.2 §5） */
@@ -1050,6 +1110,7 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   const ptr = readJsonIf(ptrFile)
   if (ptr.finishedAt) throw failReport(2, '本轮已收尾：先跑 --init 开新轮')
   if (ptr.abandoned) throw failReport(2, '本轮已放弃：先跑 --init 开新轮')
+  budgetGate({ root, rule })
   const ruleText = join(root, 'rules', `${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
   const marker = readJsonIf(join(ruleDataDir(root, rule), 'rule-hash.json'))
@@ -1094,6 +1155,11 @@ function parseArgs(argv) {
     else if (a === '--init') opts.init = true
     else if (a === '--finish') opts.finish = true
     else if (a === '--abandon') opts.abandon = true
+    else if (a === '--add-credits') opts['add-credits'] = true
+    else if (a === '--budget') opts.budget = Number(argv[++i])
+    else if (a === '--credits') opts.credits = Number(argv[++i])
+    else if (a === '--session-id') opts['session-id'] = argv[++i]
+    else if (a === '--estimated') opts.estimated = true
   }
   return opts
 }
@@ -1101,19 +1167,26 @@ function parseArgs(argv) {
 export function main(argv = process.argv.slice(2)) {
   try {
     const opt = parseArgs(argv)
-    const modes = ['init', 'finish', 'abandon'].filter((k) => opt[k])
-    if (modes.length > 1) throw failReport(2, '--init / --finish / --abandon 只能选一个')
+    const modes = ['init', 'finish', 'abandon', 'add-credits'].filter((k) => opt[k])
+    if (modes.length > 1) throw failReport(2, '--init / --finish / --abandon / --add-credits 只能选一个')
     if (!opt.rule) throw failReport(2, '缺 --rule <规则 id>')
     if (modes.length === 1) {
       if (!opt.model) throw failReport(2, '--model 必填')
       if (opt.init) {
-        const r = initRun({ root: opt.root, rule: opt.rule, model: opt.model, specVersion: opt['spec-version'] })
+        const r = initRun({ root: opt.root, rule: opt.rule, model: opt.model, specVersion: opt['spec-version'], budget: opt.budget })
         console.log(`init=${relative(opt.root, r.reportDir).replace(/\\/g, '/')}${r.idempotent ? '（已完成轮，幂等返回）' : ''}`)
         return 0
       }
       if (opt.abandon) {
         const r = abandonRun({ root: opt.root, rule: opt.rule })
         console.log(`abandon=${relative(opt.root, r.reportDir).replace(/\\/g, '/')}`)
+        return 0
+      }
+      if (opt['add-credits']) {
+        if (!opt['session-id']) throw failReport(2, '--session-id 必填')
+        const r = addCredits({ root: opt.root, rule: opt.rule, sessionId: opt['session-id'], credits: opt.credits, estimated: opt.estimated })
+        console.log(`credits=${r.spent}/${r.limit} session=${opt['session-id']}`)
+        if (r.warn) console.log(`BUDGET_WARN：本轮积分已用 ${r.spent}/${r.limit}（≥90%）`)
         return 0
       }
       const r = finishRun({ root: opt.root, rule: opt.rule, model: opt.model })
