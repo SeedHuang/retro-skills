@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf, roundDurationOf } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf, roundDurationOf, independenceSummary, statusWithGates, segmentSpans } from './rule-report.mjs'
 import { migrateRule } from './rule-run.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
@@ -1262,6 +1262,46 @@ test('--budget 0 → exit 2 且零落盘（无指针、无报告目录、无 bud
     assert.equal(existsSync(join(realRuleDir(root), 'execution', 'eval-run.json')), false)
     assert.equal(existsSync(join(root, 'docs', 'reports', 'evaluation', 'rule')), false)
     assert.equal(readFileSync(markerFile, 'utf8'), markerBefore, '标记不得被改写')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── Task 5：报告独立性 / 调度行与分段并集 ──
+test('重复 sessionId 被点名；strict 轮 → INCOMPLETE', () => {
+  const s = independenceSummary({
+    under: { Q1: ['S1', 'S1', 'S2'], Q2: ['S4', 'S5', 'S6'] },
+    exec: { T01: ['E1', 'E2', 'E3'] },
+    replay: { R1: ['R1', 'R2', 'R3'] },
+    stability: { T01: ['v1', 'v2', 'v3'] },
+  })
+  assert.deepEqual(s.unproven, ['under:Q1'])
+  assert.equal(s.proven, 4)
+  const s2 = independenceSummary({ under: {}, exec: {}, replay: { R1: ['R1', 'R1', 'R3'] }, stability: {} })
+  assert.deepEqual(s2.unproven, ['replay:R1'])
+  assert.equal(statusWithGates({ strict: true, independence: s, incomplete: false, overall: 'pass' }).status, 'INCOMPLETE')
+  assert.equal(statusWithGates({ strict: false, independence: s, incomplete: false, overall: 'pass' }).status, 'pass')
+})
+
+test('任一段存在未闭合区间 → incomplete=true', () => {
+  const root = fullFixture()
+  try {
+    const dir = join(realRuleDir(root), 'execution', 'timing', REAL_MODEL, 'r1', 'exec')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'S1.json'), JSON.stringify({ modelId: REAL_MODEL, roundId: 'r1', kind: 'exec', sessionId: 'S1', intervals: [{ startedAt: new Date().toISOString() }] }))
+    const { incomplete } = segmentSpans({ root, rule: REAL_RULE, modelId: REAL_MODEL, roundId: 'r1', now: new Date() })
+    assert.equal(incomplete, true)
+    assert.equal(statusWithGates({ strict: true, independence: { proven: 4, total: 4, unproven: [] }, incomplete, overall: 'pass' }).status, 'INCOMPLETE')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('legacy 轮无新区间时回退平铺计时并标 legacy', () => {
+  const root = fullFixture()
+  try {
+    const dir = join(realRuleDir(root), 'execution', 'timing')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'T01-E1.json'), JSON.stringify({ key: 'T01-E1', startedAt: new Date(Date.now() - 10000).toISOString(), meta: { kind: 'exec' } }))
+    const out = segmentSpans({ root, rule: REAL_RULE, modelId: 'm1', roundId: 'r1', now: new Date(), legacy: true })
+    assert.equal(out.legacy, true)
+    assert.ok(out.spans.execution.ms >= 9000)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
