@@ -2335,3 +2335,80 @@ test('strict 新轮（strictIndependence:true）：只有旧平铺打点 → jud
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// ── Task 7：migrate-timing（旧平铺计时键 → 新路径） ──
+const migrate = (root, ...a) => exec('migrate-timing', '--rule', 'demo', ...a, '--root', root)
+
+test('migrate-timing：旧平铺复制到新路径、源保留、二次迁移 migrated=0、偏差留痕', () => {
+  const { root, execDir } = tempExec()
+  try {
+    // seedActive 留了一个无 meta.kind 的 T01-e1 平铺打点；挪到 understanding 侧并补 kind，避免首轮即 exit 1
+    rmSync(timingFileOf(execDir, 'T01-e1'), { force: true })
+    const uDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'timing')
+    mkdirSync(uDir, { recursive: true })
+    writeFileSync(join(uDir, 'batch-1.json'), JSON.stringify({ key: 'batch-1', startedAt: '2026-01-01T00:00:00.000Z', meta: { kind: 'understanding' } }))
+    mkdirSync(join(execDir, 'timing'), { recursive: true })
+    writeFileSync(join(execDir, 'timing', 'T01-E1.json'), JSON.stringify({ key: 'T01-E1', startedAt: '2026-01-01T00:00:00.000Z', meta: { kind: 'exec', sessionId: 'E1' } }))
+    const round = '20261123203000-demo-four-dim'
+    const a = migrate(root, '--model', 'm1')
+    assert.equal(a.status, 0, `${a.stdout}${a.stderr}`)
+    assert.match(a.stdout, /migrated=2 skipped=0 failed=0/)
+    const target = join(execDir, 'timing', 'm1', round, 'exec', 'E1.json')
+    assert.ok(existsSync(target), 'exec 目标新路径应存在')
+    const rec = JSON.parse(readFileSync(target, 'utf8'))
+    assert.deepEqual(rec.intervals, [{ startedAt: '2026-01-01T00:00:00.000Z' }])
+    assert.equal(rec.roundId, round)
+    assert.ok(existsSync(join(execDir, 'timing', 'T01-E1.json')), '源文件保留，不在本命令删除')
+    const uTarget = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'timing', 'm1', round, 'understanding', 'legacy-batch-1.json')
+    assert.ok(existsSync(uTarget), 'understanding 平铺也迁移；缺 sessionId 用 legacy-<文件名>')
+    const dev = readDeviations(execDir).items.filter((i) => i.kind === 'timing-migrated')
+    assert.equal(dev.length, 2)
+    const b = migrate(root, '--model', 'm1')
+    assert.equal(b.status, 0)
+    assert.match(b.stdout, /migrated=0 skipped=2 failed=0/)
+    assert.equal(readDeviations(execDir).items.filter((i) => i.kind === 'timing-migrated').length, 2, '幂等：二次迁移不新增偏差')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('migrate-timing：缺 kind / 未知 kind / 坏 JSON → 该项失败其余继续，exit 1 并点名', () => {
+  const { root, execDir } = tempExec()
+  try {
+    rmSync(timingFileOf(execDir, 'T01-e1'), { force: true })
+    mkdirSync(join(execDir, 'timing'), { recursive: true })
+    writeFileSync(join(execDir, 'timing', 'bad1.json'), JSON.stringify({ key: 'bad1', startedAt: '2026-01-01T00:00:00.000Z', meta: {} }))
+    writeFileSync(join(execDir, 'timing', 'bad2.json'), JSON.stringify({ key: 'bad2', startedAt: '2026-01-01T00:00:00.000Z', meta: { kind: 'bogus' } }))
+    writeFileSync(join(execDir, 'timing', 'bad3.json'), '{bad json')
+    writeFileSync(join(execDir, 'timing', 'T01-E2.json'), JSON.stringify({ key: 'T01-E2', startedAt: '2026-01-01T00:00:00.000Z', meta: { kind: 'exec', sessionId: 'E2' } }))
+    const r = migrate(root, '--model', 'm1')
+    assert.equal(r.status, 1, `${r.stdout}${r.stderr}`)
+    assert.match(r.stdout + r.stderr, /bad1.*缺 kind|缺 kind.*bad1/s)
+    assert.match(r.stdout + r.stderr, /bad2/)
+    assert.match(r.stdout + r.stderr, /未知 kind/)
+    assert.match(r.stdout + r.stderr, /bad3/)
+    assert.match(r.stdout, /migrated=1 skipped=0 failed=3/)
+    assert.ok(existsSync(join(execDir, 'timing', 'm1', '20261123203000-demo-four-dim', 'exec', 'E2.json')), '坏项不阻断好项')
+    const dev = readDeviations(execDir).items.filter((i) => i.kind === 'timing-migrate-failed')
+    assert.equal(dev.length, 3)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('migrate-timing：--dry-run 只打印计划零落盘；轮次缺失 exit 2 提示 --round；--round 可覆盖', () => {
+  const { root, execDir } = tempExec()
+  try {
+    rmSync(timingFileOf(execDir, 'T01-e1'), { force: true })
+    mkdirSync(join(execDir, 'timing'), { recursive: true })
+    writeFileSync(join(execDir, 'timing', 'T01-E3.json'), JSON.stringify({ key: 'T01-E3', startedAt: '2026-01-01T00:00:00.000Z', meta: { kind: 'exec', sessionId: 'E3' } }))
+    const d = migrate(root, '--model', 'm1', '--dry-run')
+    assert.equal(d.status, 0, `${d.stdout}${d.stderr}`)
+    assert.match(d.stdout, /dry-run .*T01-E3\.json -> .*m1[\\/]20261123203000-demo-four-dim[\\/]exec[\\/]E3\.json/)
+    assert.equal(existsSync(join(execDir, 'timing', 'm1')), false, 'dry-run 不建目录')
+    assert.equal(existsSync(join(execDir, 'deviations.json')), false, 'dry-run 不写偏差')
+    rmSync(join(execDir, 'eval-run.json'))
+    const miss = migrate(root, '--model', 'm1')
+    assert.equal(miss.status, 2)
+    assert.match(miss.stderr + miss.stdout, /--round/)
+    const withRound = migrate(root, '--model', 'm1', '--round', 'R-9')
+    assert.equal(withRound.status, 0, `${withRound.stdout}${withRound.stderr}`)
+    assert.ok(existsSync(join(execDir, 'timing', 'm1', 'R-9', 'exec', 'E3.json')))
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

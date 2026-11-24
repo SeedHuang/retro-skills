@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 执行度测试（spec §3.6 / §4.7）：tasks / record / replay / judge。
 // 结构项与事实为真（义务 7）由机器判；义务 1–6 由执行者逐条自证 + 3 份独立复述按三态对齐，一致才算验收。
-import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +15,7 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）；
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
-import { durationMsOf, readStart } from './lib/timing.mjs'
+import { durationMsOf, readStart, timingDir, timingFileFor } from './lib/timing.mjs'
 import { DEFAULT_STALE_AFTER_SEC, acquireSlot, releaseSlot } from './lib/slots.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
 import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from './lib/session.mjs'
@@ -1033,7 +1033,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
 
 function parseFlags(argv) {
   const flags = {}
-  const booleanFlags = new Set(['no-write-runs', 'adopt-version'])
+  const booleanFlags = new Set(['no-write-runs', 'adopt-version', 'dry-run'])
   const repeatable = new Set(['semantic'])
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i]
@@ -1948,10 +1948,88 @@ function runSlotRelease(flags) {
   return 0
 }
 
+// spec §4.1 / AC7：旧平铺计时键 → 新路径。幂等、源保留；有失败项 exit 1
+const MIGRATE_KINDS = ['understanding', 'exec', 'replay', 'stability']
+
+function runMigrateTiming(flags) {
+  need(flags, ['rule', 'model'])
+  const execDir = execDirOf(flags)
+  const root = flags.root ? resolve(flags.root) : REPO
+  const ruleDir = dirname(execDir)
+  const dryRun = flags['dry-run'] === true
+  let roundId
+  if (flags.round) {
+    roundId = flags.round
+  } else {
+    try {
+      roundId = currentRoundId(root, flags.rule)
+    } catch {
+      throw fail(2, '轮次缺失：请传 --round <roundId>（或先恢复当前轮活动轮指针）')
+    }
+  }
+  const plan = []
+  let skipped = 0
+  const failed = []
+  for (const base of [join(ruleDir, 'understanding'), execDir]) {
+    const dir = timingDir(base)
+    if (!existsSync(dir)) continue
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      if (!ent.isFile() || !ent.name.endsWith('.json')) continue
+      const src = join(dir, ent.name)
+      const rel = relative(root, src)
+      let rec
+      try {
+        rec = readJson(src)
+      } catch (e) {
+        failed.push({ file: rel, reason: `坏 JSON：${e.message}` })
+        continue
+      }
+      const kind = rec?.meta?.kind
+      if (!kind) failed.push({ file: rel, reason: '缺 kind' })
+      else if (!MIGRATE_KINDS.includes(kind)) failed.push({ file: rel, reason: `未知 kind：${kind}` })
+      else if (!rec.startedAt) failed.push({ file: rel, reason: '缺 startedAt' })
+      else {
+        const sessionId = rec.meta.sessionId ?? `legacy-${basename(ent.name, '.json')}`
+        const dst = timingFileFor(base, { modelId: flags.model, roundId, kind, sessionId })
+        const relDst = relative(root, dst)
+        let merged = null
+        if (existsSync(dst)) {
+          let cur = null
+          try { cur = readJson(dst) } catch { cur = null }
+          const intervals = Array.isArray(cur?.intervals) ? cur.intervals : []
+          if (intervals.some((x) => x?.startedAt === rec.startedAt)) {
+            skipped += 1
+            continue
+          }
+          merged = { ...cur, modelId: flags.model, roundId, kind, sessionId, intervals: [...intervals, { startedAt: rec.startedAt }] }
+        } else {
+          merged = { modelId: flags.model, roundId, kind, sessionId, intervals: [{ startedAt: rec.startedAt }] }
+        }
+        plan.push({ src: rel, dst: relDst, target: dst, merged })
+      }
+    }
+  }
+  for (const f of failed) console.log(`failed ${f.file} ${f.reason}`)
+  if (dryRun) {
+    for (const p of plan) console.log(`dry-run ${p.src} -> ${p.dst}`)
+  } else {
+    for (const p of plan) {
+      mkdirSync(dirname(p.target), { recursive: true })
+      const tmp = `${p.target}.tmp-${process.pid}`
+      writeFileSync(tmp, JSON.stringify(p.merged, null, 2))
+      renameSync(tmp, p.target)
+      appendDeviation(execDir, { kind: 'timing-migrated', from: p.src, to: p.dst })
+    }
+    for (const f of failed) appendDeviation(execDir, { kind: 'timing-migrate-failed', file: f.file, reason: f.reason })
+  }
+  console.log(`migrated=${plan.length} skipped=${skipped} failed=${failed.length}`)
+  return failed.length ? 1 : 0
+}
+
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / slot-acquire / slot-release）`)
+    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release', 'migrate-timing'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / slot-acquire / slot-release / migrate-timing）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
@@ -1965,6 +2043,7 @@ export function main(argv = process.argv.slice(2)) {
     if (sub === 'stability-prompt') return runStabilityPrompt(flags)
     if (sub === 'slot-acquire') return runSlotAcquire(flags)
     if (sub === 'slot-release') return runSlotRelease(flags)
+    if (sub === 'migrate-timing') return runMigrateTiming(flags)
     return runJudge(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)
