@@ -92,7 +92,7 @@ function modelGateOf(root, rule, st, cls, currentModel) {
   }
   const m = (st.evidence?.models ?? []).find((x) => x.model === currentModel)
   if (!m || m.understanding !== 'complete' || m.execution !== 'complete') {
-    return { gate: 'new-model', nextLine: `node scripts/rule-report.mjs --init --rule ${rule} --model ${currentModel}` }
+    return { gate: 'new-model', nextLine: `node scripts/rule-report.mjs --init --rule ${rule} --model ${currentModel}（若存在活动轮则先 --finish 或 --abandon）` }
   }
   const ptr = readPointer(root, rule)
   if (!ptr || ptr.abandoned) return { gate: 'unknown', nextLine: 'ask-user: 先 --init 开新轮' }

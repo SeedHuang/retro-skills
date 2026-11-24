@@ -2413,6 +2413,21 @@ test('migrate-timing：--dry-run 只打印计划零落盘；轮次缺失 exit 2 
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('migrate-timing：多个旧键映射同一目标时写入时刻重读合并，不丢区间', () => {
+  const { root, execDir } = tempExec()
+  try {
+    rmSync(timingFileOf(execDir, 'T01-e1'), { force: true })
+    mkdirSync(join(execDir, 'timing'), { recursive: true })
+    writeFileSync(join(execDir, 'timing', 'K1.json'), JSON.stringify({ key: 'K1', startedAt: '2026-01-01T00:00:00.000Z', meta: { kind: 'exec', sessionId: 'EC' } }))
+    writeFileSync(join(execDir, 'timing', 'K2.json'), JSON.stringify({ key: 'K2', startedAt: '2026-01-02T00:00:00.000Z', meta: { kind: 'exec', sessionId: 'EC' } }))
+    const r = migrate(root, '--model', 'm1')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.match(r.stdout, /migrated=2 skipped=0 failed=0/)
+    const rec = JSON.parse(readFileSync(join(execDir, 'timing', 'm1', '20261123203000-demo-four-dim', 'exec', 'EC.json'), 'utf8'))
+    assert.deepEqual(rec.intervals.map((x) => x.startedAt).sort(), ['2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z'], '同 kind+sessionId 两键的区间都要保留')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 // ── Task 10：PRD 5.4.4 超时偏差 / 重派上限 / 预算联动 ──
 const slotAcq = (root, ...a) => exec('slot-acquire', '--rule', 'demo', '--model', 'm1', '--root', root, ...a)
 const slotRel = (root, ...a) => exec('slot-release', '--rule', 'demo', '--model', 'm1', '--root', root, ...a)
@@ -2452,6 +2467,25 @@ test('同一对象最多重派 1 次：第 2 次占槽可以，第 3 次 exit 2'
     // 别的会话不受影响；同会话不同 kind 也不误伤
     assert.equal(slotAcq(root, '--session-id', 'S2', '--kind', 'exec').status, 0)
     assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'replay').status, 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('slot-acquire 预算联动：reportDir 绝对路径仍查预算；budget.json 损坏 exit 2 不静默放行', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    const reportDir = join(root, 'docs', 'reports', 'evaluation', 'rule', '20260101000000-demo-four-dim')
+    mkdirSync(reportDir, { recursive: true })
+    const ptrPath = join(execDir, 'eval-run.json')
+    const ptr = JSON.parse(readFileSync(ptrPath, 'utf8'))
+    writeFileSync(ptrPath, JSON.stringify({ ...ptr, reportDir }))
+    writeFileSync(join(reportDir, 'budget.json'), JSON.stringify({ limit: 50, spent: 50, entries: [] }))
+    const blocked = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(blocked.status, 2, `${blocked.stdout}${blocked.stderr}`)
+    assert.match(blocked.stderr + blocked.stdout, /BUDGET_EXCEEDED/)
+    writeFileSync(join(reportDir, 'budget.json'), '{bad json')
+    const broken = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(broken.status, 2, `${broken.stdout}${broken.stderr}`)
+    assert.match(broken.stderr + broken.stdout, /预算账本不可读/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -2518,5 +2552,28 @@ test('verify-scheduling：槽位空转与未配对 release → exit 1 并点名'
     v = exec('verify-scheduling', '--rule', 'demo', '--root', root)
     assert.equal(v.status, 1)
     assert.match(v.stdout + v.stderr, /UNPAIRED_RELEASE/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('verify-scheduling：release(queued>0) 后先落 stale-release 或 reject 再补位，不算空转', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    const at = (min) => new Date(Date.parse('2026-01-01T00:00:00.000Z') + min * 60000).toISOString()
+    const ev = (sessionId, action, min, extra) => ({ sessionId, modelId: 'm1', kind: 'exec', action, at: at(min), ...extra })
+    writeFileSync(join(execDir, 'scheduling.json'), JSON.stringify({ peak: 4, active: [], events: [
+      ev('A1', 'acquire', 0), ev('A2', 'acquire', 1), ev('A3', 'acquire', 2), ev('A4', 'acquire', 3),
+      ev('A1', 'release', 4, { outcome: 'ok', queued: 1 }),
+      ev('A2', 'stale-release', 5, { outcome: 'stale' }),
+      ev('A5', 'acquire', 6),
+      ev('A3', 'release', 7, { outcome: 'ok', queued: 1 }),
+      ev('A6', 'reject', 8),
+      ev('A6', 'acquire', 9),
+      ev('A4', 'release', 10, { outcome: 'ok' }),
+      ev('A5', 'release', 11, { outcome: 'ok' }),
+      ev('A6', 'release', 12, { outcome: 'ok' }),
+    ] }))
+    const v = exec('verify-scheduling', '--rule', 'demo', '--root', root)
+    assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+    assert.match(v.stdout, /OK events=13/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

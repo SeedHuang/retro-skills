@@ -1927,15 +1927,19 @@ function runSlotAcquire(flags) {
   const queued = parseQueued(flags)
   const execDir = execDirOf(flags)
   assertSlotRound(execDir, flags.rule, flags.model)
-  // PRD 5.4.4 预算联动：spent ≥ limit 即停止派发，不动账本
+  // PRD 5.4.4 预算联动：spent ≥ limit 即停止派发，不动账本；reportDir 可为绝对路径，账本不可读不得静默放行
   let ptr = null
   try { ptr = readJson(join(execDir, 'eval-run.json')) } catch { ptr = null }
-  let budget = null
-  if (ptr?.reportDir) {
-    try { budget = readJson(join(rootOfExecDir(execDir), String(ptr.reportDir), 'budget.json')) } catch { budget = null }
-  }
-  if (budget && Number.isFinite(budget.limit) && (budget.spent ?? 0) >= budget.limit) {
-    throw fail(2, `BUDGET_EXCEEDED: 已用 ${budget.spent} ≥ 上限 ${budget.limit}，停止派发，按当前结果收尾`)
+  const rd = ptr?.reportDir ? String(ptr.reportDir) : ''
+  if (rd) {
+    const bf = join(isAbsolute(rd) ? rd : join(rootOfExecDir(execDir), rd), 'budget.json')
+    if (existsSync(bf)) {
+      let budget
+      try { budget = readJson(bf) } catch { throw fail(2, `预算账本不可读：占槽前无法核对预算（${bf}）`) }
+      if (Number.isFinite(budget?.limit) && (budget.spent ?? 0) >= budget.limit) {
+        throw fail(2, `BUDGET_EXCEEDED: 已用 ${budget.spent} ≥ 上限 ${budget.limit}，停止派发，按当前结果收尾`)
+      }
+    }
   }
   const staleAfterSec = flags['stale-after'] === undefined ? DEFAULT_STALE_AFTER_SEC : Number(flags['stale-after'])
   if (!Number.isInteger(staleAfterSec) || staleAfterSec < 1) throw fail(2, '--stale-after 必须是正整数')
@@ -2000,8 +2004,11 @@ function runVerifyScheduling(flags) {
       if (ev.action === 'acquire' || ev.action === 'reject') {
         if (inFlight !== SLOT_LIMIT) violations.push(`IDLE_SPIN ${ev.action} queued=${q} 但 inFlight=${inFlight} @${i}`)
       } else if (ev.action === 'release') {
-        const next = events[i + 1]
-        if (!(next && next.action === 'acquire')) violations.push(`IDLE_SPIN release queued=${q} 未立即补位 @${i}`)
+        // prune 会在下一次 acquire 前先行落 stale-release；reject 表示已尝试补位：均不算空转
+        let j = i + 1
+        while (j < events.length && events[j]?.action === 'stale-release') j += 1
+        const next = events[j]
+        if (!(next && (next.action === 'acquire' || next.action === 'reject'))) violations.push(`IDLE_SPIN release queued=${q} 未立即补位 @${i}`)
       }
     }
   })
@@ -2038,6 +2045,7 @@ function runMigrateTiming(flags) {
   }
   const plan = []
   let skipped = 0
+  let migrated = 0
   const failed = []
   for (const base of [join(ruleDir, 'understanding'), execDir]) {
     const dir = timingDir(base)
@@ -2061,7 +2069,6 @@ function runMigrateTiming(flags) {
         const sessionId = rec.meta.sessionId ?? `legacy-${basename(ent.name, '.json')}`
         const dst = timingFileFor(base, { modelId: flags.model, roundId, kind, sessionId })
         const relDst = relative(root, dst)
-        let merged = null
         if (existsSync(dst)) {
           let cur = null
           try { cur = readJson(dst) } catch { cur = null }
@@ -2070,11 +2077,9 @@ function runMigrateTiming(flags) {
             skipped += 1
             continue
           }
-          merged = { ...cur, modelId: flags.model, roundId, kind, sessionId, intervals: [...intervals, { startedAt: rec.startedAt }] }
-        } else {
-          merged = { modelId: flags.model, roundId, kind, sessionId, intervals: [{ startedAt: rec.startedAt }] }
         }
-        plan.push({ src: rel, dst: relDst, target: dst, merged })
+        // merged 不在此预算：多个旧键映射同一目标时，写入时刻重读现值合并，防后写覆盖先写区间
+        plan.push({ src: rel, dst: relDst, target: dst, kind, sessionId, startedAt: rec.startedAt })
       }
     }
   }
@@ -2084,14 +2089,20 @@ function runMigrateTiming(flags) {
   } else {
     for (const p of plan) {
       mkdirSync(dirname(p.target), { recursive: true })
+      let cur = null
+      try { cur = readJson(p.target) } catch { cur = null }
+      const intervals = Array.isArray(cur?.intervals) ? cur.intervals : []
+      if (intervals.some((x) => x?.startedAt === p.startedAt)) { skipped += 1; continue }
+      const merged = { ...(cur ?? {}), modelId: flags.model, roundId, kind: p.kind, sessionId: p.sessionId, intervals: [...intervals, { startedAt: p.startedAt }] }
       const tmp = `${p.target}.tmp-${process.pid}`
-      writeFileSync(tmp, JSON.stringify(p.merged, null, 2))
+      writeFileSync(tmp, `${JSON.stringify(merged, null, 2)}\n`)
       renameSync(tmp, p.target)
       appendDeviation(execDir, { kind: 'timing-migrated', from: p.src, to: p.dst })
+      migrated += 1
     }
     for (const f of failed) appendDeviation(execDir, { kind: 'timing-migrate-failed', file: f.file, reason: f.reason })
   }
-  console.log(`migrated=${plan.length} skipped=${skipped} failed=${failed.length}`)
+  console.log(`migrated=${dryRun ? plan.length : migrated} skipped=${skipped} failed=${failed.length}`)
   return failed.length ? 1 : 0
 }
 
