@@ -16,6 +16,7 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 import { durationMsOf, readStart, stampStart } from './lib/timing.mjs'
+import { appendDeviation } from './lib/deviations.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -1154,7 +1155,12 @@ function runRecord(flags) {
   if (flags.answer && flags['answer-file']) throw fail(2, '--answer 与 --answer-file 只能二选一')
   if (flags.elements && (flags.answer || flags['answer-file'])) throw fail(2, '--elements 与 --answer / --answer-file 只能二选一')
   const execDir = execDirOf(flags)
-  assertActiveRun(execDir, flags.rule, flags.model)
+  try {
+    assertActiveRun(execDir, flags.rule, flags.model)
+  } catch (e) {
+    appendDeviation(execDir, { kind: 'no-active-run', next: `rule-report --init --rule ${flags.rule} --model ${flags.model}` })
+    throw e
+  }
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === flags.task)
   if (!task) throw fail(2, `无此任务：${flags.task}`)
@@ -1167,10 +1173,16 @@ function runRecord(flags) {
     // 指纹校验（SKILL 步骤 5）：要素文件首行须原样复制派发文本里的 format-spec-sha；
     // 缺失或不匹配 = 编排偏差（派发文本没走 exec-prompt 或抄漏），当场拒、不落提交账、不计 attempt
     const shaMatches = [...text.matchAll(new RegExp(SHA_LINE_RE.source, 'gm'))]
-    if (shaMatches.length === 0) throw fail(1, '要素文件缺 format-spec-sha 行（派发文本指纹未复制）：判为编排偏差，不落提交账、不计 attempt')
+    if (shaMatches.length === 0) {
+      appendDeviation(execDir, { kind: 'bad-format-spec-sha', task: flags.task, executor: flags.executor, next: `exec-prompt --rule ${flags.rule} --task ${flags.task} --executor ${flags.executor} 重新派发并原样复制指纹` })
+      throw fail(1, '要素文件缺 format-spec-sha 行（派发文本指纹未复制）：判为编排偏差，不落提交账、不计 attempt')
+    }
     const expectedSha = formatSpecSha()
     const badSha = shaMatches.find((m) => m[1] !== expectedSha)
-    if (badSha) throw fail(1, `format-spec-sha 不匹配（要素文件=${badSha[1]}，当前格式规范=${expectedSha}）：判为编排偏差，不落提交账、不计 attempt`)
+    if (badSha) {
+      appendDeviation(execDir, { kind: 'bad-format-spec-sha', task: flags.task, executor: flags.executor, next: `exec-prompt --rule ${flags.rule} --task ${flags.task} --executor ${flags.executor} 重新派发并原样复制指纹` })
+      throw fail(1, `format-spec-sha 不匹配（要素文件=${badSha[1]}，当前格式规范=${expectedSha}）：判为编排偏差，不落提交账、不计 attempt`)
+    }
     // 剔除指纹行后再交 parseElements（否则按未知键报错）；completionChars 仍用原始 text.length，语义不变
     const parsed = parseElements(text.replace(new RegExp(SHA_LINE_RE.source, 'gm'), ''))
     const wrapped = parsed.errors.length ? { ok: false, errors: parsed.errors } : wrapAnswer(parsed.elements, task)
@@ -1194,18 +1206,24 @@ function runRecord(flags) {
 
   const token = flags.token === undefined ? 0 : Number(flags.token)
   const stampKey = `${flags.task}-${flags.executor}`
+  const nextDispatch = `exec-prompt --rule ${flags.rule} --task ${flags.task} --executor ${flags.executor}`
   let stamp
   try {
     stamp = readStart(execDir, stampKey)
   } catch {
+    appendDeviation(execDir, { kind: 'invalid-time', task: flags.task, executor: flags.executor, next: nextDispatch })
     throw fail(2, 'timing 文件解析失败：回到 exec-prompt 重新派发')
   }
   let durationMs
   if (flags['started-at'] !== undefined || flags['finished-at'] !== undefined) {
-    if (flags['started-at'] === undefined || flags['finished-at'] === undefined) throw fail(2, '--started-at 与 --finished-at 必须同时给')
+    if (flags['started-at'] === undefined || flags['finished-at'] === undefined) {
+      appendDeviation(execDir, { kind: 'invalid-time', task: flags.task, executor: flags.executor, next: nextDispatch })
+      throw fail(2, '--started-at 与 --finished-at 必须同时给')
+    }
     try {
       durationMs = msBetween(flags['started-at'], flags['finished-at'])
     } catch {
+      appendDeviation(execDir, { kind: 'invalid-time', task: flags.task, executor: flags.executor, next: nextDispatch })
       throw fail(2, '起止时间非法：请用 exec-prompt 重新派发，或给合法的 --started-at/--finished-at')
     }
   } else if (flags['duration-ms'] !== undefined) {
@@ -1214,12 +1232,15 @@ function runRecord(flags) {
     try {
       durationMs = durationMsOf(stamp.startedAt)
     } catch {
+      appendDeviation(execDir, { kind: 'invalid-time', task: flags.task, executor: flags.executor, next: nextDispatch })
       throw fail(2, '开始时间非法（在未来或差值不为正）：回到 exec-prompt 重新派发')
     }
   } else {
-    throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs exec-prompt --rule ${flags.rule} --task ${flags.task} --executor ${flags.executor}`)
+    appendDeviation(execDir, { kind: 'missing-start', task: flags.task, executor: flags.executor, next: nextDispatch })
+    throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs ${nextDispatch}`)
   }
   if (stamp?.meta?.formatSpecSha && stamp.meta.formatSpecSha !== formatSpecSha()) {
+    appendDeviation(execDir, { kind: 'format-spec-changed', task: flags.task, executor: flags.executor, next: 'rule-report --abandon 后 --init' })
     throw fail(2, '本轮格式规范已变化：请重开本轮（rule-report --abandon 后 --init）')
   }
   if (!Number.isFinite(token) || !Number.isFinite(durationMs)) throw fail(2, 'token / duration-ms 必须是数字')
@@ -1342,15 +1363,18 @@ function runReplay(flags) {
   try {
     stamp = readStart(execDir, stampKey)
   } catch {
+    appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: `replay-input --rule ${flags.rule} --run ${flags.run}` })
     throw fail(2, 'timing 文件解析失败：回到 replay-input 重新派发')
   }
   if (!stamp) {
+    appendDeviation(execDir, { kind: 'missing-start', run: flags.run, replayer: flags.replayer, next: `replay-input --rule ${flags.rule} --run ${flags.run}` })
     throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs replay-input --rule ${flags.rule} --run ${flags.run}`)
   }
   let durationMs
   try {
     durationMs = durationMsOf(stamp.startedAt)
   } catch {
+    appendDeviation(execDir, { kind: 'invalid-time', run: flags.run, replayer: flags.replayer, next: `replay-input --rule ${flags.rule} --run ${flags.run}` })
     throw fail(2, '开始时间非法（在未来或差值不为正）：回到 replay-input 重新派发')
   }
   const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items, itemsFrom, durationMs }, { execDir, replaysDir: dir })
@@ -1429,13 +1453,18 @@ function runReplayBatch(flags) {
       try {
         stamp = readStart(execDir, `${run}-${replayer}`)
       } catch {
+        appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: `replay-input --rule ${flags.rule} --run ${run}` })
         throw fail(2, 'timing 文件解析失败：回到 replay-input 重新派发')
       }
-      if (!stamp) throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs replay-input --rule ${flags.rule} --run ${run}`)
+      if (!stamp) {
+        appendDeviation(execDir, { kind: 'missing-start', run, replayer, next: `replay-input --rule ${flags.rule} --run ${run}` })
+        throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs replay-input --rule ${flags.rule} --run ${run}`)
+      }
       let durationMs
       try {
         durationMs = durationMsOf(stamp.startedAt)
       } catch {
+        appendDeviation(execDir, { kind: 'invalid-time', run, replayer, next: `replay-input --rule ${flags.rule} --run ${run}` })
         throw fail(2, '开始时间非法（在未来或差值不为正）：回到 replay-input 重新派发')
       }
       const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom, durationMs }, { execDir, replaysDir: dir })

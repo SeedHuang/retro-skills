@@ -89,5 +89,7 @@ test('未 packet 直接 ingest → exit 2 且不写 cross-model.json（AC14）',
     assert.match(r.stderr, /缺跨模型开始时间/)
     assert.match(r.stderr, /packet --model M1/)
     assert.equal(existsSync(join(root, 'cross-model.json')), false)
+    const dev = JSON.parse(readFileSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'deviations.json'), 'utf8'))
+    assert.equal(dev.items.at(-1).kind, 'missing-start')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

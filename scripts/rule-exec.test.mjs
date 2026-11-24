@@ -38,6 +38,7 @@ import {
   validateTasks,
   writeReplaySlim,
 } from './rule-exec.mjs'
+import { readDeviations } from './lib/deviations.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-exec.mjs')
@@ -1034,6 +1035,37 @@ test('AC15：stability-prompt 写三变体打点；judge 缺任一 → exit 2，
     assert.deepEqual(st.variants, ['v1', 'v2', 'v3'])
     assert.equal(st.elapsedMs.length, 3)
     assert.ok(st.elapsedMs.every((n) => n > 0))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// ── Task 11：偏差留痕（spec §4.3 / §5.3）──
+test('偏差账本：缺开始、坏指纹、规范变更、非法时间、未开工各留一条', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const el = (sha) => {
+      const p = join(root, `el-${Math.random().toString(36).slice(2)}.txt`)
+      writeFileSync(p, `${sha ? `format-spec-sha: ${sha}\n` : ''}${goodElements.join('\n')}\n`)
+      return p
+    }
+    const rec = (executor, file, ...extra) => spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--task', 'T01', '--executor', executor, '--model', 'm1', '--root', root, '--elements', file, ...extra], { encoding: 'utf8' })
+    const before = readDeviations(execDir).items.length
+
+    assert.equal(rec('e3', el(formatSpecSha())).status, 2) // 无 timing → missing-start
+    stampReplayKey(execDir, 'T01-e4')
+    assert.equal(rec('e4', el('000000000000')).status, 1) // 坏指纹
+    stampReplayKey(execDir, 'T01-e5')
+    writeFileSync(timingFileOf(execDir, 'T01-e5'), JSON.stringify({ key: 'T01-e5', startedAt: new Date().toISOString(), meta: { formatSpecSha: 'deadbeef0000' } }))
+    assert.equal(rec('e5', el(formatSpecSha())).status, 2) // 规范变更
+    assert.equal(rec('e7', el(formatSpecSha()), '--started-at', '2026-11-23T00:00:00.000Z', '--finished-at', '2026-11-23T00:00:00.000Z').status, 2) // 非法时间
+    rmSync(join(execDir, 'eval-run.json'), { force: true })
+    assert.equal(rec('e6', el(formatSpecSha())).status, 2) // 未开工
+
+    const kinds = readDeviations(execDir).items.slice(before).map((x) => x.kind)
+    assert.deepEqual(kinds.slice(0, 3), ['missing-start', 'bad-format-spec-sha', 'format-spec-changed'])
+    assert.ok(kinds.includes('invalid-time'), `kinds=${kinds.join(',')}`)
+    assert.ok(kinds.includes('no-active-run'), `kinds=${kinds.join(',')}`)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { extractJsonObject } from './rule-report.mjs'
 import { durationMsOf, readStart, stampStart } from './lib/timing.mjs'
+import { appendDeviation } from './lib/deviations.mjs'
 import { md } from '../tools/docgen/render/index.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -102,7 +103,10 @@ function ingest(o) {
   if (!list.length) throw new Error('ingest 文件没有任何作答')
   // 开始时间缺失 → exit 2（spec §5.3 / AC14）；形状错误仍按原有 1 处理
   const stamp = readStart(execDirOf(o), `cross-${o.model}`)
-  if (!stamp) throw fail(2, `缺跨模型开始时间：先跑 node scripts/rule-cross.mjs packet --model ${o.model} --rule ${o.rule}`)
+  if (!stamp) {
+    appendDeviation(execDirOf(o), { kind: 'missing-start', model: o.model, next: `node scripts/rule-cross.mjs packet --model ${o.model} --rule ${o.rule}` })
+    throw fail(2, `缺跨模型开始时间：先跑 node scripts/rule-cross.mjs packet --model ${o.model} --rule ${o.rule}`)
+  }
   let durationMs
   try {
     durationMs = durationMsOf(stamp.startedAt)

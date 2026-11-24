@@ -356,6 +356,9 @@ test('CLI record：缺批次打点 → exit 2 不写 run；打点后 duration_ms
     assert.equal(no.status, 2, `${no.stdout}${no.stderr}`)
     assert.match(no.stderr + no.stdout, /rule-questions\.mjs prompt --rule demo/)
     assert.equal(existsSync(join(understanding, 'runs')), false)
+    const dev = JSON.parse(readFileSync(join(understanding, 'deviations.json'), 'utf8'))
+    assert.equal(dev.items.at(-1).kind, 'missing-start')
+    assert.ok(dev.items.at(-1).next)
 
     mkdirSync(join(understanding, 'timing'), { recursive: true })
     writeFileSync(join(understanding, 'timing', 'batch-1.json'), JSON.stringify({ key: 'batch-1', startedAt: new Date().toISOString(), meta: { kind: 'understanding' } }))

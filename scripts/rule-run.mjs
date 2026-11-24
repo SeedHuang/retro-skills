@@ -9,6 +9,7 @@ import { listJsonFiles } from './lib/scan.mjs'
 import { readJsonDoc } from './lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
 import { durationMsOf, readStart } from './lib/timing.mjs'
+import { appendDeviation } from './lib/deviations.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -857,12 +858,17 @@ function runRecord(flags) {
     try {
       start = readStart(understanding, 'batch-1')
     } catch {
+      appendDeviation(understanding, { kind: 'invalid-time', question: flags.question, next: `rule-questions prompt --rule ${flags.rule}` })
       throw fail(2, '批次打点文件解析失败：回到 rule-questions prompt 重新派发')
     }
-    if (!start) throw fail(2, `缺理解度批次开始时间：先跑 node scripts/rule-questions.mjs prompt --rule ${flags.rule}`)
+    if (!start) {
+      appendDeviation(understanding, { kind: 'missing-start', question: flags.question, next: `rule-questions prompt --rule ${flags.rule}` })
+      throw fail(2, `缺理解度批次开始时间：先跑 node scripts/rule-questions.mjs prompt --rule ${flags.rule}`)
+    }
     try {
       durationMs = durationMsOf(start.startedAt)
     } catch {
+      appendDeviation(understanding, { kind: 'invalid-time', question: flags.question, next: `rule-questions prompt --rule ${flags.rule}` })
       throw fail(2, '开始时间非法（在未来或差值不为正）：回到 rule-questions prompt 重新派发')
     }
   }
