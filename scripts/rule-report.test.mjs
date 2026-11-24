@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf, roundDurationOf, independenceSummary, statusWithGates, segmentSpans } from './rule-report.mjs'
+import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf, roundDurationOf, independenceSummary, statusWithGates, segmentSpans, collectIndependence } from './rule-report.mjs'
 import { migrateRule } from './rule-run.mjs'
 
 const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
@@ -1315,5 +1315,107 @@ test('已收尾轮再 --add-credits → exit 2', () => {
     const r = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S2', '--credits', '5')
     assert.equal(r.status, 2)
     assert.match(r.stderr, /本轮已收尾/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── Task 5 修复轮：未完成段 / 独立性文本 / 损坏调度 / 应检对象播种 ──
+/** 新路径四段各写一条已闭合区间（严格轮不带 legacy 回退，用于单独验证独立性门） */
+function seedRoundSegments(root, roundId) {
+  const base = realRuleDir(root)
+  const startedAt = new Date(Date.now() - 30000).toISOString()
+  const endedAt = new Date(Date.now() - 20000).toISOString()
+  for (const [sub, kind, sid] of [['understanding', 'understanding', 'S-under'], ['execution', 'exec', 'S-exec'], ['execution', 'replay', 'S-replay'], ['execution', 'stability', 'S-stability']]) {
+    const dir = join(base, sub, 'timing', REAL_MODEL, roundId, kind)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, `${sid}.json`), JSON.stringify({ modelId: REAL_MODEL, roundId, kind, sessionId: sid, intervals: [{ startedAt, endedAt }] }))
+  }
+}
+
+test('新路径未闭合区间：该段置 null，报告写「未完成」且 INCOMPLETE', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    const round = basename(pointerOf(root).reportDir)
+    const dir = join(realRuleDir(root), 'execution', 'timing', REAL_MODEL, round, 'exec')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'S1.json'), JSON.stringify({ modelId: REAL_MODEL, roundId: round, kind: 'exec', sessionId: 'S1', intervals: [{ startedAt: new Date(Date.now() - 5000).toISOString() }] }))
+    const seg = segmentSpans({ root, rule: REAL_RULE, modelId: REAL_MODEL, roundId: round, now: new Date(), legacy: true })
+    assert.equal(seg.incomplete, true)
+    assert.equal(seg.spans.execution, null)
+    ageRound(root)
+    const r = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    const md = readFileSync(reportFile(root, REAL_MODEL), 'utf8')
+    assert.match(md, /\| 执行度 \| 未完成 \|/)
+    assert.match(md, /状态：INCOMPLETE/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('collectIndependence：播种应检对象，真实夹具含未证明', () => {
+  const root = fullFixture()
+  try {
+    const ind = collectIndependence(root, REAL_RULE, REAL_MODEL)
+    const s = independenceSummary(ind)
+    assert.ok(s.total > 0)
+    assert.ok(s.unproven.length > 0)
+    for (const k of ['under', 'exec', 'replay', 'stability']) assert.ok(Object.keys(ind[k]).length > 0, `${k} 应有应检对象`)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('独立性行：已证明/未证明文本 + 「已登记，不等于已审计」', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    seedFourSegments(root)
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const md = readFileSync(reportFile(root, REAL_MODEL), 'utf8')
+    assert.match(md, /已证明 \d+\/\d+（未证明：/)
+    assert.match(md, /under:/)
+    assert.match(md, /已登记，不等于已审计/)
+    assert.match(md, /peak（累计）/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('独立性行：无应检对象写「无可检对象」', () => {
+  const root = fixture()
+  try {
+    const md = renderModelReport(root, 'DeepSeek')
+    assert.match(md, /无可检对象/)
+    assert.match(md, /已登记，不等于已审计/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('strict 轮独立性未证明 → INCOMPLETE；legacy 不因独立性改状态', () => {
+  const strictRoot = fullFixture()
+  try {
+    assert.equal(runReport(strictRoot, '--model', REAL_MODEL, '--init', '--budget', '50').status, 0)
+    assert.equal(runReport(strictRoot, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10').status, 0)
+    seedRoundSegments(strictRoot, basename(pointerOf(strictRoot).reportDir))
+    ageRound(strictRoot)
+    assert.equal(runReport(strictRoot, '--model', REAL_MODEL, '--finish').status, 0)
+    assert.match(readFileSync(reportFile(strictRoot, REAL_MODEL), 'utf8'), /状态：INCOMPLETE/)
+  } finally { rmSync(strictRoot, { recursive: true, force: true }) }
+
+  const legacyRoot = fullFixture()
+  try {
+    assert.equal(runReport(legacyRoot, '--model', REAL_MODEL, '--init').status, 0)
+    seedFourSegments(legacyRoot)
+    ageRound(legacyRoot)
+    assert.equal(runReport(legacyRoot, '--model', REAL_MODEL, '--finish').status, 0)
+    assert.doesNotMatch(readFileSync(reportFile(legacyRoot, REAL_MODEL), 'utf8'), /状态：INCOMPLETE/)
+  } finally { rmSync(legacyRoot, { recursive: true, force: true }) }
+})
+
+test('scheduling.json 损坏 → peak 写 —，--finish 不失败', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    writeFileSync(join(realRuleDir(root), 'execution', 'scheduling.json'), '{bad json')
+    seedFourSegments(root)
+    ageRound(root)
+    const r = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.match(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /peak（累计） —/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

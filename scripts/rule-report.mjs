@@ -202,10 +202,23 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const runMeta = reportDir ? readJsonIf(join(reportDir, 'run.json')) : null
   const strict = runMeta?.strictIndependence === true
   const budget = reportDir ? readJsonIf(join(reportDir, 'budget.json')) : null
-  const budgetText = budget ? `${budget.spent ?? 0}/${budget.limit}` : '未设预算'
-  const independenceStats = independence ?? collectIndependence(root, cfg.rule, modelId ?? primaryModel(root, cfg.rule))
-  const scheduling = readJsonIf(join(locateReviewData(root, cfg.rule).execution, 'scheduling.json'))
+  const budgetWarn = Boolean(budget && Math.round((budget.spent ?? 0) * 100) >= Math.round(budget.limit * 90))
+  const budgetText = budget ? `${budget.spent ?? 0}/${budget.limit}${budgetWarn ? ' BUDGET_WARN' : ''}` : '未设预算'
+  const independenceStats = independence ?? independenceSummary(collectIndependence(root, cfg.rule, modelId ?? primaryModel(root, cfg.rule)))
+  // 调度账本损坏不阻断报告（--finish 不能因它 exit 2）：peak 记 —
+  let scheduling = null
+  try {
+    scheduling = readJsonIf(join(locateReviewData(root, cfg.rule).execution, 'scheduling.json'))
+  } catch {
+    scheduling = null
+  }
   const peak = Number.isFinite(Number(scheduling?.peak)) ? scheduling.peak : null
+  const independenceText =
+    independenceStats.total === 0
+      ? '无可检对象'
+      : independenceStats.proven === independenceStats.total
+        ? `已证明 ${independenceStats.proven}/${independenceStats.total}`
+        : `已证明 ${independenceStats.proven}/${independenceStats.total}（未证明：${independenceStats.unproven.join('、')}）`
   // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
   const factResult = fact ?? factGate(root, cases, answers)
 
@@ -328,7 +341,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
         roundMeta
           ? ['端到端总时长（轮次）', `${(roundMeta.durationMs / 60000).toFixed(1)} 分钟（${roundMeta.durationMs}ms）`, { raw: `${roundMeta.source}（measure=${roundMeta.measure}${roundMeta.note ? `；${esc(roundMeta.note)}` : ''}）` }]
           : ['端到端总时长（轮次）', '未度量', 'run.json（rule-report --finish 写入）或 execution/round-meta.json（legacy）'],
-        ['独立性与调度', `${independenceStats.proven}/${independenceStats.total}；peak ${peak ?? '—'}`, { raw: 'understanding/runs、execution/runs+replays、manifest 的 stability 的 sessionId；execution/scheduling.json 的 peak' }],
+        ['独立性与调度', `${independenceText}；peak（累计） ${peak ?? '—'}；已登记，不等于已审计`, { raw: 'understanding/runs、execution/runs+replays、manifest 的 stability 的 sessionId；execution/scheduling.json 的 peak' }],
         ['积分', budgetText, budget ? { raw: '被渲染报告目录的 budget.json（--init --budget 与 --add-credits 登记）' } : 'run.json（--init 时未给 --budget）'],
       ],
     }),
@@ -1108,22 +1121,38 @@ function recentSessionsBy(entries, keyOf) {
   return out
 }
 
-/** 独立性取数：理解度按 questionId、执行度按 taskId、复述按 runId 取最近 3 份记录；稳定性取 manifest 数组的 3 个 sessionId */
+/** 独立性取数：按应检对象播种，再用记录覆盖；理解度按 questionId，执行度/复述/稳定性按任务 id，压力题不参与 */
 export function collectIndependence(root, rule, modelId) {
   const paths = locateReviewData(root, rule)
   const inModel = (file, rec) => !modelId || runModelOf(file, rec) === modelId
   const entries = (dir) => listJsonFiles(dir).map((f) => ({ file: f, rec: readJsonIf(f) })).filter((x) => x.rec && inModel(x.file, x.rec))
-  const under = recentSessionsBy(entries(join(paths.understanding, 'runs')), (r) => r.questionId)
-  const exec = recentSessionsBy(entries(join(paths.execution, 'runs')), (r) => r.taskId)
-  const replay = recentSessionsBy(
-    entries(join(paths.execution, 'replays')).filter((x) => !x.file.replace(/\\/g, '/').includes('/superseded/')),
-    (r) => r.runId,
+  const questions = readJsonIf(join(paths.understanding, 'questions.json'))
+  const questionIds = (questions?.cases ?? []).map((c) => c?.id).filter(Boolean)
+  const tasksDoc = readJsonIf(join(paths.execution, 'tasks.json'))
+  const tasks = Array.isArray(tasksDoc?.tasks) ? tasksDoc.tasks : Array.isArray(tasksDoc) ? tasksDoc : []
+  const pressure = new Set(tasks.filter((t) => t?.kind === 'pressure').map((t) => t?.id).filter(Boolean))
+  const taskIds = tasks.filter((t) => t?.kind !== 'pressure').map((t) => t?.id).filter(Boolean)
+  // 播种应检 key：有记录覆盖记录，无记录留空数组（= 未证明），避免 0/0 空过
+  const withSeed = (ids, actual) => {
+    const out = {}
+    for (const id of ids) out[id] = actual[id] ?? []
+    for (const [key, value] of Object.entries(actual)) if (!(key in out)) out[key] = value
+    return out
+  }
+  const recentBy = (list, key) => recentSessionsBy(list.filter((x) => !pressure.has(x.rec?.[key])), (r) => r[key])
+  const under = withSeed(questionIds, recentSessionsBy(entries(join(paths.understanding, 'runs')), (r) => r.questionId))
+  const exec = withSeed(taskIds, recentBy(entries(join(paths.execution, 'runs')), 'taskId'))
+  const replay = withSeed(
+    taskIds,
+    recentBy(entries(join(paths.execution, 'replays')).filter((x) => !x.file.replace(/\\/g, '/').includes('/superseded/')), 'taskId'),
   )
-  const stability = {}
+  const stability = Object.fromEntries(taskIds.map((id) => [id, []]))
   const manifest = readJsonIf(paths.executionManifest)
   for (const [tid, t] of Object.entries(manifest?.tasks ?? {})) {
+    if (pressure.has(tid)) continue
     const view = Array.isArray(t?.stability) ? t : t?.models?.[modelId]
     if (Array.isArray(view?.stability)) stability[tid] = view.stability.map((s) => s?.sessionId)
+    else if (!(tid in stability)) stability[tid] = []
   }
   return { under, exec, replay, stability }
 }
@@ -1144,24 +1173,22 @@ const intervalPointsOf = (base, kind, { modelId, roundId }) => {
 
 /**
  * 分段时长：新路径按 (modelId, roundId, kind) 取会话区间并集；
- * start = 最早 startedAt，end = 最晚 endedAt（有未闭合区间则 now）。
+ * start = 最早 startedAt，end = 最晚 endedAt。任一会话有未闭合区间时该段置 null（报告写「未完成」）。
  * 新路径无数据且 legacy=true 时回退旧平铺计时（按 meta.kind 聚合，段末取 now），并标记 legacy:true。
  */
 export function segmentSpans({ root, rule, modelId, roundId, now = new Date(), legacy = false }) {
   const base = ruleDataDir(root, rule)
   const nowMs = now.getTime()
-  const nowIso = new Date(nowMs).toISOString()
   const points = Object.fromEntries(SPAN_KINDS.map(([name, kind]) => [name, intervalPointsOf(base, kind, { modelId, roundId })]))
   const incomplete = Object.values(points).some((ps) => ps.some((p) => p?.startedAt && !p?.endedAt))
   const spanOf = (ps) => {
+    // 未闭合区间：该段写「未完成」，不得用收尾时刻补齐（spec §6.4 / AC8 / TIME-N1/N2）
+    if (ps.some((p) => p?.startedAt && !p?.endedAt)) return null
     const starts = ps.map((p) => Date.parse(p?.startedAt)).filter(Number.isFinite)
     if (!starts.length) return null
-    const open = ps.some((p) => p?.startedAt && !p?.endedAt)
     const ends = ps.map((p) => Date.parse(p?.endedAt)).filter(Number.isFinite)
-    const start = Math.min(...starts)
-    const end = open ? nowMs : Math.max(...ends)
-    const ms = unionMs(ps.map((p) => ({ startedAt: p?.startedAt, endedAt: p?.endedAt ?? nowIso })))
-    return { start, end, ms }
+    if (!ends.length) return null
+    return { start: Math.min(...starts), end: Math.max(...ends), ms: unionMs(ps) }
   }
   const spans = Object.fromEntries(SPAN_KINDS.map(([name]) => [name, spanOf(points[name])]))
   let usedLegacy = false
@@ -1176,7 +1203,8 @@ export function segmentSpans({ root, rule, modelId, roundId, now = new Date(), l
           .filter(Boolean)
       })
     for (const [name, kind] of SPAN_KINDS) {
-      if (spans[name]) continue
+      // 新路径已有该 kind 的区间（含未闭合）时不回退，避免用旧平铺记录掩盖「未完成」
+      if (points[name].length) continue
       const starts = flat.filter((x) => x.meta?.kind === kind).map((x) => Date.parse(x.startedAt)).filter(Number.isFinite)
       if (!starts.length) continue
       const start = Math.min(...starts)
@@ -1226,6 +1254,8 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
   const renderedDir = dirname(out)
   const renderedRun = readJsonIf(join(renderedDir, 'run.json'))
   const strict = renderedRun?.strictIndependence === true
+  // legacy = run.json 不存在或没有 strictIndependence 字段；显式 false 不算 legacy
+  const legacy = !renderedRun || !Object.prototype.hasOwnProperty.call(renderedRun, 'strictIndependence')
   const runMeta = activeRunMeta(root, rule)
   const seg = segmentSpans({
     root,
@@ -1233,10 +1263,10 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
     modelId: model,
     roundId: basename(renderedDir),
     now: runMeta?.finishedAt ? new Date(runMeta.finishedAt) : new Date(),
-    legacy: !strict,
+    legacy,
   })
   const perfComplete = Boolean(runMeta?.durationMs > 0 && Object.values(seg.spans).every(Boolean))
-  const independence = collectIndependence(root, rule, model)
+  const independence = independenceSummary(collectIndependence(root, rule, model))
   const md = renderReport({
     cfg, root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot,
     model, modelId: model, fact, perfComplete, perfRows: renderPerfRows(runMeta, seg.spans),
