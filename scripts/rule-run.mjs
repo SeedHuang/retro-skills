@@ -12,6 +12,8 @@ import { durationMsOf, readStart } from './lib/timing.mjs'
 import { appendDeviation, appendDeviationOnce } from './lib/deviations.mjs'
 import { formatRunId, isLegacyRunId, nextRunSeq, parseRunId } from './lib/run-id.mjs'
 import { isStrictRound, safeCurrentRoundId, sessionIdError, sessionStartedAt } from './lib/session.mjs'
+// 交接件预检：answers.json 骨架与 --check 判定都走 handoff 单源
+import { checkSkeleton } from './lib/handoff.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -843,7 +845,7 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
 
 function parseFlags(argv) {
   const flags = {}
-  const booleanFlags = new Set(['yes', 'dry-run'])
+  const booleanFlags = new Set(['yes', 'dry-run', 'check'])
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i]
     if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
@@ -979,7 +981,24 @@ function runJudgeBatch(flags) {
   return failures.length ? 1 : 0
 }
 
+/** `record --file <answers.json> --check`：只校验形态，不落账（spec FR-02） */
+function runAnswersCheck(flags) {
+  if (!flags.file) throw fail(2, '--check 必须配合 --file')
+  if (flags.question) throw fail(2, '--check 与 --question 互斥')
+  let doc
+  try {
+    doc = JSON.parse(readFileSync(resolve(flags.file), 'utf8').replace(/^\uFEFF/, ''))
+  } catch (e) {
+    throw fail(2, `骨架不是合法 JSON：${e.message}`)
+  }
+  const errors = checkSkeleton('understanding', doc)
+  if (errors.length) throw fail(2, `骨架不合规：${errors.join('；')}`)
+  console.log(`check ok：${flags.file}`)
+  return 0
+}
+
 function runRecord(flags) {
+  if (flags.check) return runAnswersCheck(flags)
   if (flags.file) return runRecordBatch(flags)
   requireFlags(flags, ['rule', 'question', 'answer', 'model', 'prompt', 'context', 'attempt-kind', 'session-id'])
   const sidError = sessionIdError(flags['session-id'])

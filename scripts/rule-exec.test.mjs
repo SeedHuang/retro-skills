@@ -3412,3 +3412,125 @@ test('TC-HAND-06/08/09/13：缺省零新文件、目录非法 exit 2、任务为
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// ── 空骨架预检 --check（spec 2026-11-25-rule-eval-handoff-contract FR-02）─────
+
+const fillSkeleton = (file) => {
+  const data = JSON.parse(readFileSync(file, 'utf8'))
+  for (const k of Object.keys(data)) {
+    if (k === '_hint' || k === 'formatSpecSha') continue
+    data[k] = k === 'hasNumbers' || k === 'lookupHit' ? false : 'v'
+  }
+  writeFileSync(file, JSON.stringify(data, null, 2))
+}
+
+const checkElements = (root, file) => execCli(['record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm', '--session-id', 'S1', '--elements', file, '--check', '--root', root])
+
+test('TC-CHK-01/02/03/04/05/16：elements 预检五态 + 不要求开工', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const h = join(root, 'h')
+    execCli(['exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm', '--handoff', h, '--root', root])
+    const skeleton = join(h, 'elements.json')
+
+    const before = readdirSync(execDir).sort()
+    const empty = checkElements(root, skeleton)
+    assert.equal(empty.status, 2)
+    assert.match(empty.stderr, /未填/)
+
+    const unknown = join(root, 'unknown.json')
+    writeFileSync(unknown, JSON.stringify({ ...JSON.parse(readFileSync(skeleton, 'utf8')), extraKey: 1 }))
+    assert.equal(checkElements(root, unknown).status, 2)
+
+    const badType = join(root, 'bad-type.json')
+    fillSkeleton(skeleton)
+    writeFileSync(badType, JSON.stringify({ ...JSON.parse(readFileSync(skeleton, 'utf8')), hasNumbers: 'true' }))
+    assert.equal(checkElements(root, badType).status, 2)
+
+    const broken = join(root, 'broken.json')
+    writeFileSync(broken, '{')
+    assert.equal(checkElements(root, broken).status, 2)
+
+    rmSync(join(execDir, 'eval-run.json'))
+    const ok = checkElements(root, skeleton)
+    assert.equal(ok.status, 0, ok.stderr)
+    assert.match(ok.stdout, /^check ok：/)
+    assert.deepEqual(readdirSync(execDir).sort(), before.filter((f) => f !== 'eval-run.json'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('TC-CHK-06/07：行式 elements 合规通过与缺指纹拒绝', () => {
+  const { root } = tempExec()
+  try {
+    const lines = ['hasNumbers: false', 'lookupHit: false', 'numbersCommand: n/a', 'missReport: n/a', 'anchor: rules/demo.md:1', 'commandOutputFirstLine: x', 'anchorQuote: demo', 'applicability: 全仓', 'target: 统计规则文件数？', 'claimSubject: 规则文件数', 'claimValue: 3', 'authorization: n/a', `format-spec-sha: ${formatSpecSha()}`]
+    const file = join(root, 'elements.txt')
+    writeFileSync(file, `${lines.join('\n')}\n`)
+    const ok = checkElements(root, file)
+    assert.equal(ok.status, 0, ok.stderr)
+    writeFileSync(file, `${lines.slice(0, -1).join('\n')}\n`)
+    const noSha = checkElements(root, file)
+    assert.equal(noSha.status, 2)
+    assert.match(noSha.stderr, /format-spec-sha/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('TC-CHK-08/09/10/13/14/19：replay 预检与互斥', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer()])[0]
+    const h = join(root, 'hr')
+    execCli(['replay-input', '--rule', 'demo', '--run', runId, '--model', 'test-model', '--handoff', h, '--root', root])
+    const file = join(h, 'replay-items.json')
+    writeFileSync(file, JSON.stringify(replayItems(), null, 2))
+    const base = ['replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--session-id', 'S1', '--items-file', file, '--check', '--root', root]
+    const ok = execCli(base)
+    assert.equal(ok.status, 0, ok.stderr)
+
+    writeFileSync(file, JSON.stringify({ ...replayItems(), o1: { status: 'done' } }))
+    assert.equal(execCli(base).status, 2)
+
+    const missing = replayItems()
+    delete missing.o6
+    writeFileSync(file, JSON.stringify(missing))
+    assert.equal(execCli(base).status, 2)
+
+    assert.equal(execCli([...base, '--items', '{}']).status, 2)
+
+    writeFileSync(file, JSON.stringify(replayItems()))
+    const batch = join(root, 'batch.json')
+    writeFileSync(batch, JSON.stringify({ replays: [] }))
+    assert.equal(execCli([...base, '--file', batch]).status, 2)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('TC-CHK-17/18：三次失败零副作用；非 check 仍 exit 1', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer()])[0]
+    seedReplays(execDir, [runId])
+    const before = ['runs', 'replays', 'submissions'].map((d) => readdirSync(join(execDir, d), { recursive: true }).length)
+    const h = join(root, 'h')
+    execCli(['exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm', '--handoff', h, '--root', root])
+    const bad = join(root, 'bad.json')
+    writeFileSync(bad, JSON.stringify({ ...JSON.parse(readFileSync(join(h, 'elements.json'), 'utf8')), hasNumbers: 'x' }))
+    assert.equal(checkElements(root, join(h, 'elements.json')).status, 2)
+    assert.equal(checkElements(root, bad).status, 2)
+    const after = ['runs', 'replays', 'submissions'].map((d) => readdirSync(join(execDir, d), { recursive: true }).length)
+    assert.deepEqual(after, before)
+
+    fillSkeleton(join(h, 'elements.json'))
+    const data = JSON.parse(readFileSync(join(h, 'elements.json'), 'utf8'))
+    delete data.target
+    writeFileSync(join(h, 'elements.json'), JSON.stringify(data))
+    const noCheck = execCli(['record', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm', '--session-id', 'S1', '--elements', join(h, 'elements.json'), '--root', root])
+    assert.equal(noCheck.status, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

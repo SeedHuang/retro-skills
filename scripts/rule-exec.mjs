@@ -1107,7 +1107,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
 
 function parseFlags(argv) {
   const flags = {}
-  const booleanFlags = new Set(['no-write-runs', 'adopt-version', 'dry-run', 'yes'])
+  const booleanFlags = new Set(['no-write-runs', 'adopt-version', 'dry-run', 'yes', 'check', 'json'])
   const repeatable = new Set(['semantic'])
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i]
@@ -1298,7 +1298,36 @@ const msBetween = (startedAt, finishedAt) => {
   return to - from
 }
 
+/** `record --elements <file> --check`：只校验形态，不落账、不计 attempt（spec FR-02） */
+function runElementsCheck(flags) {
+  if (flags.answer || flags['answer-file']) throw fail(2, '--check 与 --answer / --answer-file 互斥')
+  if (!flags.elements) throw fail(2, '--check 必须配合 --elements')
+  const text = readFileSync(resolve(flags.elements), 'utf8')
+  let data
+  if (text.trimStart().startsWith('{')) {
+    try {
+      data = JSON.parse(text)
+    } catch (e) {
+      throw fail(2, `骨架不是合法 JSON：${e.message}`)
+    }
+  } else {
+    const parsed = parseElements(text.replace(new RegExp(SHA_LINE_RE.source, 'gm'), ''))
+    if (parsed.errors.length) throw fail(2, `骨架不合规：${parsed.errors.join('；')}`)
+    data = { ...parsed.elements, formatSpecSha: (text.match(SHA_LINE_RE) ?? [])[1] }
+    for (const k of ['hasNumbers', 'lookupHit']) {
+      if (typeof data[k] !== 'string') continue
+      if (data[k] !== 'true' && data[k] !== 'false') throw fail(2, `骨架不合规：${k} 只能是 true / false`)
+      data[k] = data[k] === 'true'
+    }
+  }
+  const errors = checkSkeleton('exec', data)
+  if (errors.length) throw fail(2, `骨架不合规：${errors.join('；')}`)
+  console.log(`check ok：${flags.elements}`)
+  return 0
+}
+
 function runRecord(flags) {
+  if (flags.check) return runElementsCheck(flags)
   need(flags, ['rule', 'task', 'executor', 'model', 'session-id'])
   const sidError = sessionIdError(flags['session-id'])
   if (sidError) throw fail(2, sidError)
@@ -1494,7 +1523,25 @@ export function parseSemantic(tokens) {
   return out
 }
 
+/** `replay --items-file <file> --check`：只校验形态，不落账（spec FR-02） */
+function runReplayItemsCheck(flags) {
+  if (flags.file) throw fail(2, '--check 与批量 --file 互斥')
+  if (flags.items || (Array.isArray(flags.semantic) && flags.semantic.length)) throw fail(2, '--check 与 --items / --semantic 互斥')
+  if (!flags['items-file']) throw fail(2, '--check 必须配合 --items-file')
+  let data
+  try {
+    data = JSON.parse(readFileSync(resolve(flags['items-file']), 'utf8').replace(/^\uFEFF/, ''))
+  } catch (e) {
+    throw fail(2, `骨架不是合法 JSON：${e.message}`)
+  }
+  const errors = checkSkeleton('replay', data)
+  if (errors.length) throw fail(2, `骨架不合规：${errors.join('；')}`)
+  console.log(`check ok：${flags['items-file']}`)
+  return 0
+}
+
 function runReplay(flags) {
+  if (flags.check) return runReplayItemsCheck(flags)
   if (flags.file) {
     if (Array.isArray(flags.semantic) && flags.semantic.length) throw fail(2, '--semantic 与 --file 互斥：批量模式请在每条 replay 内给 items')
     return runReplayBatch(flags)

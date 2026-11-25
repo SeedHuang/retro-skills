@@ -941,3 +941,31 @@ test('TC-HAND-04/10：prompt --handoff 产出三件且同目录；缺 questions.
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// ── 理解度 answers.json 预检 --check（spec FR-02）────────────────────────────
+
+test('TC-CHK-11/12/15：answers.json 预检合规、空答案拒收、与 --question 互斥', () => {
+  const { root } = tempUnderstanding()
+  try {
+    const file = join(root, 'answers.json')
+    writeFileSync(file, JSON.stringify({ runs: [{ question: 'C01', answer: ['C', 'E'] }] }))
+    const ok = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--file', file, '--check', '--root', root], { encoding: 'utf8' })
+    assert.equal(ok.status, 0, ok.stderr)
+    assert.match(ok.stdout, /^check ok：/)
+    assert.equal(existsSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'runs')), false)
+
+    writeFileSync(file, JSON.stringify({ runs: [{ question: 'C01', answer: [] }] }))
+    const empty = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--file', file, '--check', '--root', root], { encoding: 'utf8' })
+    assert.equal(empty.status, 2)
+    assert.match(empty.stderr, /非空字符串数组/)
+
+    const both = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--file', file, '--question', 'C01', '--check', '--root', root], { encoding: 'utf8' })
+    assert.equal(both.status, 2)
+    assert.match(both.stderr, /互斥/)
+
+    writeFileSync(file, '{}')
+    assert.equal(spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--file', file, '--check', '--root', root], { encoding: 'utf8' }).status, 2)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
