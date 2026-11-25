@@ -6,15 +6,15 @@
   "modelId": "DeepSeek-V4.1-Flash",
   "specVersion": "v14",
   "sessionId": "E6",
-  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "roundId": "20261125124607-evidence-before-conclusion-four-dim",
   "note": "",
   "outcome": "accepted",
   "gate": "precheck",
   "reasons": [],
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
-    "anchorQuote": "1. 有出处（全部满足：只给一个出处",
-    "applicability": "retro-skills 仓库 feat/rule-agent-shared-infra 分支 rules/ 目录",
+    "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径",
+    "applicability": "仓库 retro-skills 的 rules/ 目录，文件 rules/evidence-before-conclusion.md",
     "target": "rules/evidence-before-conclusion.md 第 6 行写的是哪项义务？",
     "numbersCommand": "",
     "missReport": "",
@@ -49,8 +49,8 @@
       }
     },
     "claimSubject": "有出处",
-    "claimValue": "只给一个出处"
+    "claimValue": "1"
   },
-  "submittedAt": "2026-11-25T03:55:26.518Z",
+  "submittedAt": "2026-11-25T04:49:38.151Z",
   "linkedRunId": "T02-20261125-06"
 }

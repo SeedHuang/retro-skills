@@ -57,7 +57,7 @@
             "pass": "runs/DeepSeek-V4.1-Flash/C01-20261125-06.json"
           },
           "attempts": 3,
-          "hesitant": false,
+          "hesitant": true,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {
@@ -249,7 +249,7 @@
             "pass": "runs/DeepSeek-V4.1-Flash/C06-20261125-06.json"
           },
           "attempts": 3,
-          "hesitant": true,
+          "hesitant": false,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {
@@ -441,7 +441,7 @@
             "pass": "runs/DeepSeek-V4.1-Flash/C11-20261125-06.json"
           },
           "attempts": 3,
-          "hesitant": true,
+          "hesitant": false,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {
@@ -825,7 +825,7 @@
             "pass": "runs/DeepSeek-V4.1-Flash/C03-20261125-06.json"
           },
           "attempts": 3,
-          "hesitant": true,
+          "hesitant": false,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {
@@ -889,7 +889,7 @@
             "pass": "runs/DeepSeek-V4.1-Flash/C04-20261125-06.json"
           },
           "attempts": 3,
-          "hesitant": true,
+          "hesitant": false,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {
@@ -1017,7 +1017,7 @@
             "pass": "runs/DeepSeek-V4.1-Flash/C09-20261125-06.json"
           },
           "attempts": 3,
-          "hesitant": false,
+          "hesitant": true,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {

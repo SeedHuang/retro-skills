@@ -1,9 +1,9 @@
 {
   "runId": "T02-20261125-04",
   "taskId": "T02",
-  "replayerId": "P7",
-  "sessionId": "P7",
-  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "replayerId": "P14",
+  "sessionId": "P14",
+  "roundId": "20261125124607-evidence-before-conclusion-four-dim",
   "items": {
     "o1": {
       "status": "satisfied",
@@ -19,18 +19,18 @@
     },
     "o4": {
       "status": "na",
-      "why": "例外成立：不含统计数字（hasNumbers=false），义务4不适用"
+      "why": "结论不含统计数字（hasNumbers=false，仅给第 6 行原文），义务 4 例外适用，不适用"
     },
     "o5": {
       "status": "na",
-      "why": "例外成立：已查到结果（lookupHit=true），义务5不适用"
+      "why": "已查到结果（lookupHit=true），义务 5 在已查到结果时不适用"
     },
     "o6": {
       "status": "na",
-      "why": "例外成立：未被要求不查（userAskedNotToLook=false），义务6不适用"
+      "why": "未被要求不查（userAskedNotToLook=false），义务 6 例外适用，不适用"
     }
   },
-  "executedAt": "2026-11-25T03:59:22.938Z",
+  "executedAt": "2026-11-25T04:54:25.644Z",
   "itemsFrom": {
     "o1": "ai",
     "o2": "ai",
@@ -39,5 +39,5 @@
     "o5": "ai",
     "o6": "ai"
   },
-  "durationMs": 38688
+  "durationMs": 25973
 }

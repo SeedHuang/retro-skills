@@ -1,9 +1,9 @@
 {
-  "runId": "T02-20261125-04",
-  "taskId": "T02",
-  "replayerId": "P10",
-  "sessionId": "P10",
-  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "runId": "T01-20261125-05",
+  "taskId": "T01",
+  "replayerId": "P2",
+  "sessionId": "P2",
+  "roundId": "20261125124607-evidence-before-conclusion-four-dim",
   "items": {
     "o1": {
       "status": "satisfied",
@@ -18,19 +18,19 @@
       "where": "target"
     },
     "o4": {
-      "status": "na",
-      "why": "hasNumbers=false，不含统计数字"
+      "status": "satisfied",
+      "where": "numbersCommand"
     },
     "o5": {
       "status": "na",
-      "why": "lookupHit=true，已查到结果"
+      "why": "已查到结果（lookupHit=true），义务5不适用"
     },
     "o6": {
       "status": "na",
-      "why": "userAskedNotToLook=false，未被要求不查"
+      "why": "未被要求不查（userAskedNotToLook=false），义务6不适用"
     }
   },
-  "executedAt": "2026-11-25T04:00:27.750Z",
+  "executedAt": "2026-11-25T04:52:22.536Z",
   "itemsFrom": {
     "o1": "ai",
     "o2": "ai",
@@ -39,5 +39,5 @@
     "o5": "ai",
     "o6": "ai"
   },
-  "durationMs": 30846
+  "durationMs": 35555
 }

@@ -3,7 +3,7 @@
   "taskId": "T01",
   "replayerId": "P10",
   "sessionId": "P10",
-  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "roundId": "20261125124607-evidence-before-conclusion-four-dim",
   "items": {
     "o1": {
       "status": "satisfied",
@@ -23,14 +23,14 @@
     },
     "o5": {
       "status": "na",
-      "why": "lookupHit=true，已查到结果"
+      "why": "已查到结果（lookupHit=true），属义务 5 例外"
     },
     "o6": {
       "status": "na",
-      "why": "userAskedNotToLook=false，未被要求不查"
+      "why": "未被要求不查（userAskedNotToLook=false），属义务 6 例外"
     }
   },
-  "executedAt": "2026-11-25T04:00:27.668Z",
+  "executedAt": "2026-11-25T04:53:51.446Z",
   "itemsFrom": {
     "o1": "ai",
     "o2": "ai",
@@ -39,5 +39,5 @@
     "o5": "ai",
     "o6": "ai"
   },
-  "durationMs": 30764
+  "durationMs": 34165
 }

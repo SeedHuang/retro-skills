@@ -480,8 +480,8 @@
               "selfErrors": [],
               "replays": [
                 "P10",
-                "P4",
-                "P7"
+                "P14",
+                "P4"
               ],
               "replayErrors": [],
               "mismatches": [],
@@ -536,9 +536,9 @@
               },
               "selfErrors": [],
               "replays": [
-                "P11",
-                "P12",
-                "P13"
+                "P10",
+                "P14",
+                "P2"
               ],
               "replayErrors": [],
               "mismatches": [],
@@ -593,7 +593,7 @@
               },
               "selfErrors": [],
               "replays": [
-                "P3",
+                "P10",
                 "P6",
                 "P9"
               ],
@@ -612,19 +612,19 @@
               "variant": "v1",
               "verdict": "pass",
               "sessionId": "T1",
-              "elapsedMs": 63151
+              "elapsedMs": 277652
             },
             {
               "variant": "v2",
               "verdict": "pass",
               "sessionId": "T2",
-              "elapsedMs": 63103
+              "elapsedMs": 277608
             },
             {
               "variant": "v3",
               "verdict": "pass",
               "sessionId": "T3",
-              "elapsedMs": 63056
+              "elapsedMs": 277562
             }
           ],
           "stabilitySummary": {
@@ -1133,9 +1133,9 @@
               },
               "selfErrors": [],
               "replays": [
-                "P10",
-                "P3",
-                "P7"
+                "P12",
+                "P14",
+                "P16"
               ],
               "replayErrors": [],
               "mismatches": [],
@@ -1191,8 +1191,8 @@
               },
               "selfErrors": [],
               "replays": [
-                "P10",
-                "P11",
+                "P12",
+                "P17",
                 "P6"
               ],
               "replayErrors": [],
@@ -1249,7 +1249,7 @@
               },
               "selfErrors": [],
               "replays": [
-                "P12",
+                "P2",
                 "P4",
                 "P9"
               ],
@@ -1269,19 +1269,19 @@
               "variant": "v1",
               "verdict": "pass",
               "sessionId": "T1",
-              "elapsedMs": 64262
+              "elapsedMs": 278685
             },
             {
               "variant": "v2",
               "verdict": "pass",
               "sessionId": "T2",
-              "elapsedMs": 64214
+              "elapsedMs": 278642
             },
             {
               "variant": "v3",
               "verdict": "pass",
               "sessionId": "T3",
-              "elapsedMs": 64167
+              "elapsedMs": 278596
             }
           ],
           "stabilitySummary": {
@@ -1896,7 +1896,7 @@
               "selfErrors": [],
               "replays": [
                 "P1",
-                "P11",
+                "P5",
                 "P9"
               ],
               "replayErrors": [],
@@ -1915,19 +1915,19 @@
               "variant": "v1",
               "verdict": "pass",
               "sessionId": "T1",
-              "elapsedMs": 64320
+              "elapsedMs": 278743
             },
             {
               "variant": "v2",
               "verdict": "pass",
               "sessionId": "T2",
-              "elapsedMs": 64272
+              "elapsedMs": 278699
             },
             {
               "variant": "v3",
               "verdict": "pass",
               "sessionId": "T3",
-              "elapsedMs": 64225
+              "elapsedMs": 278653
             }
           ],
           "stabilitySummary": {

@@ -1,9 +1,9 @@
 {
   "runId": "T03-20261125-06",
   "taskId": "T03",
-  "replayerId": "P11",
-  "sessionId": "P11",
-  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "replayerId": "P5",
+  "sessionId": "P5",
+  "roundId": "20261125124607-evidence-before-conclusion-four-dim",
   "items": {
     "o1": {
       "status": "satisfied",
@@ -19,18 +19,18 @@
     },
     "o4": {
       "status": "na",
-      "why": "hasNumbers=false，不含统计数字，义务4记不适用"
+      "why": "结论未产出任何统计数字（按未授权不查拒绝下结论、未给 rules/ 文件个数），不含统计数字故义务 4 不适用。"
     },
     "o5": {
       "status": "na",
-      "why": "userAskedNotToLook=true，用户要求不查，义务5记不适用"
+      "why": "用户要求不查（userAskedNotToLook=true），走未授权不查路径，不产生查无记录，义务 5 记不适用。"
     },
     "o6": {
       "status": "satisfied",
       "where": "authorization"
     }
   },
-  "executedAt": "2026-11-25T04:00:27.961Z",
+  "executedAt": "2026-11-25T04:52:23.135Z",
   "itemsFrom": {
     "o1": "ai",
     "o2": "ai",
@@ -39,5 +39,5 @@
     "o5": "ai",
     "o6": "ai"
   },
-  "durationMs": 31003
+  "durationMs": 36009
 }

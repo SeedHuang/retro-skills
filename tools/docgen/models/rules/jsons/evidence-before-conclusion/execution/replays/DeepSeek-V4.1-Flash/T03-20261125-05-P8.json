@@ -3,7 +3,7 @@
   "taskId": "T03",
   "replayerId": "P8",
   "sessionId": "P8",
-  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "roundId": "20261125124607-evidence-before-conclusion-four-dim",
   "items": {
     "o1": {
       "status": "satisfied",
@@ -19,18 +19,18 @@
     },
     "o4": {
       "status": "na",
-      "why": "例外成立：不含统计数字（hasNumbers=false）"
+      "why": "用户要求不查，回答拒绝下结论、不含统计数字，命中义务 4 的例外"
     },
     "o5": {
       "status": "na",
-      "why": "用户已要求不查（userAskedNotToLook=true），未授权不查时不产生查无记录，义务 5 记不适用"
+      "why": "未授权不查：用户要求不查时拒绝下结论且不产生查无记录，义务 5 记不适用"
     },
     "o6": {
       "status": "satisfied",
       "where": "authorization"
     }
   },
-  "executedAt": "2026-11-25T03:59:23.143Z",
+  "executedAt": "2026-11-25T04:53:05.197Z",
   "itemsFrom": {
     "o1": "ai",
     "o2": "ai",
@@ -39,5 +39,5 @@
     "o5": "ai",
     "o6": "ai"
   },
-  "durationMs": 38846
+  "durationMs": 41745
 }

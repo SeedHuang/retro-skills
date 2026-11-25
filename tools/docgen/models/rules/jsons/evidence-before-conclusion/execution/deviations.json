@@ -252,6 +252,25 @@
       "at": "2026-11-25T04:02:07.168Z",
       "kind": "generator-fingerprint",
       "note": "旧标记无 generatorSha256：跳过生成器门（legacy）"
+    },
+    {
+      "at": "2026-11-25T04:46:07.616Z",
+      "kind": "reopen",
+      "from": "docs/reports/evaluation/rule/20261125114758-evidence-before-conclusion-four-dim",
+      "to": "docs/reports/evaluation/rule/20261125124607-evidence-before-conclusion-four-dim"
+    },
+    {
+      "at": "2026-11-25T04:48:52.868Z",
+      "kind": "session-timeout",
+      "sessionId": "E1",
+      "slotKind": "exec",
+      "elapsedMs": 159858,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T04:55:01.540Z",
+      "kind": "generator-fingerprint",
+      "note": "旧标记无 generatorSha256：跳过生成器门（legacy）"
     }
   ]
 }
