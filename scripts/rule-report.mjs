@@ -216,8 +216,9 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     Math.round((budget?.entries ?? [])
       .filter((e) => Boolean(e?.estimated) === estimated)
       .reduce((n, e) => n + (Number(e?.credits) || 0), 0) * 100) / 100
+  const budgetExceeded = Boolean(budget && (budget.spent ?? 0) >= budget.limit)
   const budgetText = budget
-    ? `实测 ${creditsSum(false)} / 估算 ${creditsSum(true)} / 上限 ${budget.limit}${budgetWarn ? ' BUDGET_WARN' : ''}${!(budget.entries ?? []).length ? '；未登记用量' : ''}`
+    ? `实测 ${creditsSum(false)} / 估算 ${creditsSum(true)} / 上限 ${budget.limit}${budgetWarn ? ' BUDGET_WARN' : ''}${budgetExceeded ? '；已超上限 BUDGET_EXCEEDED（本轮 INCOMPLETE）' : ''}${!(budget.entries ?? []).length ? '；未登记用量' : ''}`
     : '未设预算'
   // 生成器指纹（spec §4.2）：旧标记无字段 → 固定文本 generator-fingerprint: legacy
   const markerForReport = readJsonOrNull(join(ruleDataDir(root, cfg.rule), 'rule-hash.json'))
@@ -1261,14 +1262,22 @@ export function addCredits({ root = REPO_ROOT, rule, sessionId, credits, estimat
   return { spent, limit: state.limit, warn }
 }
 
-/** 收尾前的积分门：未启用放行；超限 / 零用量拒绝（--finish 在活动轮检查后、规则 hash 前调用） */
+/**
+ * 收尾前的积分门（FR-07）：超限**不再拒绝收尾**——停止派发由 slot-acquire 负责，
+ * 已落账证据必须能收尾，报告标 INCOMPLETE + BUDGET_EXCEEDED；未启用预算放行。
+ * 零用量也不阻断（spec §5.3）：报告写「未登记用量」。
+ */
 export function budgetGate({ root = REPO_ROOT, rule }) {
   const budget = activeBudget(root, rule)
-  if (!budget) return { ok: true }
+  if (!budget) return { ok: true, exceeded: false }
   const spent = budget.spent ?? 0
-  if (spent >= budget.limit) throw failReport(2, `BUDGET_EXCEEDED：积分已用 ${spent}/${budget.limit}，不得收尾`)
-  // 零用量不再阻断收尾（spec §5.3）：报告写「未登记用量」
-  return { ok: true, spent, limit: budget.limit, unmeasured: !(budget.entries ?? []).length }
+  return {
+    ok: true,
+    spent,
+    limit: budget.limit,
+    exceeded: spent >= budget.limit,
+    unmeasured: !(budget.entries ?? []).length,
+  }
 }
 
 /**
@@ -1526,7 +1535,7 @@ function activeRunMeta(root, rule) {
 }
 
 /** 单模型报告生成（spec §2.1）：--finish 与普通 CLI 共用，避免两套渲染逻辑（P2-27） */
-export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath, result: preResult, fact: preFact }) {
+export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath, result: preResult, fact: preFact, budgetExceeded = false }) {
   const cfg = locateConfig(root, rule)
   assertReady(cfg)
   const { cases, answers } = loadInputs(cfg)
@@ -1571,14 +1580,14 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
   const md = renderReport({
     cfg, root, result, cases, answers, version: scsVersion(), generatedAt, snapshotPath: cfg.snapshot,
     model, modelId: model, fact, perfComplete, perfRows: renderPerfRows(runMeta, seg.spans),
-    reportDir: contextDir, incomplete: seg.incomplete, independence, roundGates: gates,
+    reportDir: contextDir, incomplete: seg.incomplete || budgetExceeded, independence, roundGates: gates,
   })
   writeFileSync(out, md)
   const overall = overallStatus(root, rule, result, fact, { modelId: model, perfComplete })
   const status = statusWithGates({
     strict,
     independence,
-    incomplete: seg.incomplete,
+    incomplete: seg.incomplete || budgetExceeded,
     overall: overall.status,
     slow: gates.slow,
     inconsistent: gates.inconsistent,
@@ -1608,7 +1617,8 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   } else {
     appendDeviation(join(ruleDataDir(root, rule), 'execution'), { kind: 'generator-fingerprint', note: '旧标记无 generatorSha256：跳过生成器门（legacy）' })
   }
-  budgetGate({ root, rule })
+  const budgetInfo = budgetGate({ root, rule })
+  if (budgetInfo.exceeded) console.log(`BUDGET_EXCEEDED：积分已用 ${budgetInfo.spent}/${budgetInfo.limit}；停止派发，按已落账证据收尾（报告标 INCOMPLETE）`)
   const state = classifyRule(loadRuleState(root, rule)).state
   if (!['evaluated-pass', 'evaluated-fail'].includes(state)) {
     throw failReport(2, `理解度 / 执行度判定未完成（当前状态 ${state}）：先生成判定再 --finish`)
@@ -1627,7 +1637,7 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   const targets = model ? [model] : completeModels(root, rule)
   const reports = []
   try {
-    for (const m of targets) reports.push(generateReports({ root, rule, outDir: reportDir, model: m }))
+    for (const m of targets) reports.push(generateReports({ root, rule, outDir: reportDir, model: m, budgetExceeded: budgetInfo.exceeded }))
   } catch (e) {
     if (originalRun === null) rmSync(runFile, { force: true })
     else writeFileSync(runFile, originalRun)

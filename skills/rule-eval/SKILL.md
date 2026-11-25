@@ -155,9 +155,9 @@ node "$RUN" status --rule <id>
 |---|---|---|---|
 | `rule-report --init` | [`--budget <n>`]（正数、最多 2 位小数）或 [`--no-budget`]，二者互斥 | **默认预算 `limit=50`**，写 `budget.json`（`limit`、`spent=0`、`warnedAt:null`、`entries:[]`）；`--budget` 覆盖上限；`--no-budget` 关闭预算门且不写 `budget.json`；所有新轮都写 `run.json.strictIndependence:true` | `n` 非正 / 非十进制 → exit 2，建目录前拒绝；`--no-budget` 与 `--budget` 同时给 → exit 2 零落盘 |
 | `rule-report --add-credits` | `--rule`、`--model`、`--session-id`、`--credits <n>`、[`--estimated`] | 仅活动轮且预算已启用可追加；累计 `spent`；首次从 <90% 跨到 ≥90% 写 `warnedAt` 并输出一次 `BUDGET_WARN` | 未开轮 / 已收尾 / 已放弃 → exit 2；未启用预算 → exit 2 `BUDGET_DISABLED`；负数 / 非数 / 超 2 位小数 → exit 2 |
-| `rule-report --finish` | [`--budget <n>`]（覆盖本轮上限） | 生成器指纹门先于预算门；零用量**不再阻断**，报告积分行写「未登记用量」；生成报告（含 FAIL / INCOMPLETE / SLOW）即 exit 0 | `spent ≥ limit` → exit 2 `BUDGET_EXCEEDED`；`--budget` 非法 → exit 2 不改 `limit`；`--no-budget` 轮传 `--budget` → exit 2「本轮未启用预算」 |
+| `rule-report --finish` | [`--budget <n>`]（覆盖本轮上限） | 生成器指纹门先于预算门；零用量**不再阻断**，报告积分行写「未登记用量」；`spent ≥ limit` **不阻断收尾**——按已落账证据收尾，报告标 `INCOMPLETE` + `BUDGET_EXCEEDED`（停止派发由 `slot-acquire` 负责）；生成报告（含 FAIL / INCOMPLETE / SLOW）即 exit 0 | `--budget` 非法 → exit 2 不改 `limit`；`--no-budget` 轮传 `--budget` → exit 2「本轮未启用预算」 |
 
-- 三个固定串：`BUDGET_WARN`（首次跨 90%，stdout 一次）、`BUDGET_EXCEEDED`、`BUDGET_DISABLED`；`BUDGET_*` 与 `SESSION_ACTIVE` 均为 exit 2，`SLOTS_FULL` 为 exit 3。（`BUDGET_UNMEASURED` 已取消：零用量不阻断 finish。）
+- 三个固定串：`BUDGET_WARN`（首次跨 90%，stdout 一次）、`BUDGET_EXCEEDED`、`BUDGET_DISABLED`；`slot-acquire` 侧 `BUDGET_EXCEEDED` 为 exit 2（停止派发），`--finish` 侧只标记不阻断（exit 0）；`SESSION_ACTIVE` 为 exit 2，`SLOTS_FULL` 为 exit 3。（`BUDGET_UNMEASURED` 已取消：零用量不阻断 finish。）
 - `--estimated` 只标记估算条目；仓内无账单字段，**不得把 token 估算自动换算成积分**。报告 §1 的「独立性与调度」行写三份互异通过数/应检数 + 并发 `peak（累计）`，另写「已登记，不等于已审计」；「积分」行按 `budget.entries[].estimated` 分列 `实测 X / 估算 Y / 上限 L`，≥90% 时追加 `BUDGET_WARN`，未启用写「未设预算」。
 
 ### 生成器指纹（`generatorSha256`）

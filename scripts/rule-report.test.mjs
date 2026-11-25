@@ -1175,7 +1175,7 @@ test('AC13：迁移前后 §3/§4 数据行一致（§3 忽略最后一列证据
 // ── 积分预算门（spec §6 / --budget / --add-credits）──
 const reportFile = (root, model) => join(root, pointerOf(root).reportDir, `rule-four-dim-report-${model}.md`)
 
-test('预算 45/50 写 warnedAt 并输出 BUDGET_WARN；50 时拒绝收尾', () => {
+test('预算 45/50 写 warnedAt 并输出 BUDGET_WARN；50 时收尾成功但报告 INCOMPLETE', () => {
   const root = fullFixture()
   try {
     assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
@@ -1185,9 +1185,13 @@ test('预算 45/50 写 warnedAt 并输出 BUDGET_WARN；50 时拒绝收尾', () 
     const b = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S2', '--credits', '5')
     assert.equal(b.status, 0)
     assert.doesNotMatch(b.stdout, /BUDGET_WARN/)
+    ageRound(root)
     const fin = runReport(root, '--model', REAL_MODEL, '--finish')
-    assert.equal(fin.status, 2)
-    assert.match(fin.stderr, /BUDGET_EXCEEDED/)
+    assert.equal(fin.status, 0, `${fin.stdout}${fin.stderr}`)
+    assert.match(fin.stdout, /BUDGET_EXCEEDED/)
+    const md = readFileSync(reportFile(root, REAL_MODEL), 'utf8')
+    assert.match(md, /状态：INCOMPLETE/)
+    assert.match(md, /BUDGET_EXCEEDED/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -1268,20 +1272,33 @@ test('生成器文件变化 → finish exit 2 且不落 finishedAt；旧 marker 
   } finally { rmSync(legacy, { recursive: true, force: true }) }
 })
 
-test('--finish --budget 覆盖本轮上限；无 budget.json → exit 2', () => {
+test('超预算收尾：允许收尾并标 INCOMPLETE；--finish --budget 覆盖后可正常收尾', () => {
+  const over = fullFixture()
+  try {
+    assert.equal(runReport(over, '--model', REAL_MODEL, '--init', '--budget', '50').status, 0)
+    const dir = pointerOf(over).reportDir
+    writeFileSync(join(over, dir, 'budget.json'), JSON.stringify({ limit: 50, spent: 60, warnedAt: null, entries: [{ sessionId: 'S1', credits: 60 }] }))
+    ageRound(over)
+    const fin = runReport(over, '--model', REAL_MODEL, '--finish')
+    assert.equal(fin.status, 0, `${fin.stdout}${fin.stderr}`)
+    assert.match(fin.stdout, /BUDGET_EXCEEDED/)
+    assert.notEqual(pointerOf(over).finishedAt, null)
+    const md = readFileSync(reportFile(over, REAL_MODEL), 'utf8')
+    assert.match(md, /状态：INCOMPLETE/)
+    assert.match(md, /BUDGET_EXCEEDED/)
+  } finally { rmSync(over, { recursive: true, force: true }) }
+
   const root = fullFixture()
   try {
     assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--budget', '50').status, 0)
     const dir = pointerOf(root).reportDir
     writeFileSync(join(root, dir, 'budget.json'), JSON.stringify({ limit: 50, spent: 60, warnedAt: null, entries: [{ sessionId: 'S1', credits: 60 }] }))
-    const over = runReport(root, '--model', REAL_MODEL, '--finish')
-    assert.equal(over.status, 2)
-    assert.match(over.stderr, /BUDGET_EXCEEDED/)
-    assert.equal(pointerOf(root).finishedAt, null)
+    ageRound(root)
     const ok = runReport(root, '--model', REAL_MODEL, '--finish', '--budget', '100')
     assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
     assert.equal(readJsonAt(join(root, dir, 'budget.json')).limit, 100)
-    assert.notEqual(pointerOf(root).finishedAt, null)
+    assert.equal(pointerOf(root).finishedAt !== null, true)
+    assert.doesNotMatch(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /BUDGET_EXCEEDED/)
   } finally { rmSync(root, { recursive: true, force: true }) }
   const nb = fullFixture()
   try {
