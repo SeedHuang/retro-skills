@@ -445,7 +445,8 @@ test('record：precheck 前移——结构/自证不合规写 rejected 提交账
     assert.equal(a.run.specVersion, 'v2')
     assert.equal(a.run.submissionId, a.submission.submissionId)
     recordExecReplay('demo', 'T01', { runId: a.run.runId, replayerId: 'R1', sessionId: 'S1', items: replayItems() }, { execDir })
-    assert.throws(() => recordExecReplay('demo', 'T01', { runId: a.run.runId, replayerId: 'R1', sessionId: 'S1', items: replayItems() }, { execDir }), /复述已存在/)
+    const second = recordExecReplay('demo', 'T01', { runId: a.run.runId, replayerId: 'R1', sessionId: 'S1', items: replayItems() }, { execDir })
+    assert.equal(second.replay.attempt, 2, '同 (run, replayer) 再提交落 attempt-2，不再拒绝')
     assert.throws(() => recordExecReplay('demo', 'T01', { runId: 'nope', replayerId: 'R2', sessionId: 'S1', items: replayItems() }, { execDir }), /无此 run/)
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -1296,13 +1297,15 @@ test('CLI replay --items-file 写出复述（happy path，落模型单层目录�
     stampForReplayArgs(root, ['--run', runId, '--replayer', 'R1'])
     const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--task', 'T01', '--run', runId, '--replayer', 'R1', '--session-id', 'R1', '--items-file', items, '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
-    // 目标布局：replays/<模型>/<runId>-R1.json，不平铺、不带轮次层
+    // 目标布局：replays/<模型>/<runId>/<replayerId>/attempt-1.json
     const flat = join(execDir, 'replays', `${runId}-R1.json`)
     assert.equal(existsSync(flat), false, '不得平铺在 replays/ 根层')
-    const nested = join(execDir, 'replays', 'test-model', `${runId}-R1.json`)
+    const nested = join(execDir, 'replays', 'test-model', runId, 'R1', 'attempt-1.json')
     assert.equal(existsSync(nested), true, `应落在 ${nested}`)
     const out = JSON.parse(readFileSync(nested, 'utf8'))
     assert.deepEqual(out.items, replayItems())
+    assert.equal(out.attempt, 1)
+    assert.equal(out.outcome, 'accepted')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -1334,7 +1337,7 @@ test('CLI replay --file：批量落账 + defaults 合并；单条失败不中断
     assert.match(r.stderr, /第 5 项（\? \/ R4）：缺 task \/ run \/ replayer/)
     assert.match(r.stderr, /第 6 项（.* \/ R2）：items 与 itemsFile 只能二选一/)
     for (const [runId, rid] of [[runIds[0], 'R1'], [runIds[1], 'R2'], [runIds[1], 'R1']]) {
-      const nested = join(execDir, 'replays', 'test-model', `${runId}-${rid}.json`)
+      const nested = join(execDir, 'replays', 'test-model', runId, rid, 'attempt-1.json')
       assert.equal(existsSync(nested), true, `应落在 ${nested}`)
     }
   } finally {
@@ -1357,7 +1360,7 @@ test('CLI replay --file：--replays-dir 覆盖 defaults.replaysDir', () => {
     const r = spawnSync(process.execPath, [CLI, 'replay', '--rule', 'demo', '--file', batch, '--root', root, '--session-id', 'S1', '--replays-dir', 'replays-from-flag'], { encoding: 'utf8' })
     assert.equal(r.status, 0, r.stderr)
     assert.match(r.stdout, /batch replay ok：1 项/)
-    assert.equal(existsSync(join(execDir, 'replays-from-flag', `${runId}-R1.json`)), true)
+    assert.equal(existsSync(join(execDir, 'replays-from-flag', runId, 'R1', 'attempt-1.json')), true)
     assert.equal(existsSync(join(execDir, 'replays-from-defaults')), false)
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -1498,7 +1501,7 @@ test('compareReplays：162 个比对点口径；status/where/na-why 差异逐条
 
     write(cand, 'b.json', replayItems())
     out = compareReplays(base, cand)
-    assert.ok(out.diffList.some((d) => d.field === 'file' && d.file === 'b.json'))
+    assert.ok(out.diffList.some((d) => d.field === 'file' && d.key === 'b::R1'))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -1938,7 +1941,7 @@ test('replay --items 全一致 → itemsFrom 六项全 ai', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('replay --items 与脚本冲突（o4 missing vs na）→ exit 1 且不落文件', () => {
+test('replay --items 与脚本冲突（o4 missing vs na）→ exit 1 且落 rejected attempt-1', () => {
   const { root, execDir } = tempExec()
   try {
     const runId = seedRuns(execDir, [answer(), answer(), answer()])[0]
@@ -1948,7 +1951,11 @@ test('replay --items 与脚本冲突（o4 missing vs na）→ exit 1 且不落�
     const r = replayCli(root, '--run', runId, '--replayer', 'RC', '--items-file', f)
     assert.equal(r.status, 1)
     assert.match(r.stdout + r.stderr, /o4/)
-    assert.equal(readRunReplays(execDir, runId).length, 0)
+    const got = readRunReplays(execDir, runId)
+    assert.equal(got.length, 1)
+    assert.equal(got[0].replay.attempt, 1)
+    assert.equal(got[0].replay.outcome, 'rejected')
+    assert.ok(got[0].replay.reasons.length > 0)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -2048,7 +2055,7 @@ test('replay：--file 与 --semantic 互斥 → exit 2', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('replay --file：items 与脚本冲突 → 该条拒收且不落文件', () => {
+test('replay --file：items 与脚本冲突 → 该条落 rejected attempt-1 且 exit 1', () => {
   const { root, execDir } = tempExec()
   try {
     const runId = seedRuns(execDir, [answer()])[0]
@@ -2057,7 +2064,9 @@ test('replay --file：items 与脚本冲突 → 该条拒收且不落文件', ()
     const r = replayCli(root, '--file', f)
     assert.equal(r.status, 1)
     assert.match(r.stdout + r.stderr, /o1/)
-    assert.equal(readRunReplays(execDir, runId).length, 0)
+    const got = readRunReplays(execDir, runId)
+    assert.equal(got.length, 1)
+    assert.equal(got[0].replay.outcome, 'rejected')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -3533,4 +3542,88 @@ test('TC-CHK-17/18：三次失败零副作用；非 check 仍 exit 1', () => {
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+// ── 复述 attempt 位（spec FR-04）────────────────────────────────────────────
+
+test('TC-ATT-01/02/05：同 (run, replayer) 连提交落 attempt-1/2，读侧只取最新', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer()])[0]
+    const first = recordExecReplay('demo', 'T01', { runId, replayerId: 'R1', sessionId: 'S1', items: replayItems() }, { execDir })
+    const second = recordExecReplay('demo', 'T01', { runId, replayerId: 'R1', sessionId: 'S2', items: replayItems() }, { execDir })
+    assert.equal(first.replay.attempt, 1)
+    assert.equal(second.replay.attempt, 2)
+    assert.equal(existsSync(join(execDir, 'replays', 'test-model', runId, 'R1', 'attempt-1.json')), true)
+    assert.equal(existsSync(join(execDir, 'replays', 'test-model', runId, 'R1', 'attempt-2.json')), true)
+    const got = readRunReplays(execDir, runId)
+    assert.equal(got.length, 1)
+    assert.equal(got[0].replay.attempt, 2)
+    assert.equal(got[0].replay.outcome, 'accepted')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-ATT-06/07/08/15：旧平铺读作 attempt 1；新目录存在时不双读、不改旧文件', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer()])[0]
+    const flatDir = join(execDir, 'replays', 'test-model')
+    mkdirSync(flatDir, { recursive: true })
+    const flat = join(flatDir, `${runId}-R1.json`)
+    writeFileSync(flat, JSON.stringify({ runId, replayerId: 'R1', items: replayItems(), sessionId: 'S1' }))
+    const legacyOnly = readRunReplays(execDir, runId)
+    assert.equal(legacyOnly.length, 1)
+    assert.equal(legacyOnly[0].replay.attempt, 1)
+    assert.equal(legacyOnly[0].replay.outcome, 'accepted')
+
+    writeFileSync(join(flatDir, `${runId}-R2.json`), JSON.stringify({ runId, replayerId: 'R2', items: replayItems(), sessionId: 'S2' }))
+    recordExecReplay('demo', 'T01', { runId, replayerId: 'R1', sessionId: 'S3', items: replayItems() }, { execDir })
+    const both = readRunReplays(execDir, runId)
+    assert.equal(both.length, 1, '目录级：新目录存在则平铺不读')
+    assert.equal(both[0].replay.replayerId, 'R1')
+    assert.equal(JSON.parse(readFileSync(flat, 'utf8')).attempt, undefined, '旧平铺不被改写')
+    assert.equal(existsSync(flat), true)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-ATT-11/12/13：judge 遇 rejected 记失败并数 replayAttempts；不再报复述已存在', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    seedReplays(execDir, runIds)
+    const runId = runIds[0]
+    writeFileSync(join(execDir, 'replays', 'test-model', runId, 'R1', 'attempt-2.json'), JSON.stringify({ runId, replayerId: 'R1', items: replayItems(), sessionId: 'S9', attempt: 2, outcome: 'rejected', reasons: ['o1 status 不一致'] }))
+    const out = judgeTask('demo', 'T01', { stability: PASS_STABILITY, attribution: attribution() }, { execDir })
+    assert.equal(out.status, 'failed')
+    const entry = out.manifest.tasks.T01.models['test-model']
+    assert.ok(JSON.stringify(entry.runs.flatMap((r) => r.reasons)).includes('replay rejected'))
+    assert.equal(entry.replayAttempts[runId], 4)
+    assert.equal(entry.replayAttempts[runIds[1]], 3)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-ATT-09/10：ab 读新布局；键集合对不齐 exit 2', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    const base = join(execDir, 'ab-base')
+    const cand = join(execDir, 'ab-cand')
+    const items = { ...scriptReplayItems(answer()), o2: { status: 'satisfied', where: 'applicability' }, o3: { status: 'satisfied', where: 'target' } }
+    for (const dir of [base, cand]) {
+      for (const runId of runIds) for (const rid of ['R1', 'R2', 'R3']) {
+        const p = join(dir, 'test-model', runId, rid)
+        mkdirSync(p, { recursive: true })
+        for (const n of [1, 2]) writeFileSync(join(p, `attempt-${n}.json`), JSON.stringify({ runId, replayerId: rid, items, attempt: n, outcome: 'accepted' }))
+      }
+    }
+    const out = join(root, 'ab.json')
+    const r = abCli(root, '--baseline', base, '--candidate', cand, '--items', 'o2,o3', '--out', out)
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(JSON.parse(readFileSync(out, 'utf8')).pairs, 9)
+
+    rmSync(join(cand, 'test-model', runIds[0], 'R1'), { recursive: true, force: true })
+    const bad = abCli(root, '--baseline', base, '--candidate', cand, '--items', 'o2,o3', '--out', join(root, 'ab2.json'))
+    assert.equal(bad.status, 2)
+    assert.match(bad.stderr, /ab 配对缺失：/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })

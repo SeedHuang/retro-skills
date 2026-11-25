@@ -533,15 +533,47 @@ export function resolveReplaysDir(execDir, value) {
   return abs
 }
 
-/** 某份 run 的全部复述（按 <runId>-<replayerId>.json 命名）；兼容模型单层与旧两级目录 */
+/**
+ * 某份 run 的全部复述：replays/<模型>/<runId>/<replayerId>/attempt-<N>.json 每 replayer 取最大 N；
+ * 若存在新目录命中则忽略旧平铺（目录级，spec FR-04 规则 4）。旧平铺读作 attempt 1 + accepted。
+ */
 export function readRunReplays(execDir, runId, dir = replaysDir(execDir)) {
   if (!existsSync(dir)) return []
-  const root = readdirSync(dir, { withFileTypes: true })
-  // 旧平铺：replays/<runId>-*.json
-  const flat = root
+  const latest = []
+  const collect = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue
+      const p = join(d, e.name)
+      if (e.name === runId) {
+        for (const r of readdirSync(p, { withFileTypes: true })) {
+          if (!r.isDirectory()) continue
+          const rp = join(p, r.name)
+          const nums = readdirSync(rp)
+            .map((f) => /^attempt-(\d+)\.json$/.exec(f))
+            .filter(Boolean)
+            .map((m) => Number(m[1]))
+          if (nums.length) latest.push(join(rp, `attempt-${Math.max(...nums)}.json`))
+        }
+      } else {
+        collect(p)
+      }
+    }
+  }
+  collect(dir)
+  if (latest.length) {
+    return latest
+      .map((p) => ({ file: p, replay: readJson(p) }))
+      .sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
+  }
+  // 旧平铺：replays/<runId>-*.json 与 replays/<模型>/<runId>-*.json
+  const formalize = (p) => {
+    const replay = readJson(p)
+    return { file: p, replay: { ...replay, attempt: replay.attempt ?? 1, outcome: replay.outcome ?? 'accepted' } }
+  }
+  const top = readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isFile() && e.name.endsWith('.json') && e.name.startsWith(`${runId}-`))
     .map((e) => join(dir, e.name))
-  // 模型单层：replays/<模型>/<runId>-*.json（递归收子目录下命中文件）
+  if (top.length) return top.map(formalize).sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
   const nested = []
   const walk = (d) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
@@ -550,12 +582,8 @@ export function readRunReplays(execDir, runId, dir = replaysDir(execDir)) {
       else if (e.name.endsWith('.json') && e.name.startsWith(`${runId}-`)) nested.push(p)
     }
   }
-  for (const e of root) if (e.isDirectory()) walk(join(dir, e.name))
-  // 两处都有时只认新目录（迁移保证旧目录清空，防双读；spec 多模型 §4.2-3）
-  const files = nested.length ? nested : flat
-  return files
-    .map((p) => ({ file: p, replay: readJson(p) }))
-    .sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
+  for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) walk(join(dir, e.name))
+  return nested.map(formalize).sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
 }
 
 /**
@@ -792,13 +820,50 @@ export function buildReplayInput({ ruleId, run, mode = 'full', root = REPO, chec
   ].join('\n') + '\n'
 }
 
-const readDirReplays = (dir) =>
-  Object.fromEntries(
-    (existsSync(dir) ? readdirSync(dir) : [])
-      .filter((n) => n.endsWith('.json'))
-      .sort()
-      .map((n) => [n, readJson(join(dir, n))]),
-  )
+/** 某 run 的复述提交次数（含 rejected）；旧平铺按每份 1 次计。 */
+export function countRunReplayAttempts(execDir, runId, dir = replaysDir(execDir)) {
+  if (!existsSync(dir)) return 0
+  let n = 0
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue
+      const p = join(d, e.name)
+      if (e.name === runId) {
+        for (const r of readdirSync(p, { withFileTypes: true })) {
+          if (r.isDirectory()) n += readdirSync(join(p, r.name)).filter((f) => /^attempt-\d+\.json$/.test(f)).length
+        }
+      } else {
+        walk(p)
+      }
+    }
+  }
+  walk(dir)
+  return n || readRunReplays(execDir, runId, dir).length
+}
+
+/** 读一个复述目录：递归收集，按 (runId, replayerId) 每键取最大 attempt（spec FR-04 规则 5）。 */
+const readDirReplays = (dir) => {
+  const out = {}
+  if (!existsSync(dir)) return out
+  const files = []
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (e.name.endsWith('.json')) files.push(p)
+    }
+  }
+  walk(dir)
+  for (const p of files) {
+    const replay = readJson(p)
+    if (!replay?.runId || !replay?.replayerId) continue
+    const m = /attempt-(\d+)\.json$/.exec(basename(p))
+    const attempt = replay.attempt ?? (m ? Number(m[1]) : 1)
+    const key = `${replay.runId}::${replay.replayerId}`
+    if (!out[key] || attempt > out[key].attempt) out[key] = { file: p, replay, attempt }
+  }
+  return out
+}
 
 /**
  * A/B 逐 item 比对（spec §6-1 / §10 S7）：status 相等；satisfied 的 where 相等；na 的 why 非空。
@@ -817,16 +882,16 @@ export function compareReplays(baseDir, candDir, items = OBLIGATIONS) {
     const b = base[name]
     const c = cand[name]
     if (!b || !c) {
-      diffList.push({ file: name, field: 'file', left: b ? 'present' : 'missing', right: c ? 'present' : 'missing' })
+      diffList.push({ key: name, field: 'file', left: b ? 'present' : 'missing', right: c ? 'present' : 'missing' })
       continue
     }
     comparedPairs += 1
-    const runId = b.runId ?? c.runId
-    const replayerId = b.replayerId ?? c.replayerId
+    const runId = b.replay.runId ?? c.replay.runId
+    const replayerId = b.replay.replayerId ?? c.replay.replayerId
     for (const id of items) {
       comparedItems += 1
-      const lb = b.items?.[id]
-      const rc = c.items?.[id]
+      const lb = b.replay.items?.[id]
+      const rc = c.replay.items?.[id]
       const at = { runId, replayerId, itemId: id }
       if (!lb || !rc) {
         diffList.push({ ...at, field: 'item', left: lb ? 'present' : 'missing', right: rc ? 'present' : 'missing' })
@@ -840,24 +905,35 @@ export function compareReplays(baseDir, candDir, items = OBLIGATIONS) {
   return { comparedPairs, comparedItems, diffList }
 }
 
-/** 写一份复述：replays/<runId>-<replayerId>.json；同一 run 的复述者必须互异 */
-export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, itemsFrom, durationMs, sessionId }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
+/**
+ * 写一份复述：replays/<模型>/<runId>/<replayerId>/attempt-<N>.json（spec FR-04）。
+ * 每次提交都写，被拒也留痕；读取侧只取最大 N 一条。
+ */
+export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, itemsFrom, durationMs, sessionId, outcome = 'accepted', reasons = [] }, { execDir = executionDir(ruleId), replaysDir: dir } = {}) {
   const sidError = sessionIdError(sessionId)
   if (sidError) throw fail(2, sidError)
   const entry = readTaskRuns(execDir, taskId).find((r) => r.run.runId === runId)
   if (!entry) throw fail(2, `无此 run：${runId}`)
   const roundId = safeCurrentRoundId(rootOfExecDir(execDir), ruleId)
-  const replay = { runId, taskId, replayerId, sessionId, roundId, items, executedAt: new Date().toISOString(), ...(itemsFrom ? { itemsFrom } : {}), ...(durationMs === undefined ? {} : { durationMs }) }
-  const errors = validateReplay(replay)
-  if (errors.length) throw fail(2, `replay 不合规：${errors.join('；')}`)
   // 目标目录（spec 多模型 §4.2-4）：未覆盖时写 replays/<模型>/；模型取 run 的 modelId
   let targetDir = dir
   if (!targetDir) {
     targetDir = join(replaysDir(execDir), safeName(runModelId(entry) ?? 'unknown'))
   }
-  const file = join(targetDir, `${runId}-${replayerId}.json`)
-  if (existsSync(file)) throw fail(2, `复述已存在：${runId} / ${replayerId}`)
-  mkdirSync(targetDir, { recursive: true })
+  const base = join(targetDir, runId, replayerId)
+  try {
+    mkdirSync(base, { recursive: true })
+  } catch (e) {
+    throw fail(2, `attempt 目录创建失败：${e.message}`)
+  }
+  const n = readdirSync(base).filter((f) => /^attempt-\d+\.json$/.test(f)).length + 1
+  const file = join(base, `attempt-${n}.json`)
+  const replay = { runId, taskId, replayerId, sessionId, roundId, items, attempt: n, outcome, ...(reasons.length ? { reasons } : {}), executedAt: new Date().toISOString(), ...(itemsFrom ? { itemsFrom } : {}), ...(durationMs === undefined ? {} : { durationMs }) }
+  const errors = validateReplay(replay)
+  if (errors.length) {
+    writeJson(file, { ...replay, outcome: 'rejected', reasons: errors })
+    throw fail(2, `replay 不合规：${errors.join('；')}`)
+  }
   writeJson(file, replay)
   return { replay, file }
 }
@@ -1017,6 +1093,8 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
       if (selfErrors.length) rowReasons.push(`自证不合规：${selfErrors.join('；')}`)
       if (missing.length) rowReasons.push(`自证承认缺义务：${missing.join('、')}`)
       if (replayErrors.length) rowReasons.push(`复述不合规：${replayErrors.join('；')}`)
+      const rejectedReplays = replays.filter((r) => r.replay.outcome === 'rejected')
+      if (rejectedReplays.length) rowReasons.push(`replay rejected：${rejectedReplays.map((r) => `${r.replay.replayerId} ${(r.replay.reasons ?? []).join('、')}`).join('；')}`)
       if (mismatches.length) rowReasons.push(`自证与复述不一致：${mismatches.join('；')}`)
       const consistent = replayErrors.length === 0 && mismatches.length === 0
       // replayErrors / mismatches / selfErrors 分别落盘：执行度第①③⑤项各取自己的明细
@@ -1053,6 +1131,8 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
       runIds: three.map((r) => r.run.runId),
       runs: rows,
       exemptions,
+      // 每 run 的复述提交次数（含 rejected；spec FR-04 规则 7）
+      replayAttempts: Object.fromEntries(three.map(({ run }) => [run.runId, countRunReplayAttempts(execDir, run.runId, rd ?? replaysDir(execDir))])),
       // 稳定性记录按 spec §4.2 落数组：每项 {variant, verdict, sessionId, elapsedMs?}
       stability: stability.map((s) => ({
         variant: s?.variant,
@@ -1557,6 +1637,7 @@ function runReplay(flags) {
   if (!entry) throw fail(2, `无此 run：${flags.run}`)
   let items
   let itemsFrom
+  let rejectedReasons = []
   if (hasSemantic) {
     const semantic = parseSemantic(flags.semantic)
     items = { ...scriptReplayItems(entry.run.answer), ...semantic }
@@ -1564,7 +1645,7 @@ function runReplay(flags) {
   } else {
     items = parseReplayItems(flags)
     const diffs = checkItemsAgainstScript(items, scriptReplayItems(entry.run.answer))
-    if (diffs.length) throw fail(1, `复述与脚本判定不一致：${JSON.stringify(diffs)}`)
+    if (diffs.length) rejectedReasons = [JSON.stringify(diffs)]
     itemsFrom = { o1: 'ai', o2: 'ai', o3: 'ai', o4: 'ai', o5: 'ai', o6: 'ai' }
   }
   // 未显式给 --replays-dir 时传 undefined，让 recordExecReplay 按模型单层目录落盘（spec §4.2-4）
@@ -1620,8 +1701,9 @@ function runReplay(flags) {
       }
     }
   }
-  const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items, itemsFrom, durationMs, sessionId }, { execDir, replaysDir: dir })
+  const { replay, file } = recordExecReplay(flags.rule, flags.task, { runId: flags.run, replayerId: flags.replayer, items, itemsFrom, durationMs, sessionId, outcome: rejectedReasons.length ? 'rejected' : 'accepted', reasons: rejectedReasons }, { execDir, replaysDir: dir })
   console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
+  if (rejectedReasons.length) throw fail(1, `复述与脚本判定不一致：${rejectedReasons.join('；')}`)
   return 0
 }
 
@@ -1703,7 +1785,7 @@ function runReplayBatch(flags) {
       }
       // 批量路径与单条 --items 同门（spec §3.3）：脚本四项不一致即拒收，并逐项记来源
       const diffs = checkItemsAgainstScript(items, scriptReplayItems(entry.run.answer))
-      if (diffs.length) throw fail(1, `复述与脚本判定不一致：${JSON.stringify(diffs)}`)
+      const rejectedReasons = diffs.length ? [JSON.stringify(diffs)] : []
       const sessionId = sessionOf(item)
       const modelFor = runModelId(entry) ?? flags.model
       const nextStart = `slot-acquire --rule ${flags.rule} --model ${modelFor ?? '<model>'} --session-id ${sessionId} --kind replay`
@@ -1755,8 +1837,9 @@ function runReplayBatch(flags) {
           }
         }
       }
-      const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom, durationMs, sessionId }, { execDir, replaysDir: dir })
+      const { replay, file } = recordExecReplay(flags.rule, task, { runId: run, replayerId: replayer, items, itemsFrom, durationMs, sessionId, outcome: rejectedReasons.length ? 'rejected' : 'accepted', reasons: rejectedReasons }, { execDir, replaysDir: dir })
       console.log(`replay ${replay.runId} by ${replay.replayerId} → ${relative(execDir, file).replace(/\\/g, '/')}`)
+      if (rejectedReasons.length) throw fail(1, `复述与脚本判定不一致：${rejectedReasons.join('；')}`)
       ok += 1
     } catch (e) {
       if (e.timingGuard) {
@@ -1847,13 +1930,18 @@ function runAb(flags) {
   if (items.length === 0 || unknown.length) throw fail(2, `--items 取值越界：${unknown.join('、') || '(空)'}（可用 ${OBLIGATIONS.join(' / ')}）`)
   const versions = new Set()
   for (const r of Object.values(readDirReplays(base))) {
-    const found = findRunById(execDir, r.runId)
+    const found = findRunById(execDir, r.replay.runId)
     const v = found?.run?.specVersion
     if (v) versions.add(v)
   }
   if (versions.size !== 1) throw fail(2, `基线 replay 的 specVersion 必须唯一（当前：${[...versions].join(',') || '无'}）`)
   const from = [...versions][0]
   const to = flags.to ?? loadTasks(execDir).version ?? 'v2'
+  // 配对键 (runId, replayerId)：两侧键集合必须可对齐，不按文件名硬配（spec FR-04 规则 5）
+  const baseKeys = Object.keys(readDirReplays(base)).sort()
+  const candKeys = Object.keys(readDirReplays(cand)).sort()
+  const missingKey = baseKeys.find((k) => !candKeys.includes(k)) ?? candKeys.find((k) => !baseKeys.includes(k))
+  if (missingKey) throw fail(2, `ab 配对缺失：${missingKey}`)
   const out = compareReplays(base, cand, items)
   const evidence = {
     from,
