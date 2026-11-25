@@ -184,6 +184,9 @@ export function buildTables(cases, answers, result) {
   return { judgeRows, writeRows }
 }
 
+/** 预算是否耗尽（spec 阈值 spent ≥ limit）：单源判定，报告文案与状态门共用，避免两处口径漂移 */
+const budgetExceededOf = (budget) => Boolean(budget && (budget.spent ?? 0) >= budget.limit)
+
 export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, modelId, fact, perfComplete = true, perfRows = '', reportDir, incomplete = false, independence, roundGates = null }) {
   const template = readFileSync(join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'), 'utf8')
   const d = result.dimensions
@@ -216,7 +219,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     Math.round((budget?.entries ?? [])
       .filter((e) => Boolean(e?.estimated) === estimated)
       .reduce((n, e) => n + (Number(e?.credits) || 0), 0) * 100) / 100
-  const budgetExceeded = Boolean(budget && (budget.spent ?? 0) >= budget.limit)
+  const budgetExceeded = budgetExceededOf(budget)
   const budgetText = budget
     ? `实测 ${creditsSum(false)} / 估算 ${creditsSum(true)} / 上限 ${budget.limit}${budgetWarn ? ' BUDGET_WARN' : ''}${budgetExceeded ? '；已超上限 BUDGET_EXCEEDED（本轮 INCOMPLETE）' : ''}${!(budget.entries ?? []).length ? '；未登记用量' : ''}`
     : '未设预算'
@@ -1275,7 +1278,7 @@ export function budgetGate({ root = REPO_ROOT, rule }) {
     ok: true,
     spent,
     limit: budget.limit,
-    exceeded: spent >= budget.limit,
+    exceeded: budgetExceededOf(budget),
     unmeasured: !(budget.entries ?? []).length,
   }
 }
@@ -1535,7 +1538,7 @@ function activeRunMeta(root, rule) {
 }
 
 /** 单模型报告生成（spec §2.1）：--finish 与普通 CLI 共用，避免两套渲染逻辑（P2-27） */
-export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath, result: preResult, fact: preFact, budgetExceeded = false }) {
+export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath, result: preResult, fact: preFact }) {
   const cfg = locateConfig(root, rule)
   assertReady(cfg)
   const { cases, answers } = loadInputs(cfg)
@@ -1556,6 +1559,8 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
   const ptr = readPointer(root, rule)
   const pointerDir = ptr?.reportDir && !ptr.abandoned ? join(root, ptr.reportDir) : null
   const contextDir = pointerDir && existsSync(pointerDir) ? pointerDir : renderedDir
+  // 预算超限由本目录 budget.json 判定：--finish 与普通 CLI 同源，报告状态与积分行不会打架
+  const budgetExceeded = budgetExceededOf(readJsonOrNull(join(contextDir, 'budget.json')))
   const contextRun = readJsonOrNull(join(contextDir, 'run.json'))
   const strict = contextRun?.strictIndependence === true
   // legacy = run.json 不存在或没有 strictIndependence 字段；显式 false 不算 legacy
@@ -1618,7 +1623,6 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
     appendDeviation(join(ruleDataDir(root, rule), 'execution'), { kind: 'generator-fingerprint', note: '旧标记无 generatorSha256：跳过生成器门（legacy）' })
   }
   const budgetInfo = budgetGate({ root, rule })
-  if (budgetInfo.exceeded) console.log(`BUDGET_EXCEEDED：积分已用 ${budgetInfo.spent}/${budgetInfo.limit}；停止派发，按已落账证据收尾（报告标 INCOMPLETE）`)
   const state = classifyRule(loadRuleState(root, rule)).state
   if (!['evaluated-pass', 'evaluated-fail'].includes(state)) {
     throw failReport(2, `理解度 / 执行度判定未完成（当前状态 ${state}）：先生成判定再 --finish`)
@@ -1637,12 +1641,14 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   const targets = model ? [model] : completeModels(root, rule)
   const reports = []
   try {
-    for (const m of targets) reports.push(generateReports({ root, rule, outDir: reportDir, model: m, budgetExceeded: budgetInfo.exceeded }))
+    for (const m of targets) reports.push(generateReports({ root, rule, outDir: reportDir, model: m }))
   } catch (e) {
     if (originalRun === null) rmSync(runFile, { force: true })
     else writeFileSync(runFile, originalRun)
     throw failReport(2, `报告生成失败，本轮未收尾（修复后可重试 --finish）：${e.message}`)
   }
+  // 报告已生成，收尾事实成立后再宣告预算超限：中途门失败时 stdout 不会假称已收尾
+  if (budgetInfo.exceeded) console.log(`BUDGET_EXCEEDED：积分已用 ${budgetInfo.spent}/${budgetInfo.limit}；停止派发，按已落账证据收尾（报告标 INCOMPLETE）`)
   writeJsonFile(ptrFile, { ...ptr, finishedAt: now.toISOString() })
   // 版本级 index：挂 --finish 自动生成（FR-10）；写失败不破坏已生成报告，本轮仍可交付
   let indexFile = null

@@ -1309,6 +1309,22 @@ test('超预算收尾：允许收尾并标 INCOMPLETE；--finish --budget 覆盖
   } finally { rmSync(nb, { recursive: true, force: true }) }
 })
 
+test('收尾后普通 CLI 重生成：超预算不丢 INCOMPLETE（与积分行同源）', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--budget', '50').status, 0)
+    const dir = pointerOf(root).reportDir
+    writeFileSync(join(root, dir, 'budget.json'), JSON.stringify({ limit: 50, spent: 60, warnedAt: null, entries: [{ sessionId: 'S1', credits: 60 }] }))
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const again = runReport(root, '--model', REAL_MODEL)
+    assert.match(again.stdout, /status=INCOMPLETE/, `${again.stdout}${again.stderr}`)
+    const md = readFileSync(reportFile(root, REAL_MODEL), 'utf8')
+    assert.match(md, /状态：INCOMPLETE/)
+    assert.match(md, /BUDGET_EXCEEDED/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
 test('--init --no-budget 不写 budget.json；--no-budget 与 --budget 同给 exit 2', () => {
   const root = fullFixture()
   try {
