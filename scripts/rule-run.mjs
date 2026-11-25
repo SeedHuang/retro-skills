@@ -9,7 +9,7 @@ import { listJsonFiles } from './lib/scan.mjs'
 import { readJsonDoc } from './lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
 import { durationMsOf, readStart } from './lib/timing.mjs'
-import { appendDeviation } from './lib/deviations.mjs'
+import { appendDeviation, appendDeviationOnce } from './lib/deviations.mjs'
 import { formatRunId, isLegacyRunId, nextRunSeq, parseRunId } from './lib/run-id.mjs'
 import { isStrictRound, safeCurrentRoundId, sessionIdError, sessionStartedAt } from './lib/session.mjs'
 
@@ -92,7 +92,7 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
   // 不可解析的现存文件名记偏差（spec FR-01 规则 3）
   for (const p of listJsonFiles(roundDir)) {
     const rid = basename(p, '.json')
-    if (!parseRunId(rid)) appendDeviation(understanding, { kind: 'run-id-unparseable', file: rid })
+    if (!parseRunId(rid)) appendDeviationOnce(understanding, { kind: 'run-id-unparseable', file: rid })
   }
   // token 折算（token spec §5.2）：promptChars = 规则正文 + 题面；completionChars = 作答原文；
   // script 派生部分不计（token spec §3.3）。系数 chars/4 与 exec 侧同口径。

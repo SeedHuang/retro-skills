@@ -16,3 +16,10 @@ export function appendDeviation(base, item) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`)
 }
+
+/** 仅在账本无同 kind+file 记录时追加（供每次 record 都会重扫的幂等偏差使用，避免重复膨胀） */
+export function appendDeviationOnce(base, item) {
+  if (readDeviations(base).items.some((x) => x.kind === item.kind && x.file === item.file)) return false
+  appendDeviation(base, item)
+  return true
+}

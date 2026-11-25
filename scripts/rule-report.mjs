@@ -1085,7 +1085,6 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
   const ptrFile = evalRunFile(root, rule)
   const sv = specVersion ?? readJsonIf(join(ruleDir, 'execution', 'tasks.json'))?.version
   if (!sv) throw failReport(2, '缺 specVersion：给 --spec-version，或在 execution/tasks.json 写 version')
-  prepareVersionArtifacts(root, rule)
   if (existsSync(ptrFile)) {
     const ptr = readJsonIf(ptrFile)
     if (!ptr.finishedAt && !ptr.abandoned) throw failReport(2, '存在未完成轮：先跑 --finish，或 --abandon 后重开')
@@ -1120,6 +1119,8 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
     }
   }
   if (markerSha !== null && markerSha !== sha) clearForRuleChange({ root, rule }, ruleDir)
+  // 版本清理必须放在所有会 exit 2 的前置校验之后：失败路径不得有删除副作用（FR-02 前置门）
+  prepareVersionArtifacts(root, rule)
   const reportDir = reportDirFor(root, rule, now, sv)
   mkdirSync(reportDir, { recursive: true })
   writeJsonFile(join(reportDir, 'run.json'), {
@@ -1154,7 +1155,6 @@ export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, 
   if (!ptr.finishedAt) throw failReport(2, '活动轮不可 reopen：先 --finish 收尾或 --abandon 放弃')
   const sv = specVersion ?? ptr.specVersion
   if (!sv) throw failReport(2, '缺 specVersion：给 --spec-version')
-  prepareVersionArtifacts(root, rule)
   const ruleText = join(root, 'rules', `${rule}.md`)
   if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
@@ -1174,6 +1174,8 @@ export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, 
     }
   }
   const limit = noBudget ? undefined : (budget === undefined ? 50 : budget)
+  // 版本清理放在 marker / 正文 / 生成器指纹校验之后，保证失败路径零删除（FR-02 前置门）
+  prepareVersionArtifacts(root, rule)
   const reportDir = reportDirFor(root, rule, now, sv)
   mkdirSync(reportDir, { recursive: true })
   writeJsonFile(join(reportDir, 'run.json'), {

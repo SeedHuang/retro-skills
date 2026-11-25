@@ -17,7 +17,7 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 import { durationMsOf, readStart, timingDir, timingFileFor } from './lib/timing.mjs'
 import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from './lib/slots.mjs'
-import { appendDeviation } from './lib/deviations.mjs'
+import { appendDeviation, appendDeviationOnce } from './lib/deviations.mjs'
 import { formatRunId, nextRunSeq, parseRunId } from './lib/run-id.mjs'
 import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from './lib/session.mjs'
 
@@ -468,7 +468,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
   }
   for (const p of listJsonFiles(roundDir)) {
     const rid = basename(p, '.json')
-    if (!parseRunId(rid)) appendDeviation(execDir, { kind: 'run-id-unparseable', file: rid })
+    if (!parseRunId(rid)) appendDeviationOnce(execDir, { kind: 'run-id-unparseable', file: rid })
   }
   const run = {
     runId,
