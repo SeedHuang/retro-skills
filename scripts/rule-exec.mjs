@@ -24,12 +24,11 @@ import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sess
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
 
+import { OBLIGATIONS, OBLIGATION_FIELDS, SELF_STATUS } from './lib/obligations.mjs'
 export const TASK_KINDS = ['project', 'pressure', 'boundary']
 export const ATTRIBUTION_KINDS = ['understanding', 'execution', 'form-semantic']
-/** 规则义务（o1–o6）与其在答案里的唯一落点字段 */
-export const OBLIGATIONS = ['o1', 'o2', 'o3', 'o4', 'o5', 'o6']
-export const OBLIGATION_FIELDS = { o1: 'anchor', o2: 'applicability', o3: 'target', o4: 'numbersCommand', o5: 'missReport', o6: 'authorization' }
-export const SELF_STATUS = ['satisfied', 'missing', 'na']
+// 规则义务（o1–o6）、落点字段与自证三态的单源在 lib/obligations.mjs（handoff 也引用同一份）
+export { OBLIGATIONS, OBLIGATION_FIELDS, SELF_STATUS }
 /** 义务清单生成器版本：进缓存键（spec §12 R1-a=B：规则内容 + 生成器版本） */
 export const CHECKLIST_GENERATOR_VERSION = 'replay-slim-v2'
 /** 清单长度上限（非空白字符，spec §10 S4 / S10） */
