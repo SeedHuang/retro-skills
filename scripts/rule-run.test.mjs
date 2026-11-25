@@ -969,3 +969,75 @@ test('TC-CHK-11/12/15：answers.json 预检合规、空答案拒收、与 --ques
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// ── 理解度 answers.json 直连批量 record（spec FR-03）─────────────────────────
+
+const batchCli = (root, file, ...extra) => spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--file', file, ...extra, '--root', root], { encoding: 'utf8' })
+
+test('TC-ANS-01/02/03/09/11：仅 runs + CLI 补齐能落账；优先级 item > 文件 > CLI', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    const file = join(root, 'answers.json')
+    writeFileSync(file, JSON.stringify({ runs: [{ question: 'C01', answer: ['C', 'E'] }] }))
+    const r = batchCli(root, file, '--model', 'm', '--session-id', 'S1', '--prompt', 'p1', '--context', 'c1', '--attempt-kind', 'normal')
+    assert.equal(r.status, 0, r.stderr)
+    const runsDir = join(understanding, 'runs', 'm')
+    const files = readdirSync(runsDir).filter((f) => f.endsWith('.json'))
+    assert.equal(files.length, 1)
+    const recorded = JSON.parse(readFileSync(join(runsDir, files[0]), 'utf8'))
+    assert.equal(recorded.questionId, 'C01')
+    assert.equal(recorded.promptVersion, 'p1')
+    assert.equal(recorded.contextId, 'c1')
+
+    writeFileSync(join(root, 'nested.json'), JSON.stringify({ defaults: { model: 'file-m', prompt: 'p2', context: 'c2', attemptKind: 'normal', sessionId: 'S9' }, runs: [{ question: 'C01', answer: ['C'] }, { question: 'C01', answer: ['E'], prompt: 'p3' }] }))
+    const r2 = batchCli(root, join(root, 'nested.json'), '--model', 'cli-m', '--session-id', 'S1', '--prompt', 'p1', '--context', 'c1', '--attempt-kind', 'normal')
+    assert.equal(r2.status, 0, r2.stderr)
+    const all = readdirSync(join(understanding, 'runs')).flatMap((d) => readdirSync(join(understanding, 'runs', d)).map((f) => JSON.parse(readFileSync(join(understanding, 'runs', d, f), 'utf8'))))
+    assert.ok(all.some((x) => x.modelId === 'file-m' && x.promptVersion === 'p2'))
+    assert.ok(all.some((x) => x.modelId === 'file-m' && x.promptVersion === 'p3'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('TC-ANS-04/05/06/07/10：缺字段 fixed 串与结构坏 exit 2', () => {
+  const { root } = tempUnderstanding()
+  try {
+    const file = join(root, 'answers.json')
+    writeFileSync(file, JSON.stringify({ runs: [{ question: 'C01', answer: ['C'] }] }))
+    const missModel = batchCli(root, file, '--session-id', 'S1', '--prompt', 'p1', '--context', 'c1', '--attempt-kind', 'normal')
+    assert.equal(missModel.status, 2)
+    assert.match(missModel.stderr, /缺 model（可在 defaults 或命令行旗标提供）/)
+
+    const missPrompt = batchCli(root, file, '--model', 'm', '--session-id', 'S1', '--context', 'c1', '--attempt-kind', 'normal')
+    assert.equal(missPrompt.status, 2)
+    assert.match(missPrompt.stderr, /缺 prompt（可在 defaults 或命令行旗标提供）/)
+
+    const missKind = batchCli(root, file, '--model', 'm', '--session-id', 'S1', '--prompt', 'p1', '--context', 'c1')
+    assert.equal(missKind.status, 2)
+    assert.match(missKind.stderr, /缺 attemptKind（可在 defaults 或命令行旗标提供）/)
+
+    const missSession = batchCli(root, file, '--model', 'm', '--prompt', 'p1', '--context', 'c1', '--attempt-kind', 'normal')
+    assert.equal(missSession.status, 2)
+    assert.match(missSession.stderr, /sessionId/)
+
+    writeFileSync(file, '{}')
+    assert.equal(batchCli(root, file, '--model', 'm', '--session-id', 'S1', '--prompt', 'p1', '--context', 'c1', '--attempt-kind', 'normal').status, 2)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('TC-ANS-08：一条坏一条好 → 好的落账、整体 exit 1', () => {
+  const { root, understanding } = tempUnderstanding()
+  try {
+    const file = join(root, 'answers.json')
+    writeFileSync(file, JSON.stringify({ runs: [{ question: 'C01', answer: 'bad' }, { question: 'C01', answer: ['C'] }] }))
+    const r = batchCli(root, file, '--model', 'm', '--session-id', 'S1', '--prompt', 'p1', '--context', 'c1', '--attempt-kind', 'normal')
+    assert.equal(r.status, 1)
+    assert.match(r.stdout, /失败：1\/2/)
+    assert.equal(readdirSync(join(understanding, 'runs', 'm')).filter((f) => f.endsWith('.json')).length, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

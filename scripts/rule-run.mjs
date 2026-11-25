@@ -897,24 +897,33 @@ function runRecordBatch(flags) {
   if (!doc || !Array.isArray(doc.runs) || doc.runs.length === 0) throw fail(2, '--file 须是 { runs: [...] } 且非空')
   const defaults = doc.defaults ?? {}
   const understanding = understandingDir(flags.rule, rootOf(flags))
+  const cliOf = (key) => flags[key === 'attemptKind' ? 'attempt-kind' : key]
+  const sessionOf = (item) => item?.sessionId ?? defaults.sessionId ?? flags['session-id']
   // 批量 sessionId 属整批前置缺失：在任何写盘前全量扫描，任一条缺失/非法 → 整批 exit 2、零新增
-  const badIndex = doc.runs.findIndex((item) => sessionIdError(item?.sessionId ?? defaults.sessionId))
+  const badIndex = doc.runs.findIndex((item) => sessionIdError(sessionOf(item)))
   if (badIndex >= 0) {
     const bad = doc.runs[badIndex]
-    throw fail(2, `第 ${badIndex + 1} 项（${bad?.question ?? '?'}）：${sessionIdError(bad?.sessionId ?? defaults.sessionId)}；每条须给 sessionId（或 defaults.sessionId）`)
+    throw fail(2, `第 ${badIndex + 1} 项（${bad?.question ?? '?'}）：${sessionIdError(sessionOf(bad))}；每条须给 sessionId（或 defaults.sessionId / 命令行 --session-id）`)
+  }
+  // 缺必需字段属整批前置缺失（spec FR-03 规则 3）：先全量扫，任一缺 → exit 2、零新增
+  const pickOf = (item, key) => item?.[key] ?? defaults[key] ?? cliOf(key)
+  for (const [i, item] of doc.runs.entries()) {
+    for (const key of ['question', 'model', 'prompt', 'context', 'attemptKind']) {
+      if (!pickOf(item, key)) throw fail(2, `第 ${i + 1} 项：缺 ${key}（可在 defaults 或命令行旗标提供）`)
+    }
   }
   const failures = []
   let ok = 0
   doc.runs.forEach((item, i) => {
     const label = `第 ${i + 1} 项（${item?.question ?? '?'}）`
     try {
-      const pick = (key) => item?.[key] ?? defaults[key]
+      const pick = (key) => item?.[key] ?? defaults[key] ?? cliOf(key)
       for (const key of ['question', 'model', 'prompt', 'context', 'attemptKind']) {
-        if (!pick(key)) throw fail(2, `缺 ${key}（可在 defaults 提供）`)
+        if (!pick(key)) throw fail(2, `缺 ${key}（可在 defaults 或命令行旗标提供）`)
       }
       const { run } = recordRun(flags.rule, pick('question'), {
         answer: item.answer,
-        sessionId: item?.sessionId ?? defaults.sessionId,
+        sessionId: sessionOf(item),
         modelId: pick('model'),
         promptVersion: pick('prompt'),
         contextId: pick('context'),
