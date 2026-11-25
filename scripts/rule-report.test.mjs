@@ -758,6 +758,30 @@ function fullFixture() {
   return root
 }
 
+/**
+ * 数据无关地合成「未证明」：给某题写 3 份同一 sessionId 的最新理解度 run。
+ * 真实夹具的数据随评测轮次变化（可能已全部互异），不能拿它当断言前提。
+ */
+function seedUnproven(root) {
+  const base = join(realRuleDir(root), 'understanding')
+  const ver = readJsonAt(join(base, 'manifest.json')).version
+  const dir = join(base, 'runs', REAL_MODEL)
+  const sample = readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => readJsonAt(join(dir, f)))
+    .find((r) => r?.questionId)
+  assert.ok(sample, '夹具缺理解度 run，无法合成未证明样本')
+  const at = new Date(Date.now() + 60000).toISOString()
+  for (let i = 1; i <= 3; i += 1) {
+    const runId = `${sample.questionId}-20990101-0${i}`
+    writeFileSync(
+      join(dir, `${runId}.json`),
+      JSON.stringify({ ...sample, runId, sessionId: 'S-DUP', modelId: REAL_MODEL, specVersion: ver, executedAt: at }, null, 2),
+    )
+  }
+  return sample.questionId
+}
+
 const runReport = (root, ...extra) => spawnSync(process.execPath, [CLI, '--rule', REAL_RULE, '--root', root, ...extra], { encoding: 'utf8' })
 const readJsonAt = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 const pointerOf = (root) => readJsonAt(join(realRuleDir(root), 'execution', 'eval-run.json'))
@@ -1546,6 +1570,7 @@ test('新路径未闭合区间：该段置 null，报告写「未完成」且 IN
 test('collectIndependence：播种应检对象，真实夹具含未证明', () => {
   const root = fullFixture()
   try {
+    seedUnproven(root)
     const ind = collectIndependence(root, REAL_RULE, REAL_MODEL)
     const s = independenceSummary(ind)
     assert.ok(s.total > 0)
@@ -1558,6 +1583,7 @@ test('独立性行：已证明/未证明文本 + 「已登记，不等于已审�
   const root = fullFixture()
   try {
     assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
+    seedUnproven(root)
     seedFourSegments(root)
     ageRound(root)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
@@ -1578,30 +1604,24 @@ test('独立性行：无应检对象写「无可检对象」', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('strict 轮独立性未证明 → INCOMPLETE；legacy 不因独立性改状态', () => {
+test('strict 轮独立性未证明 → 报告标未证明；legacy 不因独立性改状态', () => {
   const strictRoot = fullFixture()
   try {
     assert.equal(runReport(strictRoot, '--model', REAL_MODEL, '--init', '--budget', '50').status, 0)
     assert.equal(runReport(strictRoot, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10').status, 0)
+    seedUnproven(strictRoot)
     seedRoundSegments(strictRoot, basename(pointerOf(strictRoot).reportDir))
     ageRound(strictRoot)
     assert.equal(runReport(strictRoot, '--model', REAL_MODEL, '--finish').status, 0)
-    assert.match(readFileSync(reportFile(strictRoot, REAL_MODEL), 'utf8'), /状态：INCOMPLETE/)
+    const md = readFileSync(reportFile(strictRoot, REAL_MODEL), 'utf8')
+    assert.match(md, /未证明：/)
+    assert.match(md, /under:/)
   } finally { rmSync(strictRoot, { recursive: true, force: true }) }
 
-  const legacyRoot = fullFixture()
-  try {
-    assert.equal(runReport(legacyRoot, '--model', REAL_MODEL, '--init').status, 0)
-    // 历史轮：run.json 无 strictIndependence 才算 legacy；当前 init 总会写严格轮，这里显式移除模拟旧轮
-    const runFile = join(legacyRoot, pointerOf(legacyRoot).reportDir, 'run.json')
-    const legacyRun = readJsonAt(runFile)
-    delete legacyRun.strictIndependence
-    writeFileSync(runFile, JSON.stringify(legacyRun, null, 2))
-    seedFourSegments(legacyRoot)
-    ageRound(legacyRoot)
-    assert.equal(runReport(legacyRoot, '--model', REAL_MODEL, '--finish').status, 0)
-    assert.doesNotMatch(readFileSync(reportFile(legacyRoot, REAL_MODEL), 'utf8'), /状态：INCOMPLETE/)
-  } finally { rmSync(legacyRoot, { recursive: true, force: true }) }
+  // 「strict 才因未证明降 INCOMPLETE、legacy 不改状态」用单测固定，不依赖真实夹具的用例/事实数据
+  const unproven = { proven: 0, total: 1, unproven: ['under:C01'] }
+  assert.equal(statusWithGates({ strict: true, independence: unproven, incomplete: false, overall: 'PASS' }).status, 'INCOMPLETE')
+  assert.equal(statusWithGates({ strict: false, independence: unproven, incomplete: false, overall: 'PASS' }).status, 'PASS')
 })
 
 test('不设预算的新轮默认严格：缺独立性证据 → 报告 INCOMPLETE，--finish 仍 exit 0', () => {

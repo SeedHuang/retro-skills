@@ -1,0 +1,17 @@
+{
+  "defaults": { "model": "Qwen3.8-Flash" },
+  "replays": [
+    { "task": "T01", "run": "T01-20261125-01", "replayer": "P2", "sessionId": "P2", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T01-20261125-01-P2.json" },
+    { "task": "T02", "run": "T02-20261125-02", "replayer": "P2", "sessionId": "P2", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T02-20261125-02-P2.json" },
+    { "task": "T03", "run": "T03-20261125-03", "replayer": "P2", "sessionId": "P2", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T03-20261125-03-P2.json" },
+    { "task": "T01", "run": "T01-20261125-01", "replayer": "P3", "sessionId": "P3", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T01-20261125-01-P3.json" },
+    { "task": "T02", "run": "T02-20261125-03", "replayer": "P3", "sessionId": "P3", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T02-20261125-03-P3.json" },
+    { "task": "T03", "run": "T03-20261125-02", "replayer": "P3", "sessionId": "P3", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T03-20261125-02-P3.json" },
+    { "task": "T01", "run": "T01-20261125-02", "replayer": "P4", "sessionId": "P4", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T01-20261125-02-P4.json" },
+    { "task": "T02", "run": "T02-20261125-01", "replayer": "P4", "sessionId": "P4", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T02-20261125-01-P4.json" },
+    { "task": "T03", "run": "T03-20261125-03", "replayer": "P4", "sessionId": "P4", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T03-20261125-03-P4.json" },
+    { "task": "T01", "run": "T01-20261125-02", "replayer": "P5", "sessionId": "P5", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T01-20261125-02-P5.json" },
+    { "task": "T02", "run": "T02-20261125-02", "replayer": "P5", "sessionId": "P5", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T02-20261125-02-P5.json" },
+    { "task": "T03", "run": "T03-20261125-01", "replayer": "P5", "sessionId": "P5", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T03-20261125-01-P5.json" }
+  ]
+}

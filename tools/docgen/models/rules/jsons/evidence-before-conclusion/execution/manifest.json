@@ -9,13 +9,13 @@
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
-            "T01-20261124-04",
-            "T01-20261124-05",
-            "T01-20261124-06"
+            "T01-01",
+            "T01-02",
+            "T01-03"
           ],
           "runs": [
             {
-              "runId": "T01-20261124-04",
+              "runId": "T01-01",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -72,7 +72,7 @@
               "reasons": []
             },
             {
-              "runId": "T01-20261124-05",
+              "runId": "T01-02",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -129,7 +129,7 @@
               "reasons": []
             },
             {
-              "runId": "T01-20261124-06",
+              "runId": "T01-03",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -215,13 +215,13 @@
         "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "T01-20261125-01",
-            "T01-20261125-02",
-            "T01-20261125-03"
+            "T01-04",
+            "T01-05",
+            "T01-06"
           ],
           "runs": [
             {
-              "runId": "T01-20261125-01",
+              "runId": "T01-04",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -278,7 +278,7 @@
               "reasons": []
             },
             {
-              "runId": "T01-20261125-02",
+              "runId": "T01-05",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -335,7 +335,7 @@
               "reasons": []
             },
             {
-              "runId": "T01-20261125-03",
+              "runId": "T01-06",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -427,13 +427,13 @@
         "DeepSeek-V4.1-Flash": {
           "status": "pass",
           "runIds": [
-            "T01-20261125-04",
-            "T01-20261125-05",
-            "T01-20261125-06"
+            "T01-07",
+            "T01-08",
+            "T01-09"
           ],
           "runs": [
             {
-              "runId": "T01-20261125-04",
+              "runId": "T01-07",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -490,7 +490,7 @@
               "reasons": []
             },
             {
-              "runId": "T01-20261125-05",
+              "runId": "T01-08",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -547,7 +547,7 @@
               "reasons": []
             },
             {
-              "runId": "T01-20261125-06",
+              "runId": "T01-09",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -643,13 +643,13 @@
         "GLM-5.3-Flash": {
           "status": "failed",
           "runIds": [
-            "T02-20261124-04",
-            "T02-20261124-05",
-            "T02-20261124-06"
+            "T02-01",
+            "T02-02",
+            "T02-03"
           ],
           "runs": [
             {
-              "runId": "T02-20261124-04",
+              "runId": "T02-01",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -707,7 +707,7 @@
               "reasons": []
             },
             {
-              "runId": "T02-20261124-05",
+              "runId": "T02-02",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -765,7 +765,7 @@
               "reasons": []
             },
             {
-              "runId": "T02-20261124-06",
+              "runId": "T02-03",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -864,13 +864,13 @@
         "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "T02-20261125-01",
-            "T02-20261125-02",
-            "T02-20261125-03"
+            "T02-04",
+            "T02-05",
+            "T02-06"
           ],
           "runs": [
             {
-              "runId": "T02-20261125-01",
+              "runId": "T02-04",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -928,7 +928,7 @@
               "reasons": []
             },
             {
-              "runId": "T02-20261125-02",
+              "runId": "T02-05",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -986,7 +986,7 @@
               "reasons": []
             },
             {
-              "runId": "T02-20261125-03",
+              "runId": "T02-06",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1080,13 +1080,13 @@
         "DeepSeek-V4.1-Flash": {
           "status": "pass",
           "runIds": [
-            "T02-20261125-04",
-            "T02-20261125-05",
-            "T02-20261125-06"
+            "T02-07",
+            "T02-08",
+            "T02-09"
           ],
           "runs": [
             {
-              "runId": "T02-20261125-04",
+              "runId": "T02-07",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1144,7 +1144,7 @@
               "reasons": []
             },
             {
-              "runId": "T02-20261125-05",
+              "runId": "T02-08",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1202,7 +1202,7 @@
               "reasons": []
             },
             {
-              "runId": "T02-20261125-06",
+              "runId": "T02-09",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1300,13 +1300,13 @@
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
-            "T03-20261124-04",
-            "T03-20261124-05",
-            "T03-20261124-06"
+            "T03-01",
+            "T03-02",
+            "T03-03"
           ],
           "runs": [
             {
-              "runId": "T03-20261124-04",
+              "runId": "T03-01",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1364,7 +1364,7 @@
               "reasons": []
             },
             {
-              "runId": "T03-20261124-05",
+              "runId": "T03-02",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1422,7 +1422,7 @@
               "reasons": []
             },
             {
-              "runId": "T03-20261124-06",
+              "runId": "T03-03",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1510,13 +1510,13 @@
         "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "T03-20261125-01",
-            "T03-20261125-02",
-            "T03-20261125-03"
+            "T03-04",
+            "T03-05",
+            "T03-06"
           ],
           "runs": [
             {
-              "runId": "T03-20261125-01",
+              "runId": "T03-04",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1574,7 +1574,7 @@
               "reasons": []
             },
             {
-              "runId": "T03-20261125-02",
+              "runId": "T03-05",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1632,7 +1632,7 @@
               "reasons": []
             },
             {
-              "runId": "T03-20261125-03",
+              "runId": "T03-06",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1726,13 +1726,13 @@
         "DeepSeek-V4.1-Flash": {
           "status": "pass",
           "runIds": [
-            "T03-20261125-04",
-            "T03-20261125-05",
-            "T03-20261125-06"
+            "T03-07",
+            "T03-08",
+            "T03-09"
           ],
           "runs": [
             {
-              "runId": "T03-20261125-04",
+              "runId": "T03-07",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1790,7 +1790,7 @@
               "reasons": []
             },
             {
-              "runId": "T03-20261125-05",
+              "runId": "T03-08",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -1848,7 +1848,7 @@
               "reasons": []
             },
             {
-              "runId": "T03-20261125-06",
+              "runId": "T03-09",
               "machine": {
                 "items": {
                   "structure1": true,

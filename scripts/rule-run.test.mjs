@@ -319,6 +319,26 @@ test('migrate-run-ids：dry-run 零落盘、迁移改名/重写、二次 no-op�
   }
 })
 
+test('migrate-run-ids：同一 id 跨日旧序号会撞 → 按全局序重排（FR-01）', () => {
+  const { root, understanding } = tempUnderstanding()
+  const dir = join(understanding, 'runs', 'M1')
+  const put = (name, obj) => {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, name), JSON.stringify(obj))
+  }
+  put('C01-20261124-04.json', { runId: 'C01-20261124-04', questionId: 'C01', attemptNo: 1, specVersion: 'v2' })
+  put('C01-20261125-04.json', { runId: 'C01-20261125-04', questionId: 'C01', attemptNo: 2, specVersion: 'v2' })
+  try {
+    migrateRunIds('demo', { root, yes: true })
+    assert.ok(existsSync(join(dir, 'C01-01.json')))
+    assert.ok(existsSync(join(dir, 'C01-02.json')))
+    assert.equal(JSON.parse(readFileSync(join(dir, 'C01-02.json'), 'utf8')).runId, 'C01-02')
+    assert.equal(existsSync(join(dir, 'C01-20261124-04.json')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('judge：3 份一致写 pass 与 manifest（byModel 结构）；2 份拒绝', () => {
   const { root, understanding } = tempUnderstanding()
   try {

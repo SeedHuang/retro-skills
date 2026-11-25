@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | 1 | 依据充分、来源多源 | 依据锚计数 ≥ 2，且来自 ≥ 2 个不同文件 | hit | spec §8 共 17 条锚，覆盖 PRD、`scripts/`、`skills/`；testcase §11 共 24 条锚、来自 9 个文件（spec 1 + 脚本 8），见 `docs/superpowers/specs/2026-11-24-rule-eval-prd-gaps-design.md:191-208`、`docs/superpowers/specs/2026-11-24-rule-eval-prd-gaps-design-testcase.md:404-428` |
 | 2 | 结论行各带依据锚 | 结论行逐行给出可核出处 | miss | testcase 每条 TC 的「判据」带 `spec:xxx`；但 spec AC1–AC12 表只有「观察点」，无逐行 `file:line`；plan Acceptance Mapping 只给 testcase ID，无 `file:line`。见 `docs/superpowers/specs/2026-11-24-rule-eval-prd-gaps-design.md:176-189`、`docs/superpowers/plans/2026-11-24-rule-eval-prd-gaps.md:696-706`；记为 P2-9 |
-| 3 | 术语有中文解释 | 中文解释非空 | hit | spec §3 逐术语中文解释；testcase §1 逐术语中文解释；plan 依赖 spec / testcase 术语表，不重复定义，记 na（不适用：plan 非术语定义载体） | `docs/superpowers/specs/2026-11-24-rule-eval-prd-gaps-design.md:44-52`；`docs/superpowers/specs/2026-11-24-rule-eval-prd-gaps-design-testcase.md:13-28` |
+| 3 | 术语有中文解释 | 中文解释非空 | hit | spec §3 逐术语中文解释；testcase §1 逐术语中文解释；plan 依赖 spec / testcase 术语表，不重复定义，记 na（不适用：plan 非术语定义载体）；`docs/superpowers/specs/2026-11-24-rule-eval-prd-gaps-design.md:44-52`；`docs/superpowers/specs/2026-11-24-rule-eval-prd-gaps-design-testcase.md:13-28` |
 | 4 | 正文无问题时显式写「全过、无问题」 | 问题项为空时该行存在 | miss | testcase 已写；spec / plan 无问题清单，也无该行。见 `docs/superpowers/specs/2026-11-24-rule-eval-prd-gaps-design-testcase.md:348`、`:383`、`:400`；spec 全文 `:1-237`、plan 全文 `:1-706` 无该行；记为 P2-8 |
 | 5 | 附录无问题时显式写「全过、无问题」 | 附录问题项为空时该行存在 | miss | testcase 附录 §10 有「附录问题项为空：全过、无问题」（`docs/superpowers/specs/2026-11-24-rule-eval-prd-gaps-design-testcase.md:400`）；spec 无附录问题项、plan 无附录，均未写该行；记为 P2-8（同条覆盖正文与附录） |
 

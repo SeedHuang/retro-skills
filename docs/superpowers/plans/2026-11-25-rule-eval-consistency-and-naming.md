@@ -169,7 +169,7 @@ export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false
 }
 ```
 
-映射：`<legacyId>-<yyyymmdd>-<NN>` → `<legacyId>-<NN>`；复述 `<legacyRunId>-<replayerId>.json` → `<newRunId>-<replayerId>.json` 且文件内 `runId` 改写。
+映射：不能只去日期（跨日旧序号会撞）。按 `id` 分组、按 `(日期, 旧序号, 路径)` 升序重排为全局 `1..N`，得到唯一新 `runId`；复述 `<legacyRunId>-<replayerId>.json` → `<newRunId>-<replayerId>.json` 且文件内 `runId` 改写。
 
 - [ ] **Step 4: CLI 分派**
 

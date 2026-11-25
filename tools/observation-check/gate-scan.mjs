@@ -1,5 +1,13 @@
 // PRD §5.2 归档目录三态判定（纯函数）。运行时门禁接线（check-all.mjs 增段 / 扫描根 / git 断言）归 S3。
-export const STOCK_DIR_WHITELIST = new Set(['2026-10-25-1723-s6-eval']);
+// 存量白名单：无 observation 产物的归档目录。
+// 2026-10-25-1723-s6-eval：S6 评测一次性归档；
+// 2026-11-24-rule-eval-prd-gaps / 2026-11-24-rule-eval-session-orchestration：交接型交付审计（spec/testcase/plan），
+// 不经议会轮、本就无 observation 产物，按存量处理而不是伪造产物。
+export const STOCK_DIR_WHITELIST = new Set([
+  '2026-10-25-1723-s6-eval',
+  '2026-11-24-rule-eval-prd-gaps',
+  '2026-11-24-rule-eval-session-orchestration',
+]);
 
 // 允许文件名类（限 <次>/ 根层与 <次>/cards/ 子层）
 export const ALLOWED_FILE_RE = /^(progress\.md|cards\.md|problems\.md|submission\.md|impact-sheet\.md|detective\.md|round-check\.md|delivery-audit\.md)$/;

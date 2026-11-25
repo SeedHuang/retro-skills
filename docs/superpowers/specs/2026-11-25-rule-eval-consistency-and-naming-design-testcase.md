@@ -94,7 +94,7 @@ rg -c '^\| TC-[A-Z]+-[0-9]{2} \| 边界 \|' docs/superpowers/specs/2026-11-25-ru
 | TC-RUN-04 | FR-01 | 负例 | 目标空位被非 run 占位文件占用：占位文件不参与 max 但占位，新 run 跳下一个空位 `C01-04`，不覆盖。 |
 | TC-RUN-05 | FR-01 | 边界 | 序号 99 之后自然升为 3 位 `C01-100`，不截断。 |
 | TC-RUN-06 | FR-01 | 正例 | 执行度 record 同一口径：`T01-01.json`，无日期。 |
-| TC-RUN-07 | 验收 AC-03 / FR-01 | 正例 | runId 迁移连跑两次：第二次 `no-op`，集合一一对应、statusEvidence 目标存在、判定值不变。 |
+| TC-RUN-07 | 验收 AC-03 / FR-01 | 正例 | runId 迁移连跑两次：第二次 `no-op`；映射一一对应（同一 id 跨日旧序号按全局序重排，不合并）、statusEvidence 目标存在、判定值不变。 |
 | TC-RUN-08 | 验收 AC-03 / FR-01 | 负例 | legacy 同日同号冲突：迁移报错列文件、零改名。 |
 | TC-RUN-09 | 验收 AC-03 / FR-01 | 负例 | statusEvidence 指向不存在的 run：整体回滚，不部分改名。 |
 | TC-RUN-10 | FR-01 | 正例 | 复述文件名与文件内 runId 随迁移同步，`<runId>-` 前缀查找仍命中。 |

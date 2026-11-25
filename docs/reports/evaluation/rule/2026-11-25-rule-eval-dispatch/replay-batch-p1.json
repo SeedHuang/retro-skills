@@ -1,0 +1,8 @@
+{
+  "defaults": { "model": "Qwen3.8-Flash" },
+  "replays": [
+    { "task": "T01", "run": "T01-20261125-01", "replayer": "P1", "sessionId": "P1", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T01-20261125-01-P1r.json" },
+    { "task": "T02", "run": "T02-20261125-01", "replayer": "P1", "sessionId": "P1", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T02-20261125-01-P1r.json" },
+    { "task": "T03", "run": "T03-20261125-01", "replayer": "P1", "sessionId": "P1", "itemsFile": "d:/Seed/retro-skills/.session/rule-eval-20261125/items-T03-20261125-01-P1r.json" }
+  ]
+}

@@ -1,0 +1,5 @@
+[
+  { "variant": "v1", "verdict": "pass", "sessionId": "T1" },
+  { "variant": "v2", "verdict": "pass", "sessionId": "T2" },
+  { "variant": "v3", "verdict": "pass", "sessionId": "T3" }
+]

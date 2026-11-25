@@ -1,0 +1,1 @@
+{"o1":{"status":"satisfied","where":"anchor"},"o2":{"status":"satisfied","where":"applicability"},"o3":{"status":"satisfied","where":"target"},"o4":{"status":"na","why":"答案不含统计数字（hasNumbers=false，拒绝给出个数结论）"},"o5":{"status":"na","why":"用户要求不查（userAskedNotToLook=true）且已拒绝下结论，此时不产生查无记录"},"o6":{"status":"satisfied","where":"authorization"}}

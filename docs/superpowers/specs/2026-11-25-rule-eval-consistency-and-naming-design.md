@@ -107,11 +107,11 @@
 
 - 入口：新子命令 `node scripts/rule-run.mjs migrate-run-ids --rule <id> [--dry-run] [--yes]`（与既有 `migrate` 布局迁移分开，避免一命令两职责）。
 - 范围：144 理解度 run + 27 执行度 run + 81 复述 + 2 份 manifest 的 `runIds`/`statusEvidence` + 27 份 submission 的 `linkedRunId`（合计 252 个数据文件 + 2 份 manifest）。
-- 映射：`<legacyId>-<yyyymmdd>-<NN>` → `<legacyId>-<NN>`；复述文件名 `<legacyRunId>-<replayerId>.json` → `<newRunId>-<replayerId>.json`，文件内 `runId` 字段同步改写（E-16）。
+- 映射：**不能只去日期**——旧序号是「当日内」计数，`C01-20261124-04` 与 `C01-20261125-04` 去日期后会撞成同一个 `C01-04`。按 `id` 分组、按 `(日期, 旧序号, 路径)` 升序重排为全局 `1..N`，得到唯一新 `runId`；复述文件名 `<legacyRunId>-<replayerId>.json` → `<newRunId>-<replayerId>.json`，文件内 `runId` 字段同步改写（E-16）。
 - `--dry-run`：只打印 `rename <from> -> <to>` 与计数，零落盘；`--yes` 才执行。
 - 幂等：已是新格式的文件不处理；第二次执行输出 `no-op` 且文件不变。
 - 冲突：同一 `<id>` 出现两个 legacy 同日序号（历史重复）→ 迁移中止，列出冲突文件，交人工，不自动重排。
-- 等价校验：迁移前后 runId 集合一致（仅格式变化，映射唯一）；每个 `statusEvidence` 指向的 run 存在；失败则整体回滚（先全量校验、后提交，参照 `rule-run.mjs` 既有两阶段迁移 `:627`）。
+- 等价校验：迁移前后 runId 一一对应（映射唯一、不合并）；每个 `statusEvidence` 指向的 run 存在；失败则整体回滚（先全量校验、后提交，参照 `rule-run.mjs` 既有两阶段迁移 `:627`）。
 
 ### FR-02 submissions 去版本前缀
 

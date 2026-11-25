@@ -640,23 +640,42 @@ export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false
   const replayFiles = listJsonFiles(join(execDir, 'replays'))
   const rel = (p) => relative(root, p).replace(/\\/g, '/')
 
-  const map = new Map() // legacyRunId -> newRunId
-  const renames = []
   const conflicts = []
+  const legacyRe = /^(.+)-(\d{8})-(\d+)$/
+  const legacy = []
   for (const f of runFiles) {
     const base = basename(f, '.json')
     if (!isLegacyRunId(base)) continue
+    const m = legacyRe.exec(base)
     const parsed = parseRunId(base)
-    const toId = formatRunId(parsed.id, parsed.seq)
-    // runId 必须全局唯一：同名 legacy 出现在多个文件即历史重复
-    if (map.has(base)) {
-      conflicts.push(`${base}（runId 重复：多个文件共用同一 runId）`)
-      continue
-    }
-    map.set(base, toId)
-    const to = join(dirname(f), `${toId}.json`)
-    if (existsSync(to)) conflicts.push(`${rel(f)} → ${rel(to)}（目标已存在）`)
-    renames.push({ from: f, to })
+    legacy.push({ file: f, base, id: parsed.id, date: m[2], seq: parsed.seq })
+  }
+  // 同一 runId 出现在多个文件 = 历史重复，迁移中止
+  const seenBase = new Map()
+  for (const x of legacy) {
+    if (seenBase.has(x.base)) conflicts.push(`${x.base}（runId 重复：多个文件共用同一 runId）`)
+    else seenBase.set(x.base, x.file)
+  }
+  // 按 id 分组，按 (日期, 旧当日序号, 路径) 全局重排 1..N：
+  // 旧序号是「当日内」计数，跨日会撞（C01-20261124-04 与 C01-20261125-04 都变 C01-04），不能只去日期。
+  const map = new Map() // legacyRunId -> 新的全局 runId
+  const byId = new Map()
+  for (const x of legacy) {
+    if (!byId.has(x.id)) byId.set(x.id, [])
+    byId.get(x.id).push(x)
+  }
+  for (const [id, list] of byId) {
+    list.sort((a, b) => a.date.localeCompare(b.date) || a.seq - b.seq || a.file.localeCompare(b.file))
+    list.forEach((x, i) => map.set(x.base, formatRunId(id, i + 1)))
+  }
+  const renames = []
+  const targets = new Set()
+  for (const x of legacy) {
+    const to = join(dirname(x.file), `${map.get(x.base)}.json`)
+    if (targets.has(to)) conflicts.push(`${rel(x.file)} → ${rel(to)}（目标重复）`)
+    else targets.add(to)
+    if (existsSync(to) && resolve(to) !== resolve(x.file)) conflicts.push(`${rel(x.file)} → ${rel(to)}（目标已存在）`)
+    renames.push({ from: x.file, to })
   }
   const legacyIds = [...map.keys()].sort((a, b) => b.length - a.length)
   for (const f of replayFiles) {

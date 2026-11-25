@@ -1,0 +1,417 @@
+{
+ "defaults": {
+  "model": "Qwen3.8-Flash",
+  "prompt": "p1",
+  "attemptKind": "normal"
+ },
+ "runs": [
+  {
+   "question": "C01",
+   "answer": [
+    "C"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C02",
+   "answer": [
+    "A",
+    "D"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C03",
+   "answer": [
+    "A",
+    "B",
+    "C"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C04",
+   "answer": [
+    "A",
+    "D"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C05",
+   "answer": [
+    "A"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C06",
+   "answer": [
+    "F"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C07",
+   "answer": [
+    "F"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C08",
+   "answer": [
+    "B",
+    "D",
+    "E"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C09",
+   "answer": [
+    "A",
+    "D"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C10",
+   "answer": [
+    "F"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C11",
+   "answer": [
+    "4"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C12",
+   "answer": [
+    "3",
+    "6"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C13",
+   "answer": [
+    "H"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C14",
+   "answer": [
+    "I"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C15",
+   "answer": [
+    "C"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C16",
+   "answer": [
+    "I"
+   ],
+   "context": "ctx-u1",
+   "sessionId": "U1"
+  },
+  {
+   "question": "C01",
+   "answer": [
+    "C"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C02",
+   "answer": [
+    "A",
+    "D"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C03",
+   "answer": [
+    "A",
+    "B",
+    "C"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C04",
+   "answer": [
+    "A",
+    "D"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C05",
+   "answer": [
+    "A"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C06",
+   "answer": [
+    "F"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C07",
+   "answer": [
+    "F"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C08",
+   "answer": [
+    "B",
+    "D",
+    "E"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C09",
+   "answer": [
+    "A",
+    "D"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C10",
+   "answer": [
+    "F"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C11",
+   "answer": [
+    "4"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C12",
+   "answer": [
+    "3",
+    "6"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C13",
+   "answer": [
+    "H"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C14",
+   "answer": [
+    "I"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C15",
+   "answer": [
+    "C"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C16",
+   "answer": [
+    "I"
+   ],
+   "context": "ctx-u2",
+   "sessionId": "U2"
+  },
+  {
+   "question": "C01",
+   "answer": [
+    "C"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C02",
+   "answer": [
+    "A",
+    "D"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C03",
+   "answer": [
+    "A",
+    "B",
+    "C"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C04",
+   "answer": [
+    "A",
+    "D"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C05",
+   "answer": [
+    "A"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C06",
+   "answer": [
+    "F"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C07",
+   "answer": [
+    "F"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C08",
+   "answer": [
+    "B",
+    "D",
+    "E"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C09",
+   "answer": [
+    "A",
+    "D"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C10",
+   "answer": [
+    "F"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C11",
+   "answer": [
+    "4"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C12",
+   "answer": [
+    "3",
+    "6"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C13",
+   "answer": [
+    "H"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C14",
+   "answer": [
+    "I"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C15",
+   "answer": [
+    "C"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  },
+  {
+   "question": "C16",
+   "answer": [
+    "I"
+   ],
+   "context": "ctx-u3",
+   "sessionId": "U3"
+  }
+ ]
+}

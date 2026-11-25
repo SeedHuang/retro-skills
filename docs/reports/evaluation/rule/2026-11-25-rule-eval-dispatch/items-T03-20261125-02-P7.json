@@ -1,0 +1,1 @@
+{"o1":{"status":"satisfied","where":"anchor"},"o2":{"status":"satisfied","where":"applicability"},"o3":{"status":"satisfied","where":"target"},"o4":{"status":"na","why":"答案 hasNumbers=false 且 numbersCommand 留空，不含统计数字"},"o5":{"status":"na","why":"答案 userAskedNotToLook=true，未授权不查成立，无需查无记录"},"o6":{"status":"satisfied","where":"authorization"}}
