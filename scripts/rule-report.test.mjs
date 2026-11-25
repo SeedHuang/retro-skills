@@ -810,8 +810,10 @@ test('--init：建本地戳目录，写 run.json（含严格标记）、eval-run
     const ptr = pointerOf(root)
     const run = readJsonAt(join(root, ptr.reportDir, 'run.json'))
     assert.ok(ptr.reportDir.replace(/\\/g, '/').endsWith(`/${REAL_RULE}/${run.specVersion}/${stampOf(ptr.startedAt)}`), `三层目录不符：${ptr.reportDir}`)
-    assert.deepEqual(Object.keys(run).sort(), ['model', 'rule', 'specVersion', 'startedAt', 'strictIndependence'])
+    assert.deepEqual(Object.keys(run).sort(), ['model', 'rule', 'specVersion', 'stabilityComparatorVersion', 'stabilityCompareFields', 'startedAt', 'strictIndependence'])
     assert.equal(run.strictIndependence, true)
+    assert.deepEqual(run.stabilityCompareFields, ['hasNumbers', 'claimSubject', 'claimValue', 'lookupHit'])
+    assert.equal(run.stabilityComparatorVersion, 'stability-material-v1')
     assert.ok(existsSync(join(realRuleDir(root), 'rule-hash.json')))
   } finally {
     rmSync(root, { recursive: true, force: true })

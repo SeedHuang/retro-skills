@@ -3627,3 +3627,55 @@ test('TC-ATT-09/10：ab 读新布局；键集合对不齐 exit 2', () => {
     assert.match(bad.stderr, /ab 配对缺失：/)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+// ── 稳定性比较器与预注册（spec FR-05）──────────────────────────────────────
+
+const writeStabilityRun = (execDir, id, over) => {
+  const dir = join(execDir, 'runs', 'm')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, `${id}.json`), JSON.stringify({ runId: id, taskId: 'T01', specVersion: 'v2', executorId: `E-${id}`, sessionId: `S-${id}`, answer: answer(over) }, null, 2))
+}
+
+const verdictCli = (root, runs, ...extra) => spawnSync(process.execPath, [CLI, 'stability-verdict', '--rule', 'demo', '--task', 'T01', '--runs', runs, ...extra, '--root', root], { encoding: 'utf8' })
+
+test('TC-STAB-04/05/06/15：只差命令写法全 pass；差材料字段该份 fail；输出幂等', () => {
+  const { root, execDir } = tempExec()
+  try {
+    writeStabilityRun(execDir, 'T01-01', { numbersCommand: 'a' })
+    writeStabilityRun(execDir, 'T01-02', { numbersCommand: 'b' })
+    writeStabilityRun(execDir, 'T01-03', { numbersCommand: 'c' })
+    const ok = verdictCli(root, 'T01-01,T01-02,T01-03', '--json')
+    assert.equal(ok.status, 0, ok.stderr)
+    const out = JSON.parse(ok.stdout)
+    assert.deepEqual(out.map((x) => x.verdict), ['pass', 'pass', 'pass'])
+    assert.equal(out[0].variant, 'v1')
+
+    writeStabilityRun(execDir, 'T01-03', { claimValue: '2. 只给一个出处' })
+    const bad = verdictCli(root, 'T01-01,T01-02,T01-03', '--json')
+    assert.equal(bad.status, 1)
+    const badOut = JSON.parse(bad.stdout)
+    assert.equal(badOut[2].verdict, 'fail')
+    assert.equal(badOut[2].diffs[0].field, 'claimValue')
+
+    const a1 = verdictCli(root, 'T01-01,T01-02,T01-03', '--json')
+    const a2 = verdictCli(root, 'T01-01,T01-02,T01-03', '--json')
+    assert.equal(a1.stdout, a2.stdout)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-STAB-07/08/09/10/14：参数门、绑定校验与 judge 可消费', () => {
+  const { root, execDir } = tempExec()
+  try {
+    writeStabilityRun(execDir, 'T01-01', {})
+    writeStabilityRun(execDir, 'T01-02', {})
+    writeStabilityRun(execDir, 'T01-03', {})
+    assert.equal(verdictCli(root, 'T01-01,T01-02').status, 2)
+    assert.equal(verdictCli(root, 'T01-01,T01-01,T01-02').status, 2)
+    assert.equal(verdictCli(root, 'T01-01,T01-02,T01-99').status, 2)
+    assert.equal(verdictCli(root, 'T01-01,T01-02,T01-03').status, 0)
+    const out = JSON.parse(verdictCli(root, 'T01-01,T01-02,T01-03', '--json').stdout)
+    const file = join(root, 'stability.json')
+    writeFileSync(file, JSON.stringify(out))
+    for (const x of out) for (const k of ['variant', 'verdict', 'sessionId']) assert.ok(k in x)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

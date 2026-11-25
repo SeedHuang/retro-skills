@@ -17,6 +17,8 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 // 交接件单源（任务书 / 空骨架 / 禁读段 / 预检）：四个派发入口都走这里，禁止另抄模板
 import { banReadBlock, checkSkeleton, renderSkeleton, renderTaskBook } from './lib/handoff.mjs'
+// 稳定性比较口径单源（spec FR-05）：字段与比较逻辑只在这里
+import { compareMaterialFields } from './lib/stability.mjs'
 import { durationMsOf, readStart, timingDir, timingFileFor } from './lib/timing.mjs'
 import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from './lib/slots.mjs'
 import { appendDeviation, appendDeviationOnce } from './lib/deviations.mjs'
@@ -1340,6 +1342,29 @@ function runExecPrompt(flags) {
   return 0
 }
 
+/** stability-verdict：三份 run 的材料字段比对，输出可直接喂 judge --stability-file（spec FR-05） */
+function runStabilityVerdict(flags) {
+  need(flags, ['rule', 'task', 'runs'])
+  const ids = String(flags.runs).split(',').map((s) => s.trim()).filter(Boolean)
+  if (ids.length !== 3 || new Set(ids).size !== 3) throw fail(2, '--runs 必须是 3 个互不相同的 runId')
+  const execDir = execDirOf(flags)
+  const runs = ids.map((id) => {
+    const found = findRunById(execDir, id)
+    if (!found) throw fail(2, `无此 run：${id}`)
+    return found.run
+  })
+  if (new Set(runs.map((r) => r.taskId)).size !== 1) throw fail(2, '三个 run 必须同 task')
+  if (new Set(runs.map((r) => r.specVersion)).size !== 1) throw fail(2, '三个 run 必须同 specVersion')
+  if (new Set(runs.map((r) => r.executorId)).size !== 3) throw fail(2, '三个 run 的 executorId 必须互异')
+  const out = runs.map((run, i) => {
+    const { diffs } = i === 0 ? { diffs: [] } : compareMaterialFields(runs[0].answer, run.answer)
+    return { variant: `v${i + 1}`, verdict: diffs.length ? 'fail' : 'pass', runId: run.runId, sessionId: run.sessionId, diffs }
+  })
+  const text = flags.json ? JSON.stringify(out, null, 2) : out.map((o) => `${o.variant}\t${o.verdict}\t${o.runId}`).join('\n')
+  process.stdout.write(`${text}\n`)
+  return out.every((o) => o.verdict === 'pass') ? 0 : 1
+}
+
 /** stability-prompt：派发稳定性换问法文本（计时只由 slot-acquire --kind stability 写，spec §2.1 / AC15） */
 function runStabilityPrompt(flags) {
   need(flags, ['rule', 'task', 'variant'])
@@ -2418,7 +2443,7 @@ function runMigrateTiming(flags) {
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release', 'verify-scheduling', 'migrate-timing', 'migrate-submissions'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / slot-acquire / slot-release / verify-scheduling / migrate-timing / migrate-submissions）`)
+    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release', 'verify-scheduling', 'migrate-timing', 'migrate-submissions', 'stability-verdict'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / stability-verdict / slot-acquire / slot-release / verify-scheduling / migrate-timing / migrate-submissions）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
@@ -2430,6 +2455,7 @@ export function main(argv = process.argv.slice(2)) {
     if (sub === 'status') return runStatus(flags)
     if (sub === 'round-meta') return runRoundMeta(flags)
     if (sub === 'stability-prompt') return runStabilityPrompt(flags)
+    if (sub === 'stability-verdict') return runStabilityVerdict(flags)
     if (sub === 'slot-acquire') return runSlotAcquire(flags)
     if (sub === 'slot-release') return runSlotRelease(flags)
     if (sub === 'verify-scheduling') return flags.rules ? runVerifyGlobalScheduling(flags) : runVerifyScheduling(flags)

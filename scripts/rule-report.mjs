@@ -23,6 +23,8 @@ import { readIntervals, unionMs, durationMsOf } from './lib/timing.mjs'
 import { releaseAllActive, SESSION_EXPECTED_MS } from './lib/slots.mjs'
 import { currentRoundId } from './lib/session.mjs'
 import { generatorFingerprint } from './lib/generator-fingerprint.mjs'
+// 稳定性比较口径单源（spec FR-05）：预注册进 run.json，报告软点引用同一份
+import { COMPARATOR_VERSION, MATERIAL_FIELDS } from './lib/stability.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -413,6 +415,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     '- 证据软点：稳定性判定来源 —— 三变体 verdict 由编排方登记，非独立会话判定（本轮未改来源）。',
     '- 证据软点：单模型三上下文 —— 三份复述/作答来自同一模型的三个上下文，已登记，不等于已审计。',
     `- 证据软点：复述派发口径 —— 复述默认 full / \`--mode slim\` 显式启用清单；本轮 fallback ${Array.isArray(slim.fallback) ? slim.fallback.length : 0} 条。`,
+    `- 证据软点：稳定性比较字段 —— ${(runMeta?.stabilityCompareFields ?? MATERIAL_FIELDS).join('/')}（口径来源：run.json，version=${runMeta?.stabilityComparatorVersion ?? 'stability-fields: legacy'}）`,
   ].join('\n')
 
   const metricsSection = [
@@ -1099,7 +1102,7 @@ export function buildExecutionSection(root, rule, { modelId } = {}) {
     const submissionCount = t.submissionCount === undefined ? '—' : t.submissionCount
     return [id, t.status, machine, consistent, stability, firstPass, submissionCount, taskScoreText(score.tasks?.[id]), { raw: esc(why) }]
   })
-  const outOfSpec = Object.entries(manifest.tasks ?? {}).filter(([, t]) => t.status === 'out-of-spec').map(([id]) => id)
+  const outOfSpec = Object.entries(manifest.tasks ?? {}).filter(([, t]) => t?.status === 'out-of-spec').map(([id]) => id)
   return [
     `> 数据：${fileLink(root, paths.executionManifest)}；机器项（9 项：结构项 1–6 + 单锚 + 锚可解析 + 事实为真）= 全过份数/份数，自证+复述 = 逐义务一致的 run 份数/份数。一次通过 = accepted 提交全为第 1 次（submissions 派生，未追溯 = 机制上线前无提交史）。五项 = 执行度通过项/应做项（na 剔出分母，out-of-spec 整题剔出）。`,
     '',
@@ -1206,6 +1209,9 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
     rule, model, specVersion: sv, startedAt: now.toISOString(),
     // 所有新轮默认严格：独立性未证明 → 报告 INCOMPLETE；只有历史轮缺该字段才是 legacy
     strictIndependence: true,
+    // 稳定性比较口径预注册（spec FR-05）：报告只引用这份，禁止看到结果再调
+    stabilityCompareFields: MATERIAL_FIELDS,
+    stabilityComparatorVersion: COMPARATOR_VERSION,
   })
   // 默认预算 50；--no-budget 不落 budget.json（spec §5.3）
   const limit = noBudget ? undefined : (budget === undefined ? 50 : budget)
@@ -1261,6 +1267,8 @@ export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, 
     rule, model, specVersion: sv, startedAt: now.toISOString(),
     strictIndependence: true,
     reopenedFrom: ptr.reportDir,
+    stabilityCompareFields: MATERIAL_FIELDS,
+    stabilityComparatorVersion: COMPARATOR_VERSION,
   })
   if (limit !== undefined) writeJsonFile(join(reportDir, 'budget.json'), { limit, spent: 0, warnedAt: null, entries: [] })
   if (!existsSync(markerFile)) {
