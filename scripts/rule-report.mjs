@@ -20,7 +20,7 @@ import { blank, bullets, h1, h2, link, para, renderDocument, tableLines } from '
 import { cleanByVersion, clearForRuleChange, writeMarker } from './rule-clean.mjs'
 import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'
 import { readIntervals, unionMs, durationMsOf } from './lib/timing.mjs'
-import { releaseAllActive } from './lib/slots.mjs'
+import { releaseAllActive, SESSION_EXPECTED_MS } from './lib/slots.mjs'
 import { currentRoundId } from './lib/session.mjs'
 import { generatorFingerprint } from './lib/generator-fingerprint.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
@@ -186,6 +186,49 @@ export function buildTables(cases, answers, result) {
 
 /** 预算是否耗尽（spec 阈值 spent ≥ limit）：单源判定，报告文案与状态门共用，避免两处口径漂移 */
 const budgetExceededOf = (budget) => Boolean(budget && (budget.spent ?? 0) >= budget.limit)
+
+/**
+ * Q4 性能归因（只分列、不改 SLOW 判定）：
+ * - 模型速度：各 kind 平均单会话耗时，与 SESSION_EXPECTED_MS 超时线的比值；
+ * - 编排因子：会话秒 ÷ (4 × 整轮墙钟) 的排布效率 + peak。
+ */
+function performanceAttribution(root, rule, reportDir, modelId, gates) {
+  const base = ruleDataDir(root, rule)
+  const roundId = basename(reportDir)
+  const defs = [
+    ['U', 'understanding', 'understanding'],
+    ['E', 'exec', 'execution'],
+    ['P', 'replay', 'execution'],
+    ['T', 'stability', 'execution'],
+  ]
+  const speed = []
+  let sessionMs = 0
+  for (const [label, kind, sub] of defs) {
+    let recs = []
+    try {
+      recs = readIntervals(join(base, sub), { modelId, roundId, kind })
+    } catch {
+      recs = []
+    }
+    const durs = recs.map((r) => unionMs(r.intervals ?? [])).filter((n) => Number.isFinite(n) && n > 0)
+    if (!durs.length) {
+      speed.push(`${label} 未度量`)
+      continue
+    }
+    const total = durs.reduce((a, b) => a + b, 0)
+    sessionMs += total
+    const avg = total / durs.length
+    const limit = SESSION_EXPECTED_MS[kind]
+    const pct = limit ? Math.round((avg / limit) * 100) : null
+    speed.push(`${label} ${(avg / 60000).toFixed(1)}min（超时线 ${pct == null ? '—' : `${pct}%`}）`)
+  }
+  const roundMs = gates?.roundMs
+  const eff = roundMs ? Math.round((sessionMs / (4 * roundMs)) * 1000) / 10 : null
+  const org = eff == null
+    ? '未度量（缺整轮时长）'
+    : `会话秒 ${(sessionMs / 1000).toFixed(1)}s ÷ (4×整轮) = ${eff}%，peak ${gates?.peak ?? '—'}`
+  return `> 性能归因：模型速度（${speed.join(' / ')}）/ 编排因子（${org}）`
+}
 
 export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, modelId, fact, perfComplete = true, perfRows = '', reportDir, incomplete = false, independence, roundGates = null }) {
   const template = readFileSync(join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'), 'utf8')
@@ -425,6 +468,14 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   if (roundGates?.duplicate) gatesNotes.push(`> 观察项 duplicate-stamp：${roundGates.duplicate} 个旧平铺计时键有重复打点（previous 非空）`)
   if (roundGates?.timeouts) gatesNotes.push(`> 观察项 session-timeout：${roundGates.timeouts} 个会话超该 kind 预期时长（PRD 5.4.4，已记偏差）`)
   if (roundGates?.peak != null && roundGates.peak <= 3 && roundGates.roundMs != null) gatesNotes.push(`> 性能对照：${roundGates.peak} 并发，10–13 min（4 并发基准 10 min）`)
+  // FR-05.1 调度模式：peak≥2 视为窗口化（四段有重叠），peak=1 为串行；缺 peak 写未度量
+  const peakForMode = roundGates?.peak ?? null
+  const schedulingMode = peakForMode == null
+    ? '未度量（scheduling.json 缺 peak）'
+    : peakForMode >= 2
+      ? `窗口化（peak ${peakForMode}）`
+      : '串行（peak 1）'
+  const performanceLine = performanceAttribution(root, cfg.rule, reportDir ?? '', modelId, roundGates)
   const perfOut = gatesNotes.length ? `${gatesNotes.join('\n')}\n${perfRows}` : perfRows
 
   const md = template
@@ -440,6 +491,8 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     .replaceAll('{{status}}', status)
     .replaceAll('{{fourDimTable}}', fourDimTable)
     .replaceAll('{{evidenceSoftPoints}}', evidenceSoftPoints)
+    .replaceAll('{{schedulingMode}}', schedulingMode)
+    .replaceAll('{{performanceAttribution}}', performanceLine)
     .replaceAll('{{factBlock}}', factBlock)
     .replaceAll('{{semanticSection}}', semanticSection)
     .replaceAll('{{factSection}}', factSection)

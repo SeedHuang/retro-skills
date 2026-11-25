@@ -2476,9 +2476,18 @@ test('slot-release 超该 kind 预期时长 → deviations 记 session-timeout�
     const dev0 = existsSync(join(execDir, 'deviations.json')) ? JSON.parse(readFileSync(join(execDir, 'deviations.json'), 'utf8')).items : []
     assert.equal(dev0.some((i) => i.kind === 'session-timeout'), false, '未超时不记')
 
+    // FR-08：exec 超时线 135000ms；130000ms（旧的 120000 会报）现在不该报
+    assert.equal(slotAcq(root, '--session-id', 'S3', '--kind', 'exec').status, 0)
+    const ledger3 = JSON.parse(readFileSync(join(execDir, 'scheduling.json'), 'utf8'))
+    ledger3.active[0].startedAt = new Date(Date.now() - 130000).toISOString()
+    writeFileSync(join(execDir, 'scheduling.json'), JSON.stringify(ledger3))
+    assert.equal(slotRel(root, '--session-id', 'S3', '--outcome', 'ok').status, 0)
+    const dev3 = existsSync(join(execDir, 'deviations.json')) ? JSON.parse(readFileSync(join(execDir, 'deviations.json'), 'utf8')).items : []
+    assert.equal(dev3.some((i) => i.kind === 'session-timeout'), false, '130s 未超新线 135s，不该记')
+
     assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec').status, 0)
     const ledger = JSON.parse(readFileSync(join(execDir, 'scheduling.json'), 'utf8'))
-    ledger.active[0].startedAt = new Date(Date.now() - 130000).toISOString() // exec 预期 2 min
+    ledger.active[0].startedAt = new Date(Date.now() - 140000).toISOString()
     writeFileSync(join(execDir, 'scheduling.json'), JSON.stringify(ledger))
     assert.equal(slotRel(root, '--session-id', 'S1', '--outcome', 'ok').status, 0)
     const dev = JSON.parse(readFileSync(join(execDir, 'deviations.json'), 'utf8')).items
@@ -2486,8 +2495,66 @@ test('slot-release 超该 kind 预期时长 → deviations 记 session-timeout�
     assert.ok(item, '超时应记偏差')
     assert.equal(item.sessionId, 'S1')
     assert.equal(item.slotKind, 'exec')
-    assert.ok(item.elapsedMs > 120000 && item.expectedMs === 120000, JSON.stringify(item))
+    assert.ok(item.elapsedMs > 135000 && item.expectedMs === 135000, JSON.stringify(item))
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('FR-08：replay 超时线 67500ms（45s×1.5）；60000 不报、70000 报', () => {
+  const { root, execDir } = slotCliRoot()
+  const devFile = join(execDir, 'deviations.json')
+  try {
+    assert.equal(slotAcq(root, '--session-id', 'P1', '--kind', 'replay').status, 0)
+    const l1 = JSON.parse(readFileSync(join(execDir, 'scheduling.json'), 'utf8'))
+    l1.active[0].startedAt = new Date(Date.now() - 60000).toISOString()
+    writeFileSync(join(execDir, 'scheduling.json'), JSON.stringify(l1))
+    assert.equal(slotRel(root, '--session-id', 'P1', '--outcome', 'ok').status, 0)
+    assert.equal(existsSync(devFile) && JSON.parse(readFileSync(devFile, 'utf8')).items.some((i) => i.kind === 'session-timeout'), false)
+
+    assert.equal(slotAcq(root, '--session-id', 'P2', '--kind', 'replay').status, 0)
+    const l2 = JSON.parse(readFileSync(join(execDir, 'scheduling.json'), 'utf8'))
+    l2.active[0].startedAt = new Date(Date.now() - 70000).toISOString()
+    writeFileSync(join(execDir, 'scheduling.json'), JSON.stringify(l2))
+    assert.equal(slotRel(root, '--session-id', 'P2', '--outcome', 'ok').status, 0)
+    const item = JSON.parse(readFileSync(devFile, 'utf8')).items.find((i) => i.kind === 'session-timeout')
+    assert.ok(item)
+    assert.equal(item.slotKind, 'replay')
+    assert.equal(item.expectedMs, 67500)
+    assert.ok(item.elapsedMs > 67500)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('verify-scheduling --rules：跨 rule 全局在飞 >4 → exit 1；分时执行 ≤4 → 0', () => {
+  const t = (s) => new Date(Date.UTC(2026, 10, 25, 0, 0, s)).toISOString()
+  const put = (root, rule, events) => {
+    const dir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'scheduling.json'), JSON.stringify({ limit: 4, active: [], peak: 0, events }))
+  }
+  const run = (root) => spawnSync(process.execPath, [CLI, 'verify-scheduling', '--rules', 'a,b', '--root', root], { encoding: 'utf8' })
+
+  const bad = mkdtempSync(join(tmpdir(), 'global-slot-'))
+  try {
+    put(bad, 'a', [0, 1, 2].map((i) => ({ action: 'acquire', sessionId: `A${i}`, kind: 'exec', at: t(i) })))
+    put(bad, 'b', [3, 4, 5].map((i) => ({ action: 'acquire', sessionId: `B${i}`, kind: 'exec', at: t(i) })))
+    const r = run(bad)
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stdout, /OVER_ISSUE_GLOBAL/)
+  } finally { rmSync(bad, { recursive: true, force: true }) }
+
+  const ok = mkdtempSync(join(tmpdir(), 'global-slot-'))
+  try {
+    put(ok, 'a', [
+      ...[0, 1, 2].map((i) => ({ action: 'acquire', sessionId: `A${i}`, kind: 'exec', at: t(i) })),
+      ...[3, 4, 5].map((i) => ({ action: 'release', sessionId: `A${i - 3}`, kind: 'exec', at: t(i) })),
+    ])
+    put(ok, 'b', [
+      ...[6, 7, 8].map((i) => ({ action: 'acquire', sessionId: `B${i - 6}`, kind: 'exec', at: t(i) })),
+      ...[9, 10, 11].map((i) => ({ action: 'release', sessionId: `B${i - 9}`, kind: 'exec', at: t(i) })),
+    ])
+    const r = run(ok)
+    assert.equal(r.status, 0, r.stdout + r.stderr)
+    assert.match(r.stdout, /^OK rules=2/)
+  } finally { rmSync(ok, { recursive: true, force: true }) }
 })
 
 test('同一对象最多重派 1 次：第 2 次占槽可以，第 3 次 exit 2', () => {

@@ -7,8 +7,8 @@ import { formatSpecSha } from '../wrap-answer.mjs'
 
 export const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600
-/** PRD 5.4.4 单会话预期时长（ms）：U 4 min / E 2 min / P 1.5 min / T 2 min */
-export const SESSION_EXPECTED_MS = { understanding: 240000, exec: 120000, replay: 90000, stability: 120000 }
+/** FR-08 单会话超时线（ms）：作业清单估计上限 ×1.5 → U 5.25 / E 2.25 / P 1.125 / T 2.25 min */
+export const SESSION_EXPECTED_MS = { understanding: 315000, exec: 135000, replay: 67500, stability: 135000 }
 /** 锁冲突重试间隔；全部失败按前置错误 exit 2 */
 const LOCK_RETRY_MS = [10, 20, 40]
 /** 锁目录 mtime 超过该阈值视为残留锁（进程崩溃未清理），清掉后重试一次 */

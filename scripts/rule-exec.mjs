@@ -2098,6 +2098,55 @@ function runVerifyScheduling(flags) {
   return 0
 }
 
+/**
+ * 多 rule 全局槽位核对（Q5 方案 A）：跨账本按 `at` 时间合并，同一时刻全局在飞 ≤4。
+ * 各 rule 的 `scheduling.json.limit=4` 是单 rule 上限，不是并发额度；并发多 rule 时须看全局峰值。
+ */
+function runVerifyGlobalScheduling(flags) {
+  const rules = [...new Set(String(flags.rules).split(',').map((s) => s.trim()).filter(Boolean))]
+  if (rules.length < 2) throw fail(2, '--rules 至少给 2 条 rule（单 rule 用 --rule）')
+  const root = flags.root ? resolve(flags.root) : REPO
+  const merged = []
+  for (const rule of rules) {
+    const file = join(executionDir(rule, root), 'scheduling.json')
+    if (!existsSync(file)) throw fail(2, `无调度账本：${file}`)
+    let state
+    try {
+      state = readJson(file)
+    } catch {
+      throw fail(2, `调度账本不可解析：${file}`)
+    }
+    for (const ev of Array.isArray(state?.events) ? state.events : []) merged.push({ ...ev, rule })
+  }
+  // 同一时刻先 release 再 acquire，避免人为制造全局 OVER_ISSUE
+  merged.sort((a, b) => (Date.parse(a.at) - Date.parse(b.at)) || (a.action === 'acquire' ? 1 : -1))
+  const open = new Map()
+  let inFlight = 0
+  let peak = 0
+  const violations = []
+  merged.forEach((ev, i) => {
+    const key = `${ev.rule}|${ev.sessionId}|${ev.kind}`
+    if (ev.action === 'acquire') {
+      open.set(key, (open.get(key) ?? 0) + 1)
+      inFlight += 1
+      if (inFlight > peak) peak = inFlight
+      if (inFlight > SLOT_LIMIT) violations.push(`OVER_ISSUE_GLOBAL inFlight=${inFlight} @${i}（${ev.rule}/${ev.sessionId}）`)
+    } else if (ev.action === 'release' || ev.action === 'stale-release') {
+      if ((open.get(key) ?? 0) === 0) violations.push(`UNPAIRED_RELEASE ${ev.rule}/${ev.sessionId}/${ev.kind} @${i}`)
+      else open.set(key, open.get(key) - 1)
+      inFlight = Math.max(0, inFlight - 1)
+    }
+  })
+  for (const [key, n] of open) if (n > 0) violations.push(`UNCLOSED ${key} ×${n}`)
+  if (violations.length) {
+    for (const v of violations) console.log(`FAIL ${v}`)
+    console.log(`verify-scheduling --rules: ${violations.length} 项缺陷（rules=${rules.length} events=${merged.length} peak=${peak}）`)
+    return 1
+  }
+  console.log(`OK rules=${rules.length} events=${merged.length} peak=${peak}`)
+  return 0
+}
+
 // spec §4.1 / AC7：旧平铺计时键 → 新路径。幂等、源保留；有失败项 exit 1
 const MIGRATE_KINDS = ['understanding', 'exec', 'replay', 'stability']
 
@@ -2197,7 +2246,7 @@ export function main(argv = process.argv.slice(2)) {
     if (sub === 'stability-prompt') return runStabilityPrompt(flags)
     if (sub === 'slot-acquire') return runSlotAcquire(flags)
     if (sub === 'slot-release') return runSlotRelease(flags)
-    if (sub === 'verify-scheduling') return runVerifyScheduling(flags)
+    if (sub === 'verify-scheduling') return flags.rules ? runVerifyGlobalScheduling(flags) : runVerifyScheduling(flags)
     if (sub === 'migrate-timing') return runMigrateTiming(flags)
     if (sub === 'migrate-submissions') {
       need(flags, ['rule'])

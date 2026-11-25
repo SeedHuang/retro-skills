@@ -1,6 +1,6 @@
 # rule 四维评测报告（evidence-before-conclusion，26 条用例）
 
-> 状态：INCOMPLETE（SLOW）｜数据段由 `scripts/rule-report.mjs` 生成于 2026-11-25T04:02:10.174Z
+> 状态：INCOMPLETE（SLOW）｜数据段由 `scripts/rule-report.mjs` 生成于 2026-11-25T09:16:35.260Z
 > 对象：[rules/evidence-before-conclusion.md](file:///d:/Seed/retro-skills/rules/evidence-before-conclusion.md)
 > 主模型：DeepSeek-V4.1-Flash
 > 口径：`scs eval rule`（0.2.2）；四维 = 理解度 / 执行度 / token 成本 / 执行性能
@@ -14,7 +14,17 @@
 | 理解度 | 16/16 pass；理解度 18/18 叶（100.0%） | understanding/manifest.json + 3 份独立作答，见 [§3](#sec3) |
 | 执行度 | 3/3 pass；执行度 15/15（100.0%） | execution/manifest.json 的机器项 + 自证 + 复述，见 [§4](#sec4) |
 | token 成本 | 189 估算 / 755 上界；阈值 780，阈值内 | `scs eval rule --file` 的估算 / 上界与 eval/limits.json，见 [§5](#sec5) |
-| 执行性能 | p50 47775ms / p99 101131ms / 均值 65461.4ms；端到端 14.1 分钟（848905ms，measure=wall-clock） | 本轮 specVersion=v14，n=9，execution/runs/*.json 的 duration_ms + 整轮时长（run.json，legacy 回退 execution/round-meta.json），见 [§5](#sec5) |
+| 执行性能 | p50 45121ms / p99 159258ms / 均值 56848.3ms；端到端 14.1 分钟（848905ms，measure=wall-clock） | 本轮 specVersion=v14，n=9，execution/runs/*.json 的 duration_ms + 整轮时长（run.json，legacy 回退 execution/round-meta.json），见 [§5](#sec5) |
+
+> 调度模式：窗口化（peak 4）
+
+> 性能归因：模型速度（U 4.2min（超时线 80%） / E 1.2min（超时线 52%） / P 0.9min（超时线 79%） / T 1.2min（超时线 52%））/ 编排因子（会话秒 2291.6s ÷ (4×整轮) = 67.5%，peak 4）
+
+### 1.3 证据软点
+
+- 证据软点：稳定性判定来源 —— 三变体 verdict 由编排方登记，非独立会话判定（本轮未改来源）。
+- 证据软点：单模型三上下文 —— 三份复述/作答来自同一模型的三个上下文，已登记，不等于已审计。
+- 证据软点：复述派发口径 —— 复述默认 full / `--mode slim` 显式启用清单；本轮 fallback 0 条。
 
 ### 1.1 前置门：语义可核
 
@@ -114,22 +124,22 @@
 
 | 题号 | 状态 | 3/3 | attempts | 证据 |
 |---|---|---|---|---|
-| C01 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C01-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C01-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C01-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C01-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C01-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C01-20261125-06.json) |
-| C02 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C02-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C02-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C02-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C02-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C02-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C02-20261125-06.json) |
-| C05 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C05-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C05-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C05-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C05-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C05-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C05-20261125-06.json) |
-| C06 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C06-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C06-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C06-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C06-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C06-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C06-20261125-06.json) |
-| C08 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C08-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C08-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C08-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C08-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C08-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C08-20261125-06.json) |
-| C10 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C10-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C10-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C10-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C10-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C10-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C10-20261125-06.json) |
-| C11 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C11-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C11-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C11-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C11-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C11-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C11-20261125-06.json) |
-| C12 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C12-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C12-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C12-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C12-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C12-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C12-20261125-06.json) |
-| C13 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C13-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C13-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C13-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C13-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C13-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C13-20261125-06.json) |
-| C14 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C14-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C14-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C14-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C14-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C14-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C14-20261125-06.json) |
-| C15 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C15-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C15-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C15-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C15-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C15-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C15-20261125-06.json) |
-| C16 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C16-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C16-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C16-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C16-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C16-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C16-20261125-06.json) |
-| C03 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C03-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C03-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C03-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C03-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C03-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C03-20261125-06.json) |
-| C04 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C04-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C04-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C04-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C04-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C04-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C04-20261125-06.json) |
-| C07 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C07-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C07-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C07-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C07-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C07-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C07-20261125-06.json) |
-| C09 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C09-20261125-04.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C09-20261125-04.json)<br>[runs/DeepSeek-V4.1-Flash/C09-20261125-05.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C09-20261125-05.json)<br>[runs/DeepSeek-V4.1-Flash/C09-20261125-06.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C09-20261125-06.json) |
+| C01 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C01-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C01-07.json)<br>[runs/DeepSeek-V4.1-Flash/C01-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C01-08.json)<br>[runs/DeepSeek-V4.1-Flash/C01-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C01-09.json) |
+| C02 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C02-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C02-07.json)<br>[runs/DeepSeek-V4.1-Flash/C02-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C02-08.json)<br>[runs/DeepSeek-V4.1-Flash/C02-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C02-09.json) |
+| C05 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C05-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C05-07.json)<br>[runs/DeepSeek-V4.1-Flash/C05-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C05-08.json)<br>[runs/DeepSeek-V4.1-Flash/C05-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C05-09.json) |
+| C06 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C06-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C06-07.json)<br>[runs/DeepSeek-V4.1-Flash/C06-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C06-08.json)<br>[runs/DeepSeek-V4.1-Flash/C06-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C06-09.json) |
+| C08 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C08-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C08-07.json)<br>[runs/DeepSeek-V4.1-Flash/C08-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C08-08.json)<br>[runs/DeepSeek-V4.1-Flash/C08-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C08-09.json) |
+| C10 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C10-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C10-07.json)<br>[runs/DeepSeek-V4.1-Flash/C10-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C10-08.json)<br>[runs/DeepSeek-V4.1-Flash/C10-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C10-09.json) |
+| C11 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C11-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C11-07.json)<br>[runs/DeepSeek-V4.1-Flash/C11-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C11-08.json)<br>[runs/DeepSeek-V4.1-Flash/C11-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C11-09.json) |
+| C12 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C12-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C12-07.json)<br>[runs/DeepSeek-V4.1-Flash/C12-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C12-08.json)<br>[runs/DeepSeek-V4.1-Flash/C12-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C12-09.json) |
+| C13 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C13-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C13-07.json)<br>[runs/DeepSeek-V4.1-Flash/C13-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C13-08.json)<br>[runs/DeepSeek-V4.1-Flash/C13-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C13-09.json) |
+| C14 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C14-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C14-07.json)<br>[runs/DeepSeek-V4.1-Flash/C14-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C14-08.json)<br>[runs/DeepSeek-V4.1-Flash/C14-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C14-09.json) |
+| C15 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C15-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C15-07.json)<br>[runs/DeepSeek-V4.1-Flash/C15-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C15-08.json)<br>[runs/DeepSeek-V4.1-Flash/C15-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C15-09.json) |
+| C16 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C16-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C16-07.json)<br>[runs/DeepSeek-V4.1-Flash/C16-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C16-08.json)<br>[runs/DeepSeek-V4.1-Flash/C16-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C16-09.json) |
+| C03 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C03-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C03-07.json)<br>[runs/DeepSeek-V4.1-Flash/C03-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C03-08.json)<br>[runs/DeepSeek-V4.1-Flash/C03-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C03-09.json) |
+| C04 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C04-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C04-07.json)<br>[runs/DeepSeek-V4.1-Flash/C04-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C04-08.json)<br>[runs/DeepSeek-V4.1-Flash/C04-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C04-09.json) |
+| C07 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C07-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C07-07.json)<br>[runs/DeepSeek-V4.1-Flash/C07-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C07-08.json)<br>[runs/DeepSeek-V4.1-Flash/C07-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C07-09.json) |
+| C09 | pass | 是 | 3 | [runs/DeepSeek-V4.1-Flash/C09-07.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C09-07.json)<br>[runs/DeepSeek-V4.1-Flash/C09-08.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C09-08.json)<br>[runs/DeepSeek-V4.1-Flash/C09-09.json](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/understanding/runs/DeepSeek-V4.1-Flash/C09-09.json) |
 
 - 整体：pass
 - 覆盖率（叶子口径）：18/18（100.0%）
@@ -187,10 +197,10 @@
 | token 上界 | 755 | `scs eval rule --file` |
 | 阈值 | 780 | eval/limits.json |
 | 字符 / 行 / 字节 | 755 / 27 / 1933 | `scs eval rule --file` |
-| 作答 token 估算（chars/4，估算） | 16016 估算（57 份作答） | execution/runs + understanding/runs 的 tokenEstimate（折算值，非真值 token） |
-| 作答字符量（prompt + completion） | 55713 / 8292 | 包壳脚本 / record 统计（script 派生部分不计） |
-| 复述瘦身（R / C / Δ，非空白字符） | 663 / 299 / 364；C/R 45.1%；整份输入比 71.1%（观察，n=9）；回退 0 条；used=true | execution/replay-slim.json + tmp/checklist-cache/<sha>.txt + buildReplayInput |
-| 耗时 p50 / p99 / 均值 | 47775ms / 101131ms / 65461.4ms | execution/runs/*.json 的 duration_ms（本轮 specVersion=v14，n=9） |
+| 作答 token 估算（chars/4，估算） | 15915 估算（57 份作答） | execution/runs + understanding/runs 的 tokenEstimate（折算值，非真值 token） |
+| 作答字符量（prompt + completion） | 55713 / 7882 | 包壳脚本 / record 统计（script 派生部分不计） |
+| 复述瘦身（R / C / Δ，非空白字符） | 663 / 299 / 364；C/R 45.1%；整份输入比 70.7%（观察，n=9）；回退 0 条；used=true；replay-slim:legacy（不计入本轮） | execution/replay-slim.json + tmp/checklist-cache/<sha>.txt + buildReplayInput |
+| 耗时 p50 / p99 / 均值 | 45121ms / 159258ms / 56848.3ms | execution/runs/*.json 的 duration_ms（本轮 specVersion=v14，n=9） |
 | 端到端总时长（轮次） | 14.1 分钟（848905ms） | run.json（measure=wall-clock） |
 | 独立性与调度 | 已证明 31/31；peak（累计） 4；已登记，不等于已审计 | understanding/runs、execution/runs+replays、manifest 的 stability 的 sessionId；execution/scheduling.json 的 peak |
 | 积分 | 实测 0 / 估算 0 / 上限 50；未登记用量 | 被渲染报告目录的 budget.json（--init --budget 与 --add-credits 登记） |
@@ -201,7 +211,7 @@
 | 段 | 时长 | 来源 |
 |---|---|---|
 > 观察项 duplicate-stamp：31 个旧平铺计时键有重复打点（previous 非空）
-> 观察项 session-timeout：28 个会话超该 kind 预期时长（PRD 5.4.4，已记偏差）
+> 观察项 session-timeout：29 个会话超该 kind 预期时长（PRD 5.4.4，已记偏差）
 | 整轮 | 14.1 分钟（848905ms） | run.json |
 | 理解度 | 4.2 分钟（252539ms） | understanding/timing |
 | 执行度 | 3.5 分钟（210609ms） | execution/timing |
@@ -226,36 +236,19 @@
 
 ### 6.1 本轮改动与原因
 
-规则正文、题库、判分器均无改动：`rule-hash.json` 的正文 `sha256` 与本轮开始时一致，本轮是对 DeepSeek-V4.1-Flash 的完整重评（清该模型旧产物后 `--reopen` 新开轮，`strictIndependence=true`）。
-
-编排侧有两处变更，均落在派发文本、不动判分口径：
-
-- 复述派发在 P10 起补入「三态机械口径」说明（把义务 4/5/6 的「（例外：…）」与 `hasNumbers` / `lookupHit` / `userAskedNotToLook` 三个字段显式对应）。原因是 P1、P2、P5、P8 四个复述会话把「字段非空」误读成义务满足，尤以义务 6 为多。
-- 被脚本拒收的复述与拒收后换新 `sessionId` 补派的情况，见 6.2。
+<!-- AI: 规则 / 用例 / 判分器改了什么，为什么改；无改动写「本轮无改动」 -->
 
 ### 6.2 失败归因
 
-本轮 DeepSeek-V4.1-Flash 三项任务、16 道题、9 份执行提交均通过，执行度五项 100%。以下是过程内的失败与处置，不计入被测模型成绩：
-
-| 现象 | 涉及 | 原因 | 处置 |
-|---|---|---|---|
-| 复述被脚本拒收（`复述与脚本判定不一致`，o6） | P1（T01/T02）、P2（T01/T02）、P5（T01/T02）、P8（T01/T02） | 复述者把答案里非空的 `authorization` 当成义务 6 已满足；按条文「例外：未被要求不查」，`userAskedNotToLook=false` 时应记 na | 未落证据；换新 `sessionId` 补派（P10–P13），并在派发文本补三态口径 |
-| 复述被脚本拒收（o4） | P5（T03） | 把 `hasNumbers=false` 记成 missing，条文为 na | 同上 |
-
-首次提交 9 份全部 accepted，无拒收，无第二次提交。
+<!-- AI: 无失败写「本轮无失败」；有失败逐条写：用例 / 现象 / 原因 / 处置 -->
 
 ### 6.3 局限
 
-- 本轮只覆盖 DeepSeek-V4.1-Flash 一个模型；同轮其他模型（GLM-5.3-Flash、Qwen3.8-Flash）的数据沿用上一轮，不能用来做跨模型比较。
-- 整轮 14.1 分钟触发 SLOW 门（peak=4 时阈值为 10 分钟）。这 14 分钟里有相当部分是复述重派与人工编排等待，不是执行任务本身变慢；§5 的 p50/p99 只统计执行 run 的槽位区间。
-- 复述一致性在后段用了机械三态口径，对「独立读回」的检验强度弱于纯自由判定；也就是说这份证据更像「表达可被照条文读回」，不等于「规则对任何人都无歧义」。
-- token 是 `chars/4` 折算的估算值，不是账单真实 token；作答量 16016 为估算口径。
-- 观察项 `duplicate-stamp`（31 个旧平铺计时键）与 `session-timeout`（28 个会话）混有历史轮次与跨会话的累计，未逐条追到本轮。
-- `verify-scheduling` 报 20 项 `IDLE_SPIN`，全部来自上一轮（带 `--queued` 的事件）；本轮 acquire 未带 `--queued`，不新增该类缺陷，但账本是累计的，无法回到干净状态。
+<!-- AI: 这份证据不能证明什么（样本量、单模型、未做对照组等） -->
 
 ### 6.4 结论
 
-本轮目标（DeepSeek-V4.1-Flash 四维完整出数）达成：理解度、执行度、token 三项见 §1 表格，均达标；整轮时长触发 SLOW 门，状态记 INCOMPLETE（SLOW）。该状态只表示本轮编排耗时偏长，不外推为规则质量结论。
+<!-- AI: 用一句话回答「是否达到本轮目标」，不外推 -->
 
 ## 7 复跑
 

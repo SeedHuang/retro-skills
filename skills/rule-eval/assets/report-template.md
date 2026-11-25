@@ -11,6 +11,10 @@
 
 {{fourDimTable}}
 
+> 调度模式：{{schedulingMode}}
+
+{{performanceAttribution}}
+
 ### 1.3 证据软点
 
 {{evidenceSoftPoints}}

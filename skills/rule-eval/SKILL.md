@@ -106,6 +106,7 @@ node "$RUN" status --rule <id>
 - **上限 4**：同一时刻在飞的 agent ≤4；拿到槽位才允许派发一个会话。槽位由 `slot-acquire` / `slot-release` 发号记账，**调度器只有一个**（编排方），脚本判定与报告生成不占槽。
 - **降级线 3**：平台连续 2 次拒绝 spawn → 编排方自行把在飞上限降为 3 并重排剩余队列，偏差账记 `concurrency-downgraded`，报告如实标「3 并发，预期 10–13 min」。3 是降级底线，不是默认目标；`<execution>/scheduling.json` 的 `limit` 恒为 4（账本不改降级值），限流由编排方执行。
 - **禁止超发**：一次申请的 agent 数 ≤ 当前空闲槽位；每有槽位空闲而就绪队列非空，视为调度缺陷并记偏差。
+- **多 rule 并发时全局共享 4 槽**：每条 rule 的 `scheduling.json.limit` 是**单 rule 上限，不是并发额度**；同一时刻跨 rule 总在飞仍须 ≤4。多 rule 批处理由编排方在全局层面分配槽位，收尾前用 `node "$EXEC" verify-scheduling --rules <a,b> --root <root>` 核对跨账本全局峰值（>4 exit 1）。
 
 ### 作业清单（24 会话 / 93 作答项）
 
@@ -122,7 +123,7 @@ node "$RUN" status --rule <id>
 
 1. 就绪队列初始为 U1–U3、E1–E9、T1–T3；P1–P9 初始不在队列。
 2. 取队首派发，同一时刻在飞 ≤4；派发前 `slot-acquire`，把同一 `sessionId` 写进该会话的 run / replay。
-3. 任一会话返回：先落账（`record` / `replay` / `judge`）→ `slot-release` → 立即从就绪队列补位；**不攒批、不按波次等齐**。
+3. 任一会话返回：先落账（`record` / `replay` / `judge`）→ `slot-release` → 立即从就绪队列补位；**不攒批、不按波次等齐**。**每窗落账后**调用 `node scripts/rule-report.mjs --add-credits --rule <id> --model <modelId> --session-id <窗口标识> --credits <n> [--estimated]` 登记该窗积分；`--finish` 后不可补记，不得把 token 估算自动换算成积分。
 4. 队列按**预计时长从长到短（LPT）**排序；同长时优先级 `U > E > T > P`，长作业先占槽、短作业填尾。
 5. 每有 run `accepted`，重算 P 作业依赖；依赖齐的 P 立即入队并参与同一排序。
 6. 全部作业落账且判定齐 → `--finish`。平台拒绝不占槽：2 s → 4 s → 8 s 退避，连续 2 次拒绝触发降 3 槽。
@@ -153,7 +154,7 @@ node "$RUN" status --rule <id>
 
 | 命令 | 参数 | 行为 | 失败 |
 |---|---|---|---|
-| `rule-report --init` | [`--budget <n>`]（正数、最多 2 位小数）或 [`--no-budget`]，二者互斥 | **默认预算 `limit=50`**，写 `budget.json`（`limit`、`spent=0`、`warnedAt:null`、`entries:[]`）；`--budget` 覆盖上限；`--no-budget` 关闭预算门且不写 `budget.json`；所有新轮都写 `run.json.strictIndependence:true` | `n` 非正 / 非十进制 → exit 2，建目录前拒绝；`--no-budget` 与 `--budget` 同时给 → exit 2 零落盘 |
+| `rule-report --init` | [`--budget <n>`]（正数、最多 2 位小数）或 [`--no-budget`]，二者互斥 | **默认预算 `limit=50`（建议值，非硬性：`--budget` 覆盖、`--no-budget` 关闭）**，写 `budget.json`（`limit`、`spent=0`、`warnedAt:null`、`entries:[]`）；`--budget` 覆盖上限；`--no-budget` 关闭预算门且不写 `budget.json`；所有新轮都写 `run.json.strictIndependence:true` | `n` 非正 / 非十进制 → exit 2，建目录前拒绝；`--no-budget` 与 `--budget` 同时给 → exit 2 零落盘 |
 | `rule-report --add-credits` | `--rule`、`--model`、`--session-id`、`--credits <n>`、[`--estimated`] | 仅活动轮且预算已启用可追加；累计 `spent`；首次从 <90% 跨到 ≥90% 写 `warnedAt` 并输出一次 `BUDGET_WARN` | 未开轮 / 已收尾 / 已放弃 → exit 2；未启用预算 → exit 2 `BUDGET_DISABLED`；负数 / 非数 / 超 2 位小数 → exit 2 |
 | `rule-report --finish` | [`--budget <n>`]（覆盖本轮上限） | 生成器指纹门先于预算门；零用量**不再阻断**，报告积分行写「未登记用量」；`spent ≥ limit` **不阻断收尾**——按已落账证据收尾，报告标 `INCOMPLETE` + `BUDGET_EXCEEDED`（停止派发由 `slot-acquire` 负责）；生成报告（含 FAIL / INCOMPLETE / SLOW）即 exit 0 | `--budget` 非法 → exit 2 不改 `limit`；`--no-budget` 轮传 `--budget` → exit 2「本轮未启用预算」 |
 
