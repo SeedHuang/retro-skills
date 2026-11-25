@@ -18,6 +18,7 @@ import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFo
 import { durationMsOf, readStart, timingDir, timingFileFor } from './lib/timing.mjs'
 import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from './lib/slots.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
+import { formatRunId, nextRunSeq, parseRunId } from './lib/run-id.mjs'
 import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from './lib/session.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -69,12 +70,6 @@ function isLegacyRound(root, rule) {
   } catch {
     return false
   }
-}
-
-const today = () => {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
 }
 
 export const executionDir = (ruleId, root = REPO) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'execution')
@@ -185,7 +180,9 @@ export function readTaskRuns(execDir, taskId) {
   return listJsonFiles(dir)
     .filter((p) => basename(p).startsWith(`${taskId}-`))
     .map((p) => ({ file: p, run: readJson(p) }))
-    .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || a.run.runId.localeCompare(b.run.runId))
+    // 哨兵 / 非 run 文件不得混入：只收 runId 可解析且 id 匹配的条目
+    .filter(({ run }) => parseRunId(run?.runId)?.id === taskId)
+    .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || String(a.run.runId ?? '').localeCompare(String(b.run.runId ?? '')))
 }
 
 /** 提交账目录（与 runs 平行；runs 只放 accepted，submissions 放完整提交史）—— spec §2.1 */
@@ -201,6 +198,52 @@ export function readTaskSubmissions(execDir, taskId) {
     .map((file) => ({ file, submission: readJson(file) }))
     .filter(({ submission }) => submission.taskId === taskId)
     .sort((a, b) => (a.submission.attempt ?? 0) - (b.submission.attempt ?? 0) || a.file.localeCompare(b.file))
+}
+
+/**
+ * migrate-submissions：把 `submissions/<模型>/<specVersion>--<submissionId>.json` 改为 `<submissionId>.json`（FR-02）。
+ * 冲突键 = submissionId（同 rule × 同模型 × 全部 specVersion）；命中即中止、零改名；幂等、可 --dry-run。
+ */
+export function migrateSubmissions(ruleId, { root = REPO, yes = false, dryRun = false } = {}) {
+  const execDir = executionDir(ruleId, root)
+  const rel = (p) => relative(root, p).replace(/\\/g, '/')
+  const renames = []
+  const conflicts = []
+  const seen = new Map()
+  for (const f of listJsonFiles(submissionsDir(execDir))) {
+    const name = basename(f)
+    const m = /^(.+?)--(.+\.json)$/.exec(name)
+    if (!m) continue // 已是新名
+    const [, oldVersion, newName] = m
+    const to = join(dirname(f), newName)
+    if (seen.has(to)) conflicts.push(`${rel(f)} 与 ${rel(seen.get(to))}（同 submissionId 跨版本同名）`)
+    else seen.set(to, f)
+    if (existsSync(to)) conflicts.push(`${rel(f)} → ${rel(to)}（目标已存在）`)
+    renames.push({ from: f, to, oldVersion })
+  }
+  if (conflicts.length) throw fail(2, `migrate-submissions：冲突 ${conflicts.length} 处：${conflicts.join('、')}`)
+
+  const plan = () => {
+    for (const r of renames) console.log(`rename ${rel(r.from)} -> ${rel(r.to)}`)
+    console.log(`migrate-submissions ${ruleId}：${renames.length} 个文件待去版本前缀`)
+  }
+  if (dryRun) {
+    plan()
+    console.log('dry-run：未写盘')
+    return { renamed: 0, noop: renames.length === 0 }
+  }
+  if (!yes) {
+    plan()
+    console.log('预演完成（未写盘）；加 --yes 执行迁移')
+    return { renamed: 0, noop: renames.length === 0 }
+  }
+  if (renames.length === 0) {
+    console.log(`migrate-submissions ${ruleId}：no-op`)
+    return { renamed: 0, noop: true }
+  }
+  for (const r of renames) renameSync(r.from, r.to)
+  console.log(`migrate-submissions ${ruleId}：改名 ${renames.length} 份`)
+  return { renamed: renames.length, noop: false }
 }
 
 /** 递归找出答案里含机器绝对路径的字段（复盘改进项 B：录入即拒收，换机/搬家后锚与命令才可复现） */
@@ -372,7 +415,6 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
   const model = opts.model
   const note = String(opts.note ?? '').trim().slice(0, 200)
   if (!model) throw fail(2, '必须给 --model（模型是评测身份维度，不允许落 unknown）')
-  const date = today()
   // attempt 以 (taskId, executorId, specVersion, modelId) 为键递增（spec 多模型 §4.2-1）：换轮或换模型重置
   const attempt =
     readTaskSubmissions(execDir, taskId).filter(
@@ -380,6 +422,14 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     ).length + 1
   const submissionId = `${taskId}-${safeName(executorId)}-${String(attempt).padStart(2, '0')}`
   const subDir = join(submissionsDir(execDir), safeName(model))
+  // 单活跃版本不变式：submissionId 去版本前缀后不得跨 specVersion 同名（spec FR-02）
+  const targetFile = join(subDir, `${submissionId}.json`)
+  if (existsSync(targetFile)) {
+    const prev = readJson(targetFile)
+    if (prev?.specVersion !== specVersion) {
+      throw fail(2, `submissionId 冲突：${submissionId} 已属于 ${prev?.specVersion}；先 --init/--reopen 清理旧版本`)
+    }
+  }
   const submittedAt = new Date().toISOString()
   const verdict = validateExecAnswer(answer)
 
@@ -402,15 +452,26 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
       linkedRunId: null,
     }
     mkdirSync(subDir, { recursive: true })
-    const file = join(subDir, `${specVersion}--${submissionId}.json`)
+    const file = targetFile
     writeJson(file, submission)
     return { outcome: 'rejected', submission, file, reasons: submission.reasons }
   }
 
   const runs = readTaskRuns(execDir, taskId)
-  const seq = runs.filter((r) => r.run.runId.startsWith(`${taskId}-${date}-`)).length + 1
+  const roundDir = join(execDir, 'runs', safeName(model))
+  let seq = nextRunSeq(taskId, runs.map((r) => r.run.runId))
+  let runId = formatRunId(taskId, seq)
+  // 占位文件不参与 max，但会占位：新 run 跳到下一个空位，绝不覆盖
+  while (existsSync(join(roundDir, `${runId}.json`))) {
+    seq += 1
+    runId = formatRunId(taskId, seq)
+  }
+  for (const p of listJsonFiles(roundDir)) {
+    const rid = basename(p, '.json')
+    if (!parseRunId(rid)) appendDeviation(execDir, { kind: 'run-id-unparseable', file: rid })
+  }
   const run = {
-    runId: `${taskId}-${date}-${String(seq).padStart(2, '0')}`,
+    runId,
     taskId,
     executorId,
     modelId: model,
@@ -431,7 +492,6 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     executedAt: submittedAt,
   }
   // 落盘为模型单层：runs/<模型>/<runId>.json
-  const roundDir = join(execDir, 'runs', safeName(model))
   mkdirSync(roundDir, { recursive: true })
   const runFile = join(roundDir, `${run.runId}.json`)
   writeJson(runFile, run)
@@ -454,7 +514,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     linkedRunId: run.runId,
   }
   mkdirSync(subDir, { recursive: true })
-  const file = join(subDir, `${specVersion}--${submissionId}.json`)
+  const file = targetFile
   writeJson(file, submission)
   return { outcome: 'accepted', submission, file, run, runFile }
 }
@@ -675,16 +735,29 @@ export const REPLAY_ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', '
 /** 回退记录落点（spec §10 S8 / §11 N7；不进 manifest） */
 export const replaySlimPath = (execDir) => join(execDir, 'replay-slim.json')
 
-export function readReplaySlim(execDir) {
+const flatSlim = (v) => ({ used: v?.used === true, checklistSha: v?.checklistSha ?? null, fallback: Array.isArray(v?.fallback) ? v.fallback : [] })
+
+/** 读本轮 slim 状态；未给 roundId 时取最近一轮（兼容旧调用）。legacy 扁平结构带 legacy 标记。 */
+export function readReplaySlim(execDir, roundId) {
   const p = replaySlimPath(execDir)
-  if (!existsSync(p)) return { used: false, checklistSha: null, fallback: [] }
+  if (!existsSync(p)) return flatSlim(null)
   const v = readJson(p)
-  return { used: v.used === true, checklistSha: v.checklistSha ?? null, fallback: Array.isArray(v.fallback) ? v.fallback : [] }
+  if (v && typeof v === 'object' && v.rounds && typeof v.rounds === 'object') {
+    const key = roundId === undefined ? Object.keys(v.rounds).at(-1) : roundId
+    return key === undefined ? flatSlim(null) : flatSlim(v.rounds[key])
+  }
+  // 旧扁平文件：无 roundId 分键，报告记 legacy 且不计入本轮
+  return { ...flatSlim(v), legacy: true }
 }
 
-export function writeReplaySlim(execDir, value) {
+/** 写本轮 slim 状态（按 roundId 分键）；roundId 为 null 时用 "null" 键，绝不覆盖其它轮 */
+export function writeReplaySlim(execDir, roundId, value) {
   mkdirSync(execDir, { recursive: true })
-  writeJson(replaySlimPath(execDir), { used: value.used === true, checklistSha: value.checklistSha ?? null, fallback: Array.isArray(value.fallback) ? value.fallback : [] })
+  const p = replaySlimPath(execDir)
+  const prev = existsSync(p) ? readJson(p) : {}
+  const rounds = prev && typeof prev === 'object' && prev.rounds && typeof prev.rounds === 'object' ? prev.rounds : {}
+  rounds[String(roundId)] = flatSlim(value)
+  writeJson(p, { rounds })
 }
 
 /** 按 runId 在 runs/ 递归里找 run（兼容模型单层与迁移前旧布局） */
@@ -1033,7 +1106,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
 
 function parseFlags(argv) {
   const flags = {}
-  const booleanFlags = new Set(['no-write-runs', 'adopt-version', 'dry-run'])
+  const booleanFlags = new Set(['no-write-runs', 'adopt-version', 'dry-run', 'yes'])
   const repeatable = new Set(['semantic'])
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i]
@@ -1649,6 +1722,7 @@ function runReplayInput(flags) {
   if (!found) throw fail(2, `无此 run：${flags.run}`)
   const mode = flags.mode ?? 'full'
   if (!['full', 'slim'].includes(mode)) throw fail(2, '--mode 只能是 full / slim')
+  const roundId = safeCurrentRoundId(rootOfExecDir(execDir), flags.rule)
 
   let text
   let checklistSha = null
@@ -1658,13 +1732,13 @@ function runReplayInput(flags) {
       const gen = generateChecklist(flags.rule, { root })
       checklistSha = gen.key
       text = buildReplayInput({ ruleId: flags.rule, run: found.run, mode, root, checklist: gen.text })
-      const state = readReplaySlim(execDir)
+      const state = readReplaySlim(execDir, roundId)
       slimState = { used: true, checklistSha, fallback: state.fallback }
     } catch (e) {
       // 清单缺项 / 生成失败 → 回退整条规则，并记一条回退（spec §4 行 4）
       const reason = e instanceof Error ? e.message : String(e)
       text = buildReplayInput({ ruleId: flags.rule, run: found.run, mode: 'full', root })
-      const state = readReplaySlim(execDir)
+      const state = readReplaySlim(execDir, roundId)
       slimState = {
         used: false,
         checklistSha: state.checklistSha,
@@ -1678,7 +1752,7 @@ function runReplayInput(flags) {
   // fail-closed：命中 selfCheck 即拒绝产出，且不写 dump、不落 replay-slim.json 状态（spec §11 N5）
   if (text.includes('selfCheck')) throw fail(1, '复述输入命中 selfCheck，拒绝产出')
   // 状态只在产出成功后落盘，避免失败路径留下 used 与实际产出不一致
-  if (slimState) writeReplaySlim(execDir, slimState)
+  if (slimState) writeReplaySlim(execDir, roundId, slimState)
   if (flags['dump-input']) {
     const p = resolve(flags['dump-input'])
     mkdirSync(dirname(p), { recursive: true })
@@ -2109,7 +2183,7 @@ function runMigrateTiming(flags) {
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release', 'verify-scheduling', 'migrate-timing'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / slot-acquire / slot-release / verify-scheduling / migrate-timing）`)
+    if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release', 'verify-scheduling', 'migrate-timing', 'migrate-submissions'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / slot-acquire / slot-release / verify-scheduling / migrate-timing / migrate-submissions）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
@@ -2125,6 +2199,11 @@ export function main(argv = process.argv.slice(2)) {
     if (sub === 'slot-release') return runSlotRelease(flags)
     if (sub === 'verify-scheduling') return runVerifyScheduling(flags)
     if (sub === 'migrate-timing') return runMigrateTiming(flags)
+    if (sub === 'migrate-submissions') {
+      need(flags, ['rule'])
+      migrateSubmissions(flags.rule, { root: flags.root ? resolve(flags.root) : REPO, yes: flags.yes === true, dryRun: flags['dry-run'] === true })
+      return 0
+    }
     return runJudge(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)

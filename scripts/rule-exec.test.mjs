@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿// 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
+// 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -19,6 +19,7 @@ import {
   generateChecklist,
   judgeTask,
   machineItems,
+  migrateSubmissions,
   parseReplayItems,
   parseSemantic,
   scriptReplayItems,
@@ -39,6 +40,7 @@ import {
   writeReplaySlim,
 } from './rule-exec.mjs'
 import { readDeviations } from './lib/deviations.mjs'
+import { cleanByVersion } from './rule-clean.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-exec.mjs')
@@ -625,7 +627,8 @@ test('firstPass 派生：全 attempt=1 → true；judge 写入 manifest；无提
     assert.equal(out.manifest.tasks.T01.models['test-model'].firstPass, false)
     assert.equal(out.manifest.tasks.T01.models['test-model'].submissionCount, 4)
 
-    // 新一轮（v3）全一次通过：attempt 换轮重置，不受上一轮返工污染
+    // 新一轮（v3）全一次通过：先按版本前置清 v2 产物，attempt 换轮重置、不撞名
+    cleanByVersion(second.execDir, 'v3')
     for (const eid of ['exec-1', 'exec-2', 'exec-3']) {
       recordExecRun('demo', 'T01', { executorId: eid, sessionId: 'S1', model: 'test-model', answer: answer(), specVersion: 'v3' }, { execDir: second.execDir })
     }
@@ -1457,12 +1460,16 @@ test('--replays-dir：相对值落在 executionDir 下；绝对路径与 .. 越�
 test('replay-slim：正常轮 fallback=[]；回退追加 version/reason/at', () => {
   const dir = mkdtempSync(join(tmpdir(), 'replay-slim-'))
   try {
-    assert.deepEqual(readReplaySlim(dir), { used: false, checklistSha: null, fallback: [] })
-    writeReplaySlim(dir, { used: true, checklistSha: 'abc', fallback: [] })
-    assert.deepEqual(readReplaySlim(dir), { used: true, checklistSha: 'abc', fallback: [] })
-    writeReplaySlim(dir, { used: false, checklistSha: 'abc', fallback: [{ version: 'v1', reason: 'x', at: 't' }] })
-    assert.equal(readReplaySlim(dir).fallback.length, 1)
-    assert.deepEqual(Object.keys(readReplaySlim(dir).fallback[0]), ['version', 'reason', 'at'])
+    assert.deepEqual(readReplaySlim(dir, 'R1'), { used: false, checklistSha: null, fallback: [] })
+    writeReplaySlim(dir, 'R1', { used: true, checklistSha: 'abc', fallback: [] })
+    assert.deepEqual(readReplaySlim(dir, 'R1'), { used: true, checklistSha: 'abc', fallback: [] })
+    writeReplaySlim(dir, 'R1', { used: false, checklistSha: 'abc', fallback: [{ version: 'v1', reason: 'x', at: 't' }] })
+    assert.equal(readReplaySlim(dir, 'R1').fallback.length, 1)
+    assert.deepEqual(Object.keys(readReplaySlim(dir, 'R1').fallback[0]), ['version', 'reason', 'at'])
+    // 分轮隔离：另一轮不覆盖 R1
+    writeReplaySlim(dir, 'R2', { used: true, checklistSha: 'def', fallback: [] })
+    assert.equal(readReplaySlim(dir, 'R1').used, false)
+    assert.equal(readReplaySlim(dir, 'R2').used, true)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -2079,14 +2086,14 @@ test('judge：--manifest-out 与 --adopt-version 同用 → exit 2 且不改 man
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('recordExecRun：run 与提交账均落模型单层，提交账文件名带 specVersion 前缀', () => {
+test('recordExecRun：run 与提交账均落模型单层，提交账文件名不带版本前缀', () => {
   const { root, execDir } = tempExec()
   try {
     const { run, submission, runFile, file } = recordExecRun('demo', 'T01', {
       executorId: 'E1', sessionId: 'S1', model: 'DeepSeek-V4.1-Flash', answer: answer(), specVersion: 'v9',
     }, { execDir })
-    assert.match(runFile.replace(/\\/g, '/'), /\/execution\/runs\/DeepSeek-V4\.1-Flash\/T01-\d{8}-01\.json$/)
-    assert.match(file.replace(/\\/g, '/'), /\/execution\/submissions\/DeepSeek-V4\.1-Flash\/v9--T01-E1-01\.json$/)
+    assert.match(runFile.replace(/\\/g, '/'), /\/execution\/runs\/DeepSeek-V4\.1-Flash\/T01-\d{2,}\.json$/)
+    assert.match(file.replace(/\\/g, '/'), /\/execution\/submissions\/DeepSeek-V4\.1-Flash\/T01-E1-01\.json$/)
     assert.equal(run.modelId, 'DeepSeek-V4.1-Flash')
     assert.equal(submission.submissionId, 'T01-E1-01')
   } finally {
@@ -2094,15 +2101,44 @@ test('recordExecRun：run 与提交账均落模型单层，提交账文件名带
   }
 })
 
-test('recordExecRun：跨 specVersion 同名 submissionId 两份共存、不覆盖', () => {
+test('recordExecRun：跨 specVersion 同名 submissionId → exit 2，不覆盖（单活跃版本不变式）', () => {
   const { root, execDir } = tempExec()
   try {
     recordExecRun('demo', 'T01', { executorId: 'E1', sessionId: 'S1', model: 'M1', answer: answer(), specVersion: 'v9' }, { execDir })
-    recordExecRun('demo', 'T01', { executorId: 'E1', sessionId: 'S1', model: 'M1', answer: answer(), specVersion: 'v10' }, { execDir })
+    assert.throws(
+      () => recordExecRun('demo', 'T01', { executorId: 'E1', sessionId: 'S1', model: 'M1', answer: answer(), specVersion: 'v10' }, { execDir }),
+      (e) => e.exitCode === 2 && /submissionId 冲突/.test(e.message),
+    )
     const dir = join(execDir, 'submissions', 'M1')
-    assert.deepEqual(readdirSync(dir).sort(), ['v10--T01-E1-01.json', 'v9--T01-E1-01.json'])
-    assert.equal(JSON.parse(readFileSync(join(dir, 'v9--T01-E1-01.json'), 'utf8')).specVersion, 'v9')
-    assert.equal(JSON.parse(readFileSync(join(dir, 'v10--T01-E1-01.json'), 'utf8')).specVersion, 'v10')
+    assert.deepEqual(readdirSync(dir).sort(), ['T01-E1-01.json'])
+    assert.equal(JSON.parse(readFileSync(join(dir, 'T01-E1-01.json'), 'utf8')).specVersion, 'v9')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('migrate-submissions：dry-run 零落盘、去前缀、重复/冲突中止（AC-04）', () => {
+  const { root, execDir } = tempExec()
+  const dir = join(execDir, 'submissions', 'M1')
+  const put = (name, obj) => {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, name), JSON.stringify(obj))
+  }
+  try {
+    put('v9--T01-E1-01.json', { submissionId: 'T01-E1-01', specVersion: 'v9', taskId: 'T01' })
+    put('v9--T01-E2-01.json', { submissionId: 'T01-E2-01', specVersion: 'v9', taskId: 'T01' })
+
+    migrateSubmissions('demo', { root, dryRun: true })
+    assert.deepEqual(readdirSync(dir).sort(), ['v9--T01-E1-01.json', 'v9--T01-E2-01.json'], 'dry-run 不得改名')
+
+    migrateSubmissions('demo', { root, yes: true })
+    assert.deepEqual(readdirSync(dir).sort(), ['T01-E1-01.json', 'T01-E2-01.json'])
+
+    // 同 submissionId 跨版本共存 → 冲突中止、零改名
+    put('v9--T01-E3-01.json', { submissionId: 'T01-E3-01', specVersion: 'v9', taskId: 'T01' })
+    put('v10--T01-E3-01.json', { submissionId: 'T01-E3-01', specVersion: 'v10', taskId: 'T01' })
+    assert.throws(() => migrateSubmissions('demo', { root, yes: true }), (e) => e.exitCode === 2)
+    assert.ok(existsSync(join(dir, 'v9--T01-E3-01.json')) && existsSync(join(dir, 'v10--T01-E3-01.json')))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

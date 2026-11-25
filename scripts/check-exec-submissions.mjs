@@ -4,7 +4,7 @@
 // 不追溯（spec §3.4）：机制上线前已入账的 run 没有 specVersion 字段，计 legacy、不判错（历史 run 无提交史）。
 // 只读：不改任何数据；接入 npm run check 的只读段。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { listJsonFiles } from './lib/scan.mjs'
 
@@ -37,13 +37,14 @@ export function checkExecSubmissions(root = REPO) {
     scanned += 1
     const rel = (p) => relative(root, p).replace(/\\/g, '/')
     const runById = new Map(runs.map((x) => [x.run.runId, x]))
-    // submissionId 只在轮内唯一（attempt 换轮重置，spec §2.2 的 id 形态不含轮次）→ 索引键吸收 specVersion
-    const subKey = (s) => `${s.specVersion ?? '?'}/${s.submissionId}`
+    // submissionId 只在同模型同轮内唯一（attempt 换轮重置）→ 索引键吸收 modelId + specVersion
+    const modelOf = (x) => x.run?.modelId ?? (basename(dirname(x.file)) !== 'runs' ? basename(dirname(x.file)) : '?')
+    const subKey = (s, model) => `${model ?? s.modelId ?? '?'}/${s.specVersion ?? '?'}/${s.submissionId}`
     const subById = new Map()
     const acceptedByRun = new Map()
 
     for (const { file, submission: s } of subs) {
-      if (subById.has(subKey(s))) findings.push(`${rel(file)}：同轮 submissionId 重复（${s.specVersion} / ${s.submissionId}）`)
+      if (subById.has(subKey(s))) findings.push(`${rel(file)}：同轮 submissionId 重复（${s.modelId} / ${s.specVersion} / ${s.submissionId}）`)
       else subById.set(subKey(s), { file, submission: s })
       if (!['rejected', 'accepted'].includes(s.outcome)) findings.push(`${rel(file)}：outcome 非法（${s.outcome}）`)
       if (!Number.isInteger(s.attempt) || s.attempt < 1) findings.push(`${rel(file)}：attempt 必须是 ≥1 的整数（${s.attempt}）`)
@@ -61,15 +62,15 @@ export function checkExecSubmissions(root = REPO) {
         else acceptedByRun.set(s.linkedRunId, s)
       }
 
-      // 落盘层级与字段一致（spec §4.1 / §4.5）：submissions/<模型>/<specVersion>--<submissionId>.json
+      // 落盘层级与字段一致（FR-02）：submissions/<模型>/<submissionId>.json（版本只留 specVersion 字段）
       const parts = relative(join(execDir, 'submissions'), file).split(/[\\/]/)
       if (parts.length !== 2) {
-        findings.push(`${rel(file)}：提交账须落在 submissions/<模型>/<specVersion>--<submissionId>.json（当前 ${parts.length} 级）`)
+        findings.push(`${rel(file)}：提交账须落在 submissions/<模型>/<submissionId>.json（当前 ${parts.length} 级）`)
       } else {
         const [modelDir, name] = parts
         if (modelDir !== safeName(s.modelId)) findings.push(`${rel(file)}：目录模型 ${modelDir} 与 modelId ${s.modelId} 不一致`)
-        const expected = `${s.specVersion}--${s.submissionId}.json`
-        if (name !== expected) findings.push(`${rel(file)}：文件名 ${name} 与 ${expected} 不一致`)
+        const expected = `${s.submissionId}.json`
+        if (name !== expected) findings.push(`${rel(file)}：文件名 ${name} 与 ${expected} 不一致（版本前缀应只留在 specVersion 字段）`)
       }
     }
 
@@ -83,7 +84,7 @@ export function checkExecSubmissions(root = REPO) {
         findings.push(`${rel(file)}：run 缺 submissionId（非 legacy run 必须能对到提交账）`)
         continue
       }
-      const sub = subById.get(`${run.specVersion}/${run.submissionId}`)
+      const sub = subById.get(subKey(run, modelOf({ run, file })))
       if (!sub) findings.push(`${rel(file)}：submissionId ${run.submissionId} 无对应提交账`)
       else if (sub.submission.outcome !== 'accepted' || sub.submission.linkedRunId !== run.runId) {
         findings.push(`${rel(file)}：run ↔ ${run.submissionId} 双向链不闭合`)

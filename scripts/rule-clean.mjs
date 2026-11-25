@@ -11,6 +11,8 @@ import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, wr
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { generatorFingerprint } from './lib/generator-fingerprint.mjs'
+import { listJsonFiles } from './lib/scan.mjs'
+import { reportRoundDirs } from './lib/report-dirs.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -147,11 +149,32 @@ function collectDerivedTargets(o, dataRoot) {
   for (const f of listFiles(execHome)) if (/^ab-.+\.json$/.test(f)) push(join(execHome, f))
   push(join(o.root, 'tools', 'docgen', 'models', 'rules', 'evals', 'results', `${o.rule}.json`))
   if (o.reports) {
-    for (const folder of listDirs(join(o.root, 'docs', 'reports', 'evaluation', 'rule'))) {
-      if (folder.endsWith(`-${o.rule}-four-dim`)) push(join(o.root, 'docs', 'reports', 'evaluation', 'rule', folder))
-    }
+    for (const round of reportRoundDirs(o.root, o.rule)) push(round.path)
   }
   return out
+}
+
+/**
+ * 按 specVersion 清理旧版本产物（FR-02 前置）：删 runs / submissions / replays 中 specVersion 不等于 version 的 JSON。
+ * 只删带 specVersion 且明确不匹配的文件；缺字段的 legacy 不动。返回删除数。
+ */
+export function cleanByVersion(execDir, version) {
+  let removed = 0
+  for (const bucket of ['runs', 'submissions', 'replays']) {
+    for (const f of listJsonFiles(join(execDir, bucket))) {
+      let doc
+      try {
+        doc = JSON.parse(readFileSync(f, 'utf8').replace(/^\uFEFF/, ''))
+      } catch {
+        continue
+      }
+      if (doc && typeof doc.specVersion === 'string' && doc.specVersion !== version) {
+        rmSync(f, { force: true })
+        removed += 1
+      }
+    }
+  }
+  return removed
 }
 
 /** 清模型与派生目标并写标记；供 --if-rule-changed 与 rule-report --init 共用（spec §5.1 rule-changed） */
@@ -307,10 +330,8 @@ function run(argv) {
 
   // 7) 报告（--reports 才动）
   if (o.reports) {
-    const repRoot = join(o.root, 'docs', 'reports', 'evaluation', 'rule')
-    for (const folder of listDirs(repRoot)) {
-      if (!folder.endsWith(`-${o.rule}-four-dim`)) continue
-      const fp = join(repRoot, folder)
+    for (const round of reportRoundDirs(o.root, o.rule)) {
+      const fp = round.path
       if (o.all) {
         add(fp, 'dir', '报告')
         continue
@@ -528,10 +549,8 @@ function pruneRoundMeta(roundMetaPath, deletedModels = []) {
 /** 跨模型作答卷：按模型剔除；空了就删文件 */
 function pruneCrossModel(root, rule, keepLower, reports) {
   if (!reports) return
-  const repRoot = join(root, 'docs', 'reports', 'evaluation', 'rule')
-  for (const folder of listDirs(repRoot)) {
-    if (!folder.endsWith(`-${rule}-four-dim`)) continue
-    const p = join(repRoot, folder, 'cross-model.json')
+  for (const round of reportRoundDirs(root, rule)) {
+    const p = join(round.path, 'cross-model.json')
     if (!isFile(p)) continue
     const j = readJson(p)
     const models = (j.models ?? []).filter((m) => !keepLower.includes(String(m.model).toLowerCase()))

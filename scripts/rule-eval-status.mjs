@@ -114,7 +114,7 @@ function toRuleOut(st, c, currentModel, root) {
       verdict: m.verdict,
       evidence: m.evidence,
     })),
-    report: { state: st.report.state, path: st.report.path, basis: st.report.basis },
+    report: { state: st.report.state, path: st.report.path, basis: st.report.basis, infer: st.report.infer },
     lock: { state: st.lock.state, pid: st.lock.pid, lockId: st.lock.lockId ?? null },
     next: c.next,
   }
@@ -138,7 +138,7 @@ function printHuman(rules) {
     for (const m of r.models) {
       lines.push(`  - ${m.model} specVersion=${m.specVersion ?? '-'} understanding=${m.understanding} execution=${m.execution} verdict=${m.verdict} runs(u=${m.evidence.understandingRuns},e=${m.evidence.executionRuns}) submissions=${m.evidence.submissions} replays=${m.evidence.replays}`)
     }
-    lines.push(`report: ${r.report.state} (basis=${r.report.basis}, path=${r.report.path ?? '-'})`)
+    lines.push(`report: ${r.report.state} (basis=${r.report.basis}, infer=${r.report.infer}, path=${r.report.path ?? '-'})`)
     lines.push(`lock: ${r.lock.state} (pid=${r.lock.pid ?? '-'}, lockId=${r.lock.lockId ?? '-'})`)
     lines.push('next:')
     for (const n of r.next) lines.push(`  - ${n}`)
@@ -152,7 +152,7 @@ export function main(argv = process.argv.slice(2)) {
     const o = parseArgs(argv)
     const rules = o.rules.map((rule) => {
       assertKnownRule(o.root, rule)
-      const st = loadRuleState(o.root, rule, { reportStaleness: o.staleness })
+      const st = loadRuleState(o.root, rule, { reportStaleness: o.staleness, currentModel: o.currentModel ?? null })
       return toRuleOut(st, classifyRule(st), o.currentModel, o.root)
     })
     if (o.json) {

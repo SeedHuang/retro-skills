@@ -40,8 +40,8 @@ function fixture({ runs = [run()], subs = [accepted()] } = {}) {
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, JSON.stringify(obj))
   }
-  for (const r of runs) write(join('runs', 'm', `${r.runId}.json`), r)
-  for (const s of subs) write(join('submissions', s.modelId, `${s.specVersion}--${s.submissionId}.json`), s)
+  for (const r of runs) write(join('runs', r.modelId ?? 'm', `${r.runId}.json`), r)
+  for (const s of subs) write(join('submissions', s.modelId, `${s.submissionId}.json`), s)
   return { root, execDir }
 }
 
@@ -106,8 +106,8 @@ test('双向链不闭合 / 指向不存在的 run → 红', () => {
 test('提交账目录模型与字段不一致 → 红；跨轮同 submissionId 允许', () => {
   const { root, execDir } = fixture()
   try {
-    const from = join(execDir, 'submissions', 'm', `v2--${SUB_ID}.json`)
-    const to = join(execDir, 'submissions', 'other', `v2--${SUB_ID}.json`)
+    const from = join(execDir, 'submissions', 'm', `${SUB_ID}.json`)
+    const to = join(execDir, 'submissions', 'other', `${SUB_ID}.json`)
     mkdirSync(dirname(to), { recursive: true })
     renameSync(from, to)
     const res = checkExecSubmissions(root)
@@ -139,20 +139,20 @@ test('文件名与字段不一致 → 报逐字文案', () => {
     mkdirSync(join(execDir, 'submissions', 'm'), { recursive: true })
     writeFileSync(join(execDir, 'submissions', 'm', 'weird.json'), JSON.stringify(accepted()))
     const res = checkExecSubmissions(root)
-    assert.ok(res.findings.some((f) => f.includes('文件名 weird.json 与 v2--T01-e1-01.json 不一致')))
+    assert.ok(res.findings.some((f) => f.includes('文件名 weird.json 与 T01-e1-01.json 不一致')))
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })
 
 test('跨轮同名 submissionId 不算重复（attempt 换轮重置）', () => {
-  const v2run = run({ runId: 'T01-20261117-01', specVersion: 'v2', submissionId: 'T01-e1-01' })
-  const v3run = run({ runId: 'T01-20261118-01', specVersion: 'v3', submissionId: 'T01-e1-01' })
+  const v2run = run({ runId: 'T01-20261117-01', specVersion: 'v2', submissionId: 'T01-e1-01', modelId: 'm' })
+  const v3run = run({ runId: 'T01-20261118-01', specVersion: 'v3', submissionId: 'T01-e1-01', modelId: 'm2' })
   const { root } = fixture({
     runs: [v2run, v3run],
     subs: [
-      accepted({ specVersion: 'v2', linkedRunId: v2run.runId }),
-      accepted({ specVersion: 'v3', linkedRunId: v3run.runId }),
+      accepted({ specVersion: 'v2', modelId: 'm', linkedRunId: v2run.runId }),
+      accepted({ specVersion: 'v3', modelId: 'm2', linkedRunId: v3run.runId }),
     ],
   })
   try {

@@ -784,8 +784,8 @@ test('--init：建本地戳目录，写 run.json（含严格标记）、eval-run
     const r = runReport(root, '--model', REAL_MODEL, '--init')
     assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
     const ptr = pointerOf(root)
-    assert.equal(basename(ptr.reportDir), `${stampOf(ptr.startedAt)}-${REAL_RULE}-four-dim`)
     const run = readJsonAt(join(root, ptr.reportDir, 'run.json'))
+    assert.ok(ptr.reportDir.replace(/\\/g, '/').endsWith(`/${REAL_RULE}/${run.specVersion}/${stampOf(ptr.startedAt)}`), `三层目录不符：${ptr.reportDir}`)
     assert.deepEqual(Object.keys(run).sort(), ['model', 'rule', 'specVersion', 'startedAt', 'strictIndependence'])
     assert.equal(run.strictIndependence, true)
     assert.ok(existsSync(join(realRuleDir(root), 'rule-hash.json')))
@@ -1643,6 +1643,8 @@ test('--finish 后单独重生成：复用原报告目录，状态 / 四段时�
     const oldName = `19990101000000-${REAL_RULE}-four-dim`
     const oldRel = `docs/reports/evaluation/rule/${oldName}`
     renameSync(join(root, created), join(root, oldRel))
+    // 新三层布局迁出后，清掉残留的 <rule>/<version> 空壳，避免 readdir 断言被容器目录干扰
+    rmSync(join(root, 'docs', 'reports', 'evaluation', 'rule', REAL_RULE), { recursive: true, force: true })
     writeFileSync(pointerFile(root), JSON.stringify({ ...readJsonAt(pointerFile(root)), reportDir: oldRel }, null, 2))
     assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10').status, 0)
     seedRoundSegments(root, oldName)
@@ -1766,6 +1768,8 @@ test('放弃轮普通重生成：不复用已放弃的旧目录，另建戳目�
     const oldName = `19990101000000-${REAL_RULE}-four-dim`
     const oldRel = `docs/reports/evaluation/rule/${oldName}`
     renameSync(join(root, created), join(root, oldRel))
+    // 新三层布局迁出后，清掉残留的 <rule>/<version> 空壳，避免 readdir 断言被容器目录干扰
+    rmSync(join(root, 'docs', 'reports', 'evaluation', 'rule', REAL_RULE), { recursive: true, force: true })
     writeFileSync(pointerFile(root), JSON.stringify({ ...readJsonAt(pointerFile(root)), reportDir: oldRel }, null, 2))
     assert.equal(runReport(root, '--model', REAL_MODEL, '--abandon').status, 0)
     runReport(root, '--model', REAL_MODEL)

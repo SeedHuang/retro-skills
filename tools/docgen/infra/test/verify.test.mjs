@@ -1,4 +1,4 @@
-﻿// infra/verify.mjs 单测：类型 + baseline + checks 聚合与短路（spec §4.4 / TC-55、TC-74）
+// infra/verify.mjs 单测：类型 + baseline + checks 聚合与短路（spec §4.4 / TC-55、TC-74）
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'

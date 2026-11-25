@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 运行 / 判定 / 状态机（spec §3.4 / §4.4–§4.6）：record / judge / status。
 // 状态枚举沿 PRD §5；pass 的四条判定见 §3.3；gate 前置与校准出口见 §4.6。
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
@@ -10,6 +10,7 @@ import { readJsonDoc } from './lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
 import { durationMsOf, readStart } from './lib/timing.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
+import { formatRunId, isLegacyRunId, nextRunSeq, parseRunId } from './lib/run-id.mjs'
 import { isStrictRound, safeCurrentRoundId, sessionIdError, sessionStartedAt } from './lib/session.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -34,12 +35,6 @@ function fail(exitCode, message) {
 /** understanding 目录反推仓库根（<root>/tools/docgen/models/rules/jsons/<rule>/understanding） */
 const rootOfUnderstanding = (understanding) => resolve(understanding, '..', '..', '..', '..', '..', '..', '..')
 
-const today = () => {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
-}
-
 export const normalizeAnswer = (answer) => JSON.stringify([...new Set((answer ?? []).map(String))].sort())
 export const understandingDir = (ruleId, root = REPO) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'understanding')
 const runsDir = (understanding) => join(understanding, 'runs')
@@ -57,7 +52,9 @@ export function readRuns(understanding, questionId) {
   return listJsonFiles(dir)
     .filter((p) => basename(p).startsWith(`${questionId}-`))
     .map((p) => ({ file: p, run: readJson(p) }))
-    .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || a.run.runId.localeCompare(b.run.runId))
+    // 哨兵 / 非 run 文件不得混入：只收 runId 可解析且 id 匹配的条目
+    .filter(({ run }) => parseRunId(run?.runId)?.id === questionId)
+    .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || String(a.run.runId ?? '').localeCompare(String(b.run.runId ?? '')))
 }
 
 /** 计入预算的尝试数（ablation / stability / spec_cascade 不计）；按 (specVersion, modelId) 圈定当前规格与模型（spec 多模型 §4.1-1） */
@@ -84,8 +81,19 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
   const runs = readRuns(understanding, questionId)
   const manifestPath = join(understanding, 'manifest.json')
   const currentVersion = existsSync(manifestPath) ? readJson(manifestPath).version : null
-  const date = today()
-  const seq = runs.filter((r) => r.run.runId.startsWith(`${questionId}-${date}-`)).length + 1
+  const roundDir = join(runsDir(understanding), safeName(opts.modelId ?? 'unknown'))
+  let seq = nextRunSeq(questionId, runs.map((r) => r.run.runId))
+  let runId = formatRunId(questionId, seq)
+  // 占位文件不参与 max，但会占位：新 run 跳到下一个空位，绝不覆盖
+  while (existsSync(join(roundDir, `${runId}.json`))) {
+    seq += 1
+    runId = formatRunId(questionId, seq)
+  }
+  // 不可解析的现存文件名记偏差（spec FR-01 规则 3）
+  for (const p of listJsonFiles(roundDir)) {
+    const rid = basename(p, '.json')
+    if (!parseRunId(rid)) appendDeviation(understanding, { kind: 'run-id-unparseable', file: rid })
+  }
   // token 折算（token spec §5.2）：promptChars = 规则正文 + 题面；completionChars = 作答原文；
   // script 派生部分不计（token spec §3.3）。系数 chars/4 与 exec 侧同口径。
   // 题面只取答题者可见字段（question + options）：questions.json 的 answer / grounding / rationale /
@@ -104,7 +112,7 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
   const specVersionValue = opts.specVersion ?? currentVersion ?? 'v2'
   const roundId = safeCurrentRoundId(rootOfUnderstanding(understanding), ruleId)
   const run = {
-    runId: `${questionId}-${date}-${String(seq).padStart(2, '0')}`,
+    runId,
     questionId,
     specVersion: specVersionValue,
     promptVersion: opts.promptVersion ?? 'p1',
@@ -136,7 +144,6 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
     executedAt: new Date().toISOString(),
   }
   // 落盘为模型单层：runs/<模型>/<runId>.json
-  const roundDir = join(runsDir(understanding), safeName(run.modelId))
   mkdirSync(roundDir, { recursive: true })
   const file = join(roundDir, `${run.runId}.json`)
   writeJson(file, run)
@@ -623,6 +630,103 @@ function flattenManifestEvidence(manifest, understanding, moveMap) {
 }
 
 /**
+ * migrate-run-ids：把 legacy `<id>-<yyyymmdd>-<NN>` 文件名与字段改为 `<id>-<NN>`（FR-01）。
+ * 两阶段：先构造改名计划并校验冲突（重复 runId / 目标已存在），再统一改名与重写字段；幂等、可 --dry-run。
+ */
+export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false } = {}) {
+  const understanding = understandingDir(ruleId, root)
+  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'execution')
+  const runFiles = [...listJsonFiles(join(understanding, 'runs')), ...listJsonFiles(join(execDir, 'runs'))]
+  const replayFiles = listJsonFiles(join(execDir, 'replays'))
+  const rel = (p) => relative(root, p).replace(/\\/g, '/')
+
+  const map = new Map() // legacyRunId -> newRunId
+  const renames = []
+  const conflicts = []
+  for (const f of runFiles) {
+    const base = basename(f, '.json')
+    if (!isLegacyRunId(base)) continue
+    const parsed = parseRunId(base)
+    const toId = formatRunId(parsed.id, parsed.seq)
+    // runId 必须全局唯一：同名 legacy 出现在多个文件即历史重复
+    if (map.has(base)) {
+      conflicts.push(`${base}（runId 重复：多个文件共用同一 runId）`)
+      continue
+    }
+    map.set(base, toId)
+    const to = join(dirname(f), `${toId}.json`)
+    if (existsSync(to)) conflicts.push(`${rel(f)} → ${rel(to)}（目标已存在）`)
+    renames.push({ from: f, to })
+  }
+  const legacyIds = [...map.keys()].sort((a, b) => b.length - a.length)
+  for (const f of replayFiles) {
+    const name = basename(f)
+    const hit = legacyIds.find((id) => name.startsWith(`${id}-`))
+    if (!hit) continue
+    const to = join(dirname(f), `${map.get(hit)}${name.slice(hit.length)}`)
+    if (existsSync(to)) conflicts.push(`${rel(f)} → ${rel(to)}（目标已存在）`)
+    renames.push({ from: f, to })
+  }
+  if (conflicts.length) throw fail(2, `migrate-run-ids：冲突 ${conflicts.length} 处：${conflicts.join('、')}`)
+
+  const rewriteValue = (value) => {
+    if (typeof value !== 'string') return value
+    let s = value
+    for (const [from, to] of map) {
+      if (s === from) return to
+      if (s.includes(`${from}.json`)) s = s.split(`${from}.json`).join(`${to}.json`)
+      if (s.includes(`${from}-`)) s = s.split(`${from}-`).join(`${to}-`)
+    }
+    return s
+  }
+  const deepRewrite = (v) =>
+    Array.isArray(v) ? v.map(deepRewrite) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deepRewrite(x)])) : rewriteValue(v)
+
+  const plan = () => {
+    for (const r of renames) console.log(`rename ${rel(r.from)} -> ${rel(r.to)}`)
+    console.log(`migrate-run-ids ${ruleId}：${renames.length} 个文件待改名、${map.size} 个 runId 待重写`)
+  }
+  if (dryRun) {
+    plan()
+    console.log('dry-run：未写盘')
+    return { renamed: 0, noop: renames.length === 0 && map.size === 0 }
+  }
+  if (!yes) {
+    plan()
+    console.log('预演完成（未写盘）；加 --yes 执行迁移')
+    return { renamed: 0, noop: renames.length === 0 && map.size === 0 }
+  }
+  if (renames.length === 0 && map.size === 0) {
+    console.log(`migrate-run-ids ${ruleId}：no-op`)
+    return { renamed: 0, noop: true }
+  }
+
+  // 提交：先改名，再重写 run / replay 的 runId、submission 的 linkedRunId、manifest 的指针
+  for (const r of renames) renameSync(r.from, r.to)
+  const finalOf = (f) => renames.find((r) => r.from === f)?.to ?? f
+  for (const f of runFiles.map(finalOf)) {
+    const doc = readJson(f)
+    if (doc.runId !== undefined) doc.runId = rewriteValue(doc.runId)
+    writeJson(f, doc)
+  }
+  for (const f of replayFiles.map(finalOf)) {
+    const doc = readJson(f)
+    if (doc.runId !== undefined) doc.runId = rewriteValue(doc.runId)
+    writeJson(f, doc)
+  }
+  for (const f of listJsonFiles(join(execDir, 'submissions'))) {
+    const doc = readJson(f)
+    if (doc.linkedRunId !== undefined) doc.linkedRunId = rewriteValue(doc.linkedRunId)
+    writeJson(f, doc)
+  }
+  for (const f of [join(understanding, 'manifest.json'), join(execDir, 'manifest.json')]) {
+    if (existsSync(f)) writeJson(f, deepRewrite(readJson(f)))
+  }
+  console.log(`migrate-run-ids ${ruleId}：改名 ${renames.length} 份、重写 runId ${map.size} 个`)
+  return { renamed: renames.length, noop: false }
+}
+
+/**
  * migrate：把四个产物目录的轮次层/平铺文件下沉为模型单层，重写 statusEvidence，并保留 manifest byModel 升级。
  * 两阶段提交：计划（不落盘）→ 校验（判定字段 / runId 集合 / 受保护路径）→ 提交（复制 → 校验副本 → 写 manifest → 删源 → 删空壳）。
  * --yes 缺省只预演；幂等：已是单层且 manifest 已升级 → no-op。
@@ -720,7 +824,7 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
 
 function parseFlags(argv) {
   const flags = {}
-  const booleanFlags = new Set(['yes'])
+  const booleanFlags = new Set(['yes', 'dry-run'])
   for (let i = 0; i < argv.length; i += 1) {
     const name = argv[i]
     if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
@@ -987,14 +1091,21 @@ function runMigrate(flags) {
   return 0
 }
 
+function runMigrateRunIds(flags) {
+  requireFlags(flags, ['rule'])
+  migrateRunIds(flags.rule, { root: rootOf(flags), yes: flags.yes === true, dryRun: flags['dry-run'] === true })
+  return 0
+}
+
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
-    if (!['record', 'judge', 'status', 'migrate'].includes(sub)) throw fail(2, `未知子命令：${sub}（record / judge / status / migrate）`)
+    if (!['record', 'judge', 'status', 'migrate', 'migrate-run-ids'].includes(sub)) throw fail(2, `未知子命令：${sub}（record / judge / status / migrate / migrate-run-ids）`)
     const flags = parseFlags(argv.slice(1))
     if (sub === 'record') return runRecord(flags)
     if (sub === 'judge') return runJudge(flags)
     if (sub === 'migrate') return runMigrate(flags)
+    if (sub === 'migrate-run-ids') return runMigrateRunIds(flags)
     return runStatus(flags)
   } catch (e) {
     console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)

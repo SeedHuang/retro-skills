@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { basename, join } from 'node:path'
 import { checkQuestions } from '../../tools/docgen/models/rules/verify/question-check.mjs'
+import { reportRoundDirs } from './report-dirs.mjs'
 
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 const isFile = (p) => existsSync(p) && statSync(p).isFile()
@@ -29,7 +30,7 @@ const MODEL_BASES = (base) => [
   join(base, 'execution', 'replays'),
 ]
 
-export function loadRuleState(root, rule, { reportStaleness = 'mtime' } = {}) {
+export function loadRuleState(root, rule, { reportStaleness = 'mtime', currentModel = null } = {}) {
   const base = DATA_ROOT(root, rule)
   const ruleFile = RULE_FILE(root, rule)
   const markerFile = join(base, 'rule-hash.json')
@@ -37,7 +38,7 @@ export function loadRuleState(root, rule, { reportStaleness = 'mtime' } = {}) {
   const ruleSha = isFile(ruleFile) ? sha256(readFileSync(ruleFile)) : null
   const authored = authoredState(root, rule)
   const evidence = evidenceState(base)
-  const report = reportState(root, rule, evidence, reportStaleness)
+  const report = reportState(root, rule, evidence, reportStaleness, currentModel)
   const lock = readLock(root, rule)
   return {
     root, rule, authored, ruleSha, evidence, report, lock,
@@ -235,25 +236,48 @@ function evidenceState(base) {
 /** 单模型报告文件名：rule-four-dim-report-<safe>.md（撞名时追加 -<hash>） */
 const reportFilePattern = (model) => new RegExp(`(^|/)rule-four-dim-report-${safeName(model).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(-[0-9a-z]+)?\\.md$`)
 
-function reportState(root, rule, evidence, mode) {
-  const dirRoot = join(root, 'docs', 'reports', 'evaluation', 'rule')
-  if (!evidence.any) return { state: 'n/a', path: null, basis: mode }
-  const dirs = isDir(dirRoot)
-    ? readdirSync(dirRoot, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.endsWith(`-${rule}-four-dim`)).map((e) => e.name)
-    : []
-  if (!dirs.length) return { state: 'missing', path: null, basis: mode }
-  const latest = dirs.sort().at(-1)
-  const p = join(dirRoot, latest)
+function reportState(root, rule, evidence, mode, currentModel = null) {
+  if (!evidence.any) return { state: 'n/a', path: null, basis: mode, infer: currentModel ? 'model' : 'legacy' }
+  const rounds = reportRoundDirs(root, rule)
+  if (!rounds.length) return { state: 'missing', path: null, basis: mode, infer: currentModel ? 'model' : 'legacy' }
+  const p = rounds.at(-1).path
   const files = walkFiles(p)
-  if (!files.length) return { state: 'stale', path: p, basis: mode }
   const normalized = files.map((f) => f.replace(/\\/g, '/'))
   const completeModels = evidence.models.filter((m) => m.kind === 'complete').map((m) => m.model)
-  if (completeModels.some((model) => !normalized.some((f) => reportFilePattern(model).test(f)))) {
-    return { state: 'stale', path: p, basis: mode }
+
+  // 本轮模型：显式 --current-model 优先；否则从最新轮 run.json.modelId 推断；都拿不到才退回旧判据
+  let infer = 'model'
+  let modelsToCheck
+  if (currentModel) {
+    if (!evidence.models.some((m) => m.model === currentModel)) {
+      return { state: 'missing', path: p, basis: mode, infer: 'model' }
+    }
+    modelsToCheck = [currentModel]
+  } else {
+    const inferred = readJsonSafe(join(p, 'run.json'))?.modelId
+    if (inferred) modelsToCheck = [inferred]
+    else {
+      infer = 'legacy'
+      modelsToCheck = completeModels
+    }
   }
-  if (mode === 'existence') return { state: 'current', path: p, basis: 'existence' }
+  if (!files.length) return { state: 'stale', path: p, basis: mode, infer }
+  // 只校验本轮模型：他轮 / 他模型的报告不算凑数
+  if (modelsToCheck.some((model) => !normalized.some((f) => reportFilePattern(model).test(f)))) {
+    return { state: 'stale', path: p, basis: mode, infer }
+  }
+  if (mode === 'existence') return { state: 'current', path: p, basis: 'existence', infer }
   const reportMtime = files.reduce((max, f) => Math.max(max, statSync(f).mtimeMs), 0)
-  return { state: reportMtime >= evidence.mtimeMax ? 'current' : 'stale', path: p, basis: 'mtime' }
+  return { state: reportMtime >= evidence.mtimeMax ? 'current' : 'stale', path: p, basis: 'mtime', infer }
+}
+
+/** 容错读 JSON：坏文件 / 缺失返回 null */
+function readJsonSafe(p) {
+  try {
+    return JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
+  } catch {
+    return null
+  }
 }
 
 function readLock(root, rule) {

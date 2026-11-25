@@ -3,7 +3,7 @@
 //       判断段（改动原因 / 失败归因 / 局限 / 结论）留给 AI，在模板的 AI 段落里补。
 // 不覆盖历史报告：默认每次新建 docs/reports/evaluation/rule/<时间戳>-<rule>-four-dim/。
 // 退出码：0 成功；2 配置不全（未评测）；1 评测 FAIL 或执行错误。
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -14,12 +14,14 @@ import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './
 // 理解度叶子计分：单源在 rule-run；老 manifest 无 understandingScore 时就地派生
 import { scoreUnderstanding } from './rule-run.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
-import { tableLines } from '../tools/docgen/render/index.mjs'
+import { reportRoundDirs } from './lib/report-dirs.mjs'
+import { blank, bullets, h1, h2, link, para, renderDocument, tableLines } from '../tools/docgen/render/index.mjs'
 // 清理与标记单源在 rule-clean；状态判定单源在 rule-eval-state（--init/--finish 复用，不另写判据）
-import { clearForRuleChange, writeMarker } from './rule-clean.mjs'
+import { cleanByVersion, clearForRuleChange, writeMarker } from './rule-clean.mjs'
 import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'
 import { readIntervals, unionMs, durationMsOf } from './lib/timing.mjs'
 import { releaseAllActive } from './lib/slots.mjs'
+import { currentRoundId } from './lib/session.mjs'
 import { generatorFingerprint } from './lib/generator-fingerprint.mjs'
 import { appendDeviation } from './lib/deviations.mjs'
 
@@ -336,11 +338,21 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   ].join('\n')
 
   const slimMeasured = slim.measured && slim.slimChars !== null
+  const slimLegacy = slim.legacy ? '；replay-slim:legacy（不计入本轮）' : ''
   const slimCell = slimMeasured
-    ? `${slim.fullChars} / ${slim.slimChars} / ${slim.delta}；C/R ${slim.ratio !== null ? `${(slim.ratio * 100).toFixed(1)}%` : '未度量'}；整份输入比 ${slim.wholeInputRatio !== null ? `${(slim.wholeInputRatio * 100).toFixed(1)}%（观察，n=${slim.inputs}）` : '未度量'}；回退 ${slim.fallback.length} 条；used=${slim.used}`
+    ? `${slim.fullChars} / ${slim.slimChars} / ${slim.delta}；C/R ${slim.ratio !== null ? `${(slim.ratio * 100).toFixed(1)}%` : '未度量'}；整份输入比 ${slim.wholeInputRatio !== null ? `${(slim.wholeInputRatio * 100).toFixed(1)}%（观察，n=${slim.inputs}）` : '未度量'}；回退 ${slim.fallback.length} 条；used=${slim.used}${slimLegacy}`
     : slim.measured
-      ? `${slim.used ? '已启用但清单缓存缺失（C 无法度量）' : '未启用（清单缓存缺失）'}；回退 ${slim.fallback.length} 条；used=${slim.used}`
-      : '未启用（缺清单缓存）'
+      ? `${slim.used ? '已启用但清单缓存缺失（C 无法度量）' : '未启用（清单缓存缺失）'}；回退 ${slim.fallback.length} 条；used=${slim.used}${slimLegacy}`
+      : slim.unregistered
+        ? `本轮未登记（replay-slim roundId=${slim.roundId ?? '—'}）`
+        : '未启用（缺清单缓存）'
+
+  // 证据软点：三条固定标签由脚本必出（FR-09），AI §6 只作补充，不得替代
+  const evidenceSoftPoints = [
+    '- 证据软点：稳定性判定来源 —— 三变体 verdict 由编排方登记，非独立会话判定（本轮未改来源）。',
+    '- 证据软点：单模型三上下文 —— 三份复述/作答来自同一模型的三个上下文，已登记，不等于已审计。',
+    `- 证据软点：复述派发口径 —— 复述默认 full / \`--mode slim\` 显式启用清单；本轮 fallback ${Array.isArray(slim.fallback) ? slim.fallback.length : 0} 条。`,
+  ].join('\n')
 
   const metricsSection = [
     ...tableLines({
@@ -423,6 +435,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     .replaceAll('{{snapshotPath}}', fileLink(root, snapshotPath, rel(snapshotPath)))
     .replaceAll('{{status}}', status)
     .replaceAll('{{fourDimTable}}', fourDimTable)
+    .replaceAll('{{evidenceSoftPoints}}', evidenceSoftPoints)
     .replaceAll('{{factBlock}}', factBlock)
     .replaceAll('{{semanticSection}}', semanticSection)
     .replaceAll('{{factSection}}', factSection)
@@ -535,8 +548,46 @@ export function completeModels(root, rule) {
   )
 }
 
-/** 报告目录（spec 多模型 §4.3-1）：一次评测一个文件夹；目录戳用开始时间（本地时区，spec §4.2） */
-export const reportDirFor = (root, rule, startedAt = new Date()) => join(root, 'docs', 'reports', 'evaluation', 'rule', `${stamp(new Date(startedAt))}-${rule}-four-dim`)
+/**
+ * 报告目录：给了 version → 三层 `<rule>/<version>/<roundId>/`（FR-10，新轮）；
+ * 未给 version → legacy 平铺 `<stamp>-<rule>-four-dim/`（历史轮识别 / 兼容调用）。
+ */
+export const reportDirFor = (root, rule, startedAt = new Date(), version) => {
+  const base = join(root, 'docs', 'reports', 'evaluation', 'rule')
+  const s = stamp(new Date(startedAt))
+  return version ? join(base, rule, version, s) : join(base, `${s}-${rule}-four-dim`)
+}
+
+/**
+ * 版本级 index.md：列出该 version 下各轮报告链接；按 roundId 去重追加，原子写（tmp → rename）。
+ * 读旧文件→合并的结构保证多轮并存时不覆盖；写失败由调用方决定是否降级。
+ */
+export function writeVersionIndex(root, rule, version, now = new Date()) {
+  if (!version) return null
+  const dir = join(root, 'docs', 'reports', 'evaluation', 'rule', rule, version)
+  if (!existsSync(dir)) return null
+  const rounds = reportRoundDirs(root, rule).filter((r) => r.version === version)
+  const items = rounds.map((r) => {
+    const reports = readdirSync(r.path).filter((f) => /^rule-four-dim-report-.*\.md$/.test(f)).sort()
+    const links = reports.map((f) => link(f, `${r.roundId}/${f}`)).join('、') || '（无单模型报告）'
+    return `${r.roundId}：${links}`
+  })
+  // 走渲染层生成 markdown（不走手写标题 / 列表拼接，check-markdown-generation 判据）
+  const content = renderDocument([
+    h1(`${rule} / ${version} 轮次索引`),
+    blank(),
+    para(`由 \`rule-report --finish\` 自动维护于 ${now.toISOString()}；按 roundId 去重追加。`),
+    blank(),
+    h2('轮次索引'),
+    blank(),
+    bullets(items.length ? items : ['（无单模型报告）']),
+  ])
+  const file = join(dir, 'index.md')
+  const tmp = `${file}.tmp`
+  writeFileSync(tmp, String(content).endsWith('\n') ? content : `${content}\n`)
+  renameSync(tmp, file)
+  return file
+}
 
 /** 单模型报告路径：同一文件夹下 rule-four-dim-report-<model>.md；撞名用短哈希区分 */
 export function reportPathFor(dir, model) {
@@ -669,8 +720,23 @@ export function factGate(root, cases, answers) {
 export function replaySlimStats(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
   const p = join(paths.execution, 'replay-slim.json')
-  const slim = readJsonIf(p)
-  if (!slim) return { measured: false }
+  const raw = readJsonIf(p)
+  if (!raw) return { measured: false }
+  let roundId = null
+  try {
+    roundId = currentRoundId(root, rule)
+  } catch {
+    roundId = null // 无活动轮指针（legacy / 测试夹具）：按未登记处理
+  }
+  let slim = raw
+  let legacy = false
+  if (raw.rounds && typeof raw.rounds === 'object') {
+    slim = roundId ? raw.rounds[roundId] : undefined
+    // 缺本轮键 → 本轮未登记，不回读他轮值
+    if (!slim) return { measured: false, unregistered: true, roundId }
+  } else {
+    legacy = true
+  }
   const ruleFile = join(root, 'rules', `${rule}.md`)
   const fullChars = existsSync(ruleFile) ? checklistChars(readFileSync(ruleFile, 'utf8')) : null
   const cacheFile = slim.checklistSha ? join(root, 'tmp', 'checklist-cache', `${slim.checklistSha}.txt`) : null
@@ -719,6 +785,8 @@ export function replaySlimStats(root, rule, { modelId } = {}) {
 
   return {
     measured: true,
+    roundId,
+    legacy,
     used: slim.used === true,
     checklistSha: slim.checklistSha ?? null,
     fallback: Array.isArray(slim.fallback) ? slim.fallback : [],
@@ -991,6 +1059,24 @@ export function resolveReportDir(root, rule, now = new Date()) {
   return reportDirFor(root, rule, now)
 }
 
+/** 非 git 仓库（测试 / 外部目录）不拦；仓内工作区脏则 exit 2（FR-02 清理前置门） */
+function assertGitCleanIfRepo(root) {
+  const probe = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: root, encoding: 'utf8' })
+  if (probe.status !== 0) return
+  const st = spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' })
+  if (st.status !== 0 || st.stdout.trim()) throw failReport(2, '清理前置失败：git 工作区不干净，请先提交或 stash')
+}
+
+/** manifest.version 与 tasks.json 的 version 不一致 → 先清旧版本产物，保证 submissions 去前缀后不撞名（FR-02） */
+function prepareVersionArtifacts(root, rule) {
+  const execDir = join(ruleDataDir(root, rule), 'execution')
+  const tasksV = readJsonIf(join(execDir, 'tasks.json'))?.version
+  const manV = readJsonIf(join(execDir, 'manifest.json'))?.version
+  if (!tasksV || !manV || tasksV === manV) return
+  assertGitCleanIfRepo(root)
+  cleanByVersion(execDir, tasksV)
+}
+
 export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, noBudget, now = new Date() }) {
   if (!model) throw failReport(2, '--model 必填')
   // 预算先校验：不合法时不建目录、不写指针与 budget.json
@@ -999,6 +1085,7 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
   const ptrFile = evalRunFile(root, rule)
   const sv = specVersion ?? readJsonIf(join(ruleDir, 'execution', 'tasks.json'))?.version
   if (!sv) throw failReport(2, '缺 specVersion：给 --spec-version，或在 execution/tasks.json 写 version')
+  prepareVersionArtifacts(root, rule)
   if (existsSync(ptrFile)) {
     const ptr = readJsonIf(ptrFile)
     if (!ptr.finishedAt && !ptr.abandoned) throw failReport(2, '存在未完成轮：先跑 --finish，或 --abandon 后重开')
@@ -1033,7 +1120,7 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
     }
   }
   if (markerSha !== null && markerSha !== sha) clearForRuleChange({ root, rule }, ruleDir)
-  const reportDir = reportDirFor(root, rule, now)
+  const reportDir = reportDirFor(root, rule, now, sv)
   mkdirSync(reportDir, { recursive: true })
   writeJsonFile(join(reportDir, 'run.json'), {
     rule, model, specVersion: sv, startedAt: now.toISOString(),
@@ -1067,6 +1154,7 @@ export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, 
   if (!ptr.finishedAt) throw failReport(2, '活动轮不可 reopen：先 --finish 收尾或 --abandon 放弃')
   const sv = specVersion ?? ptr.specVersion
   if (!sv) throw failReport(2, '缺 specVersion：给 --spec-version')
+  prepareVersionArtifacts(root, rule)
   const ruleText = join(root, 'rules', `${rule}.md`)
   if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
@@ -1086,7 +1174,7 @@ export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, 
     }
   }
   const limit = noBudget ? undefined : (budget === undefined ? 50 : budget)
-  const reportDir = reportDirFor(root, rule, now)
+  const reportDir = reportDirFor(root, rule, now, sv)
   mkdirSync(reportDir, { recursive: true })
   writeJsonFile(join(reportDir, 'run.json'), {
     rule, model, specVersion: sv, startedAt: now.toISOString(),
@@ -1544,7 +1632,14 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
     throw failReport(2, `报告生成失败，本轮未收尾（修复后可重试 --finish）：${e.message}`)
   }
   writeJsonFile(ptrFile, { ...ptr, finishedAt: now.toISOString() })
-  return { reportDir, startedAt: ptr.startedAt, finishedAt: now.toISOString(), durationMs, reports }
+  // 版本级 index：挂 --finish 自动生成（FR-10）；写失败不破坏已生成报告，本轮仍可交付
+  let indexFile = null
+  try {
+    indexFile = writeVersionIndex(root, rule, ptr.specVersion, now)
+  } catch (e) {
+    console.error(`版本级 index 生成失败（报告已生成，索引缺失）：${e.message}`)
+  }
+  return { reportDir, startedAt: ptr.startedAt, finishedAt: now.toISOString(), durationMs, reports, indexFile }
 }
 
 function parseArgs(argv) {

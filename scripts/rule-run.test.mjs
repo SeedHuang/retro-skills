@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { countAttempts, computeStatus, judgeQuestion, migrateRule, normalizeAnswer, parseBool, recordRun, scoreUnderstanding, statusReport } from './rule-run.mjs'
+import { countAttempts, computeStatus, judgeQuestion, migrateRule, migrateRunIds, normalizeAnswer, parseBool, recordRun, scoreUnderstanding, statusReport } from './rule-run.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-run.mjs')
@@ -222,6 +222,98 @@ test('record：runId/attemptNo 递增，犹豫缺三件套直接拒绝', () => {
     assert.throws(() => recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'normal', confidence: '犹豫', sessionId: 'S1' }, { understanding }), /三件套|originalSentence/)
     assert.throws(() => recordRun('demo', 'C01', { answer: ['C'], attemptKind: 'unknown', sessionId: 'S1' }, { understanding }), /attempt-kind/)
     assert.throws(() => recordRun('demo', 'C99', { answer: ['C'], attemptKind: 'normal', sessionId: 'S1' }, { understanding }), /无此题/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('runId 去日期：部分删除不回填、全删回 01、占位跳号、99→100、legacy 混排（FR-01）', () => {
+  const { root, understanding } = tempUnderstanding()
+  const runsDir = join(understanding, 'runs', 'unknown')
+  const put = (name, obj) => {
+    mkdirSync(runsDir, { recursive: true })
+    writeFileSync(join(runsDir, name), JSON.stringify(obj))
+  }
+  try {
+    // 连续两次：01 / 02，不含 8 位日期
+    const a = recordRun('demo', 'C01', run({ sessionId: 'S1' }), { understanding })
+    const b = recordRun('demo', 'C01', run({ sessionId: 'S2' }), { understanding })
+    assert.equal(a.run.runId, 'C01-01')
+    assert.equal(b.run.runId, 'C01-02')
+    assert.equal(/\d{8}/.test(a.file), false, '文件名不得含日期')
+
+    // 部分删除：删 01，下一次 03（不回填空洞）
+    rmSync(join(runsDir, 'C01-01.json'))
+    assert.equal(recordRun('demo', 'C01', run({ sessionId: 'S3' }), { understanding }).run.runId, 'C01-03')
+
+    // 占位文件：哨兵不参与 max 但占位 → 跳到下一个空位
+    put('C01-04.json', { sentinel: 'keep' })
+    assert.equal(recordRun('demo', 'C01', run({ sessionId: 'S4' }), { understanding }).run.runId, 'C01-05')
+    assert.equal(readFileSync(join(runsDir, 'C01-04.json'), 'utf8'), JSON.stringify({ sentinel: 'keep' }))
+
+    // 99 → 100：序号自然升 3 位
+    put('C01-99.json', { runId: 'C01-99', questionId: 'C01', modelId: 'unknown', attemptKind: 'normal', attemptNo: 99, specVersion: 'v2' })
+    assert.equal(recordRun('demo', 'C01', run({ sessionId: 'S5' }), { understanding }).run.runId, 'C01-100')
+
+    // legacy 混排：先按 legacy 解析，再按新格式，下一次为现有 max+1
+    put('C01-20261120-01.json', { runId: 'C01-20261120-01', questionId: 'C01', modelId: 'unknown', attemptKind: 'normal', attemptNo: 1, specVersion: 'v2' })
+    const mixed = recordRun('demo', 'C01', run({ sessionId: 'S6' }), { understanding })
+    assert.equal(mixed.run.runId, 'C01-101')
+
+    // 不可解析文件名 → 偏差账，不参与 max
+    put('C0!1-01.json', { runId: 'C0!1-01', questionId: 'C0!1', attemptKind: 'normal' })
+    recordRun('demo', 'C01', run({ sessionId: 'S7' }), { understanding })
+    const dev = JSON.parse(readFileSync(join(understanding, 'deviations.json'), 'utf8'))
+    assert.ok(dev.items.some((x) => x.kind === 'run-id-unparseable' && x.file === 'C0!1-01'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('migrate-run-ids：dry-run 零落盘、迁移改名/重写、二次 no-op、冲突中止（AC-03）', () => {
+  const { root, understanding } = tempUnderstanding()
+  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+  const put = (p, obj) => {
+    mkdirSync(dirname(p), { recursive: true })
+    writeFileSync(p, JSON.stringify(obj))
+  }
+  const uRun = join(understanding, 'runs', 'unknown', 'C01-20261120-01.json')
+  const eRun = join(execDir, 'runs', 'M1', 'T01-20261120-01.json')
+  const replay = join(execDir, 'replays', 'M1', 'T01-20261120-01-R1.json')
+  const sub = join(execDir, 'submissions', 'M1', 'v14--T01-E1-01.json')
+  put(uRun, { runId: 'C01-20261120-01', questionId: 'C01', attemptNo: 1, specVersion: 'v14' })
+  put(eRun, { runId: 'T01-20261120-01', taskId: 'T01', modelId: 'M1', attemptNo: 1, specVersion: 'v14' })
+  put(replay, { runId: 'T01-20261120-01', taskId: 'T01', replayerId: 'R1', items: {} })
+  put(sub, { submissionId: 'T01-E1-01', linkedRunId: 'T01-20261120-01' })
+  put(join(understanding, 'manifest.json'), { questions: { C01: { models: { unknown: { runIds: ['C01-20261120-01'], statusEvidence: { pass: 'runs/unknown/C01-20261120-01.json' } } } } } })
+  try {
+    // dry-run：只打印，零落盘
+    assert.doesNotThrow(() => migrateRunIds('demo', { root, dryRun: true }))
+    assert.ok(existsSync(uRun), 'dry-run 不得改名')
+    assert.equal(JSON.parse(readFileSync(join(understanding, 'manifest.json'), 'utf8')).questions.C01.models.unknown.runIds[0], 'C01-20261120-01')
+
+    migrateRunIds('demo', { root, yes: true })
+    assert.ok(existsSync(join(understanding, 'runs', 'unknown', 'C01-01.json')))
+    assert.equal(JSON.parse(readFileSync(join(understanding, 'runs', 'unknown', 'C01-01.json'), 'utf8')).runId, 'C01-01')
+    assert.ok(existsSync(join(execDir, 'runs', 'M1', 'T01-01.json')))
+    assert.ok(existsSync(join(execDir, 'replays', 'M1', 'T01-01-R1.json')))
+    assert.equal(JSON.parse(readFileSync(join(execDir, 'replays', 'M1', 'T01-01-R1.json'), 'utf8')).runId, 'T01-01')
+    assert.equal(JSON.parse(readFileSync(sub, 'utf8')).linkedRunId, 'T01-01')
+    const man = JSON.parse(readFileSync(join(understanding, 'manifest.json'), 'utf8'))
+    assert.deepEqual(man.questions.C01.models.unknown.runIds, ['C01-01'])
+    assert.match(man.questions.C01.models.unknown.statusEvidence.pass, /C01-01\.json$/)
+
+    // 幂等：二次 no-op，文件不变
+    const before = readFileSync(join(understanding, 'runs', 'unknown', 'C01-01.json'), 'utf8')
+    const out = migrateRunIds('demo', { root, yes: true })
+    assert.equal(out.noop, true)
+    assert.equal(readFileSync(join(understanding, 'runs', 'unknown', 'C01-01.json'), 'utf8'), before)
+
+    // 冲突：两个文件共用同一 legacy runId → exit 2 且零改名
+    put(join(understanding, 'runs', 'unknown', 'C01-20261121-01.json'), { runId: 'C01-20261121-01', questionId: 'C01', attemptNo: 2, specVersion: 'v14' })
+    put(join(understanding, 'runs', 'unknown2', 'C01-20261121-01.json'), { runId: 'C01-20261121-01', questionId: 'C01', attemptNo: 3, specVersion: 'v14' })
+    assert.throws(() => migrateRunIds('demo', { root, yes: true }), (e) => e.exitCode === 2)
+    assert.ok(existsSync(join(understanding, 'runs', 'unknown', 'C01-20261121-01.json')), '冲突时零改名')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -569,7 +661,7 @@ test('record：落盘为 runs/<模型>/<runId>.json，不建日期目录', () =>
   try {
     const { run: r, file } = recordRun('demo', 'C01', run({ modelId: 'DeepSeek-V4.1-Flash' }), { understanding })
     const rel = file.replace(/\\/g, '/')
-    assert.match(rel, /\/understanding\/runs\/DeepSeek-V4\.1-Flash\/C01-\d{8}-\d{2}\.json$/)
+    assert.match(rel, /\/understanding\/runs\/DeepSeek-V4\.1-Flash\/C01-\d{2,}\.json$/)
     assert.equal(/\/runs\/\d{8}/.test(rel), false, '不得出现日期目录')
     assert.equal(r.modelId, 'DeepSeek-V4.1-Flash')
     assert.deepEqual(readdirSync(join(understanding, 'runs')), ['DeepSeek-V4.1-Flash'])

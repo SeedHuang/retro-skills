@@ -11,6 +11,10 @@
 
 {{fourDimTable}}
 
+### 1.3 证据软点
+
+{{evidenceSoftPoints}}
+
 ### 1.1 前置门：语义可核
 
 {{semanticSection}}

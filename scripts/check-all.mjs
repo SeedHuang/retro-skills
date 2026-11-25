@@ -320,6 +320,25 @@ for (const file of mdFiles) {
   }
 }
 
+// 检查 4.3b · 源文件（非 .md）不得带 UTF-8 BOM（FR-03）：扫 scripts / skills / tools 三类源文件根
+const SRC_EXT = /\.(mjs|js|cjs|json|css|html|yml|yaml)$/
+for (const dir of ['scripts', 'skills', 'tools']) {
+  const base = join(root, dir)
+  if (!existsSync(base)) continue
+  for (const file of walkFiles(base, { include: SRC_EXT, skipDirs: MD_SKIP_DIRS })) {
+    const fd = openSync(file, 'r')
+    try {
+      const buf = Buffer.alloc(3)
+      const n = readSync(fd, buf, 0, 3, 0)
+      if (n === 3 && buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) {
+        mdFindings.push({ file: file.slice(root.length + 1), line: 1, check: '文件带 UTF-8 BOM' })
+      }
+    } finally {
+      closeSync(fd)
+    }
+  }
+}
+
 // 检查 4.4 · SKILL.md frontmatter 完整性（技能靠 name/description 两个字段加载，缺任一即不可用）
 // 只把「含 SKILL.md 的目录」当技能——非技能目录（如技能下嵌套的 node_modules/）不得报「缺少 SKILL.md」
 // 口径与 skilldependencies/validate.test.mjs 一致（按 SKILL.md 过滤）
