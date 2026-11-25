@@ -191,8 +191,9 @@ const budgetExceededOf = (budget) => Boolean(budget && (budget.spent ?? 0) >= bu
  * Q4 性能归因（只分列、不改 SLOW 判定）：
  * - 模型速度：各 kind 平均单会话耗时，与 SESSION_EXPECTED_MS 超时线的比值；
  * - 编排因子：会话秒 ÷ (4 × 整轮墙钟) 的排布效率 + peak。
+ * 区间按轮窗口钳制（与 segmentSpans 同口径）：越界部分不参与归因，避免与 §5 表格打架。
  */
-function performanceAttribution(root, rule, reportDir, modelId, gates) {
+function performanceAttribution(root, rule, reportDir, modelId, gates, window = null) {
   const base = ruleDataDir(root, rule)
   const roundId = basename(reportDir)
   const defs = [
@@ -204,11 +205,22 @@ function performanceAttribution(root, rule, reportDir, modelId, gates) {
   const speed = []
   const unmeasured = []
   let sessionMs = 0
+  const clampToWindow = (intervals) => {
+    if (!window) return intervals
+    return intervals.flatMap((iv) => {
+      const s = Date.parse(iv?.startedAt)
+      const e = Date.parse(iv?.endedAt)
+      if (!Number.isFinite(s) || !Number.isFinite(e)) return []
+      const cs = Math.max(s, window.start)
+      const ce = Math.min(e, window.end)
+      return ce > cs ? [{ startedAt: new Date(cs).toISOString(), endedAt: new Date(ce).toISOString() }] : []
+    })
+  }
   for (const [label, kind, sub] of defs) {
     // 坏计时文件是前置数据错误：同 intervalPointsOf，按 readIntervals 的 exit 2 透出，不静默降级
     const recs = readIntervals(join(base, sub), { modelId, roundId, kind })
     const durs = recs
-      .map((r) => unionMs(Array.isArray(r?.intervals) ? r.intervals : []))
+      .map((r) => unionMs(clampToWindow(Array.isArray(r?.intervals) ? r.intervals : [])))
       .filter((n) => Number.isFinite(n) && n > 0)
     if (!durs.length) {
       speed.push(`${label} 未度量`)
@@ -468,8 +480,8 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   if (roundGates?.clamped) gatesNotes.push('> 观察项 clamped：计时区间早于轮窗口，已钳制到轮窗口')
   if (roundGates?.inconsistent) gatesNotes.push('> 观察项 timing-inconsistent：段耗时超过整轮，该段置未完成')
   if (roundGates?.duplicate) gatesNotes.push(`> 观察项 duplicate-stamp：${roundGates.duplicate} 个旧平铺计时键有重复打点（previous 非空）`)
-  if (roundGates?.timeouts) gatesNotes.push(`> 观察项 session-timeout：${roundGates.timeouts} 个会话超该 kind 预期时长（PRD 5.4.4，已记偏差）`)
-  if (roundGates?.peak != null && roundGates.peak <= 3 && roundGates.roundMs != null) gatesNotes.push(`> 性能对照：${roundGates.peak} 并发，10–13 min（4 并发基准 10 min）`)
+  if (roundGates?.timeouts) gatesNotes.push(`> 观察项 session-timeout：${roundGates.timeouts} 个会话超该 kind 超时线（FR-08：作业清单估计上限 ×1.5，已记偏差）`)
+  if (roundGates?.peak != null && roundGates.peak > 0 && roundGates.peak <= 3 && roundGates.roundMs != null) gatesNotes.push(`> 性能对照：${roundGates.peak} 并发，10–13 min（4 并发基准 10 min）`)
   // FR-05.1 调度模式：peak≥2 视为窗口化（四段有重叠），peak=1 为串行；缺 peak 写未度量
   const peakForMode = roundGates?.peak ?? null
   const schedulingMode = peakForMode == null
@@ -479,7 +491,13 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
       : peakForMode === 1
         ? '串行（peak 1）'
         : '未度量（本轮无占槽事件）'
-  const performanceLine = performanceAttribution(root, cfg.rule, reportDir ?? '', modelId, roundGates)
+  // 归因与 §5 表格同用轮窗口：run.json 时间不全时不钳（legacy 放行）
+  const perfWinStart = Date.parse(runMeta?.startedAt ?? '')
+  const perfWinEnd = Date.parse(runMeta?.finishedAt ?? '')
+  const perfWindow = Number.isFinite(perfWinStart) && Number.isFinite(perfWinEnd) && perfWinEnd > perfWinStart
+    ? { start: perfWinStart, end: perfWinEnd }
+    : null
+  const performanceLine = performanceAttribution(root, cfg.rule, reportDir ?? '', modelId, roundGates, perfWindow)
   const perfOut = gatesNotes.length ? `${gatesNotes.join('\n')}\n${perfRows}` : perfRows
 
   const md = template
