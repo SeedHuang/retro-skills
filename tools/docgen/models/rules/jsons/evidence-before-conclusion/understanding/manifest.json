@@ -57,7 +57,7 @@
             "pass": "runs/DeepSeek-V4.1-Flash/C01-09.json"
           },
           "attempts": 3,
-          "hesitant": true,
+          "hesitant": false,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {
@@ -697,7 +697,7 @@
             "pass": "runs/DeepSeek-V4.1-Flash/C15-09.json"
           },
           "attempts": 3,
-          "hesitant": true,
+          "hesitant": false,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {
@@ -1017,7 +1017,7 @@
             "pass": "runs/DeepSeek-V4.1-Flash/C09-09.json"
           },
           "attempts": 3,
-          "hesitant": true,
+          "hesitant": false,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {

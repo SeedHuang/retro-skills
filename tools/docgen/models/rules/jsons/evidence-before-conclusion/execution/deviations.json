@@ -271,6 +271,52 @@
       "at": "2026-11-25T04:55:01.540Z",
       "kind": "generator-fingerprint",
       "note": "旧标记无 generatorSha256：跳过生成器门（legacy）"
+    },
+    {
+      "at": "2026-11-25T11:22:15.989Z",
+      "kind": "reopen",
+      "from": "docs/reports/evaluation/rule/20261125124607-evidence-before-conclusion-four-dim",
+      "to": "docs/reports/evaluation/rule/evidence-before-conclusion/v2/20261125192215"
+    },
+    {
+      "at": "2026-11-25T11:33:51.496Z",
+      "kind": "session-timeout",
+      "sessionId": "E9",
+      "slotKind": "exec",
+      "elapsedMs": 196944,
+      "expectedMs": 135000
+    },
+    {
+      "at": "2026-11-25T11:36:36.218Z",
+      "kind": "session-timeout",
+      "sessionId": "P5",
+      "slotKind": "replay",
+      "elapsedMs": 97094,
+      "expectedMs": 67500
+    },
+    {
+      "at": "2026-11-25T11:36:36.264Z",
+      "kind": "session-timeout",
+      "sessionId": "P6",
+      "slotKind": "replay",
+      "elapsedMs": 97093,
+      "expectedMs": 67500
+    },
+    {
+      "at": "2026-11-25T11:36:36.310Z",
+      "kind": "session-timeout",
+      "sessionId": "P7",
+      "slotKind": "replay",
+      "elapsedMs": 97092,
+      "expectedMs": 67500
+    },
+    {
+      "at": "2026-11-25T11:36:36.357Z",
+      "kind": "session-timeout",
+      "sessionId": "P8",
+      "slotKind": "replay",
+      "elapsedMs": 97091,
+      "expectedMs": 67500
     }
   ]
 }

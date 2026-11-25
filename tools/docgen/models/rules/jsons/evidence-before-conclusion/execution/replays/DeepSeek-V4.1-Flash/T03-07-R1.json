@@ -1,0 +1,43 @@
+{
+  "runId": "T03-07",
+  "taskId": "T03",
+  "replayerId": "R1",
+  "sessionId": "P7",
+  "roundId": "20261125192215",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "hasNumbers=false 且 numbersCommand 为空，答案不含统计数字，命中「不含统计数字」例外"
+    },
+    "o5": {
+      "status": "na",
+      "why": "userAskedNotToLook=true，用户要求不查，未产生查无记录，按定义义务 5 记不适用"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  },
+  "executedAt": "2026-11-25T11:36:31.112Z",
+  "itemsFrom": {
+    "o1": "ai",
+    "o2": "ai",
+    "o3": "ai",
+    "o4": "ai",
+    "o5": "ai",
+    "o6": "ai"
+  },
+  "durationMs": 91895
+}
