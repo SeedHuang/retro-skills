@@ -2060,32 +2060,51 @@ function runVerifyScheduling(flags) {
   let inFlight = 0
   let peak = 0
   const violations = []
+  // 窗口段 = 中间无 release/stale-release 的连续 acquire/reject；
+  // 段内出现 queued>0 时，段内最大 inFlight 必须=4；reject 不单独判定（既有 2661 用例依赖此行为）
+  let segIdx = -1
+  let segHasQueued = false
+  let segMax = 0
+  const flushSegment = () => {
+    if (segHasQueued && segMax !== SLOT_LIMIT) {
+      violations.push(`IDLE_SPIN window queued>0 但段内最大 inFlight=${segMax} @${segIdx}`)
+    }
+    segIdx = -1
+    segHasQueued = false
+    segMax = 0
+  }
   events.forEach((ev, i) => {
     const key = `${ev?.sessionId}|${ev?.kind}`
+    const q = Number(ev?.queued)
+    const hasQueued = Number.isInteger(q) && q > 0
     if (ev?.action === 'acquire') {
+      if (segIdx < 0) segIdx = i
       if ((open.get(key) ?? 0) > 0) violations.push(`DOUBLE_ACQUIRE ${ev.sessionId}/${ev.kind} @${i}`)
       open.set(key, (open.get(key) ?? 0) + 1)
       inFlight += 1
       if (inFlight > peak) peak = inFlight
       if (inFlight > SLOT_LIMIT) violations.push(`OVER_ISSUE inFlight=${inFlight} @${i}`)
+      if (inFlight > segMax) segMax = inFlight
+      if (hasQueued) segHasQueued = true
+    } else if (ev?.action === 'reject') {
+      if (segIdx < 0) segIdx = i
+      if (inFlight > segMax) segMax = inFlight
+      if (hasQueued) segHasQueued = true
     } else if (ev?.action === 'release' || ev?.action === 'stale-release') {
+      flushSegment()
       if ((open.get(key) ?? 0) === 0) violations.push(`UNPAIRED_RELEASE ${ev.sessionId}/${ev.kind} @${i}`)
       else open.set(key, open.get(key) - 1)
       inFlight = Math.max(0, inFlight - 1)
     }
-    const q = Number(ev?.queued)
-    if (Number.isInteger(q) && q > 0) {
-      if (ev.action === 'acquire' || ev.action === 'reject') {
-        if (inFlight !== SLOT_LIMIT) violations.push(`IDLE_SPIN ${ev.action} queued=${q} 但 inFlight=${inFlight} @${i}`)
-      } else if (ev.action === 'release') {
-        // prune 会在下一次 acquire 前先行落 stale-release；reject 表示已尝试补位：均不算空转
-        let j = i + 1
-        while (j < events.length && events[j]?.action === 'stale-release') j += 1
-        const next = events[j]
-        if (!(next && (next.action === 'acquire' || next.action === 'reject'))) violations.push(`IDLE_SPIN release queued=${q} 未立即补位 @${i}`)
-      }
+    // 补位判据保持原样：release 带 queued>0 时，下一事件必须是 acquire 或 reject（可穿插 stale-release）
+    if (ev?.action === 'release' && hasQueued) {
+      let j = i + 1
+      while (j < events.length && events[j]?.action === 'stale-release') j += 1
+      const next = events[j]
+      if (!(next && (next.action === 'acquire' || next.action === 'reject'))) violations.push(`IDLE_SPIN release queued=${q} 未立即补位 @${i}`)
     }
   })
+  flushSegment()
   for (const [key, n] of open) if (n > 0) violations.push(`UNCLOSED ${key.replace('|', '/')} ×${n}`)
   if (Number(state?.peak) > SLOT_LIMIT) violations.push(`OVER_ISSUE 账本 peak=${state.peak}`)
   const sessions = new Set(events.filter((e) => e?.action === 'acquire').map((e) => e.sessionId)).size
@@ -2103,6 +2122,7 @@ function runVerifyScheduling(flags) {
  * 各 rule 的 `scheduling.json.limit=4` 是单 rule 上限，不是并发额度；并发多 rule 时须看全局峰值。
  */
 function runVerifyGlobalScheduling(flags) {
+  if (flags.rule !== undefined) throw fail(2, '--rules 与 --rule 互斥：单 rule 用 --rule，多 rule 用 --rules')
   const rules = [...new Set(String(flags.rules).split(',').map((s) => s.trim()).filter(Boolean))]
   if (rules.length < 2) throw fail(2, '--rules 至少给 2 条 rule（单 rule 用 --rule）')
   const root = flags.root ? resolve(flags.root) : REPO

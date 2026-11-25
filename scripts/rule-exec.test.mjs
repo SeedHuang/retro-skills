@@ -1,7 +1,7 @@
 // 执行度测试（spec §3.6 / §4.7）：任务校验、机器项、逐义务自证、3 份独立复述一致、状态与归因
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { copyFileSync, mkdirSync, mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, existsSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,6 +40,7 @@ import {
   writeReplaySlim,
 } from './rule-exec.mjs'
 import { readDeviations } from './lib/deviations.mjs'
+import { SESSION_EXPECTED_MS } from './lib/slots.mjs'
 import { cleanByVersion } from './rule-clean.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -2679,4 +2680,658 @@ test('verify-scheduling：release(queued>0) 后先落 stale-release 或 reject �
     assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
     assert.match(v.stdout, /OK events=13/)
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── TC-WIN：窗口段聚合（D-01）──
+const winAt = (n) => new Date(Date.UTC(2026, 10, 25, 0, 0, n)).toISOString()
+const winEv = (sessionId, action, n, extra = {}) => ({ sessionId, modelId: 'm1', kind: 'exec', action, at: winAt(n), ...extra })
+const writeWinSched = (execDir, events, peak = 0) =>
+  writeFileSync(join(execDir, 'scheduling.json'), JSON.stringify({ limit: 4, active: [], peak, events }))
+const verifyWin = (root) => exec('verify-scheduling', '--rule', 'demo', '--root', root)
+
+test('TC-WIN-01 窗口内从 0 连续占 4 槽（queued>0）不判空转', () => {
+  const { root } = slotCliRoot()
+  try {
+    for (const s of ['J1', 'J2', 'J3', 'J4']) assert.equal(slotAcq(root, '--session-id', s, '--kind', 'exec', '--queued', '20').status, 0)
+    for (const s of ['J1', 'J2', 'J3', 'J4']) assert.equal(slotRel(root, '--session-id', s, '--outcome', 'ok').status, 0)
+    const v = verifyWin(root)
+    assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+    assert.doesNotMatch(v.stdout, /IDLE_SPIN/)
+    assert.match(v.stdout, /peak=4/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-02 窗口只占 2 槽就 release（queued>0）→ IDLE_SPIN 恰 1 条', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [
+      winEv('A1', 'acquire', 0, { queued: 20 }), winEv('A2', 'acquire', 1, { queued: 20 }),
+      winEv('A1', 'release', 2, { outcome: 'ok' }), winEv('A2', 'release', 3, { outcome: 'ok' }),
+    ], 2)
+    const v = verifyWin(root)
+    assert.equal(v.status, 1, `${v.stdout}${v.stderr}`)
+    assert.equal((v.stdout.match(/IDLE_SPIN/g) ?? []).length, 1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-03 窗口只占 1 槽 → IDLE_SPIN 恰 1 条', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [winEv('A1', 'acquire', 0, { queued: 20 }), winEv('A1', 'release', 1)], 1)
+    const v = verifyWin(root)
+    assert.equal(v.status, 1, `${v.stdout}${v.stderr}`)
+    assert.equal((v.stdout.match(/IDLE_SPIN/g) ?? []).length, 1)
+    assert.doesNotMatch(v.stdout, /UNPAIRED_RELEASE/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-04 满 4 后 reject（queued>0）不额外判', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [
+      ...['A1', 'A2', 'A3', 'A4'].map((s, i) => winEv(s, 'acquire', i, { queued: 20 })),
+      winEv('A5', 'reject', 4, { queued: 1 }),
+      ...['A1', 'A2', 'A3', 'A4'].map((s, i) => winEv(s, 'release', 5 + i, { outcome: 'ok' })),
+    ], 4)
+    const v = verifyWin(root)
+    assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+    assert.doesNotMatch(v.stdout, /IDLE_SPIN/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-05 stale-release 断开窗口段，段内最大 3 判 1 条', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [
+      winEv('A1', 'acquire', 0, { queued: 20 }), winEv('A2', 'acquire', 1, { queued: 20 }), winEv('A3', 'acquire', 2, { queued: 20 }),
+      winEv('A1', 'stale-release', 3), winEv('A2', 'release', 4), winEv('A3', 'release', 5),
+    ], 3)
+    const v = verifyWin(root)
+    assert.equal(v.status, 1, `${v.stdout}${v.stderr}`)
+    assert.equal((v.stdout.match(/IDLE_SPIN/g) ?? []).length, 1)
+    assert.doesNotMatch(v.stdout, /UNPAIRED_RELEASE/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-06 acquire 事件缺 queued 时不误报', () => {
+  const { root } = slotCliRoot()
+  try {
+    for (const s of ['K1', 'K2', 'K3', 'K4']) assert.equal(slotAcq(root, '--session-id', s, '--kind', 'exec').status, 0)
+    for (const s of ['K1', 'K2', 'K3', 'K4']) assert.equal(slotRel(root, '--session-id', s, '--outcome', 'ok').status, 0)
+    const v = verifyWin(root)
+    assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+    assert.doesNotMatch(v.stdout, /IDLE_SPIN/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-07 release(queued>0) 后未补位 → IDLE_SPIN 未立即补位', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [
+      ...['A1', 'A2', 'A3', 'A4'].map((s, i) => winEv(s, 'acquire', i)),
+      winEv('A1', 'release', 4, { outcome: 'ok', queued: 1 }),
+      winEv('A2', 'release', 5, { outcome: 'ok' }),
+      winEv('A3', 'release', 6, { outcome: 'ok' }),
+      winEv('A4', 'release', 7, { outcome: 'ok' }),
+    ], 4)
+    const v = verifyWin(root)
+    assert.equal(v.status, 1, `${v.stdout}${v.stderr}`)
+    assert.match(v.stdout, /未立即补位/)
+    assert.equal((v.stdout.match(/IDLE_SPIN/g) ?? []).length, 1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-08 release→stale-release→acquire 补位不判空转', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [
+      ...['A1', 'A2', 'A3', 'A4'].map((s, i) => winEv(s, 'acquire', i)),
+      winEv('A1', 'release', 4, { outcome: 'ok', queued: 1 }),
+      winEv('A2', 'stale-release', 5),
+      winEv('A5', 'acquire', 6),
+      winEv('A3', 'release', 7, { outcome: 'ok' }),
+      winEv('A4', 'release', 8, { outcome: 'ok' }),
+      winEv('A5', 'release', 9, { outcome: 'ok' }),
+    ], 4)
+    const v = verifyWin(root)
+    assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+    assert.doesNotMatch(v.stdout, /IDLE_SPIN/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-09 补位后新窗口段填满 4 → 不判', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [
+      ...['A1', 'A2', 'A3', 'A4'].map((s, i) => winEv(s, 'acquire', i, { queued: 20 })),
+      winEv('A1', 'release', 4, { outcome: 'ok', queued: 20 }),
+      winEv('A5', 'acquire', 5, { queued: 20 }),
+      ...['A2', 'A3', 'A4', 'A5'].map((s, i) => winEv(s, 'release', 6 + i, { outcome: 'ok' })),
+    ], 4)
+    const v = verifyWin(root)
+    assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+    assert.doesNotMatch(v.stdout, /IDLE_SPIN/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-10 既有作业清单（4 占槽 + 第 5 个 reject + 补位）仍 exit 0', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    const runOnce = () => {
+      for (const s of ['J1', 'J2', 'J3', 'J4']) assert.equal(slotAcq(root, '--session-id', s, '--kind', 'exec').status, 0)
+      assert.equal(slotAcq(root, '--session-id', 'J5', '--kind', 'exec', '--queued', '2').status, 3)
+      assert.equal(slotRel(root, '--session-id', 'J1', '--outcome', 'ok', '--queued', '1').status, 0)
+      assert.equal(slotAcq(root, '--session-id', 'J5', '--kind', 'exec', '--queued', '0').status, 0)
+      for (const s of ['J2', 'J3', 'J4', 'J5']) assert.equal(slotRel(root, '--session-id', s, '--outcome', 'ok').status, 0)
+      const v = verifyWin(root)
+      assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+      assert.match(v.stdout, /OK .*peak=4/)
+      assert.match(v.stdout, /sessions=5/)
+    }
+    runOnce()
+    rmSync(join(execDir, 'scheduling.json'), { force: true })
+    runOnce()
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-11 段内最大 2（窗口未填满）→ IDLE_SPIN 恰 1 条', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [
+      winEv('A1', 'acquire', 0, { queued: 20 }), winEv('A2', 'acquire', 1, { queued: 20 }),
+      winEv('A3', 'reject', 2, { queued: 1 }),
+      winEv('A1', 'release', 3), winEv('A2', 'release', 4),
+    ], 2)
+    const v = verifyWin(root)
+    assert.equal(v.status, 1, `${v.stdout}${v.stderr}`)
+    assert.equal((v.stdout.match(/IDLE_SPIN/g) ?? []).length, 1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-12 降级轮（3 槽）误传 queued → 判红，不自动豁免（R-07）', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [
+      ...['A1', 'A2', 'A3'].map((s, i) => winEv(s, 'acquire', i, { queued: 20 })),
+      ...['A1', 'A2', 'A3'].map((s, i) => winEv(s, 'release', 3 + i)),
+    ], 3)
+    const v = verifyWin(root)
+    assert.equal(v.status, 1, `${v.stdout}${v.stderr}`)
+    assert.equal((v.stdout.match(/IDLE_SPIN/g) ?? []).length, 1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-WIN-13 reject 在 inFlight<4、随后补到 4 → 不判（P1-2 取舍）', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [
+      winEv('A1', 'acquire', 0, { queued: 20 }), winEv('A2', 'acquire', 1, { queued: 20 }),
+      winEv('A3', 'reject', 2, { queued: 1 }),
+      winEv('A3', 'acquire', 3, { queued: 20 }), winEv('A4', 'acquire', 4, { queued: 20 }),
+      ...['A1', 'A2', 'A3', 'A4'].map((s, i) => winEv(s, 'release', 5 + i, { outcome: 'ok' })),
+    ], 4)
+    const v = verifyWin(root)
+    assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+    assert.doesNotMatch(v.stdout, /IDLE_SPIN/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── TC-GLB：跨 rule 全局 4 槽（D-03 / D-05）──
+const writeSched = (root, rule, { peak = 0, events = [] } = {}) => {
+  const dir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'scheduling.json'), JSON.stringify({ limit: 4, active: [], peak, events }))
+}
+const twoRuleRoot = () => {
+  const root = mkdtempSync(join(tmpdir(), 'global-slot-'))
+  writeSched(root, 'a')
+  writeSched(root, 'b')
+  return root
+}
+const verifyGlobal = (root, rules = 'a,b') => exec('verify-scheduling', '--rules', rules, '--root', root)
+const glbEv = (sessionId, action, n) => ({ sessionId, kind: 'exec', action, at: winAt(n) })
+
+test('TC-GLB-01 --rules 只给 1 条 rule → exit 2', () => {
+  const root = twoRuleRoot()
+  try {
+    const r = verifyGlobal(root, 'a')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /至少给 2 条 rule/)
+    assert.doesNotMatch(r.stdout, /^(OK|FAIL)/m)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-02 --rules a,a 去重后只剩 1 条 → exit 2', () => {
+  const root = twoRuleRoot()
+  try {
+    const r = verifyGlobal(root, 'a,a')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /至少给 2 条 rule/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-03 两条 rule 中任一条缺账本 → exit 2 并点名', () => {
+  const root = twoRuleRoot()
+  try {
+    rmSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'b', 'execution', 'scheduling.json'), { force: true })
+    const r = verifyGlobal(root)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /无调度账本/)
+    assert.ok(String(r.stderr).replace(/\\/g, '/').trim().endsWith('/b/execution/scheduling.json'))
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-04 账本坏 JSON → exit 2，不静默降级', () => {
+  const root = twoRuleRoot()
+  try {
+    writeFileSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'a', 'execution', 'scheduling.json'), '{bad json')
+    const r = verifyGlobal(root)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /调度账本不可解析/)
+    assert.doesNotMatch(r.stdout, /^(OK|FAIL)/m)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-05 事件 at 为非法字符串 → exit 2', () => {
+  const root = twoRuleRoot()
+  try {
+    writeSched(root, 'a', { events: [{ sessionId: 'A1', kind: 'exec', action: 'acquire', at: 'nope' }] })
+    writeSched(root, 'b', { events: [glbEv('B1', 'acquire', 1), glbEv('B1', 'release', 2)] })
+    const r = verifyGlobal(root)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /账本事件 at 非法/)
+    assert.match(r.stderr, /nope/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-06 事件缺 at → exit 2，点名 undefined', () => {
+  const root = twoRuleRoot()
+  try {
+    writeSched(root, 'a', { events: [{ sessionId: 'A1', kind: 'exec', action: 'acquire' }] })
+    writeSched(root, 'b', { events: [glbEv('B1', 'acquire', 1), glbEv('B1', 'release', 2)] })
+    const r = verifyGlobal(root)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /账本事件 at 非法/)
+    assert.match(r.stderr, /undefined/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-07 跨 rule 全局在飞 6 → exit 1 OVER_ISSUE_GLOBAL', () => {
+  const root = twoRuleRoot()
+  try {
+    writeSched(root, 'a', { events: [
+      ...[0, 1, 2].map((i) => glbEv(`A${i}`, 'acquire', i)),
+      ...[3, 4, 5].map((i) => glbEv(`A${i - 3}`, 'release', i)),
+    ] })
+    writeSched(root, 'b', { events: [
+      ...[0, 1, 2].map((i) => glbEv(`B${i}`, 'acquire', i)),
+      ...[9, 10, 11].map((i) => glbEv(`B${i - 9}`, 'release', i)),
+    ] })
+    const r = verifyGlobal(root)
+    assert.equal(r.status, 1, `${r.stdout}${r.stderr}`)
+    assert.match(r.stdout, /OVER_ISSUE_GLOBAL inFlight=6/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-08 分时执行 ≤4 → exit 0 且 OK rules=2', () => {
+  const root = twoRuleRoot()
+  try {
+    writeSched(root, 'a', { events: [
+      ...[0, 1, 2].map((i) => glbEv(`A${i}`, 'acquire', i)),
+      ...[3, 4, 5].map((i) => glbEv(`A${i - 3}`, 'release', i)),
+    ] })
+    writeSched(root, 'b', { events: [
+      ...[6, 7, 8].map((i) => glbEv(`B${i - 6}`, 'acquire', i)),
+      ...[9, 10, 11].map((i) => glbEv(`B${i - 9}`, 'release', i)),
+    ] })
+    const r = verifyGlobal(root)
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.match(r.stdout, /^OK rules=2/m)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-09 阈值：全局峰值 4 通过、5 失败', () => {
+  const okRoot = twoRuleRoot()
+  try {
+    writeSched(okRoot, 'a', { events: [glbEv('A1', 'acquire', 0), glbEv('A2', 'acquire', 1), glbEv('A1', 'release', 4), glbEv('A2', 'release', 5)] })
+    writeSched(okRoot, 'b', { events: [glbEv('B1', 'acquire', 0), glbEv('B2', 'acquire', 1), glbEv('B1', 'release', 6), glbEv('B2', 'release', 7)] })
+    const ok = verifyGlobal(okRoot)
+    assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
+    assert.match(ok.stdout, /peak=4/)
+  } finally { rmSync(okRoot, { recursive: true, force: true }) }
+
+  const badRoot = twoRuleRoot()
+  try {
+    writeSched(badRoot, 'a', { events: [glbEv('A1', 'acquire', 0), glbEv('A2', 'acquire', 1), glbEv('A1', 'release', 4), glbEv('A2', 'release', 5)] })
+    writeSched(badRoot, 'b', { events: [glbEv('B1', 'acquire', 0), glbEv('B2', 'acquire', 1), glbEv('B3', 'acquire', 2), glbEv('B1', 'release', 6), glbEv('B2', 'release', 7), glbEv('B3', 'release', 8)] })
+    const bad = verifyGlobal(badRoot)
+    assert.equal(bad.status, 1, `${bad.stdout}${bad.stderr}`)
+    assert.match(bad.stdout, /OVER_ISSUE_GLOBAL inFlight=5/)
+  } finally { rmSync(badRoot, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-10 同一时刻 release+acquire 先释放，4 并发不误判', () => {
+  const root = twoRuleRoot()
+  try {
+    writeSched(root, 'a', { events: [
+      ...[0, 1, 2, 3].map((i) => glbEv(`A${i}`, 'acquire', i)),
+      glbEv('A0', 'release', 10),
+      ...[11, 12, 13].map((i) => glbEv(`A${i - 10}`, 'release', i)),
+    ] })
+    writeSched(root, 'b', { events: [glbEv('B1', 'acquire', 10), glbEv('B1', 'release', 14)] })
+    const r = verifyGlobal(root)
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.match(r.stdout, /peak=4/)
+    assert.doesNotMatch(r.stdout, /OVER_ISSUE_GLOBAL/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-11 同一 sessionId 跨 rule 合法，不判重复', () => {
+  const root = twoRuleRoot()
+  try {
+    writeSched(root, 'a', { events: [glbEv('S1', 'acquire', 0), glbEv('S1', 'release', 3)] })
+    writeSched(root, 'b', { events: [glbEv('S1', 'acquire', 1), glbEv('S1', 'release', 2)] })
+    const r = verifyGlobal(root)
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.match(r.stdout, /^OK rules=2/m)
+    assert.doesNotMatch(r.stdout, /UNPAIRED_RELEASE|UNCLOSED/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-12 全局有未闭合 acquire → exit 1 UNCLOSED', () => {
+  const root = twoRuleRoot()
+  try {
+    writeSched(root, 'a', { events: [glbEv('A1', 'acquire', 0)] })
+    writeSched(root, 'b', { events: [glbEv('B1', 'acquire', 1), glbEv('B1', 'release', 2)] })
+    const r = verifyGlobal(root)
+    assert.equal(r.status, 1, `${r.stdout}${r.stderr}`)
+    assert.match(r.stdout, /UNCLOSED a\|A1\|exec/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-13 逗号 / 空格 / 空项均按 2 条 rule 处理', () => {
+  const root = twoRuleRoot()
+  try {
+    writeSched(root, 'a', { events: [glbEv('A1', 'acquire', 0), glbEv('A1', 'release', 1)] })
+    writeSched(root, 'b', { events: [glbEv('B1', 'acquire', 2), glbEv('B1', 'release', 3)] })
+    for (const rules of ['a, b', 'a,,b']) {
+      const r = verifyGlobal(root, rules)
+      assert.equal(r.status, 0, `${rules}: ${r.stdout}${r.stderr}`)
+      assert.match(r.stdout, /^OK rules=2/m)
+    }
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-GLB-14 --rules 与 --rule 同给 → exit 2 互斥', () => {
+  const root = twoRuleRoot()
+  try {
+    const r = exec('verify-scheduling', '--rules', 'a,b', '--rule', 'a', '--root', root)
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /互斥/)
+    assert.doesNotMatch(r.stdout, /^(OK|FAIL)/m)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── TC-DOC：SKILL 命令表 / 失败补步表 / 降级线（D-02）──
+const docLines = readFileSync(join(HERE, '..', 'skills', 'rule-eval', 'SKILL.md'), 'utf8').split(/\r?\n/)
+/** 切表格行单元格：保留 `\|` 转义，不把单元格内竖线当分隔 */
+const splitCells = (line) => {
+  const s = line.trim().replace(/^\|/, '').replace(/\|$/, '')
+  const out = []
+  let cur = ''
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i]
+    if (ch === '\\' && s[i + 1] === '|') { cur += '|'; i += 1; continue }
+    if (ch === '|') { out.push(cur); cur = ''; continue }
+    cur += ch
+  }
+  out.push(cur)
+  return out
+}
+const failureRows = (() => {
+  const start = docLines.findIndex((l) => l.trim() === '| 报错含 | 回退动作 |')
+  const rows = []
+  for (let i = start + 2; i >= 0 && i < docLines.length && docLines[i].trim().startsWith('|'); i += 1) rows.push(docLines[i])
+  return rows
+})()
+const degradedSection = () => docLines.slice(
+  docLines.findIndex((l) => l.trim() === '### 4 槽上限与降级线'),
+  docLines.findIndex((l, i) => i > docLines.findIndex((x) => x.trim() === '### 4 槽上限与降级线') && /^### /.test(l)),
+).join('\n')
+
+test('TC-DOC-01 命令表 verify-scheduling 行同时含 --rule 与 --rules', () => {
+  const row = docLines.find((l) => l.startsWith('| `rule-exec verify-scheduling`'))
+  assert.ok(row, '缺 verify-scheduling 命令表行')
+  assert.match(row, /--rules/)
+  assert.match(row, /--rule/)
+})
+
+test('TC-DOC-02 失败补步表含 OVER_ISSUE_GLOBAL 行', () => {
+  assert.ok(failureRows.some((l) => /^\|\s*`?OVER_ISSUE_GLOBAL`?\s*\|/.test(l)), '缺 OVER_ISSUE_GLOBAL 补步行')
+})
+
+test('TC-DOC-03 失败补步表所有数据行两列', () => {
+  assert.ok(failureRows.length > 0)
+  for (const row of failureRows) assert.equal(splitCells(row).length, 2, `列数不一致：${row}`)
+})
+
+test('TC-DOC-04 OVER_ISSUE_GLOBAL 行的回退动作可执行', () => {
+  const row = failureRows.find((l) => /^\|\s*`?OVER_ISSUE_GLOBAL`?\s*\|/.test(l))
+  assert.ok(row)
+  assert.match(splitCells(row)[1], /verify-scheduling/)
+})
+
+test('TC-DOC-05 降级线节写明不传 --queued', () => {
+  assert.match(degradedSection(), /不传 `--queued`/)
+})
+
+// ── TC-BUD：派发侧预算门（FR-07）──
+const budgetSlotFixture = (spent, limit = 50) => {
+  const { root, execDir } = slotCliRoot()
+  const reportDir = join(root, 'docs', 'reports', 'evaluation', 'rule', '20260101000000-demo-four-dim')
+  mkdirSync(reportDir, { recursive: true })
+  writeFileSync(join(reportDir, 'budget.json'), JSON.stringify({ limit, spent, warnedAt: null, entries: [{ sessionId: 'W1', credits: spent }] }))
+  return { root, execDir }
+}
+const devItems = (execDir) => (existsSync(join(execDir, 'deviations.json')) ? JSON.parse(readFileSync(join(execDir, 'deviations.json'), 'utf8')).items : [])
+
+test('TC-BUD-04 slot-acquire 超预算 exit 2 且不动账本', () => {
+  const { root, execDir } = budgetSlotFixture(50)
+  try {
+    const r = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /BUDGET_EXCEEDED: 已用 50 ≥ 上限 50/)
+    assert.equal(existsSync(join(execDir, 'scheduling.json')), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-BUD-07 spent=49.9 放行、spent=50 拦截', () => {
+  const under = budgetSlotFixture(49.9)
+  try {
+    assert.equal(slotAcq(under.root, '--session-id', 'S1', '--kind', 'exec').status, 0)
+    assert.ok(existsSync(join(under.execDir, 'scheduling.json')))
+  } finally { rmSync(under.root, { recursive: true, force: true }) }
+
+  const over = budgetSlotFixture(50)
+  try {
+    const r = slotAcq(over.root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /BUDGET_EXCEEDED/)
+  } finally { rmSync(over.root, { recursive: true, force: true }) }
+})
+
+// ── TC-SLOT：槽位与账本不变量 ──
+test('TC-SLOT-01 满 4 后第 5 个 exit 3，落 reject 且 active/peak 不变', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    for (const s of ['S1', 'S2', 'S3', 'S4']) assert.equal(slotAcq(root, '--session-id', s, '--kind', 'exec').status, 0)
+    const fifth = slotAcq(root, '--session-id', 'S5', '--kind', 'exec')
+    assert.equal(fifth.status, 3, `${fifth.stdout}${fifth.stderr}`)
+    assert.match(fifth.stderr, /SLOTS_FULL: 4 个槽位已满/)
+    const st = JSON.parse(readFileSync(join(execDir, 'scheduling.json'), 'utf8'))
+    assert.equal(st.active.length, 4)
+    assert.equal(st.peak, 4)
+    assert.equal(st.events[st.events.length - 1].action, 'reject')
+    assert.equal(st.events[st.events.length - 1].sessionId, 'S5')
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-SLOT-02 同 (sessionId,kind) 未 release 再占 exit 2', () => {
+  const { root } = slotCliRoot()
+  try {
+    assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec').status, 0)
+    const again = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(again.status, 2, `${again.stdout}${again.stderr}`)
+    assert.match(again.stderr, /SESSION_ACTIVE: S1\/exec 已在槽位中/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-SLOT-03 同对象本轮第 3 次占槽 exit 2 REDISPATCH_LIMIT', () => {
+  const { root } = slotCliRoot()
+  try {
+    for (let i = 0; i < 2; i += 1) {
+      assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec').status, 0)
+      assert.equal(slotRel(root, '--session-id', 'S1', '--outcome', 'ok').status, 0)
+    }
+    const third = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(third.status, 2, `${third.stdout}${third.stderr}`)
+    assert.match(third.stderr, /REDISPATCH_LIMIT/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-SLOT-04 未占槽直接 release exit 2', () => {
+  const { root } = slotCliRoot()
+  try {
+    const r = slotRel(root, '--session-id', 'X1', '--outcome', 'ok')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /未找到活跃槽位：X1/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-SLOT-05 账本坏 JSON → exit 2', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeFileSync(join(execDir, 'scheduling.json'), '{bad json')
+    const r = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /调度账本损坏/)
+    assert.match(r.stderr, /不是合法 JSON/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-SLOT-06 账本结构不合规 → exit 2', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeFileSync(join(execDir, 'scheduling.json'), JSON.stringify({ limit: 4, active: [] }))
+    const r = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /结构不合规（需 limit\/active\/peak\/events）/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-SLOT-07 历史事件缺 roundId，单 rule 校验不受影响', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    writeWinSched(execDir, [winEv('S1', 'acquire', 0), winEv('S1', 'release', 1)], 1)
+    const v = verifyWin(root)
+    assert.equal(v.status, 0, `${v.stdout}${v.stderr}`)
+    assert.match(v.stdout, /OK events=2 sessions=1 peak=1/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-SLOT-08 新鲜锁 → 重试后 exit 2', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    mkdirSync(join(execDir, 'scheduling.lock'))
+    const r = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /调度账本被占用/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-SLOT-09 陈旧锁（>30s）→ 清理后占槽成功', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    const lock = join(execDir, 'scheduling.lock')
+    mkdirSync(lock)
+    const old = new Date(Date.now() - 40000)
+    utimesSync(lock, old, old)
+    const r = slotAcq(root, '--session-id', 'S1', '--kind', 'exec')
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+    assert.equal(existsSync(lock), false)
+    assert.equal(JSON.parse(readFileSync(join(execDir, 'scheduling.json'), 'utf8')).events.filter((e) => e.action === 'acquire').length, 1)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── TC-TMO：单会话超时线（FR-08）──
+const ageActive = (execDir, sessionId, ms) => {
+  const file = join(execDir, 'scheduling.json')
+  const st = JSON.parse(readFileSync(file, 'utf8'))
+  const ent = st.active.find((a) => a.sessionId === sessionId)
+  assert.ok(ent, `活动槽位缺 ${sessionId}`)
+  ent.startedAt = new Date(Date.now() - ms).toISOString()
+  writeFileSync(file, JSON.stringify(st))
+}
+
+test('TC-TMO-01 exec 超时线 135000ms：130s 不报、140s 报', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    assert.equal(slotAcq(root, '--session-id', 'S1', '--kind', 'exec').status, 0)
+    ageActive(execDir, 'S1', 130000)
+    assert.equal(slotRel(root, '--session-id', 'S1', '--outcome', 'ok').status, 0)
+    assert.equal(devItems(execDir).some((i) => i.kind === 'session-timeout'), false)
+
+    assert.equal(slotAcq(root, '--session-id', 'S2', '--kind', 'exec').status, 0)
+    ageActive(execDir, 'S2', 140000)
+    assert.equal(slotRel(root, '--session-id', 'S2', '--outcome', 'ok').status, 0)
+    const item = devItems(execDir).find((i) => i.kind === 'session-timeout')
+    assert.ok(item)
+    assert.equal(item.slotKind, 'exec')
+    assert.equal(item.expectedMs, 135000)
+    assert.ok(item.elapsedMs > 135000)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-TMO-02 replay 超时线 67500ms：60s 不报、70s 报', () => {
+  const { root, execDir } = slotCliRoot()
+  try {
+    assert.equal(slotAcq(root, '--session-id', 'P1', '--kind', 'replay').status, 0)
+    ageActive(execDir, 'P1', 60000)
+    assert.equal(slotRel(root, '--session-id', 'P1', '--outcome', 'ok').status, 0)
+    assert.equal(devItems(execDir).some((i) => i.kind === 'session-timeout'), false)
+
+    assert.equal(slotAcq(root, '--session-id', 'P2', '--kind', 'replay').status, 0)
+    ageActive(execDir, 'P2', 70000)
+    assert.equal(slotRel(root, '--session-id', 'P2', '--outcome', 'ok').status, 0)
+    const item = devItems(execDir).find((i) => i.kind === 'session-timeout')
+    assert.ok(item)
+    assert.equal(item.slotKind, 'replay')
+    assert.equal(item.expectedMs, 67500)
+    assert.ok(item.elapsedMs > 67500)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-TMO-03 四条超时线常量与 ×1.5 口径', () => {
+  assert.deepEqual(SESSION_EXPECTED_MS, { understanding: 315000, exec: 135000, replay: 67500, stability: 135000 })
+})
+
+// ── TC-CHK：整批回归与检查接线 ──
+test('TC-CHK-01 既有 verify-scheduling 用例整组仍全绿', () => {
+  // 锚定 ^verify-scheduling：只跑既有的 4 条，避免匹配到本用例名而自我递归；
+  // 清掉 NODE_TEST_CONTEXT：否则子进程被当成测试 worker，不输出 TAP 汇总
+  const env = { ...process.env }
+  delete env.NODE_TEST_CONTEXT
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern', '^(verify-scheduling|slot-acquire --queued)', join(HERE, 'rule-exec.test.mjs')], { cwd: join(HERE, '..'), encoding: 'utf8', env })
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
+  assert.match(r.stdout, /# fail 0/)
+  assert.match(r.stdout, /# tests 5/)
+})
+
+test('TC-CHK-02 全量检查接线：check-all 跑测试且以固定串收尾', () => {
+  // 不在测试内递归调用 npm run check（会再次运行本文件形成自调用）；全量由执行轮显式跑并用输出取证
+  const checkAll = readFileSync(join(HERE, 'check-all.mjs'), 'utf8')
+  assert.match(checkAll, /check 全部通过/)
+  assert.match(checkAll, /\.test\.mjs|test\b/)
+  assert.ok(existsSync(join(HERE, 'rule-exec.test.mjs')))
+  assert.ok(existsSync(join(HERE, 'rule-report.test.mjs')))
 })
