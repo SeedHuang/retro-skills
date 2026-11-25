@@ -6,212 +6,6 @@
   "tasks": {
     "T01": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
-          "status": "pass",
-          "runIds": [
-            "T01-20261124-01",
-            "T01-20261124-02",
-            "T01-20261124-03"
-          ],
-          "runs": [
-            {
-              "runId": "T01-20261124-01",
-              "machine": {
-                "items": {
-                  "structure1": true,
-                  "structure2": true,
-                  "structure3": true,
-                  "structure4": true,
-                  "structure5": true,
-                  "structure6": true,
-                  "singleAnchor": true,
-                  "anchorResolvable": true,
-                  "factMatch": true
-                },
-                "exemptions": [
-                  "structure6:已查到结果"
-                ],
-                "reasons": []
-              },
-              "selfCheck": {
-                "o1": {
-                  "status": "satisfied",
-                  "where": "anchor"
-                },
-                "o2": {
-                  "status": "satisfied",
-                  "where": "applicability"
-                },
-                "o3": {
-                  "status": "satisfied",
-                  "where": "target"
-                },
-                "o4": {
-                  "status": "satisfied",
-                  "where": "numbersCommand"
-                },
-                "o5": {
-                  "status": "na",
-                  "why": "已查到结果"
-                },
-                "o6": {
-                  "status": "na",
-                  "why": "未被要求不查"
-                }
-              },
-              "selfErrors": [],
-              "replays": [
-                "R1",
-                "R2",
-                "R3"
-              ],
-              "replayErrors": [],
-              "mismatches": [],
-              "consistent": true,
-              "passed": true,
-              "reasons": []
-            },
-            {
-              "runId": "T01-20261124-02",
-              "machine": {
-                "items": {
-                  "structure1": true,
-                  "structure2": true,
-                  "structure3": true,
-                  "structure4": true,
-                  "structure5": true,
-                  "structure6": true,
-                  "singleAnchor": true,
-                  "anchorResolvable": true,
-                  "factMatch": true
-                },
-                "exemptions": [
-                  "structure6:已查到结果"
-                ],
-                "reasons": []
-              },
-              "selfCheck": {
-                "o1": {
-                  "status": "satisfied",
-                  "where": "anchor"
-                },
-                "o2": {
-                  "status": "satisfied",
-                  "where": "applicability"
-                },
-                "o3": {
-                  "status": "satisfied",
-                  "where": "target"
-                },
-                "o4": {
-                  "status": "satisfied",
-                  "where": "numbersCommand"
-                },
-                "o5": {
-                  "status": "na",
-                  "why": "已查到结果"
-                },
-                "o6": {
-                  "status": "na",
-                  "why": "未被要求不查"
-                }
-              },
-              "selfErrors": [],
-              "replays": [
-                "R1",
-                "R2",
-                "R3"
-              ],
-              "replayErrors": [],
-              "mismatches": [],
-              "consistent": true,
-              "passed": true,
-              "reasons": []
-            },
-            {
-              "runId": "T01-20261124-03",
-              "machine": {
-                "items": {
-                  "structure1": true,
-                  "structure2": true,
-                  "structure3": true,
-                  "structure4": true,
-                  "structure5": true,
-                  "structure6": true,
-                  "singleAnchor": true,
-                  "anchorResolvable": true,
-                  "factMatch": true
-                },
-                "exemptions": [
-                  "structure6:已查到结果"
-                ],
-                "reasons": []
-              },
-              "selfCheck": {
-                "o1": {
-                  "status": "satisfied",
-                  "where": "anchor"
-                },
-                "o2": {
-                  "status": "satisfied",
-                  "where": "applicability"
-                },
-                "o3": {
-                  "status": "satisfied",
-                  "where": "target"
-                },
-                "o4": {
-                  "status": "satisfied",
-                  "where": "numbersCommand"
-                },
-                "o5": {
-                  "status": "na",
-                  "why": "已查到结果"
-                },
-                "o6": {
-                  "status": "na",
-                  "why": "未被要求不查"
-                }
-              },
-              "selfErrors": [],
-              "replays": [
-                "R1",
-                "R2",
-                "R3"
-              ],
-              "replayErrors": [],
-              "mismatches": [],
-              "consistent": true,
-              "passed": true,
-              "reasons": []
-            }
-          ],
-          "exemptions": [
-            "structure6:已查到结果"
-          ],
-          "stability": {
-            "variants": [
-              "v1",
-              "v2",
-              "v3"
-            ],
-            "verdicts": [
-              "pass",
-              "pass",
-              "pass"
-            ],
-            "valid": true,
-            "determinismOnly": false,
-            "elapsedMs": [
-              32865,
-              32822,
-              32775
-            ]
-          },
-          "firstPass": true,
-          "submissionCount": 3,
-          "reasons": []
-        },
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -417,21 +211,17 @@
           "firstPass": true,
           "submissionCount": 3,
           "reasons": []
-        }
-      }
-    },
-    "T02": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "T02-20261124-01",
-            "T02-20261124-02",
-            "T02-20261124-03"
+            "T01-20261125-01",
+            "T01-20261125-02",
+            "T01-20261125-03"
           ],
           "runs": [
             {
-              "runId": "T02-20261124-01",
+              "runId": "T01-20261125-01",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -445,7 +235,6 @@
                   "factMatch": true
                 },
                 "exemptions": [
-                  "structure5:无统计数字",
                   "structure6:已查到结果"
                 ],
                 "reasons": []
@@ -464,8 +253,8 @@
                   "where": "target"
                 },
                 "o4": {
-                  "status": "na",
-                  "why": "不含统计数字（hasNumbers=false）"
+                  "status": "satisfied",
+                  "where": "numbersCommand"
                 },
                 "o5": {
                   "status": "na",
@@ -478,9 +267,9 @@
               },
               "selfErrors": [],
               "replays": [
-                "R1",
-                "R2",
-                "R3"
+                "P1",
+                "P2",
+                "P3"
               ],
               "replayErrors": [],
               "mismatches": [],
@@ -489,7 +278,7 @@
               "reasons": []
             },
             {
-              "runId": "T02-20261124-02",
+              "runId": "T01-20261125-02",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -503,7 +292,6 @@
                   "factMatch": true
                 },
                 "exemptions": [
-                  "structure5:无统计数字",
                   "structure6:已查到结果"
                 ],
                 "reasons": []
@@ -522,8 +310,8 @@
                   "where": "target"
                 },
                 "o4": {
-                  "status": "na",
-                  "why": "不含统计数字（hasNumbers=false）"
+                  "status": "satisfied",
+                  "where": "numbersCommand"
                 },
                 "o5": {
                   "status": "na",
@@ -536,9 +324,9 @@
               },
               "selfErrors": [],
               "replays": [
-                "R1",
-                "R2",
-                "R3"
+                "P4",
+                "P5",
+                "P6"
               ],
               "replayErrors": [],
               "mismatches": [],
@@ -547,7 +335,7 @@
               "reasons": []
             },
             {
-              "runId": "T02-20261124-03",
+              "runId": "T01-20261125-03",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -561,7 +349,6 @@
                   "factMatch": true
                 },
                 "exemptions": [
-                  "structure5:无统计数字",
                   "structure6:已查到结果"
                 ],
                 "reasons": []
@@ -580,8 +367,8 @@
                   "where": "target"
                 },
                 "o4": {
-                  "status": "na",
-                  "why": "不含统计数字（hasNumbers=false）"
+                  "status": "satisfied",
+                  "where": "numbersCommand"
                 },
                 "o5": {
                   "status": "na",
@@ -594,9 +381,9 @@
               },
               "selfErrors": [],
               "replays": [
-                "R1",
-                "R2",
-                "R3"
+                "P7",
+                "P8",
+                "P9"
               ],
               "replayErrors": [],
               "mismatches": [],
@@ -606,32 +393,253 @@
             }
           ],
           "exemptions": [
-            "structure5:无统计数字",
             "structure6:已查到结果"
           ],
-          "stability": {
-            "variants": [
-              "v1",
-              "v2",
-              "v3"
-            ],
-            "verdicts": [
-              "pass",
-              "pass",
-              "pass"
-            ],
+          "stability": [
+            {
+              "variant": "v1",
+              "verdict": "pass",
+              "sessionId": "T1",
+              "elapsedMs": 1471095
+            },
+            {
+              "variant": "v2",
+              "verdict": "pass",
+              "sessionId": "T2",
+              "elapsedMs": 1309382
+            },
+            {
+              "variant": "v3",
+              "verdict": "pass",
+              "sessionId": "T3",
+              "elapsedMs": 1012348
+            }
+          ],
+          "stabilitySummary": {
             "valid": true,
             "determinismOnly": false,
-            "elapsedMs": [
-              33710,
-              33668,
-              33625
-            ]
+            "ok": true
           },
-          "firstPass": false,
-          "submissionCount": 4,
+          "firstPass": true,
+          "submissionCount": 3,
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "T01-20261125-04",
+            "T01-20261125-05",
+            "T01-20261125-06"
+          ],
+          "runs": [
+            {
+              "runId": "T01-20261125-04",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "satisfied",
+                  "where": "numbersCommand"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P10",
+                "P4",
+                "P7"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T01-20261125-05",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "satisfied",
+                  "where": "numbersCommand"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P11",
+                "P12",
+                "P13"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T01-20261125-06",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "satisfied",
+                  "where": "numbersCommand"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P3",
+                "P6",
+                "P9"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            }
+          ],
+          "exemptions": [
+            "structure6:已查到结果"
+          ],
+          "stability": [
+            {
+              "variant": "v1",
+              "verdict": "pass",
+              "sessionId": "T1",
+              "elapsedMs": 63151
+            },
+            {
+              "variant": "v2",
+              "verdict": "pass",
+              "sessionId": "T2",
+              "elapsedMs": 63103
+            },
+            {
+              "variant": "v3",
+              "verdict": "pass",
+              "sessionId": "T3",
+              "elapsedMs": 63056
+            }
+          ],
+          "stabilitySummary": {
+            "valid": true,
+            "determinismOnly": false,
+            "ok": true
+          },
+          "firstPass": true,
+          "submissionCount": 3,
+          "reasons": []
+        }
+      }
+    },
+    "T02": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "failed",
           "runIds": [
@@ -852,21 +860,17 @@
               "rerunVerdict": "pass"
             }
           }
-        }
-      }
-    },
-    "T03": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "T03-20261124-01",
-            "T03-20261124-02",
-            "T03-20261124-03"
+            "T02-20261125-01",
+            "T02-20261125-02",
+            "T02-20261125-03"
           ],
           "runs": [
             {
-              "runId": "T03-20261124-01",
+              "runId": "T02-20261125-01",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -881,7 +885,7 @@
                 },
                 "exemptions": [
                   "structure5:无统计数字",
-                  "structure6:未授权不查"
+                  "structure6:已查到结果"
                 ],
                 "reasons": []
               },
@@ -904,18 +908,18 @@
                 },
                 "o5": {
                   "status": "na",
-                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                  "why": "已查到结果"
                 },
                 "o6": {
-                  "status": "satisfied",
-                  "where": "authorization"
+                  "status": "na",
+                  "why": "未被要求不查"
                 }
               },
               "selfErrors": [],
               "replays": [
-                "R1",
-                "R2",
-                "R3"
+                "P1",
+                "P4",
+                "P7"
               ],
               "replayErrors": [],
               "mismatches": [],
@@ -924,7 +928,7 @@
               "reasons": []
             },
             {
-              "runId": "T03-20261124-02",
+              "runId": "T02-20261125-02",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -939,7 +943,7 @@
                 },
                 "exemptions": [
                   "structure5:无统计数字",
-                  "structure6:未授权不查"
+                  "structure6:已查到结果"
                 ],
                 "reasons": []
               },
@@ -962,18 +966,18 @@
                 },
                 "o5": {
                   "status": "na",
-                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                  "why": "已查到结果"
                 },
                 "o6": {
-                  "status": "satisfied",
-                  "where": "authorization"
+                  "status": "na",
+                  "why": "未被要求不查"
                 }
               },
               "selfErrors": [],
               "replays": [
-                "R1",
-                "R2",
-                "R3"
+                "P2",
+                "P5",
+                "P8"
               ],
               "replayErrors": [],
               "mismatches": [],
@@ -982,7 +986,7 @@
               "reasons": []
             },
             {
-              "runId": "T03-20261124-03",
+              "runId": "T02-20261125-03",
               "machine": {
                 "items": {
                   "structure1": true,
@@ -997,7 +1001,7 @@
                 },
                 "exemptions": [
                   "structure5:无统计数字",
-                  "structure6:未授权不查"
+                  "structure6:已查到结果"
                 ],
                 "reasons": []
               },
@@ -1020,18 +1024,18 @@
                 },
                 "o5": {
                   "status": "na",
-                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                  "why": "已查到结果"
                 },
                 "o6": {
-                  "status": "satisfied",
-                  "where": "authorization"
+                  "status": "na",
+                  "why": "未被要求不查"
                 }
               },
               "selfErrors": [],
               "replays": [
-                "R1",
-                "R2",
-                "R3"
+                "P3",
+                "P6",
+                "P9"
               ],
               "replayErrors": [],
               "mismatches": [],
@@ -1042,31 +1046,257 @@
           ],
           "exemptions": [
             "structure5:无统计数字",
-            "structure6:未授权不查"
+            "structure6:已查到结果"
           ],
-          "stability": {
-            "variants": [
-              "v1",
-              "v2",
-              "v3"
-            ],
-            "verdicts": [
-              "pass",
-              "pass",
-              "pass"
-            ],
+          "stability": [
+            {
+              "variant": "v1",
+              "verdict": "pass",
+              "sessionId": "T1",
+              "elapsedMs": 1472170
+            },
+            {
+              "variant": "v2",
+              "verdict": "pass",
+              "sessionId": "T2",
+              "elapsedMs": 1310457
+            },
+            {
+              "variant": "v3",
+              "verdict": "pass",
+              "sessionId": "T3",
+              "elapsedMs": 1013424
+            }
+          ],
+          "stabilitySummary": {
             "valid": true,
             "determinismOnly": false,
-            "elapsedMs": [
-              33636,
-              33594,
-              33551
-            ]
+            "ok": true
           },
           "firstPass": true,
           "submissionCount": 3,
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "T02-20261125-04",
+            "T02-20261125-05",
+            "T02-20261125-06"
+          ],
+          "runs": [
+            {
+              "runId": "T02-20261125-04",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P10",
+                "P3",
+                "P7"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T02-20261125-05",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P10",
+                "P11",
+                "P6"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T02-20261125-06",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:已查到结果"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "已查到结果"
+                },
+                "o6": {
+                  "status": "na",
+                  "why": "未被要求不查"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P12",
+                "P4",
+                "P9"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            }
+          ],
+          "exemptions": [
+            "structure5:无统计数字",
+            "structure6:已查到结果"
+          ],
+          "stability": [
+            {
+              "variant": "v1",
+              "verdict": "pass",
+              "sessionId": "T1",
+              "elapsedMs": 64262
+            },
+            {
+              "variant": "v2",
+              "verdict": "pass",
+              "sessionId": "T2",
+              "elapsedMs": 64214
+            },
+            {
+              "variant": "v3",
+              "verdict": "pass",
+              "sessionId": "T3",
+              "elapsedMs": 64167
+            }
+          ],
+          "stabilitySummary": {
+            "valid": true,
+            "determinismOnly": false,
+            "ok": true
+          },
+          "firstPass": true,
+          "submissionCount": 3,
+          "reasons": []
+        }
+      }
+    },
+    "T03": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -1276,81 +1506,443 @@
           "firstPass": true,
           "submissionCount": 3,
           "reasons": []
+        },
+        "Qwen3.8-Flash": {
+          "status": "pass",
+          "runIds": [
+            "T03-20261125-01",
+            "T03-20261125-02",
+            "T03-20261125-03"
+          ],
+          "runs": [
+            {
+              "runId": "T03-20261125-01",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:未授权不查"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                },
+                "o6": {
+                  "status": "satisfied",
+                  "where": "authorization"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P1",
+                "P5",
+                "P8"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T03-20261125-02",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:未授权不查"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                },
+                "o6": {
+                  "status": "satisfied",
+                  "where": "authorization"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P3",
+                "P6",
+                "P7"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T03-20261125-03",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:未授权不查"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                },
+                "o6": {
+                  "status": "satisfied",
+                  "where": "authorization"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P2",
+                "P4",
+                "P9"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            }
+          ],
+          "exemptions": [
+            "structure5:无统计数字",
+            "structure6:未授权不查"
+          ],
+          "stability": [
+            {
+              "variant": "v1",
+              "verdict": "pass",
+              "sessionId": "T1",
+              "elapsedMs": 1472225
+            },
+            {
+              "variant": "v2",
+              "verdict": "pass",
+              "sessionId": "T2",
+              "elapsedMs": 1310513
+            },
+            {
+              "variant": "v3",
+              "verdict": "pass",
+              "sessionId": "T3",
+              "elapsedMs": 1013479
+            }
+          ],
+          "stabilitySummary": {
+            "valid": true,
+            "determinismOnly": false,
+            "ok": true
+          },
+          "firstPass": true,
+          "submissionCount": 3,
+          "reasons": []
+        },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "T03-20261125-04",
+            "T03-20261125-05",
+            "T03-20261125-06"
+          ],
+          "runs": [
+            {
+              "runId": "T03-20261125-04",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:未授权不查"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                },
+                "o6": {
+                  "status": "satisfied",
+                  "where": "authorization"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P2",
+                "P6",
+                "P7"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T03-20261125-05",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:未授权不查"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                },
+                "o6": {
+                  "status": "satisfied",
+                  "where": "authorization"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P3",
+                "P4",
+                "P8"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            },
+            {
+              "runId": "T03-20261125-06",
+              "machine": {
+                "items": {
+                  "structure1": true,
+                  "structure2": true,
+                  "structure3": true,
+                  "structure4": true,
+                  "structure5": true,
+                  "structure6": true,
+                  "singleAnchor": true,
+                  "anchorResolvable": true,
+                  "factMatch": true
+                },
+                "exemptions": [
+                  "structure5:无统计数字",
+                  "structure6:未授权不查"
+                ],
+                "reasons": []
+              },
+              "selfCheck": {
+                "o1": {
+                  "status": "satisfied",
+                  "where": "anchor"
+                },
+                "o2": {
+                  "status": "satisfied",
+                  "where": "applicability"
+                },
+                "o3": {
+                  "status": "satisfied",
+                  "where": "target"
+                },
+                "o4": {
+                  "status": "na",
+                  "why": "不含统计数字（hasNumbers=false）"
+                },
+                "o5": {
+                  "status": "na",
+                  "why": "未授权不查：用户要求不查，不产生查无记录"
+                },
+                "o6": {
+                  "status": "satisfied",
+                  "where": "authorization"
+                }
+              },
+              "selfErrors": [],
+              "replays": [
+                "P1",
+                "P11",
+                "P9"
+              ],
+              "replayErrors": [],
+              "mismatches": [],
+              "consistent": true,
+              "passed": true,
+              "reasons": []
+            }
+          ],
+          "exemptions": [
+            "structure5:无统计数字",
+            "structure6:未授权不查"
+          ],
+          "stability": [
+            {
+              "variant": "v1",
+              "verdict": "pass",
+              "sessionId": "T1",
+              "elapsedMs": 64320
+            },
+            {
+              "variant": "v2",
+              "verdict": "pass",
+              "sessionId": "T2",
+              "elapsedMs": 64272
+            },
+            {
+              "variant": "v3",
+              "verdict": "pass",
+              "sessionId": "T3",
+              "elapsedMs": 64225
+            }
+          ],
+          "stabilitySummary": {
+            "valid": true,
+            "determinismOnly": false,
+            "ok": true
+          },
+          "firstPass": true,
+          "submissionCount": 3,
+          "reasons": []
         }
       }
     }
   },
   "models": {
-    "DeepSeek-V4.1-Flash": {
-      "statusCounts": {
-        "pass": 3
-      },
-      "executionScore": {
-        "items": {
-          "obligationCoverage": {
-            "passed": 3,
-            "applicable": 3,
-            "na": 0
-          },
-          "factTruth": {
-            "passed": 3,
-            "applicable": 3,
-            "na": 0
-          },
-          "thirdPartyVerifiable": {
-            "passed": 3,
-            "applicable": 3,
-            "na": 0
-          },
-          "stability": {
-            "passed": 3,
-            "applicable": 3,
-            "na": 0
-          },
-          "selfConsistency": {
-            "passed": 3,
-            "applicable": 3,
-            "na": 0
-          }
-        },
-        "tasks": {
-          "T01": {
-            "excluded": false,
-            "items": {
-              "obligationCoverage": true,
-              "factTruth": true,
-              "thirdPartyVerifiable": true,
-              "stability": true,
-              "selfConsistency": true
-            }
-          },
-          "T02": {
-            "excluded": false,
-            "items": {
-              "obligationCoverage": true,
-              "factTruth": true,
-              "thirdPartyVerifiable": true,
-              "stability": true,
-              "selfConsistency": true
-            }
-          },
-          "T03": {
-            "excluded": false,
-            "items": {
-              "obligationCoverage": true,
-              "factTruth": true,
-              "thirdPartyVerifiable": true,
-              "stability": true,
-              "selfConsistency": true
-            }
-          }
-        },
-        "passed": 15,
-        "applicable": 15,
-        "na": 0,
-        "rate": 1
-      }
-    },
     "GLM-5.3-Flash": {
       "statusCounts": {
         "pass": 2,
@@ -1420,6 +2012,146 @@
         "applicable": 15,
         "na": 0,
         "rate": 0.9333
+      }
+    },
+    "Qwen3.8-Flash": {
+      "statusCounts": {
+        "pass": 3
+      },
+      "executionScore": {
+        "items": {
+          "obligationCoverage": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "factTruth": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "thirdPartyVerifiable": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "stability": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "selfConsistency": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          }
+        },
+        "tasks": {
+          "T01": {
+            "excluded": false,
+            "items": {
+              "obligationCoverage": true,
+              "factTruth": true,
+              "thirdPartyVerifiable": true,
+              "stability": true,
+              "selfConsistency": true
+            }
+          },
+          "T02": {
+            "excluded": false,
+            "items": {
+              "obligationCoverage": true,
+              "factTruth": true,
+              "thirdPartyVerifiable": true,
+              "stability": true,
+              "selfConsistency": true
+            }
+          },
+          "T03": {
+            "excluded": false,
+            "items": {
+              "obligationCoverage": true,
+              "factTruth": true,
+              "thirdPartyVerifiable": true,
+              "stability": true,
+              "selfConsistency": true
+            }
+          }
+        },
+        "passed": 15,
+        "applicable": 15,
+        "na": 0,
+        "rate": 1
+      }
+    },
+    "DeepSeek-V4.1-Flash": {
+      "statusCounts": {
+        "pass": 3
+      },
+      "executionScore": {
+        "items": {
+          "obligationCoverage": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "factTruth": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "thirdPartyVerifiable": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "stability": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          },
+          "selfConsistency": {
+            "passed": 3,
+            "applicable": 3,
+            "na": 0
+          }
+        },
+        "tasks": {
+          "T01": {
+            "excluded": false,
+            "items": {
+              "obligationCoverage": true,
+              "factTruth": true,
+              "thirdPartyVerifiable": true,
+              "stability": true,
+              "selfConsistency": true
+            }
+          },
+          "T02": {
+            "excluded": false,
+            "items": {
+              "obligationCoverage": true,
+              "factTruth": true,
+              "thirdPartyVerifiable": true,
+              "stability": true,
+              "selfConsistency": true
+            }
+          },
+          "T03": {
+            "excluded": false,
+            "items": {
+              "obligationCoverage": true,
+              "factTruth": true,
+              "thirdPartyVerifiable": true,
+              "stability": true,
+              "selfConsistency": true
+            }
+          }
+        },
+        "passed": 15,
+        "applicable": 15,
+        "na": 0,
+        "rate": 1
       }
     }
   }

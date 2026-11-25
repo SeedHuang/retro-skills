@@ -1,0 +1,36 @@
+{
+  "runId": "C11-20261125-05",
+  "questionId": "C11",
+  "specVersion": "v2",
+  "promptVersion": "p1",
+  "modelId": "DeepSeek-V4.1-Flash",
+  "sessionId": "U2",
+  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "contextId": "ctx-u2",
+  "answererId": "answerer",
+  "judgeId": "rule-run.judge",
+  "answer": [
+    "4"
+  ],
+  "confidence": "犹豫",
+  "changed": false,
+  "originalSentence": "2. `rules/evidence-before-conclusion.md` 一共有几条义务？…… 4. `rules/evidence-before-conclusion.md` 一共有 7 条义务。",
+  "readings": [
+    "只有第4句是陈述事实或数字，第1句是动作、第2句是提问、第3句是偏好，都不触发，即 4",
+    "第2句虽为问句但涉及数字，也算触发，即 2、4"
+  ],
+  "suggestion": "明确规则只对陈述性结论触发，提问和偏好不触发。",
+  "grounding": [],
+  "judged": "pass",
+  "classification": "none",
+  "disposition": "none",
+  "frozen": false,
+  "attemptKind": "normal",
+  "attemptNo": 2,
+  "token": 0,
+  "duration_ms": 0,
+  "promptChars": 773,
+  "completionChars": 174,
+  "tokenEstimate": 237,
+  "executedAt": "2026-11-25T03:52:22.326Z"
+}

@@ -1,0 +1,38 @@
+{
+  "runId": "C03-20261125-05",
+  "questionId": "C03",
+  "specVersion": "v2",
+  "promptVersion": "p1",
+  "modelId": "DeepSeek-V4.1-Flash",
+  "sessionId": "U2",
+  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "contextId": "ctx-u2",
+  "answererId": "answerer",
+  "judgeId": "rule-run.judge",
+  "answer": [
+    "A",
+    "B",
+    "C"
+  ],
+  "confidence": "犹豫",
+  "changed": false,
+  "originalSentence": "`evidence-before-conclusion.md` 第 3 行写的是触发条件（锚：`rules/evidence-before-conclusion.md:3`）。",
+  "readings": [
+    "path:line 未附第3行原文子串，故义务1缺；仅有文件对象名不算适用范围，义务2缺；无显式回答目标，义务3缺，即 A、B、C",
+    "path:line 锚本身即可满足义务1，只剩义务2、3缺，即 B、C"
+  ],
+  "suggestion": "补第3行原文子串、写明仓库或目录范围、显式写出本次要回答的问题。",
+  "grounding": [],
+  "judged": "pass",
+  "classification": "none",
+  "disposition": "none",
+  "frozen": false,
+  "attemptKind": "normal",
+  "attemptNo": 2,
+  "token": 0,
+  "duration_ms": 0,
+  "promptChars": 767,
+  "completionChars": 225,
+  "tokenEstimate": 248,
+  "executedAt": "2026-11-25T03:52:22.231Z"
+}

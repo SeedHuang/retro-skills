@@ -6,6 +6,252 @@
       "kind": "manual-reopen",
       "reason": "换模型补测：评测模型由 DeepSeek-V4.1-Flash 切换为 GLM-5.3-Flash（用户切换 IDE 模型）。上一轮（20261124115853）已 --finish，而 scripts/rule-report.mjs initRun 对已收尾轮幂等返回不开新轮，机器无重开路径；rule-clean --all 会清空全部证据不可用。按 initRun 本应行为手工落新轮：新建报告目录 20261124125847-evidence-before-conclusion-four-dim + 重置活动轮指针；旧轮目录与 DeepSeek 证据原样保留。",
       "next": "按 rule-eval 流程以 model=GLM-5.3-Flash 录理解度与执行度 run，--finish 收尾"
+    },
+    {
+      "at": "2026-11-25T02:14:12.001Z",
+      "kind": "reopen",
+      "from": "docs/reports/evaluation/rule/20261124125847-evidence-before-conclusion-four-dim",
+      "to": "docs/reports/evaluation/rule/20261125101411-evidence-before-conclusion-four-dim"
+    },
+    {
+      "at": "2026-11-25T02:19:33.178Z",
+      "kind": "session-timeout",
+      "sessionId": "U1",
+      "slotKind": "understanding",
+      "elapsedMs": 261876,
+      "expectedMs": 240000
+    },
+    {
+      "at": "2026-11-25T02:19:33.224Z",
+      "kind": "session-timeout",
+      "sessionId": "U2",
+      "slotKind": "understanding",
+      "elapsedMs": 261878,
+      "expectedMs": 240000
+    },
+    {
+      "at": "2026-11-25T02:19:33.269Z",
+      "kind": "session-timeout",
+      "sessionId": "U3",
+      "slotKind": "understanding",
+      "elapsedMs": 261879,
+      "expectedMs": 240000
+    },
+    {
+      "at": "2026-11-25T02:19:33.315Z",
+      "kind": "session-timeout",
+      "sessionId": "E1",
+      "slotKind": "exec",
+      "elapsedMs": 261882,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:22:14.894Z",
+      "kind": "session-timeout",
+      "sessionId": "E2",
+      "slotKind": "exec",
+      "elapsedMs": 161533,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:22:14.939Z",
+      "kind": "session-timeout",
+      "sessionId": "E3",
+      "slotKind": "exec",
+      "elapsedMs": 161534,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:22:14.987Z",
+      "kind": "session-timeout",
+      "sessionId": "E4",
+      "slotKind": "exec",
+      "elapsedMs": 161536,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:22:15.031Z",
+      "kind": "session-timeout",
+      "sessionId": "T1",
+      "slotKind": "stability",
+      "elapsedMs": 161534,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:27:11.962Z",
+      "kind": "session-timeout",
+      "sessionId": "E5",
+      "slotKind": "exec",
+      "elapsedMs": 296888,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:27:12.015Z",
+      "kind": "session-timeout",
+      "sessionId": "E6",
+      "slotKind": "exec",
+      "elapsedMs": 296894,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:27:12.060Z",
+      "kind": "session-timeout",
+      "sessionId": "E7",
+      "slotKind": "exec",
+      "elapsedMs": 296895,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:27:12.107Z",
+      "kind": "session-timeout",
+      "sessionId": "T2",
+      "slotKind": "stability",
+      "elapsedMs": 296898,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:30:01.020Z",
+      "kind": "session-timeout",
+      "sessionId": "E8",
+      "slotKind": "exec",
+      "elapsedMs": 168867,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:30:01.065Z",
+      "kind": "session-timeout",
+      "sessionId": "E9",
+      "slotKind": "exec",
+      "elapsedMs": 168866,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:30:01.108Z",
+      "kind": "session-timeout",
+      "sessionId": "T3",
+      "slotKind": "stability",
+      "elapsedMs": 168865,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:30:01.153Z",
+      "kind": "session-timeout",
+      "sessionId": "P1",
+      "slotKind": "replay",
+      "elapsedMs": 168865,
+      "expectedMs": 90000
+    },
+    {
+      "at": "2026-11-25T02:37:16.520Z",
+      "kind": "session-timeout",
+      "sessionId": "P2",
+      "slotKind": "replay",
+      "elapsedMs": 435322,
+      "expectedMs": 90000
+    },
+    {
+      "at": "2026-11-25T02:37:16.568Z",
+      "kind": "session-timeout",
+      "sessionId": "P3",
+      "slotKind": "replay",
+      "elapsedMs": 435323,
+      "expectedMs": 90000
+    },
+    {
+      "at": "2026-11-25T02:37:16.613Z",
+      "kind": "session-timeout",
+      "sessionId": "P4",
+      "slotKind": "replay",
+      "elapsedMs": 435323,
+      "expectedMs": 90000
+    },
+    {
+      "at": "2026-11-25T02:37:16.657Z",
+      "kind": "session-timeout",
+      "sessionId": "P5",
+      "slotKind": "replay",
+      "elapsedMs": 435320,
+      "expectedMs": 90000
+    },
+    {
+      "at": "2026-11-25T02:40:47.152Z",
+      "kind": "session-timeout",
+      "sessionId": "P6",
+      "slotKind": "replay",
+      "elapsedMs": 140473,
+      "expectedMs": 90000
+    },
+    {
+      "at": "2026-11-25T02:40:47.196Z",
+      "kind": "session-timeout",
+      "sessionId": "P7",
+      "slotKind": "replay",
+      "elapsedMs": 140325,
+      "expectedMs": 90000
+    },
+    {
+      "at": "2026-11-25T02:40:47.239Z",
+      "kind": "session-timeout",
+      "sessionId": "P8",
+      "slotKind": "replay",
+      "elapsedMs": 140182,
+      "expectedMs": 90000
+    },
+    {
+      "at": "2026-11-25T02:40:47.285Z",
+      "kind": "session-timeout",
+      "sessionId": "P9",
+      "slotKind": "replay",
+      "elapsedMs": 140028,
+      "expectedMs": 90000
+    },
+    {
+      "at": "2026-11-25T02:43:45.012Z",
+      "kind": "session-timeout",
+      "sessionId": "T3",
+      "slotKind": "stability",
+      "elapsedMs": 128146,
+      "expectedMs": 120000
+    },
+    {
+      "at": "2026-11-25T02:44:12.710Z",
+      "kind": "generator-fingerprint",
+      "note": "旧标记无 generatorSha256：跳过生成器门（legacy）"
+    },
+    {
+      "at": "2026-11-25T03:47:58.264Z",
+      "kind": "reopen",
+      "from": "docs/reports/evaluation/rule/20261125101411-evidence-before-conclusion-four-dim",
+      "to": "docs/reports/evaluation/rule/20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "at": "2026-11-25T03:52:34.634Z",
+      "kind": "session-timeout",
+      "sessionId": "U1",
+      "slotKind": "understanding",
+      "elapsedMs": 252450,
+      "expectedMs": 240000
+    },
+    {
+      "at": "2026-11-25T03:52:34.679Z",
+      "kind": "session-timeout",
+      "sessionId": "U2",
+      "slotKind": "understanding",
+      "elapsedMs": 252450,
+      "expectedMs": 240000
+    },
+    {
+      "at": "2026-11-25T03:52:34.723Z",
+      "kind": "session-timeout",
+      "sessionId": "U3",
+      "slotKind": "understanding",
+      "elapsedMs": 252446,
+      "expectedMs": 240000
+    },
+    {
+      "at": "2026-11-25T04:02:07.168Z",
+      "kind": "generator-fingerprint",
+      "note": "旧标记无 generatorSha256：跳过生成器门（legacy）"
     }
   ]
 }

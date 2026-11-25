@@ -1,0 +1,11 @@
+{
+  "rule": "evidence-before-conclusion",
+  "model": "DeepSeek-V4.1-Flash",
+  "specVersion": "v14",
+  "startedAt": "2026-11-25T03:47:58.262Z",
+  "strictIndependence": true,
+  "reopenedFrom": "docs/reports/evaluation/rule/20261125101411-evidence-before-conclusion-four-dim",
+  "finishedAt": "2026-11-25T04:02:07.167Z",
+  "durationMs": 848905,
+  "measure": "wall-clock"
+}

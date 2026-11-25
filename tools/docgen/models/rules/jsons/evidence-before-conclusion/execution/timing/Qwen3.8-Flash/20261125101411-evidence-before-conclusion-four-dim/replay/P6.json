@@ -1,0 +1,12 @@
+{
+  "modelId": "Qwen3.8-Flash",
+  "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+  "kind": "replay",
+  "sessionId": "P6",
+  "intervals": [
+    {
+      "startedAt": "2026-11-25T02:38:26.678Z",
+      "endedAt": "2026-11-25T02:40:47.151Z"
+    }
+  ]
+}

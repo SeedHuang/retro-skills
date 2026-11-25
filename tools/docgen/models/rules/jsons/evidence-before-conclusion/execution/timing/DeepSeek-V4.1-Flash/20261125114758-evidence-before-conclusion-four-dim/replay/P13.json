@@ -1,0 +1,12 @@
+{
+  "modelId": "DeepSeek-V4.1-Flash",
+  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "kind": "replay",
+  "sessionId": "P13",
+  "intervals": [
+    {
+      "startedAt": "2026-11-25T03:59:57.060Z",
+      "endedAt": "2026-11-25T04:00:31.869Z"
+    }
+  ]
+}

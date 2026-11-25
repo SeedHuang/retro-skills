@@ -1,0 +1,897 @@
+{
+  "limit": 4,
+  "active": [],
+  "peak": 4,
+  "events": [
+    {
+      "sessionId": "U1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-25T02:15:11.301Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 12
+    },
+    {
+      "sessionId": "U2",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-25T02:15:11.345Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 11
+    },
+    {
+      "sessionId": "U3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-25T02:15:11.389Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 10
+    },
+    {
+      "sessionId": "E1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T02:15:11.433Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 9
+    },
+    {
+      "sessionId": "U1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-25T02:19:33.177Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "U2",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-25T02:19:33.223Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "U3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-25T02:19:33.268Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T02:19:33.315Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E2",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T02:19:33.361Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 10
+    },
+    {
+      "sessionId": "E3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T02:19:33.405Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 9
+    },
+    {
+      "sessionId": "E4",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T02:19:33.450Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 8
+    },
+    {
+      "sessionId": "T1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-25T02:19:33.496Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 7
+    },
+    {
+      "sessionId": "E2",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T02:22:14.894Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T02:22:14.939Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E4",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T02:22:14.986Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-25T02:22:15.030Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E5",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T02:22:15.074Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 10
+    },
+    {
+      "sessionId": "E6",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T02:22:15.120Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 9
+    },
+    {
+      "sessionId": "E7",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T02:22:15.164Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 8
+    },
+    {
+      "sessionId": "T2",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-25T02:22:15.209Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 7
+    },
+    {
+      "sessionId": "E5",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T02:27:11.962Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E6",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T02:27:12.014Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E7",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T02:27:12.059Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T2",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-25T02:27:12.107Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E8",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T02:27:12.152Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 10
+    },
+    {
+      "sessionId": "E9",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T02:27:12.198Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 9
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-25T02:27:12.243Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 8
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:27:12.287Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 7
+    },
+    {
+      "sessionId": "E8",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T02:30:01.019Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E9",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T02:30:01.064Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-25T02:30:01.108Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:30:01.152Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P2",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:30:01.197Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 7
+    },
+    {
+      "sessionId": "P3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:30:01.244Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 6
+    },
+    {
+      "sessionId": "P4",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:30:01.290Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 5
+    },
+    {
+      "sessionId": "P5",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:30:01.336Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 4
+    },
+    {
+      "sessionId": "P2",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:37:16.519Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:37:16.567Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P4",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:37:16.613Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P5",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:37:16.656Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:37:16.700Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 4
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:37:16.786Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P6",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:38:26.678Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 12
+    },
+    {
+      "sessionId": "P7",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:38:26.870Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 8
+    },
+    {
+      "sessionId": "P8",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:38:27.056Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 4
+    },
+    {
+      "sessionId": "P9",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T02:38:27.257Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 0
+    },
+    {
+      "sessionId": "P6",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:40:47.151Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P7",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:40:47.195Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P8",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:40:47.238Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P9",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T02:40:47.285Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-25T02:41:36.865Z",
+      "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+      "queued": 3
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "Qwen3.8-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-25T02:43:45.011Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "U1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-25T03:48:22.183Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "U2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-25T03:48:22.228Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "U3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-25T03:48:22.276Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "U1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-25T03:52:34.633Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "U2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-25T03:52:34.678Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "U3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-25T03:52:34.722Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T03:52:53.816Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "E2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T03:52:53.861Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "E3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T03:52:53.908Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "E1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T03:53:45.151Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T03:53:45.198Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T03:53:45.242Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E4",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T03:53:45.289Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "E5",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T03:53:45.337Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "E6",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T03:53:45.381Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "E4",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T03:55:33.206Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E5",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T03:55:33.251Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E6",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T03:55:33.295Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E7",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T03:55:33.341Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "E8",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T03:55:33.384Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "E9",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-25T03:55:33.432Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "E7",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T03:56:24.430Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E8",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T03:56:24.474Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E9",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-25T03:56:24.518Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:56:52.472Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:56:52.516Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:56:52.561Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T03:57:56.441Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T03:57:56.489Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T03:57:56.534Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P4",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:57:56.577Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P5",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:57:56.622Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P6",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:57:56.666Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P4",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T03:58:44.113Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P5",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T03:58:44.159Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P6",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T03:58:44.203Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P7",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:58:44.250Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P8",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:58:44.296Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P9",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:58:44.340Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P7",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T03:59:56.768Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P8",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T03:59:56.813Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P9",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T03:59:56.858Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P10",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:59:56.903Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P11",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:59:56.957Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P12",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:59:57.003Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P13",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-25T03:59:57.060Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "P10",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T04:00:31.735Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P11",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T04:00:31.780Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P12",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T04:00:31.824Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P13",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-25T04:00:31.869Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-25T04:00:52.691Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "T2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-25T04:00:52.739Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-25T04:00:52.786Z",
+      "roundId": "20261125114758-evidence-before-conclusion-four-dim"
+    },
+    {
+      "sessionId": "T1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-25T04:02:03.329Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-25T04:02:03.374Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-25T04:02:03.417Z",
+      "outcome": "ok"
+    }
+  ]
+}

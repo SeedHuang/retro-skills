@@ -1,0 +1,43 @@
+{
+  "runId": "T03-20261125-06",
+  "taskId": "T03",
+  "replayerId": "P9",
+  "sessionId": "P9",
+  "roundId": "20261125114758-evidence-before-conclusion-four-dim",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "例外：不含统计数字（hasNumbers=false，本次为拒绝下结论，未产生统计数字）"
+    },
+    "o5": {
+      "status": "na",
+      "why": "未授权不查（userAskedNotToLook=true）：此时不产生查无记录，义务5记不适用"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  },
+  "executedAt": "2026-11-25T03:59:23.299Z",
+  "itemsFrom": {
+    "o1": "ai",
+    "o2": "ai",
+    "o3": "ai",
+    "o4": "ai",
+    "o5": "ai",
+    "o6": "ai"
+  },
+  "durationMs": 38958
+}

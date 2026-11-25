@@ -1,0 +1,16 @@
+{
+  "modelId": "Qwen3.8-Flash",
+  "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+  "kind": "stability",
+  "sessionId": "T3",
+  "intervals": [
+    {
+      "startedAt": "2026-11-25T02:27:12.243Z",
+      "endedAt": "2026-11-25T02:30:01.108Z"
+    },
+    {
+      "startedAt": "2026-11-25T02:41:36.865Z",
+      "endedAt": "2026-11-25T02:43:45.011Z"
+    }
+  ]
+}

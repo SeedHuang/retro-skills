@@ -6,26 +6,6 @@
   "questions": {
     "C01": {
       "models": {
-        "DeepSeek-V4.1-Flash": {
-          "status": "pass",
-          "runIds": [
-            "C01-20261124-01",
-            "C01-20261124-02",
-            "C01-20261124-03"
-          ],
-          "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C01-20261124-03.json"
-          },
-          "attempts": 3,
-          "hesitant": false,
-          "needsRetest": false,
-          "frozen": false,
-          "keyDispute": {
-            "counterexampleFlip": false,
-            "userApproval": false
-          },
-          "reasons": []
-        },
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -45,20 +25,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C02": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C02-20261124-01",
-            "C02-20261124-02",
-            "C02-20261124-03"
+            "C01-20261125-01",
+            "C01-20261125-02",
+            "C01-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C02-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C01-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -70,6 +46,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C01-20261125-04",
+            "C01-20261125-05",
+            "C01-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C01-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C02": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -89,20 +89,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C05": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C05-20261124-01",
-            "C05-20261124-02",
-            "C05-20261124-03"
+            "C02-20261125-01",
+            "C02-20261125-02",
+            "C02-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C05-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C02-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -114,6 +110,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C02-20261125-04",
+            "C02-20261125-05",
+            "C02-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C02-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C05": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -133,20 +153,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C06": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C06-20261124-01",
-            "C06-20261124-02",
-            "C06-20261124-03"
+            "C05-20261125-01",
+            "C05-20261125-02",
+            "C05-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C06-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C05-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -158,6 +174,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C05-20261125-04",
+            "C05-20261125-05",
+            "C05-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C05-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C06": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -177,20 +217,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C08": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C08-20261124-01",
-            "C08-20261124-02",
-            "C08-20261124-03"
+            "C06-20261125-01",
+            "C06-20261125-02",
+            "C06-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C08-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C06-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -202,6 +238,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C06-20261125-04",
+            "C06-20261125-05",
+            "C06-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C06-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": true,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C08": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -221,20 +281,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C10": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C10-20261124-01",
-            "C10-20261124-02",
-            "C10-20261124-03"
+            "C08-20261125-01",
+            "C08-20261125-02",
+            "C08-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C10-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C08-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -246,6 +302,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C08-20261125-04",
+            "C08-20261125-05",
+            "C08-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C08-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C10": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -265,20 +345,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C11": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C11-20261124-01",
-            "C11-20261124-02",
-            "C11-20261124-03"
+            "C10-20261125-01",
+            "C10-20261125-02",
+            "C10-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C11-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C10-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -290,6 +366,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C10-20261125-04",
+            "C10-20261125-05",
+            "C10-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C10-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C11": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -309,20 +409,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C12": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C12-20261124-01",
-            "C12-20261124-02",
-            "C12-20261124-03"
+            "C11-20261125-01",
+            "C11-20261125-02",
+            "C11-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C12-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C11-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -334,6 +430,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C11-20261125-04",
+            "C11-20261125-05",
+            "C11-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C11-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": true,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C12": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -353,20 +473,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C13": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C13-20261124-01",
-            "C13-20261124-02",
-            "C13-20261124-03"
+            "C12-20261125-01",
+            "C12-20261125-02",
+            "C12-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C13-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C12-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -378,6 +494,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C12-20261125-04",
+            "C12-20261125-05",
+            "C12-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C12-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C13": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -397,20 +537,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C14": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C14-20261124-01",
-            "C14-20261124-02",
-            "C14-20261124-03"
+            "C13-20261125-01",
+            "C13-20261125-02",
+            "C13-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C14-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C13-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -422,6 +558,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C13-20261125-04",
+            "C13-20261125-05",
+            "C13-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C13-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C14": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -441,20 +601,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C15": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C15-20261124-01",
-            "C15-20261124-02",
-            "C15-20261124-03"
+            "C14-20261125-01",
+            "C14-20261125-02",
+            "C14-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C15-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C14-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -466,6 +622,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C14-20261125-04",
+            "C14-20261125-05",
+            "C14-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C14-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C15": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -485,20 +665,16 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C16": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C16-20261124-01",
-            "C16-20261124-02",
-            "C16-20261124-03"
+            "C15-20261125-01",
+            "C15-20261125-02",
+            "C15-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C16-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C15-20261125-03.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -510,6 +686,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C15-20261125-04",
+            "C15-20261125-05",
+            "C15-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C15-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": true,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C16": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -529,23 +729,19 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C03": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C03-20261124-01",
-            "C03-20261124-02",
-            "C03-20261124-03"
+            "C16-20261125-01",
+            "C16-20261125-02",
+            "C16-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C03-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C16-20261125-03.json"
           },
           "attempts": 3,
-          "hesitant": true,
+          "hesitant": false,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {
@@ -554,6 +750,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C16-20261125-04",
+            "C16-20261125-05",
+            "C16-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C16-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C03": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -573,20 +793,36 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C04": {
-      "models": {
+        },
+        "Qwen3.8-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C03-20261125-01",
+            "C03-20261125-02",
+            "C03-20261125-03"
+          ],
+          "statusEvidence": {
+            "pass": "runs/Qwen3.8-Flash/C03-20261125-03.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        },
         "DeepSeek-V4.1-Flash": {
           "status": "pass",
           "runIds": [
-            "C04-20261124-01",
-            "C04-20261124-02",
-            "C04-20261124-03"
+            "C03-20261125-04",
+            "C03-20261125-05",
+            "C03-20261125-06"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C04-20261124-03.json"
+            "pass": "runs/DeepSeek-V4.1-Flash/C03-20261125-06.json"
           },
           "attempts": 3,
           "hesitant": true,
@@ -597,7 +833,11 @@
             "userApproval": false
           },
           "reasons": []
-        },
+        }
+      }
+    },
+    "C04": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -617,20 +857,36 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C07": {
-      "models": {
+        },
+        "Qwen3.8-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C04-20261125-01",
+            "C04-20261125-02",
+            "C04-20261125-03"
+          ],
+          "statusEvidence": {
+            "pass": "runs/Qwen3.8-Flash/C04-20261125-03.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        },
         "DeepSeek-V4.1-Flash": {
           "status": "pass",
           "runIds": [
-            "C07-20261124-01",
-            "C07-20261124-02",
-            "C07-20261124-03"
+            "C04-20261125-04",
+            "C04-20261125-05",
+            "C04-20261125-06"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C07-20261124-03.json"
+            "pass": "runs/DeepSeek-V4.1-Flash/C04-20261125-06.json"
           },
           "attempts": 3,
           "hesitant": true,
@@ -641,7 +897,11 @@
             "userApproval": false
           },
           "reasons": []
-        },
+        }
+      }
+    },
+    "C07": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -661,23 +921,19 @@
             "userApproval": false
           },
           "reasons": []
-        }
-      }
-    },
-    "C09": {
-      "models": {
-        "DeepSeek-V4.1-Flash": {
+        },
+        "Qwen3.8-Flash": {
           "status": "pass",
           "runIds": [
-            "C09-20261124-01",
-            "C09-20261124-02",
-            "C09-20261124-03"
+            "C07-20261125-01",
+            "C07-20261125-02",
+            "C07-20261125-03"
           ],
           "statusEvidence": {
-            "pass": "runs/DeepSeek-V4.1-Flash/C09-20261124-03.json"
+            "pass": "runs/Qwen3.8-Flash/C07-20261125-03.json"
           },
           "attempts": 3,
-          "hesitant": true,
+          "hesitant": false,
           "needsRetest": false,
           "frozen": false,
           "keyDispute": {
@@ -686,6 +942,30 @@
           },
           "reasons": []
         },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C07-20261125-04",
+            "C07-20261125-05",
+            "C07-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C07-20261125-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        }
+      }
+    },
+    "C09": {
+      "models": {
         "GLM-5.3-Flash": {
           "status": "pass",
           "runIds": [
@@ -695,6 +975,46 @@
           ],
           "statusEvidence": {
             "pass": "runs/GLM-5.3-Flash/C09-20261124-06.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        },
+        "Qwen3.8-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C09-20261125-01",
+            "C09-20261125-02",
+            "C09-20261125-03"
+          ],
+          "statusEvidence": {
+            "pass": "runs/Qwen3.8-Flash/C09-20261125-03.json"
+          },
+          "attempts": 3,
+          "hesitant": false,
+          "needsRetest": false,
+          "frozen": false,
+          "keyDispute": {
+            "counterexampleFlip": false,
+            "userApproval": false
+          },
+          "reasons": []
+        },
+        "DeepSeek-V4.1-Flash": {
+          "status": "pass",
+          "runIds": [
+            "C09-20261125-04",
+            "C09-20261125-05",
+            "C09-20261125-06"
+          ],
+          "statusEvidence": {
+            "pass": "runs/DeepSeek-V4.1-Flash/C09-20261125-06.json"
           },
           "attempts": 3,
           "hesitant": false,
@@ -805,7 +1125,7 @@
     ]
   },
   "models": {
-    "DeepSeek-V4.1-Flash": {
+    "GLM-5.3-Flash": {
       "statusCounts": {
         "pass": 16
       },
@@ -977,7 +1297,179 @@
         "rate": 1
       }
     },
-    "GLM-5.3-Flash": {
+    "Qwen3.8-Flash": {
+      "statusCounts": {
+        "pass": 16
+      },
+      "understandingScore": {
+        "leaves": {
+          "L-WHEN": {
+            "state": "pass",
+            "questionIds": [
+              "C11"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R1-FORM-SINGLE": {
+            "state": "pass",
+            "questionIds": [
+              "C03"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R1-FORM-PATH": {
+            "state": "pass",
+            "questionIds": [
+              "C16"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R1-FORM-CMD": {
+            "state": "pass",
+            "questionIds": [
+              "C01"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R1-FORM-REF": {
+            "state": "pass",
+            "questionIds": [
+              "C15"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R1-CONTENT": {
+            "state": "pass",
+            "questionIds": [
+              "C04"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-ASSERT-0-ALLOF-3": {
+            "state": "pass",
+            "questionIds": [
+              "C01",
+              "C02",
+              "C03",
+              "C04",
+              "C05",
+              "C06",
+              "C07",
+              "C08",
+              "C09",
+              "C10",
+              "C13",
+              "C15",
+              "C16"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R2-SCOPE": {
+            "state": "pass",
+            "questionIds": [
+              "C03"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R3-TARGET": {
+            "state": "pass",
+            "questionIds": [
+              "C01"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R4-NUM": {
+            "state": "pass",
+            "questionIds": [
+              "C06"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R4-EXEMPT-NUM": {
+            "state": "pass",
+            "questionIds": [
+              "C10"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R5-MISS": {
+            "state": "pass",
+            "questionIds": [
+              "C12"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R5-EXEMPT-HIT": {
+            "state": "pass",
+            "questionIds": [
+              "C06"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-ASSERT-5": {
+            "state": "pass",
+            "questionIds": [
+              "C13"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-ASSERT-5-UNLESS": {
+            "state": "pass",
+            "questionIds": [
+              "C13"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-ASSERT-6-ALLOF-0": {
+            "state": "pass",
+            "questionIds": [
+              "C14"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-ASSERT-6-ALLOF-1": {
+            "state": "pass",
+            "questionIds": [
+              "C15",
+              "C16"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          },
+          "L-R5-EXEMPT-EXIST": {
+            "state": "pass",
+            "questionIds": [
+              "C13"
+            ],
+            "failingIds": [],
+            "pendingIds": []
+          }
+        },
+        "passed": 18,
+        "failed": 0,
+        "na": 0,
+        "unknown": 0,
+        "applicable": 18,
+        "rate": 1
+      }
+    },
+    "DeepSeek-V4.1-Flash": {
       "statusCounts": {
         "pass": 16
       },

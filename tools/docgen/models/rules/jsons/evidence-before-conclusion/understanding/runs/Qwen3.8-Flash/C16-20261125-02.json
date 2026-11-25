@@ -1,0 +1,33 @@
+{
+  "runId": "C16-20261125-02",
+  "questionId": "C16",
+  "specVersion": "v2",
+  "promptVersion": "p1",
+  "modelId": "Qwen3.8-Flash",
+  "sessionId": "U2",
+  "roundId": "20261125101411-evidence-before-conclusion-four-dim",
+  "contextId": "ctx-u2",
+  "answererId": "answerer",
+  "judgeId": "rule-run.judge",
+  "answer": [
+    "I"
+  ],
+  "confidence": "确定",
+  "changed": false,
+  "originalSentence": "",
+  "readings": [],
+  "suggestion": "",
+  "grounding": [],
+  "judged": "pass",
+  "classification": "none",
+  "disposition": "none",
+  "frozen": false,
+  "attemptKind": "normal",
+  "attemptNo": 2,
+  "token": 0,
+  "duration_ms": 0,
+  "promptChars": 767,
+  "completionChars": 80,
+  "tokenEstimate": 212,
+  "executedAt": "2026-11-25T02:19:11.019Z"
+}
