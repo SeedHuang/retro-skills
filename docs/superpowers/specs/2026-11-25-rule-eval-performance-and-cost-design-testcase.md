@@ -303,11 +303,15 @@ node scripts/rule-exec.mjs slot-acquire --rule demo --model m1 --session-id J1 -
 node scripts/rule-exec.mjs slot-acquire --rule demo --model m1 --session-id J2 --kind exec --queued 20 --root <root>
 node scripts/rule-exec.mjs slot-acquire --rule demo --model m1 --session-id J3 --kind exec --queued 20 --root <root>
 node scripts/rule-exec.mjs slot-acquire --rule demo --model m1 --session-id J4 --kind exec --queued 20 --root <root>
+node scripts/rule-exec.mjs slot-release --rule demo --model m1 --session-id J1 --outcome ok --root <root>
+node scripts/rule-exec.mjs slot-release --rule demo --model m1 --session-id J2 --outcome ok --root <root>
+node scripts/rule-exec.mjs slot-release --rule demo --model m1 --session-id J3 --outcome ok --root <root>
+node scripts/rule-exec.mjs slot-release --rule demo --model m1 --session-id J4 --outcome ok --root <root>
 node scripts/rule-exec.mjs verify-scheduling --rule demo --root <root>
 ```
 **预期**
-- 4 次 `slot-acquire` 均 exit 0，stdout 末次含 `"peak":4`。
-- `verify-scheduling` exit 0；stdout 末行 `OK events=4 sessions=4 peak=4`；stdout 不含 `FAIL`/`IDLE_SPIN`。
+- 4 次 `slot-acquire` 均 exit 0，stdout 末次含 `"peak":4`；4 次 `slot-release` 均 exit 0。
+- `verify-scheduling` exit 0；stdout 末行 `OK events=8 sessions=4 peak=4`；stdout 不含 `FAIL`/`IDLE_SPIN`。
 **判据**
 - 通过 = 退出码 0 且末行同时匹配 `OK` 与 `peak=4`、且 `IDLE_SPIN` 出现次数为 0；失败 = 出现任一 `FAIL …` 或退出码 1。依据：spec §6.1 D-01 口径（[spec:136](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-25-rule-eval-performance-and-cost-design.md#L136) `段内出现过 \`queued>0\` 时，**段内最大 \`inFlight\` 必须等于 4**`）+ AC-01（[spec:216](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-25-rule-eval-performance-and-cost-design.md#L216)）。
 
@@ -381,10 +385,14 @@ node scripts/rule-exec.mjs slot-acquire --rule demo --model m1 --session-id K1 -
 node scripts/rule-exec.mjs slot-acquire --rule demo --model m1 --session-id K2 --kind exec --root <root>
 node scripts/rule-exec.mjs slot-acquire --rule demo --model m1 --session-id K3 --kind exec --root <root>
 node scripts/rule-exec.mjs slot-acquire --rule demo --model m1 --session-id K4 --kind exec --root <root>
+node scripts/rule-exec.mjs slot-release --rule demo --model m1 --session-id K1 --outcome ok --root <root>
+node scripts/rule-exec.mjs slot-release --rule demo --model m1 --session-id K2 --outcome ok --root <root>
+node scripts/rule-exec.mjs slot-release --rule demo --model m1 --session-id K3 --outcome ok --root <root>
+node scripts/rule-exec.mjs slot-release --rule demo --model m1 --session-id K4 --outcome ok --root <root>
 node scripts/rule-exec.mjs verify-scheduling --rule demo --root <root>
 ```
 **预期**
-- exit 0；`OK events=4 sessions=4 peak=4`；不含 `IDLE_SPIN`。
+- exit 0；`OK events=8 sessions=4 peak=4`；不含 `IDLE_SPIN`。
 **判据**
 - 通过 = exit 0 且无 IDLE_SPIN；失败 = 将缺 queued 当 `queued>0` 触发误报。依据：[rule-exec.mjs:2077](file:///d:/Seed/retro-skills/scripts/rule-exec.mjs#L2077) `if (Number.isInteger(q) && q > 0) {`。
 
@@ -1206,12 +1214,12 @@ node --test scripts/rule-exec.test.mjs --test-name-pattern "TC-TMO-03"
 
 **步骤**
 ```bash
-node --test --test-reporter=tap scripts/rule-exec.test.mjs
+node --test --test-reporter=tap --test-name-pattern "^(verify-scheduling|slot-acquire --queued)" scripts/rule-exec.test.mjs
 ```
 **预期**
-- exit 0；TAP 汇总 `# fail 0`；`# tests` 数 ≥ 落地前条数；AC-03 口径的既有用例全部 `ok`：4 条 `verify-scheduling`（[rule-exec.test.mjs:2526](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2526)、[:2621](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2621)、[:2641](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2641)、[:2661](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2661)）+ 1 条 `--queued`（[:2611](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2611)）。
+- exit 0；TAP 汇总 `# fail 0`、`# tests 5`；AC-03 口径的既有用例全部 `ok`：4 条 `verify-scheduling`（[rule-exec.test.mjs:2526](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2526)、[:2621](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2621)、[:2641](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2641)、[:2661](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2661)）+ 1 条 `--queued`（[:2611](file:///d:/Seed/retro-skills/scripts/rule-exec.test.mjs#L2611)）。
 **判据**
-- 通过 = exit 0 且 `# fail 0`，且上述 5 条均以原断言语义通过；失败 = 任一条既有断言被改动导致红。依据：AC-03（[spec:218](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-25-rule-eval-performance-and-cost-design.md#L218)）。
+- 通过 = exit 0 且 `# fail 0`、`# tests 5`，且上述 5 条均以原断言语义通过；失败 = 任一条既有断言被改动导致红。子进程须清除 `NODE_TEST_CONTEXT`，否则被当成测试 worker、不输出 TAP 汇总。依据：AC-03（[spec:218](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-25-rule-eval-performance-and-cost-design.md#L218)）。
 
 ### TC-CHK-02
 
@@ -1220,12 +1228,16 @@ node --test --test-reporter=tap scripts/rule-exec.test.mjs
 
 **步骤**
 ```bash
+# 1) 执行轮的最终取证（不在测试内部调用，避免自递归）
 npm run check
+# 2) 单测内只核对接线：check-all 存在固定收尾串、两个测试文件存在
+node --test --test-name-pattern "TC-CHK-02" scripts/rule-exec.test.mjs
 ```
 **预期**
-- exit 0；stdout 含 TAP `# fail 0`；含 `④ markdown 检查通过`；末行 `check 全部通过`。
+- 第 1 步 exit 0；stdout 含 TAP `# fail 0`；含 `④ markdown 检查通过`；末行 `check 全部通过`。
+- 第 2 步 exit 0（接线断言：`check-all.mjs` 含 `check 全部通过`，两个测试文件存在）。
 **判据**
-- 通过 = 三点同时成立；失败 = 出现 `check 未通过` 或 ④ 段报错。依据：AC-12（[spec:227](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-25-rule-eval-performance-and-cost-design.md#L227)）+ [check-all.mjs:658](file:///d:/Seed/retro-skills/scripts/check-all.mjs#L658) `if (failed) {` / [check-all.mjs:662](file:///d:/Seed/retro-skills/scripts/check-all.mjs#L662)。
+- 通过 = 第 1 步三点同时成立且第 2 步 exit 0；失败 = 出现 `check 未通过` 或 ④ 段报错。说明：`npm run check` 会运行本文件，若在测试内直接调用会自我递归，故单测只锁接线，全量由执行轮显式跑并贴输出。依据：AC-12（[spec:227](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-25-rule-eval-performance-and-cost-design.md#L227)）+ [check-all.mjs:658](file:///d:/Seed/retro-skills/scripts/check-all.mjs#L658) `if (failed) {` / [check-all.mjs:662](file:///d:/Seed/retro-skills/scripts/check-all.mjs#L662)。
 
 ## 给开发的建议
 

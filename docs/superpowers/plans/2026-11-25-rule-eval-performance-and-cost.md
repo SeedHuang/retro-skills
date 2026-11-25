@@ -37,7 +37,7 @@
 - **Consumes:** 无
 - **Produces:** `runVerifyScheduling` 对 `acquire` / `reject` 的 `IDLE_SPIN` 判据从「逐条」改为「窗口段内最大 `inFlight === SLOT_LIMIT`」；文本行仍含 `IDLE_SPIN`，release 侧 `未立即补位` 行不变。
 
-- [ ] **Step 1: 新建 13 条用例（TC-WIN-01～TC-WIN-13）**
+- [x] **Step 1: 新建 13 条用例（TC-WIN-01～TC-WIN-13）**
 
 落点 `scripts/rule-exec.test.mjs`，夹具用既有 `slotCliRoot()`；手写账本时事件 `at` 用固定 ISO（如 `Date.UTC(2026,10,25,0,0,n)`）。逐条按 testcase §13 的 TC-WIN 组实现，关键判定：
 
@@ -55,7 +55,7 @@
 - `TC-WIN-12`：`[acq A1..A3 q20, release ×3]`（模拟降级轮）→ exit 1、`IDLE_SPIN` 恰 1 条（R-07：不豁免）。
 - `TC-WIN-13`：`[acq A1/A2 q20, reject A3 q1, acq A3/A4 q20, release ×4]` → exit 0、无 `IDLE_SPIN`（reject 不单独判，段内最大 4）。
 
-- [ ] **Step 2: 跑测试确认红/绿符合预期**
+- [x] **Step 2: 跑测试确认红/绿符合预期**
 
 Run: `node --test --test-name-pattern "TC-WIN-01" scripts/rule-exec.test.mjs`
 
@@ -65,7 +65,7 @@ Run: `node --test --test-name-pattern "TC-WIN-1" scripts/rule-exec.test.mjs`
 
 Expected: `TC-WIN-13` FAIL（逐条判会把 reject@2 记一条），其余按 testcase 预期。
 
-- [ ] **Step 3: 改判据为窗口段聚合**
+- [x] **Step 3: 改判据为窗口段聚合**
 
 替换 `scripts/rule-exec.mjs` 中 queued 判定段（约 2076–2087 行）：
 
@@ -87,13 +87,13 @@ const flushSegment = () => {
 
 遍历时：`acquire` / `reject` 若 `segIdx < 0` 记 `segIdx = i`；`inFlight` 更新后 `segMax = Math.max(segMax, inFlight)`；该事件 `queued>0` 则 `segHasQueued = true`。遇 `release` / `stale-release` 先 `flushSegment()`，再执行原 release 侧「未立即补位」判定；遍历结束后再 `flushSegment()`。
 
-- [ ] **Step 4: 跑本组全部用例**
+- [x] **Step 4: 跑本组全部用例**
 
 Run: `node --test --test-name-pattern "TC-WIN-" scripts/rule-exec.test.mjs`
 
 Expected: 13 条全绿；既有 2526 / 2611 / 2621 / 2641 / 2661 不受影响。
 
-- [ ] **Step 5: 回滚**
+- [x] **Step 5: 回滚**
 
 先 `git diff scripts/rule-exec.mjs scripts/rule-exec.test.mjs` 确认只含本 Task 改动；确认后 `git checkout -- <上述两个文件>`（有无关未提交改动时先 `git stash push -- <文件>` 再恢复）。
 
@@ -109,7 +109,7 @@ Expected: 13 条全绿；既有 2526 / 2611 / 2621 / 2641 / 2661 不受影响。
 - **Consumes:** 无
 - **Produces:** `--rules` 与 `--rule` 同给 → exit 2，stderr 含「互斥」；`--rules` 少于 2 条、缺账本、坏 JSON、`at` 非法仍 exit 2。
 
-- [ ] **Step 1: 新建 helper 与 14 条用例（TC-GLB-01～TC-GLB-14）**
+- [x] **Step 1: 新建 helper 与 14 条用例（TC-GLB-01～TC-GLB-14）**
 
 在 `scripts/rule-exec.test.mjs` 顶部新增（形状按 testcase §12）：
 
@@ -118,13 +118,13 @@ Expected: 13 条全绿；既有 2526 / 2611 / 2621 / 2641 / 2661 不受影响。
 
 逐条按 testcase §13 的 TC-GLB 组实现。断言路径一律平台无关：`String(stderr).replace(/\\/g,'/').endsWith('/b/execution/scheduling.json')`。
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `node --test --test-name-pattern "TC-GLB-14" scripts/rule-exec.test.mjs`
 
 Expected: FAIL（现码 `--rules` 优先，exit 0 或 1）。
 
-- [ ] **Step 3: 加互斥守卫**
+- [x] **Step 3: 加互斥守卫**
 
 在 `runVerifyGlobalScheduling` 的 `const rules = ...` 之前加：
 
@@ -132,13 +132,13 @@ Expected: FAIL（现码 `--rules` 优先，exit 0 或 1）。
 if (flags.rule !== undefined) throw fail(2, '--rules 与 --rule 互斥：单 rule 用 --rule，多 rule 用 --rules')
 ```
 
-- [ ] **Step 4: 跑本组全部用例**
+- [x] **Step 4: 跑本组全部用例**
 
 Run: `node --test --test-name-pattern "TC-GLB-" scripts/rule-exec.test.mjs`
 
 Expected: 14 条全绿（含既有 2526 的 `--rules` 用例）。
 
-- [ ] **Step 5: 回滚**
+- [x] **Step 5: 回滚**
 
 同 Task 1 的 `git diff` 预检 + `git checkout -- scripts/rule-exec.mjs scripts/rule-exec.test.mjs`。
 
@@ -154,31 +154,31 @@ Expected: 14 条全绿（含既有 2526 的 `--rules` 用例）。
 - **Consumes:** Task 1（无代码依赖，顺序执行以便基线一致）
 - **Produces:** `roundGates().peak` 仍返回 0（报告文案用），但 SLOW 判定的有效 peak 只认正整数：`0` 与缺失都按 4。
 
-- [ ] **Step 1: 新建 8 条用例（TC-RPT-01～TC-RPT-08）**
+- [x] **Step 1: 新建 8 条用例（TC-RPT-01～TC-RPT-08）**
 
 沿 `seedTimedRound({peak, roundMs})` + `renderSeeded(root, reportRel)`；需要非 4 的 peak 时重写账本。**重写账本时事件 `at` 必须落在轮窗口内，或直接写 `{limit:4,active:[],peak:N,events:[]}`**（否则 `roundPeakOf` 对窗口外事件返回 0，覆盖 `peak` 字段导致误红）。
 
 其中 `TC-RPT-05` 为**新建**（不是改造）：`peak:0`、`events:[]`、`roundMs=600000` → 报告含「未度量（本轮无占槽事件）」且状态行含 `INCOMPLETE（SLOW）`。
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `node --test --test-name-pattern "TC-RPT-05" scripts/rule-report.test.mjs`
 
 Expected: FAIL（现码 `p=0` → 780000 阈值，600000 不判 SLOW）。
 
-- [ ] **Step 3: 改回落口径**
+- [x] **Step 3: 改回落口径**
 
 ```js
 const p = Number.isInteger(peak) && peak > 0 ? peak : 4
 ```
 
-- [ ] **Step 4: 跑报告测试**
+- [x] **Step 4: 跑报告测试**
 
 Run: `node --test scripts/rule-report.test.mjs`
 
 Expected: 全绿；`TC-RPT-01`～`08` 与既有预算用例不变。
 
-- [ ] **Step 5: 回滚**
+- [x] **Step 5: 回滚**
 
 同 Task 1 的 `git diff` 预检 + `git checkout -- scripts/rule-report.mjs scripts/rule-report.test.mjs`。
 
@@ -194,30 +194,30 @@ Expected: 全绿；`TC-RPT-01`～`08` 与既有预算用例不变。
 - **Consumes:** Task 2（`--rules` 与 `--rule` 互斥的行为已定）
 - **Produces:** 命令表行含 `--rules`；失败补步表含 `OVER_ISSUE_GLOBAL` 行；降级节写明不传 `--queued`；两处旧口径与代码一致。
 
-- [ ] **Step 1: 新建 5 条用例（TC-DOC-01～TC-DOC-05）**
+- [x] **Step 1: 新建 5 条用例（TC-DOC-01～TC-DOC-05）**
 
 用 `readFileSync(join(REPO, 'skills', 'rule-eval', 'SKILL.md'), 'utf8')` 断言：命令表首列 `` `rule-exec verify-scheduling` `` 行同时含 `--rule` 与 `--rules`；失败补步表存在 `OVER_ISSUE_GLOBAL` 行且第二列含 `verify-scheduling`；「4 槽上限与降级线」节含「不传 `--queued`」；补步表所有数据行与表头列数一致。
 
-- [ ] **Step 2: 跑测试确认失败**
+- [x] **Step 2: 跑测试确认失败**
 
 Run: `node --test --test-name-pattern "TC-DOC-" scripts/rule-exec.test.mjs`
 
 Expected: 5 条 FAIL（现 SKILL 缺这些内容 / 两处旧口径仍在）。
 
-- [ ] **Step 3: 改 SKILL 四处**
+- [x] **Step 3: 改 SKILL 四处**
 
 1. 命令表 `rule-exec verify-scheduling` 行：参数补 `--rules a,b`（≥2 条、逗号分隔、去重），行为补跨账本全局峰值与 `OVER_ISSUE_GLOBAL`。
 2. 失败补步表加：`| OVER_ISSUE_GLOBAL | 降低跨 rule 在飞数后重跑 verify-scheduling --rules <a,b>；已落账证据按 --finish 收尾 |`。
 3. 「4 槽上限与降级线」节追加：降级轮（3 槽）**不传** `--queued`。
 4. 两处旧口径改为与代码一致：`:80` 的 `spent ≥ limit` 不阻断收尾（与同文件 :159 一致）；`:136` 的超时线改为 U 5.25 / E 2.25 / P 1.125 / T 2.25 min。
 
-- [ ] **Step 4: 跑文档测试与表格检查**
+- [x] **Step 4: 跑文档测试与表格检查**
 
 Run: `node --test --test-name-pattern "TC-DOC-" scripts/rule-exec.test.mjs`
 
 Run: `node scripts/check-all.mjs`（确认输出 `④ markdown 检查通过（N 个文件 / M 张表）`，无「表格列数不一致」）
 
-- [ ] **Step 5: 回滚**
+- [x] **Step 5: 回滚**
 
 同 Task 1 的 `git diff` 预检 + `git checkout -- skills/rule-eval/SKILL.md scripts/rule-exec.test.mjs`。
 
@@ -233,13 +233,13 @@ Run: `node scripts/check-all.mjs`（确认输出 `④ markdown 检查通过（N 
 - **Consumes:** Task 1、Task 2、Task 3、Task 4
 - **Produces:** 全部 63 条用例可单跑；全量 `npm run check` 通过。
 
-- [ ] **Step 1: 新建 23 条用例**
+- [x] **Step 1: 新建 23 条用例**
 
 逐条按 testcase §13 实现：TC-BUD-01～09（积分 entries、90% 告警、超预算收尾、派发侧拦截、零用量、收尾后拒补记、49.9/50 边界、`--no-budget`、三分行）；TC-SLOT-01～09（满槽 reject、同会话重入、重派上限、未占槽 release、坏账本、结构不合规、缺 roundId、新鲜锁、陈旧锁）；TC-TMO-01～03（exec 与 replay 超时两侧、四常量）；TC-CHK-01/02（两个测试文件全绿、`npm run check` 通过）。
 
 执行前先处理一个命名冲突：`scripts/lib/rule-eval-state.test.mjs:282` 的用例名里含 `TC-RPT-04`；把该处改成 `S6-RPT-STALE-01`（**只改名字，不改断言**），否则 `--test-name-pattern "TC-RPT-04"` 会双命中。
 
-- [ ] **Step 2: 跑新增组**
+- [x] **Step 2: 跑新增组**
 
 Run: `node --test --test-name-pattern "TC-BUD-" scripts/rule-report.test.mjs scripts/rule-exec.test.mjs`
 
@@ -251,25 +251,25 @@ Run: `node --test --test-name-pattern "TC-CHK-" scripts/rule-exec.test.mjs`
 
 Expected: 全部 exit 0；TC-CHK-02 在其它组全绿后才可能通过。
 
-- [ ] **Step 3: 跑两个测试文件**
+- [x] **Step 3: 跑两个测试文件**
 
 Run: `node --test scripts/rule-exec.test.mjs scripts/rule-report.test.mjs`
 
 Expected: `# fail 0`；63 条 TC 用例全绿。
 
-- [ ] **Step 4: 跑全量检查**
+- [x] **Step 4: 跑全量检查**
 
 Run: `npm run check`
 
 Expected: `# fail 0`；`④ markdown 检查通过（N 个文件 / M 张表）`（N/M 由当次输出决定）；末行 `check 全部通过`。
 
-- [ ] **Step 5: 复核生产数据未被改动**
+- [x] **Step 5: 复核生产数据未被改动**
 
 Run: `git status --short tools/docgen/models/rules/jsons`
 
 Expected: 无新增改动；若出现调度账本变化，回滚该文件并说明。
 
-- [ ] **Step 6: 回滚**
+- [x] **Step 6: 回滚**
 
 测试改动位于 `scripts/rule-exec.test.mjs`、`scripts/rule-report.test.mjs`、`scripts/lib/rule-eval-state.test.mjs`；按 Task 1 的 `git diff` 预检后逐文件 `git checkout --`。
 
