@@ -34,7 +34,8 @@ export function renderTaskBook({ kind, outDir, task, requirements = [] }) {
   const file = SKELETON_FILE[kind]
   const blocks = [h1('任务'), para(task.trim())]
   if (requirements.length) blocks.push(bullets(requirements))
-  blocks.push(blank(), h2('你要写'), bullets([`${join(outDir, file)}（只填 null 处，键名与顺序不要改）`]))
+  const fillHint = kind === 'understanding' ? '补全 runs[].answer（非空字符串数组），键名与顺序不要改' : '只填 null 处，键名与顺序不要改'
+  blocks.push(blank(), h2('你要写'), bullets([`${join(outDir, file)}（${fillHint}）`]))
   blocks.push(blank(), h2('完成后'), para(`只回一行：done ${file}`))
   blocks.push(blank(), h2('禁读'), para(BAN_READ_LINE))
   const text = renderDocument(blocks)

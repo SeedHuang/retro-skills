@@ -347,7 +347,7 @@ export function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv)
   if (args.sub === 'prompt') {
     const undDir = join(ruleDir(args.rule), 'understanding')
-    const checkDir = args.out ?? undDir
+    const checkDir = args.out ?? (args.handoff ? resolve(args.handoff) : undDir)
     if (args.check) {
       const file = join(checkDir, 'question.md')
       const current = existsSync(file) ? readFileSync(file, 'utf8') : null

@@ -928,12 +928,16 @@ export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, ite
   } catch (e) {
     throw fail(2, `attempt 目录创建失败：${e.message}`)
   }
-  const n = readdirSync(base).filter((f) => /^attempt-\d+\.json$/.test(f)).length + 1
+  const nums = readdirSync(base)
+    .map((f) => /^attempt-(\d+)\.json$/.exec(f))
+    .filter(Boolean)
+    .map((m) => Number(m[1]))
+  const n = (nums.length ? Math.max(...nums) : 0) + 1
   const file = join(base, `attempt-${n}.json`)
   const replay = { runId, taskId, replayerId, sessionId, roundId, items, attempt: n, outcome, ...(reasons.length ? { reasons } : {}), executedAt: new Date().toISOString(), ...(itemsFrom ? { itemsFrom } : {}), ...(durationMs === undefined ? {} : { durationMs }) }
   const errors = validateReplay(replay)
   if (errors.length) {
-    writeJson(file, { ...replay, outcome: 'rejected', reasons: errors })
+    writeJson(file, { ...replay, outcome: 'rejected', reasons: [...new Set([...reasons, ...errors])] })
     throw fail(2, `replay 不合规：${errors.join('；')}`)
   }
   writeJson(file, replay)
@@ -1353,6 +1357,8 @@ function runStabilityVerdict(flags) {
     if (!found) throw fail(2, `无此 run：${id}`)
     return found.run
   })
+  const offTask = runs.find((r) => r.taskId !== flags.task)
+  if (offTask) throw fail(2, `run ${offTask.runId} 不属于任务 ${flags.task}（taskId=${offTask.taskId ?? '缺'}）`)
   if (new Set(runs.map((r) => r.taskId)).size !== 1) throw fail(2, '三个 run 必须同 task')
   if (new Set(runs.map((r) => r.specVersion)).size !== 1) throw fail(2, '三个 run 必须同 specVersion')
   if (new Set(runs.map((r) => r.executorId)).size !== 3) throw fail(2, '三个 run 的 executorId 必须互异')
@@ -1407,7 +1413,12 @@ const msBetween = (startedAt, finishedAt) => {
 function runElementsCheck(flags) {
   if (flags.answer || flags['answer-file']) throw fail(2, '--check 与 --answer / --answer-file 互斥')
   if (!flags.elements) throw fail(2, '--check 必须配合 --elements')
-  const text = readFileSync(resolve(flags.elements), 'utf8')
+  let text
+  try {
+    text = readFileSync(resolve(flags.elements), 'utf8').replace(/^\uFEFF/, '')
+  } catch (e) {
+    throw fail(2, `骨架读取失败：${e.message}`)
+  }
   let data
   if (text.trimStart().startsWith('{')) {
     try {
