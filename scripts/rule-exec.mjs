@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 执行度测试（spec §3.6 / §4.7）：tasks / record / replay / judge。
 // 结构项与事实为真（义务 7）由机器判；义务 1–6 由执行者逐条自证 + 3 份独立复述按三态对齐，一致才算验收。
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +15,8 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）；
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
+// 交接件单源（任务书 / 空骨架 / 禁读段 / 预检）：四个派发入口都走这里，禁止另抄模板
+import { banReadBlock, checkSkeleton, renderSkeleton, renderTaskBook } from './lib/handoff.mjs'
 import { durationMsOf, readStart, timingDir, timingFileFor } from './lib/timing.mjs'
 import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from './lib/slots.mjs'
 import { appendDeviation, appendDeviationOnce } from './lib/deviations.mjs'
@@ -1139,6 +1141,14 @@ const jsonFlag = (value, name) => {
 /** --root 只给测试与迁移用：默认落本仓（与 rule-report 的 --root 同口径） */
 const execDirOf = (flags) => executionDir(flags.rule, flags.root ? resolve(flags.root) : REPO)
 
+/** --handoff 目录：不存在则按目录创建；已存在但不是目录 → exit 2（不覆盖文件） */
+function handoffDirOf(flags) {
+  if (!flags.handoff) return null
+  const dir = resolve(flags.handoff)
+  if (existsSync(dir) && !statSync(dir).isDirectory()) throw fail(2, `--handoff 必须是目录：${flags.handoff}`)
+  return dir
+}
+
 /** 活动轮守卫（spec §5.3）：无指针 / 已收尾 / 已放弃一律 exit 2，不写任何模型账 */
 function assertActiveRun(execDir, rule, model = '<model>') {
   const ptrFile = join(execDir, 'eval-run.json')
@@ -1207,6 +1217,11 @@ function runExecPrompt(flags) {
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === flags.task)
   if (!task) throw fail(2, `无此任务：${flags.task}`)
+  const handoff = handoffDirOf(flags)
+  if (handoff) {
+    renderTaskBook({ kind: 'exec', outDir: handoff, task: task.task, requirements: task.answerRequirements ?? [] })
+    renderSkeleton({ kind: 'exec', outDir: handoff })
+  }
   const lines = [
     `# 派发文本：rule=${flags.rule} task=${flags.task} executor=${flags.executor}`,
     '',
@@ -1231,9 +1246,7 @@ function runExecPrompt(flags) {
     '',
   )
   lines.push(
-    '## 禁读',
-    '不得读取 tools/docgen/models/rules/jsons/ 下任何文件。',
-    '',
+    ...banReadBlock(),
   )
   const text = lines.join('\n')
   if (flags.out) {
@@ -1254,6 +1267,11 @@ function runStabilityPrompt(flags) {
   assertActiveRun(execDir, flags.rule, flags.model)
   const task = loadTasks(execDir).tasks?.find((t) => t.id === flags.task)
   if (!task) throw fail(2, `无此任务：${flags.task}`)
+  const handoff = handoffDirOf(flags)
+  if (handoff) {
+    renderTaskBook({ kind: 'stability', outDir: handoff, task: task.task, requirements: task.answerRequirements ?? [] })
+    renderSkeleton({ kind: 'stability', outDir: handoff })
+  }
   const variantText = flags['variant-text-file'] ? readFileSync(resolve(flags['variant-text-file']), 'utf8').trim() : ''
   const text = [
     `# 稳定性派发：task=${flags.task} variant=${flags.variant}`,
@@ -1756,6 +1774,12 @@ function runReplayInput(flags) {
     const p = resolve(flags['dump-input'])
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, text, 'utf8')
+  }
+  const handoff = handoffDirOf(flags)
+  if (handoff) {
+    renderTaskBook({ kind: 'replay', outDir: handoff, task: `逐条复述 ${flags.run} 的 o1–o6 判定`, requirements: ['只填 replay-items.json'] })
+    renderSkeleton({ kind: 'replay', outDir: handoff })
+    writeFileSync(join(handoff, 'input.md'), text, 'utf8')
   }
   process.stdout.write(text)
   console.error(`replay-input ${flags.run}（${mode}${checklistSha ? `，checklist ${checklistSha.slice(0, 12)}` : ''}）`)

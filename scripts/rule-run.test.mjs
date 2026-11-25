@@ -911,3 +911,33 @@ test('slot-acquire --kind understanding 后 record 从区间取 duration（TC-TI
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+// ── 交接件：理解度任务书（spec 2026-11-25-rule-eval-handoff-contract FR-01）──
+
+const Q_CLI = join(HERE, 'rule-questions.mjs')
+
+test('TC-HAND-04/10：prompt --handoff 产出三件且同目录；缺 questions.json exit 2', () => {
+  const { root, understanding } = tempUnderstanding()
+  const ruleDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  try {
+    mkdirSync(join(ruleDir, 'execution'), { recursive: true })
+    writeFileSync(join(ruleDir, 'execution', 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), finishedAt: null, abandoned: false }))
+    mkdirSync(join(root, 'rules'), { recursive: true })
+    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\n')
+
+    const h = join(root, 'handoff')
+    const r = spawnSync(process.execPath, [Q_CLI, 'prompt', '--rule', 'demo', '--handoff', h, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stderr)
+    assert.deepEqual(readdirSync(h).sort(), ['answers.json', 'question.md', 'task.md'])
+    const head = readFileSync(join(h, 'task.md'), 'utf8').split(/\r?\n/).slice(0, 5).join('\n')
+    assert.ok(head.includes('回答 1 道理解题'))
+    assert.deepEqual(JSON.parse(readFileSync(join(h, 'answers.json'), 'utf8')).runs, [{ question: 'C01', answer: [] }])
+
+    rmSync(join(understanding, 'questions.json'))
+    const bad = spawnSync(process.execPath, [Q_CLI, 'prompt', '--rule', 'demo', '--handoff', join(root, 'h2'), '--root', root], { encoding: 'utf8' })
+    assert.equal(bad.status, 2)
+    assert.equal(existsSync(join(root, 'h2', 'answers.json')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

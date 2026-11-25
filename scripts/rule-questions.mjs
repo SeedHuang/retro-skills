@@ -9,6 +9,8 @@ import { buildLeavesDocument } from '../tools/docgen/models/rules/verify/predica
 import { checkQuestions } from '../tools/docgen/models/rules/verify/question-check.mjs'
 import { checkGates } from '../tools/docgen/models/rules/verify/gate-check.mjs'
 import { stampStart } from './lib/timing.mjs'
+// 交接件单源：理解度任务书与 answers.json 骨架由 handoff 生成，入口不另抄模板
+import { renderSkeleton, renderTaskBook } from './lib/handoff.mjs'
 import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../tools/docgen/render/index.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -282,6 +284,20 @@ function parseArgs(argv) {
       i += 1
       continue
     }
+    if (argv[i] === '--handoff') {
+      if (args.sub !== 'prompt') {
+        console.error(`InvalidArgs: ${args.sub} 不接受 --handoff`)
+        process.exit(2)
+      }
+      const v = argv[i + 1]
+      if (!v || v.startsWith('--')) {
+        console.error('InvalidArgs: --handoff 缺值')
+        process.exit(2)
+      }
+      args.handoff = v
+      i += 1
+      continue
+    }
     if (argv[i] === '--root') {
       const v = argv[i + 1]
       if (!v || v.startsWith('--')) {
@@ -331,9 +347,9 @@ export function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv)
   if (args.sub === 'prompt') {
     const undDir = join(ruleDir(args.rule), 'understanding')
-    const outDir = args.out ?? undDir
+    const checkDir = args.out ?? undDir
     if (args.check) {
-      const file = join(outDir, 'question.md')
+      const file = join(checkDir, 'question.md')
       const current = existsSync(file) ? readFileSync(file, 'utf8') : null
       if (current !== renderPromptText(args.rule)) {
         console.error(`prompt 漂移：${file}（重跑 prompt --rule ${args.rule}）`)
@@ -342,6 +358,8 @@ export function main(argv = process.argv.slice(2)) {
       console.log(`prompt ok：${file}`)
       return 0
     }
+    // 给了 --handoff 且未指定 --out：题面与交接件同目录（spec FR-01 落点表）
+    const outDir = args.out ?? (args.handoff ? resolve(args.handoff) : undDir)
     // 开工守卫（spec §5.3 + AC10）：未 --init 或轮已收尾/放弃 → exit 2，不写题面与打点
     const ptrFile = join(ruleDir(args.rule), 'execution', 'eval-run.json')
     let ptr = null
@@ -356,7 +374,22 @@ export function main(argv = process.argv.slice(2)) {
       console.error(`本轮未开工：先跑 node scripts/rule-report.mjs --init --rule ${args.rule} --model <model>`)
       return 2
     }
+    // 交接件要用的题号先读：renderPromptMd 内部也读同一份，缺文件时按 exit 2 明确报错
+    let cases = null
+    if (args.handoff) {
+      try {
+        cases = readJson(join(undDir, 'questions.json')).cases ?? []
+      } catch {
+        console.error(`InvalidArgs: 缺 questions.json，无法生成 answers.json 骨架（${join(undDir, 'questions.json')}）`)
+        return 2
+      }
+    }
     const { file } = renderPromptMd(args.rule, outDir)
+    if (args.handoff) {
+      const dir = resolve(args.handoff)
+      renderTaskBook({ kind: 'understanding', outDir: dir, task: `回答 ${cases.length} 道理解题`, requirements: ['只输出 JSON 到 answers.json'] })
+      renderSkeleton({ kind: 'understanding', outDir: dir, questions: cases.map((c) => c.id) })
+    }
     stampStart(undDir, 'batch-1', { kind: 'understanding', promptVersion: 'p1' })
     console.log(`prompt: ${file}`)
     return 0

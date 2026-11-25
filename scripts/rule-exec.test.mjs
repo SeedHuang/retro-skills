@@ -3335,3 +3335,80 @@ test('TC-CHK-02 全量检查接线：check-all 跑测试且以固定串收尾', 
   assert.ok(existsSync(join(HERE, 'rule-exec.test.mjs')))
   assert.ok(existsSync(join(HERE, 'rule-report.test.mjs')))
 })
+
+// ── 交接件（spec 2026-11-25-rule-eval-handoff-contract FR-01）────────────────
+
+const execCli = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' })
+const headLines = (file, n) => readFileSync(file, 'utf8').split(/\r?\n/).slice(0, n)
+
+test('TC-HAND-01/07：exec-prompt --handoff 产出两件；--out 与任务书内容一致', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const h = join(root, 'handoff')
+    const out = join(root, 'prompt.md')
+    const r = execCli(['exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--model', 'm', '--handoff', h, '--out', out, '--root', root])
+    assert.equal(r.status, 0, r.stderr)
+    assert.ok(existsSync(join(h, 'task.md')))
+    assert.ok(existsSync(join(h, 'elements.json')))
+    assert.deepEqual(readdirSync(h).sort(), ['elements.json', 'task.md'])
+    assert.ok(headLines(join(h, 'task.md'), 5).includes('统计规则文件数'))
+    assert.ok(headLines(join(h, 'task.md'), 5).some((l) => l.includes(join(h, 'elements.json'))))
+    assert.match(readFileSync(out, 'utf8'), /## 作答格式/)
+    assert.match(r.stdout, /exec-prompt demo\/T01 → /)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('TC-HAND-02：stability-prompt --handoff 产出两件', () => {
+  const { root } = tempExec()
+  try {
+    const h = join(root, 'hs')
+    const r = execCli(['stability-prompt', '--rule', 'demo', '--task', 'T01', '--variant', 'v1', '--model', 'm', '--handoff', h, '--root', root])
+    assert.equal(r.status, 0, r.stderr)
+    assert.deepEqual(readdirSync(h).sort(), ['elements.json', 'task.md'])
+    assert.ok(headLines(join(h, 'task.md'), 5).includes('统计规则文件数'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('TC-HAND-03：replay-input --handoff 产出三件，input.md 与 stdout 一致', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer()])[0]
+    const h = join(root, 'hr')
+    const r = execCli(['replay-input', '--rule', 'demo', '--run', runId, '--model', 'test-model', '--handoff', h, '--root', root])
+    assert.equal(r.status, 0, r.stderr)
+    assert.deepEqual(readdirSync(h).sort(), ['input.md', 'replay-items.json', 'task.md'])
+    assert.equal(readFileSync(join(h, 'input.md'), 'utf8'), r.stdout)
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(h, 'replay-items.json'), 'utf8'))), ['o1', 'o2', 'o3', 'o4', 'o5', 'o6'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('TC-HAND-06/08/09/13：缺省零新文件、目录非法 exit 2、任务为空 exit 2', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const before = readdirSync(execDir).sort()
+    const plain = execCli(['exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--root', root])
+    assert.equal(plain.status, 0, plain.stderr)
+    assert.deepEqual(readdirSync(execDir).sort(), before)
+
+    const asFile = join(root, 'not-a-dir')
+    writeFileSync(asFile, 'x')
+    const bad = execCli(['exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--handoff', asFile, '--root', root])
+    assert.equal(bad.status, 2)
+    assert.equal(readFileSync(asFile, 'utf8'), 'x')
+
+    const tasks = JSON.parse(readFileSync(join(execDir, 'tasks.json'), 'utf8'))
+    tasks.tasks[0].task = ''
+    writeFileSync(join(execDir, 'tasks.json'), JSON.stringify(tasks))
+    const empty = execCli(['exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--handoff', join(root, 'he'), '--root', root])
+    assert.equal(empty.status, 2)
+    assert.equal(existsSync(join(root, 'he', 'task.md')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
