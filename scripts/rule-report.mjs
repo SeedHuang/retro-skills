@@ -202,17 +202,17 @@ function performanceAttribution(root, rule, reportDir, modelId, gates) {
     ['T', 'stability', 'execution'],
   ]
   const speed = []
+  const unmeasured = []
   let sessionMs = 0
   for (const [label, kind, sub] of defs) {
-    let recs = []
-    try {
-      recs = readIntervals(join(base, sub), { modelId, roundId, kind })
-    } catch {
-      recs = []
-    }
-    const durs = recs.map((r) => unionMs(r.intervals ?? [])).filter((n) => Number.isFinite(n) && n > 0)
+    // 坏计时文件是前置数据错误：同 intervalPointsOf，按 readIntervals 的 exit 2 透出，不静默降级
+    const recs = readIntervals(join(base, sub), { modelId, roundId, kind })
+    const durs = recs
+      .map((r) => unionMs(Array.isArray(r?.intervals) ? r.intervals : []))
+      .filter((n) => Number.isFinite(n) && n > 0)
     if (!durs.length) {
       speed.push(`${label} 未度量`)
+      unmeasured.push(label)
       continue
     }
     const total = durs.reduce((a, b) => a + b, 0)
@@ -224,9 +224,11 @@ function performanceAttribution(root, rule, reportDir, modelId, gates) {
   }
   const roundMs = gates?.roundMs
   const eff = roundMs ? Math.round((sessionMs / (4 * roundMs)) * 1000) / 10 : null
+  // 任一 kind 未度量时 sessionMs 只含部分会话，百分比会被低估，必须标出口径
+  const partial = unmeasured.length ? `（口径不完整：缺 ${unmeasured.join('/')}，偏低）` : ''
   const org = eff == null
     ? '未度量（缺整轮时长）'
-    : `会话秒 ${(sessionMs / 1000).toFixed(1)}s ÷ (4×整轮) = ${eff}%，peak ${gates?.peak ?? '—'}`
+    : `会话秒 ${(sessionMs / 1000).toFixed(1)}s ÷ (4×整轮) = ${eff}%${partial}，peak ${gates?.peak ?? '—'}`
   return `> 性能归因：模型速度（${speed.join(' / ')}）/ 编排因子（${org}）`
 }
 
@@ -474,7 +476,9 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     ? '未度量（scheduling.json 缺 peak）'
     : peakForMode >= 2
       ? `窗口化（peak ${peakForMode}）`
-      : '串行（peak 1）'
+      : peakForMode === 1
+        ? '串行（peak 1）'
+        : '未度量（本轮无占槽事件）'
   const performanceLine = performanceAttribution(root, cfg.rule, reportDir ?? '', modelId, roundGates)
   const perfOut = gatesNotes.length ? `${gatesNotes.join('\n')}\n${perfRows}` : perfRows
 

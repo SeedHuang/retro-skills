@@ -2118,8 +2118,16 @@ function runVerifyGlobalScheduling(flags) {
     }
     for (const ev of Array.isArray(state?.events) ? state.events : []) merged.push({ ...ev, rule })
   }
-  // 同一时刻先 release 再 acquire，避免人为制造全局 OVER_ISSUE
-  merged.sort((a, b) => (Date.parse(a.at) - Date.parse(b.at)) || (a.action === 'acquire' ? 1 : -1))
+  // 跨账本合并只靠 `at` 定序：非法时间戳是前置数据错误，按同 roundPeakOf 的口径拒绝，不静默当「同一时刻」
+  for (const ev of merged) {
+    if (!Number.isFinite(Date.parse(ev.at))) throw fail(2, `账本事件 at 非法：${ev.rule}/${ev.sessionId}/${ev.kind}（${JSON.stringify(ev.at)}）`)
+  }
+  // 同一时刻先 release 再 acquire，避免人为制造全局 OVER_ISSUE；同 action 返回 0，保证比较反对称
+  merged.sort((a, b) => {
+    const d = Date.parse(a.at) - Date.parse(b.at)
+    if (d !== 0) return d
+    return (a.action === 'acquire' ? 1 : 0) - (b.action === 'acquire' ? 1 : 0)
+  })
   const open = new Map()
   let inFlight = 0
   let peak = 0
