@@ -279,7 +279,7 @@ test('有证据但 models=[] → unknown（spec §3.3 兜底）', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('report stale：完整模型缺报告文件，其他文件仍在（P2-O1 / TC-RPT-04）', () => {
+test('report stale：完整模型缺报告文件，其他文件仍在（P2-O1 / S6-RPT-STALE-01）', () => {
   const { root, rule } = makeRule({ marker: 'match' })
   try {
     seedModel(root, rule, 'M1', 'pass')

@@ -2029,3 +2029,188 @@ test('session-timeout 观察项：deviations 有 session-timeout → roundGates.
     assert.match(md, /观察项 session-timeout/)
   } finally { rmSync(seeded.root, { recursive: true, force: true }) }
 })
+
+// ── TC-RPT：调度模式 / 性能归因 / SLOW（D-04）──
+const rptIso = (ms) => new Date(Date.parse('2026-01-01T00:00:00.000Z') + ms).toISOString()
+const writeRptSched = (root, { peak, sessions }) =>
+  writeFileSync(join(realRuleDir(root), 'execution', 'scheduling.json'), JSON.stringify({
+    limit: 4,
+    active: [],
+    peak,
+    events: sessions.flatMap((s, i) => [
+      { action: 'acquire', sessionId: s, at: rptIso(1000 + i) },
+      { action: 'release', sessionId: s, at: rptIso(2000 + i) },
+    ]),
+  }))
+
+test('TC-RPT-01 peak=4 → 窗口化（peak 4）', () => {
+  const { root, reportRel } = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    assert.match(renderSeeded(root, reportRel), /^> 调度模式：窗口化（peak 4）$/m)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-RPT-02 peak=2 → 窗口化（peak 2）', () => {
+  const { root, reportRel } = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    writeRptSched(root, { peak: 2, sessions: ['S1', 'S2'] })
+    assert.match(renderSeeded(root, reportRel), /^> 调度模式：窗口化（peak 2）$/m)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-RPT-03 peak=1 → 串行（peak 1）', () => {
+  const { root, reportRel } = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    writeRptSched(root, { peak: 1, sessions: ['S1'] })
+    assert.match(renderSeeded(root, reportRel), /^> 调度模式：串行（peak 1）$/m)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-RPT-04 缺 scheduling.json → 未度量且 SLOW 按 4', () => {
+  const { root, reportRel } = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    rmSync(join(realRuleDir(root), 'execution', 'scheduling.json'), { force: true })
+    const md = renderSeeded(root, reportRel)
+    assert.match(md, /未度量（scheduling\.json 缺 peak）/)
+    assert.match(md, /状态：INCOMPLETE（SLOW）/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-RPT-05 peak=0 / events 空 → 未度量且 SLOW 按 4（D-04）', () => {
+  const { root, reportRel } = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    writeFileSync(join(realRuleDir(root), 'execution', 'scheduling.json'), JSON.stringify({ limit: 4, active: [], peak: 0, events: [] }))
+    const md = renderSeeded(root, reportRel)
+    assert.match(md, /未度量（本轮无占槽事件）/)
+    assert.match(md, /状态：INCOMPLETE（SLOW）/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-RPT-06 性能归因含模型速度与编排因子', () => {
+  const { root, reportRel } = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    const md = renderSeeded(root, reportRel)
+    assert.match(md, /性能归因：模型速度（U .+ \/ E .+ \/ P .+ \/ T /)
+    assert.match(md, /编排因子（会话秒 /)
+    assert.match(md, /peak 4/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-RPT-07 4 并发 600000ms → INCOMPLETE（SLOW）', () => {
+  const { root, reportRel } = seedTimedRound({ peak: 4, roundMs: 600000 })
+  try {
+    assert.match(renderSeeded(root, reportRel), /状态：INCOMPLETE（SLOW）/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-RPT-08 3 并发 720000ms 不 SLOW，且写 3 并发对照', () => {
+  const { root, reportRel } = seedTimedRound({ peak: 4, roundMs: 720000 })
+  try {
+    writeRptSched(root, { peak: 3, sessions: ['S1', 'S2', 'S3'] })
+    const md = renderSeeded(root, reportRel)
+    assert.doesNotMatch(md, /SLOW/)
+    assert.match(md, /3 并发，10[–-]13 min/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+// ── TC-BUD：预算与积分（FR-03 / FR-07）──
+const budgetPath = (root) => join(root, pointerOf(root).reportDir, 'budget.json')
+
+test('TC-BUD-01 --add-credits 的 entries 保留四字段', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'W1', '--credits', '2.5', '--estimated').status, 0)
+    const b = readJsonAt(budgetPath(root))
+    assert.equal(b.spent, 2.5)
+    assert.deepEqual(Object.keys(b.entries[0]).sort(), ['at', 'credits', 'estimated', 'sessionId'])
+    assert.equal(b.entries[0].credits, 2.5)
+    assert.equal(b.entries[0].sessionId, 'W1')
+    assert.equal(b.entries[0].estimated, true)
+    assert.ok(Number.isFinite(Date.parse(b.entries[0].at)))
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-BUD-02 首次跨 90% 只告警一次', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '13').status, 0)
+    const a = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '11.7')
+    assert.equal(a.status, 0, a.stderr)
+    assert.match(a.stdout, /BUDGET_WARN/)
+    const warnedAt = readJsonAt(budgetPath(root)).warnedAt
+    assert.ok(warnedAt)
+    const b = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S2', '--credits', '0.3')
+    assert.equal(b.status, 0)
+    assert.doesNotMatch(b.stdout, /BUDGET_WARN/)
+    assert.equal(readJsonAt(budgetPath(root)).warnedAt, warnedAt)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-BUD-03 超预算收尾 exit 0，报告 INCOMPLETE + BUDGET_EXCEEDED', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '45').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S2', '--credits', '5').status, 0)
+    ageRound(root)
+    const fin = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(fin.status, 0, `${fin.stdout}${fin.stderr}`)
+    assert.match(fin.stdout, /BUDGET_EXCEEDED/)
+    const md = readFileSync(reportFile(root, REAL_MODEL), 'utf8')
+    assert.match(md, /状态：INCOMPLETE/)
+    assert.match(md, /BUDGET_EXCEEDED/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-BUD-05 零用量不阻断收尾，报告写未登记用量', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    ageRound(root)
+    const fin = runReport(root, '--model', REAL_MODEL, '--finish')
+    assert.equal(fin.status, 0, `${fin.stdout}${fin.stderr}`)
+    const md = readFileSync(reportFile(root, REAL_MODEL), 'utf8')
+    assert.match(md, /未登记用量/)
+    assert.doesNotMatch(md, /BUDGET_EXCEEDED|BUDGET_UNMEASURED/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-BUD-06 收尾后补记积分 exit 2 且账本不变', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    const before = readJsonAt(budgetPath(root))
+    const r = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S9', '--credits', '1')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /本轮已收尾：先跑 --init 开新轮/)
+    const after = readJsonAt(budgetPath(root))
+    assert.equal(after.spent, before.spent)
+    assert.equal(after.entries.length, before.entries.length)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-BUD-08 --no-budget 轮补记积分 exit 2 BUDGET_DISABLED', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget').status, 0)
+    const r = runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10')
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
+    assert.match(r.stderr, /BUDGET_DISABLED/)
+    assert.equal(existsSync(budgetPath(root)), false)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-BUD-09 报告积分行分列实测 / 估算 / 上限', () => {
+  const root = fullFixture()
+  try {
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--budget', '50').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S1', '--credits', '10').status, 0)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--add-credits', '--session-id', 'S2', '--credits', '3.5', '--estimated').status, 0)
+    ageRound(root)
+    assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
+    assert.match(readFileSync(reportFile(root, REAL_MODEL), 'utf8'), /实测 10 \/ 估算 3\.5 \/ 上限 50/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

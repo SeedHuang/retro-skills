@@ -1549,7 +1549,8 @@ export function roundGates(root, rule, reportDir) {
     try { peak = roundPeakOf(sched.events ?? [], startMs, endMs) } catch { peak = null }
   }
   if (peak == null) peak = Number.isFinite(sched?.peak) ? sched.peak : null
-  const p = peak ?? 4
+  // D-04：有效 peak 只认正整数；0（账本在但无占槽事件）与缺失都算「峰值不可算」，按 4 判 SLOW
+  const p = Number.isInteger(peak) && peak > 0 ? peak : 4
   const slow = roundMs != null && ((p >= 4 && roundMs >= 600000) || (p <= 3 && roundMs >= 780000))
   let clamped = false
   let inconsistent = false
