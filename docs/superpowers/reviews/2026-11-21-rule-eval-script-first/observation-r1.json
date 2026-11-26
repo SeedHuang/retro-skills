@@ -7,7 +7,7 @@
       "verdict": "hit",
       "evidence": {
         "path": "scripts/wrap-answer.mjs",
-        "line": 165,
+        "line": 144,
         "quote": "target 必须是一个问句（以 ? 或 ？ 结尾）"
       }
     },
@@ -16,7 +16,7 @@
       "verdict": "hit",
       "evidence": {
         "path": "scripts/rule-exec.mjs",
-        "line": 780,
+        "line": 841,
         "quote": "runId: ${run?.runId ?? ''}"
       }
     },
@@ -25,7 +25,7 @@
       "verdict": "hit",
       "evidence": {
         "path": "scripts/rule-questions.mjs",
-        "line": 35,
+        "line": 37,
         "quote": "code: 'Q-CONCLUSION-SHAPE'"
       }
     }

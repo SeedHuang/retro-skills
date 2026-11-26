@@ -5,40 +5,19 @@
 // 否则 3 个执行者答案会逐字节相同，执行度第④项（稳定性）与第⑤项（自证一致）失去测量意义。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { readAnchorText } from './lib/fact-check.mjs'
 import { ANCHOR_FORM_HINT, anchorFormOk } from './lib/anchor-form.mjs'
+import { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha } from './lib/format-spec.mjs'
+
+// 要素键 / 格式说明 / 格式指纹的单源在 lib/format-spec.mjs；此处只 re-export，既有 import 路径不变
+export { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha }
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
 
 /** 答案字段全集（record / wrap 共用单一来源；顺序即落盘顺序） */
 export const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit', 'userAskedNotToLook', 'authorization', 'selfCheck', 'claimSubject', 'claimValue']
-
-/** 执行者可写的要素键（其余一律由脚本派生） */
-export const ELEMENT_KEYS = ['hasNumbers', 'numbersCommand', 'lookupHit', 'missReport', 'anchor', 'commandOutputFirstLine', 'anchorQuote', 'applicability', 'target', 'claimSubject', 'claimValue', 'authorization']
-
-const FORMAT_SPEC_FILE = join(REPO, 'tools', 'docgen', 'models', 'rules', 'evals', 'common', 'format-spec.json')
-
-function loadFormatSpec() {
-  if (!existsSync(FORMAT_SPEC_FILE)) throw new Error(`缺作答格式配置：${FORMAT_SPEC_FILE}`)
-  const doc = JSON.parse(readFileSync(FORMAT_SPEC_FILE, 'utf8').replace(/^\uFEFF/, ''))
-  const lines = doc?.lines
-  if (!Array.isArray(lines) || lines.length === 0) throw new Error('format-spec.json 的 lines 必须是非空字符串数组')
-  for (const [i, line] of lines.entries()) {
-    if (typeof line !== 'string' || !line.trim()) throw new Error(`format-spec.json 第 ${i + 1} 行不是非空字符串`)
-  }
-  return lines.join('\n')
-}
-
-/** 作答格式说明：发给执行者的那部分输入，计入 promptChars（token spec §3.1） */
-export const FORMAT_SPEC = loadFormatSpec()
-
-/** 格式规范短哈希（12 位十六进制）：派发文本指纹，执行者原样复制到要素文件首行，record --elements 校验用 */
-export function formatSpecSha() {
-  return createHash('sha256').update(FORMAT_SPEC, 'utf8').digest('hex').slice(0, 12)
-}
 
 const fail = (exitCode, message) => {
   const e = new Error(message)

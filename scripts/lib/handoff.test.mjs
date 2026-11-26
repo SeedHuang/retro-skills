@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ELEMENT_KEYS, formatSpecSha } from '../wrap-answer.mjs'
+import { ELEMENT_KEYS, formatSpecSha } from './format-spec.mjs'
 import { OBLIGATIONS } from './obligations.mjs'
 import { BAN_READ_LINE, checkSkeleton, renderSkeleton, renderTaskBook, skeletonKeys } from './handoff.mjs'
 

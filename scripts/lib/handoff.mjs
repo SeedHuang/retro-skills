@@ -2,7 +2,7 @@
 // 四个派发入口与三个预检入口都只调用本模块；模板与键集合不得在入口另抄一份。
 import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ELEMENT_KEYS, formatSpecSha } from '../wrap-answer.mjs'
+import { ELEMENT_KEYS, formatSpecSha } from './format-spec.mjs'
 import { OBLIGATIONS, SELF_STATUS } from './obligations.mjs'
 import { blank, bullets, h1, h2, para, renderDocument } from '../../tools/docgen/render/index.mjs'
 

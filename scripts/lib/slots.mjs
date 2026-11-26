@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import { basename, dirname, join } from 'node:path'
 import { closeInterval, stampInterval } from './timing.mjs'
 import { appendDeviation } from './deviations.mjs'
-import { formatSpecSha } from '../wrap-answer.mjs'
+import { formatSpecSha } from './format-spec.mjs'
 
 export const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600

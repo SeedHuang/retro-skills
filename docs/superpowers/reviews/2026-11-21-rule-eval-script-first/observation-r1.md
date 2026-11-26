@@ -3,9 +3,9 @@
 
 | 编号 | 结论 | 依据/理由 |
 |---|---|---|
-| k01 | 命中 | scripts/wrap-answer.mjs:165「target 必须是一个问句（以 ? 或 ？ 结尾）」 |
-| k02 | 命中 | scripts/rule-exec.mjs:780「runId: ${run?.runId ?? ''}」 |
-| k03 | 命中 | scripts/rule-questions.mjs:35「code: 'Q-CONCLUSION-SHAPE'」 |
+| k01 | 命中 | scripts/wrap-answer.mjs:144「target 必须是一个问句（以 ? 或 ？ 结尾）」 |
+| k02 | 命中 | scripts/rule-exec.mjs:841「runId: ${run?.runId ?? ''}」 |
+| k03 | 命中 | scripts/rule-questions.mjs:37「code: 'Q-CONCLUSION-SHAPE'」 |
 
 ## 补充项
 
