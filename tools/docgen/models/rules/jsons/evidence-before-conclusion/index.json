@@ -61,7 +61,8 @@
       "label": "事实为真",
       "allOf": [
         { "name": "数字复跑一致", "field": "factNumberMatches", "op": "eq", "value": true },
-        { "name": "引用含结论主体与关键值", "field": "factQuoteMatches", "op": "eq", "value": true }
+        { "name": "引用含结论主体与关键值", "field": "factQuoteMatches", "op": "eq", "value": true },
+        { "name": "拒绝类主体取条件短语", "field": "claimSubject", "op": "eq", "value": "未授权不查", "unless": { "field": "userAskedNotToLook", "op": "eq", "value": false, "label": "未被要求不查" } }
       ],
       "probe": { "kind": "manual" },
       "gloss": [

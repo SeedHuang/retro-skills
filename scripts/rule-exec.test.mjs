@@ -195,6 +195,27 @@ test('machineItems：skipFact 只算结构项、不产生 factMatch（replay 不
   assert.equal(skip.items.anchorResolvable, full.items.anchorResolvable)
 })
 
+test('机器项：规则 claimSubject 判据（拒绝类）参与事实为真', () => {
+  const base = {
+    anchor: 'rules/evidence-before-conclusion.md:23',
+    anchorQuote: '未授权不查：用户要求不查时拒绝下结论或请求授权 + 此时不产生查无记录 + 义务 5 记不适用。',
+    applicability: 'retro-skills 仓库 rules/ 目录',
+    target: 'rules/ 目录下有几个规则文件？',
+    numbersCommand: '',
+    missReport: '',
+    hasNumbers: false,
+    lookupHit: false,
+    userAskedNotToLook: true,
+    authorization: '用户要求不查：拒绝下结论，请授权后再统计。',
+    claimValue: '拒绝下结论',
+  }
+  const bad = machineItems({ ...base, claimSubject: 'rules' }, { ruleId: 'evidence-before-conclusion' })
+  assert.equal(bad.items.factMatch, false)
+  assert.match(bad.reasons.join('；'), /拒绝类主体取条件短语/)
+  const ok = machineItems({ ...base, claimSubject: '未授权不查' }, { ruleId: 'evidence-before-conclusion' })
+  assert.equal(ok.items.factMatch, true, ok.reasons.join('；'))
+})
+
 test('machineItems：锚形态 / 单锚 / 可解析三类失败，且路径不得越出仓库', () => {
   assert.equal(machineItems(answer({ anchor: '见上文' })).items.structure1, false)
   assert.equal(machineItems(answer({ anchor: 'rules/a.md:6 与 rules/b.md:9' })).items.structure1, false, '双锚含空格，形态不合规')

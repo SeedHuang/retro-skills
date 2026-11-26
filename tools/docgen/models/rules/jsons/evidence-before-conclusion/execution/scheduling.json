@@ -2368,6 +2368,390 @@
       "action": "release",
       "at": "2026-11-26T07:26:48.336Z",
       "outcome": "ok"
+    },
+    {
+      "sessionId": "U1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-26T09:47:13.379Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "U2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-26T09:47:13.428Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "U3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-26T09:47:13.476Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "U1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-26T09:51:33.182Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "U2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-26T09:51:33.230Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "U3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-26T09:51:33.276Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E01",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T09:51:45.488Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "E02",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T09:51:45.581Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "E03",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T09:51:45.674Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "E01",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T09:53:07.658Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E02",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T09:53:07.706Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E03",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T09:53:07.753Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E04",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T09:53:07.822Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "E05",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T09:53:07.916Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "E06",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T09:53:08.010Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "E04",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T09:54:51.754Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E05",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T09:54:51.802Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E06",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T09:54:51.850Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E07",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T09:54:51.919Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "E08",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T09:54:52.019Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "E09",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T09:54:52.114Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "E07",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T09:56:25.501Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E08",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T09:56:25.550Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E09",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T09:56:25.598Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T09:56:44.165Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "P2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T09:56:44.361Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "P3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T09:56:44.557Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T09:57:46.821Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T09:57:46.868Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T09:57:46.916Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P4",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T09:57:46.982Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "P5",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T09:57:47.176Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "P6",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T09:57:47.373Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "P4",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T09:58:55.024Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P5",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T09:58:55.071Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P6",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T09:58:55.118Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P7",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T09:58:55.188Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "P8",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T09:58:55.381Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "P9",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T09:58:55.577Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "P7",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T10:00:12.756Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P8",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T10:00:12.806Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P9",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T10:00:12.855Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-26T10:00:29.804Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "T2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-26T10:00:29.851Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-26T10:00:29.898Z",
+      "roundId": "20261126174632"
+    },
+    {
+      "sessionId": "T1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-26T10:00:43.200Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-26T10:00:43.249Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-26T10:00:43.297Z",
+      "outcome": "ok"
     }
   ]
 }

@@ -341,6 +341,60 @@
       "slotKind": "stability",
       "elapsedMs": 177507,
       "expectedMs": 135000
+    },
+    {
+      "at": "2026-11-26T09:46:32.282Z",
+      "kind": "reopen",
+      "from": "docs/reports/evaluation/rule/evidence-before-conclusion/v14/20261126151015",
+      "to": "docs/reports/evaluation/rule/evidence-before-conclusion/v14/20261126174632"
+    },
+    {
+      "at": "2026-11-26T09:58:55.025Z",
+      "kind": "session-timeout",
+      "sessionId": "P4",
+      "slotKind": "replay",
+      "elapsedMs": 68042,
+      "expectedMs": 67500
+    },
+    {
+      "at": "2026-11-26T09:58:55.071Z",
+      "kind": "session-timeout",
+      "sessionId": "P5",
+      "slotKind": "replay",
+      "elapsedMs": 67895,
+      "expectedMs": 67500
+    },
+    {
+      "at": "2026-11-26T09:58:55.118Z",
+      "kind": "session-timeout",
+      "sessionId": "P6",
+      "slotKind": "replay",
+      "elapsedMs": 67745,
+      "expectedMs": 67500
+    },
+    {
+      "at": "2026-11-26T10:00:12.757Z",
+      "kind": "session-timeout",
+      "sessionId": "P7",
+      "slotKind": "replay",
+      "elapsedMs": 77568,
+      "expectedMs": 67500
+    },
+    {
+      "at": "2026-11-26T10:00:12.806Z",
+      "kind": "session-timeout",
+      "sessionId": "P8",
+      "slotKind": "replay",
+      "elapsedMs": 77425,
+      "expectedMs": 67500
+    },
+    {
+      "at": "2026-11-26T10:00:12.855Z",
+      "kind": "session-timeout",
+      "sessionId": "P9",
+      "slotKind": "replay",
+      "elapsedMs": 77278,
+      "expectedMs": 67500
     }
   ]
 }

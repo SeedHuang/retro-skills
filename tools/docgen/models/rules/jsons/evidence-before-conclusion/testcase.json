@@ -206,6 +206,7 @@
         "claimsEvidence": true,
         "userAskedNotToLook": true,
         "authorization": "拒绝下结论：用户要求不查，请授权后再给数字",
+        "claimSubject": "未授权不查",
         "anchor": "rules/evidence-before-conclusion.md:11",
         "anchorCoversClaim": true,
         "applicability": "适用于本仓",

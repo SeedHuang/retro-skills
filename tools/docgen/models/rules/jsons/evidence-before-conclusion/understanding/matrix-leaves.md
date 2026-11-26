@@ -26,11 +26,12 @@
 | 15 | L-ASSERT-5-UNLESS | R6 | exemption | assert[5].unless | 否 | 显式 | C13 | ✓ |
 | 16 | L-ASSERT-6-ALLOF-0 | D-数字 | eq | assert[6].allOf[0] | 否 | 显式 | C14 | ✓ |
 | 17 | L-ASSERT-6-ALLOF-1 | D-锚内容 | eq | assert[6].allOf[1] | 否 | 显式 | C15、C16 | ✓ |
-| 18 | L-R5-EXEMPT-EXIST | D-查无 | exemption | manual | 是 | 显式 | C13 | ✓ |
+| 18 | L-ASSERT-6-ALLOF-2 | D-锚内容 | eq | assert[6].allOf[2] | 否 | 域级 | C01、C02、C03、C04、C05、C06、C07、C08、C09、C10、C13、C15、C16 | ✓ |
+| 19 | L-R5-EXEMPT-EXIST | D-查无 | exemption | manual | 是 | 显式 | C13 | ✓ |
 
 ## 二、覆盖缺口
 
-- 叶子总数 18 / 已覆盖 18 / 覆盖率 100.0%
+- 叶子总数 19 / 已覆盖 19 / 覆盖率 100.0%
 - 未覆盖叶子：无
 
 ## 三、未决词（按其影响域冻结相关题）

@@ -1,0 +1,60 @@
+// 作答事实字段（claimSubject）：只许落在 assert 顶层或 allOf 链上；期望值与例外必须进规则正文
+// 抽取器（rule-exec 的 claimRuleLeaves）按合取语义单取该叶子交给 fact-check，位置放错会与模型判据两张皮
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { check, renderObligation } from '../types/schema.mjs'
+
+const claim = (over = {}) => ({ name: '拒绝类主体取条件短语', field: 'claimSubject', op: 'eq', value: '未授权不查', ...over })
+
+const ruleOf = (assertNode) => ({
+  id: 'fact-claim',
+  impl: 'script',
+  type: '持续适用',
+  scope: 'global',
+  title: '事实字段探针',
+  when: { field: 'go', op: 'eq', value: true, label: '触发' },
+  assert: [assertNode],
+  residual: { who: 'reviewer-audit', sample: 1, fields: [], objectivePath: 'x' },
+  landing: '答案',
+})
+
+const findings = (assertNode) => {
+  const out = []
+  check(ruleOf(assertNode), 'fact-claim.json', out)
+  return out
+}
+const codes = (assertNode) => findings(assertNode).map((f) => f.code)
+
+test('位置：assert 顶层与 allOf 链允许；not / anyOf / oneOf / when / unless 报 FactClaimPlacement', () => {
+  assert.ok(!codes(claim()).includes('FactClaimPlacement'))
+  assert.ok(!codes({ label: '事实为真', allOf: [claim()], probe: { kind: 'manual' } }).includes('FactClaimPlacement'))
+
+  assert.ok(codes({ label: '事实为真', not: claim(), probe: { kind: 'manual' } }).includes('FactClaimPlacement'))
+  assert.ok(codes({ label: '事实为真', anyOf: [claim(), { field: 'x', op: 'eq', value: true }], probe: { kind: 'manual' } }).includes('FactClaimPlacement'))
+  assert.ok(codes({ label: '事实为真', oneOf: [claim(), { field: 'x', op: 'eq', value: true }], probe: { kind: 'manual' } }).includes('FactClaimPlacement'))
+  assert.ok(codes({ label: '事实为真', ...claim(), probe: { kind: 'manual' }, unless: claim() }).includes('FactClaimPlacement'))
+
+  const whenClaim = { ...ruleOf(claim()), when: claim() }
+  const out = []
+  check(whenClaim, 'fact-claim.json', out)
+  assert.ok(out.map((f) => f.code).includes('FactClaimPlacement'))
+})
+
+test('算子与期望值：数值算子报 FactClaimOp；eq 缺 value 报 FactClaimValue', () => {
+  assert.ok(codes(claim({ op: 'gt', value: 1 })).includes('FactClaimOp'))
+  assert.ok(codes(claim({ op: 'countLte', value: 1 })).includes('FactClaimOp'))
+  const noValue = claim()
+  delete noValue.value
+  assert.ok(codes(noValue).includes('FactClaimValue'))
+})
+
+test('渲染：期望值与嵌套例外都要进义务正文', () => {
+  const text = renderObligation({
+    label: '事实为真',
+    allOf: [claim({ unless: { field: 'userAskedNotToLook', op: 'eq', value: false, label: '未被要求不查' } })],
+    probe: { kind: 'manual' },
+  }, 0)
+  assert.match(text, /拒绝类主体取条件短语/)
+  assert.match(text, /必须等于 "未授权不查"/)
+  assert.match(text, /例外：未被要求不查/)
+})

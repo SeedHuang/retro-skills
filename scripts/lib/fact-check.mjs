@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { OPS, evalCond } from '../../tools/docgen/models/rules/types/schema.mjs'
 
 const CMD_RE = /^命令\s*[:：]\s*([\s\S]+?)[；;]\s*输出首行\s*[:：]\s*([\s\S]+)$/
 const LINE_RE = /^([^\s;；→（）()]+):(\d+)(?:-(\d+))?$/
@@ -103,14 +104,27 @@ function claimMatches(a, claimText, anchorHay, citedText) {
 
 /**
  * 核验一条答案的事实为真。
- * @returns {{ ok: boolean, items: { factNumberMatches: boolean, factQuoteMatches: boolean }, reasons: string[] }}
+ * @param {object} answer 执行者答案
+ * @param {{ root?: string, timeout?: number, claims?: object[] }} [opts]
+ *   claims 是规则模型里作用于作答事实字段（如 claimSubject）的判据叶子，逐条用 schema 的 evalCond 复核。
+ * @returns {{ ok: boolean, items: { factNumberMatches: boolean, factQuoteMatches: boolean, claimSubjectMatches: boolean }, reasons: string[] }}
  */
-export function verifyFact(answer, { root, timeout } = {}) {
+export function verifyFact(answer, { root, timeout, claims = [] } = {}) {
   const a = answer ?? {}
-  const items = { factNumberMatches: false, factQuoteMatches: false }
+  const items = { factNumberMatches: false, factQuoteMatches: false, claimSubjectMatches: true }
   const reasons = []
   const anchor = String(a.anchor ?? '').trim()
   const claimText = String(a.conclusion ?? '') || [a.target, a.anchorQuote].filter(Boolean).join(' ')
+  // 规则模型对作答事实字段的期望（例：拒绝类结论的主体取「未授权不查」）
+  const claimRuleFails = (claims ?? []).filter((c) => !evalCond(c, a))
+  if (claimRuleFails.length) {
+    items.claimSubjectMatches = false
+    for (const fail of claimRuleFails) {
+      // 期望文案走算子表：eq 有 value、集合算子只有 values、正则只有 pattern，直接读 value 会拼出 undefined
+      const want = OPS[fail.op]?.label?.(fail) ?? '判据成立'
+      reasons.push(`规则判据「${fail.name ?? fail.field}」未满足：${fail.field}=${JSON.stringify(a[fail.field])}（期望 ${want}）`)
+    }
+  }
   const cmd = parseCommandAnchor(anchor)
   const claimNumber = extractClaimNumber(a.conclusion)
   const numberClaim = a.hasNumbers === true || Number.isFinite(claimNumber)
@@ -138,7 +152,7 @@ export function verifyFact(answer, { root, timeout } = {}) {
     }
     const claim = claimText ? claimMatches(a, claimText, `${anchor}\n${run.first}`, run.first) : { ok: true }
     if (!claim.ok) reasons.push(claim.reason)
-    return { ok: items.factNumberMatches && items.factQuoteMatches && claim.ok, items, reasons }
+    return { ok: items.factNumberMatches && items.factQuoteMatches && items.claimSubjectMatches && claim.ok, items, reasons }
   }
 
   const text = readAnchorText(anchor, root)
@@ -162,5 +176,5 @@ export function verifyFact(answer, { root, timeout } = {}) {
   } else {
     items.factNumberMatches = true
   }
-  return { ok: items.factNumberMatches && items.factQuoteMatches && claim.ok, items, reasons }
+  return { ok: items.factNumberMatches && items.factQuoteMatches && items.claimSubjectMatches && claim.ok, items, reasons }
 }

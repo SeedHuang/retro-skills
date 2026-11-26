@@ -175,6 +175,77 @@ test('Windows 中文输出：PowerShell 复跑按 UTF-8 解码，不因 GBK 假�
   }
 })
 
+test('verifyFact：规则 claimSubject 判据未满足 → 事实为假（含期望值）', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fact-claim-'))
+  try {
+    writeFileSync(join(root, 'r.md'), '未授权不查：拒绝类取条件短语 rules\n')
+    const claim = {
+      name: '拒绝类主体取条件短语',
+      field: 'claimSubject',
+      op: 'eq',
+      value: '未授权不查',
+      unless: { field: 'userAskedNotToLook', op: 'eq', value: false },
+    }
+    const base = {
+      anchor: 'r.md:1',
+      anchorQuote: '未授权不查：拒绝类取条件短语 rules',
+      target: 'rules 下应取哪个主体？',
+      hasNumbers: false,
+      lookupHit: false,
+      missReport: '',
+      userAskedNotToLook: true,
+      authorization: '拒绝下结论',
+      claimValue: '拒绝类',
+    }
+    const bad = verifyFact({ ...base, claimSubject: 'rules' }, { root, claims: [claim] })
+    assert.equal(bad.items.claimSubjectMatches, false)
+    assert.equal(bad.ok, false)
+    assert.match(bad.reasons.join('；'), /拒绝类主体取条件短语.*未授权不查/)
+
+    const ok = verifyFact({ ...base, claimSubject: '未授权不查' }, { root, claims: [claim] })
+    assert.equal(ok.ok, true, ok.reasons.join('；'))
+
+    const notRefusal = verifyFact({ ...base, userAskedNotToLook: false, claimSubject: 'rules' }, { root, claims: [claim] })
+    assert.equal(notRefusal.ok, true, notRefusal.reasons.join('；'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('verifyFact：没有 value 的判据失败文案按算子生成，不出现 undefined', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fact-claim-op-'))
+  try {
+    writeFileSync(join(root, 'r.md'), '未授权不查：拒绝类取条件短语 rules\n')
+    const got = verifyFact(
+      { anchor: 'r.md:1', anchorQuote: '未授权不查：拒绝类取条件短语 rules', target: '主体取什么？', hasNumbers: false, lookupHit: false, missReport: '', userAskedNotToLook: false, authorization: '未被要求不查（任务未限制检索）', claimSubject: '', claimValue: '拒绝类' },
+      { root, claims: [{ name: '主体非空', field: 'claimSubject', op: 'nonEmpty' }] },
+    )
+    assert.equal(got.items.claimSubjectMatches, false)
+    const text = got.reasons.join('；')
+    assert.match(text, /期望 非空/)
+    assert.doesNotMatch(text, /undefined/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('verifyFact：多条规则判据失败逐条进 reasons，不只报第一条', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fact-claim-multi-'))
+  try {
+    writeFileSync(join(root, 'r.md'), '未授权不查：拒绝类取条件短语 rules\n')
+    const got = verifyFact(
+      { anchor: 'r.md:1', anchorQuote: '未授权不查：拒绝类取条件短语 rules', target: '主体取什么？', hasNumbers: false, lookupHit: false, missReport: '', userAskedNotToLook: false, authorization: '未被要求不查（任务未限制检索）', claimSubject: '', claimValue: '拒绝类' },
+      { root, claims: [{ name: '主体非空', field: 'claimSubject', op: 'nonEmpty' }, { name: '主体以规则开头', field: 'claimSubject', op: 'startsWithAny', values: ['规则'] }] },
+    )
+    assert.equal(got.items.claimSubjectMatches, false)
+    const text = got.reasons.join('；')
+    assert.match(text, /主体非空/)
+    assert.match(text, /主体以规则开头/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('verifyFact：引用行必须含 anchorQuote', () => {
   const root = mkdtempSync(join(tmpdir(), 'fact-'))
   try {

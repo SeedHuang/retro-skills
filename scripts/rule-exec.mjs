@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
+import { FACT_CLAIM_FIELDS } from '../tools/docgen/models/rules/types/schema.mjs'
 import { verifyFact } from './lib/fact-check.mjs'
 import { listJsonFiles } from './lib/scan.mjs'
 // 锚形态判据单源：与 wrap-answer 共用，禁止两套正则
@@ -134,13 +135,42 @@ export function anchorResolvable(anchor) {
 }
 
 /**
+ * 规则模型里作用于作答事实字段（当前 claimSubject）的判据叶子：交给 fact-check 复核。
+ * 模型缺文件/坏 JSON 时退回空数组（临时 root 的测试与历史规则不受影响；模型形态由 rules:gate 把关）。
+ */
+function claimRuleLeaves(ruleId, root = REPO) {
+  if (!ruleId) return []
+  const file = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'index.json')
+  if (!existsSync(file)) return []
+  let doc
+  try {
+    doc = readJson(file)
+  } catch {
+    return []
+  }
+  const out = []
+  // 只沿 assert 顶层与 allOf 链取叶子：与 schema 的 checkFactClaimPlacement 放行口径一致。
+  // anyOf / oneOf / not / when / unless 下的位置由 rules:gate 拦；这里若照取会按合取语义单判，丢掉择一或取反语义。
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return
+    if (FACT_CLAIM_FIELDS.includes(n.field)) {
+      out.push(n)
+      return
+    }
+    for (const x of Array.isArray(n.allOf) ? n.allOf : []) walk(x)
+  }
+  for (const a of doc.assert ?? []) walk(a)
+  return out
+}
+
+/**
  * 单份执行答案的机器项（spec §4.7）。
  * @returns {{ items: Record<string, boolean>, exemptions: string[], reasons: string[] }}
  */
 // factMatch 每次直接复跑 verifyFact：不做进程级缓存。缓存键只能覆盖答案字段、盖不住仓库状态，
 // 同一进程内复用会读到过期事实（复盘 §6.4 第 4 条）；实际调用也几乎无复用（judge 的 3 份 run 执行者互异，
 // precheck 与 judge 本来就是两个进程）。
-export function machineItems(answer, { skipFact = false } = {}) {
+export function machineItems(answer, { skipFact = false, ruleId } = {}) {
   const a = answer ?? {}
   const items = {}
   const exemptions = []
@@ -169,7 +199,7 @@ export function machineItems(answer, { skipFact = false } = {}) {
   set('anchorResolvable', typeof a.anchor === 'string' && anchorResolvable(a.anchor), '锚不可解析')
   // 复述的机械四项只用结构项；跳过事实复跑，避免每条 replay 重复执行作答里的命令
   if (!skipFact) {
-    const fact = verifyFact(a, { root: REPO })
+    const fact = verifyFact(a, { root: REPO, claims: claimRuleLeaves(ruleId) })
     set('factMatch', fact.ok, `事实为真：${fact.reasons.join('；') || '通过'}`)
   }
   return { items, exemptions, reasons }
@@ -271,7 +301,7 @@ export function machinePathFindings(answer) {
  * 原因复用校验器原文输出，不另写第二份判定逻辑。
  * @returns {{ ok: boolean, gate: 'record'|'precheck', reasons: string[] }}
  */
-export function validateExecAnswer(answer) {
+export function validateExecAnswer(answer, { ruleId } = {}) {
   const shapeErrors = []
   const missing = ANSWER_FIELDS.filter((f) => answer[f] === undefined)
   if (missing.length) shapeErrors.push(`answer 缺字段：${missing.join('、')}`)
@@ -286,7 +316,7 @@ export function validateExecAnswer(answer) {
     return { ok: false, gate: 'precheck', reasons: pathFields.map((f) => `answer.${f} 含机器绝对路径（换机不可复现）`) }
   }
 
-  const machine = machineItems(answer)
+  const machine = machineItems(answer, { ruleId })
   const failed = machine.reasons.length > 0 || Object.values(machine.items).some((v) => v === false)
   return failed ? { ok: false, gate: 'precheck', reasons: machine.reasons.length ? machine.reasons : ['机器项未过'] } : { ok: true, gate: 'precheck', reasons: [] }
 }
@@ -434,7 +464,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     }
   }
   const submittedAt = new Date().toISOString()
-  const verdict = validateExecAnswer(answer)
+  const verdict = validateExecAnswer(answer, { ruleId })
 
   if (!verdict.ok) {
     const submission = {
@@ -1073,7 +1103,7 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
 
     const rows = three.map(({ run }) => {
       const answer = run.answer ?? {}
-      const machine = machineItems(answer)
+      const machine = machineItems(answer, { ruleId })
       const selfErrors = validateSelfCheck(answer)
       const self = answer.selfCheck ?? {}
       const missing = OBLIGATIONS.filter((id) => self[id]?.status === 'missing')

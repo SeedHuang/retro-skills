@@ -383,6 +383,42 @@
       "explicit": true
     },
     {
+      "leafId": "L-ASSERT-6-ALLOF-2",
+      "domain": "D-锚内容",
+      "questionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C13",
+        "C15",
+        "C16"
+      ],
+      "domainQuestionIds": [
+        "C01",
+        "C02",
+        "C03",
+        "C04",
+        "C05",
+        "C06",
+        "C07",
+        "C08",
+        "C09",
+        "C10",
+        "C13",
+        "C15",
+        "C16"
+      ],
+      "covered": true,
+      "explicit": false
+    },
+    {
       "leafId": "L-R5-EXEMPT-EXIST",
       "domain": "D-查无",
       "questionIds": [
@@ -407,8 +443,8 @@
   ],
   "unassigned": [],
   "coverage": {
-    "leaves": 18,
-    "covered": 18,
+    "leaves": 19,
+    "covered": 19,
     "rate": 1
   }
 }

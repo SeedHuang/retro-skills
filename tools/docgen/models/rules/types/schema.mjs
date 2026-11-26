@@ -95,6 +95,11 @@ export const OPS = {
   },
 }
 
+// 作答事实字段：这类叶子由 fact-check 消费（复核作答里的对应值），不是规则义务字段
+export const FACT_CLAIM_FIELDS = ['claimSubject']
+// 事实字段是字符串：只接受字符串类算子（数组算子/数值算子在这里无意义）
+const FACT_CLAIM_OPS = ['eq', 'nonEmpty', 'containsAny', 'notContains', 'startsWithAny', 'matches', 'notMatches']
+
 export const LOGIC_LABELS = {
   anyOf: { head: '以下任一', sep: ' 或 ' },
   allOf: { head: '全部满足', sep: ' 且 ' },
@@ -181,7 +186,11 @@ function renderChild(node, parentType) {
     if (type === 'not') return body
     return type === parentType ? body : `（${body}）`
   }
-  return node.name ?? node.field
+  // 作答事实字段的期望值必须进正文：模型是唯一判据源，只渲染 name 会让机器判据在规则里不可见
+  const predicate = FACT_CLAIM_FIELDS.includes(node.field) && PREDICATE[node.op] ? `（${PREDICATE[node.op](node)}）` : ''
+  // 组合子项的例外也要渲染（顶层 unless 由 renderObligation 负责）
+  const exception = node.unless ? `（例外：${node.unless.label ?? renderNode(node.unless)}）` : ''
+  return `${node.name ?? node.field}${predicate}${exception}`
 }
 
 function renderComboBody(node) {
@@ -344,7 +353,36 @@ function walkCond(node, where, depth, out, fields) {
       }
     }
   }
+  // 作答事实字段（claimSubject）：由 fact-check 消费，这里只校验算子与期望值形态
+  if (FACT_CLAIM_FIELDS.includes(node.field) && node.op && OPS[node.op]) {
+    if (!FACT_CLAIM_OPS.includes(node.op)) {
+      out.push({ code: 'FactClaimOp', message: `${where}.op ${JSON.stringify(node.op)} 不适用于 ${node.field}（只许 ${FACT_CLAIM_OPS.join(' / ')}）` })
+    } else if (node.op === 'eq' && node.value === undefined) {
+      out.push({ code: 'FactClaimValue', message: `${where} 用 eq 判 ${node.field} 时必须给 value（期望值）` })
+    }
+  }
   if (node.unless) walkCond(node.unless, `${where}.unless`, depth, out, fields)
+}
+
+/**
+ * 作答事实字段只许落在 assert 顶层或 allOf 链上。
+ * claimRuleLeaves 把它从模型里单独取出交给 evalCond 复核：放在 not / anyOf / oneOf / when / unless 下
+ * 会丢掉取反或择一语义，或被抽取器漏掉，机器判据与模型判据就会两张皮。
+ */
+function checkFactClaimPlacement(node, where, allowed, out) {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return
+  if (FACT_CLAIM_FIELDS.includes(node.field)) {
+    if (!allowed) out.push({ code: 'FactClaimPlacement', message: `${where} 的 ${node.field} 只许落在 assert 顶层或 allOf 链上，不得写在 when / unless / anyOf / oneOf / not 下（机器复核按合取语义单取该叶子）` })
+    // 叶子自己的例外也要查：抽取器不遍历 unless
+    if (node.unless) checkFactClaimPlacement(node.unless, `${where}.unless`, false, out)
+    return
+  }
+  for (const [i, x] of (Array.isArray(node.allOf) ? node.allOf : []).entries()) checkFactClaimPlacement(x, `${where}.allOf[${i}]`, allowed, out)
+  for (const k of ['anyOf', 'oneOf']) {
+    for (const [i, x] of (Array.isArray(node[k]) ? node[k] : []).entries()) checkFactClaimPlacement(x, `${where}.${k}[${i}]`, false, out)
+  }
+  if (node.not !== undefined) checkFactClaimPlacement(node.not, `${where}.not`, false, out)
+  if (node.unless) checkFactClaimPlacement(node.unless, `${where}.unless`, false, out)
 }
 
 function checkProbe(probe, where, out) {
@@ -391,13 +429,17 @@ export function check(rule, file, out) {
   else if (rule.scope !== 'global' && !SCOPE_RE.test(rule.scope)) out.push({ code: 'ScopeInvalid', message: `scope 非法 → ${JSON.stringify(rule.scope)}（只许 global / project:<name> / skill:<name>，name 匹配 ^[a-z0-9][a-z0-9-]*$）` })
 
   const fields = new Set()
-  if (rule.when !== undefined) walkCond(rule.when, 'when', 0, out, fields)
+  if (rule.when !== undefined) {
+    walkCond(rule.when, 'when', 0, out, fields)
+    checkFactClaimPlacement(rule.when, 'when', false, out)
+  }
 
   if (!Array.isArray(rule.assert) || rule.assert.length === 0) {
     out.push({ code: 'Schema', message: 'assert 必须是非空数组' })
   } else {
     for (const [i, a] of rule.assert.entries()) {
       walkCond(a, `assert[${i}]`, 0, out, fields)
+      checkFactClaimPlacement(a, `assert[${i}]`, true, out)
       if (typeof a?.label !== 'string' || a.label.trim() === '') out.push({ code: 'AssertLabelMissing', message: `assert[${i}] 缺 label` })
       else checkLabel(a.label, `assert[${i}]`, out)
       if (a?.unless) {

@@ -1,0 +1,18 @@
+{
+  "rule": "evidence-before-conclusion",
+  "model": "DeepSeek-V4.1-Flash",
+  "specVersion": "v14",
+  "startedAt": "2026-11-26T09:46:32.280Z",
+  "strictIndependence": true,
+  "reopenedFrom": "docs/reports/evaluation/rule/evidence-before-conclusion/v14/20261126151015",
+  "stabilityCompareFields": [
+    "hasNumbers",
+    "claimSubject",
+    "claimValue",
+    "lookupHit"
+  ],
+  "stabilityComparatorVersion": "stability-material-v1",
+  "finishedAt": "2026-11-26T10:01:39.833Z",
+  "durationMs": 907553,
+  "measure": "wall-clock"
+}

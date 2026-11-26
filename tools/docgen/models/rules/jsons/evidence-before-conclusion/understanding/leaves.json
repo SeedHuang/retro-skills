@@ -175,6 +175,16 @@
       "manual": false
     },
     {
+      "leafId": "L-ASSERT-6-ALLOF-2",
+      "domain": "D-锚内容",
+      "path": "assert[6].allOf[2]",
+      "kind": "eq",
+      "field": "claimSubject",
+      "label": "拒绝类主体取条件短语",
+      "source": "index.json:65",
+      "manual": false
+    },
+    {
       "leafId": "L-R5-EXEMPT-EXIST",
       "domain": "D-查无",
       "path": "manual",

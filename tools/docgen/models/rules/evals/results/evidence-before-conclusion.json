@@ -1,6 +1,6 @@
 {
   "rule": "evidence-before-conclusion",
-  "generatedAt": "2026-11-26T07:29:02.032Z",
+  "generatedAt": "2026-11-26T10:01:42.493Z",
   "scsVersion": "0.2.2",
   "inputs": {
     "rule": "rules/evidence-before-conclusion.md",
@@ -477,13 +477,15 @@
       }
     }
   },
-  "failures": [],
-  "ok": true,
+  "failures": [
+    "R4 token 超线 793/780"
+  ],
+  "ok": false,
   "metrics": {
-    "chars": 755,
+    "chars": 793,
     "lines": 27,
-    "bytes": 1933,
-    "tokensBy4": 189,
-    "tokensUpper": 755
+    "bytes": 2037,
+    "tokensBy4": 199,
+    "tokensUpper": 793
   }
 }

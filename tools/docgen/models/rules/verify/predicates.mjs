@@ -10,6 +10,7 @@ const FIELD_DOMAINS = {
   anchor: 'D-锚形态',
   anchorCoversClaim: 'D-锚内容',
   factQuoteMatches: 'D-锚内容',
+  claimSubject: 'D-锚内容',
   applicability: 'D-范围',
   target: 'D-目标',
   numbersCommand: 'D-数字',
