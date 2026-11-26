@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { classifyRule, completenessKind, loadRuleState } from './rule-eval-state.mjs'
+import { TTL_MS, lockPath } from './proc-lock.mjs'
 
 const SRC = join(process.cwd(), 'tools', 'docgen', 'models', 'rules', 'jsons', 'evidence-before-conclusion')
 
@@ -309,5 +310,25 @@ test('completenessKind 边界：out-of-spec / status 空 / 复述缺 / 派生缺
   assert.equal(completenessKind({ ...base, uEntries: [okU], eEntries: [okE], runLookup: () => false }).kind, 'unknown')
   assert.equal(completenessKind({ ...base, uEntries: [okU], eEntries: [okE], uVersion: 'v9', eVersion: 'v9', runLookup: (rid) => (rid === 'a' ? 'v9' : 'v13') }).kind, 'partial')
   assert.equal(completenessKind({ ...base, uEntries: [okU], eEntries: [okE], runLookup: () => null }).kind, 'partial')
+})
+
+test('lock 三态：坏锁 JSON → stale+malformed；活 pid 超 TTL → stale；活 pid 未超期 → live', () => {
+  const { root, rule } = makeRule({})
+  try {
+    const p = lockPath(root, rule)
+    mkdirSync(dirname(p), { recursive: true })
+
+    writeFileSync(p, '{bad json')
+    assert.deepEqual(loadRuleState(root, rule).lock, { state: 'stale', lockId: null, pid: null, malformed: true })
+
+    writeFileSync(p, JSON.stringify({ lockId: 's1:demo:M1', pid: process.pid, startedAt: new Date(Date.now() - TTL_MS - 60000).toISOString() }))
+    assert.equal(loadRuleState(root, rule).lock.state, 'stale')
+
+    writeFileSync(p, JSON.stringify({ lockId: 's1:demo:M1', pid: process.pid, startedAt: new Date().toISOString() }))
+    const live = loadRuleState(root, rule).lock
+    assert.equal(live.state, 'live')
+    assert.equal(live.lockId, 's1:demo:M1')
+    assert.equal(live.pid, process.pid)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 

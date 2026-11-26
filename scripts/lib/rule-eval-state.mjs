@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { basename, join } from 'node:path'
 import { checkQuestions } from '../../tools/docgen/models/rules/verify/question-check.mjs'
 import { reportRoundDirs } from './report-dirs.mjs'
+import { lockIsLive, lockPath, readLockFile } from './proc-lock.mjs'
 
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 const isFile = (p) => existsSync(p) && statSync(p).isFile()
@@ -281,22 +282,14 @@ function readJsonSafe(p) {
 }
 
 function readLock(root, rule) {
-  const p = join(root, 'tmp', 'rule-eval-locks', `${rule}.lock`)
-  if (!isFile(p)) return { state: 'free', lockId: null, pid: null }
-  try {
-    const j = readJson(p)
-    const alive = pidAlive(j.pid)
-    const started = Date.parse(j.startedAt)
-    const expired = !Number.isFinite(started) || Date.now() - started > 120 * 60 * 1000
-    return { state: alive && !expired ? 'live' : 'stale', lockId: j.lockId ?? null, pid: j.pid ?? null }
-  } catch {
-    return { state: 'stale', lockId: null, pid: null, malformed: true }
+  const got = readLockFile(lockPath(root, rule))
+  if (!got.exists) return { state: 'free', lockId: null, pid: null }
+  if (got.malformed) return { state: 'stale', lockId: null, pid: null, malformed: true }
+  return {
+    state: lockIsLive(got.raw) ? 'live' : 'stale',
+    lockId: got.raw.lockId ?? null,
+    pid: got.raw.pid ?? null,
   }
-}
-
-function pidAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 0) return false
-  try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' }
 }
 
 export function classifyRule(s) {

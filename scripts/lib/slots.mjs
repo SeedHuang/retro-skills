@@ -1,9 +1,11 @@
 // 4 槽调度账本（会话级编排）：<execDir>/scheduling.json 互斥读写 + 计时区间开合
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { closeInterval, stampInterval } from './timing.mjs'
 import { appendDeviation } from './deviations.mjs'
 import { formatSpecSha } from './format-spec.mjs'
+import { roundIdFromExecDir } from './session.mjs'
+import { sleepSync } from './proc-lock.mjs'
 
 export const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600
@@ -26,22 +28,12 @@ const fail = (exitCode, message) => {
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 const emptyState = () => ({ limit: SLOT_LIMIT, active: [], peak: 0, events: [] })
 const toDate = (now) => (now === undefined ? new Date() : now instanceof Date ? now : new Date(now))
-const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
 /** 计时基址：understanding 与 execution 同级，落在 <rule>/understanding/timing；其余落 <execDir>/timing */
 const timingBaseOf = (execDir, kind) => (kind === 'understanding' ? join(dirname(execDir), 'understanding') : execDir)
 
-/** 活动轮的 roundId：eval-run.json 的 reportDir basename（Task 3 抽出 currentRoundId 后替换） */
-function roundIdOf(execDir) {
-  const ptr = join(execDir, 'eval-run.json')
-  if (!existsSync(ptr)) return 'no-active-round'
-  try {
-    const dir = readJson(ptr)?.reportDir
-    return dir ? basename(String(dir)) : 'no-active-round'
-  } catch {
-    return 'no-active-round'
-  }
-}
+/** 活动轮 roundId：单源在 session.roundIdFromExecDir，缺指针时记占位值 */
+const roundIdOf = (execDir) => roundIdFromExecDir(execDir) ?? 'no-active-round'
 
 export function readSlots(execDir) {
   const file = ledgerFile(execDir)
@@ -91,7 +83,7 @@ function withLock(execDir, fn) {
         }
         throw fail(2, `调度账本被占用：${lock}`)
       }
-      sleep(LOCK_RETRY_MS[i])
+      sleepSync(LOCK_RETRY_MS[i])
     }
   }
   try {

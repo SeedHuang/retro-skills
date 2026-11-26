@@ -2,12 +2,8 @@
 // spec：docs/superpowers/specs/2026-11-23-rule-eval-state-probe-design.md §2.2 / §6 / §7
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { TTL_MS, lockIsLive, lockPath, readLockFile, sessionLockPath, sleepSync } from './proc-lock.mjs'
 
-export const TTL_MS = 120 * 60 * 1000
-
-export const lockDir = (root) => join(root, 'tmp', 'rule-eval-locks')
-export const lockPath = (root, rule) => join(lockDir(root), `${rule}.lock`)
-export const sessionLockPath = (root, session) => join(lockDir(root), `${session}.session.lock`)
 export const sessionDir = (root, session) => join(root, 'docs', 'reports', 'evaluation', 'rule', `${session}-batch`)
 export const sessionFile = (root, session) => join(sessionDir(root, session), 'session.json')
 
@@ -18,7 +14,6 @@ function fail(exitCode, message, code = 'session_invalid') {
   return e
 }
 
-const isFile = (p) => existsSync(p) && statSync(p).isFile()
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 
@@ -33,29 +28,6 @@ function writeJsonAtomic(file, obj) {
 export function defaultSessionId(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
-}
-
-function pidAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 0) return false
-  try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' }
-}
-
-function readLockFile(p) {
-  if (!isFile(p)) return { exists: false, raw: null, malformed: false }
-  try {
-    const j = readJson(p)
-    if (!j || typeof j !== 'object' || Array.isArray(j)) return { exists: true, raw: null, malformed: true }
-    return { exists: true, raw: j, malformed: false }
-  } catch {
-    return { exists: true, raw: null, malformed: true }
-  }
-}
-
-function lockIsLive(raw, ttlMs = TTL_MS) {
-  if (!raw) return false
-  const started = Date.parse(raw.startedAt)
-  const expired = !Number.isFinite(started) || Date.now() - started > ttlMs
-  return pidAlive(raw.pid) && !expired
 }
 
 function describeStale(raw, malformed) {
@@ -109,15 +81,15 @@ export function releaseRuleLock({ root, rule, lockId }) {
   rmSync(p, { force: true })
 }
 
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
+/** 会话锁等待上限（ms）：默认值单源在此；可经 begin/end 的 lockWaitMs 注入，测试据此缩短等待 */
+export const SESSION_LOCK_WAIT_MS = 5000
 
-/** 会话账本单写者锁：EEXIST 时短轮询；僵死则警告后替换 */
-function acquireSessionLock(root, session, ttlMs = TTL_MS) {
+/** 会话账本单写者锁：EEXIST 时短轮询；僵死则警告后替换；超过 waitMs 仍被活锁占用 → exit 2 */
+function acquireSessionLock(root, session, { ttlMs = TTL_MS, waitMs = SESSION_LOCK_WAIT_MS } = {}) {
+  if (!Number.isFinite(waitMs) || waitMs < 0) throw fail(2, `会话锁等待上限非法：${waitMs}（需 >= 0 的毫秒数）`, 'bad_lock_wait')
   const p = sessionLockPath(root, session)
   mkdirSync(dirname(p), { recursive: true })
-  const deadline = Date.now() + 5000
+  const deadline = Date.now() + waitMs
   for (;;) {
     try {
       const fd = openSync(p, 'wx')
@@ -158,14 +130,14 @@ function specVersionOf(root, rule) {
   }
 }
 
-/** 开始一次 rule × model 评测：先获取 rule 锁，再写会话账本 start 条目 */
-export function beginSession({ root, session, rule, model, specVersion }) {
+/** 开始一次 rule × model 评测：先获取 rule 锁，再写会话账本 start 条目（lockWaitMs 只影响会话锁等待上限） */
+export function beginSession({ root, session, rule, model, specVersion, lockWaitMs }) {
   const sid = session ?? defaultSessionId()
   const sv = specVersion ?? specVersionOf(root, rule)
   const { lockId } = acquireRuleLock({ root, rule, model, session: sid })
   let lock
   try {
-    lock = acquireSessionLock(root, sid)
+    lock = acquireSessionLock(root, sid, { waitMs: lockWaitMs })
     const file = sessionFile(root, sid)
     const ledger = existsSync(file)
       ? readLedger(file)
@@ -184,13 +156,13 @@ export function beginSession({ root, session, rule, model, specVersion }) {
   }
 }
 
-/** 结束一次评测：校验 status / 匹配未结束记录与 lockId，写 end 后释放 rule 锁 */
-export function endSession({ root, session, rule, model, status, report, lockId }) {
+/** 结束一次评测：校验 status / 匹配未结束记录与 lockId，写 end 后释放 rule 锁（lockWaitMs 只影响会话锁等待上限） */
+export function endSession({ root, session, rule, model, status, report, lockId, lockWaitMs }) {
   const STATUSES = new Set(['pass', 'fail', 'partial', 'aborted'])
   if (!STATUSES.has(status)) throw fail(2, `--status 非法：${status}（只认 pass|fail|partial|aborted）`, 'bad_status')
   const sid = session ?? (lockId ? String(lockId).split(':')[0] : null)
   if (!sid) throw fail(2, 'end 需要 --session 或 --lock-id', 'missing_session')
-  const lock = acquireSessionLock(root, sid)
+  const lock = acquireSessionLock(root, sid, { waitMs: lockWaitMs })
   try {
     const file = sessionFile(root, sid)
     if (!existsSync(file)) throw fail(2, `会话账本不存在：${sid}`, 'session_missing')

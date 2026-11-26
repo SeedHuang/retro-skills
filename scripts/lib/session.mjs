@@ -15,17 +15,23 @@ export const sessionIdError = (id) => {
   return null
 }
 
-/** 活动轮 roundId：eval-run.json.reportDir 的 basename；缺指针 / 缺 reportDir / 不可解析一律抛错 */
-export function currentRoundId(root, rule) {
-  const ptr = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json')
+/** 活动轮指针文件：<rule>/execution/eval-run.json */
+const roundPointer = (root, rule) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json')
+
+/** 读指针；缺文件 / 不可解析 → 抛错 */
+function readPointer(ptr) {
   if (!existsSync(ptr)) throw new Error(`缺少活动轮指针：${ptr}`)
-  let doc
   try {
-    doc = JSON.parse(readFileSync(ptr, 'utf8').replace(/^\uFEFF/, ''))
+    return JSON.parse(readFileSync(ptr, 'utf8').replace(/^\uFEFF/, ''))
   } catch {
     throw new Error(`活动轮指针不可解析：${ptr}`)
   }
-  const dir = doc?.reportDir
+}
+
+/** 活动轮 roundId：eval-run.json.reportDir 的 basename；缺指针 / 缺 reportDir / 不可解析一律抛错 */
+export function currentRoundId(root, rule) {
+  const ptr = roundPointer(root, rule)
+  const dir = readPointer(ptr)?.reportDir
   if (!dir) throw new Error(`活动轮指针缺 reportDir：${ptr}`)
   return basename(String(dir))
 }
@@ -39,16 +45,24 @@ export function safeCurrentRoundId(root, rule) {
   }
 }
 
+/** 从执行目录自带的 eval-run.json 取 roundId（调度账本用）；缺文件 / 坏 JSON / 缺 reportDir → null */
+export function roundIdFromExecDir(execDir) {
+  try {
+    const dir = readPointer(join(execDir, 'eval-run.json'))?.reportDir
+    return dir ? basename(String(dir)) : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * 严格轮：活动轮 run.json 明确写 `strictIndependence:true`。
  * 缺指针 / 缺 run.json / 旧轮（无该字段）一律 false——只有显式 strict 才禁止回退旧平铺打点。
  */
 export function isStrictRound(root, rule) {
-  const ptr = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json')
-  if (!existsSync(ptr)) return false
   let doc
   try {
-    doc = JSON.parse(readFileSync(ptr, 'utf8').replace(/^\uFEFF/, ''))
+    doc = readPointer(roundPointer(root, rule))
   } catch {
     return false
   }

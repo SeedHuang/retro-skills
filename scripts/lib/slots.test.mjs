@@ -14,6 +14,18 @@ const setRound = (dir, name) =>
 const timingOf = (dir, roundName, kind, sessionId) => join(dir, 'timing', 'm1', roundName, kind, `${sessionId}.json`)
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
+test('指针缺失 / 坏 JSON / 缺 reportDir → roundId 记 no-active-round，账本照常落盘', () => {
+  const dir = exec()
+  try {
+    const at = new Date('2026-01-01T00:00:00.000Z')
+    assert.equal(acquireSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S1', now: at }).active[0].roundId, 'no-active-round')
+    writeFileSync(join(dir, 'eval-run.json'), '{bad json')
+    assert.equal(acquireSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S2', now: at }).active[1].roundId, 'no-active-round')
+    writeFileSync(join(dir, 'eval-run.json'), JSON.stringify({ startedAt: '2026-01-01T00:00:00.000Z' }))
+    assert.equal(acquireSlot(dir, { modelId: 'm1', kind: 'exec', sessionId: 'S3', now: at }).active[2].roundId, 'no-active-round')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
 test('第 5 个占槽被拒，峰值停在 4', () => {
   const dir = exec()
   try {
