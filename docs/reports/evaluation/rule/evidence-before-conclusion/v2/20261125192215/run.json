@@ -4,5 +4,6 @@
   "specVersion": "v2",
   "startedAt": "2026-11-25T11:22:15.987Z",
   "strictIndependence": true,
-  "reopenedFrom": "docs/reports/evaluation/rule/20261125124607-evidence-before-conclusion-four-dim"
+  "reopenedFrom": "docs/reports/evaluation/rule/20261125124607-evidence-before-conclusion-four-dim",
+  "abandoned": true
 }

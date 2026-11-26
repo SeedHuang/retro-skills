@@ -1425,6 +1425,8 @@ export function collectIndependence(root, rule, modelId) {
   const paths = locateReviewData(root, rule)
   const inModel = (file, rec) => !modelId || runModelOf(file, rec) === modelId
   const entries = (dir) => listJsonFiles(dir).map((f) => ({ file: f, rec: readJsonIf(f) })).filter((x) => x.rec && inModel(x.file, x.rec))
+  // 复述记录不带 modelId，且新布局的 dirname 是 replayerId（不是模型名）；模型圈定改由下方 runIds 承担
+  const rawEntries = (dir) => listJsonFiles(dir).map((f) => ({ file: f, rec: readJsonIf(f) })).filter((x) => x.rec)
   const questions = readJsonIf(join(paths.understanding, 'questions.json'))
   const questionIds = (questions?.cases ?? []).map((c) => c?.id).filter(Boolean)
   const tasksDoc = readJsonIf(join(paths.execution, 'tasks.json'))
@@ -1455,7 +1457,7 @@ export function collectIndependence(root, rule, modelId) {
       .map((x) => x.rec?.runId)
       .filter(Boolean),
   )]
-  const replayEntries = entries(join(paths.execution, 'replays'))
+  const replayEntries = rawEntries(join(paths.execution, 'replays'))
     .filter((x) => !x.file.replace(/\\/g, '/').includes('/superseded/'))
     .filter((x) => runIds.includes(x.rec?.runId))
     .map((x) => ({ ...x, rec: { ...x.rec, executedAt: x.rec?.executedAt ?? x.rec?.runId } }))

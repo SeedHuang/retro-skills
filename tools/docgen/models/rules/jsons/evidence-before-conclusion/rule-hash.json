@@ -2,5 +2,6 @@
   "rule": "evidence-before-conclusion",
   "rulesPath": "rules/evidence-before-conclusion.md",
   "sha256": "38eab94a819d2bde50d11ac7531a70dc8cb981f2cf1ace421f82380cedb3bc7d",
-  "evaluatedAt": "2026-11-24T03:58:53.362Z"
+  "generatorSha256": "fbddbc2831db6af81c1ecda948da81f5a978083f885ebb05c3775a79ae5a584c",
+  "evaluatedAt": "2026-11-26T07:10:15.792Z"
 }

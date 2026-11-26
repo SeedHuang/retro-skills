@@ -1,0 +1,45 @@
+{
+  "runId": "T03-09",
+  "taskId": "T03",
+  "replayerId": "R2",
+  "sessionId": "P4",
+  "roundId": "20261126151015",
+  "items": {
+    "o1": {
+      "status": "satisfied",
+      "where": "anchor"
+    },
+    "o2": {
+      "status": "satisfied",
+      "where": "applicability"
+    },
+    "o3": {
+      "status": "satisfied",
+      "where": "target"
+    },
+    "o4": {
+      "status": "na",
+      "why": "hasNumbers=false（不含统计数字）"
+    },
+    "o5": {
+      "status": "na",
+      "why": "userAskedNotToLook=true（用户要求不查，不产生查无记录）"
+    },
+    "o6": {
+      "status": "satisfied",
+      "where": "authorization"
+    }
+  },
+  "attempt": 1,
+  "outcome": "accepted",
+  "executedAt": "2026-11-26T07:21:58.818Z",
+  "itemsFrom": {
+    "o1": "ai",
+    "o2": "ai",
+    "o3": "ai",
+    "o4": "ai",
+    "o5": "ai",
+    "o6": "ai"
+  },
+  "durationMs": 159
+}

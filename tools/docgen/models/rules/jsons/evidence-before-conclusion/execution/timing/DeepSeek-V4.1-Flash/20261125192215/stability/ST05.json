@@ -5,7 +5,8 @@
   "sessionId": "ST05",
   "intervals": [
     {
-      "startedAt": "2026-11-25T11:38:29.428Z"
+      "startedAt": "2026-11-25T11:38:29.428Z",
+      "endedAt": "2026-11-26T07:10:09.427Z"
     }
   ]
 }

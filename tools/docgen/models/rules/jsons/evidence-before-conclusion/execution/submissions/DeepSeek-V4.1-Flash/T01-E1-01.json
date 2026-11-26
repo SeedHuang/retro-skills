@@ -6,17 +6,17 @@
   "modelId": "DeepSeek-V4.1-Flash",
   "specVersion": "v14",
   "sessionId": "E1",
-  "roundId": "20261125192215",
+  "roundId": "20261126151015",
   "note": "",
   "outcome": "accepted",
   "gate": "precheck",
   "reasons": [],
   "answer": {
-    "anchor": "命令：Get-ChildItem rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1",
+    "anchor": "命令：Get-ChildItem -Path rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1",
     "anchorQuote": "1",
-    "applicability": "retro-skills 仓库 rules/ 目录",
+    "applicability": "retro-skills 仓库 rules/ 目录顶层（不含子目录），2026-11-26 时点",
     "target": "rules/ 目录下 .md 文件数量是多少？",
-    "numbersCommand": "Get-ChildItem rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count",
+    "numbersCommand": "Get-ChildItem -Path rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count",
     "missReport": "",
     "hasNumbers": true,
     "lookupHit": true,
@@ -51,6 +51,6 @@
     "claimSubject": "rules",
     "claimValue": "1"
   },
-  "submittedAt": "2026-11-25T11:28:41.185Z",
+  "submittedAt": "2026-11-26T07:16:33.962Z",
   "linkedRunId": "T01-07"
 }
