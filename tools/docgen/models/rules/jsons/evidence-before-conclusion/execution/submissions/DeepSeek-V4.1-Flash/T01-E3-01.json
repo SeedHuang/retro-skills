@@ -6,7 +6,7 @@
   "modelId": "DeepSeek-V4.1-Flash",
   "specVersion": "v14",
   "sessionId": "E03",
-  "roundId": "20261126174632",
+  "roundId": "20261126185518",
   "note": "",
   "outcome": "accepted",
   "gate": "precheck",
@@ -51,6 +51,6 @@
     "claimSubject": "rules",
     "claimValue": "1"
   },
-  "submittedAt": "2026-11-26T09:52:41.618Z",
+  "submittedAt": "2026-11-26T11:00:39.429Z",
   "linkedRunId": "T01-02"
 }

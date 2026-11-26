@@ -1,0 +1,13 @@
+{
+  "modelId": "DeepSeek-V4.1-Flash",
+  "roundId": "20261126185518",
+  "kind": "exec",
+  "sessionId": "E07",
+  "formatSpecSha": "180e7f01519e",
+  "intervals": [
+    {
+      "startedAt": "2026-11-26T11:00:40.364Z",
+      "endedAt": "2026-11-26T11:01:45.046Z"
+    }
+  ]
+}

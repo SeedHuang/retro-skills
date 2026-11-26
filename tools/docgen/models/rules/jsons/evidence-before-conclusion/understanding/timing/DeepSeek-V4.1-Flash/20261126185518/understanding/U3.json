@@ -1,0 +1,12 @@
+{
+  "modelId": "DeepSeek-V4.1-Flash",
+  "roundId": "20261126185518",
+  "kind": "understanding",
+  "sessionId": "U3",
+  "intervals": [
+    {
+      "startedAt": "2026-11-26T10:55:25.467Z",
+      "endedAt": "2026-11-26T10:59:24.013Z"
+    }
+  ]
+}

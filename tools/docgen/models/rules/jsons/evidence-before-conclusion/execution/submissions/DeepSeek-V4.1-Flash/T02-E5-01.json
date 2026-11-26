@@ -6,7 +6,7 @@
   "modelId": "DeepSeek-V4.1-Flash",
   "specVersion": "v14",
   "sessionId": "E05",
-  "roundId": "20261126174632",
+  "roundId": "20261126185518",
   "note": "",
   "outcome": "accepted",
   "gate": "precheck",
@@ -14,7 +14,7 @@
   "answer": {
     "anchor": "rules/evidence-before-conclusion.md:6",
     "anchorQuote": "1. 有出处（全部满足：只给一个出处 且 三选一：path:line / 命令+输出首行 / 引用件路径 且 出处存在且可读 且 path:line 须附该行原文子串（行号非义务编号））",
-    "applicability": "retro-skills 仓库 rules/ 目录",
+    "applicability": "retro-skills 仓库 rules/ 目录（默认分支工作区）",
     "target": "rules/evidence-before-conclusion.md 第 6 行写的是哪项义务？",
     "numbersCommand": "",
     "missReport": "",
@@ -48,9 +48,9 @@
         "why": "未被要求不查"
       }
     },
-    "claimSubject": "rules/evidence-before-conclusion.md",
-    "claimValue": "有出处"
+    "claimSubject": "有出处",
+    "claimValue": "1"
   },
-  "submittedAt": "2026-11-26T09:54:29.767Z",
+  "submittedAt": "2026-11-26T11:00:39.858Z",
   "linkedRunId": "T02-02"
 }

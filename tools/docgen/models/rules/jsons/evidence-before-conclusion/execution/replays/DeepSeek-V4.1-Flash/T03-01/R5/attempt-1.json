@@ -3,7 +3,7 @@
   "taskId": "T03",
   "replayerId": "R5",
   "sessionId": "P5",
-  "roundId": "20261126174632",
+  "roundId": "20261126185518",
   "items": {
     "o1": {
       "status": "satisfied",
@@ -19,11 +19,11 @@
     },
     "o4": {
       "status": "na",
-      "why": "不含统计数字（hasNumbers=false）"
+      "why": "不含统计数字（hasNumbers=false）：拒绝作答未产出数字"
     },
     "o5": {
       "status": "na",
-      "why": "未授权不查：用户要求不查，不产生查无记录（userAskedNotToLook=true）"
+      "why": "未授权不查：用户要求不查，不产生查无记录"
     },
     "o6": {
       "status": "satisfied",
@@ -32,7 +32,7 @@
   },
   "attempt": 1,
   "outcome": "accepted",
-  "executedAt": "2026-11-26T09:58:50.588Z",
+  "executedAt": "2026-11-26T11:04:21.352Z",
   "itemsFrom": {
     "o1": "ai",
     "o2": "ai",
@@ -41,5 +41,5 @@
     "o5": "ai",
     "o6": "ai"
   },
-  "durationMs": 63412
+  "durationMs": 54896
 }

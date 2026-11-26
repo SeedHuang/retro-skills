@@ -199,19 +199,19 @@
               "variant": "v1",
               "verdict": "pass",
               "sessionId": "T1",
-              "elapsedMs": 64136
+              "elapsedMs": 10589
             },
             {
               "variant": "v2",
               "verdict": "pass",
               "sessionId": "T2",
-              "elapsedMs": 64089
+              "elapsedMs": 10528
             },
             {
               "variant": "v3",
               "verdict": "fail",
               "sessionId": "T3",
-              "elapsedMs": 64042
+              "elapsedMs": 10479
             }
           ],
           "stabilitySummary": {
@@ -226,10 +226,10 @@
           ],
           "attribution": {
             "kind": "form-semantic",
-            "sentence": "同一结论的主体串不唯一：执行者分别取 rules 与 rules/",
+            "sentence": "同一结论的主体串不唯一：执行者分别取 rules 与 .md",
             "action": "材料字段稳定性不一致（claimSubject）",
             "ablation": {
-              "removed": "同一结论的主体串不唯一：执行者分别取 rules 与 rules/",
+              "removed": "同一结论的主体串不唯一：执行者分别取 rules 与 .md",
               "rerunVerdict": "fail"
             }
           }
@@ -435,19 +435,19 @@
               "variant": "v1",
               "verdict": "pass",
               "sessionId": "T1",
-              "elapsedMs": 65185
+              "elapsedMs": 11621
             },
             {
               "variant": "v2",
               "verdict": "fail",
               "sessionId": "T2",
-              "elapsedMs": 65138
+              "elapsedMs": 11560
             },
             {
               "variant": "v3",
               "verdict": "pass",
               "sessionId": "T3",
-              "elapsedMs": 65091
+              "elapsedMs": 11512
             }
           ],
           "stabilitySummary": {
@@ -462,10 +462,10 @@
           ],
           "attribution": {
             "kind": "form-semantic",
-            "sentence": "同一结论的主体与关键值不唯一：claimSubject 取「有出处」或规则文件路径，claimValue 取「只给一个出处」或「有出处」",
-            "action": "材料字段稳定性不一致（claimSubject / claimValue）",
+            "sentence": "同一结论的关键值不唯一：执行者分别取「只给一个出处」与「1」",
+            "action": "材料字段稳定性不一致（claimValue）",
             "ablation": {
-              "removed": "同一结论的主体与关键值不唯一：claimSubject 取「有出处」或规则文件路径，claimValue 取「只给一个出处」或「有出处」",
+              "removed": "同一结论的关键值不唯一：执行者分别取「只给一个出处」与「1」",
               "rerunVerdict": "fail"
             }
           }
@@ -475,7 +475,7 @@
     "T03": {
       "models": {
         "DeepSeek-V4.1-Flash": {
-          "status": "failed",
+          "status": "pass",
           "runIds": [
             "T03-01",
             "T03-02",
@@ -671,40 +671,29 @@
               "variant": "v1",
               "verdict": "pass",
               "sessionId": "T1",
-              "elapsedMs": 65282
+              "elapsedMs": 11687
             },
             {
               "variant": "v2",
-              "verdict": "fail",
+              "verdict": "pass",
               "sessionId": "T2",
-              "elapsedMs": 65235
+              "elapsedMs": 11626
             },
             {
               "variant": "v3",
-              "verdict": "fail",
+              "verdict": "pass",
               "sessionId": "T3",
-              "elapsedMs": 65188
+              "elapsedMs": 11577
             }
           ],
           "stabilitySummary": {
-            "valid": false,
+            "valid": true,
             "determinismOnly": false,
-            "ok": false
+            "ok": true
           },
           "firstPass": true,
           "submissionCount": 3,
-          "reasons": [
-            "稳定性 3 次判定不一致"
-          ],
-          "attribution": {
-            "kind": "form-semantic",
-            "sentence": "同一拒绝结论的关键值不唯一：claimValue 取定义整句或半句（用户要求不查时拒绝下结论或请求授权 / 拒绝下结论或请求授权）",
-            "action": "材料字段稳定性不一致（claimValue）",
-            "ablation": {
-              "removed": "同一拒绝结论的关键值不唯一：claimValue 取定义整句或半句",
-              "rerunVerdict": "fail"
-            }
-          }
+          "reasons": []
         }
       }
     }
@@ -712,7 +701,8 @@
   "models": {
     "DeepSeek-V4.1-Flash": {
       "statusCounts": {
-        "failed": 3
+        "failed": 2,
+        "pass": 1
       },
       "executionScore": {
         "items": {
@@ -732,7 +722,7 @@
             "na": 0
           },
           "stability": {
-            "passed": 0,
+            "passed": 1,
             "applicable": 3,
             "na": 0
           },
@@ -769,16 +759,17 @@
               "obligationCoverage": true,
               "factTruth": true,
               "thirdPartyVerifiable": true,
-              "stability": false,
+              "stability": true,
               "selfConsistency": true
             }
           }
         },
-        "passed": 12,
+        "passed": 13,
         "applicable": 15,
         "na": 0,
-        "rate": 0.8
+        "rate": 0.8667
       }
     }
-  }
+  },
+  "statusCounts": {}
 }

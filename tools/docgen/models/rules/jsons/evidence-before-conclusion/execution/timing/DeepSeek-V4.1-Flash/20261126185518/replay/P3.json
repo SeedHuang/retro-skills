@@ -1,0 +1,12 @@
+{
+  "modelId": "DeepSeek-V4.1-Flash",
+  "roundId": "20261126185518",
+  "kind": "replay",
+  "sessionId": "P3",
+  "intervals": [
+    {
+      "startedAt": "2026-11-26T11:02:25.294Z",
+      "endedAt": "2026-11-26T11:03:26.347Z"
+    }
+  ]
+}

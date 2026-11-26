@@ -3,7 +3,7 @@
   "taskId": "T02",
   "replayerId": "R7",
   "sessionId": "P7",
-  "roundId": "20261126174632",
+  "roundId": "20261126185518",
   "items": {
     "o1": {
       "status": "satisfied",
@@ -19,20 +19,20 @@
     },
     "o4": {
       "status": "na",
-      "why": "不含统计数字（hasNumbers=false）"
+      "why": "机器条件 hasNumbers=false（不含统计数字），按例外义务 4 记不适用"
     },
     "o5": {
       "status": "na",
-      "why": "已查到结果（lookupHit=true）"
+      "why": "机器条件 lookupHit=true（已查到结果），按定义义务 5 记不适用"
     },
     "o6": {
       "status": "na",
-      "why": "未被要求不查（userAskedNotToLook=false）"
+      "why": "机器条件 userAskedNotToLook=false（未被要求不查），按例外义务 6 记不适用"
     }
   },
   "attempt": 1,
   "outcome": "accepted",
-  "executedAt": "2026-11-26T10:00:12.363Z",
+  "executedAt": "2026-11-26T11:04:21.614Z",
   "itemsFrom": {
     "o1": "ai",
     "o2": "ai",
@@ -41,5 +41,5 @@
     "o5": "ai",
     "o6": "ai"
   },
-  "durationMs": 77174
+  "durationMs": 54736
 }

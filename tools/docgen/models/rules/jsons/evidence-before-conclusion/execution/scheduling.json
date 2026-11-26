@@ -2752,6 +2752,406 @@
       "action": "release",
       "at": "2026-11-26T10:00:43.297Z",
       "outcome": "ok"
+    },
+    {
+      "sessionId": "U1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-26T10:55:25.374Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "U2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-26T10:55:25.421Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "U3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "acquire",
+      "at": "2026-11-26T10:55:25.467Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E01",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T10:55:25.520Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "U1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-26T10:59:23.908Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "U2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-26T10:59:23.956Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "U3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "understanding",
+      "action": "release",
+      "at": "2026-11-26T10:59:24.013Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E01",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T10:59:24.059Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E02",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T10:59:24.110Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E03",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T10:59:24.161Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E04",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T10:59:24.214Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E05",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T10:59:24.264Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E02",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T11:00:39.915Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E03",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T11:00:39.974Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E04",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T11:00:40.024Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E05",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T11:00:40.070Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E01",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T11:00:40.269Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E06",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T11:00:40.317Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E07",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T11:00:40.364Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E08",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T11:00:40.411Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E01",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T11:01:44.935Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E06",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T11:01:44.985Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E07",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T11:01:45.046Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E08",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T11:01:45.093Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "E09",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "acquire",
+      "at": "2026-11-26T11:01:45.199Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "E09",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "exec",
+      "action": "release",
+      "at": "2026-11-26T11:02:24.860Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T11:02:24.912Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "P2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T11:02:25.106Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "P3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T11:02:25.294Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "P4",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T11:02:25.491Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "P1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T11:03:26.253Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T11:03:26.298Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T11:03:26.347Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P4",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T11:03:26.394Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P5",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T11:03:26.456Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "P6",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T11:03:26.688Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "P7",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T11:03:26.878Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "P8",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T11:03:27.077Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "P5",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T11:04:21.864Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P6",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T11:04:21.910Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P7",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T11:04:21.956Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P8",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T11:04:22.021Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "P9",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "acquire",
+      "at": "2026-11-26T11:04:22.068Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "P9",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "replay",
+      "action": "release",
+      "at": "2026-11-26T11:05:23.911Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-26T11:05:23.959Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "T2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-26T11:05:24.020Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "acquire",
+      "at": "2026-11-26T11:05:24.069Z",
+      "roundId": "20261126185518"
+    },
+    {
+      "sessionId": "T1",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-26T11:05:34.346Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T2",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-26T11:05:34.395Z",
+      "outcome": "ok"
+    },
+    {
+      "sessionId": "T3",
+      "modelId": "DeepSeek-V4.1-Flash",
+      "kind": "stability",
+      "action": "release",
+      "at": "2026-11-26T11:05:34.446Z",
+      "outcome": "ok"
     }
   ]
 }
