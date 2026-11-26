@@ -102,6 +102,24 @@ export function writeHandoff({ kind, outDir, task, requirements = [], questions 
   return { dir: outDir, files: Object.keys(files) }
 }
 
+/** 骨架里不属于该类型的键（单一判据：--check 与 record --elements 共用，禁止各写一份） */
+export function unknownSkeletonKeys(data, kind) {
+  const want = new Set(skeletonKeys(kind))
+  return Object.keys(data ?? {}).filter((k) => !want.has(k))
+}
+
+/** 要素值类型判据（单一来源）：hasNumbers / lookupHit 是布尔，其余可写要素是字符串；null 视为未填 */
+export function elementTypeErrors(data) {
+  const errors = []
+  for (const k of ELEMENT_KEYS) {
+    if (data?.[k] === undefined || data[k] === null) continue
+    if (BOOL_KEYS.has(k) ? typeof data[k] !== 'boolean' : typeof data[k] !== 'string') {
+      errors.push(`${k} 类型必须是${BOOL_KEYS.has(k) ? '布尔' : '字符串'}`)
+    }
+  }
+  return errors
+}
+
 /** 预检：返回错误列表，空数组即通过。入口负责把错误转成 exit 2。 */
 export function checkSkeleton(kind, data) {
   const errors = []
@@ -120,7 +138,7 @@ export function checkSkeleton(kind, data) {
     return errors
   }
   const want = new Set(skeletonKeys(kind))
-  const extra = Object.keys(data ?? {}).filter((k) => !want.has(k))
+  const extra = unknownSkeletonKeys(data, kind)
   if (extra.length) errors.push(`未知键：${extra.join('、')}`)
   const missing = [...want].filter((k) => k !== '_hint' && !(k in (data ?? {})))
   if (missing.length) errors.push(`缺键：${missing.join('、')}`)
@@ -135,12 +153,7 @@ export function checkSkeleton(kind, data) {
     }
   } else if (kind === 'exec' || kind === 'stability') {
     if (data?.formatSpecSha !== formatSpecSha()) errors.push('format-spec-sha 与当前格式规范不一致（字段名 formatSpecSha）')
-    for (const k of ELEMENT_KEYS) {
-      if (data?.[k] === undefined || data[k] === null) continue
-      if (BOOL_KEYS.has(k) ? typeof data[k] !== 'boolean' : typeof data[k] !== 'string') {
-        errors.push(`${k} 类型必须是${BOOL_KEYS.has(k) ? '布尔' : '字符串'}`)
-      }
-    }
+    errors.push(...elementTypeErrors(data))
   }
   return errors
 }

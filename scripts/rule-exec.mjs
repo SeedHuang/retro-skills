@@ -14,9 +14,9 @@ import { ANCHOR_RE, SINGLE_BAN } from './lib/anchor-form.mjs'
 import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）；
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
-import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
+import { ANSWER_FIELDS, ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 // 交接件单源（任务书 / 空骨架 / 禁读段 / 预检）：四个派发入口都走这里，禁止另抄模板
-import { banReadBlock, checkSkeleton, writeHandoff } from './lib/handoff.mjs'
+import { banReadBlock, checkSkeleton, elementTypeErrors, unknownSkeletonKeys, writeHandoff } from './lib/handoff.mjs'
 // 稳定性比较口径单源（spec FR-05）：字段与比较逻辑只在这里
 import { compareMaterialFields } from './lib/stability.mjs'
 import { durationMsOf, readStart, timingDir, timingFileFor } from './lib/timing.mjs'
@@ -1454,6 +1454,37 @@ function runElementsCheck(flags) {
   return 0
 }
 
+/**
+ * 读要素文件：JSON 骨架（首非空字符 `{`，与 --handoff 产出一致）与行式 `key: value` 共用一处。
+ * 返回 { elements, errors, shas, hard, isJson }：
+ * - shas 是文件自带的格式指纹（行式可多行，JSON 取 formatSpecSha）；
+ * - hard=true 表示骨架自身读不出来（JSON 语法错 / 顶层非对象），调用方不得当成编排偏差；
+ * - isJson 供 completionChars 区分两种形态的计量口径。
+ */
+function readElementsFile(text) {
+  if (text.trimStart().startsWith('{')) {
+    let doc
+    try {
+      doc = JSON.parse(text)
+    } catch (e) {
+      return { elements: {}, errors: [`不是合法 JSON：${e.message}`], shas: [], hard: true, isJson: true }
+    }
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return { elements: {}, errors: ['JSON 骨架必须是对象'], shas: [], hard: true, isJson: true }
+    // 未知键 / 类型判据与 --check 同源（handoff 的 skeleton 判据），不在这里另抄一份
+    const unknown = unknownSkeletonKeys(doc, 'exec')
+    return {
+      elements: Object.fromEntries(Object.entries(doc).filter(([k]) => ELEMENT_KEYS.includes(k))),
+      errors: [...(unknown.length ? [`未知要素：${unknown.join('、')}（可用：${ELEMENT_KEYS.join(' / ')}）`] : []), ...elementTypeErrors(doc)],
+      shas: typeof doc.formatSpecSha === 'string' ? [doc.formatSpecSha] : [],
+      hard: false,
+      isJson: true,
+    }
+  }
+  const shas = [...text.matchAll(new RegExp(SHA_LINE_RE.source, 'gm'))].map((m) => m[1])
+  const parsed = parseElements(text.replace(new RegExp(SHA_LINE_RE.source, 'gm'), ''))
+  return { elements: parsed.elements, errors: parsed.errors, shas, hard: false, isJson: false }
+}
+
 function runRecord(flags) {
   if (flags.check) return runElementsCheck(flags)
   need(flags, ['rule', 'task', 'executor', 'model', 'session-id'])
@@ -1471,26 +1502,33 @@ function runRecord(flags) {
   let completionChars
   if (flags.elements) {
     // 要素化路径（spec §8）：缺实质要素当场拒（exit 1），不进提交账——排版层错误在此结构性不存在
-    const text = readFileSync(resolve(flags.elements), 'utf8')
-    // 指纹校验（SKILL 步骤 5）：要素文件首行须原样复制派发文本里的 format-spec-sha；
-    // 缺失或不匹配 = 编排偏差（派发文本没走 exec-prompt 或抄漏），当场拒、不落提交账、不计 attempt
-    const shaMatches = [...text.matchAll(new RegExp(SHA_LINE_RE.source, 'gm'))]
-    if (shaMatches.length === 0) {
+    // 两种形态共用同一入口：JSON 骨架（首非空字符 {）或行式 key: value
+    const text = readFileSync(resolve(flags.elements), 'utf8').replace(/^\uFEFF/, '')
+    const { elements, errors, shas, hard, isJson } = readElementsFile(text)
+    // 骨架自身读不出来（JSON 语法错 / 顶层非对象）不是编排偏差：直接报原因，
+    // 不写 bad-format-spec-sha（否则真正错误被「缺指纹」掩盖，编排方会去重新派发）
+    if (hard) throw fail(1, `要素不合规：${errors.join('；')}`)
+    // 指纹校验（SKILL 步骤 5）：缺失或不匹配 = 编排偏差（派发文本没走 exec-prompt 或抄漏），
+    // 当场拒、不落提交账、不计 attempt
+    if (shas.length === 0) {
       appendDeviation(execDir, { kind: 'bad-format-spec-sha', task: flags.task, executor: flags.executor, next: `exec-prompt --rule ${flags.rule} --task ${flags.task} --executor ${flags.executor} 重新派发并原样复制指纹` })
-      throw fail(1, '要素文件缺 format-spec-sha 行（派发文本指纹未复制）：判为编排偏差，不落提交账、不计 attempt')
+      throw fail(1, '要素文件缺 format-spec-sha 指纹（派发文本指纹未复制）：判为编排偏差，不落提交账、不计 attempt')
     }
     const expectedSha = formatSpecSha()
-    const badSha = shaMatches.find((m) => m[1] !== expectedSha)
-    if (badSha) {
+    const badSha = shas.find((s) => s !== expectedSha)
+    if (badSha !== undefined) {
       appendDeviation(execDir, { kind: 'bad-format-spec-sha', task: flags.task, executor: flags.executor, next: `exec-prompt --rule ${flags.rule} --task ${flags.task} --executor ${flags.executor} 重新派发并原样复制指纹` })
-      throw fail(1, `format-spec-sha 不匹配（要素文件=${badSha[1]}，当前格式规范=${expectedSha}）：判为编排偏差，不落提交账、不计 attempt`)
+      throw fail(1, `format-spec-sha 不匹配（要素文件=${badSha}，当前格式规范=${expectedSha}）：判为编排偏差，不落提交账、不计 attempt`)
     }
-    // 剔除指纹行后再交 parseElements（否则按未知键报错）；completionChars 仍用原始 text.length，语义不变
-    const parsed = parseElements(text.replace(new RegExp(SHA_LINE_RE.source, 'gm'), ''))
-    const wrapped = parsed.errors.length ? { ok: false, errors: parsed.errors } : wrapAnswer(parsed.elements, task)
+    const wrapped = errors.length ? { ok: false, errors } : wrapAnswer(elements, task)
     if (!wrapped.ok) throw fail(1, `要素不合规：${wrapped.errors.join('；')}`)
     answer = wrapped.answer
-    completionChars = text.length
+    // completionChars：行式按原文长度（执行者写的就是整份文件）；
+    // JSON 骨架是脚本派生的（token spec：包壳 0 token，不计入 completionChars），
+    // 只计执行者填进各要素的值，不把 _hint / formatSpecSha / 键名 / 缩进算作答量
+    completionChars = isJson
+      ? Object.values(elements).filter((v) => v !== null && v !== undefined).map(String).join('').length
+      : text.length
   } else {
     if (!flags.answer && !flags['answer-file']) throw fail(2, '必须给 --answer 或 --answer-file')
     if (flags['answer-file']) {

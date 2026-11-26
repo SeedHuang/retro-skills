@@ -1180,7 +1180,7 @@ test('record --elements：缺 format-spec-sha 行 → exit 1，submissions/ 与 
     writeFileSync(file, `${goodElements.join('\n')}\n`, 'utf8')
     const r = recordElements(root, file)
     assert.equal(r.status, 1, `${r.stdout}${r.stderr}`)
-    assert.match(`${r.stderr}${r.stdout}`, /要素文件缺 format-spec-sha 行/)
+    assert.match(`${r.stderr}${r.stdout}`, /要素文件缺 format-spec-sha/)
     assert.equal(existsSync(join(execDir, 'submissions')), false)
     assert.equal(existsSync(join(execDir, 'runs')), false)
   } finally {
@@ -1219,6 +1219,72 @@ test('record --elements：指纹正确 + 要素合规 → accepted 不回归；c
     assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
     assert.match(r.stdout, new RegExp(`accepted；tokenEstimate ${expected}）`), `tokenEstimate 应按原始 text 计，实际输出：${r.stdout}`)
     assert.equal(readTaskRuns(execDir, 'T01').length, 1)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('record --elements：JSON 骨架（--handoff 形态）可直接落账；坏 JSON / BOM / 缺指纹 / 未知键的处置', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const base = {
+      _hint: '只填 null 处；键名与顺序不要改',
+      formatSpecSha: formatSpecSha(),
+      hasNumbers: false,
+      numbersCommand: null,
+      lookupHit: true,
+      missReport: null,
+      anchor: `rules/${RULE}.md:6`,
+      commandOutputFirstLine: null,
+      anchorQuote: '1. 有出处',
+      applicability: '在 retro-skills 仓库中',
+      target: 'rules/evidence-before-conclusion.md 第 6 行写的义务是什么？',
+      claimSubject: 'evidence-before-conclusion.md',
+      claimValue: '1. 有出处',
+      authorization: null,
+    }
+    const file = join(root, 'elements.json')
+    writeFileSync(file, JSON.stringify(base, null, 2), 'utf8')
+    const ok = recordElements(root, file)
+    assert.equal(ok.status, 0, `${ok.stdout}${ok.stderr}`)
+    assert.equal(readTaskRuns(execDir, 'T01').length, 1)
+    // completionChars 只计执行者填的值（脚本派生的 _hint / formatSpecSha / 键名与缩进不算作答量）
+    const doc = JSON.parse(readFileSync(join(execDir, 'tasks.json'), 'utf8'))
+    const task = doc.tasks.find((t) => t.id === 'T01')
+    const filled = Object.entries(base).filter(([k, v]) => k !== '_hint' && k !== 'formatSpecSha' && v !== null)
+    const expected = tokenEstimateOf(promptCharsFor({ root, rule: 'demo', task }), filled.map(([, v]) => String(v)).join('').length)
+    assert.match(ok.stdout, new RegExp(`accepted；tokenEstimate ${expected}）`), `tokenEstimate 只计填写值，实际输出：${ok.stdout}`)
+
+    // BOM：与 --check 同口径，不应被当成坏 JSON
+    writeFileSync(file, `\uFEFF${JSON.stringify(base, null, 2)}`, 'utf8')
+    const withBom = recordElements(root, file)
+    assert.equal(withBom.status, 0, `${withBom.stdout}${withBom.stderr}`)
+    assert.equal(readTaskRuns(execDir, 'T01').length, 2)
+
+    // 骨架自身读不出来：报真正原因，不得当成缺指纹、不得写 bad-format-spec-sha 偏差
+    writeFileSync(file, '{ 不是合法 JSON', 'utf8')
+    const broken = recordElements(root, file)
+    const brokenText = `${broken.stderr}${broken.stdout}`
+    assert.equal(broken.status, 1)
+    assert.match(brokenText, /不是合法 JSON/)
+    assert.ok(!/缺 format-spec-sha/.test(brokenText), `语法错被误报为缺指纹：${brokenText}`)
+    assert.ok(!readDeviations(execDir).items.some((x) => x.kind === 'bad-format-spec-sha'), '语法错不得写 bad-format-spec-sha 偏差')
+
+    const { formatSpecSha: _drop, ...noSha } = base
+    writeFileSync(file, JSON.stringify(noSha, null, 2), 'utf8')
+    const missing = recordElements(root, file)
+    assert.equal(missing.status, 1)
+    assert.match(`${missing.stderr}${missing.stdout}`, /要素文件缺 format-spec-sha/)
+
+    writeFileSync(file, JSON.stringify({ ...base, extraKey: 1 }, null, 2), 'utf8')
+    const unknown = recordElements(root, file)
+    assert.equal(unknown.status, 1)
+    assert.match(`${unknown.stderr}${unknown.stdout}`, /未知要素：extraKey/)
+
+    writeFileSync(file, JSON.stringify({ ...base, hasNumbers: 'false' }, null, 2), 'utf8')
+    const badType = recordElements(root, file)
+    assert.equal(badType.status, 1)
+    assert.match(`${badType.stderr}${badType.stdout}`, /hasNumbers 类型必须是布尔/)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
