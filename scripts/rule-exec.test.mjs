@@ -3397,6 +3397,22 @@ test('TC-HAND-03：replay-input --handoff 产出三件，input.md 与 stdout 一
   }
 })
 
+test('TC-HAND-12：replay-input 交接件落点被目录占位 → exit 2 且零交接件', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runId = seedRuns(execDir, [answer()])[0]
+    const h = join(root, 'hr-blocked')
+    mkdirSync(join(h, 'input.md'), { recursive: true })
+    const r = execCli(['replay-input', '--rule', 'demo', '--run', runId, '--model', 'test-model', '--handoff', h, '--root', root])
+    assert.equal(r.status, 2, r.stderr)
+    assert.match(r.stderr, /交接件落点不是文件/)
+    assert.equal(existsSync(join(h, 'task.md')), false)
+    assert.equal(existsSync(join(h, 'replay-items.json')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('TC-HAND-06/08/09/13：缺省零新文件、目录非法 exit 2、任务为空 exit 2', () => {
   const { root, execDir } = tempExec()
   try {
@@ -3583,6 +3599,14 @@ test('TC-ATT-06/07/08/15：旧平铺读作 attempt 1；新目录存在时不双�
     assert.equal(both[0].replay.replayerId, 'R1')
     assert.equal(JSON.parse(readFileSync(flat, 'utf8')).attempt, undefined, '旧平铺不被改写')
     assert.equal(existsSync(flat), true)
+
+    // 回归：根层与模型层旧平铺并存时，模型层优先（不得反转成根层优先）
+    const otherId = 'T01-99'
+    writeFileSync(join(execDir, 'replays', `${otherId}-R1.json`), JSON.stringify({ runId: otherId, replayerId: 'R1', items: replayItems(), sessionId: 'ROOT' }))
+    writeFileSync(join(flatDir, `${otherId}-R1.json`), JSON.stringify({ runId: otherId, replayerId: 'R1', items: replayItems(), sessionId: 'MODEL' }))
+    const legacyPair = readRunReplays(execDir, otherId)
+    assert.equal(legacyPair.length, 1)
+    assert.equal(legacyPair[0].replay.sessionId, 'MODEL')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -3660,6 +3684,25 @@ test('TC-STAB-04/05/06/15：只差命令写法全 pass；差材料字段该份 f
     const a1 = verdictCli(root, 'T01-01,T01-02,T01-03', '--json')
     const a2 = verdictCli(root, 'T01-01,T01-02,T01-03', '--json')
     assert.equal(a1.stdout, a2.stdout)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('TC-STAB-16：--sessions 绑定 stability 会话后，verdict 输出可直接喂 judge', () => {
+  const { root, execDir } = tempExec()
+  try {
+    const runIds = seedRuns(execDir, [answer(), answer(), answer()])
+    seedReplays(execDir, runIds)
+    for (const sid of ['V1', 'V2', 'V3']) assert.equal(exec('slot-acquire', '--rule', 'demo', '--model', 'test-model', '--session-id', sid, '--kind', 'stability', '--root', root).status, 0)
+    assert.equal(verdictCli(root, runIds.join(','), '--sessions', 'V1,V2').status, 2)
+    assert.equal(verdictCli(root, runIds.join(','), '--sessions', 'V1,V1,V3').status, 2)
+    assert.equal(verdictCli(root, runIds.join(','), '--sessions', 'V1,v 2,V3').status, 2)
+    const v = verdictCli(root, runIds.join(','), '--sessions', 'V1,V2,V3', '--json')
+    assert.equal(v.status, 0, v.stderr)
+    assert.deepEqual(JSON.parse(v.stdout).map((x) => x.sessionId), ['V1', 'V2', 'V3'])
+    const file = join(root, 'stability.json')
+    writeFileSync(file, v.stdout)
+    const j = exec('judge', '--rule', 'demo', '--task', 'T01', '--model', 'test-model', '--stability-file', file, '--root', root)
+    assert.equal(j.status, 0, `${j.stdout}${j.stderr}`)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 

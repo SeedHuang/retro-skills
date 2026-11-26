@@ -1,6 +1,6 @@
 // 交接件单源：任务书模板 + 空骨架 + 预检（spec 2026-11-25-rule-eval-handoff-contract FR-01 / FR-02）。
 // 四个派发入口与三个预检入口都只调用本模块；模板与键集合不得在入口另抄一份。
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ELEMENT_KEYS, formatSpecSha } from '../wrap-answer.mjs'
 import { OBLIGATIONS, SELF_STATUS } from './obligations.mjs'
@@ -27,8 +27,8 @@ export function skeletonKeys(kind) {
   throw failExit2(`未知交接件类型：${kind}`)
 }
 
-/** 任务书：第一段就是任务原文，随后才是写哪个文件、回哪一行、禁读。 */
-export function renderTaskBook({ kind, outDir, task, requirements = [] }) {
+/** 任务书文本（不写盘）：第一段就是任务原文，随后才是写哪个文件、回哪一行、禁读。 */
+function taskBookText({ kind, outDir, task, requirements = [] }) {
   if (!HANDOFF_KINDS.includes(kind)) throw failExit2(`未知交接件类型：${kind}`)
   if (typeof task !== 'string' || !task.trim()) throw failExit2('任务原文为空，拒绝产出任务书')
   const file = SKELETON_FILE[kind]
@@ -38,19 +38,11 @@ export function renderTaskBook({ kind, outDir, task, requirements = [] }) {
   blocks.push(blank(), h2('你要写'), bullets([`${join(outDir, file)}（${fillHint}）`]))
   blocks.push(blank(), h2('完成后'), para(`只回一行：done ${file}`))
   blocks.push(blank(), h2('禁读'), para(BAN_READ_LINE))
-  const text = renderDocument(blocks)
-  const out = join(outDir, 'task.md')
-  try {
-    mkdirSync(outDir, { recursive: true })
-    writeFileSync(out, text, 'utf8')
-  } catch (e) {
-    throw failExit2(`交接件目录不可写：${e.message}`)
-  }
-  return { file: out, text }
+  return renderDocument(blocks)
 }
 
-/** 空骨架：键名与顺序由单源常量决定，值留 null（_hint / formatSpecSha 例外）。 */
-export function renderSkeleton({ kind, outDir, questions = [] }) {
+/** 骨架内容（不写盘）：键名与顺序由单源常量决定，值留 null（_hint / formatSpecSha 例外）。 */
+function skeletonContent(kind, questions = []) {
   const keys = skeletonKeys(kind)
   let data
   if (kind === 'exec' || kind === 'stability') {
@@ -60,14 +52,54 @@ export function renderSkeleton({ kind, outDir, questions = [] }) {
   } else {
     data = { runs: questions.map((q) => ({ question: String(q), answer: [] })) }
   }
-  const file = join(outDir, SKELETON_FILE[kind])
+  return { file: SKELETON_FILE[kind], keys, data }
+}
+
+const skeletonText = (data) => `${JSON.stringify(data, null, 2)}\n`
+
+/** 建目录并预检落点：落点被非文件占位 / 目录不可写 → exit 2，且不写任何文件。 */
+function writeHandoffFiles(outDir, files) {
   try {
     mkdirSync(outDir, { recursive: true })
-    writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`, 'utf8')
   } catch (e) {
     throw failExit2(`交接件目录不可写：${e.message}`)
   }
-  return { file, keys }
+  for (const name of Object.keys(files)) {
+    const target = join(outDir, name)
+    if (existsSync(target) && !statSync(target).isFile()) throw failExit2(`交接件落点不是文件：${target}`)
+  }
+  try {
+    for (const [name, content] of Object.entries(files)) writeFileSync(join(outDir, name), content, 'utf8')
+  } catch (e) {
+    throw failExit2(`交接件目录不可写：${e.message}`)
+  }
+}
+
+/** 任务书：写 task.md。 */
+export function renderTaskBook({ kind, outDir, task, requirements = [] }) {
+  const text = taskBookText({ kind, outDir, task, requirements })
+  writeHandoffFiles(outDir, { 'task.md': text })
+  return { file: join(outDir, 'task.md'), text }
+}
+
+/** 空骨架：写骨架文件并返回 { file, keys }。 */
+export function renderSkeleton({ kind, outDir, questions = [] }) {
+  const { file, keys, data } = skeletonContent(kind, questions)
+  writeHandoffFiles(outDir, { [file]: skeletonText(data) })
+  return { file: join(outDir, file), keys }
+}
+
+/**
+ * 四入口统一写交接件：任务书、骨架与附加件先全量渲染到内存，再逐个写盘（spec FR-01）。
+ * 渲染期错误不写任何文件；落点被非文件占位或目录不可写 → exit 2。
+ */
+export function writeHandoff({ kind, outDir, task, requirements = [], questions = [], extraFiles = {} }) {
+  const files = { 'task.md': taskBookText({ kind, outDir, task, requirements }) }
+  const { file, data } = skeletonContent(kind, questions)
+  files[file] = skeletonText(data)
+  Object.assign(files, extraFiles)
+  writeHandoffFiles(outDir, files)
+  return { dir: outDir, files: Object.keys(files) }
 }
 
 /** 预检：返回错误列表，空数组即通过。入口负责把错误转成 exit 2。 */

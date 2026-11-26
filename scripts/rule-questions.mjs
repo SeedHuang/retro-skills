@@ -10,7 +10,7 @@ import { checkQuestions } from '../tools/docgen/models/rules/verify/question-che
 import { checkGates } from '../tools/docgen/models/rules/verify/gate-check.mjs'
 import { stampStart } from './lib/timing.mjs'
 // 交接件单源：理解度任务书与 answers.json 骨架由 handoff 生成，入口不另抄模板
-import { renderSkeleton, renderTaskBook } from './lib/handoff.mjs'
+import { writeHandoff } from './lib/handoff.mjs'
 import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../tools/docgen/render/index.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -387,8 +387,7 @@ export function main(argv = process.argv.slice(2)) {
     const { file } = renderPromptMd(args.rule, outDir)
     if (args.handoff) {
       const dir = resolve(args.handoff)
-      renderTaskBook({ kind: 'understanding', outDir: dir, task: `回答 ${cases.length} 道理解题`, requirements: ['只输出 JSON 到 answers.json'] })
-      renderSkeleton({ kind: 'understanding', outDir: dir, questions: cases.map((c) => c.id) })
+      writeHandoff({ kind: 'understanding', outDir: dir, task: `回答 ${cases.length} 道理解题`, requirements: ['只输出 JSON 到 answers.json'], questions: cases.map((c) => c.id) })
     }
     stampStart(undDir, 'batch-1', { kind: 'understanding', promptVersion: 'p1' })
     console.log(`prompt: ${file}`)
@@ -469,4 +468,12 @@ const isMain = (() => {
     return false
   }
 })()
-if (isMain) process.exit(main())
+if (isMain) {
+  try {
+    process.exit(main())
+  } catch (e) {
+    // 交接件等模块用 exitCode 表达退出码（FR-01「目录不可写 → exit 2」），未捕获会退化成 1
+    console.error(`${e.exitCode === 2 ? 'InvalidInput' : 'Error'}: ${e.message}`)
+    process.exit(e.exitCode ?? 1)
+  }
+}

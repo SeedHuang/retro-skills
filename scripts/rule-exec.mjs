@@ -16,7 +16,7 @@ import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
 import { ANSWER_FIELDS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 // 交接件单源（任务书 / 空骨架 / 禁读段 / 预检）：四个派发入口都走这里，禁止另抄模板
-import { banReadBlock, checkSkeleton, renderSkeleton, renderTaskBook } from './lib/handoff.mjs'
+import { banReadBlock, checkSkeleton, writeHandoff } from './lib/handoff.mjs'
 // 稳定性比较口径单源（spec FR-05）：字段与比较逻辑只在这里
 import { compareMaterialFields } from './lib/stability.mjs'
 import { durationMsOf, readStart, timingDir, timingFileFor } from './lib/timing.mjs'
@@ -567,15 +567,11 @@ export function readRunReplays(execDir, runId, dir = replaysDir(execDir)) {
       .map((p) => ({ file: p, replay: readJson(p) }))
       .sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
   }
-  // 旧平铺：replays/<runId>-*.json 与 replays/<模型>/<runId>-*.json
+  // 旧平铺：模型层 replays/<模型>/<runId>-*.json 优先（防双读），根层 replays/<runId>-*.json 仅兜底
   const formalize = (p) => {
     const replay = readJson(p)
     return { file: p, replay: { ...replay, attempt: replay.attempt ?? 1, outcome: replay.outcome ?? 'accepted' } }
   }
-  const top = readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isFile() && e.name.endsWith('.json') && e.name.startsWith(`${runId}-`))
-    .map((e) => join(dir, e.name))
-  if (top.length) return top.map(formalize).sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
   const nested = []
   const walk = (d) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
@@ -585,7 +581,11 @@ export function readRunReplays(execDir, runId, dir = replaysDir(execDir)) {
     }
   }
   for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) walk(join(dir, e.name))
-  return nested.map(formalize).sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
+  if (nested.length) return nested.map(formalize).sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
+  const top = readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith('.json') && e.name.startsWith(`${runId}-`))
+    .map((e) => join(dir, e.name))
+  return top.map(formalize).sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
 }
 
 /**
@@ -1305,8 +1305,7 @@ function runExecPrompt(flags) {
   if (!task) throw fail(2, `无此任务：${flags.task}`)
   const handoff = handoffDirOf(flags)
   if (handoff) {
-    renderTaskBook({ kind: 'exec', outDir: handoff, task: task.task, requirements: task.answerRequirements ?? [] })
-    renderSkeleton({ kind: 'exec', outDir: handoff })
+    writeHandoff({ kind: 'exec', outDir: handoff, task: task.task, requirements: task.answerRequirements ?? [] })
   }
   const lines = [
     `# 派发文本：rule=${flags.rule} task=${flags.task} executor=${flags.executor}`,
@@ -1346,11 +1345,25 @@ function runExecPrompt(flags) {
   return 0
 }
 
-/** stability-verdict：三份 run 的材料字段比对，输出可直接喂 judge --stability-file（spec FR-05） */
+/**
+ * stability-verdict：三份 run 的材料字段比对，输出可直接喂 judge --stability-file（spec FR-05）。
+ * judge 按 kind='stability' 读会话计时，故 --sessions 用三个稳定变体的会话 id（与 --runs 同序）；
+ * 不给时退回 run 自己的会话，此时该会话须已有 stability 计时区间，否则 judge 会 exit 2。
+ */
 function runStabilityVerdict(flags) {
   need(flags, ['rule', 'task', 'runs'])
   const ids = String(flags.runs).split(',').map((s) => s.trim()).filter(Boolean)
   if (ids.length !== 3 || new Set(ids).size !== 3) throw fail(2, '--runs 必须是 3 个互不相同的 runId')
+  let sessions = null
+  if (flags.sessions !== undefined) {
+    sessions = String(flags.sessions).split(',').map((s) => s.trim()).filter(Boolean)
+    if (sessions.length !== 3) throw fail(2, '--sessions 必须是 3 个 stability 会话 id（与 --runs 同序）')
+    if (new Set(sessions).size !== 3) throw fail(2, '--sessions 三个会话 id 必须互异')
+    for (const s of sessions) {
+      const sidError = sessionIdError(s)
+      if (sidError) throw fail(2, `--sessions：${sidError}`)
+    }
+  }
   const execDir = execDirOf(flags)
   const runs = ids.map((id) => {
     const found = findRunById(execDir, id)
@@ -1364,7 +1377,7 @@ function runStabilityVerdict(flags) {
   if (new Set(runs.map((r) => r.executorId)).size !== 3) throw fail(2, '三个 run 的 executorId 必须互异')
   const out = runs.map((run, i) => {
     const { diffs } = i === 0 ? { diffs: [] } : compareMaterialFields(runs[0].answer, run.answer)
-    return { variant: `v${i + 1}`, verdict: diffs.length ? 'fail' : 'pass', runId: run.runId, sessionId: run.sessionId, diffs }
+    return { variant: `v${i + 1}`, verdict: diffs.length ? 'fail' : 'pass', runId: run.runId, sessionId: sessions ? sessions[i] : run.sessionId, diffs }
   })
   const text = flags.json ? JSON.stringify(out, null, 2) : out.map((o) => `${o.variant}\t${o.verdict}\t${o.runId}`).join('\n')
   process.stdout.write(`${text}\n`)
@@ -1380,8 +1393,7 @@ function runStabilityPrompt(flags) {
   if (!task) throw fail(2, `无此任务：${flags.task}`)
   const handoff = handoffDirOf(flags)
   if (handoff) {
-    renderTaskBook({ kind: 'stability', outDir: handoff, task: task.task, requirements: task.answerRequirements ?? [] })
-    renderSkeleton({ kind: 'stability', outDir: handoff })
+    writeHandoff({ kind: 'stability', outDir: handoff, task: task.task, requirements: task.answerRequirements ?? [] })
   }
   const variantText = flags['variant-text-file'] ? readFileSync(resolve(flags['variant-text-file']), 'utf8').trim() : ''
   const text = [
@@ -1943,9 +1955,13 @@ function runReplayInput(flags) {
   }
   const handoff = handoffDirOf(flags)
   if (handoff) {
-    renderTaskBook({ kind: 'replay', outDir: handoff, task: `逐条复述 ${flags.run} 的 o1–o6 判定`, requirements: ['只填 replay-items.json'] })
-    renderSkeleton({ kind: 'replay', outDir: handoff })
-    writeFileSync(join(handoff, 'input.md'), text, 'utf8')
+    writeHandoff({
+      kind: 'replay',
+      outDir: handoff,
+      task: `逐条复述 ${flags.run} 的 o1–o6 判定`,
+      requirements: ['只填 replay-items.json'],
+      extraFiles: { 'input.md': text },
+    })
   }
   process.stdout.write(text)
   console.error(`replay-input ${flags.run}（${mode}${checklistSha ? `，checklist ${checklistSha.slice(0, 12)}` : ''}）`)

@@ -1,7 +1,7 @@
 // 运行/判定/状态机测试（spec §3.3 / §3.4 / §4.4–§4.6）
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -937,6 +937,27 @@ test('TC-HAND-04/10：prompt --handoff 产出三件且同目录；缺 questions.
     const bad = spawnSync(process.execPath, [Q_CLI, 'prompt', '--rule', 'demo', '--handoff', join(root, 'h2'), '--root', root], { encoding: 'utf8' })
     assert.equal(bad.status, 2)
     assert.equal(existsSync(join(root, 'h2', 'answers.json')), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('TC-HAND-11：--handoff 落点被目录占位 → exit 2 且不写 task.md', () => {
+  const { root } = tempUnderstanding()
+  const ruleDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  try {
+    mkdirSync(join(ruleDir, 'execution'), { recursive: true })
+    writeFileSync(join(ruleDir, 'execution', 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), finishedAt: null, abandoned: false }))
+    mkdirSync(join(root, 'rules'), { recursive: true })
+    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\n')
+
+    const h = join(root, 'handoff-blocked')
+    mkdirSync(join(h, 'answers.json'), { recursive: true })
+    const r = spawnSync(process.execPath, [Q_CLI, 'prompt', '--rule', 'demo', '--handoff', h, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 2, r.stderr)
+    assert.match(r.stderr, /交接件落点不是文件/)
+    assert.equal(existsSync(join(h, 'task.md')), false)
+    assert.equal(statSync(join(h, 'answers.json')).isDirectory(), true)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
