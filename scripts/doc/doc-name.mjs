@@ -21,7 +21,7 @@
 import { statSync, readdirSync, existsSync, realpathSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { toPosix, walkFiles } from '../lib/scan.mjs'
+import { toPosix, walkFiles } from '../common/lib/scan.mjs'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 

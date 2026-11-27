@@ -11,10 +11,10 @@ import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, wr
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { generatorFingerprint } from '../lib/generator-fingerprint.mjs'
-import { listJsonFiles } from '../lib/scan.mjs'
+import { listJsonFiles } from '../common/lib/scan.mjs'
 import { reportRoundDirs } from '../lib/report-dirs.mjs'
-import { fail, isMainModule } from '../lib/cli.mjs'
-import { readJson, writeJson } from '../lib/json.mjs'
+import { fail, isMainModule } from '../common/lib/cli.mjs'
+import { readJson, writeJson } from '../common/lib/json.mjs'
 import { ruleDataDir, evalRunPointer } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

@@ -6,8 +6,8 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { walkFiles } from '../lib/scan.mjs'
-import { isMainModule } from '../lib/cli.mjs'
+import { walkFiles } from '../common/lib/scan.mjs'
+import { isMainModule } from '../common/lib/cli.mjs'
 
 export const MACHINE_PATH_RE = /(?<![A-Za-z0-9])[A-Za-z]:[\\/]/
 

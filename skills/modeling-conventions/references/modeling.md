@@ -12,7 +12,7 @@
    2. 有比较 / 例外 / 状态词吗（不算、只许、除非、已满足、任一、必须、不得）？
    3. 同一语义在 `field` / `observable` 里已有表达吗？
 
-   **检查**：本仓跑 `node scripts/checks/check-model-prose.mjs` → `check-model-prose ok` 且 exit 0；`meaning` / `rationale` / `why` 等说明键一律红，说明字段夹带上述算子词也红。
+   **检查**：本仓跑 `node scripts/common/checks/check-model-prose.mjs` → `check-model-prose ok` 且 exit 0；`meaning` / `rationale` / `why` 等说明键一律红，说明字段夹带上述算子词也红。
 
 3. **不改引擎**：渲染 / 校验逻辑只有一份；要改先改引擎，再回本流程。核对：本轮没有绕过引擎直接改产物的提交。
 4. **同域只留一份模型**：同一判据不得在第二个数组或技能里重复定义；要解释就挂在原判据上（如 `assert[].gloss`）。核对：新增字段前先检索同名语义，重复定义数 = 0。

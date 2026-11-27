@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { allowGroups } from '../components/renderBoundary.mjs'
 import { validateSeatLayers } from '../components/validatePolicy.mjs'
-import { scanCards } from '../../../../../scripts/checks/check-command-layer.mjs'
+import { scanCards } from '../../../../../scripts/agent-modeling/checks/check-command-layer.mjs'
 
 test('F-01 卡面只渲染 run 组', () => {
   const out = allowGroups(['git.read', 'tool.time'], 'reviewer-audit')

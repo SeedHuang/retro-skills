@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../../tools/docgen/models/rules/verify/predicates.mjs'
 import { FACT_CLAIM_FIELDS } from '../../tools/docgen/models/rules/types/schema.mjs'
 import { verifyFact } from '../lib/fact-check.mjs'
-import { listJsonFiles, readTextFile } from '../lib/scan.mjs'
+import { listJsonFiles, readTextFile } from '../common/lib/scan.mjs'
 // 锚形态判据单源：与 wrap-answer 共用，禁止两套正则
 import { ANCHOR_RE, SINGLE_BAN } from '../lib/anchor-form.mjs'
 // 机器绝对路径判据单源（复盘改进项 B：录入即守卫，不另写第二份正则）
@@ -25,8 +25,8 @@ import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from '.
 import { appendDeviation, appendDeviationOnce } from '../lib/deviations.mjs'
 import { formatRunId, nextRunSeq, parseRunId } from '../lib/run-id.mjs'
 import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from '../lib/session.mjs'
-import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../lib/cli.mjs'
-import { readJson, writeJson } from '../lib/json.mjs'
+import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../common/lib/cli.mjs'
+import { readJson, writeJson } from '../common/lib/json.mjs'
 import { executionDir as executionDirOf, evalRunPointer, ruleDataDir } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

@@ -1,12 +1,11 @@
 // 模型里的自由文本防线：说明键一律红；说明字段里出现判据算子词也红。
 // 适用 rule / agent / skill 模型（只扫 <kind>/jsons/<id>/index.json）。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative } from 'node:path'
 import { isMainModule } from '../lib/cli.mjs'
+import { REPO as REPO_IMPORT } from '../lib/repo-root.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..', '..')
+export const REPO = REPO_IMPORT
 
 // 说明键：出现即违规（原始问题就是 `definitions[].meaning`）
 export const FORBIDDEN_KEYS = new Set(['meaning', 'explain', 'rationale', 'why', 'remark', 'remarks'])

@@ -5,8 +5,9 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPO } from '../../common/lib/repo-root.mjs'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ROOT = REPO;
 const WORDS = ['已代为', '已代删'];
 
 export function scanBeforeAfter(texts) {

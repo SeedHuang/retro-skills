@@ -9,8 +9,8 @@
 import { readFileSync, readdirSync, existsSync, realpathSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { splitRow, fenceMask } from '../../tools/execution-matrix/markdown-rows.mjs'
-import { STAMP_DIR_NAME_RE } from '../doc/doc-name.mjs'
+import { splitRow, fenceMask } from '../../../tools/execution-matrix/markdown-rows.mjs'
+import { STAMP_DIR_NAME_RE } from '../../doc/doc-name.mjs'
 
 export const RECORD_DIR = 'docs/devworkflows'
 export const RECORD_NAME = 'gate-record.md'

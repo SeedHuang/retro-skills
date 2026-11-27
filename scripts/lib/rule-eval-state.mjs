@@ -6,7 +6,7 @@ import { basename, join } from 'node:path'
 import { checkQuestions } from '../../tools/docgen/models/rules/verify/question-check.mjs'
 import { reportRoundDirs } from './report-dirs.mjs'
 import { lockIsLive, lockPath, readLockFile } from './proc-lock.mjs'
-import { readJson, readJsonSafe as readJsonIf } from './json.mjs'
+import { readJson, readJsonSafe as readJsonIf } from '../common/lib/json.mjs'
 import { ruleDataDir } from './paths.mjs'
 
 const isFile = (p) => existsSync(p) && statSync(p).isFile()

@@ -1,5 +1,5 @@
 // check-all.mjs —— 仓库级检查入口（npm run check 的执行体）
-// 职责：① skills/ 下非测试 .mjs 语法检查（node --check 遍历，防未被子进程 import 的脚本语法错漏网）
+// 职责：① skills/ + scripts/ 下非测试 .mjs 语法检查（node --check 遍历，防未被子进程 import 的脚本语法错漏网）
 //       ② 全仓测试（node --test，glob 覆盖全仓，node_modules 由 Node 自身默认排除）
 //       ③ 技能规范守卫（skill-inspector check.mjs）
 //       ④ markdown 机械检查（围栏配对 / 表格列数 / BOM / SKILL.md frontmatter）
@@ -10,7 +10,7 @@ import { join, dirname, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 // 「什么算技能目录」判据的唯一真相源（另两处消费方：skill-inspector check.mjs / validate.test.mjs。勿在本文件另写一份）
-import { listSkillDirs } from './checks/skill-dir.mjs'
+import { listSkillDirs } from './common/checks/skill-dir.mjs'
 import { judgeRuleQuestionsGate } from './checks/rule-questions-gate.mjs'
 // docgen baseline 两清单（rule + agent）的共享常量——gate 的 baseline 断言从它派生，勿在本文件另写一份
 import { BASELINE_RULES, agentPaths } from '../tools/docgen/builders/agents/components/baseline.mjs'
@@ -31,8 +31,8 @@ import { runObservationGate, formatGateLine } from '../tools/observation-check/g
 import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../tools/observation-check/card-exempt.mjs'
 // 卡面 findings 实算入口（K-8/K-9 接线）：逐席过模型语义校验，本文件不另写一份
 import { collectModelFindings } from '../tools/docgen/models/agents/source.mjs'
-import { SKIP_ALLOWLIST } from './checks/test-skip-allowlist.mjs'
-import { DEFAULT_SKIP_DIRS, walkFiles } from './lib/scan.mjs'
+import { SKIP_ALLOWLIST } from './common/checks/test-skip-allowlist.mjs'
+import { DEFAULT_SKIP_DIRS, walkFiles } from './common/lib/scan.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -52,11 +52,17 @@ if (!skillsDirExists) {
   failed = true
   console.error('[语法] 未找到 skills/ 目录，语法检查未实际执行')
 }
-// 收集 skills/**/*.mjs（排除 *.test.mjs——测试文件由 node --test 编译）
+// 收集 skills/ + scripts/ 的 **/*.mjs（排除 *.test.mjs——测试文件由 node --test 编译）
 // 不跟随 junction/symlink：自引用链接会无限递归，链接到仓库外会扫进外部文件
 // 测试文件只认 *.test.mjs 命名（本仓约定如此，其它命名的测试不在此排除，会当普通脚本过语法）
-// 只收 .mjs 且排除 *.test.mjs；skills/ 下不额外跳目录（与迁移前一致）
-const mjsFiles = skillsDirExists ? walkFiles(skillsDir, { include: /^(?!.*\.test\.mjs$).*\.mjs$/, skipDirs: new Set() }) : []
+// 只收 .mjs 且排除 *.test.mjs；两目录下均不额外跳目录（与迁移前一致）
+// scripts/ 缺失不新增失败（批 3 的布局守卫另行保证）；skills/ 缺失的失败语义保留在上方
+const scanDirs = [skillsDir, join(root, 'scripts')]
+const mjsFiles = []
+for (const dir of scanDirs) {
+  if (!existsSync(dir)) continue
+  mjsFiles.push(...walkFiles(dir, { include: /^(?!.*\.test\.mjs$).*\.mjs$/, skipDirs: new Set() }))
+}
 if (mjsFiles.length === 0) {
   failed = true
   console.error('[语法] 未找到任何 .mjs 文件，语法检查未实际执行')
@@ -252,7 +258,7 @@ if (c.error) {
 // 扫描范围 = 仓库内受版本管理的文档面；跳过 .git 与 .gitignore 里的过程目录
 // （.superpowers/ .session/ tmp/ lessons/ .trae/ 是一次性工作区与个人数据，坏了也不进仓库，不该由本检查拦）
 // tmp/ 额外含 T5 故意损坏的账本夹具（坏行 / BOM / CRLF），被本段判红会与夹具用途自相矛盾
-// 单源在 scripts/lib/scan.mjs；此处只保留别名，避免两份字面量漂移
+// 单源在 scripts/common/lib/scan.mjs；此处只保留别名，避免两份字面量漂移
 const MD_SKIP_DIRS = DEFAULT_SKIP_DIRS
 
 // 表格单元格切分 = tools/execution-matrix/markdown-rows.mjs 的共享单源（反引号跨度内的竖线是字面量）
@@ -351,7 +357,7 @@ if (!existsSync(skillsRoot)) {
   frontmatterSkipped = true
   console.error('[markdown] 未找到 skills/ 目录，frontmatter 检查未实际执行')
 } else {
-  // 技能目录判定：两层 + 错误契约全在 scripts/checks/skill-dir.mjs（唯一真相源），本文件不另写
+  // 技能目录判定：两层 + 错误契约全在 scripts/common/checks/skill-dir.mjs（唯一真相源），本文件不另写
   skillDirs = listSkillDirs(skillsRoot)
   if (skillDirs.length === 0) {
     failed = true
@@ -519,12 +525,12 @@ if (obsJson) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑧ 出口签字账（按任务分目录）：跑 `scripts/checks/check-gate-record.mjs`。
+// ⑧ 出口签字账（按任务分目录）：跑 `scripts/dev-workflow/checks/check-gate-record.mjs`。
 // `tasks 0` / 任务目录缺 gate-record.md / 任一行不合规 → check 非 0。
 // 计数单源 = 子进程 stdout 首行 `tasks N rows R bad B`；本段不重算、不解析细节。
 // 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
 // ─────────────────────────────────────────────────────────────────────────────
-const gateRun = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'check-gate-record.mjs')], { cwd: root, encoding: 'utf8' })
+const gateRun = spawnSync(process.execPath, [join(root, 'scripts', 'dev-workflow', 'checks', 'check-gate-record.mjs')], { cwd: root, encoding: 'utf8' })
 const gateFirst = (gateRun.stdout || '').split(/\r?\n/)[0]
 if (gateRun.stdout) console.log(gateFirst)
 if (gateRun.error) {
@@ -555,7 +561,7 @@ if (ceRun.error || ceRun.status === null) {
   failed = true
   console.error(`[gate-rule] 退出 0 但首行不是「rules N/N」：${ceLines[0]}`)
 }
-const scRun = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'check-skill-criteria.mjs')], { cwd: root, encoding: 'utf8' })
+const scRun = spawnSync(process.execPath, [join(root, 'scripts', 'common', 'checks', 'check-skill-criteria.mjs')], { cwd: root, encoding: 'utf8' })
 const scLines = (scRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
 if (scLines[0]) console.log(scLines[0])
 if (scRun.status !== 0) {
@@ -647,11 +653,11 @@ const runCheck = (label, script, okRe) => {
     console.error(`[${label}] 退出 0 但首行不符：${lines[0]}`)
   }
 }
-runCheck('model-prose', 'checks/check-model-prose.mjs', /^check-model-prose ok：\d+ 个模型$/)
-runCheck('command-layer', 'checks/check-command-layer.mjs', /^command-layer ok$/)
-runCheck('before-after', 'checks/check-before-after.mjs', /^before-after ok/)
-runCheck('skill-dir', 'checks/check-skill-dir-single-source.mjs', /^skill-dir ok$/)
-runCheck('markdown-generation', 'checks/check-markdown-generation.mjs', /^markdown-generation ok/)
+runCheck('model-prose', 'common/checks/check-model-prose.mjs', /^check-model-prose ok：\d+ 个模型$/)
+runCheck('command-layer', 'agent-modeling/checks/check-command-layer.mjs', /^command-layer ok$/)
+runCheck('before-after', 'agent-modeling/checks/check-before-after.mjs', /^before-after ok/)
+runCheck('skill-dir', 'common/checks/check-skill-dir-single-source.mjs', /^skill-dir ok$/)
+runCheck('markdown-generation', 'common/checks/check-markdown-generation.mjs', /^markdown-generation ok/)
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 

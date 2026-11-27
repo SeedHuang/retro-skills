@@ -5,8 +5,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameS
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../../tools/docgen/models/rules/verify/predicates.mjs'
-import { listJsonFiles } from '../lib/scan.mjs'
-import { readJsonDoc } from '../lib/intake.mjs'
+import { listJsonFiles } from '../common/lib/scan.mjs'
+import { readJsonDoc } from '../common/lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
 import { durationMsOf, readStart } from '../lib/timing.mjs'
 import { appendDeviation, appendDeviationOnce } from '../lib/deviations.mjs'
@@ -14,8 +14,8 @@ import { formatRunId, isLegacyRunId, nextRunSeq, parseRunId } from '../lib/run-i
 import { isStrictRound, safeCurrentRoundId, sessionIdError, sessionStartedAt } from '../lib/session.mjs'
 // 交接件预检：answers.json 骨架与 --check 判定都走 handoff 单源
 import { checkSkeleton } from '../lib/handoff.mjs'
-import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../lib/cli.mjs'
-import { readJson, writeJson } from '../lib/json.mjs'
+import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../common/lib/cli.mjs'
+import { readJson, writeJson } from '../common/lib/json.mjs'
 import { understandingDir as understandingDirOf, executionDir as executionDirOf } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

@@ -6,7 +6,7 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beginSession, endSession, listSessions } from '../lib/rule-eval-session.mjs'
-import { fail, isMainModule } from '../lib/cli.mjs'
+import { fail, isMainModule } from '../common/lib/cli.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..')

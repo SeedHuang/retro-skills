@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { checkEvidence, repoRoot } from '../../../observation-check/evidence.mjs'
 import { ARTIFACT_RE } from '../../../observation-check/gate-scan.mjs'
-import { walkFiles } from '../../../../scripts/lib/scan.mjs'
+import { walkFiles } from '../../../../scripts/common/lib/scan.mjs'
 
 const fail = (line) => { console.log(line); process.exit(1) }
 

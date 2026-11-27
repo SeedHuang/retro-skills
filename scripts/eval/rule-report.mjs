@@ -13,7 +13,7 @@ import { verifyFact } from '../lib/fact-check.mjs'
 import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './rule-exec.mjs'
 // 理解度叶子计分：单源在 rule-run；老 manifest 无 understandingScore 时就地派生
 import { scoreUnderstanding } from './rule-run.mjs'
-import { listJsonFiles } from '../lib/scan.mjs'
+import { listJsonFiles } from '../common/lib/scan.mjs'
 import { reportRoundDirs } from '../lib/report-dirs.mjs'
 import { blank, bullets, h1, h2, link, para, renderDocument, tableLines } from '../../tools/docgen/render/index.mjs'
 // 清理与标记单源在 rule-clean；状态判定单源在 rule-eval-state（--init/--finish 复用，不另写判据）
@@ -26,8 +26,8 @@ import { generatorFingerprint } from '../lib/generator-fingerprint.mjs'
 // 稳定性比较口径单源（spec FR-05）：预注册进 run.json，报告软点引用同一份
 import { COMPARATOR_VERSION, MATERIAL_FIELDS } from '../lib/stability.mjs'
 import { appendDeviation } from '../lib/deviations.mjs'
-import { isMainModule } from '../lib/cli.mjs'
-import { readJson, readJsonIf, readJsonSafe, writeJson as writeJsonFileRaw } from '../lib/json.mjs'
+import { isMainModule } from '../common/lib/cli.mjs'
+import { readJson, readJsonIf, readJsonSafe, writeJson as writeJsonFileRaw } from '../common/lib/json.mjs'
 import { evalRunPointer, ruleDataDir as ruleDataDirOf } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

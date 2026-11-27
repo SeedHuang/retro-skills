@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url'
 import { readAnchorText } from '../lib/fact-check.mjs'
 import { ANCHOR_FORM_HINT, anchorFormOk } from '../lib/anchor-form.mjs'
 import { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha } from '../lib/format-spec.mjs'
-import { fail, need, isMainModule, parseFlags } from '../lib/cli.mjs'
-import { readJson } from '../lib/json.mjs'
+import { fail, need, isMainModule, parseFlags } from '../common/lib/cli.mjs'
+import { readJson } from '../common/lib/json.mjs'
 import { executionDir } from '../lib/paths.mjs'
 
 // 要素键 / 格式说明 / 格式指纹的单源在 lib/format-spec.mjs；此处只 re-export，既有 import 路径不变

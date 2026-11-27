@@ -12,7 +12,7 @@ import { stampStart } from '../lib/timing.mjs'
 // 交接件单源：理解度任务书与 answers.json 骨架由 handoff 生成，入口不另抄模板
 import { writeHandoff } from '../lib/handoff.mjs'
 import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../../tools/docgen/render/index.mjs'
-import { readJson } from '../lib/json.mjs'
+import { readJson } from '../common/lib/json.mjs'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..')

@@ -14,8 +14,8 @@ export function scanSkillDirSources({ repoRoot }) {
   for (const abs of walkFiles(repoRoot, { include: /^(?!.*\.test\.mjs$).*\.mjs$/, skipDirs: SKIP })) {
     const rel = relative(repoRoot, abs).split('\\').join('/')
     const text = readFileSync(abs, 'utf8')
-    if (rel.endsWith('skill-dir.mjs') && rel !== 'scripts/checks/skill-dir.mjs') bad.push(`${rel}: 第二份 skill-dir.mjs`)
-    else if (rel !== 'scripts/checks/skill-dir.mjs' && /function\s+listSkillDirs\b/.test(text)) {
+    if (rel.endsWith('skill-dir.mjs') && rel !== 'scripts/common/checks/skill-dir.mjs') bad.push(`${rel}: 第二份 skill-dir.mjs`)
+    else if (rel !== 'scripts/common/checks/skill-dir.mjs' && /function\s+listSkillDirs\b/.test(text)) {
       bad.push(`${rel}: 第二个 listSkillDirs 实现`)
     }
   }

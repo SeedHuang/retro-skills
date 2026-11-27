@@ -6,9 +6,9 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { listJsonFiles } from '../lib/scan.mjs'
-import { readJson } from '../lib/json.mjs'
-import { isMainModule } from '../lib/cli.mjs'
+import { listJsonFiles } from '../common/lib/scan.mjs'
+import { readJson } from '../common/lib/json.mjs'
+import { isMainModule } from '../common/lib/cli.mjs'
 import { rulesJsonsDir } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

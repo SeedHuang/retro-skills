@@ -17,7 +17,7 @@ const mk = (files) => {
 
 test('单源之外的同名实现一律命中（副本兜底无豁免）', () => {
   const root = mk({
-    'scripts/checks/skill-dir.mjs': 'export function listSkillDirs() {}',
+    'scripts/common/checks/skill-dir.mjs': 'export function listSkillDirs() {}',
     'skills/skill-inspector/scripts/check.mjs': 'export function listSkillDirs() {}',
   })
   assert.equal(scanSkillDirSources({ repoRoot: root }).length, 1)
@@ -25,7 +25,7 @@ test('单源之外的同名实现一律命中（副本兜底无豁免）', () =>
 
 test('第二份 skill-dir.mjs → 命中', () => {
   const root = mk({
-    'scripts/checks/skill-dir.mjs': 'export function listSkillDirs() {}',
+    'scripts/common/checks/skill-dir.mjs': 'export function listSkillDirs() {}',
     'skills/other/scripts/checks/skill-dir.mjs': 'export function listSkillDirs() {}',
   })
   assert.equal(scanSkillDirSources({ repoRoot: root }).length, 1)
@@ -33,7 +33,7 @@ test('第二份 skill-dir.mjs → 命中', () => {
 
 test('第二个 listSkillDirs 实现 → 命中', () => {
   const root = mk({
-    'scripts/checks/skill-dir.mjs': 'export function listSkillDirs() {}',
+    'scripts/common/checks/skill-dir.mjs': 'export function listSkillDirs() {}',
     'skills/other/scripts/x.mjs': 'export function listSkillDirs() {}',
   })
   assert.equal(scanSkillDirSources({ repoRoot: root }).length, 1)

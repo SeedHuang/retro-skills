@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { splitRow } from '../../tools/execution-matrix/markdown-rows.mjs'
+import { splitRow } from '../../../tools/execution-matrix/markdown-rows.mjs'
 import { IntakeError } from '../lib/intake.mjs'
 import { renderTable, tableLines } from '../lib/md-table.mjs'
 

@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readManifest } from 'file:///D:/Seed/agent-assets-sync/src/deps.mjs'
 // 「什么算技能目录」判据的唯一真相源（另两处消费方：check-all.mjs / skill-inspector check.mjs。勿在本文件另写一份）
-import { listSkillDirs } from '../scripts/checks/skill-dir.mjs'
+import { listSkillDirs } from '../scripts/common/checks/skill-dir.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -36,7 +36,7 @@ test('每个技能清单：跨技能依赖都在本套件内', () => {
 test('skills/ 目录与 manifest 一一对应（防新增技能漏登记）', () => {
   const m = JSON.parse(readFileSync(join(here, 'manifest.json'), 'utf8'))
   const skillsDir = join(here, '..', 'skills')
-  // 技能目录判定：两层 + 错误契约全在 scripts/skill-dir.mjs（唯一真相源），本文件不另写
+  // 技能目录判定：两层 + 错误契约全在 scripts/common/checks/skill-dir.mjs（唯一真相源），本文件不另写
   const dirs = listSkillDirs(skillsDir).sort()
   assert.deepEqual([...m.skills].sort(), dirs)
 })

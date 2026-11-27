@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { md, link } from '../../tools/docgen/render/index.mjs'
-import { readJsonIf } from '../lib/json.mjs'
+import { readJsonIf } from '../common/lib/json.mjs'
 
 function parseArgs(argv) {
   const o = { minModels: 3 }

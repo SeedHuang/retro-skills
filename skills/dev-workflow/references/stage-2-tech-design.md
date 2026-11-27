@@ -35,7 +35,7 @@
 超限时必须在 plan 里写清两件事：**为什么拆**（哪几节自成一件事、边界在哪）、**拆完怎么合起来验收**（两块各自的 ③ 出口 + 合并后的 ④ 验收）；只写「拆成两块」= 没写。
 
 **出口可预跑**：`size` 子命令（S4 起）可提前量三项指标，避免到计划门才发现超限——
-`node scripts/checks/check-plan.mjs size --spec <spec 文件> --testcase <testcase 文件> --rounds <n>`（首行给出 `spec n/350 tc n/80 rounds n/3`）。
+`node scripts/dev-workflow/checks/check-plan.mjs size --spec <spec 文件> --testcase <testcase 文件> --rounds <n>`（首行给出 `spec n/350 tc n/80 rounds n/3`）。
 
 ## 拆块后的回流
 

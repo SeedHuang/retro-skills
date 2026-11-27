@@ -7,8 +7,8 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { classifyRule, loadRuleState } from '../lib/rule-eval-state.mjs'
-import { fail, isMainModule } from '../lib/cli.mjs'
-import { readJsonSafe } from '../lib/json.mjs'
+import { fail, isMainModule } from '../common/lib/cli.mjs'
+import { readJsonSafe } from '../common/lib/json.mjs'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

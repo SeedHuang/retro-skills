@@ -10,8 +10,9 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync, realpathSync } from 'node:fs';
 import { join, resolve, dirname, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPO } from '../../common/lib/repo-root.mjs'
 
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const ROOT = REPO;
 export const DEFAULT_CONFIG = 'tools/scope-sweep/keywords.json';
 export const DEFAULT_BASELINE = 'tools/scope-sweep/baseline.json';
 

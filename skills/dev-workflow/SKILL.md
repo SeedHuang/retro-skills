@@ -57,9 +57,9 @@ description: 当任务要走「需求 → 技术设计 → 计划门 → 实现 
 
 **验证**（两条自查命令）：
 
-`node scripts/checks/check-gate-record.mjs`
+`node scripts/dev-workflow/checks/check-gate-record.mjs`
 
-`node scripts/checks/scope-sweep.mjs --check`
+`node scripts/dev-workflow/checks/scope-sweep.mjs --check`
 
 判据：前者 `tasks N rows R bad 0` 且末行 `gate-record ok`；后者 exit 0（`sweep ok`）。任一不满足 = 本技能未过，不得进入下一段。
 

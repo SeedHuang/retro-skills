@@ -1,12 +1,11 @@
 // markdown-generation 扫描器：生成侧出现手写表头/分隔行/标题/引用/列表前缀，或 trimEnd().split 即失败。
 // 判据与豁免来自 spec §6 与 §12.1（每项豁免必须带理由，缺理由即失败）。
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative, resolve } from 'node:path'
 import { isMainModule } from '../lib/cli.mjs'
+import { REPO as REPO_IMPORT } from '../lib/repo-root.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..', '..')
+export const REPO = REPO_IMPORT
 
 // 命中即失败：拼表格/块前缀的基因
 export const BLACKLIST = [
@@ -23,7 +22,7 @@ export const BLACKLIST = [
 export const ALLOWLIST = [
   { file: 'tools/review-ledger/scripts/run-pilot.mjs', reason: '诊断脚本；产物是一次性研究记录（M8）' },
   { file: 'tools/docgen/render/index.mjs', reason: 'View 层唯一实现；分隔行与表格语法在此产生（生成器本体）' },
-  { file: 'scripts/checks/check-markdown-generation.mjs', reason: '扫描器自身；黑名单模式以字符串形式存在（自指）' },
+  { file: 'scripts/common/checks/check-markdown-generation.mjs', reason: '扫描器自身；黑名单模式以字符串形式存在（自指）' },
   { file: 'tools/docgen/models/agents/render/sections.mjs', reason: 'agent 卡输出受 baseline 逐字节锁定；迁移需同批更新 baseline（M12）' },
   { file: 'tools/observation-check/render.mjs', reason: 'S2 遗留席位 README 渲染副本；删除/迁移属 S2 修订（M13）' },
   { file: 'tools/docgen/builders/agents/components/specTestCaseGate.mjs', reason: '不同域模板数据渲染，待单独评估（PRD §5.2）' },

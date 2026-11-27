@@ -5,12 +5,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { scanSkillDirSources } from './check-skill-dir-single-source.mjs'
+import { REPO } from '../lib/repo-root.mjs'
 
 // 锚定仓库根（与同目录其他测试一致：不依赖运行时的 cwd）
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const ROOT = REPO
 const BASE = join(ROOT, 'docs/devworkflows/20261109211349-script-layer-refactor/migration-baseline.json')
 const MAP = join(ROOT, 'docs/devworkflows/20261109211349-script-layer-refactor/migration-map.md')
 

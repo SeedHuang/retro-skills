@@ -8,7 +8,7 @@ import { validateArtifact } from './artifact.mjs';
 import { relocateEvidence } from './relocate.mjs';
 import { REGISTERED_IDS } from './registered-ids.mjs';
 import { repoRoot } from './evidence.mjs';
-import { walkFiles } from '../../scripts/lib/scan.mjs';
+import { walkFiles } from '../../scripts/common/lib/scan.mjs';
 
 const GATE_PREFIX = '⑥ 观察产物门禁：扫描 ';
 const ARCHIVE_SEGMENTS = ['docs', 'superpowers', 'reviews'];

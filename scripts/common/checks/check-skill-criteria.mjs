@@ -2,11 +2,11 @@
 // 数据：tools/docgen/models/skills/<skill>.json + <skill>.testcase.json
 // 输出：首行 `skill-criteria N 条 / 绿 M / 红 K`；末行 `skill-criteria ok`；红档 exit 1。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { check, checkTestcase, judge } from '../../tools/docgen/models/rules/types/schema.mjs'
+import { join, resolve } from 'node:path'
+import { check, checkTestcase, judge } from '../../../tools/docgen/models/rules/types/schema.mjs'
+import { REPO } from '../lib/repo-root.mjs'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const ROOT = REPO
 const SKILLS_DIR = process.env.SKILL_CRITERIA_DIR
   ? resolve(process.env.SKILL_CRITERIA_DIR)
   : join(ROOT, 'tools', 'docgen', 'models', 'skills')

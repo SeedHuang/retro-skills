@@ -1,6 +1,6 @@
 // Markdown 表格 CLI：JSON → 表格文本（表头 + 分隔行 + 数据行），供议会卡 / 审计表填行使用。
 // 用法：
-//   node scripts/doc/md-table.mjs --json <table.json> [--out <file>]
+//   node scripts/common/doc/md-table.mjs --json <table.json> [--out <file>]
 // 输入：{"headers":["项","结果"],"rows":[["A","pass"]],"align":["left","center"]}
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'

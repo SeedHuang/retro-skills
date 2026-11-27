@@ -5,7 +5,7 @@
 - ② 的 `docs/devworkflows/<任务目录>/gate-record.md` 行已齐六列，议会 #2 已通过。
 - plan 已写出：每个功能块对应哪些执行步骤、步骤间依赖、每步的验收命令。
 - plan 具备三条**结构必备项**（缺任一项，脚本只能给 exit 2，不是判据红）：① `**Testcase:**` 行（首个反引号内是 testcase 路径）；② 「附录 A」节，且节内表格**首列即用例 ID**；③ 「功能点→任务映射表」（表内出现首列含 `F-\d{2}` 的行，且表内任一单元格含 `Task N` / `T<N>`）。
-  缺项自检：`node scripts/checks/check-plan.mjs map --plan <plan 文件>` —— **exit 2 = 结构缺项**（补结构后重跑），不是「实现坏了」。
+  缺项自检：`node scripts/dev-workflow/checks/check-plan.mjs map --plan <plan 文件>` —— **exit 2 = 结构缺项**（补结构后重跑），不是「实现坏了」。
 
 > **旁路（PRD §4.2）**：单点小改跳过议会 #2，「议会 #2 已通过」改为「`gate-record.md` 注明「旁路」+ 审计的集合 diff 结论」；本门只判「依赖无环 + 变更范围在白名单内」，另两条写「不适用（无功能块）」，审计签字不变。**旁路时 `coverage` / `map` 不跑**，证据列改贴审计的集合 diff 结论（脚本**不设旁路特例**：它读不到「旁路」标记，跑照判）。
 
@@ -16,22 +16,22 @@
 ### 核对一：功能点全覆盖
 
 - **判据**：PRD 的功能点 ID 集合 ⊆ plan 覆盖的功能点 ID 集合（差集为空），且每个被覆盖的功能点至少有一条执行步骤。
-- **证据（现行命令，S4 起）**：`node scripts/checks/check-plan.mjs coverage --plan <plan 文件> --prd <PRD 文件> --stage <S#>`，贴 stdout 首行（应报缺口 0）。
+- **证据（现行命令，S4 起）**：`node scripts/dev-workflow/checks/check-plan.mjs coverage --plan <plan 文件> --prd <PRD 文件> --stage <S#>`，贴 stdout 首行（应报缺口 0）。
 - **证据（脚本上线前，历史二选一）**：审计手工核对表——逐条填「核了什么 / 怎么核的 / 结论」，并附上人工取集合的原始命令原文（例如从 plan 与 PRD 各 grep 一次 `F-[0-9]+` 后比对）。
 
 ### 核对二：依赖无环
 
 - **判据**：plan 的步骤依赖图是 DAG（拓扑排序可完成，无环）；每个步骤声明的依赖项都存在于 plan 内。
-- **证据（现行命令，S4 起）**：`node scripts/checks/check-plan.mjs deps --plan <plan 文件>`，贴 stdout 首行（应报环 0）。
+- **证据（现行命令，S4 起）**：`node scripts/dev-workflow/checks/check-plan.mjs deps --plan <plan 文件>`，贴 stdout 首行（应报环 0）。
 - **证据（脚本上线前，历史二选一）**：审计手工核对表——写下拓扑序或指出成环的那条边，并附人工检查命令原文。
 
 ### 核对三：功能块 ↔ testcase 一一映射
 
 - **判据**：每个功能块恰对应一份 testcase 文件，且该 testcase 覆盖该功能块全部验收项；无功能块缺 testcase，无 testcase 悬空。
-- **证据（现行命令，S4 起）**：`node scripts/checks/check-plan.mjs map --plan <plan 文件>`，贴 stdout 首行（应报缺映射 0）。
+- **证据（现行命令，S4 起）**：`node scripts/dev-workflow/checks/check-plan.mjs map --plan <plan 文件>`，贴 stdout 首行（应报缺映射 0）。
 - **证据（脚本上线前，历史二选一）**：审计手工核对表——逐功能块写「对应 testcase 文件 + 覆盖的验收项编号」，附文件清单命令原文。
 
-> **历史注（S4 之前）**：`scripts/checks/check-plan.mjs` 曾不存在，三条核对一律走「审计手工核对表」——表头固定 `核了什么 | 怎么核的 | 结论`，并附原始命令原文。该分支现降为**历史二选一**（旁路或脚本故障时的手工逃生口），日常一律走上面的现行命令。审计只签字不读按**不通过**处理。
+> **历史注（S4 之前）**：`scripts/dev-workflow/checks/check-plan.mjs` 曾不存在，三条核对一律走「审计手工核对表」——表头固定 `核了什么 | 怎么核的 | 结论`，并附原始命令原文。该分支现降为**历史二选一**（旁路或脚本故障时的手工逃生口），日常一律走上面的现行命令。审计只签字不读按**不通过**处理。
 
 > **三条同批为界**：`coverage` / `deps` / `map` **必须同批上线**。只落一两条的过渡期，整门仍走手工核对表——不给「这次只贴哪几条证据」留解释空间。
 

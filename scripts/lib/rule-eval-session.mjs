@@ -3,9 +3,9 @@
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { TTL_MS, lockIsLive, lockPath, readLockFile, sessionLockPath, sleepSync } from './proc-lock.mjs'
-import { readJson } from './json.mjs'
+import { readJson } from '../common/lib/json.mjs'
 import { executionDir } from './paths.mjs'
-import { fail } from './cli.mjs'
+import { fail } from '../common/lib/cli.mjs'
 
 export const sessionDir = (root, session) => join(root, 'docs', 'reports', 'evaluation', 'rule', `${session}-batch`)
 export const sessionFile = (root, session) => join(sessionDir(root, session), 'session.json')

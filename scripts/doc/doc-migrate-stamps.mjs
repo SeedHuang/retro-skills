@@ -25,7 +25,7 @@ import {
   plan, applyPlan, walkMdFiles, findSameBasename,
   DEFAULT_SKIP_DIRS, DEFAULT_SKIP_FILE,
 } from './doc-rename.mjs'
-import { toPosix, walkFiles } from '../lib/scan.mjs'
+import { toPosix, walkFiles } from '../common/lib/scan.mjs'
 
 // 只能人工处置的 kind：改名解决不了（给的是「该怎么放」，不是「该叫什么」）。
 // 必须落 skipped——静默 continue 会让 `doc-name --check` 红、而迁移工具不列任何条目（两工具不自洽）。

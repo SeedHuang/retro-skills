@@ -16,8 +16,8 @@ import { extractJsonObject } from './rule-report.mjs'
 import { durationMsOf, readStart, stampStart } from '../lib/timing.mjs'
 import { appendDeviation } from '../lib/deviations.mjs'
 import { md } from '../../tools/docgen/render/index.mjs'
-import { fail } from '../lib/cli.mjs'
-import { readJson } from '../lib/json.mjs'
+import { fail } from '../common/lib/cli.mjs'
+import { readJson } from '../common/lib/json.mjs'
 import { executionDir, understandingDir } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
