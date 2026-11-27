@@ -2,7 +2,7 @@
 
 > 实例路径：`docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md`；格式源 `skills/dev-workflow/references/gate-record-template.md`。
 > 承载改动：`scripts/**` 目录形态与活引用；PRD = `docs/prd/20261127114835-scripts-ownership-regroup/index.md`，全量映射 = `docs/prd/20261127114835-scripts-ownership-regroup/mapping.md`。
-> 状态：① 待签。本表按模板保留 `[[...]]` 占位行；每段收口后替换为真实行，不预填结论。
+> 状态：① 待签（用户）；②③ 待签（审计）。本表按模板保留 `[[...]]` 占位行；每段收口后替换为真实行，不预填结论。
 
 ## 六列口径
 
@@ -15,7 +15,7 @@
 | `签字人` | 该段的定性人；与申报人交集为空 | 无 |
 | `结论` | `过` / `不过` / `不适用` + 一句理由 | ≤120 字符 |
 
-> 上限数值的唯一实现是 `scripts/dev-workflow/checks/check-gate-record.mjs` 的 `LIMITS`（整份 ≤40KB）；本表是它的可读副本，冲突以脚本为准。迁移完成前该脚本仍在 `scripts/checks/check-gate-record.mjs`。
+> 上限数值的唯一实现是 `scripts/dev-workflow/checks/check-gate-record.mjs` 的 `LIMITS`（整份 ≤40KB）；本表是它的可读副本，冲突以脚本为准。
 
 ## 判据映射（R1–R9）
 
@@ -28,14 +28,16 @@
 | R5 | 功能点 ID 集合 diff 非空且 PRD §0 无重签 → 违规 |
 | R6 | 本任务目录内「拆 spec 中」的数据行 ≤ 1（只数 `出口判据` 与 `结论` 两列） |
 | R7 | 引用长文结论必须带 `path:line` 且能追到 `evidence` 产出 |
-| R8 | 改判后 `node scripts/dev-workflow/checks/scope-sweep.mjs --check` 必须 exit 0（迁移完成前：`node scripts/checks/scope-sweep.mjs --check`） |
+| R8 | 改判后 `node scripts/dev-workflow/checks/scope-sweep.mjs --check` 必须 exit 0 |
 | R9 | `skills/**/references/*.md` 不得出现真实六列签字行；本模板与 `[[...]]` 行豁免 |
 
 ## 出口签字表
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
 |---|---|---|---|---|---|
-| [[段]] | [[本段出口判据逐条结论]] | [[命令输出首行 或 path:line]] | [[申报人]] | [[签字人]] | [[结论]] |
+| ① | 范围：`scripts/` 一级分类由技术形态改为归属（skill 级优先、跨 skill 或仓库级才进 common）；同步全部活引用；新增 `repo-root` 根定位单源与布局守卫；不改脚本判据 / CLI / 输出 / 退出码 / 数据口径。目标：目录名回答「这是谁的」；新增脚本只有一处合法落点；旧目录 / 跨层 import / 层级推根可被抓红。约束：不迁 `.session`、不改 `docs/**` 历史、不动 `bak_skill/` | `npm run check` 末行 `check 全部通过`；`docs/prd/20261127114835-scripts-ownership-regroup/index.md`；`docs/prd/20261127114835-scripts-ownership-regroup/mapping.md` | 主 agent | 用户 | 待签 —— 范围与约束已核，待用户确认 |
+| ② | spec 与 testcase 同目录且在位；plan 覆盖 F-01–F-16 且每 Task 带 Run/Expected；testcase 85 例含负例与边界；无 spec 外新判据 | `docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md`；`docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md`；`docs/superpowers/plans/2026-11-27-scripts-ownership-regroup.md` | 主 agent、senior-sdet | 审计（reviewer-audit） | 待签 —— 待审计核五条绑定与覆盖对位 |
+| ③ | 三批 `git mv` 完成（98 对）；旧目录 `checks/doc/eval/lib/tools` 全清；`package.json` / `check-all` / `skills` / `tools` / `skilldependencies` 活引用同步；布局守卫接入 ⑫；`npm run check` 与各专项全绿；三批各自回滚后仍绿 | `npm run check` 末行 `check 全部通过`（`# tests 1561` / `# fail 0`）；`node scripts/common/checks/check-scripts-layout.mjs` 首行 `scripts-layout ok（104 个文件）`；`git status --short` 空 | 主 agent | 审计（reviewer-audit） | 待签 —— 待审计核目录形态、活引用与回滚证据 |
 
 ## 填法
 
@@ -44,4 +46,4 @@
 | 1 | 进 ① 时建任务目录 `docs/devworkflows/<YYYYMMDDHHmmss>-<任务名>/`，把本文件复制为 `gate-record.md` |
 | 2 | 每段收口后把 `[[...]]` 行替换为真实行；同任务增量追加新行，不改原行 `结论` |
 | 3 | 单份超 40 KB 时把长证据外迁到 `docs/reports/evidence/<批次>-evidence/`，格内只留短锚 |
-| 4 | 落行后跑 `node scripts/checks/check-gate-record.mjs`（迁移完成后跑 `node scripts/dev-workflow/checks/check-gate-record.mjs`），末行 `gate-record ok` 且 exit 0 |
+| 4 | 落行后跑 `node scripts/dev-workflow/checks/check-gate-record.mjs`，末行 `gate-record ok` 且 exit 0 |
