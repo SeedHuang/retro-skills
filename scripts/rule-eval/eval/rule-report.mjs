@@ -7,7 +7,6 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
 import { verifyFact } from '../lib/fact-check.mjs'
 // 执行度五项（spec §1）：单源在 rule-exec；老 manifest 无 executionScore 时就地派生
 import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './rule-exec.mjs'
@@ -31,7 +30,6 @@ import { readJson, readJsonIf, readJsonSafe, writeJson as writeJsonFileRaw } fro
 import { evalRunPointer, ruleDataDir as ruleDataDirOf } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = REPO
 
 export function locateConfig(root, rule) {

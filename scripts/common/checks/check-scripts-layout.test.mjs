@@ -244,3 +244,30 @@ test('正例：测试文件的跨层 import 不参与依赖方向判定', () => 
     assert.equal(r.status, 0)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+test('多行 import 的跨 owner 依赖同样命中 → E_DEP_SKILL_TO_SKILL', () => {
+  const root = mk()
+  try {
+    write(root, 'package.json', '{}')
+    mkSkill(root, 'dev-workflow')
+    mkSkill(root, 'rule-eval')
+    write(root, 'scripts/check-all.mjs')
+    write(root, 'scripts/dev-workflow/checks/a.mjs', "import {\n  x,\n  y,\n} from '../../rule-eval/lib/x.mjs'\n")
+    write(root, 'scripts/rule-eval/lib/x.mjs')
+    const r = run(root)
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, /E_DEP_SKILL_TO_SKILL/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('owner 根层散文件 → E_GROUP', () => {
+  const root = mk()
+  try {
+    write(root, 'package.json', '{}')
+    write(root, 'scripts/check-all.mjs')
+    write(root, 'scripts/common/loose.mjs')
+    const r = run(root)
+    assert.equal(r.status, 1)
+    assert.match(r.stderr, /E_GROUP/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

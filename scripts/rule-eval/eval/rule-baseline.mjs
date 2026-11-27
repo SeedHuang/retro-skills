@@ -2,14 +2,11 @@
 // M0a 只读基线：跑 scs check rules --json，落 baseline.json + manifest.json。
 // --check-only：只写 <out>/，不改任何被跟踪件；前置不满足即 exit 2 且不落文件。
 import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs'
-import { join, resolve, dirname, relative } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve, relative } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { isMainModule } from '../../common/lib/cli.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
 
 const ANNOTATIONS = join(REPO, 'tools', 'quality', '.inspector-annotations.json')
 const TERMS = join(REPO, 'tools', 'docgen', 'models', 'rules', 'vocab', 'observable-terms.json')

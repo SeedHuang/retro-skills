@@ -4,15 +4,12 @@
 //   node scripts/rule-eval/eval/rule-eval-status.mjs --rules a,b [--json]
 // spec：docs/superpowers/specs/2026-11-23-rule-eval-state-probe-design.md §2.1
 import { existsSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, resolve } from 'node:path'
 import { classifyRule, loadRuleState } from '../lib/rule-eval-state.mjs'
 import { fail, isMainModule } from '../../common/lib/cli.mjs'
 import { readJsonSafe } from '../../common/lib/json.mjs'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
 
 function parseArgs(argv) {
   const o = { root: REPO, rules: null, json: false, staleness: 'mtime' }

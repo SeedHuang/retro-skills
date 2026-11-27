@@ -241,7 +241,7 @@ node scripts/common/checks/check-scripts-layout.mjs [--root <dir>] [--json]
 |---|---|---|
 | L1 | 旧目录不存在 | `scripts/{checks,doc,eval,lib,tools}` 任一存在 → `E_LEGACY` |
 | L2 | 一级目录白名单 | 根层只允许 `check-all.mjs`；一级目录只允许 `common` 与 `listSkillDirs(join(root, 'skills'))` 返回的真实 skill 名；根层多文件 → `E_ROOT_FILE`；非真实 skill 名 → `E_OWNER` |
-| L3 | 二级功能组白名单 | `common` 只允许 `lib/checks/doc/tools`；skill 级只允许 `lib/checks/doc/eval`；越界 → `E_GROUP` |
+| L3 | 二级功能组白名单 | `common` 只允许 `lib/checks/doc/tools`；skill 级只允许 `lib/checks/doc/eval`；owner 根层不得散落 `.mjs`（必须落入某个功能组）；越界 → `E_GROUP` |
 | L4 | 文件命名 | `.mjs` 文件名匹配 `^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.test)?\.mjs$`；不匹配 → `E_NAME` |
 | L5 | 依赖方向 | `common` 不得 import `scripts/<skill>`（`E_DEP_COMMON_TO_SKILL`）；skill A 不得 import skill B（`E_DEP_SKILL_TO_SKILL`）；只解析静态 `import ... from` / `export ... from`，动态 `import()` 不在本版 |
 | L6 | 根定位单源 | 除 `repo-root.mjs` 外，不得从 `HERE` 或 `dirname(fileURLToPath(import.meta.url))` 起用 `resolve/join` + 至少两个 `'..'` 推仓库根 → `E_ROOT_DERIVE`；数据目录回溯（起点是数据变量，不是 `HERE`/`import.meta.url`）不算 |

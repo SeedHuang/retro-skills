@@ -57,7 +57,9 @@ test('REPO：绝对路径（含盘符）且不含 URL 编码 %20', async () => {
   const { REPO } = await import('./repo-root.mjs')
   assert.ok(path.isAbsolute(REPO))
   assert.doesNotMatch(REPO, /%20/)
-  assert.ok(/^[A-Za-z]:[\\/]/.test(REPO), 'Windows 盘符路径')
+  assert.equal(REPO.includes('file://'), false)
+  // 盘符只在 Windows 成立（POSIX 下 REPO 以 '/' 开头）；TC-026 判据不含此项，故不写死
+  if (process.platform === 'win32') assert.ok(/^[A-Za-z]:[\\/]/.test(REPO), 'Windows 盘符路径')
   const base = mk()
   try {
     const root = join(base, 'with space', 'repo')

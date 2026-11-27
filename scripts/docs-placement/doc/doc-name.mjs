@@ -33,7 +33,6 @@ const DATE_FILE_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*\.md$/
 export const DIR_STAMP_RE = /^(\d{14}|\d{4}-\d{2}-\d{2})-/
 // 「带戳目录名」的严格形态（目录层判据）：按规则类选 14 位 / 日期
 // 14 位戳目录的目录名正则（唯一实现在 common/lib/stamp-dir-name.mjs；dev-workflow 的 check-gate-record 也从那里取）
-export { STAMP_DIR_NAME_RE }
 const DATE_DIR_NAME_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*$/
 const stampDirNameRe = (isStamp) => (isStamp ? STAMP_DIR_NAME_RE : DATE_DIR_NAME_RE)
 const BAD_GENERIC_RE = /[\u3400-\u9fff\s_]/

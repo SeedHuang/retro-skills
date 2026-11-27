@@ -3,7 +3,6 @@
 // 状态枚举沿 PRD §5；pass 的四条判定见 §3.3；gate 前置与校准出口见 §4.6。
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../../../tools/docgen/models/rules/verify/predicates.mjs'
 import { listJsonFiles } from '../../common/lib/scan.mjs'
 import { readJsonDoc } from '../../common/lib/intake.mjs'
@@ -18,8 +17,6 @@ import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../../commo
 import { readJson, writeJson } from '../../common/lib/json.mjs'
 import { understandingDir as understandingDirOf, executionDir as executionDirOf } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
 
 export const ATTEMPT_KINDS = ['normal', 'prompt_edit', 'ablation', 'stability', 'spec_cascade']
 /** 计入 3 次预算的尝试种类（spec §3.4：只有 prompt_edit 计入；normal 是常规运行，也占一次运行） */

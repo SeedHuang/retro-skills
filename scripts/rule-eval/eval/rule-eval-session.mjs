@@ -3,13 +3,10 @@
 //   node scripts/rule-eval/eval/rule-eval-session.mjs begin --rule <id> --model <model> [--session <stamp>] [--root <dir>]
 //   node scripts/rule-eval/eval/rule-eval-session.mjs end --rule <id> --model <model> --status pass|fail|partial|aborted [--report <path>] [--lock-id <id>] [--session <stamp>]
 //   node scripts/rule-eval/eval/rule-eval-session.mjs list [--session <stamp>] [--root <dir>]
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { beginSession, endSession, listSessions } from '../lib/rule-eval-session.mjs'
 import { fail, isMainModule } from '../../common/lib/cli.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
 
 const SAFE_ID = /^[A-Za-z0-9._-]+$/
 

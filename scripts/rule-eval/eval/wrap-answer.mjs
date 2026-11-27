@@ -5,7 +5,6 @@
 // 否则 3 个执行者答案会逐字节相同，执行度第④项（稳定性）与第⑤项（自证一致）失去测量意义。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { readAnchorText } from '../lib/fact-check.mjs'
 import { ANCHOR_FORM_HINT, anchorFormOk } from '../lib/anchor-form.mjs'
 import { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha } from '../lib/format-spec.mjs'
@@ -20,7 +19,6 @@ export { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha }
 // CLI 样板（fail / need / parseFlags / isMainModule）与 JSON 读写已下沉 lib/cli.mjs、lib/json.mjs：本文件只留「答案要素化」自己的判据。
 // 注意：归档观察产物按行号引用本文件；行号漂移由 ⑥ 段 D10 再锚定兜住（按 quote 重定位，见 tools/observation-check/relocate.mjs）。
 
-const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = REPO_IMPORT
 /** 答案字段全集（record / wrap 共用单一来源；顺序即落盘顺序） */
 export const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit', 'userAskedNotToLook', 'authorization', 'selfCheck', 'claimSubject', 'claimValue']

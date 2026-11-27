@@ -11,7 +11,6 @@
 //          node scripts/rule-eval/eval/rule-cross.mjs report --out <评测文件夹>
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { extractJsonObject } from './rule-report.mjs'
 import { durationMsOf, readStart, stampStart } from '../lib/timing.mjs'
 import { appendDeviation } from '../lib/deviations.mjs'
@@ -20,8 +19,6 @@ import { fail } from '../../common/lib/cli.mjs'
 import { readJson } from '../../common/lib/json.mjs'
 import { executionDir, understandingDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
 
 const norm = (a) => JSON.stringify([...new Set((a ?? []).map(String))].sort())
 const safe = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-')

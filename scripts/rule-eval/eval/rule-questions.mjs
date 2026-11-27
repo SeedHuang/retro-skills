@@ -2,7 +2,7 @@
 // 出题 CLI（spec §3.3）：leaves / matrix / fact / check（基础段，S3）。
 // 路径按 --rule <id> 固定映射到 models/rules/jsons/<id>/understanding/，不读 cwd。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { buildLeavesDocument } from '../../../tools/docgen/models/rules/verify/predicates.mjs'
@@ -15,7 +15,6 @@ import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLine
 import { readJson } from '../../common/lib/json.mjs'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-const HERE = dirname(fileURLToPath(import.meta.url))
 
 /** --root 只给测试与迁移用：默认落本仓 */
 let ROOT = REPO

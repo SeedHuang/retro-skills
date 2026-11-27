@@ -8,8 +8,7 @@
 //   可选：--cache（连带清 tmp 缓存，仅 --all 生效）、--reports（连带删报告）、--root <路径>（测试用）
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative, resolve } from 'node:path'
 import { generatorFingerprint } from '../lib/generator-fingerprint.mjs'
 import { listJsonFiles } from '../../common/lib/scan.mjs'
 import { reportRoundDirs } from '../lib/report-dirs.mjs'
@@ -17,8 +16,6 @@ import { fail, isMainModule } from '../../common/lib/cli.mjs'
 import { readJson, writeJson } from '../../common/lib/json.mjs'
 import { ruleDataDir, evalRunPointer } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
 
 const CACHE_DIRS = [
   'checklist-cache',

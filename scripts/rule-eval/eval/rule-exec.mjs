@@ -4,7 +4,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
 import { DOMAINS } from '../../../tools/docgen/models/rules/verify/predicates.mjs'
 import { FACT_CLAIM_FIELDS } from '../../../tools/docgen/models/rules/types/schema.mjs'
 import { verifyFact } from '../lib/fact-check.mjs'
@@ -28,8 +27,6 @@ import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sess
 import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../../common/lib/cli.mjs'
 import { readJson, writeJson } from '../../common/lib/json.mjs'
 import { executionDir as executionDirOf, evalRunPointer, ruleDataDir } from '../lib/paths.mjs'
-
-const HERE = dirname(fileURLToPath(import.meta.url))
 
 // 共用件下沉（2026-11-27）：错误构造 / 旗标解析 → lib/cli.mjs；JSON 读写 → lib/json.mjs；
 // rule 数据目录与活动轮指针 → lib/paths.mjs。本文件不再自备 fail / parseFlags / readJson 副本。

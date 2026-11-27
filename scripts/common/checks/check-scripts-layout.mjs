@@ -53,13 +53,20 @@ function ownerOf(scriptsDir, abs) {
   return rel.split('/')[0]
 }
 
+// 静态 import/export 的 from 规格：`{ ... }` 子句允许跨行；单行形态用「到行尾且不含分号/引号」兜住。
+// 不匹配 import.meta 与动态 import()——前者不是导入语句，后者不在本版判据内。
+const IMPORT_FROM_RES = [
+  /(?:^|\n)[ \t]*(?:import|export)(?!\.meta)[ \t]*(?:\{[^}]*\}|[^;'"\n]*?)[ \t]*from[ \t]+['"]([^'"]+)['"]/g,
+  /(?:^|\n)[ \t]*import[ \t]+['"]([^'"]+)['"]/g,
+]
+
 function staticImports(text) {
   const specs = []
-  const re = /(?:^|\n)\s*(?:import|export)[^\n]*?from\s+['"]([^'"]+)['"]/g
-  let m
-  while ((m = re.exec(text))) specs.push(m[1])
-  const re2 = /(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g
-  while ((m = re2.exec(text))) specs.push(m[1])
+  for (const re of IMPORT_FROM_RES) {
+    re.lastIndex = 0
+    let m
+    while ((m = re.exec(text))) specs.push(m[1])
+  }
   return specs
 }
 
@@ -100,13 +107,18 @@ export function scanLayout(root = REPO) {
     if (!owners.has(ent.name)) push('E_OWNER', `scripts/${ent.name}`, `一级目录只允许 common 或真实 skill 名（未登记：${ent.name}）`)
   }
 
-  // L3 二级功能组白名单
+  // L3 二级功能组白名单（owner 根层不得散落 .mjs——没有功能组就没有归属判据）
   for (const owner of owners) {
     const ownerDir = join(scriptsDir, owner)
     if (!existsSync(ownerDir)) continue
     const groups = owner === COMMON ? COMMON_GROUPS : SKILL_GROUPS
     for (const ent of readdirSync(ownerDir, { withFileTypes: true })) {
-      if (!ent.isDirectory()) continue
+      if (!ent.isDirectory()) {
+        if (ent.name.endsWith('.mjs')) {
+          push('E_GROUP', `scripts/${owner}/${ent.name}`, `${owner} 根层不得放文件，须落入 ${[...groups].join(' / ')}`)
+        }
+        continue
+      }
       if (!groups.has(ent.name)) {
         push('E_GROUP', `scripts/${owner}/${ent.name}`, `${owner} 下只允许 ${[...groups].join(' / ')}（越界：${ent.name}）`)
       }
