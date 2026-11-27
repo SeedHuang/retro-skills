@@ -762,3 +762,98 @@
 | 1 | 补 AC-14 三件证据：① `rule-eval-status` 输出落 `tmp/rr-status.out`；② 写明「`marker.generatorSha256 = fbddbc28…` vs 当前 `7afe92bd…` 不等 → 下次 `--init` 将 `exit 2`」；③ 写清「不触发 G0.5」的裁定来源（用户裁定 / spec §6.5 变更），并在 gate-record ③ 或 deviations 落一行 | P1-02、AC-14 | `tmp/rr-status.out` 存在且首行 `rule: evidence-before-conclusion`；gate-record 出现「不等 / exit 2 / 裁定来源」三点 |
 
 > 复审口径（若开第 8 轮）：只看上表 1 项是否落地；P2 只需保留处置结论（`...#1` 可一并顺手改 `# tests 1563`）。
+
+---
+
+## 实现阶段复审（第 8 轮，2026-11-27）
+
+> **本节为追加**：第 1–7 轮原样保留，不改判、不删行。
+>
+> **复审对象**：第 7 轮 1 项必修（P1-02）+ 6 条 P2 的落盘证据；以及用户点名要判的 AC-18「三批可回滚」证据是否充分。
+> **适用范围**：仓库 `retro-skills`（工作区 `d:\Seed\retro-skills`），`HEAD` = `df0a24e0`（`tmp/head.sha:1`），2026-11-27 时点。
+> **回答目标**：第 7 轮 P1-02 是否关闭、6 条 P2 是否逐条有处置、AC-18 证据是否成立；本轮能否判「P0/P1 = 0」。
+> **取数说明**：只读、不跑命令（用户任务书约束）。证据 = `path:line` + 原文子串 / `tmp/...:<行号>` + 原文行。用户口述与本席读到的落盘不一致时，**以落盘为准**并写明。
+> **独立性声明**：本席未参与本轮修复，只读 + 只追加本节。
+
+### 8.0 术语（中文解释非空）
+
+| 术语 | 中文解释 |
+|---|---|
+| 空判 | 判据在实现上恒真，任何状态都「通过」，因此不构成证据。本轮用来复核 `matches` 的证明力。 |
+| 偏差留痕 | 把「为什么这次不做」写进可查文件（含触发点与后续流程），而不是只在对话里说。 |
+| 态身份 | 某份输出取自哪棵树；由 commit 指针或树清单固定，不能靠用例数推断。 |
+| 口径 | 判据用什么动作取证；本轮的争点是「父提交态」能否替代「`git revert` 后态」。 |
+
+### 8-A 第 7 轮 1 项必修 + 6 条 P2 的关闭判定
+
+| # | 第 7 轮项 | 本轮判定 | 理由（一句） | 证据（path:line 原文子串 / tmp 文件:行） |
+|---|---|---|---|---|
+| P1-02 | AC-14 指纹闭环（缺 status 落盘 / 指纹比对 / 裁定依据） | **过（hit）** | 三件全补齐：status 有落盘；gate-record 明写「marker 与迁移后指纹**不相等** → 下次 `--init`/`--finish` 拦」；并**自己点明** `matches` 只比正文 sha（不再把空判当证据）；G0.5 推迟给了触发点与五步流程 | `tmp/status.txt:2`「`state: evaluated-fail`」、`:3`「`marker: present=true sha256=c6a89826… matches=true`」；[gate-record.md:49](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L49)「与迁移后 `7afe92bd…` **不相等** → 下一次 `--init` / `--finish` 会按生成器变更拦截」；[:50](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L50)「该 `matches` 只比**规则正文** sha256…**不代表**生成器指纹一致」；[:53](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L53)「本次**不执行** G0.5…届时必须走 G0.5（`rule-clean --if-rule-changed` → `rules:apply` → 重签答案键 → `rule-questions check` → `rule-report --reopen`）」；裁定依据可锚：[SKILL.md:60](file:///d:/Seed/retro-skills/skills/rule-eval/SKILL.md#L60)「`rule-hash.json` 正文 hash 或 `generatorSha256` 生成器指纹变了 → 先 `rule-clean --if-rule-changed --yes`」、[:95](file:///d:/Seed/retro-skills/skills/rule-eval/SKILL.md#L95)「`预检不过` / reopen 报『规则正文已变』『生成器指纹已变』」行的处置列「`rule-clean --if-rule-changed --yes` → `rules:apply` → 重签 → 再 `--reopen`」 |
+| R7-P2-01 | gate-record ③ 摘句 `# tests 1561` 过期 | **过（hit）** | 已改为 1563，与最终门禁一致 | [gate-record.md:40](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L40)「（`# tests 1563` / `# fail 0`）」；`tmp/final9.out:6`「`# tests 1563`」 |
+| R7-P2-02 | `scope-sweep` 无落盘 | **过（hit）** | 已落盘且末行即判据串 | `tmp/scope-check.out:2`「`sweep ok（命中未超基线、清单齐、scope 齐）`」 |
+| R7-P2-03 | AC-18 口径为「父提交态」而非 `git revert`；态身份未落盘 | **部分（miss）** | 三个批次指针 + `git log` 已落盘，态身份大半固定；**但「批 1 父提交 = `d067c1f0`」仍未落盘**（`git log -6` 只到 `c4a6ea5a`） | `tmp/git-log.out:1-6`（`df0a24e0` → `557ca7a6` → `4238d8d6` → `5e8f3ef9` → `9f02276d` → `c4a6ea5a`，无 `d067c1f0`）；`tmp/batch1.sha:1`「`c4a6ea5ae18ec02b0976845b78933b026c5036ae`」、`tmp/head.sha:1`「`df0a24e001aec7a768658a794774207793e1c2fd`」 |
+| 第 6 轮 P2-01 | mapping:17 / spec:537 仍写「新增 4 个」 | **过（hit）** | 两处均改为「新增 5 个」并点名该文件 | [mapping.md:17](file:///d:/Seed/retro-skills/docs/prd/20261127114835-scripts-ownership-regroup/mapping.md#L17)「另新增 5 个文件（`repo-root.mjs` + 测试、`check-scripts-layout.mjs` + 测试、`stamp-dir-name.mjs`）」；[spec:537](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md#L537)「新增 5 个（…、`stamp-dir-name.mjs`——该文件为实现阶段因 L5 禁 skill 间 import 而新增…）」 |
+| 第 6 轮 P2-03 | `doc:name` / `rule-eval-status` 无落盘 | **过（hit）** | 两条命令各有落盘，契约串逐字对上 | `tmp/docname.out:5`「`命名检查通过（docs）`」；`tmp/status.txt:1`「`rule: evidence-before-conclusion`」 |
+| 第 6 轮 P2-04 | 三条 `git` 侧判据无留证 | **过（hit）** | `git status` / `git log` / HEAD 指针均已落盘（留证本身补齐；留证**内容**与断言不符另立 R8-P2-01） | `tmp/git-status.out:1-4`、`tmp/git-log.out:1-6`、`tmp/head.sha:1` |
+| R8-P2-01 | （新）gate-record ③ 写「`git status --short` 空」，落盘却是 4 行变更 | **仍开（修）** | 4 行全是本任务 docs（含本审计件），无代码改动；断言与事实不符 | [gate-record.md:40](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L40)「`git status --short` 空」vs `tmp/git-status.out:1`「` M docs/devworkflows/…/gate-record.md`」、`:2`「` M docs/prd/…/mapping.md`」、`:3`「` M docs/reports/review/…/delivery-audit.md`」、`:4`「` M docs/superpowers/specs/…-design.md`」 |
+
+### 8-B AC-14 是否闭环（用户点名）
+
+| 判据（spec AC-14） | 结论 | 证据 |
+|---|---|---|
+| 不含 `生成器指纹缺文件` | **过（hit）** | `tmp/status.txt` 全文 10 行内无该串（`:1`–`:10` 为 rule/state/marker/authored/models/report/lock/next）；三条输入文件在新路径存在 |
+| `rule-changed` 按 G0.5 处理并留痕 | **过（hit，附口径）** | 未出现 `rule-changed`：`tmp/status.txt:2`「`state: evaluated-fail`」；留痕含「不相等 → 下次拦」与「不执行 G0.5 的理由 + 触发点 + 五步流程」：[gate-record.md:49](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L49)、[:53](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L53) |
+| 该 CLI 的 `matches` 不能证明指纹 | **已自陈（hit）** | [gate-record.md:50](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L50) 自陈「**不代表**生成器指纹一致」，与 [rule-eval-state.mjs:47](file:///d:/Seed/retro-skills/scripts/rule-eval/lib/rule-eval-state.mjs#L47)「`matches: Boolean(m.marker && ruleSha && m.marker.sha256 === ruleSha)`」一致 |
+
+**AC-14 判定：过（hit）** —— 字面判据成立，且指纹偏差不再是「未留痕」，而是**显式留痕 + 明确触发点**；第 7 轮判「不过」的三件缺口全部补上。
+
+### 8-C AC-18 专项：这组证据够不够（用户点名要结论）
+
+| 子问 | 结论 | 依据 |
+|---|---|---|
+| 三个批次「每批一个 commit」是否可核 | **过（hit）** | `tmp/git-log.out:4`「`5e8f3ef9 refactor(scripts): batch 3 - docs-placement + layout guard`」、`:5`「`9f02276d refactor(scripts): batch 2 - rule-eval + fingerprints`」、`:6`「`c4a6ea5a refactor(scripts): batch 1 - common + dev-workflow + agent-modeling`」；三个 sha 与 `tmp/batch{1,2,3}.sha` 逐一相等 |
+| 批 3 / 批 2 回滚腿 | **过（hit）** | `tmp/rr3.out:46`、`tmp/rr2.out:46` 均「`check 全部通过`」；批 3 腿另有判别量：`tmp/rr3.out:6`「`# tests 1543`」vs HEAD `tmp/final9.out:6`「`# tests 1563`」（差 18 = 守卫测试） |
+| 批 1 腿 | **过（hit，口径=父提交态）** | `tmp/s0-check.out:6`「`# tests 1543`」+ `:46`「`check 全部通过`」；与该批父提交的身份由 `tmp/batch1.sha:1` + `tmp/git-log.out:6` 共同定位（父提交 sha 未落盘，见 R7-P2-03） |
+| 「三批各自可回滚且回滚后绿」是否成立 | **成立（hit）** | 三条腿各自有绿落盘、且批 3 腿有数字判别（1543 ≠ 1563）；三批 sha 已落盘可复算 |
+| 是否必须再补一次「`git revert` 到批 1 后单独取样」 | **不必须（na）** | 批 1 是最早一批，在 HEAD 上 `git revert c4a6ea5a` 必与批 2/3 冲突，得到的不是「回滚态」；父提交态是等价树且已成绿。**唯一该补的**是 `git rev-parse c4a6ea5a^`（或 `git log --oneline -7`）落盘，用来把「`d067c1f0`」这个态身份写进盘上（R7-P2-03） |
+
+### 8-D 席卡清单 8 条（本轮适用性）
+
+| # | 条目 | 结论 | 理由 / 证据 |
+|---|---|---|---|
+| 1 | 卡片合规核对 | **不适用（na）** | 本轮无新问题卡 |
+| 2 | 级别匹配核对 | **不适用（na）** | 同上 |
+| 3 | 答辩合规核对 | **不适用（na）** | 非议会轮次 |
+| 4 | 计数一致核对（求和 = 卡片数） | **过（hit）** | 本轮判定 8 项（1 必修 + 6 旧 P2 + 1 新 P2）= 表 8-A 8 行；经闭项 6、仍开 2 |
+| 5 | 轮际对账核对（承诺全部在本轮清单） | **过（hit）** | 第 7 轮 1 项必修与 6 条 P2 全部出现在 8-A 表，无遗漏；P1-02 三件缺口逐件命中 |
+| 6 | 落点真实核对（`scs check landings --ledger`） | **不适用（na）** | 用户任务书约束不跑命令；改以人工锚点抽查（8-A/8-B/8-C 每行均给锚） |
+| 7 | 证据复算核对（记录输出首行 = 实际输出首行） | **过（hit）** | `tmp/final9.out:47`「`check 全部通过`」、`tmp/gate.out:2`「`gate-record ok（tasks 9；R1/R2/R3/R6/R9 + 上限全过）`」、`tmp/scope-check.out:2`「`sweep ok（…）`」三条末行与记录一致 |
+| 8 | 转录核对（gate-record 摘句） | **部分（miss）** | ③ 行的 `# tests 1563` 与 `scripts-layout ok（104 个文件）` 已对上（`tmp/final9.out:6`、`:46`）；但同句「`git status --short` 空」与 `tmp/git-status.out:1-4` 不符 → R8-P2-01 |
+
+### 8-E 结论与计数
+
+**本轮判定：P0 = 0、P1 = 0、P2 = 2（1 修 + 1 登记）→ 达「P0/P1 = 0」。**
+
+- **P0 = 0、P1 = 0**：第 7 轮唯一 P1（AC-14 指纹闭环）三件缺口全部补齐并自陈空判；**P0/P1 已清零**。
+- **P2 = 2**：① **R8-P2-01（修）**——`gate-record.md:40` 的「`git status --short` 空」与 `tmp/git-status.out` 的 4 行变更不符，应改为「无代码/脚本改动，仅本任务 docs 记录（gate-record / mapping / spec / delivery-audit）」；② **R7-P2-03（登记）**——「批 1 父提交 = `d067c1f0`」未落盘，补一条 `git rev-parse c4a6ea5a^` 即可固定态身份（不阻断）。
+- **最终结论：实现阶段交付审计 = 通过（P0/P1 = 0；P2 两条不阻断门禁）**，前提是 R8-P2-01 那一句在签字前改对（属措辞订正，不需重跑门禁）。
+- 三条硬账的现态：最终门禁 `tmp/final9.out:47`「`check 全部通过`」（`# tests 1563` / `# fail 0`）；守卫 `tmp/final9.out:46`「`scripts-layout ok（104 个文件）`」；签字账自检 `tmp/gate.out:2`「`gate-record ok（tasks 9；…）`」。
+- 第 7 轮判断的自我更正：第 7 轮把「AC-18 证据口径」列为 P2 并留了「需补父提交 sha」的尾巴，本轮确认该尾巴仍在（R7-P2-03），但**不构成再开一轮的理由**——它只影响第三方复算的便利性，不影响任何判据成立。
+- 本席未裁决任何他人分歧；本轮无越界写入（只追加本节）。
+
+| 项 | 第 6 轮 | 第 7 轮 | 第 8 轮 |
+|---|---|---|---|
+| P0 | 0 | 0 | 0 |
+| P1 | 3 | 1 | **0** |
+| P2 | 5 | 6 | 2 |
+| 结论 | 有条件不通过 | 仍有 P1，不签字 | **通过（P0/P1 = 0）** |
+
+### 8-F 打回清单（第 8 轮）
+
+| # | 必修项 | 对应发现 | 复审判据 |
+|---|---|---|---|
+| — | 无必修项（P0/P1 = 0） | — | — |
+
+> 建议项（不阻断）：① `gate-record.md:40` 的 `git status --short` 一句改成「无代码改动，仅 docs 记录」；② 补 `git rev-parse c4a6ea5a^` 落 `tmp/batch1-parent.sha`，把批 1 父提交的态身份写进盘上。
+>
+> 复审口径（若开第 9 轮）：只看上面两条建议是否落地；判据不再重开。
