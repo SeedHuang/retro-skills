@@ -216,7 +216,7 @@ export function renderReport(p, { full = false, capPerFile = 20 } = {}) {
 
 function usage() {
   console.log(`用法：
-  node scripts/doc/doc-rename.mjs <旧路径> <新路径> [--apply] [--full] [--root <目录>] [--allow-ambiguous]
+  node scripts/docs-placement/doc/doc-rename.mjs <旧路径> <新路径> [--apply] [--full] [--root <目录>] [--allow-ambiguous]
     默认 dry-run：只出报告，不动文件
     --apply            真改（先改引用内容，再改文件名），改完自动复扫残留
     --full             打印整行原文（默认只打命中点前后各 ${CTX} 字符）

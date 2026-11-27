@@ -228,8 +228,8 @@ export function checkTree(dir, root = ROOT) {
 
 function usage() {
   console.log(`用法：
-  node scripts/doc/doc-name.mjs --check [目录...] [--json]   检查命名（默认 docs/），有违规则退出码 1
-  node scripts/doc/doc-name.mjs --suggest <目录> <名字> --birthtime <文件>
+  node scripts/docs-placement/doc/doc-name.mjs --check [目录...] [--json]   检查命名（默认 docs/），有违规则退出码 1
+  node scripts/docs-placement/doc/doc-name.mjs --suggest <目录> <名字> --birthtime <文件>
                                                         按该文件的创建时刻给出建议名`)
 }
 

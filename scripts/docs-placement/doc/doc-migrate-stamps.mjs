@@ -197,7 +197,7 @@ export function applyAll({ root, dirTasks = [], tasks }) {
 
 function usage() {
   console.log(`用法：
-  node scripts/doc/doc-migrate-stamps.mjs --dir <目录> [--dir <目录>...] [--apply]
+  node scripts/docs-placement/doc/doc-migrate-stamps.mjs --dir <目录> [--dir <目录>...] [--apply]
     默认 dry-run：只列「旧名 → 新名」与跳过清单
     --apply     逐个改名并重写引用（先目录层、再文件层）
     目录层只对 docs/prd、docs/after 这类命名规则目录生效（改直接子目录名，目录内文件不动）`)

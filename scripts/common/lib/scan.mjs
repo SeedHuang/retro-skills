@@ -1,4 +1,4 @@
-// scripts/lib/scan.mjs —— 全项目扫描的单源实现：枚举文件 / 读文本 / 按词或正则匹配
+// scripts/common/lib/scan.mjs —— 全项目扫描的单源实现：枚举文件 / 读文本 / 按词或正则匹配
 // 只负责「找文件、读行、匹配」；判据（三态、表格、JSON 语义）留在各脚本，不在此层。
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
