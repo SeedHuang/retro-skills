@@ -1,22 +1,25 @@
 #!/usr/bin/env node
 // 运行 / 判定 / 状态机（spec §3.4 / §4.4–§4.6）：record / judge / status。
 // 状态枚举沿 PRD §5；pass 的四条判定见 §3.3；gate 前置与校准出口见 §4.6。
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
-import { listJsonFiles } from './lib/scan.mjs'
-import { readJsonDoc } from './lib/intake.mjs'
+import { DOMAINS } from '../../tools/docgen/models/rules/verify/predicates.mjs'
+import { listJsonFiles } from '../lib/scan.mjs'
+import { readJsonDoc } from '../lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
-import { durationMsOf, readStart } from './lib/timing.mjs'
-import { appendDeviation, appendDeviationOnce } from './lib/deviations.mjs'
-import { formatRunId, isLegacyRunId, nextRunSeq, parseRunId } from './lib/run-id.mjs'
-import { isStrictRound, safeCurrentRoundId, sessionIdError, sessionStartedAt } from './lib/session.mjs'
+import { durationMsOf, readStart } from '../lib/timing.mjs'
+import { appendDeviation, appendDeviationOnce } from '../lib/deviations.mjs'
+import { formatRunId, isLegacyRunId, nextRunSeq, parseRunId } from '../lib/run-id.mjs'
+import { isStrictRound, safeCurrentRoundId, sessionIdError, sessionStartedAt } from '../lib/session.mjs'
 // 交接件预检：answers.json 骨架与 --check 判定都走 handoff 单源
-import { checkSkeleton } from './lib/handoff.mjs'
+import { checkSkeleton } from '../lib/handoff.mjs'
+import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../lib/cli.mjs'
+import { readJson, writeJson } from '../lib/json.mjs'
+import { understandingDir as understandingDirOf, executionDir as executionDirOf } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
+const REPO = resolve(HERE, '..', '..')
 
 export const ATTEMPT_KINDS = ['normal', 'prompt_edit', 'ablation', 'stability', 'spec_cascade']
 /** 计入 3 次预算的尝试种类（spec §3.4：只有 prompt_edit 计入；normal 是常规运行，也占一次运行） */
@@ -25,20 +28,11 @@ export const STATES = ['pass', 'stale', 'blocked-model', 'blocked-gate', 'key-di
 export const CLASSIFICATIONS = ['none', 'ambiguity', 'key-disputed', 'model-failure', 'over-read', 'missing-domain']
 export const DISPOSITIONS = ['none', 'fix_question', 'minimal_fix_with_approval', 'user_arbitrate', 'go_3_5']
 
-const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
-const writeJson = (p, v) => writeFileSync(p, JSON.stringify(v, null, 2) + '\n')
-
-function fail(exitCode, message) {
-  const e = new Error(message)
-  e.exitCode = exitCode
-  return e
-}
-
 /** understanding 目录反推仓库根（<root>/tools/docgen/models/rules/jsons/<rule>/understanding） */
 const rootOfUnderstanding = (understanding) => resolve(understanding, '..', '..', '..', '..', '..', '..', '..')
 
 export const normalizeAnswer = (answer) => JSON.stringify([...new Set((answer ?? []).map(String))].sort())
-export const understandingDir = (ruleId, root = REPO) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'understanding')
+export const understandingDir = (ruleId, root = REPO) => understandingDirOf(ruleId, root)
 const runsDir = (understanding) => join(understanding, 'runs')
 /** 目录名 / 文件名安全化（modelId 等落盘用） */
 const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
@@ -637,7 +631,7 @@ function flattenManifestEvidence(manifest, understanding, moveMap) {
  */
 export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false } = {}) {
   const understanding = understandingDir(ruleId, root)
-  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'execution')
+  const execDir = executionDirOf(ruleId, root)
   const runFiles = [...listJsonFiles(join(understanding, 'runs')), ...listJsonFiles(join(execDir, 'runs'))]
   const replayFiles = listJsonFiles(join(execDir, 'replays'))
   const rel = (p) => relative(root, p).replace(/\\/g, '/')
@@ -754,7 +748,7 @@ export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false
  */
 export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
   const understanding = understandingDir(ruleId, root)
-  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'execution')
+  const execDir = executionDirOf(ruleId, root)
   const uManifestPath = join(understanding, 'manifest.json')
   const eManifestPath = join(execDir, 'manifest.json')
 
@@ -843,35 +837,10 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
   return { changed: true, moves: moves.length }
 }
 
-function parseFlags(argv) {
-  const flags = {}
-  const booleanFlags = new Set(['yes', 'dry-run', 'check'])
-  for (let i = 0; i < argv.length; i += 1) {
-    const name = argv[i]
-    if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
-    if (booleanFlags.has(name.slice(2))) {
-      flags[name.slice(2)] = true
-      continue
-    }
-    const value = argv[i + 1]
-    if (value === undefined || value.startsWith('--')) throw fail(2, `${name} 缺值`)
-    flags[name.slice(2)] = value
-    i += 1
-  }
-  return flags
-}
+/** 本文件的旗标白名单：booleanFlags 三类开关；解析与报错口径单源在 lib/cli.mjs */
+const parseRunFlags = (argv) => parseFlags(argv, { booleanFlags: ['yes', 'dry-run', 'check'] })
 
-const requireFlags = (flags, names) => {
-  for (const n of names) if (!flags[n]) throw fail(2, `必须给 --${n}`)
-}
-
-const parseJsonFlag = (value, name) => {
-  try {
-    return JSON.parse(value)
-  } catch {
-    throw fail(2, `--${name} 不是合法 JSON`)
-  }
-}
+const requireFlags = need
 
 /** 布尔旗标：接受 true/false（大小写不敏感）与 1/0，其余直接报错 */
 export function parseBool(value, name) {
@@ -996,7 +965,7 @@ function runAnswersCheck(flags) {
   if (flags.question) throw fail(2, '--check 与 --question 互斥')
   let doc
   try {
-    doc = JSON.parse(readFileSync(resolve(flags.file), 'utf8').replace(/^\uFEFF/, ''))
+    doc = readJson(resolve(flags.file))
   } catch (e) {
     throw fail(2, `骨架不是合法 JSON：${e.message}`)
   }
@@ -1148,7 +1117,7 @@ export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
     if (!['record', 'judge', 'status', 'migrate', 'migrate-run-ids'].includes(sub)) throw fail(2, `未知子命令：${sub}（record / judge / status / migrate / migrate-run-ids）`)
-    const flags = parseFlags(argv.slice(1))
+    const flags = parseRunFlags(argv.slice(1))
     if (sub === 'record') return runRecord(flags)
     if (sub === 'judge') return runJudge(flags)
     if (sub === 'migrate') return runMigrate(flags)
@@ -1160,11 +1129,4 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-const isMain = (() => {
-  try {
-    return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
-  } catch {
-    return false
-  }
-})()
-if (isMain) process.exit(main())
+if (isMainModule(import.meta.url)) process.exit(main())

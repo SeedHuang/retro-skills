@@ -10,8 +10,8 @@ import { join, dirname, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 // 「什么算技能目录」判据的唯一真相源（另两处消费方：skill-inspector check.mjs / validate.test.mjs。勿在本文件另写一份）
-import { listSkillDirs } from './skill-dir.mjs'
-import { judgeRuleQuestionsGate } from './rule-questions-gate.mjs'
+import { listSkillDirs } from './checks/skill-dir.mjs'
+import { judgeRuleQuestionsGate } from './checks/rule-questions-gate.mjs'
 // docgen baseline 两清单（rule + agent）的共享常量——gate 的 baseline 断言从它派生，勿在本文件另写一份
 import { BASELINE_RULES, agentPaths } from '../tools/docgen/builders/agents/components/baseline.mjs'
 // 执行力度矩阵：归桶守卫 + A 组检查 + 共享项变更硬闸门 + 模式表守卫
@@ -31,7 +31,7 @@ import { runObservationGate, formatGateLine } from '../tools/observation-check/g
 import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../tools/observation-check/card-exempt.mjs'
 // 卡面 findings 实算入口（K-8/K-9 接线）：逐席过模型语义校验，本文件不另写一份
 import { collectModelFindings } from '../tools/docgen/models/agents/source.mjs'
-import { SKIP_ALLOWLIST } from './test-skip-allowlist.mjs'
+import { SKIP_ALLOWLIST } from './checks/test-skip-allowlist.mjs'
 import { DEFAULT_SKIP_DIRS, walkFiles } from './lib/scan.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -351,7 +351,7 @@ if (!existsSync(skillsRoot)) {
   frontmatterSkipped = true
   console.error('[markdown] 未找到 skills/ 目录，frontmatter 检查未实际执行')
 } else {
-  // 技能目录判定：两层 + 错误契约全在 scripts/skill-dir.mjs（唯一真相源），本文件不另写
+  // 技能目录判定：两层 + 错误契约全在 scripts/checks/skill-dir.mjs（唯一真相源），本文件不另写
   skillDirs = listSkillDirs(skillsRoot)
   if (skillDirs.length === 0) {
     failed = true
@@ -519,12 +519,12 @@ if (obsJson) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑧ 出口签字账（按任务分目录）：跑 `scripts/check-gate-record.mjs`。
+// ⑧ 出口签字账（按任务分目录）：跑 `scripts/checks/check-gate-record.mjs`。
 // `tasks 0` / 任务目录缺 gate-record.md / 任一行不合规 → check 非 0。
 // 计数单源 = 子进程 stdout 首行 `tasks N rows R bad B`；本段不重算、不解析细节。
 // 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
 // ─────────────────────────────────────────────────────────────────────────────
-const gateRun = spawnSync(process.execPath, [join(root, 'scripts', 'check-gate-record.mjs')], { cwd: root, encoding: 'utf8' })
+const gateRun = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'check-gate-record.mjs')], { cwd: root, encoding: 'utf8' })
 const gateFirst = (gateRun.stdout || '').split(/\r?\n/)[0]
 if (gateRun.stdout) console.log(gateFirst)
 if (gateRun.error) {
@@ -555,7 +555,7 @@ if (ceRun.error || ceRun.status === null) {
   failed = true
   console.error(`[gate-rule] 退出 0 但首行不是「rules N/N」：${ceLines[0]}`)
 }
-const scRun = spawnSync(process.execPath, [join(root, 'scripts', 'check-skill-criteria.mjs')], { cwd: root, encoding: 'utf8' })
+const scRun = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'check-skill-criteria.mjs')], { cwd: root, encoding: 'utf8' })
 const scLines = (scRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
 if (scLines[0]) console.log(scLines[0])
 if (scRun.status !== 0) {
@@ -568,7 +568,7 @@ if (scRun.status !== 0) {
 } else if (scLines.length > 1) {
   console.log(scLines[scLines.length - 1])
 }
-const auditRun = spawnSync(process.execPath, [join(root, 'scripts', 'rule-audit-lite.mjs')], { cwd: root, encoding: 'utf8' })
+const auditRun = spawnSync(process.execPath, [join(root, 'scripts', 'eval', 'rule-audit-lite.mjs')], { cwd: root, encoding: 'utf8' })
 const auditLines = (auditRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
 if (auditLines[0]) console.log(auditLines[0])
 if (auditRun.status !== 0) {
@@ -580,12 +580,12 @@ if (auditRun.status !== 0) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑩ rule 评测资产机器路径守卫：跑 `scripts/check-machine-paths.mjs`。
+// ⑩ rule 评测资产机器路径守卫：跑 `scripts/checks/check-machine-paths.mjs`。
 // 为什么：`d:\Seed\...` 只在本机可解析，换机/搬家后锚与命令不可复现；2026-11-14 已清一轮，本段防回潮。
 // 范围与豁免（v1 留档 / legacy-*）的唯一口径在脚本头注；计数单源 = 子进程首行 `machine-paths ok（N 个文件）`。
 // 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
 // ─────────────────────────────────────────────────────────────────────────────
-const mpRun = spawnSync(process.execPath, [join(root, 'scripts', 'check-machine-paths.mjs')], { cwd: root, encoding: 'utf8' })
+const mpRun = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'check-machine-paths.mjs')], { cwd: root, encoding: 'utf8' })
 const mpFirst = (mpRun.stdout || '').split(/\r?\n/)[0]
 if (mpRun.stdout) console.log(mpFirst)
 if (mpRun.error) {
@@ -600,14 +600,14 @@ if (mpRun.error) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑪ rule 理解度/执行度题库门禁（S8）：跑 `scripts/rule-questions.mjs check`（含 gate-check）。
+// ⑪ rule 理解度/执行度题库门禁（S8）：跑 `scripts/eval/rule-questions.mjs check`（含 gate-check）。
 // 软门只豁免未签署（E_KEY_SIGN）；E_COVERAGE / E_GATE 等其它错误照常判红。
 // 默认软门（答案键未签）；签署后设 RULE_QUESTIONS_HARD_GATE=1 转全量硬门。
 // 计数单源 = 子进程末行 `check ok：N 题` / `check 失败：M 个错误`。
 // 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
 // ─────────────────────────────────────────────────────────────────────────────
 const RULE_QUESTIONS_HARD = process.env.RULE_QUESTIONS_HARD_GATE === '1'
-const rqRun = spawnSync(process.execPath, [join(root, 'scripts', 'rule-questions.mjs'), 'check', '--rule', 'evidence-before-conclusion'], { cwd: root, encoding: 'utf8' })
+const rqRun = spawnSync(process.execPath, [join(root, 'scripts', 'eval', 'rule-questions.mjs'), 'check', '--rule', 'evidence-before-conclusion'], { cwd: root, encoding: 'utf8' })
 const rqLines = (rqRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
 const rqVerdict = judgeRuleQuestionsGate({
   status: rqRun.status,
@@ -647,13 +647,13 @@ const runCheck = (label, script, okRe) => {
     console.error(`[${label}] 退出 0 但首行不符：${lines[0]}`)
   }
 }
-runCheck('model-prose', 'check-model-prose.mjs', /^check-model-prose ok：\d+ 个模型$/)
-runCheck('command-layer', 'check-command-layer.mjs', /^command-layer ok$/)
-runCheck('before-after', 'check-before-after.mjs', /^before-after ok/)
-runCheck('skill-dir', 'check-skill-dir-single-source.mjs', /^skill-dir ok$/)
-runCheck('markdown-generation', 'check-markdown-generation.mjs', /^markdown-generation ok/)
+runCheck('model-prose', 'checks/check-model-prose.mjs', /^check-model-prose ok：\d+ 个模型$/)
+runCheck('command-layer', 'checks/check-command-layer.mjs', /^command-layer ok$/)
+runCheck('before-after', 'checks/check-before-after.mjs', /^before-after ok/)
+runCheck('skill-dir', 'checks/check-skill-dir-single-source.mjs', /^skill-dir ok$/)
+runCheck('markdown-generation', 'checks/check-markdown-generation.mjs', /^markdown-generation ok/)
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
-runCheck('exec-submissions', 'check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
+runCheck('exec-submissions', 'checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 
 if (failed) {
   console.error('check 未通过')

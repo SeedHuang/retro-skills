@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateArtifact, validateArtifactExitCode, writeObservation } from './artifact.mjs';
+import { renderObservation } from './checks.mjs';
 import { IDS, docBase, evidenceLines, makeDir, rel } from './fixtures.mjs';
 
 const tmpDirs = [];
@@ -144,5 +145,43 @@ test('C06 MdUnreadable：md 被同名目录占位（IO 异常收敛为码，不�
     const r = validateArtifact(join(t.dir, 'observation-r3.json'), { registeredIds: IDS });
     assert.equal(r.ok, false);
     assert.deepEqual(r.errors.map((e) => e.code), ['MdUnreadable'], JSON.stringify(r.errors));
+  } finally { t.dispose(); }
+});
+
+// ── D10 行号再锚定：可选入参，缺省行为与本 spec 签定时一致 ──
+const evi2 = makeDir();
+test.after(evi2.dispose);
+// 两行件：quote 在 1 行；漂移态 = 行号指到第 2 行（含的是别的内容）
+const ev2 = evidenceLines(evi2.dir, ['第一条真实观察行', '第二行是别的内容'], { line: 1 });
+const staleEv = { ...ev2, line: 2 };
+// 漂移件是「本来就不合格」的产物：写盘入口会拒，故手造 json + 用同一 doc 渲染 md（只留行号这一处错）
+const writeStale = (dir) => {
+  const d = docBase({ evidence: staleEv });
+  writeFileSync(join(dir, 'observation-r3.json'), `${JSON.stringify(d, null, 2)}\n`, 'utf8');
+  writeFileSync(join(dir, 'observation-r3.md'), renderObservation(d), 'utf8');
+};
+
+test('D10 缺省不传 relocate：行号失效仍红 EvidenceQuoteMismatch（旧行为不变）', () => {
+  const t = makeDir();
+  try {
+    writeStale(t.dir);
+    const r = validateArtifact(join(t.dir, 'observation-r3.json'), { registeredIds: IDS });
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.errors.map((e) => e.code), ['EvidenceQuoteMismatch'], JSON.stringify(r.errors));
+    assert.deepEqual(r.relocated, []);
+  } finally { t.dispose(); }
+});
+
+test('D10 传 relocate：行号失效 → 绿，且 relocated 记 1 条、md 渲染对比不受影响', () => {
+  const t = makeDir();
+  try {
+    writeStale(t.dir);
+    const relocate = (doc) => ({
+      doc: { ...doc, items: doc.items.map((it) => (it.evidence ? { ...it, evidence: { ...it.evidence, line: ev2.line } } : it)) },
+      relocated: [{ at: 'items[0]', path: ev2.path, from: staleEv.line, to: ev2.line }],
+    });
+    const r = validateArtifact(join(t.dir, 'observation-r3.json'), { registeredIds: IDS, relocate });
+    assert.deepEqual(r.errors, [], JSON.stringify(r.errors));
+    assert.equal(r.relocated.length, 1);
   } finally { t.dispose(); }
 });

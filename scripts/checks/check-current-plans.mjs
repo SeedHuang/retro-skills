@@ -19,10 +19,10 @@ import { resolve, dirname } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 // 围栏掩码单源：plan 里的示例片段不算结构（与 check-plan 同一口径，不另写一份）
-import { fenceMask } from '../tools/execution-matrix/markdown-rows.mjs'
+import { fenceMask } from '../../tools/execution-matrix/markdown-rows.mjs'
 
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const CHECK_PLAN = resolve(REPO, 'scripts/check-plan.mjs')
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const CHECK_PLAN = resolve(REPO, 'scripts/checks/check-plan.mjs')
 const DEFAULT_MANIFEST = 'docs/superpowers/plans/current.json'
 const STATUSES = new Set(['进行中', '已完成', '受阻'])
 const USAGE_PREFIX = '[check-current-plans] 清单错：'

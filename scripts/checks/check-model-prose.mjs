@@ -3,9 +3,10 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isMainModule } from '../lib/cli.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..')
+export const REPO = resolve(HERE, '..', '..')
 
 // 说明键：出现即违规（原始问题就是 `definitions[].meaning`）
 export const FORBIDDEN_KEYS = new Set(['meaning', 'explain', 'rationale', 'why', 'remark', 'remarks'])
@@ -58,7 +59,7 @@ export function scanModelProse({ repoRoot = REPO } = {}) {
   return findings
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   const files = modelFiles()
   const findings = scanModelProse()
   if (findings.length) {

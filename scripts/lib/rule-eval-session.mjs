@@ -1,21 +1,16 @@
 // rule-eval 锁与会话账本库（会写盘）：rule 锁、lockId、僵死检测、会话账本原子写
 // spec：docs/superpowers/specs/2026-11-23-rule-eval-state-probe-design.md §2.2 / §6 / §7
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { TTL_MS, lockIsLive, lockPath, readLockFile, sessionLockPath, sleepSync } from './proc-lock.mjs'
+import { readJson } from './json.mjs'
+import { executionDir } from './paths.mjs'
+import { fail } from './cli.mjs'
 
 export const sessionDir = (root, session) => join(root, 'docs', 'reports', 'evaluation', 'rule', `${session}-batch`)
 export const sessionFile = (root, session) => join(sessionDir(root, session), 'session.json')
 
-function fail(exitCode, message, code = 'session_invalid') {
-  const e = new Error(message)
-  e.exitCode = exitCode
-  e.code = code
-  return e
-}
-
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
-const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 
 function writeJsonAtomic(file, obj) {
   mkdirSync(dirname(file), { recursive: true })
@@ -123,7 +118,7 @@ function readLedger(file) {
 
 function specVersionOf(root, rule) {
   try {
-    const j = readJson(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'tasks.json'))
+    const j = readJson(join(executionDir(rule, root), 'tasks.json'))
     return j.version ?? null
   } catch {
     return null

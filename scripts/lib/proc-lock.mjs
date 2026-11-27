@@ -1,7 +1,8 @@
 // 锁与进程底层单源：pid 存活、锁有效期、同步 sleep、锁文件读取与存活判定。
 // 供 rule-eval-session（抢锁/放锁）与 rule-eval-state（只读探针）共用；路径、TTL、判据不得在调用方另写一份。
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { readJson } from './json.mjs'
 
 /** 锁有效期：超时即视为僵死锁（两个消费者共用同一阈值） */
 export const TTL_MS = 120 * 60 * 1000
@@ -11,7 +12,6 @@ export const lockPath = (root, rule) => join(lockDir(root), `${rule}.lock`)
 export const sessionLockPath = (root, session) => join(lockDir(root), `${session}.session.lock`)
 
 const isFile = (p) => existsSync(p) && statSync(p).isFile()
-const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 
 function pidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false

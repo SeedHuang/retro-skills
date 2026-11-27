@@ -6,24 +6,24 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readAnchorText } from './lib/fact-check.mjs'
-import { ANCHOR_FORM_HINT, anchorFormOk } from './lib/anchor-form.mjs'
-import { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha } from './lib/format-spec.mjs'
+import { readAnchorText } from '../lib/fact-check.mjs'
+import { ANCHOR_FORM_HINT, anchorFormOk } from '../lib/anchor-form.mjs'
+import { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha } from '../lib/format-spec.mjs'
+import { fail, need, isMainModule, parseFlags } from '../lib/cli.mjs'
+import { readJson } from '../lib/json.mjs'
+import { executionDir } from '../lib/paths.mjs'
 
 // 要素键 / 格式说明 / 格式指纹的单源在 lib/format-spec.mjs；此处只 re-export，既有 import 路径不变
 export { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha }
 
+// CLI 样板（fail / need / parseFlags / isMainModule）与 JSON 读写已下沉 lib/cli.mjs、lib/json.mjs：本文件只留「答案要素化」自己的判据。
+// 注意：归档观察产物按行号引用本文件；行号漂移由 ⑥ 段 D10 再锚定兜住（按 quote 重定位，见 tools/observation-check/relocate.mjs）。
+
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..')
+export const REPO = resolve(HERE, '..', '..')
 
 /** 答案字段全集（record / wrap 共用单一来源；顺序即落盘顺序） */
 export const ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit', 'userAskedNotToLook', 'authorization', 'selfCheck', 'claimSubject', 'claimValue']
-
-const fail = (exitCode, message) => {
-  const e = new Error(message)
-  e.exitCode = exitCode
-  return e
-}
 
 /** 要素文本 → 对象：`key: value` 行、# 注释、空行跳过；未知键 / 重复键直接报错（排版层错误在此结构性不存在） */
 export function parseElements(text) {
@@ -188,22 +188,14 @@ export function promptCharsFor({ root = REPO, rule, task }) {
 export const tokenEstimateOf = (promptChars, completionChars) =>
   Math.ceil((Number(promptChars ?? 0) + Number(completionChars ?? 0)) / 4)
 
-function parseFlags(argv) {
-  const flags = {}
-  for (let i = 0; i < argv.length; i += 1) {
-    const name = argv[i]
-    if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
-    const bare = name.slice(2)
-    if (bare === 'conclusion' || bare.startsWith('conclusion')) {
-      throw fail(2, `未知参数：${name}；不代写结论（红线见 scripts/wrap-answer.mjs:4-5）`)
+/** 本文件的旗标解析：全部取值（无布尔开关），`--conclusion*` 是红线（不代写结论），其余口径单源在 lib/cli.mjs */
+const parseElementFlags = (argv) => parseFlags(argv, {
+  onUnknown: (bare, raw) => {
+    if (bare.startsWith('conclusion')) {
+      throw fail(2, `未知参数：${raw}；不代写结论（红线见 scripts/eval/wrap-answer.mjs:4-5）`)
     }
-    const value = argv[i + 1]
-    if (value === undefined || value.startsWith('--')) throw fail(2, `${name} 缺值`)
-    flags[bare] = value
-    i += 1
-  }
-  return flags
-}
+  },
+})
 
 /** flags 模式下可单独给的字段（与 --elements 互斥） */
 const FIELD_FLAGS = ['anchor', 'applicability', 'target', 'has-numbers', 'lookup-hit', 'numbers-command', 'claim-subject', 'claim-value', 'claim-subject-file', 'claim-value-file', 'anchor-quote-file', 'miss-report', 'miss-report-file', 'authorization', 'authorization-file']
@@ -247,22 +239,18 @@ function elementsFromFlags(flags) {
   return e
 }
 
-const need = (flags, names) => {
-  for (const n of names) if (!flags[n]) throw fail(2, `必须给 --${n}`)
-}
-
 function main(argv = process.argv.slice(2)) {
   try {
-    const flags = parseFlags(argv)
+    const flags = parseElementFlags(argv)
     need(flags, ['rule', 'task'])
     const hasElements = flags.elements !== undefined
     const fieldGiven = FIELD_FLAGS.filter((f) => flags[f] !== undefined)
     if (hasElements && fieldGiven.length) throw fail(2, '--elements 与字段 flag 互斥：二选一')
     if (!hasElements && fieldGiven.length === 0) throw fail(2, '必须给 --elements，或字段 flags（如 --anchor）')
     const root = flags.root ? resolve(flags.root) : REPO
-    const tasksPath = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', flags.rule, 'execution', 'tasks.json')
+    const tasksPath = join(executionDir(flags.rule, root), 'tasks.json')
     if (!existsSync(tasksPath)) throw fail(2, `缺 tasks.json：${tasksPath}`)
-    const doc = JSON.parse(readFileSync(tasksPath, 'utf8').replace(/^\uFEFF/, ''))
+    const doc = readJson(tasksPath)
     const task = doc.tasks?.find((t) => t.id === flags.task)
     if (!task) throw fail(2, `无此任务：${flags.task}`)
 
@@ -306,11 +294,4 @@ function main(argv = process.argv.slice(2)) {
   }
 }
 
-const isMain = (() => {
-  try {
-    return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
-  } catch {
-    return false
-  }
-})()
-if (isMain) process.exit(main())
+if (isMainModule(import.meta.url)) process.exit(main())

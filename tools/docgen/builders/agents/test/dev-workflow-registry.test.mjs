@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { listSeats } from '../../../models/agents/source.mjs';
 import { readAnnotations, checkSemantic } from '../../../../execution-matrix/check-agent.mjs';
-import { listSkillDirs } from '../../../../../scripts/skill-dir.mjs';
+import { listSkillDirs } from '../../../../../scripts/checks/skill-dir.mjs';
 import { ROOT, readRepo } from './support/dev-workflow-checks.mjs';
 
 const KEYS = ['A1', 'A2', 'B1', 'B2', 'B3', 'B4', 'C1', 'C2', 'C3', 'C4'];

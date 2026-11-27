@@ -133,7 +133,7 @@ test('TC-A15 活载体承接原规则义务：适用范围 / 冲突裁决 / 例�
   for (const k of ['适用范围', '冲突裁决', '存量 spec 不追溯', '技改免议会', '触发时机', '**验证**']) {
     assert.ok(skill.includes(k), `SKILL.md 缺义务：${k}`);
   }
-  for (const cmd of ['node scripts/check-gate-record.mjs', 'node scripts/scope-sweep.mjs --check']) {
+  for (const cmd of ['node scripts/checks/check-gate-record.mjs', 'node scripts/checks/scope-sweep.mjs --check']) {
     assert.ok(skill.includes(cmd), `SKILL.md 缺命令：${cmd}`);
   }
   assert.equal(skill.includes('rules/dev-workflow-mainline.md'), false, 'SKILL.md 不得保留退役规则路径');
@@ -318,7 +318,7 @@ test('P50 `live` 是合取：只删其中一条命令也 false（两条构造）
   const doc = GATE_DOC();
   const dropOne = (needle) => doc.split(/\r?\n/).filter((l) => !l.includes(needle)).join('\n');
   assert.equal(planGateReport(dropOne('coverage --plan <plan 文件>')).live, false, '只删 coverage');
-  assert.equal(planGateReport(dropOne('node scripts/check-plan.mjs deps')).live, false, '只删 deps');
+  assert.equal(planGateReport(dropOne('node scripts/checks/check-plan.mjs deps')).live, false, '只删 deps');
   assert.equal(planGateReport(GATE_DOC()).live, true, '原文档仍真（证明两条构造没连带毁掉别的）');
 });
 
@@ -333,9 +333,9 @@ test('P51 删「手工核对」→ manual 为 false，但 live 仍 true（历史
 test('P52 stage-2b 三条现行命令逐字在位 + 两个标签已切 + 历史分支仍在', () => {
   const doc = GATE_DOC();
   for (const cmd of [
-    'node scripts/check-plan.mjs coverage --plan <plan 文件> --prd <PRD 文件> --stage <S#>',
-    'node scripts/check-plan.mjs deps --plan <plan 文件>',
-    'node scripts/check-plan.mjs map --plan <plan 文件>',
+    'node scripts/checks/check-plan.mjs coverage --plan <plan 文件> --prd <PRD 文件> --stage <S#>',
+    'node scripts/checks/check-plan.mjs deps --plan <plan 文件>',
+    'node scripts/checks/check-plan.mjs map --plan <plan 文件>',
   ]) assert.ok(doc.includes(cmd), `缺现行命令：${cmd}`);
   assert.equal((doc.match(/（现行命令，S4 起）/g) ?? []).length, 3);
   assert.equal((doc.match(/（脚本上线前，历史二选一）/g) ?? []).length, 3);
@@ -347,7 +347,7 @@ test('P53 stage-2b 的「当前适用」清零、历史标签恰 3、现行命�
   const doc = GATE_DOC();
   assert.equal((doc.match(/当前适用/g) ?? []).length, 0);
   assert.equal((doc.match(/（脚本上线前，历史二选一）/g) ?? []).length, 3);
-  assert.ok((doc.match(/node scripts\/check-plan\.mjs/g) ?? []).length >= 3);
+  assert.ok((doc.match(/node scripts\/checks\/check-plan\.mjs/g) ?? []).length >= 3);
 });
 
 test('P54 stage-2-tech-design 三项补全在位（阈值 / 滚动拆 / 独立编写可核句）', () => {

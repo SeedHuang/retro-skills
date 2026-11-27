@@ -1,22 +1,18 @@
 // rule-eval 状态探针 CLI（只读）：扫描配置 / 标记 / 证据 / 报告 / 锁，输出唯一状态与 next
 // 用法：
-//   node scripts/rule-eval-status.mjs --rule <id> [--json] [--report-staleness mtime|existence] [--root <dir>]
-//   node scripts/rule-eval-status.mjs --rules a,b [--json]
+//   node scripts/eval/rule-eval-status.mjs --rule <id> [--json] [--report-staleness mtime|existence] [--root <dir>]
+//   node scripts/eval/rule-eval-status.mjs --rules a,b [--json]
 // spec：docs/superpowers/specs/2026-11-23-rule-eval-state-probe-design.md §2.1
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'
+import { classifyRule, loadRuleState } from '../lib/rule-eval-state.mjs'
+import { fail, isMainModule } from '../lib/cli.mjs'
+import { readJsonSafe } from '../lib/json.mjs'
+import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
-
-function fail(exitCode, message, code = 'invalid_input') {
-  const e = new Error(message)
-  e.exitCode = exitCode
-  e.code = code
-  return e
-}
+const REPO = resolve(HERE, '..', '..')
 
 function parseArgs(argv) {
   const o = { root: REPO, rules: null, json: false, staleness: 'mtime' }
@@ -61,7 +57,7 @@ const listNames = (d) => (existsSync(d) && statSync(d).isDirectory() ? readdirSy
 
 /** 大小写敏感地确认 rule 存在；数据目录缺失按 exit 2 + 先补配置 */
 function assertKnownRule(root, rule) {
-  const jsonsDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons')
+  const jsonsDir = rulesJsonsDir(root)
   const hasData = listNames(jsonsDir).includes(rule)
   const hasMd = listNames(join(root, 'rules')).includes(`${rule}.md`)
   if (!hasData && !hasMd) {
@@ -77,11 +73,7 @@ function assertKnownRule(root, rule) {
 }
 
 function readPointer(root, rule) {
-  try {
-    return JSON.parse(readFileSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json'), 'utf8'))
-  } catch {
-    return null
-  }
+  return readJsonSafe(evalRunPointer(rule, root))
 }
 
 /** G0 模型核对门（spec §3）：四值 + 对应 next 行 */
@@ -92,12 +84,12 @@ function modelGateOf(root, rule, st, cls, currentModel) {
   }
   const m = (st.evidence?.models ?? []).find((x) => x.model === currentModel)
   if (!m || m.understanding !== 'complete' || m.execution !== 'complete') {
-    return { gate: 'new-model', nextLine: `node scripts/rule-report.mjs --init --rule ${rule} --model ${currentModel}（若存在活动轮则先 --finish 或 --abandon）` }
+    return { gate: 'new-model', nextLine: `node scripts/eval/rule-report.mjs --init --rule ${rule} --model ${currentModel}（若存在活动轮则先 --finish 或 --abandon）` }
   }
   const ptr = readPointer(root, rule)
   if (!ptr || ptr.abandoned) return { gate: 'unknown', nextLine: 'ask-user: 先 --init 开新轮' }
   if (ptr.finishedAt) return { gate: 'complete-finished', nextLine: 'ask-user: 是否重跑该模型完整四维评估？（拒绝=重生成报告；同意=按 hash/指纹分流）' }
-  return { gate: 'complete-active', nextLine: `node scripts/rule-report.mjs --finish --rule ${rule} --model ${currentModel}` }
+  return { gate: 'complete-active', nextLine: `node scripts/eval/rule-report.mjs --finish --rule ${rule} --model ${currentModel}` }
 }
 
 function toRuleOut(st, c, currentModel, root) {
@@ -174,7 +166,4 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-const isMain = (() => {
-  try { return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url)) } catch { return false }
-})()
-if (isMain) process.exit(main())
+if (isMainModule(import.meta.url)) process.exit(main())

@@ -4,24 +4,25 @@
 // 模型来源：只用 agent 当前能调用的模型（用户切换 IDE 模型）；禁止本地模型（Ollama 等），脚本不设本地推理通道。
 // 子命令：
 //   packet 默认路径：导出题面，交给 agent 当前可调用的模型作答：
-//          node scripts/rule-cross.mjs packet --model <modelId> --out tmp/<modelId>.md
+//          node scripts/eval/rule-cross.mjs packet --model <modelId> --out tmp/<modelId>.md
 //   ingest 收回作答（填真实模型 id），按模型覆盖写进 cross-model.json 并顺带重生成报告：
-//          node scripts/rule-cross.mjs ingest --model <modelId> --file tmp/<modelId>.json --out <评测文件夹>
+//          node scripts/eval/rule-cross.mjs ingest --model <modelId> --file tmp/<modelId>.json --out <评测文件夹>
 //   report 汇总 cross-model.json 里全部模型的作答，生成 cross-model-report.md：
-//          node scripts/rule-cross.mjs report --out <评测文件夹>
+//          node scripts/eval/rule-cross.mjs report --out <评测文件夹>
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { extractJsonObject } from './rule-report.mjs'
-import { durationMsOf, readStart, stampStart } from './lib/timing.mjs'
-import { appendDeviation } from './lib/deviations.mjs'
-import { md } from '../tools/docgen/render/index.mjs'
+import { durationMsOf, readStart, stampStart } from '../lib/timing.mjs'
+import { appendDeviation } from '../lib/deviations.mjs'
+import { md } from '../../tools/docgen/render/index.mjs'
+import { fail } from '../lib/cli.mjs'
+import { readJson } from '../lib/json.mjs'
+import { executionDir, understandingDir } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
+const REPO = resolve(HERE, '..', '..')
 
-const fail = (exitCode, message) => Object.assign(new Error(message), { exitCode })
-const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 const norm = (a) => JSON.stringify([...new Set((a ?? []).map(String))].sort())
 const safe = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '-')
 
@@ -42,8 +43,8 @@ function parseArgs(argv) {
 }
 
 // 题库目录（只读：questions.json / question.md）；作答与报告一律走 o.out，不在数据区留档
-const bank = (rule, root = REPO) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'understanding')
-const execDirOf = (o) => join(o.root, 'tools', 'docgen', 'models', 'rules', 'jsons', o.rule, 'execution')
+const bank = (rule, root = REPO) => understandingDir(rule, root)
+const execDirOf = (o) => executionDir(o.rule, o.root)
 
 function resultOf(model, c, parsed, extra = {}) {
   return { model, qid: c.id, key: c.answer, ...parsed, match: norm(parsed.answer) === norm(c.answer), ...extra }
@@ -104,8 +105,8 @@ function ingest(o) {
   // 开始时间缺失 → exit 2（spec §5.3 / AC14）；形状错误仍按原有 1 处理
   const stamp = readStart(execDirOf(o), `cross-${o.model}`)
   if (!stamp) {
-    appendDeviation(execDirOf(o), { kind: 'missing-start', model: o.model, next: `node scripts/rule-cross.mjs packet --model ${o.model} --rule ${o.rule}` })
-    throw fail(2, `缺跨模型开始时间：先跑 node scripts/rule-cross.mjs packet --model ${o.model} --rule ${o.rule}`)
+    appendDeviation(execDirOf(o), { kind: 'missing-start', model: o.model, next: `node scripts/eval/rule-cross.mjs packet --model ${o.model} --rule ${o.rule}` })
+    throw fail(2, `缺跨模型开始时间：先跑 node scripts/eval/rule-cross.mjs packet --model ${o.model} --rule ${o.rule}`)
   }
   let durationMs
   try {

@@ -1,9 +1,9 @@
 // scope-sweep.mjs —— 改判回扫：同一口径在「上游签字件 + 同族文档」里的命中扫描
 // 用法：
-//   node scripts/scope-sweep.mjs                      打印当前命中（人读表）
-//   node scripts/scope-sweep.mjs --freeze             冻结基线（tools/scope-sweep/baseline.json）
-//   node scripts/scope-sweep.mjs --check              判红（规则 R8 的机械判据）
-//   node scripts/scope-sweep.mjs --json               机读输出
+//   node scripts/checks/scope-sweep.mjs                      打印当前命中（人读表）
+//   node scripts/checks/scope-sweep.mjs --freeze             冻结基线（tools/scope-sweep/baseline.json）
+//   node scripts/checks/scope-sweep.mjs --check              判红（规则 R8 的机械判据）
+//   node scripts/checks/scope-sweep.mjs --json               机读输出
 // 判红四条（--check）：① 无基线；② 任一口径命中数 > 基线；③ 口径 ID 或命中文件未进当次 impact-sheet；
 //                      ④ scope 内文件缺失（fail-closed）。
 // 设计约束：scope 必须显式列文件（不许 glob）——通配会把「逐字节」放大成几百命中，噪声压垮信号。
@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSy
 import { join, resolve, dirname, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const DEFAULT_CONFIG = 'tools/scope-sweep/keywords.json';
 export const DEFAULT_BASELINE = 'tools/scope-sweep/baseline.json';
 

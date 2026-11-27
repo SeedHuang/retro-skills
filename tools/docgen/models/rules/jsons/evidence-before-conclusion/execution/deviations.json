@@ -4,7 +4,7 @@
     {
       "at": "2026-11-24T04:58:47.271Z",
       "kind": "manual-reopen",
-      "reason": "换模型补测：评测模型由 DeepSeek-V4.1-Flash 切换为 GLM-5.3-Flash（用户切换 IDE 模型）。上一轮（20261124115853）已 --finish，而 scripts/rule-report.mjs initRun 对已收尾轮幂等返回不开新轮，机器无重开路径；rule-clean --all 会清空全部证据不可用。按 initRun 本应行为手工落新轮：新建报告目录 20261124125847-evidence-before-conclusion-four-dim + 重置活动轮指针；旧轮目录与 DeepSeek 证据原样保留。",
+      "reason": "换模型补测：评测模型由 DeepSeek-V4.1-Flash 切换为 GLM-5.3-Flash（用户切换 IDE 模型）。上一轮（20261124115853）已 --finish，而 scripts/eval/rule-report.mjs initRun 对已收尾轮幂等返回不开新轮，机器无重开路径；rule-clean --all 会清空全部证据不可用。按 initRun 本应行为手工落新轮：新建报告目录 20261124125847-evidence-before-conclusion-four-dim + 重置活动轮指针；旧轮目录与 DeepSeek 证据原样保留。",
       "next": "按 rule-eval 流程以 model=GLM-5.3-Flash 录理解度与执行度 run，--finish 收尾"
     },
     {

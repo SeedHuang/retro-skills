@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'
+import { classifyRule, loadRuleState } from '../lib/rule-eval-state.mjs'
 import { checklistCacheKey } from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -119,15 +119,15 @@ test('next[0] 逐状态模板（14 态）', () => {
     ['authored-invalid', S({ authored: { ok: false, missing: [], invalid: true } }), /^# 先补配置/],
     ['locked-stale', S({ lock: { state: 'stale' } }), /^# 锁/],
     ['marker-malformed', S({ marker: { present: true, malformed: true, matches: false }, path: 'x' }), /^# 修\/删 rule-hash/],
-    ['rule-changed', S({ marker: { present: true, malformed: false, matches: false } }), /^node scripts\/rule-clean/],
-    ['legacy-no-marker', S({ marker: { present: false, malformed: false, matches: false }, evidence: { any: true, models: [] } }), /^node scripts\/rule-clean/],
-    ['fresh', S({ marker: { present: false, malformed: false, matches: false }, evidence: { any: false, models: [] } }), /^node scripts\/rule-clean/],
-    ['ready', S({ evidence: { any: false, models: [] } }), /^node scripts\/rule-questions/],
-    ['stale-version', S({ evidence: { any: true, models: [{ kind: 'stale', verdict: 'unknown' }] } }), /^node scripts\/rule-run/],
-    ['partial', S({ evidence: { any: true, models: [{ kind: 'partial', verdict: 'unknown' }] } }), /^node scripts\/rule-run/],
-    ['partial-none', S({ evidence: { any: true, models: [{ kind: 'none', verdict: 'unknown' }] } }), /^node scripts\/rule-run/],
-    ['evaluated-fail', S({ evidence: { any: true, models: [{ kind: 'complete', verdict: 'fail' }] } }), /^node scripts\/rule-run/],
-    ['evaluated-pass', S({ evidence: { any: true, models: [{ kind: 'complete', verdict: 'pass' }] } }), /^node scripts\/rule-report/],
+    ['rule-changed', S({ marker: { present: true, malformed: false, matches: false } }), /^node scripts\/eval\/rule-clean/],
+    ['legacy-no-marker', S({ marker: { present: false, malformed: false, matches: false }, evidence: { any: true, models: [] } }), /^node scripts\/eval\/rule-clean/],
+    ['fresh', S({ marker: { present: false, malformed: false, matches: false }, evidence: { any: false, models: [] } }), /^node scripts\/eval\/rule-clean/],
+    ['ready', S({ evidence: { any: false, models: [] } }), /^node scripts\/eval\/rule-questions/],
+    ['stale-version', S({ evidence: { any: true, models: [{ kind: 'stale', verdict: 'unknown' }] } }), /^node scripts\/eval\/rule-run/],
+    ['partial', S({ evidence: { any: true, models: [{ kind: 'partial', verdict: 'unknown' }] } }), /^node scripts\/eval\/rule-run/],
+    ['partial-none', S({ evidence: { any: true, models: [{ kind: 'none', verdict: 'unknown' }] } }), /^node scripts\/eval\/rule-run/],
+    ['evaluated-fail', S({ evidence: { any: true, models: [{ kind: 'complete', verdict: 'fail' }] } }), /^node scripts\/eval\/rule-run/],
+    ['evaluated-pass', S({ evidence: { any: true, models: [{ kind: 'complete', verdict: 'pass' }] } }), /^node scripts\/eval\/rule-report/],
     ['unknown', S({ evidence: { any: true, models: [{ kind: 'unknown', verdict: 'unknown' }] } }), /^# 人工排查/],
   ]
   for (const [name, st, re] of cases) assert.match(classifyRule(st).next[0], re, name)

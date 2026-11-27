@@ -14,9 +14,9 @@ import { join, dirname, resolve, basename } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { BASELINE_RULES } from '../tools/docgen/builders/agents/components/baseline.mjs'
+import { BASELINE_RULES } from '../../tools/docgen/builders/agents/components/baseline.mjs'
 
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 // 2026-11-08：校验器实现已迁公共 CLI（`scs check observable`），本文件只保留**项目侧契约**
 // （数据 JSON / 规则文档 / 门禁接线 / 词表派生）；机制级用例在 skill-common-script 的 vitest 里。
 const CLI_ARGS = ['check', 'observable']
@@ -560,7 +560,7 @@ test('OCR-S1-TC-F08 R8 sweep ok + 基线表述日期注在位', () => {
   // 这条守卫不依赖本地 `.session/reviews/`：那是个人评审过程账（gitignored），旧 impact-sheet 会让
   // 自动发现把「当次」判错，测试随机器状态红/绿。这里先扫出完整 ID / 文件清单，再用显式 --impact
   // 喂给 --check——判的仍是「命中未超基线 + 清单齐 + scope 齐」，与本地残留解耦。
-  const sweep = spawnSync(process.execPath, [join(REPO, 'scripts', 'scope-sweep.mjs'), '--json'], { cwd: REPO, encoding: 'utf8' })
+  const sweep = spawnSync(process.execPath, [join(REPO, 'scripts', 'checks', 'scope-sweep.mjs'), '--json'], { cwd: REPO, encoding: 'utf8' })
   assert.strictEqual(sweep.status, 0, (sweep.stdout || '') + (sweep.stderr || ''))
   const { counts, hits } = JSON.parse(sweep.stdout)
   const dir = mkdtempSync(join(tmpdir(), 'scope-impact-'))
@@ -569,7 +569,7 @@ test('OCR-S1-TC-F08 R8 sweep ok + 基线表述日期注在位', () => {
     const ids = Object.keys(counts)
     const files = [...new Set(hits.map((h) => basename(h.file)))]
     writeFileSync(impact, `# 当次 impact-sheet（测试自建）\n\n口径：${ids.join('、')}\n文件：${files.join('、')}\n`)
-    const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'scope-sweep.mjs'), '--check', '--impact', impact], { cwd: REPO, encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'checks', 'scope-sweep.mjs'), '--check', '--impact', impact], { cwd: REPO, encoding: 'utf8' })
     assert.strictEqual(r.status, 0, (r.stdout || '') + (r.stderr || ''))
     assert.ok((r.stdout || '').includes('sweep ok'))
   } finally {

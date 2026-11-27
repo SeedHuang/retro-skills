@@ -2,26 +2,23 @@
 //
 // 默认只预演（dry-run）；加 --yes 才真删。保护项（题面、叶子、矩阵、任务、答案键、limits）永不删。
 // 用法：
-//   node scripts/rule-clean.mjs --rule <id> --all                    # 预演：清掉该 rule 的全部执行产物
-//   node scripts/rule-clean.mjs --rule <id> --all --yes               # 真删
-//   node scripts/rule-clean.mjs --rule <id> --model DeepSeek-V4.1-Flash --yes   # 只删该模型
+//   node scripts/eval/rule-clean.mjs --rule <id> --all                    # 预演：清掉该 rule 的全部执行产物
+//   node scripts/eval/rule-clean.mjs --rule <id> --all --yes               # 真删
+//   node scripts/eval/rule-clean.mjs --rule <id> --model DeepSeek-V4.1-Flash --yes   # 只删该模型
 //   可选：--cache（连带清 tmp 缓存，仅 --all 生效）、--reports（连带删报告）、--root <路径>（测试用）
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { generatorFingerprint } from './lib/generator-fingerprint.mjs'
-import { listJsonFiles } from './lib/scan.mjs'
-import { reportRoundDirs } from './lib/report-dirs.mjs'
+import { generatorFingerprint } from '../lib/generator-fingerprint.mjs'
+import { listJsonFiles } from '../lib/scan.mjs'
+import { reportRoundDirs } from '../lib/report-dirs.mjs'
+import { fail, isMainModule } from '../lib/cli.mjs'
+import { readJson, writeJson } from '../lib/json.mjs'
+import { ruleDataDir, evalRunPointer } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
-
-function fail(exitCode, message) {
-  const e = new Error(message)
-  e.exitCode = exitCode
-  return e
-}
+const REPO = resolve(HERE, '..', '..')
 
 const CACHE_DIRS = [
   'checklist-cache',
@@ -63,8 +60,6 @@ const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
 const isFile = (p) => existsSync(p) && statSync(p).isFile()
 const listDirs = (p) => (isDir(p) ? readdirSync(p).filter((f) => isDir(join(p, f))) : [])
 const listFiles = (p) => (isDir(p) ? readdirSync(p).filter((f) => isFile(join(p, f))) : [])
-const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
-const writeJson = (p, v) => writeFileSync(p, `${JSON.stringify(v, null, 2)}\n`)
 const rel = (root, p) => relative(root, p).replace(/\\/g, '/')
 
 function countFiles(p) {
@@ -242,7 +237,7 @@ function runIfRuleChanged(o, dataRoot) {
 
 function run(argv) {
   const o = parseArgs(argv)
-  const dataRoot = join(o.root, 'tools', 'docgen', 'models', 'rules', 'jsons', o.rule)
+  const dataRoot = ruleDataDir(o.rule, o.root)
   if (!isDir(dataRoot)) throw fail(2, `找不到 rule 数据目录：${rel(o.root, dataRoot)}`)
   if (o.ifRuleChanged) return runIfRuleChanged(o, dataRoot)
 
@@ -307,7 +302,7 @@ function run(argv) {
     // 计时与活动轮指针（spec §5.4 + AC16）：--all 清，--if-rule-changed 不碰
     add(join(dataRoot, 'execution', 'timing'), 'dir', '计时')
     add(join(dataRoot, 'understanding', 'timing'), 'dir', '计时')
-    add(join(dataRoot, 'execution', 'eval-run.json'), 'file', '活动轮指针')
+    add(evalRunPointer(o.rule, o.root), 'file', '活动轮指针')
     // A/B 审计证据（spec §3.5）：跨模型、按版本对命名；仅全量清理时移除，--model 保留以便事后审计
     const execHome = join(dataRoot, 'execution')
     for (const f of listFiles(execHome)) if (/^ab-.+\.json$/.test(f)) add(join(execHome, f), 'file', 'ab 证据')
@@ -576,11 +571,4 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-const isMain = (() => {
-  try {
-    return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
-  } catch {
-    return false
-  }
-})()
-if (isMain) process.exit(main())
+if (isMainModule(import.meta.url)) process.exit(main())

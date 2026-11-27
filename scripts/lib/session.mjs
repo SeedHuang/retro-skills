@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, isAbsolute, join } from 'node:path'
 import { readIntervals } from './timing.mjs'
+import { evalRunPointer } from './paths.mjs'
 
 export const SESSION_ID_RE = /^[A-Za-z0-9._:-]{1,64}$/
 
@@ -15,8 +16,8 @@ export const sessionIdError = (id) => {
   return null
 }
 
-/** 活动轮指针文件：<rule>/execution/eval-run.json */
-const roundPointer = (root, rule) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json')
+/** 活动轮指针文件：<rule>/execution/eval-run.json（路径单源在 lib/paths.mjs） */
+const roundPointer = (root, rule) => evalRunPointer(rule, root)
 
 /** 读指针；缺文件 / 不可解析 → 抛错 */
 function readPointer(ptr) {

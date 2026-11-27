@@ -58,7 +58,7 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
    > - `new-model` → 该模型无数据：正常 `--init` 开轮；
    > - `unknown` → 状态不可判：按 `next` 处理，不自行猜。
    > **G0.5 同意重跑分流**：用户同意重跑时——`rule-hash.json` 正文 hash 或 `generatorSha256` 生成器指纹变了 → 先 `rule-clean --if-rule-changed --yes` → `rules:apply` 重渲染 → 重签答案键 → `--reopen`；没变 → 可选 `rule-clean --model <id>` 清该模型数据 → `--reopen`。用户拒绝重跑 → 直接重生成报告，不开轮。
-1. **开工（整轮）**：`node scripts/rule-report.mjs --init --rule <id> --model <modelId> [--spec-version <v>] [--budget <n> | --no-budget]`。它建 `<id>/<版本>/<roundId>/`（`roundId` = `stamp(startedAt)`；legacy 平铺 `<stamp>-<id>-four-dim/` 只识别不新建）、写 `run.json`、`execution/eval-run.json` 与 `rule-hash.json`。**所有新轮都在 `run.json` 写 `strictIndependence:true`（严格轮）；预算默认 `limit=50`**（`--budget <n>` 覆盖上限，`--no-budget` 关闭预算门；关闭时不写 `budget.json`）。`--init` 严格计算生成器指纹（`generatorSha256`，见「生成器指纹」节）：三个输入文件任一缺失 → exit 2 且零落盘。未开工（或轮已收尾/已放弃）时，`rule-questions prompt`、`exec-prompt`、`record`、`replay-input`、`replay`、`stability-prompt`、`slot-acquire`、`slot-release` 一律 exit 2。存在未完成轮时再次 `--init` → exit 2；要放弃本轮用 `--abandon`（只标状态，不删证据）。已收尾轮要重开用 `--reopen`：预检（正文 hash / 生成器指纹 / 答案键）不过 → exit 2 并指路 `rule-clean --if-rule-changed --yes` + `rules:apply` + 重签；`--reopen` **不重置 attempt 计数**，`run.json` 记 `reopenedFrom` 并写 `reopen` 偏差。
+1. **开工（整轮）**：`node scripts/eval/rule-report.mjs --init --rule <id> --model <modelId> [--spec-version <v>] [--budget <n> | --no-budget]`。它建 `<id>/<版本>/<roundId>/`（`roundId` = `stamp(startedAt)`；legacy 平铺 `<stamp>-<id>-four-dim/` 只识别不新建）、写 `run.json`、`execution/eval-run.json` 与 `rule-hash.json`。**所有新轮都在 `run.json` 写 `strictIndependence:true`（严格轮）；预算默认 `limit=50`**（`--budget <n>` 覆盖上限，`--no-budget` 关闭预算门；关闭时不写 `budget.json`）。`--init` 严格计算生成器指纹（`generatorSha256`，见「生成器指纹」节）：三个输入文件任一缺失 → exit 2 且零落盘。未开工（或轮已收尾/已放弃）时，`rule-questions prompt`、`exec-prompt`、`record`、`replay-input`、`replay`、`stability-prompt`、`slot-acquire`、`slot-release` 一律 exit 2。存在未完成轮时再次 `--init` → exit 2；要放弃本轮用 `--abandon`（只标状态，不删证据）。已收尾轮要重开用 `--reopen`：预检（正文 hash / 生成器指纹 / 答案键）不过 → exit 2 并指路 `rule-clean --if-rule-changed --yes` + `rules:apply` + 重签；`--reopen` **不重置 attempt 计数**，`run.json` 记 `reopenedFrom` 并写 `reopen` 偏差。
 2. **叶子与覆盖**：`node "$Q" leaves --rule <id>` → `node "$Q" matrix --rule <id>`；未覆盖叶子必须为 0。
 3. **题库自检**：`node "$Q" check --rule <id>`；未签完可先加 `--allow-incomplete` 只报告，签完必须 exit 0。
 4. **签答案键**：`keySignature.signer` 不能是 `author`；`validity` 四项（`sourceQuote` / `counterexampleFlip` / `allowedRebuttal` / `humanSample`）齐。
@@ -77,14 +77,14 @@ node "$RUN" status --rule <id>
 批量（48 份录入 / 16 题判定）：`record --file batch.json`（`{ defaults, runs }`）/ `judge --file batch.json`（`{ questions }`）。`defaults` 复用 model / prompt / attemptKind 等重复字段；单条失败只记该项，不中断整批，有失败则退出码 1；但「缺开始时间 / 开始时间非法」属整批前置缺失，`replay --file` 直接退出码 2。
 
 6. **执行度**：`node "$EXEC" tasks --rule <id>` → 派执行 agent 跑任务（每个任务一个独立上下文；不要让同一 agent 串做近形任务，会对称污染；同一任务的三份执行必须三个不同 `sessionId`）→ 交答案：项目提供 `$WRAP` 时，每人只写实质要素行（`hasNumbers` / `numbersCommand` / `anchor` / `applicability` / `target` / `claimSubject` / `claimValue` 等，`selfCheck` 与排版层由脚本派生），用 `node "$EXEC" record --rule <id> --task <tid> --executor <eid> --model <modelId> --session-id <sid> [--note "<一句话理由>"] --elements <file>`。派发文本必须来自 `node "$EXEC" exec-prompt --rule <id> --task <tid> --executor <eid> --handoff <dir>` 渲染件（唯一形态：elements；`--mode flags` 已移除，传了直接 exit 2；`--handoff` 额外产出 `task.md` 与空骨架 `elements.json`，两者都由 `scripts/lib/handoff.mjs` 生成）；该命令只产出文本、不写计时——计时由派发前 `node "$EXEC" slot-acquire --rule <id> --model <modelId> --session-id <sid> --kind exec` 写，禁止编排方手抄格式细则或手工填时间。交卷前先跑 `node "$EXEC" record --elements <elements.json> --check`：只校验形态，不写 `submissions/`、不计 attempt。派执行 agent 时明确要求：作答前先逐字引用目标行（如「第 N 行」），引用不出来不得用义务或定义编号替代行号；要素文件首行须含 `format-spec-sha: <短哈希>`（从派发文本原样复制）。`record --elements` 校验该指纹：缺失或不匹配 → 当场拒、不写 `submissions/`、不计 attempt，报告 §6.2 记「编排偏差」，不得归因模型。`record` 缺开始时间或起止非法 → exit 2，同样记偏差、不落模型账。未提供 `$WRAP` 时，用 `record --model <modelId> --session-id <sid> [--note "<一句话理由>"] --answer '<完整答案 JSON>'`（JSON 在 PowerShell 下转义困难时改用 `--answer-file <答案 JSON 文件>`）交完整答案 → 要素层错误（缺必填、`hasNumbers`/`numbersCommand` 互斥、`claimSubject`/`claimValue` 不在锚或引文里、`applicability`/`target`/`anchor` 含盘符绝对路径）由 `wrapAnswer` 当场拒，**不写 `submissions/`、不计 attempt**；机器项与事实为真被拒才落 `submissions/` 并 exit 1，改完重交 → 每份 run 的复述会话先 `slot-acquire --kind replay`（同一会话可连做 3 条不同 run 的复述，但同 run 三份必须三个 `sessionId`；`replay-input` 只产出文本、不写计时）→ `replay-input --handoff <dir>` 产出任务书与 `replay-items.json` 空骨架 → 派 3 个复述 agent（默认整条规则，`--mode slim` 才用清单；清单生成失败自动回退整条规则）→ 交卷前 `replay --items-file <replay-items.json> --check` 预检 → `replay`（每次提交落 `replays/<模型>/<runId>/<replayerId>/attempt-<N>.json`，被拒也留痕、读侧只取最新一条）→ 每个变体先 `slot-acquire --kind stability`，再 `stability-prompt --rule <id> --task <tid> --variant v1|v2|v3 --handoff <dir>` 三次 → `stability-verdict --rule <id> --task <tid> --runs <r1,r2,r3> --json`（材料字段比对，输出可直接喂 `judge --stability-file`）→ `judge --stability`（带 `--model`；三变体 `sessionId` 必须互异；失败时再带 `attribution`）。**落账类拒收**（`--answer` / precheck：机器项、事实为真、形态、绝对路径）落 `submissions/`、计 attempt、需 `--note` 归因：一句话说明错在哪；accepted 可不写。缺 note 的落账类拒收仍会落账并标『缺 --note』。**不落账类拒收**（`--elements` 指纹缺失/不匹配、`wrapAnswer` 要素层错误）当场拒，不写 `submissions/`、不计 attempt、无需 note。note 只能随提交写入，已拒收无法补写；重交必为 attempt≥2，一次通过门已不可通过。要保住首提，只能首次提交即 accepted；本 specVersion 内无法补救，需升 specVersion 重跑。理由只用于归因，不计分。**派发与预检纪律**：agent 直接写要素 / items 产出文件（如 `--elements <file>`），编排方不得转录；预检只允许「拒收并退回重判」，不得自动把模型答案对齐到脚本判定（否则复述降为照表填）。
-7. **收尾与报告**：`node scripts/rule-report.mjs --finish --rule <id> --model <modelId> [--budget <n>]`。门序：**生成器指纹门先于预算门**——正文 hash 不一致 → exit 2；`generatorSha256` 与当前指纹不匹配 → exit 2「生成逻辑已变」并指路 `--abandon` 后 `rules:apply` + 重签；旧标记无该字段 → 放行并记 `generator-fingerprint` legacy 偏差。`--budget <n>` 在 finish 时给则覆盖上限。预算零用量**不再阻断**（无 `BUDGET_UNMEASURED`），报告积分行写「未登记用量」；`spent ≥ limit` **不阻断收尾**——按已落账证据生成报告并标 `INCOMPLETE` + `BUDGET_EXCEEDED`（停止派发由 `slot-acquire` 负责）。它把 `finishedAt` / `durationMs` / `measure=wall-clock` 写入 `run.json`，并在本轮目录生成报告（§5 输出整轮 + 理解度 / 执行度 / 复述 / 稳定性四段实测时长；任一段缺失写「未完成」，顶部不得 PASS）。**SLOW 门**：`roundMs ≥ 600000`（peak≥4 或峰值不可算）或 `≥ 780000`（peak≤3）→ 状态行 `INCOMPLETE（SLOW）`；peak≤3 且轮时长已知 → 性能对照写「<peak> 并发，10–13 min（4 并发基准 10 min）」。**段 ≤ 轮**：四段区间按 `[startedAt, finishedAt]` 钳制——越界部分标观察项 `clamped`；钳制前段耗时超整轮 → 观察项 `timing-inconsistent` 且该段置未完成、状态 `INCOMPLETE`。**观察项**（只标注、不改状态除注明外）：`duplicate-stamp`（旧平铺键 previous 非空 = 重复打点）、`session-timeout`（会话超该 kind 预期时长，见偏差账）。**收尾不跑 clean**；要放弃本轮用 `--abandon`。需要重生成报告时直接跑 `node "$REPORT" --rule <id>`（活动轮未收尾时落在指针目录，否则新建目录）；`--model <id>` 只出该模型（不存在 exit 2），不给则对每个数据完整的模型各出一份、数据不完整的跳过并在 stdout 说明；数据段由脚本写，AI 只补 §6。单独重生成的退出码：PASS=0、FAIL / INCOMPLETE / INCOMPLETE（SLOW）=1；`--finish` 只要报告成功生成（含上述状态）仍 exit 0。
+7. **收尾与报告**：`node scripts/eval/rule-report.mjs --finish --rule <id> --model <modelId> [--budget <n>]`。门序：**生成器指纹门先于预算门**——正文 hash 不一致 → exit 2；`generatorSha256` 与当前指纹不匹配 → exit 2「生成逻辑已变」并指路 `--abandon` 后 `rules:apply` + 重签；旧标记无该字段 → 放行并记 `generator-fingerprint` legacy 偏差。`--budget <n>` 在 finish 时给则覆盖上限。预算零用量**不再阻断**（无 `BUDGET_UNMEASURED`），报告积分行写「未登记用量」；`spent ≥ limit` **不阻断收尾**——按已落账证据生成报告并标 `INCOMPLETE` + `BUDGET_EXCEEDED`（停止派发由 `slot-acquire` 负责）。它把 `finishedAt` / `durationMs` / `measure=wall-clock` 写入 `run.json`，并在本轮目录生成报告（§5 输出整轮 + 理解度 / 执行度 / 复述 / 稳定性四段实测时长；任一段缺失写「未完成」，顶部不得 PASS）。**SLOW 门**：`roundMs ≥ 600000`（peak≥4 或峰值不可算）或 `≥ 780000`（peak≤3）→ 状态行 `INCOMPLETE（SLOW）`；peak≤3 且轮时长已知 → 性能对照写「<peak> 并发，10–13 min（4 并发基准 10 min）」。**段 ≤ 轮**：四段区间按 `[startedAt, finishedAt]` 钳制——越界部分标观察项 `clamped`；钳制前段耗时超整轮 → 观察项 `timing-inconsistent` 且该段置未完成、状态 `INCOMPLETE`。**观察项**（只标注、不改状态除注明外）：`duplicate-stamp`（旧平铺键 previous 非空 = 重复打点）、`session-timeout`（会话超该 kind 预期时长，见偏差账）。**收尾不跑 clean**；要放弃本轮用 `--abandon`。需要重生成报告时直接跑 `node "$REPORT" --rule <id>`（活动轮未收尾时落在指针目录，否则新建目录）；`--model <id>` 只出该模型（不存在 exit 2），不给则对每个数据完整的模型各出一份、数据不完整的跳过并在 stdout 说明；数据段由脚本写，AI 只补 §6。单独重生成的退出码：PASS=0、FAIL / INCOMPLETE / INCOMPLETE（SLOW）=1；`--finish` 只要报告成功生成（含上述状态）仍 exit 0。
 
 **失败补步表**（报错子串 → 回退命令）：
 
 | 报错含 | 回退动作 |
 |---|---|
 | `缺开始时间` / `开始时间非法` | 先 `node "$EXEC" slot-acquire --rule <id> --model <modelId> --session-id <sid> --kind <exec\|replay\|understanding\|stability>` 重开区间（理解度也可回到 `rule-questions prompt` 重打批次点）；不得用 `--duration-ms` 硬填 |
-| `本轮未开工` / `本轮已收尾` / `本轮已放弃` | `node scripts/rule-report.mjs --init --rule <id> --model <modelId>`（收尾/放弃后开新轮） |
+| `本轮未开工` / `本轮已收尾` / `本轮已放弃` | `node scripts/eval/rule-report.mjs --init --rule <id> --model <modelId>`（收尾/放弃后开新轮） |
 | `本轮格式规范已变化` | `--abandon` 后 `--init`，重新派发 |
 | `规则正文已变` / `重开本轮` | `--abandon` 后 `--init`，重签答案键并重跑 |
 | `缺 format-spec-sha` / `format-spec-sha 不匹配` | 重新 `exec-prompt` 并原样复制指纹行 |
@@ -96,7 +96,7 @@ node "$RUN" status --rule <id>
 | `REDISPATCH_LIMIT` | 该对象本轮已重派 1 次，不得再占槽：按已有结果收尾并在 §6 说明；确要重跑走新轮 |
 | `BUDGET_EXCEEDED`（slot-acquire 时） | 停止派发，按当前结果 `--finish` 收尾；需放宽上限用 `--finish --budget <n>` |
 | `OVER_ISSUE_GLOBAL` | 跨 rule 全局超发：降低跨 rule 在飞数后重跑 `verify-scheduling --rules <a,b>` 复核；已落账证据按 `--finish` 收尾，不丢证据 |
-| `生成器指纹缺文件` | 恢复 `tools/docgen/builders/cli.mjs`、`scripts/rule-questions.mjs`、`scripts/rule-baseline.mjs` 后重试 `--init` |
+| `生成器指纹缺文件` | 恢复 `tools/docgen/builders/cli.mjs`、`scripts/eval/rule-questions.mjs`、`scripts/eval/rule-baseline.mjs` 后重试 `--init` |
 
 多条 rule 时：每条 rule 先用 rule-eval-session 的 begin 取锁并记账——`node "$SESSION" begin --rule <id> --model <modelId>`；结束时 rule-eval-session 的 end 写状态——`node "$SESSION" end --rule <id> --model <modelId> --status <pass|fail|partial|aborted>`；查看用 rule-eval-session 的 list——`node "$SESSION" list --session <stamp>`。会话账本与 rule 锁由 `$SESSION` 维护；同 rule 已有活锁则跳过等待。
 
@@ -125,7 +125,7 @@ node "$RUN" status --rule <id>
 
 1. 就绪队列初始为 U1–U3、E1–E9、T1–T3；P1–P9 初始不在队列。
 2. 取队首派发，同一时刻在飞 ≤4；派发前 `slot-acquire`，把同一 `sessionId` 写进该会话的 run / replay。
-3. 任一会话返回：先落账（`record` / `replay` / `judge`）→ `slot-release` → 立即从就绪队列补位；**不攒批、不按波次等齐**。**每窗落账后**调用 `node scripts/rule-report.mjs --add-credits --rule <id> --model <modelId> --session-id <窗口标识> --credits <n> [--estimated]` 登记该窗积分；`--finish` 后不可补记，不得把 token 估算自动换算成积分。
+3. 任一会话返回：先落账（`record` / `replay` / `judge`）→ `slot-release` → 立即从就绪队列补位；**不攒批、不按波次等齐**。**每窗落账后**调用 `node scripts/eval/rule-report.mjs --add-credits --rule <id> --model <modelId> --session-id <窗口标识> --credits <n> [--estimated]` 登记该窗积分；`--finish` 后不可补记，不得把 token 估算自动换算成积分。
 4. 队列按**预计时长从长到短（LPT）**排序；同长时优先级 `U > E > T > P`，长作业先占槽、短作业填尾。
 5. 每有 run `accepted`，重算 P 作业依赖；依赖齐的 P 立即入队并参与同一排序。
 6. 全部作业落账且判定齐 → `--finish`。平台拒绝不占槽：2 s → 4 s → 8 s 退避，连续 2 次拒绝触发降 3 槽。
@@ -165,7 +165,7 @@ node "$RUN" status --rule <id>
 
 ### 生成器指纹（`generatorSha256`）
 
-- 输入固定三项（按 `--root` 解析）：`tools/docgen/builders/cli.mjs`、`scripts/rule-questions.mjs`、`scripts/rule-baseline.mjs`。
+- 输入固定三项（按 `--root` 解析）：`tools/docgen/builders/cli.mjs`、`scripts/eval/rule-questions.mjs`、`scripts/eval/rule-baseline.mjs`。
 - 算法：相对路径升序 → 逐文件 `sha256(字节)` → 拼 `"<rel>\n<sha>\n"` → 整体 `sha256`。
 - `--init` 严格计算：任一输入文件缺失 → exit 2「生成器指纹缺文件」且零落盘；`rule-hash.json` 标记写双指纹（`sha256` 正文 + `generatorSha256`）。
 - `rule-clean --if-rule-changed`：正文 hash 或生成器指纹**任一**不一致 → 提示清理；清理后同时重写两个指纹。
@@ -208,44 +208,44 @@ node "$RUN" status --rule <id>
 
 ```bash
 # 执行度：只补失败任务（已 accepted 的 run 不动；复述只补新 run）
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id E10 --kind exec
-node scripts/rule-exec.mjs exec-prompt --rule <id> --task T01 --executor E1
-node scripts/rule-exec.mjs record      --rule <id> --task T01 --executor E1 --model <modelId> --session-id E10 --elements <file>
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id E10 --outcome ok
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id R10 --kind replay
-node scripts/rule-exec.mjs replay-input --rule <id> --run <新 runId> --replayer R1
-node scripts/rule-exec.mjs replay      --rule <id> --task T01 --run <新 runId> --replayer R1 --session-id R10 --items-file <file>
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id R10 --outcome ok
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T10 --kind stability
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T11 --kind stability
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T12 --kind stability
-node scripts/rule-exec.mjs stability-prompt --rule <id> --task T01 --variant v1
-node scripts/rule-exec.mjs judge       --rule <id> --model <modelId> --task T01 --stability-file <3 变体 JSON：variant/verdict 各一，sessionId 分别填 T10/T11/T12>
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T10 --outcome ok
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T11 --outcome ok
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T12 --outcome ok
+node scripts/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id E10 --kind exec
+node scripts/eval/rule-exec.mjs exec-prompt --rule <id> --task T01 --executor E1
+node scripts/eval/rule-exec.mjs record      --rule <id> --task T01 --executor E1 --model <modelId> --session-id E10 --elements <file>
+node scripts/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id E10 --outcome ok
+node scripts/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id R10 --kind replay
+node scripts/eval/rule-exec.mjs replay-input --rule <id> --run <新 runId> --replayer R1
+node scripts/eval/rule-exec.mjs replay      --rule <id> --task T01 --run <新 runId> --replayer R1 --session-id R10 --items-file <file>
+node scripts/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id R10 --outcome ok
+node scripts/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T10 --kind stability
+node scripts/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T11 --kind stability
+node scripts/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T12 --kind stability
+node scripts/eval/rule-exec.mjs stability-prompt --rule <id> --task T01 --variant v1
+node scripts/eval/rule-exec.mjs judge       --rule <id> --model <modelId> --task T01 --stability-file <3 变体 JSON：variant/verdict 各一，sessionId 分别填 T10/T11/T12>
+node scripts/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T10 --outcome ok
+node scripts/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T11 --outcome ok
+node scripts/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T12 --outcome ok
 
 # 理解度：只补失败题（受 3 次预算约束，超了判 failed；先占 understanding 槽或跑 prompt 打批次点）
-node scripts/rule-questions.mjs prompt --rule <id>
-node scripts/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id U10 --kind understanding
-node scripts/rule-run.mjs record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx> --attempt-kind normal --session-id U10
-node scripts/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id U10 --outcome ok
-node scripts/rule-run.mjs judge  --rule <id> --question C16
+node scripts/eval/rule-questions.mjs prompt --rule <id>
+node scripts/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id U10 --kind understanding
+node scripts/eval/rule-run.mjs record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx> --attempt-kind normal --session-id U10
+node scripts/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id U10 --outcome ok
+node scripts/eval/rule-run.mjs judge  --rule <id> --question C16
 
 # 收尾：读 manifest 生成报告，不重跑评测
-node scripts/rule-report.mjs --finish --rule <id> --model <modelId>
+node scripts/eval/rule-report.mjs --finish --rule <id> --model <modelId>
 ```
 
 - 补跑不得复用该对象已用过的 `sessionId`（例如原执行用了 E1–E9，补跑从 E10 起；复述 / 稳定 / 理解度同理）。
 - 仍必须全量：改规则正文、改 `FORMAT_SPEC` / 判分器、改任务口径——全局判据一变，所有项都可能翻转。
-- 定点重跑写证据、计 attempt，不等于快速验证；理解度同题超过 3 份按 `failed` 处理（`scripts/rule-run.mjs:149`）。
+- 定点重跑写证据、计 attempt，不等于快速验证；理解度同题超过 3 份按 `failed` 处理（`scripts/eval/rule-run.mjs:149`）。
 
 ## 报告目录与命名
 
 - 一次 `rule-eval` 测试 = 一个文件夹；不要用 `--out` 复用上一轮的目录。
 - 四维报告：`<rule>/<版本>/<roundId>/rule-four-dim-report-<模型>.md`（legacy 平铺 `<stamp>-<rule>-four-dim/` 只识别不新建），**一文件夹多模型多份报告**；每份报告只呈现该模型的数据（token / 性能 / 判定均按模型过滤，互不串账）。主评测模型不再唯一——哪个模型数据完整就出哪份。
 - 跨模型：产物直接放评测文件夹根——`cross-model.json`（唯一原始作答卷，按模型分节，同模型再 ingest 整节覆盖）+ `cross-model-report.md`；`rule-cross.mjs` 用 `--out <评测文件夹>`。
-- 模型数 ≥3：`node scripts/rule-report-index.mjs --dir <该文件夹>` 生成 `index.md`；不足 3 个跳过。
+- 模型数 ≥3：`node scripts/eval/rule-report-index.mjs --dir <该文件夹>` 生成 `index.md`；不足 3 个跳过。
 - 模型来源：只用 agent 当前能调用的模型（用户切换 IDE 模型作答）；**禁止本地模型（Ollama 等）**，一律走 `packet` 导出题面 → 模型作答 → `ingest` 收回；每轮至少换 1 个与上轮不同的模型（由用户切换 IDE 模型）。
 - 跨模型只作题库审计：审计结果进 `cross-model-report.md`，不改主 manifest；其他模型要出四维报告，就走多模型评测（录 run → judge → report），不走审计轨道。
 

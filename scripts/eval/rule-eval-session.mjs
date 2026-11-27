@@ -1,20 +1,15 @@
 // rule-eval 会话 CLI：begin / end / list 直接调用 lib/rule-eval-session.mjs
 // 用法：
-//   node scripts/rule-eval-session.mjs begin --rule <id> --model <model> [--session <stamp>] [--root <dir>]
-//   node scripts/rule-eval-session.mjs end --rule <id> --model <model> --status pass|fail|partial|aborted [--report <path>] [--lock-id <id>] [--session <stamp>]
-//   node scripts/rule-eval-session.mjs list [--session <stamp>] [--root <dir>]
+//   node scripts/eval/rule-eval-session.mjs begin --rule <id> --model <model> [--session <stamp>] [--root <dir>]
+//   node scripts/eval/rule-eval-session.mjs end --rule <id> --model <model> --status pass|fail|partial|aborted [--report <path>] [--lock-id <id>] [--session <stamp>]
+//   node scripts/eval/rule-eval-session.mjs list [--session <stamp>] [--root <dir>]
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { beginSession, endSession, listSessions } from './lib/rule-eval-session.mjs'
+import { beginSession, endSession, listSessions } from '../lib/rule-eval-session.mjs'
+import { fail, isMainModule } from '../lib/cli.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
-
-function fail(exitCode, message) {
-  const e = new Error(message)
-  e.exitCode = exitCode
-  return e
-}
+const REPO = resolve(HERE, '..', '..')
 
 const SAFE_ID = /^[A-Za-z0-9._-]+$/
 
@@ -78,7 +73,4 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-const isMain = (() => {
-  try { return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url)) } catch { return false }
-})()
-if (isMain) process.exit(main())
+if (isMainModule(import.meta.url)) process.exit(main())

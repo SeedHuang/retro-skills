@@ -8,12 +8,12 @@
 //
 // 零外部依赖，只用 Node 内置模块。
 import { readFileSync, writeFileSync, renameSync, existsSync, realpathSync } from 'node:fs'
-import { basename, dirname, relative, resolve, sep } from 'node:path'
+import { basename, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { DEFAULT_SKIP_DIRS, walkFiles } from './lib/scan.mjs'
+import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from '../lib/scan.mjs'
 
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 // 单源在 scripts/lib/scan.mjs（含 tmp；本工具据此也会跳过 tmp/）
 export { DEFAULT_SKIP_DIRS }
@@ -27,7 +27,6 @@ export const DEFAULT_SKIP_FILE = (rel) => {
   return base.endsWith('-transcript.md') || base === 'userconversation.md' || base.endsWith('.log')
 }
 
-const toPosix = (p) => p.split(sep).join('/')
 const CTX = 30 // 上下文各取多少字符
 
 export function walkMdFiles(dir, { skipDirs = DEFAULT_SKIP_DIRS } = {}) {
@@ -216,7 +215,7 @@ export function renderReport(p, { full = false, capPerFile = 20 } = {}) {
 
 function usage() {
   console.log(`用法：
-  node scripts/doc-rename.mjs <旧路径> <新路径> [--apply] [--full] [--root <目录>] [--allow-ambiguous]
+  node scripts/doc/doc-rename.mjs <旧路径> <新路径> [--apply] [--full] [--root <目录>] [--allow-ambiguous]
     默认 dry-run：只出报告，不动文件
     --apply            真改（先改引用内容，再改文件名），改完自动复扫残留
     --full             打印整行原文（默认只打命中点前后各 ${CTX} 字符）

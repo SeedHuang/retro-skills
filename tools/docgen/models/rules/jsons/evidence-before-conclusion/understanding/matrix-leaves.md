@@ -1,6 +1,6 @@
 # evidence-before-conclusion 理解度测试：谓词叶子分支矩阵
 
-- 生成：`node scripts/rule-questions.mjs matrix --rule evidence-before-conclusion`（勿手改）
+- 生成：`node scripts/eval/rule-questions.mjs matrix --rule evidence-before-conclusion`（勿手改）
 - 来源：`tools/docgen/models/rules/jsons/evidence-before-conclusion/index.json` 的谓词树
 - 口径：谓词叶子逐个列全；存量迁移题允许 1 题多叶子，但须在题号列入；覆盖率 = 已覆盖叶子 / 叶子总数
 - 不替代：存量 72 态矩阵仍在 `matrix.md`，本文件只做叶子覆盖对账

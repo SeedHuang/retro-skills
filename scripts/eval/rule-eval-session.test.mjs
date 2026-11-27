@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { spawn, spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { beginSession } from './lib/rule-eval-session.mjs'
+import { beginSession } from '../lib/rule-eval-session.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-eval-session.mjs')

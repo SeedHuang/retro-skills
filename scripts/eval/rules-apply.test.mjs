@@ -8,8 +8,8 @@ test('runChain 按序执行四步', () => {
   runChain((args) => calls.push(args.join(' ')), 'demo')
   assert.deepEqual(calls, [
     'tools/docgen/builders/cli.mjs generate --kind rule --name demo --apply',
-    'scripts/rule-questions.mjs matrix --rule demo',
-    'scripts/rule-questions.mjs prompt --rule demo',
+    'scripts/eval/rule-questions.mjs matrix --rule demo',
+    'scripts/eval/rule-questions.mjs prompt --rule demo',
     'tools/docgen/builders/cli.mjs baseline --kind rule --all --write',
   ])
 })

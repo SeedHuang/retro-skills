@@ -6,11 +6,11 @@ import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { check, judge } from '../tools/docgen/models/rules/types/schema.mjs'
+import { check, judge } from '../../tools/docgen/models/rules/types/schema.mjs'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SRC = join(ROOT, 'tools', 'docgen', 'models', 'skills')
-const SCRIPT = join(ROOT, 'scripts', 'check-skill-criteria.mjs')
+const SCRIPT = join(ROOT, 'scripts', 'checks', 'check-skill-criteria.mjs')
 const json = (p) => JSON.parse(readFileSync(p, 'utf8'))
 const clone = (x) => JSON.parse(JSON.stringify(x))
 const write = (p, x) => writeFileSync(p, `${JSON.stringify(x, null, 2)}\n`, 'utf8')
@@ -350,7 +350,7 @@ test('S4S5-TC-31b 已知判据加 case 不改 N', () => {
 
 test('S4S5-TC-32/33/35 门禁与独立入口接线', () => {
   const pkg = json(join(ROOT, 'package.json'))
-  assert.equal(pkg.scripts['check:skill-criteria'], 'node scripts/check-skill-criteria.mjs')
+  assert.equal(pkg.scripts['check:skill-criteria'], 'node scripts/checks/check-skill-criteria.mjs')
   const checkAll = readFileSync(join(ROOT, 'scripts', 'check-all.mjs'), 'utf8')
   assert.ok(checkAll.includes('check-skill-criteria.mjs'))
   assert.ok(checkAll.includes('scRun') && /failed = true/.test(checkAll), 'check-all 必须调用检查器并在失败时置 failed')

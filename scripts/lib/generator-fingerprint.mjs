@@ -5,8 +5,8 @@ import { join } from 'node:path'
 
 export const GENERATOR_INPUTS = [
   'tools/docgen/builders/cli.mjs',
-  'scripts/rule-questions.mjs',
-  'scripts/rule-baseline.mjs',
+  'scripts/eval/rule-questions.mjs',
+  'scripts/eval/rule-baseline.mjs',
 ]
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')

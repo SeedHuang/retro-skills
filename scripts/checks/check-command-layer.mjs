@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { commandGroups } from '../tools/docgen/builders/agents/policy/definitions/commands.mjs';
+import { commandGroups } from '../../tools/docgen/builders/agents/policy/definitions/commands.mjs';
 
 // 纯函数：卡面文本 → 违规清单（空 = 通过）。组名按反引号形态匹配，散文里的同名词不算授权。
 export function scanCards(cardTexts, groups = commandGroups) {

@@ -11,7 +11,7 @@ import { buildMatrix, conclusionShapeErrors, executeFact, findFact, loadLeaves, 
 /** 跨平台取数命令：不依赖 powershell / sh 方言 */
 const PORTABLE_ONE = `node -e "process.stdout.write('1')"`
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
+const REPO = resolve(HERE, '..', '..')
 const CLI = join(HERE, 'rule-questions.mjs')
 const RULE = 'evidence-before-conclusion'
 /** 输出当前工作目录，用于验证事实命令的 cwd 基准 */
@@ -90,7 +90,7 @@ test('prompt 未开工 → exit 2，提示完整 init 命令，不写题面与�
   try {
     const r = spawnSync(process.execPath, [CLI, 'prompt', '--rule', RULE, '--root', root, '--out', out], { encoding: 'utf8' })
     assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
-    assert.match(r.stderr, new RegExp(`node scripts/rule-report\\.mjs --init --rule ${RULE}`))
+    assert.match(r.stderr, new RegExp(`node scripts/eval/rule-report\\.mjs --init --rule ${RULE}`))
     assert.equal(existsSync(join(out, 'question.md')), false)
     assert.equal(existsSync(join(und, 'timing')), false)
   } finally {
@@ -231,7 +231,7 @@ test('题面 lint：断言与「适用范围/回答目标」混写报 Q-CONCLUSI
 })
 
 test('事实分支与题面一致：C06 的 facts 值为 1 且 runRef 指向 fact-c06', () => {
-  const questions = JSON.parse(readFileSync(join(HERE, '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', 'questions.json'), 'utf8'))
+  const questions = JSON.parse(readFileSync(join(HERE, '..', '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', 'questions.json'), 'utf8'))
   const c06 = questions.cases.find((c) => c.id === 'C06')
   assert.deepEqual(c06.facts.map((f) => ({ id: f.id, value: f.value, runRef: f.runRef })), [{ id: 'c06', value: '1', runRef: 'runs/fact-c06.json' }])
   assert.ok(!c06.conclusion.includes('12 个规则文件'), 'C06 题面不得再写 12')

@@ -3,18 +3,20 @@
 // 判据：run ↔ 提交账双向闭合、accepted 数 = 非 legacy run 数；对不上即红——堵「绕过留痕直接入账」。
 // 不追溯（spec §3.4）：机制上线前已入账的 run 没有 specVersion 字段，计 legacy、不判错（历史 run 无提交史）。
 // 只读：不改任何数据；接入 npm run check 的只读段。
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { listJsonFiles } from './lib/scan.mjs'
+import { listJsonFiles } from '../lib/scan.mjs'
+import { readJson } from '../lib/json.mjs'
+import { isMainModule } from '../lib/cli.mjs'
+import { rulesJsonsDir } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..')
-const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
+export const REPO = resolve(HERE, '..', '..')
 const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
 
 export function executionDirs(root = REPO) {
-  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons')
+  const base = rulesJsonsDir(root)
   if (!existsSync(base)) return []
   return readdirSync(base, { withFileTypes: true })
     .filter((e) => e.isDirectory() && existsSync(join(base, e.name, 'execution')))
@@ -102,7 +104,7 @@ export function checkExecSubmissions(root = REPO) {
   return { ok: findings.length === 0, findings, runCount, acceptedCount, rejectedCount, legacy, scanned }
 }
 
-const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isCli = isMainModule(import.meta.url)
 if (isCli) {
   // --root 只给测试与外部仓库用；默认仍扫本仓
   const i = process.argv.indexOf('--root')

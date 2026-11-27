@@ -1,12 +1,12 @@
 # S3 门禁接入（gate wiring）配套 testcase
 
-> 归属 spec：`docs/superpowers/specs/2026-10-27-s3-gate-wiring-design.md`（正文 §11；核心决定 R1–R9 `spec:43-51`、代号表 §11.0.1 `spec:22-37`、机制 §11.2 `spec:53-132`、码表 §11.3 `spec:134-147`、差异 D1–D9 `spec:186-194`、裁定 Q1–Q20 `spec:200-219`、八锚点 §11.10 `spec:233-244`）
+> 归属 spec：`docs/superpowers/specs/2026-10-27-s3-gate-wiring-design.md`（正文 §11；核心决定 R1–R9 `spec:43-51`、代号表 §11.0.1 `spec:22-37`、机制 §11.2 `spec:53-132`、码表 §11.3 `spec:134-147`、差异 D1–D10 `spec:186-214`、裁定 Q1–Q21 `spec:200-240`、八锚点 §11.10 `spec:233-244`）
 > 上游 PRD：`docs/prd/20261026205821-agent-card-contract.md` §5.1 `:387-396`、§5.2 `:400-416`、§4.4 `:362`、§8 S3 行 `:518`、§9.1 V-6 `:563`、§9.3 M-2 `:584`、§5.3 `:437-440`
 > 锚点出处口径：八锚点一律以 **spec §11.10（`spec:233-244`）** 为准；PRD `:546` 只是 F→S 覆盖表的一行备注（「零产物 / 不可枚举 / 反向清单 / 旁路必须有测试」），**不得**引成「PRD 已定 S3 出口判据」（第 1 轮卡 Q-1-AU4）
 > 编写者：**senior-sdet 子代理**（角色卡 `agents/senior-sdet.md`，path B「角色卡逐字贴入通用子代理」）
 > 独立性声明：**全新上下文编写**——编写者 ≠ spec 作者、≠ 施工者；未参与 S3 spec 的任何条款起草，未参与 `tools/observation-check/**` / `scripts/check-all.mjs` 的任何实现；**只创建/修订本文件，未改 spec、未改代码、未执行任何 git 写操作**。v2 / v3 / v4 / v5 修订仍由同一 senior-sdet 实例执行（≠ spec 作者、≠ 施工者）：只把**已写回 spec 的裁定**（§11.2 / §11.3 / §11.5 / §11.6 / §11.7 / §11.10）回填进本文件，裁定原文一律以 spec 为准、逐条核对行号后引用，**未反向修改 spec**。
 > 编写日期：**2026-10-27**｜版本：**v5（第 4 轮收口修复后）**
-> v1 = 首版随 spec 送议会（53 条）。**v2 = 第 1 轮议会 28 张卡答辩裁定回填**（→ 54 条）。**v3 = 第 2 轮议会裁定回填**（TAP 内联正则 / `formatGateLine` 直测 / 根层语义 / 过程根 / 去移动靶，→ 55 条）。**v4 = 第 3 轮议会裁定回填**（多条 `\n` 拼接 / ⑥ 文案单源 / 只按名字判 skip / 账本-only 仍红 + 第 0 步 / 「卡面」限定词）。**v5 = 第 4 轮收口修复**：①**F-24 四出口行号改正**（`EXEMPT_CARDS` 122→**123**、`EXPIRY_EVENT` 123→**124**、`EXPIRY_LANDED` 124→**125**、`disposeCardFindings` 125→**126**，共 15 处；区间 `121-126`→`119-126`；§4.3 的「F-24 区段核查未变」改为逐行实测结论，Q-4-RD1）；②H05 ⑥c 追加「`check-all` 源码不得含 `[observation]` 字面量」（Q-4-AI-P2）；③H01 ①d 的两条 findings 改为**字母序与数组序相反**（`g1 = RenderMismatch`、`g2 = ArtifactMissing`），使「按数组顺序」与「按码排序」两种实现可被区分（Q-4-QA-P2）；④`formatGateLine` 相关措辞统一为**四形态**（零产物 / 有产物 / findings 单条 / findings 多条），"三层/三形态" 只保留在引用 spec 原文处（BE 席 P2）；⑤§4.4 第 4 轮对照。**条数仍 55（H01–H55）**，类型 13 / 24 / 18。
+> v1 = 首版随 spec 送议会（53 条）。**v2 = 第 1 轮议会 28 张卡答辩裁定回填**（→ 54 条）。**v3 = 第 2 轮议会裁定回填**（TAP 内联正则 / `formatGateLine` 直测 / 根层语义 / 过程根 / 去移动靶，→ 55 条）。**v4 = 第 3 轮议会裁定回填**（多条 `\n` 拼接 / ⑥ 文案单源 / 只按名字判 skip / 账本-only 仍红 + 第 0 步 / 「卡面」限定词）。**v5 = 第 4 轮收口修复**：①**F-24 四出口行号改正**（`EXEMPT_CARDS` 122→**123**、`EXPIRY_EVENT` 123→**124**、`EXPIRY_LANDED` 124→**125**、`disposeCardFindings` 125→**126**，共 15 处；区间 `121-126`→`119-126`；§4.3 的「F-24 区段核查未变」改为逐行实测结论，Q-4-RD1）；②H05 ⑥c 追加「`check-all` 源码不得含 `[observation]` 字面量」（Q-4-AI-P2）；③H01 ①d 的两条 findings 改为**字母序与数组序相反**（`g1 = RenderMismatch`、`g2 = ArtifactMissing`），使「按数组顺序」与「按码排序」两种实现可被区分（Q-4-QA-P2）；④`formatGateLine` 相关措辞统一为**四形态**（零产物 / 有产物 / findings 单条 / findings 多条），"三层/三形态" 只保留在引用 spec 原文处（BE 席 P2）；⑤§4.4 第 4 轮对照。**条数仍 55（H01–H55）**，类型 13 / 24 / 18。**2026-11-27 D10 增补（M 组）**：新增 H56–H60（`spec:100-111` / `spec:163` / `spec:193` / `spec:214` / `spec:240`）→ **条数 55 → 60（H01–H60）**，类型 **14 / 26 / 20**；命令与口径未变，新值按行结构推导（本席不跑命令），实跑复核归 plan 收尾。**版本号说明**：本节既有「v5」指第 4 轮收口修复（2026-10-27）；M 组标题里的「v5 新增」沿用任务口径，两者按日期区分（2026-10-27 / 2026-11-27）。
 > 命名与落点：spec 文件名去掉 `.md` 后加 `-testcase.md`，同目录（`spec-testcase-gate` 判据 1）
 
 ## 0 现状与基线（读用例前先认事实；可复算）
@@ -131,6 +131,11 @@
 | H53 | R8（`spec:50`）/ §11.3 码表（`spec:134-147`）/ PRD §4.4 `:362` | 静态：`gate-run.mjs` 的码字面 ⊆ 4 个门禁码 + S2 源已出现码（自造码 = 0） | 边界 | 静态 | 常驻 | P0 |
 | H54 | §11.2 D1 优先级（`spec:99`）/ PRD `:408` / 锚点1 | **根层散文件 + 0 子目录** → 仍红（`UnclassifiedArtifact`），**不是**「0 件，跳过」 | 负 | 单元 | 常驻 | P0 |
 | H55 | R3「过程根不存在 → 0 对、不报码」（`spec:45` / `spec:103`）/ §11.5 过程目录口径末项（`spec:168`）/ 锚点3（`spec:239`） | 临时仓**不建** `.session/reviews` → `processPairs 0`、`findings === []`、**不出现 `ArtifactNamingOff`** | 边界 | 单元 | 常驻 | P0 |
+| H56 | §11.2 D10 规则 1（`spec:104-105`）/ 计数行追加行（`spec:110`）/ §11.3「D10 不新增码」（`spec:163`）/ §11.5 末行（`spec:193`）/ §11.6 D10（`spec:214`）/ Q21（`spec:240`） | M 组：`quote` 文件内唯一命中、`evidence.line` 旧行已不含它 → 绿（0 findings）+ 计数行后**逐字**追加「再锚定 1 条」，且归档 json 的 `line` 仍是旧值 | 正 | 集成 | 常驻 | P0 |
+| H57 | §11.2 D10 规则 2（`spec:106`）/ `spec:110` 的 `N = 0` 分支 / Q21（`spec:240`） | M 组：`quote` 多处命中且原 `line` 是其中一处 → 绿、**不**记再锚定（不漂移、不猜） | 边界 | 集成 | 常驻 | P0 |
+| H58 | §11.2 D10 规则 3 前半（`spec:107`）/ `spec:111` 判据未放宽 / §11.3「D10 不新增码」（`spec:163`）/ §11.6 D10（`spec:214`） | M 组：`quote` 被删改（文件内零命中）→ 仍红 `EvidenceQuoteMismatch`，不出追加行、不新增码 | 负 | 集成 | 常驻 | P0 |
+| H59 | §11.2 D10 规则 3 后半（`spec:107`）/ §11.5 末行（`spec:193`）/ Q21（`spec:240`） | M 组：`quote` 多处命中、原 `line` 不在其中 → 仍红 `EvidenceQuoteMismatch`（fail-closed，不猜） | 负 | 集成 | 常驻 | P0 |
+| H60 | `validateArtifact` 可选入参的缺省（`spec:108` 末句）/ R1 含 D10 例外登记（`spec:44`）/ §11.4「不改 S2 已签判据」（`spec:171`） | M 组：不给 `relocate` 入参 → 与签定时逐字一致：失效夹具仍红 `EvidenceQuoteMismatch`、合法夹具仍 `ok` | 边界 | 单元 | 常驻 | P1 |
 
 ### 1.1 覆盖核对（spec 项 → 用例对位；零行无对位）
 
@@ -200,6 +205,7 @@
 | §11.6 D6（`spec:191`） | H46、H47、H48 |
 | §11.6 D7（`spec:192`） | H51 |
 | §11.6 D8（`spec:193`） | H11、H14（D1 载体 = `gate-run`）、H05（R1 例外显式登记） |
+| §11.6 D10 + §11.2 接线期再锚定（`spec:100-111`）+ §11.3「D10 不新增码」（`spec:163`）+ §11.5 末行（`spec:193`）+ Q21（`spec:240`） | **M 组**：H56（unique 命中且原行失效 → 绿 + 追加「再锚定 1 条」）、H57（多处命中且原行在其中 → 不漂移、不记再锚定）、H58（零命中 → 仍红 `EvidenceQuoteMismatch`）、H59（多处命中且原行不在其中 → 仍红）、H60（缺省不传 `relocate` = 旧行为逐字一致） |
 | §11.10 锚点1 门禁真红（`spec:237`） | H01–H03、H07–H09、H11–H20、H22–H26、H52、H54 |
 | §11.10 锚点2 归档现状不误红（`spec:238`：下界 `scannedDirs ≥ 2 && archivePairs ≥ 1` + 按名断言两目录） | H06、H50 |
 | §11.10 锚点3 过程目录口径（`spec:239`） | H27、H28、H50、H55 |
@@ -218,7 +224,7 @@
 ### 1.2 落点与夹具约定
 
 - **落点**（plan 可微调文件名，不得改判据）：
-  - `tools/observation-check/gate-run.test.mjs`（新）：H01–H36、H53、H54、**H55**（单元 / 集成，全部 mkdtemp 自建 + 子进程注入；H01 的 `formatGateLine` 四形态也在本文件）
+  - `tools/observation-check/gate-run.test.mjs`（新）：H01–H36、H53、H54、**H55**、**H56–H60（M 组 / D10；H60 直调 `artifact.mjs` 的 `validateArtifact` 缺省形态）**（单元 / 集成，全部 mkdtemp 自建 + 子进程注入；H01 的 `formatGateLine` 四形态也在本文件）
   - `tools/observation-check/card-exempt.test.mjs`（新）：H41–H44（纯函数；H41 的集合相等半段除外，见下）
   - **验收类（H37–H40、H45–H52，共 12 条）不落 `*.test.mjs`**（Q11 `spec:210` / §11.5 `spec:174`）：一律写进 **plan 收尾任务的命令清单**，执行后把「命令输出首行 + 退出码」贴 `gate-record.md`。理由 = 落进 `*.test.mjs` 会被 ② 段 `**/*.test.mjs` 全仓 glob（`scripts/check-all.mjs` 的 ② 段 `--test '**/*.test.mjs'` 调用处）收进去 → 每轮 `npm run check` 自跑一次 `check-all`（递归 + 时长翻倍）。**不钉 `# tests` 增量**（Q11 `spec:210`）：兜底判据 = H51 的 `# pass + # skipped === # tests` 且 `# tests ≥ 166`。
   - 两个「双段」用例（H01、H41）：①**H01 = 三段（文案 / 结构 / e2e）**：`formatGateLine(res)` **四形态**逐字（常驻、不依赖真仓）+ gate 返回结构与不打印（常驻）+ e2e「只移演练件后扫到 1 个子目录 / 归档 0 对 / findings 0」（验收；见 §0.2-7）；②H41 = 15 项 + 形态（常驻）+ 集合与 `agents/*.md` 相等（验收，交付时点一次性核）。
@@ -265,7 +271,7 @@
 
 ## 2 用例明细
 
-编号 `H01`–`H55`（H = gate wiring），按文件顺序连续不跳号：H54 = v2 新增（第 1 轮卡 Q-1-BE4，K 组）、H55 = v3 新增（第 2 轮卡 Q-2-BE4，L 组）。每条只测一件事，含五要素（覆盖 / 前置 / 步骤 / 预期 / 判据）+ 来源 / 红绿证据 / 对应测试 / 不覆盖。
+编号 `H01`–`H60`（H = gate wiring），按文件顺序连续不跳号：H54 = v2 新增（第 1 轮卡 Q-1-BE4，K 组）、H55 = v3 新增（第 2 轮卡 Q-2-BE4，L 组）、H56–H60 = v5 新增（D10 增补，M 组）。每条只测一件事，含五要素（覆盖 / 前置 / 步骤 / 预期 / 判据）+ 来源 / 红绿证据 / 对应测试 / 不覆盖。
 
 **共用前置（每例默认成立，除特别说明）**：
 - 被测入口 = `tools/observation-check/gate-run.mjs` 导出的 `runObservationGate()`——**无参数**（`spec:75`）；根由 `repoRoot()`（`spec:36`）派生，且 `repoRoot()` 有进程内缓存（`tools/observation-check/evidence.mjs:39-41`）→ **必须在子进程里调用**（`spec:77` / Q13 `spec:212`）。同模块另有纯函数 `formatGateLine(res)`（`spec:75`），文案用例直接 import 直测、**不 spawn**。
@@ -998,20 +1004,92 @@
 - **对应测试**：`gate-run.test.mjs`
 - **不覆盖**：过程根**存在但为空**的形态（H27 已覆盖 3 个空子目录 → `processPairs 0`）；档位级「⑤ 段无 `.session/` 则跳过」的文案（既有门禁回归面，`scripts/check-all.mjs:364`）。
 
+### M 组：D10 行号再锚定（v5 新增，2026-11-27）
+
+> 本组 H56–H60，追加在末尾以保持 H01–H60 **按文件顺序连续不跳号**（内容归属 §11.2 D10，对位见 §1.1「§11.6 D10」行）。判据来源只有 spec：`spec:100-111`（三支规则 + 可选入参 + 追加行）、`spec:163`（D10 不新增码）、`spec:193`（§11.5 末行三支红绿）、`spec:214`（§11.6 D10）、`spec:240`（Q21）。本组**不新增错误码**，成功条数只以「计数行后的追加行」形态出现。
+
+**本组共用的三件夹具约定**（只在本组内成立，不改 §1.2 既有 `runGate` 契约）：
+
+1. **夹具源文件** = 临时仓内 `src/example.mjs`（非产物、不入归档、不参与 git 断言）。`quote` 统一取 `这段原文必须逐字可核`（10 个码点，正好等于 `tools/observation-check/evidence.mjs:11` 的 `MIN_QUOTE_CHARS` 下限，避免 `EvidenceQuoteTooShort` 混入同一夹具）。证据读盘根 = 子进程 cwd 的 `repoRoot()`（`spec:109` 末句与 §0.2-3 同源）。
+2. **产物对** = `<次>/observation-r1.json` + 同名 md，`doc.items = [{ id:'k01', verdict:'hit', evidence:{ path:'src/example.mjs', line:<旧行号>, quote } }, { id:'k02', verdict:'na', reason:'不适用' }]`，`coverage = { read:2, total:3, skipped:['k03'] }`（`k03` 必须在 `REGISTERED_IDS` 内，否则 `tools/observation-check/checks.mjs:44` 的对账会多出 `CoverageMismatch`，污染本组判据）。md **必须**由 `renderObservation(原始 doc)` 产出——md 里含 `path:line`（`checks.mjs:155-156`），故「拿重定位后的副本去渲染」会立刻 `RenderMismatch`，这正是不许行号漂移的机械证据（`spec:108`）。两件 `git add` + `commit`（免 `UntrackedArtifact` / `ArtifactDirty`，同 H15/H16 写法）。
+3. **文案断言走 driver 的第二形态** `DRIVER_LINE`：`const res = await runObservationGate(); process.stdout.write(JSON.stringify({ res, line: formatGateLine(res) }))`（`spawnSync` 参数、cwd、env 与 §1.2 的 `runGate` 完全一致，只是回传多一个 `line`）。断言只钉**文本**：`spec:110` 是唯一规定「计数行后追加一行」的原文，spec 未规定 `res` 的字段名，故本组不钉字段名（`spec:163`「再锚定成功的条数只出现…不是错误码」据此可判）。
+
+#### H56 `quote` 唯一命中且原 `line` 已失效 → 绿 + 计数行追加「再锚定 1 条」
+
+- **覆盖**：§11.2 D10 规则 1（`spec:104-105`：「`quote` 在该文件内**恰好命中一处** → 用该行替换 `line`（记 1 条 relocated）」）/ 追加行文案（`spec:110`）/ §11.5 末行第一支（`spec:193`）/ §11.6 D10（`spec:214`）/ Q21（`spec:240`）/ §11.3「D10 不新增码」（`spec:163`）
+- **来源**：`spec:105` 原文「`quote` 在该文件内**恰好命中一处** → 用该行替换 `line`（记 1 条 relocated）」；`spec:110` 原文「`relocated > 0` 时在计数行后追加一行 `[observation] 再锚定 N 条（evidence.line 按 quote 重定位；归档 json 未改）`」；`spec:108` 原文「`roundMismatch` 与 `checkRendered` 仍用**原始 doc**（md 由原始 json 渲染，行号不能跟着漂，否则会 `RenderMismatch`）」；`spec:214` 原文「行号是**快照**，`quote` 才是身份」。实现基线的三支归零分支见 `tools/observation-check/relocate.mjs:22-25`，追加行只在 `relocated > 0` 时出现见 `tools/observation-check/gate-run.mjs:63-65`。
+- **前置**：`mkRepo()`；`src/example.mjs` 共 8 行——第 1–2 行为重构新增的两行注释、第 3 行 `export const A = 1`、第 4–6 行任意且不含 `quote`、第 7 行 `const QUOTE_LINE = '这段原文必须逐字可核（D10 再锚定用）'`、第 8 行任意；`quote` 在第 7 行**唯一命中**、第 3 行**不含**它；产物对按本组约定 2 构造，`evidence.line = 3`（归档当时的旧快照），md = `renderObservation(原始 doc)`，两件 `git add` + `commit`。
+- **步骤**：① `const { res, line } = runGateLine(repo)`（driver = `DRIVER_LINE`）；② 读回归档 `observation-r1.json` 的 `items[0].evidence.line`（断言归档字节未改）。
+- **预期**：`res.findings === []`（既无 `EvidenceQuoteMismatch`、也无 `RenderMismatch`）；`line` 恰 2 行——第 1 行为计数行（以 `findings 0` 结尾、**无**「（归档 0 件，跳过）」后缀），第 2 行**逐字** `[observation] 再锚定 1 条（evidence.line 按 quote 重定位；归档 json 未改）`；归档 json 的 `evidence.line` 仍为 `3`。
+- **判据**：`const L = line.split('\n'); res.findings.length === 0 && L.length === 2 && /findings 0$/.test(L[0]) && !L[0].includes('跳过') && L[1] === '[observation] 再锚定 1 条（evidence.line 按 quote 重定位；归档 json 未改）' && JSON.parse(readFileSync(join(repo, 'docs/superpowers/reviews/<次>/observation-r1.json'), 'utf8')).items[0].evidence.line === 3`
+- **红绿证据**：红 = 接线不传 `relocate`（原样交 S2）→ `EvidenceQuoteMismatch`；或把重定位后的副本同时喂给 `checkRendered` → `RenderMismatch`（md 里写的是 `:3`）；或锚定成功但静默不打印 → `L.length === 1`；或「顺手把归档里的 `line` 改成 7」→ 最后一段判据红（这是本组唯一能抓住「改归档」的判据）。绿 = 0 findings + 两行文案 + 归档未改。
+- **对应测试**：`gate-run.test.mjs`（常驻；集成）
+- **不覆盖**：`open[].evidence` 分支的再锚定（`relocate.mjs:49-51`；本组只钉 `items[]`，与 `spec:105` 的三条规则同源）；过程侧（`.session/reviews`）也传 `relocate` 的接线（`spec:109`；过程侧口径见 H27–H31）；多份产物引用同一文件时的读盘缓存（`spec:109` 末句）。
+
+#### H57 `quote` 多处命中且原 `line` 是其中一处 → 绿且不记再锚定
+
+- **覆盖**：§11.2 D10 规则 2（`spec:106`）/ `spec:110` 的 `N = 0` 分支 / Q21（`spec:240`）/ §11.3「D10 不新增码」（`spec:163`）
+- **来源**：`spec:106` 原文「**多处命中且原 `line` 是其中之一** → 保留原 `line`（不漂移、不猜）」；`spec:110` 原文「`N = 0` 时输出与本 spec 签定时逐字一致」；`spec:240` 原文「**都不改**：判定前在内存里按 `quote` 重定位；归档仍只读、判据仍『该行含 quote』」。
+- **前置**：`mkRepo()`；`src/example.mjs` 共 5 行，第 2 行与第 5 行**各**形如 `// 这段原文必须逐字可核`（`quote` 命中 2 处），其余行不含它；`evidence.line = 2`（是两处命中之一）；产物对按本组约定 2 构造，md = `renderObservation(原始 doc)`，两件 `git add` + `commit`。
+- **步骤**：`const { res, line } = runGateLine(repo)`；再读回归档 json 的 `items[0].evidence.line`。
+- **预期**：`res.findings === []`；`line` 恰 1 行（计数行，**无**追加行）；归档 json 的 `evidence.line` 仍为 `2`。
+- **判据**：`res.findings.length === 0 && line.split('\n').length === 1 && !/再锚定/.test(line) && JSON.parse(readFileSync(join(repo, 'docs/superpowers/reviews/<次>/observation-r1.json'), 'utf8')).items[0].evidence.line === 2`
+- **红绿证据**：红 = 「命中多处就挑第一条 / 最近一条」的实现把 `line` 当成待修值（本例第 2 行本就命中，漂移只在追加行上露出：`line` 变 2 行 → 判据第 2 段即红）；更常见的错是「命中即记 relocated」→ 凭空打印「再锚定 1 条」，把没漂的东西报成漂了；或相反：实现把「原行命中」也当「旧行失效」而去改写归档 `line`（最后一段判据红）。绿 = 原 `line` 保留、无追加行。
+- **对应测试**：`gate-run.test.mjs`（常驻；集成）
+- **不覆盖**：多处命中但原行不在其中的 fail-closed 支（H59）。
+
+#### H58 `quote` 被删改（文件内零命中）→ 仍红 `EvidenceQuoteMismatch`
+
+- **覆盖**：§11.2 D10 规则 3 前半（`spec:107`）/ `spec:111`（判据未放宽）/ §11.3「D10 不新增码」（`spec:163`）/ §11.6 D10（`spec:214`）
+- **来源**：`spec:107` 原文「**零命中**，或**多处命中但原 `line` 不在其中** → 不锚定，原样交给 S2 → 仍报 `EvidenceQuoteMismatch`（fail-closed，不把「找不到」偷换成「找不到就随便挑一条」）」；`spec:111` 原文「**判据未放宽**：`checkEvidence` 不变，被引用那一行仍必须含 `quote`」；`spec:163` 原文「锚定失败的分支原样走 S2 的 `EvidenceQuoteMismatch`」。
+- **前置**：`mkRepo()`；`src/example.mjs` 共 3 行、**不含** `quote`（引用段已被删改）；`evidence.line = 2`（在文件行数内、且该行不含 `quote`，避免落进 `EvidenceLineOutOfRange` 这条另一码）；产物对按本组约定 2 构造，md = `renderObservation(原始 doc)`，两件 `git add` + `commit`。
+- **步骤**：`const { res, line } = runGateLine(repo)`。
+- **预期**：`res.findings` **恰 1 条**且 `code === 'EvidenceQuoteMismatch'`（`norm(path)` = `<次>/observation-r1.json`）；`line` 不含「再锚定」；**不出现**任何新码（无 `RelocateFailed` 一类自造名）。
+- **判据**：`res.findings.length === 1 && res.findings[0].code === 'EvidenceQuoteMismatch' && !/再锚定/.test(line)`
+- **红绿证据**：红 = 把「零命中」读成「找不到就随便挑一条」→ 锚到任意一行后变绿（假绿）；或退化成「文件里出现过即可」（去掉行号判据）；或为锚定失败新增错误码（违反 `spec:163`）。绿 = 原码透传、恰一条、无追加行。
+- **对应测试**：`gate-run.test.mjs`（常驻；集成）
+- **不覆盖**：`EvidenceNotFound`（证据文件被删，`evidence.mjs:94`）与 `EvidenceLineOutOfRange`（行号越过文件尾，`evidence.mjs:100`）——这两条走的是别的码，本组刻意把夹具钉在「行在范围内但不含 quote」以免混码；两码的既有对位见 S2 测试（H15/H16 只测归档成对，不测此二码）。
+
+#### H59 `quote` 多处命中且原 `line` 不在其中 → 仍红（fail-closed）
+
+- **覆盖**：§11.2 D10 规则 3 后半（`spec:107`）/ `spec:111` / §11.5 末行第三支（`spec:193`）/ Q21（`spec:240`）
+- **来源**：`spec:107` 原文「（fail-closed，不把「找不到」偷换成「找不到就随便挑一条」）」与同句前半「**多处命中但原 `line` 不在其中** → 不锚定」；`spec:193` 原文「quote 多处命中且原行不在其中 → 仍红」。
+- **前置**：`mkRepo()`；`src/example.mjs` 共 6 行，第 1 行与第 4 行**各**形如 `// 这段原文必须逐字可核`（命中 2 处），第 5 行 `export const C = 3`（不含 `quote`）；`evidence.line = 5`（在文件行数内、**不在**两处命中之中）；产物对按本组约定 2 构造，md = `renderObservation(原始 doc)`，两件 `git add` + `commit`。
+- **步骤**：`const { res, line } = runGateLine(repo)`；再读回归档 json 的 `items[0].evidence.line`。
+- **预期**：`res.findings` **恰 1 条** `EvidenceQuoteMismatch`；`line` 不含「再锚定」；归档 json 的 `evidence.line` 仍为 `5`。
+- **判据**：`res.findings.length === 1 && res.findings[0].code === 'EvidenceQuoteMismatch' && !/再锚定/.test(line) && JSON.parse(readFileSync(join(repo, 'docs/superpowers/reviews/<次>/observation-r1.json'), 'utf8')).items[0].evidence.line === 5`
+- **红绿证据**：红 = 「多处命中就取最近一条」（锚到第 4 行）或「取第一条」（锚到第 1 行）→ 都变绿（**假绿**；这是本组唯一「错实现仍会判绿」的入口，故必须单列一条）；绿 = fail-closed 仍红且原 `line` 不动。本例命中行分布在旧行上下两侧，故「取最近 / 取首个 / 取最后一个」三种猜法都会被这条抓住。
+- **对应测试**：`gate-run.test.mjs`（常驻；集成）
+- **不覆盖**：`open[].evidence` 的多处命中形态（同 H56 的不覆盖项）。
+
+#### H60 不给 `relocate` 入参 → 行为与签定时逐字一致（旧形态不被改红）
+
+- **覆盖**：§11.2「`validateArtifact` 可选入参」缺省分支（`spec:108` 末句）/ R1「S2 已定判据一字不改」（`spec:44`，含「**D10 行号再锚定**同理（载体 = `relocate.mjs` + `gate-run`，`checkEvidence` 本体不动）」的例外登记）/ §11.4 硬约束（`spec:171`）
+- **来源**：`spec:108` 原文「`validateArtifact(jsonPath, { registeredIds, relocate })` 增加**可选**入参……**缺省不传 = 行为与本 spec 签定时逐字一致**」；`spec:171` 原文「**不改 S2 已签判据**：`tools/observation-check/*` 中 S2 已交付模块签名与判据不动」。现状签名（`{ registeredIds } = {}`）见 `tools/observation-check/artifact.mjs:84`。
+- **前置**：两个**独立**临时仓，各自 `mkRepo()` + 产物对 + `git add` / `commit`：①`drifted` 仓 = H56 的同构夹具（`evidence.line = 3`，`quote` 在第 7 行）；②`legacy` 仓 = 同构夹具但 `evidence.line = 7`（直接指向真正含 `quote` 的那一行，即「签定时」的合法形态），md 各自用 `renderObservation(原始 doc)` 产出。
+- **步骤**：子进程 driver（`cwd` 分别为两仓）直调 `validateArtifact(jsonPath, { registeredIds: REGISTERED_IDS })`——**不传** `relocate`，形参与缺省值都不动；仅回读 `errors.map(e => e.code)`。
+- **预期**：①`drifted` 的码表**含** `EvidenceQuoteMismatch`（缺省不放宽）；②`legacy` 的码表为 `[]`（`ok === true`，旧形态不被改红）。
+- **判据**：`codesDrifted.includes('EvidenceQuoteMismatch') && codesLegacy.length === 0`
+- **红绿证据**：红 = 把 `relocate` 写成必填或默认开启（缺省也重定位 → ① 变绿 = 行为漂移；或默认抛 `TypeError` → 所有既有调用点崩、旧用例全红）；绿 = 缺省严格等于签定时行为（① 仍红、② 仍绿）。
+- **对应测试**：`gate-run.test.mjs`（常驻；单元，直调 `artifact.mjs`）
+- **不覆盖**：`validateArtifactExitCode` 对同参的委派（`artifact.mjs:118-119`，纯透传）；`writeObservation` 是否也接 `relocate`（spec 未要求，属 §11.8「不在这一轮」）。
+
 ## 3 负例与边界汇总
 
 **数量硬门（自证）**：
 
 | 项 | 值 | 复算方式（cwd = 仓根） |
 |---|---|---|
-| 用例总数 | **55**（H01–H55，按文件顺序连续不跳号） | `(Select-String -Path 'docs\superpowers\specs\2026-10-27-s3-gate-wiring-design-testcase.md' -Pattern '^#### ').Count` → 55 |
-| 正例 | **13** | `(Select-String -Path <本文件> -Pattern '^\| H\d{2} \|.*\| 正 \|[^\|]*\| (常驻\|验收)[^\|]*\|').Count` → 13 |
-| 负例 | **24** | 同式换 `\| 负 \|` → 24 |
-| 边界 | **18** | 同式换 `\| 边界 \|` → 18（三条合计 55 = ①；H55 计入边界） |
-| **负例 + 边界 vs 正例** | **42 ≥ 13**（3.2 倍） | 硬门（`spec-testcase-gate` 判据 3）通过 |
-| 常驻 : 验收 | **43 : 12**（验收 = H37–H40、H45–H52 共 12 条；H01 / H41 各另有验收半段，主归属常驻） | 见各条「对应测试」字段；载体按 Q11（`spec:210`）= plan 命令清单 + `gate-record.md`；**不推 `# tests` 增量** |
+| 用例总数 | **60**（H01–H60，按文件顺序连续不跳号；v5 起含 M 组 H56–H60） | `(Select-String -Path 'docs\superpowers\specs\2026-10-27-s3-gate-wiring-design-testcase.md' -Pattern '^#### ').Count` → 60 |
+| 正例 | **14** | `(Select-String -Path <本文件> -Pattern '^\| H\d{2} \|.*\| 正 \|[^\|]*\| (常驻\|验收)[^\|]*\|').Count` → 14（M 组贡献 H56） |
+| 负例 | **26** | 同式换 `\| 负 \|` → 26（M 组贡献 H58、H59） |
+| 边界 | **20** | 同式换 `\| 边界 \|` → 20（三条合计 60 = ①；H55 计入边界；M 组贡献 H57、H60） |
+| **负例 + 边界 vs 正例** | **46 ≥ 14**（3.3 倍） | 硬门（`spec-testcase-gate` 判据 3）通过；M 组自身 2 负 + 2 边界 vs 1 正，亦满足「负例不少于正例」 |
+| 常驻 : 验收 | **48 : 12**（验收 = H37–H40、H45–H52 共 12 条；H01 / H41 各另有验收半段，主归属常驻；v5 新增的 H56–H60 全部常驻） | 见各条「对应测试」字段；载体按 Q11（`spec:210`）= plan 命令清单 + `gate-record.md`；**不推 `# tests` 增量** |
 
 > 计数口径说明：类型三条正则必须带尾部 `\| (常驻\|验收)[^\|]*\|`——只有 §1 覆盖总表有「执行」列，本节（§3）的类型列格式不同，不加该尾巴会把本节的汇总行也计进去（重复计数）；`[^\|]*` 用于容纳 H01 / H41 的「常驻 + 验收」双段写法。
+>
+> **v5 日期注（2026-11-27）**：M 组 5 条（H56–H60）加入后，本表三项计数由 55 / 13 / 24 / 18 更新为 60 / 14 / 26 / 20；口径正则与命令**未变**，仅数据面变化。本席本轮未执行命令（角色权限不含跑命令），此组数字按行结构推导；实跑复核归 plan 收尾任务，输出贴 `gate-record.md`。
 
 判读说明：**负例** = 坏构造必须出码 / 必须红（0 码 = 假绿 = 本 testcase 红线）；**边界** = 合法但极易被误判的形态（含 H12/H30/H31/H35/H40 这类"故意绿"的守卫——它们翻红才是缺陷）。
 
@@ -1059,6 +1137,11 @@
 | H51 | 边界 | 命令退回裸 glob | PowerShell 下 glob 不展开 → `# tests 0` + exit 0（假绿） | `# tests ≥ 166` / `# fail 0` / `pass + skipped = tests` |
 | H53 | 边界 | 接线自造码 / git 故障另起新码 | 自造码排障 grep 不到、PRD 无法登记 | 违规字面量 0 |
 | H55 | 边界 | 过程根 `.session/reviews` 不存在（干净克隆 / CI） | 把「过程根缺失」当扫描根不可用 → 报 `ArtifactNamingOff`，干净环境恒红；或反过来漏扫过程侧 | `findings === []`、`processPairs 0`、**无 `ArtifactNamingOff`** |
+| H56 | 正 | `evidence.line` 漂移（重构在上方增删行，D10） | 不接 `relocate` → 整片 `EvidenceQuoteMismatch`，等于给被引用行上锁；或把重定位后的副本喂给 `checkRendered` → `RenderMismatch`；或顺手改写归档 `line`（毁审计链） | 0 findings + 追加行逐字 + 归档 `line` 仍为旧值 |
+| H58 | 负 | `quote` 被删改（零命中）却被「放宽」放过 | 把「找不到」偷换成「找不到就随便挑一条」→ 假绿；或为锚定失败新造码（违 `spec:163`） | 恰 1 条 `EvidenceQuoteMismatch`、无追加行 |
+| H59 | 负 | `quote` 多处命中且原行不在其中 | 「取最近 / 取首个 / 取最后」三种猜法都会锚到一行 → 假绿（本组唯一「错实现仍判绿」的入口） | 恰 1 条 `EvidenceQuoteMismatch`，归档 `line` 仍为 5 |
+| H57 | 边界 | `quote` 多处命中且原行在其中 | 「命中即记 relocated」→ 把没漂的报成漂了；或「多处就重选」→ 行号漂移 | 0 findings、无追加行、原行保留 |
+| H60 | 边界 | `relocate` 缺省被写成必填 / 默认开启 | 缺省也重定位 → 旧行为漂移；或默认抛 `TypeError` → 既有调用点全崩 | 失效夹具仍红 `EvidenceQuoteMismatch`、合法夹具仍 `ok` |
 
 ## 4 与 spec 的差异 / 待澄清 → **已全部按议会裁定落入 spec（第 1 轮 C1–C8 + 第 2 轮 Q-2 系列）**
 
@@ -1181,20 +1264,20 @@
 |---|---|---|
 | 1 | 文件存在 | ✅ 与 spec 同目录（`docs/superpowers/specs/`）；文件名 = spec 去 `.md` + `-testcase.md` |
 | 2 | 编写者独立 | ✅ 文件头「编写者 / 独立性声明」在位：senior-sdet 子代理**全新上下文**，≠ spec 作者、≠ 施工者；§0 全部数字为本编写者独立实跑（含 166/166/0/0、2 / 11 / 0、1 对已跟踪、9、50 / 0、15、12、三个新模块均不存在、`check-all` 0 命中、2 条 skip 名、`cachedRoot` 与 `gate-scan.mjs` 导出清单；v3 追加 `policy-pure-source.test.mjs:1580` 的 s6-eval 不变量与真实 TAP 样本；v4 复核未变），未从实现倒推放宽任何判据 |
-| 3 | 用例合格 | ✅ **55 条**五要素齐（覆盖 / 前置 / 步骤 / 预期 / 判据）；负例 + 边界 42 ≥ 正例 13；覆盖总表 55 行 + §1.1 对位零空行（spec R1–R9、§11.0.1 代号表、§11.2 每行、§11.3 每码、§11.5（含 `formatGateLine` 四形态与 ⑥ 段文案单源两行）、§11.6 D1–D9、§11.7 相关 Q（含 Q18/Q19/Q20）、§11.10 每锚点均有对位） |
+| 3 | 用例合格 | ✅ **60 条**五要素齐（覆盖 / 前置 / 步骤 / 预期 / 判据）；负例 + 边界 46 ≥ 正例 14（M 组自身 2 负 + 2 边界 vs 1 正）；覆盖总表 60 行 + §1.1 对位零空行（spec R1–R9、§11.0.1 代号表、§11.2 每行、§11.3 每码、§11.5（含 `formatGateLine` 四形态、⑥ 段文案单源、D10 三支三行）、§11.6 D1–D10、§11.7 相关 Q（含 Q18/Q19/Q20/Q21）、§11.10 每锚点均有对位） |
 | 4 | spec 外链 | ✅ spec §11.5 末已写「测试用例文件：`docs/superpowers/specs/2026-10-27-s3-gate-wiring-design-testcase.md`」（`spec:176`），并写明「只手动验证：无」+「验收类用例的载体 = plan 命令清单 + `gate-record.md`」（`spec:178`）；本文件未内联进 spec |
 | 5 | 一起送审 | 待父代理执行：议会开卷清单同时列 spec + 本 testcase 两份；§4.1（第 1 轮 28 卡）、§4.2（第 2 轮 18 卡）、§4.3（第 3 轮 9 卡：Q-3-AU1 / QA1 / BE1 / BE2 / RD1 / RD2 / RD3 / AI1 / AI2；本表按根因合并为 7 行）、§4.4（第 4 轮 1 P1 + 3 P2）随同批送审，供下一轮逐卡核对 |
 
 ### 6.2 机器自查命令（cwd = 仓根，PowerShell；四条判据 = 输出值）
 
-① 用例数 = 55：`(Select-String -Path 'docs\superpowers\specs\2026-10-27-s3-gate-wiring-design-testcase.md' -Pattern '^#### ').Count` → `55`
+① 用例数 = 60：`(Select-String -Path 'docs\superpowers\specs\2026-10-27-s3-gate-wiring-design-testcase.md' -Pattern '^#### ').Count` → `60`
 
-② 类型计数 = 13 / 24 / 18：`(Select-String -Path <本文件> -Pattern '^\| H\d{2} \|.*\| 正 \|[^|]*\| (常驻|验收)[^|]*\|').Count` → 13；同式换 `负` → 24；换 `边界` → 18（三条合计 55 = ①）。**尾部 `\| (常驻|验收)[^|]*\|` 不可省**：§3 汇总表的类型列格式与 §1 不同，省掉会把 §3 的行重复计入；`[^|]*` 用于容纳 H01 / H41 的「常驻 + 验收」双段写法。（v2 修正 v1 的组内转义错误：`(常驻\|验收)` 在 PowerShell 里是**字面竖线**，实测得 0 —— 第 1 轮卡 Q-1-QA6。）
+② 类型计数 = 14 / 26 / 20：`(Select-String -Path <本文件> -Pattern '^\| H\d{2} \|.*\| 正 \|[^|]*\| (常驻|验收)[^|]*\|').Count` → 14；同式换 `负` → 26；换 `边界` → 20（三条合计 60 = ①；v5 增补 M 组贡献 +1 正 / +2 负 / +2 边界）。**尾部 `\| (常驻|验收)[^|]*\|` 不可省**：§3 汇总表的类型列格式与 §1 不同，省掉会把 §3 的行重复计入；`[^|]*` 用于容纳 H01 / H41 的「常驻 + 验收」双段写法。（v2 修正 v1 的组内转义错误：`(常驻\|验收)` 在 PowerShell 里是**字面竖线**，实测得 0 —— 第 1 轮卡 Q-1-QA6。）
 
-③ 编号连续不跳号：`(Select-String -Path <本文件> -Pattern '^#### H\d{2} ' | ForEach-Object { $_.Line.Substring(5,3) }) -join ','` → `H01,H02,…,H55` 连续（H54 在 K 组、H55 在 L 组，均在文件末尾，故顺序递增）
+③ 编号连续不跳号：`(Select-String -Path <本文件> -Pattern '^#### H\d{2} ' | ForEach-Object { $_.Line.Substring(5,3) }) -join ','` → `H01,H02,…,H60` 连续（H54 在 K 组、H55 在 L 组、H56–H60 在 M 组，均在文件末尾，故顺序递增）
 
 ④ 禁占位词 = 0（剔除 spec 固定正则字面量）：`(Select-String -Path <本文件> -Pattern 'TB[D]|TO[D]O|稍后补[充]' -CaseSensitive | Where-Object { $_.Line -notmatch 'SKIP' }).Count` → `0`。**实测交代**：不过滤时得 **4**，4 处**全部**是 `spec:130` 固定 TAP 正则里的 `(SKIP|TODO)`（出现在 §0.2-8 / §1.2 的 `TAP_DIRECTIVE` / H46 来源 / §4.2），那是**被引用的规范字面量**、不是待补占位词，故按「剔除含 `SKIP` 的行」计数（实测 0）。`todo` 作为 node:test API 名出现在 H48 时是小写带语义的正文，按 `-CaseSensitive` 与词形区分。
 
 ⑤ 验收载体形态：H37–H52 的「对应测试」字段一律以「验收命令（plan 收尾命令清单，不落 `*.test.mjs`；输出贴 `gate-record.md`）」开头——本文件**不存在**以「验收专用测试文件名」为载体的写法（v1 的 5 处已全删，Q11 `spec:210` / 第 1 轮卡 Q-1-QA1、Q-1-RD4）；复核方式改为「按 `cards.md` 中 Q-1-QA1 卡**证据列所列文件名**检索本文件，命中数 = 0」（v3 按第 2 轮卡 Q-2-RD5 改，不把该文件名写回本文件）。
 
-> 编写者按「在输出带数据的结论前必须执行验证闸门」已实跑 ①–⑤，实测值见本节；§0.1 的 14 行基线为同批实跑（第 1 行除外，见其备注）。
+> 编写者按「在输出带数据的结论前必须执行验证闸门」已实跑 ①–⑤，实测值见本节；§0.1 的 14 行基线为同批实跑（第 1 行除外，见其备注）。**v5（2026-11-27）例外交代**：本轮只增补 M 组 5 条用例与相应对位/计数，本席权限不含跑命令，故 ①–③ 的新值（60 / 14 / 26 / 20）为按行结构推导，非实跑；命令与口径未改，实跑复核连同 M 组用例的落地一并归 plan 收尾任务，输出贴 `gate-record.md`。

@@ -1,19 +1,19 @@
-// scripts/search.mjs —— 给关键词扫全仓（只读）
+// scripts/tools/search.mjs —— 给关键词扫全仓（只读）
 // 用法：
-//   node scripts/search.mjs TODO [FIXME ...]              # 多个词为「或」
-//   node scripts/search.mjs 'a\\d+' --regex
-//   node scripts/search.mjs TODO --include '*.md' --fail-on-hit
-//   node scripts/search.mjs xxx --json --limit 20
-//   node scripts/search.mjs msg --include 'rules/*.md'          # 带目录的 glob 按仓库相对路径匹配
-//   node scripts/search.mjs --include '*.md' -- '--model <m>'   # -- 之后全部当关键词（选项写在 -- 前）
+//   node scripts/tools/search.mjs TODO [FIXME ...]              # 多个词为「或」
+//   node scripts/tools/search.mjs 'a\\d+' --regex
+//   node scripts/tools/search.mjs TODO --include '*.md' --fail-on-hit
+//   node scripts/tools/search.mjs xxx --json --limit 20
+//   node scripts/tools/search.mjs msg --include 'rules/*.md'          # 带目录的 glob 按仓库相对路径匹配
+//   node scripts/tools/search.mjs --include '*.md' -- '--model <m>'   # -- 之后全部当关键词（选项写在 -- 前）
 // 默认只扫文本类扩展名，默认跳过 .git / node_modules / tmp 等（见 lib/scan.mjs）
 import { existsSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { grepFiles, toPosix, walkFiles } from './lib/scan.mjs'
+import { grepFiles, toPosix, walkFiles } from '../lib/scan.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
+const REPO = resolve(HERE, '..', '..')
 const TEXT_EXT = /\.(md|mjs|cjs|js|json|ya?ml|txt|ps1|sh|toml)$/i
 
 function parseArgs(argv) {

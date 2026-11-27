@@ -6,21 +6,19 @@ import { basename, join } from 'node:path'
 import { checkQuestions } from '../../tools/docgen/models/rules/verify/question-check.mjs'
 import { reportRoundDirs } from './report-dirs.mjs'
 import { lockIsLive, lockPath, readLockFile } from './proc-lock.mjs'
+import { readJson, readJsonSafe as readJsonIf } from './json.mjs'
+import { ruleDataDir } from './paths.mjs'
 
-const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 const isFile = (p) => existsSync(p) && statSync(p).isFile()
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
 const listNames = (p) => (isDir(p) ? readdirSync(p) : [])
 const listModelDirs = (p) => (isDir(p) ? readdirSync(p, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'superseded').map((e) => join(p, e.name)) : [])
-const readJsonIf = (p) => {
-  if (!isFile(p)) return null
-  try { return readJson(p) } catch { return null }
-}
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
 const walkFiles = (p) => (isDir(p) ? readdirSync(p, { recursive: true }).map((n) => join(p, String(n))).filter(isFile) : [])
 const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
 
-export const DATA_ROOT = (root, rule) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+/** rule 数据目录：本库与既有调用方按 (root, rule) 取参，路径实现在 lib/paths.mjs */
+export const DATA_ROOT = (root, rule) => ruleDataDir(rule, root)
 export const RULE_FILE = (root, rule) => join(root, 'rules', `${rule}.md`)
 
 /** 四个产物目录（证据只认这些目录下的模型子目录） */
@@ -255,7 +253,7 @@ function reportState(root, rule, evidence, mode, currentModel = null) {
     }
     modelsToCheck = [currentModel]
   } else {
-    const inferred = readJsonSafe(join(p, 'run.json'))?.modelId
+    const inferred = readJsonIf(join(p, 'run.json'))?.modelId
     if (inferred) modelsToCheck = [inferred]
     else {
       infer = 'legacy'
@@ -272,15 +270,6 @@ function reportState(root, rule, evidence, mode, currentModel = null) {
   return { state: reportMtime >= evidence.mtimeMax ? 'current' : 'stale', path: p, basis: 'mtime', infer }
 }
 
-/** 容错读 JSON：坏文件 / 缺失返回 null */
-function readJsonSafe(p) {
-  try {
-    return JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
-  } catch {
-    return null
-  }
-}
-
 function readLock(root, rule) {
   const got = readLockFile(lockPath(root, rule))
   if (!got.exists) return { state: 'free', lockId: null, pid: null }
@@ -294,8 +283,8 @@ function readLock(root, rule) {
 
 export function classifyRule(s) {
   const rule = s.rule
-  const clean = `node scripts/rule-clean.mjs --rule ${rule} --if-rule-changed`
-  const runStatus = `node scripts/rule-run.mjs status --rule ${rule}`
+  const clean = `node scripts/eval/rule-clean.mjs --rule ${rule} --if-rule-changed`
+  const runStatus = `node scripts/eval/rule-run.mjs status --rule ${rule}`
   if (s.lock?.state === 'live') return { state: 'locked-live', next: [`# 锁：${s.lock.lockId ?? '未知'}；等待或清理`] }
   if (s.authored && !s.authored.ok) {
     if (s.authored.missing?.length) return { state: 'authored-missing', next: [`# 先补配置：${s.authored.missing.join('、')}`] }
@@ -305,7 +294,7 @@ export function classifyRule(s) {
   if (s.marker?.malformed) return { state: 'marker-malformed', next: [`# 修/删 rule-hash.json：${s.marker.path}`] }
   if (s.marker?.present && !s.marker.matches) return { state: 'rule-changed', next: [clean] }
   if (!s.marker?.present) return { state: s.evidence?.any ? 'legacy-no-marker' : 'fresh', next: [clean] }
-  if (!s.evidence?.any) return { state: 'ready', next: [`node scripts/rule-questions.mjs leaves --rule ${rule}`] }
+  if (!s.evidence?.any) return { state: 'ready', next: [`node scripts/eval/rule-questions.mjs leaves --rule ${rule}`] }
   const models = s.evidence.models ?? []
   const kinds = models.map((m) => m.kind)
   if (kinds.includes('unknown')) return { state: 'unknown', next: ['# 人工排查：manifest 引用缺失 run'] }
@@ -313,7 +302,7 @@ export function classifyRule(s) {
   if (kinds.length && kinds.every((k) => k === 'stale')) return { state: 'stale-version', next: [runStatus] }
   const verdicts = models.map((m) => m.verdict)
   if (!verdicts.length) return { state: 'unknown', next: ['# 人工排查：证据存在但没有可识别的模型条目'] }
-  if (verdicts.includes('fail')) return { state: 'evaluated-fail', next: [runStatus, `# 定点重跑：node scripts/rule-exec.mjs record / replay / judge --rule ${rule}`] }
+  if (verdicts.includes('fail')) return { state: 'evaluated-fail', next: [runStatus, `# 定点重跑：node scripts/eval/rule-exec.mjs record / replay / judge --rule ${rule}`] }
   if (verdicts.some((v) => v !== 'pass')) return { state: 'partial', next: [runStatus] }
-  return { state: 'evaluated-pass', next: [`node scripts/rule-report.mjs --rule ${rule}`] }
+  return { state: 'evaluated-pass', next: [`node scripts/eval/rule-report.mjs --rule ${rule}`] }
 }

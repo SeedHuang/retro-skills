@@ -11,7 +11,7 @@
 //   · 首行一律以 ` => <ok|fail>` 收尾，且 `fail` ⇔ exit 1（门行只贴首行即可判通过与否）。
 import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { splitRow, fenceMask } from '../tools/execution-matrix/markdown-rows.mjs'
+import { splitRow, fenceMask } from '../../tools/execution-matrix/markdown-rows.mjs'
 
 const SPEC_MAX = 350
 const TC_MAX = 80

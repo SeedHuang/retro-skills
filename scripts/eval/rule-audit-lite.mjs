@@ -11,7 +11,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, resolve, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const RULES = join(ROOT, 'rules')
 
 // 结构行不计说明层：标题行（索引）与 `> 触发`（V-4 结构闸的件）、`另见：` / `落点：`

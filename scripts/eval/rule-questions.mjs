@@ -5,22 +5,22 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { buildLeavesDocument } from '../tools/docgen/models/rules/verify/predicates.mjs'
-import { checkQuestions } from '../tools/docgen/models/rules/verify/question-check.mjs'
-import { checkGates } from '../tools/docgen/models/rules/verify/gate-check.mjs'
-import { stampStart } from './lib/timing.mjs'
+import { buildLeavesDocument } from '../../tools/docgen/models/rules/verify/predicates.mjs'
+import { checkQuestions } from '../../tools/docgen/models/rules/verify/question-check.mjs'
+import { checkGates } from '../../tools/docgen/models/rules/verify/gate-check.mjs'
+import { stampStart } from '../lib/timing.mjs'
 // 交接件单源：理解度任务书与 answers.json 骨架由 handoff 生成，入口不另抄模板
-import { writeHandoff } from './lib/handoff.mjs'
-import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../tools/docgen/render/index.mjs'
+import { writeHandoff } from '../lib/handoff.mjs'
+import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../../tools/docgen/render/index.mjs'
+import { readJson } from '../lib/json.mjs'
+import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
+const REPO = resolve(HERE, '..', '..')
 /** --root 只给测试与迁移用：默认落本仓 */
 let ROOT = REPO
-const rulesRoot = () => join(ROOT, 'tools', 'docgen', 'models', 'rules', 'jsons')
-const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 
 export function ruleDir(ruleId) {
-  return join(rulesRoot(), ruleId)
+  return join(rulesJsonsDir(ROOT), ruleId)
 }
 
 // 题面结构 lint：断言与元信息混写会制造歧义（C16 的 A/I/I 分裂即此）。
@@ -116,7 +116,7 @@ export function renderMatrixMd(leavesDoc, matrix) {
     h1(`${leavesDoc.rule} 理解度测试：谓词叶子分支矩阵`),
     blank(),
     bullets([
-      `生成：\`node scripts/rule-questions.mjs matrix --rule ${leavesDoc.rule}\`（勿手改）`,
+      `生成：\`node scripts/eval/rule-questions.mjs matrix --rule ${leavesDoc.rule}\`（勿手改）`,
       `来源：\`tools/docgen/models/rules/jsons/${leavesDoc.rule}/index.json\` 的谓词树`,
       '口径：谓词叶子逐个列全；存量迁移题允许 1 题多叶子，但须在题号列入；覆盖率 = 已覆盖叶子 / 叶子总数',
       '不替代：存量 72 态矩阵仍在 `matrix.md`，本文件只做叶子覆盖对账',
@@ -361,7 +361,7 @@ export function main(argv = process.argv.slice(2)) {
     // 给了 --handoff 且未指定 --out：题面与交接件同目录（spec FR-01 落点表）
     const outDir = args.out ?? (args.handoff ? resolve(args.handoff) : undDir)
     // 开工守卫（spec §5.3 + AC10）：未 --init 或轮已收尾/放弃 → exit 2，不写题面与打点
-    const ptrFile = join(ruleDir(args.rule), 'execution', 'eval-run.json')
+    const ptrFile = evalRunPointer(args.rule, ROOT)
     let ptr = null
     if (existsSync(ptrFile)) {
       try {
@@ -371,7 +371,7 @@ export function main(argv = process.argv.slice(2)) {
       }
     }
     if (!ptr || ptr.finishedAt || ptr.abandoned) {
-      console.error(`本轮未开工：先跑 node scripts/rule-report.mjs --init --rule ${args.rule} --model <model>`)
+      console.error(`本轮未开工：先跑 node scripts/eval/rule-report.mjs --init --rule ${args.rule} --model <model>`)
       return 2
     }
     // 交接件要用的题号先读：renderPromptMd 内部也读同一份，缺文件时按 exit 2 明确报错

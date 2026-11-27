@@ -8,31 +8,34 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { verifyFact } from './lib/fact-check.mjs'
+import { verifyFact } from '../lib/fact-check.mjs'
 // 执行度五项（spec §1）：单源在 rule-exec；老 manifest 无 executionScore 时就地派生
 import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './rule-exec.mjs'
 // 理解度叶子计分：单源在 rule-run；老 manifest 无 understandingScore 时就地派生
 import { scoreUnderstanding } from './rule-run.mjs'
-import { listJsonFiles } from './lib/scan.mjs'
-import { reportRoundDirs } from './lib/report-dirs.mjs'
-import { blank, bullets, h1, h2, link, para, renderDocument, tableLines } from '../tools/docgen/render/index.mjs'
+import { listJsonFiles } from '../lib/scan.mjs'
+import { reportRoundDirs } from '../lib/report-dirs.mjs'
+import { blank, bullets, h1, h2, link, para, renderDocument, tableLines } from '../../tools/docgen/render/index.mjs'
 // 清理与标记单源在 rule-clean；状态判定单源在 rule-eval-state（--init/--finish 复用，不另写判据）
 import { cleanByVersion, clearForRuleChange, writeMarker } from './rule-clean.mjs'
-import { classifyRule, loadRuleState } from './lib/rule-eval-state.mjs'
-import { readIntervals, unionMs, durationMsOf } from './lib/timing.mjs'
-import { releaseAllActive, SESSION_EXPECTED_MS } from './lib/slots.mjs'
-import { currentRoundId } from './lib/session.mjs'
-import { generatorFingerprint } from './lib/generator-fingerprint.mjs'
+import { classifyRule, loadRuleState } from '../lib/rule-eval-state.mjs'
+import { readIntervals, unionMs, durationMsOf } from '../lib/timing.mjs'
+import { releaseAllActive, SESSION_EXPECTED_MS } from '../lib/slots.mjs'
+import { currentRoundId } from '../lib/session.mjs'
+import { generatorFingerprint } from '../lib/generator-fingerprint.mjs'
 // 稳定性比较口径单源（spec FR-05）：预注册进 run.json，报告软点引用同一份
-import { COMPARATOR_VERSION, MATERIAL_FIELDS } from './lib/stability.mjs'
-import { appendDeviation } from './lib/deviations.mjs'
+import { COMPARATOR_VERSION, MATERIAL_FIELDS } from '../lib/stability.mjs'
+import { appendDeviation } from '../lib/deviations.mjs'
+import { isMainModule } from '../lib/cli.mjs'
+import { readJson, readJsonIf, readJsonSafe, writeJson as writeJsonFileRaw } from '../lib/json.mjs'
+import { evalRunPointer, ruleDataDir as ruleDataDirOf } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO_ROOT = resolve(HERE, '..')
+export const REPO_ROOT = resolve(HERE, '..', '..')
 
 export function locateConfig(root, rule) {
   const common = join(root, 'tools', 'docgen', 'models', 'rules', 'evals', 'common')
-  const specific = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'eval')
+  const specific = join(ruleDataDirOf(rule, root), 'eval')
   return {
     rule,
     ruleFile: join(root, 'rules', `${rule}.md`),
@@ -57,11 +60,10 @@ export function assertReady(cfg) {
 }
 
 export function loadInputs(cfg) {
-  const read = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
-  const common = read(cfg.commonCases).cases ?? []
-  const specific = read(cfg.cases).cases ?? []
-  const commonAnswers = read(cfg.commonAnswers).answers ?? []
-  const specificAnswers = read(cfg.answers).answers ?? []
+  const common = readJson(cfg.commonCases).cases ?? []
+  const specific = readJson(cfg.cases).cases ?? []
+  const commonAnswers = readJson(cfg.commonAnswers).answers ?? []
+  const specificAnswers = readJson(cfg.answers).answers ?? []
   const cases = [
     ...common.map((c) => ({ ...c, scope: 'common' })),
     ...specific.map((c) => ({ ...c, scope: 'specific' })),
@@ -435,7 +437,7 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
           : ['端到端总时长（轮次）', '未度量', 'run.json（rule-report --finish 写入）或 execution/round-meta.json（legacy）'],
         ['独立性与调度', `${independenceText}；peak（累计） ${peak ?? '—'}；已登记，不等于已审计`, { raw: 'understanding/runs、execution/runs+replays、manifest 的 stability 的 sessionId；execution/scheduling.json 的 peak' }],
         ['积分', budgetText, budget ? { raw: '被渲染报告目录的 budget.json（--init --budget 与 --add-credits 登记）' } : 'run.json（--init 时未给 --budget）'],
-        ['生成器指纹', genText, { raw: '<rule>/rule-hash.json 的 generatorSha256（tools/docgen/builders/cli.mjs + scripts/rule-questions.mjs + scripts/rule-baseline.mjs 内容哈希）' }],
+        ['生成器指纹', genText, { raw: '<rule>/rule-hash.json 的 generatorSha256（tools/docgen/builders/cli.mjs + scripts/eval/rule-questions.mjs + scripts/eval/rule-baseline.mjs 内容哈希）' }],
       ],
     }),
   ].join('\n')
@@ -685,7 +687,7 @@ export function defaultReportPath(root, rule) {
 
 /** 库内题库/任务数据的位置（理解度 + 执行度） */
 export function locateReviewData(root, rule) {
-  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+  const base = ruleDataDirOf(rule, root)
   return {
     understanding: join(base, 'understanding'),
     understandingManifest: join(base, 'understanding', 'manifest.json'),
@@ -695,15 +697,8 @@ export function locateReviewData(root, rule) {
   }
 }
 
-const readJsonIf = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')) : null)
 /** 读取损坏文件不抛：报告生成不得因 run.json / budget.json 坏掉而 exit 1 */
-const readJsonOrNull = (p) => {
-  try {
-    return readJsonIf(p)
-  } catch {
-    return null
-  }
-}
+const readJsonOrNull = (p) => readJsonSafe(p)
 
 /** 按 runId 在 runs/（模型单层或迁移前旧布局）里递归找 run 文件；跳过 round.json */
 function findRunFile(dir, runId) {
@@ -1030,7 +1025,7 @@ export function buildUnderstandingSection(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
   const manifest = singleModelManifestView(readJsonIf(paths.understandingManifest), modelId)
   if (!manifest) {
-    return `未判定：缺 \`${relOf(root, paths.understandingManifest)}\`（先跑 \`node scripts/rule-run.mjs judge --rule ${rule} --question <qid>\`）。`
+    return `未判定：缺 \`${relOf(root, paths.understandingManifest)}\`（先跑 \`node scripts/eval/rule-run.mjs judge --rule ${rule} --question <qid>\`）。`
   }
   const runsBase = join(paths.understanding, 'runs')
   const runFiles = (q) => ((q?.runIds ?? []).map((rid) => findRunFile(runsBase, rid)))
@@ -1085,7 +1080,7 @@ export function buildExecutionSection(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
   const manifest = singleModelManifestView(readJsonIf(paths.executionManifest), modelId)
   if (!manifest) {
-    return `未判定：缺 \`${relOf(root, paths.executionManifest)}\`（先跑 \`node scripts/rule-exec.mjs judge --rule ${rule} --task <tid>\`）。`
+    return `未判定：缺 \`${relOf(root, paths.executionManifest)}\`（先跑 \`node scripts/eval/rule-exec.mjs judge --rule ${rule} --task <tid>\`）。`
   }
   const score = manifest.executionScore ?? scoreExecution(manifest)
   const rows = Object.entries(manifest.tasks ?? {}).map(([id, t]) => {
@@ -1126,10 +1121,11 @@ const parseDecimalArg = (raw, name) => {
 }
 const writeJsonFile = (p, v) => {
   mkdirSync(dirname(p), { recursive: true })
-  writeFileSync(p, `${JSON.stringify(v, null, 2)}\n`)
+  writeJsonFileRaw(p, v)
 }
-const ruleDataDir = (root, rule) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
-const evalRunFile = (root, rule) => join(ruleDataDir(root, rule), 'execution', 'eval-run.json')
+// 路径单源在 lib/paths.mjs：本文件历史口径是 (root, rule)，这里只做参数顺序适配
+const ruleDataDir = (root, rule) => ruleDataDirOf(rule, root)
+const evalRunFile = (root, rule) => evalRunPointer(rule, root)
 const readPointer = (root, rule) => readJsonIf(evalRunFile(root, rule))
 const sha256Of = (buf) => createHash('sha256').update(buf).digest('hex')
 
@@ -1688,7 +1684,7 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
 
 export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   const ptrFile = evalRunFile(root, rule)
-  if (!existsSync(ptrFile)) throw failReport(2, '没有未完成轮：先跑 node scripts/rule-report.mjs --init')
+  if (!existsSync(ptrFile)) throw failReport(2, '没有未完成轮：先跑 node scripts/eval/rule-report.mjs --init')
   const ptr = readJsonIf(ptrFile)
   if (ptr.finishedAt) throw failReport(2, '本轮已收尾：先跑 --init 开新轮')
   if (ptr.abandoned) throw failReport(2, '本轮已放弃：先跑 --init 开新轮')
@@ -1861,5 +1857,5 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isCli = isMainModule(import.meta.url)
 if (isCli) process.exit(main())

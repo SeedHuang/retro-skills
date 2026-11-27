@@ -123,9 +123,9 @@ export function missingPowers(text) {
 
 // 计划门的三行「现行命令」（R9②：`live` 的唯一定义 = 文档逐字包含这三行）
 export const LIVE_COMMANDS = [
-  'node scripts/check-plan.mjs coverage --plan <plan 文件> --prd <PRD 文件> --stage <S#>',
-  'node scripts/check-plan.mjs deps --plan <plan 文件>',
-  'node scripts/check-plan.mjs map --plan <plan 文件>',
+  'node scripts/checks/check-plan.mjs coverage --plan <plan 文件> --prd <PRD 文件> --stage <S#>',
+  'node scripts/checks/check-plan.mjs deps --plan <plan 文件>',
+  'node scripts/checks/check-plan.mjs map --plan <plan 文件>',
 ]
 
 // TC-A09 / E24 / E26：计划门「判据 + 二选一证据」

@@ -6,9 +6,10 @@ import { join, resolve, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { isMainModule } from '../lib/cli.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
+const REPO = resolve(HERE, '..', '..')
 const ANNOTATIONS = join(REPO, 'tools', 'quality', '.inspector-annotations.json')
 const TERMS = join(REPO, 'tools', 'docgen', 'models', 'rules', 'vocab', 'observable-terms.json')
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex').toUpperCase()
@@ -79,7 +80,4 @@ function main() {
   return 0
 }
 
-const isMain = (() => {
-  try { return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url)) } catch { return false }
-})()
-if (isMain) process.exit(main())
+if (isMainModule(import.meta.url)) process.exit(main())

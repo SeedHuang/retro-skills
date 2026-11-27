@@ -1,6 +1,7 @@
 # S3 门禁接入（gate wiring）设计
 
 > 状态：已签（`②@S3` @ `gate-record.md`，2026-10-27；签字件 SHA 见该行，签后仅本状态行变更）｜上游：`docs/prd/20261026205821-agent-card-contract.md` §8 S3 行（`:518`）｜正文 = 自 PRD 拆出的 §11
+> **2026-11-27 增补 D10（接线期再锚定）**：新增 `relocate.mjs` 与 `validateArtifact` 可选入参，正文已变 → **待 `②@S3` 重签**（重签前本 spec 的 D10 仅作实现依据，不作签字依据）
 > 边界承接：`docs/superpowers/specs/2026-10-27-s2-observation-check-design.md` §10.5（`:60-66`，S2/S3 边界定死，plan 不得自行挪动）
 >
 > split from `docs/prd/20261026205821-agent-card-contract.md` (2026-10-27)
@@ -40,7 +41,7 @@ S2 交付的四段校验链**没有任何运行时入口**：`npm run check` 既
 
 | # | 决定 | 为什么 |
 |---|---|---|
-| R1 | **S2 已定判据一字不改**：`scanReviewDir` / `ARTIFACT_RE` / 允许类 / 两份白名单 / `validateArtifact` / `repoRoot` 的签名与判据不动；S3 只新增「列文件 → 调纯函数 → 报码」的接线。**例外（本 spec 新增、显式登记）**：D1 根层散文件、D2 归档侧孤立 md 两条判定在 S2 纯函数里不可表达，载体 = `gate-run` | S2/S3 边界已定死（S2 spec §10.5）；把纯函数搬进 `check-all` 会让 166 条测试与门禁两处维护 |
+| R1 | **S2 已定判据一字不改**：`scanReviewDir` / `ARTIFACT_RE` / 允许类 / 两份白名单 / `validateArtifact` / `repoRoot` 的签名与判据不动；S3 只新增「列文件 → 调纯函数 → 报码」的接线。**例外（本 spec 新增、显式登记）**：D1 根层散文件、D2 归档侧孤立 md 两条判定在 S2 纯函数里不可表达，载体 = `gate-run`；**D10 行号再锚定**同理（载体 = `relocate.mjs` + `gate-run`，`checkEvidence` 本体不动） | S2/S3 边界已定死（S2 spec §10.5）；把纯函数搬进 `check-all` 会让 166 条测试与门禁两处维护 |
 | R2 | **扫描根唯一**：`<repoRoot>/docs/superpowers/reviews`（= 归档目录，下文「归档侧」同义；`repoRoot()` 派生，**接口不收 root 参数**、不加 CLI 参数、不加环境变量、不支持多根）；取不到根 → `RepoRootUnresolved` 红 | PRD `:424`「root 唯一来源 = git 顶层，接口删掉该参数」；`repoRoot()` 是既有单源 |
 | R3 | **过程目录口径**：`.session/reviews/**` 只做四段校验（仅根层 `observation-r*.json`），**不做三态判定、不做成对判定、不做 git 断言、无产物不报 `ArtifactMissing`**；**过程根不存在 → 0 对、不报码**（与 `check-all` ⑤ 段「无该目录则跳过」同口径） | PRD §5.2 `:413`；过程目录每轮 +1（现 ≥49 / 实测 50），套三态会整片假红；干净克隆 / CI 天然无 `.session/` |
 | R4 | **三态与反向清单只调 S2 纯函数**：`scanReviewDir(dirName, files)`；S3 不另写允许类 / 白名单 / 产物正则。**根层分支不调 `scanReviewDir`、不套允许类白名单**（见 §11.2 根层段） | 两份实现必漂（`check-all.mjs:214-217` 的 `splitRow` 合成单源即先例） |
@@ -96,6 +97,19 @@ check-all.mjs
 
 **归档侧成对判定**（D2）：以 json 为锚逐个校验；**孤立 md（无同名 json）→ `JsonNotFound`**；json 在而 md 缺 → `MdMissing`（S2 已在 `validateArtifact` 内判，不重写）。
 
+**接线期再锚定（D10，2026-11-27 增补）**：`evidence.line` 是归档当时的行号**快照**，不是身份。代码重构（在其上方增删行）后原行号不再含 `quote`，⑥ 段会整片 `EvidenceQuoteMismatch`；而归档件既只读（`artifact.mjs:46`）又须与 git 索引一致（`gate-run.mjs:144`）——等于给每个「被引用行」上了一条不许移动的隐式锁，与常态重构直接冲突（2026-11-27 脚本层重构实测撞上，见 §11.6 D10）。
+
+接线层在**内存里**重定位 `evidence.line`，归档一个字节不改，S2 判据一字不改：
+
+- 新模块 `tools/observation-check/relocate.mjs`（纯函数 + 可注入读文件），三条规则按序判：
+  1. `quote` 在该文件内**恰好命中一处** → 用该行替换 `line`（记 1 条 relocated）；
+  2. **多处命中且原 `line` 是其中之一** → 保留原 `line`（不漂移、不猜）；
+  3. **零命中**，或**多处命中但原 `line` 不在其中** → 不锚定，原样交给 S2 → 仍报 `EvidenceQuoteMismatch`（fail-closed，不把「找不到」偷换成「找不到就随便挑一条」）。
+- `validateArtifact(jsonPath, { registeredIds, relocate })` 增加**可选**入参：给了 `relocate` 就把「用于判定的 doc」换成重定位后的副本；`roundMismatch` 与 `checkRendered` 仍用**原始 doc**（md 由原始 json 渲染，行号不能跟着漂，否则会 `RenderMismatch`）。缺省不传 = 行为与本 spec 签定时逐字一致。
+- `gate-run` 两侧（归档 + 过程）都传 `relocate`；文件按 `repoRoot()` 解析，进程内按路径缓存（同一文件被多份产物引用时只读一次）。
+- 输出：`relocated > 0` 时在计数行后追加一行 `[observation] 再锚定 N 条（evidence.line 按 quote 重定位；归档 json 未改）`；`N = 0` 时输出与本 spec 签定时逐字一致。
+- **判据未放宽**：`checkEvidence` 不变，被引用那一行仍必须含 `quote`（PRD §4.3 第 5 道不变）；引用被删改、quote 不唯一且原行失效，仍红。
+
 **根层散文件与零产物（D1，优先级定死）**：扫描根下的直接文件（不在任何 `<次>/` 内）**一律 `UnclassifiedArtifact`**——不调 `scanReviewDir`、不套允许类白名单（根层 `progress.md` 这类允许名同样不豁免），`ARTIFACT_RE` 只用来区分「产物名 / 非产物名」并写进 `message`；**「0 件，跳过」只在「子目录数 = 0 且根层无散文件」时成立**。
 
 **扫描根不可用**：扫描根不存在、或 `readdir` 抛错（含路径是文件）→ `ArtifactNamingOff` 红（防「路径写错」当成「没有产物」，PRD §5.2 `:414`）。**过程根存在但不可读（非 ENOENT 的 IO 错误）→ `RepoRootUnresolved`**（环境不可用，fail-closed；不存在 = 0 对、不报码）。
@@ -146,6 +160,8 @@ check-all.mjs
 | `JsonNotFound` | 归档侧孤立 md（md 在、json 缺） | PRD §4.4 A 表「入口」组（见 D2） |
 | S2 四段码 | 原样透传（`InvalidDocument` / `Evidence*` / `RenderMismatch` / `MdMissing` / `CoverageMismatch` …） | PRD §4.2 / S2 spec §10 |
 
+**D10 不新增码**：再锚定成功的条数只出现在计数行的追加行里（`再锚定 N 条`），不是错误码；锚定失败的分支原样走 S2 的 `EvidenceQuoteMismatch`。R8「不新增错误码」在本增补里继续成立。
+
 **码的用法边界（防扩用）**：`ArtifactNamingOff` 不用于 git 故障、不用于产物命名不合规；产物文件名不合规（如 `observation-r1-A.json` 大写后缀）按其三态后果判（`ArtifactMissing` + `UnclassifiedArtifact`）；`JsonNotFound` 只用于归档侧孤立 md。
 
 ### 11.4 硬约束与边界（不做什么）
@@ -174,6 +190,7 @@ check-all.mjs
 | 静默 skip 守卫：白名单 2 条绿；名单外 skip / todo 红；skipped>0 但解析不出名字红 | R9；「skipped 被当成通过」是 S2 已踩过的假绿形态 |
 | `npm run check` 整体不红 + 新增 ⑥ 段打印四个计数 | 收编不能把仓门禁搞红（同 S2 R7）；计数行是「扫了没扫」的唯一现场证据 |
 | 验收类用例**不落 `*.test.mjs`**：需要 spawn `check-all` 或改全仓状态的用例，写成 plan 收尾任务的命令清单，输出贴 `gate-record.md` | 落进 `*.test.mjs` 会被 ② 段 `**/*.test.mjs` 收进 → 每轮 self-run `check-all` 递归、时长翻倍（Q11） |
+| 行号再锚定三支（D10）：unique 命中且原行失效 → 绿 + 计数行追加「再锚定 1 条」；quote 被删改 → 仍红 `EvidenceQuoteMismatch`；quote 多处命中且原行不在其中 → 仍红 | 重构不得被行号锁死，但引用必须仍逐字可核；三支红绿不同，缺任一支都会把「放宽锚点」误读成「免检」 |
 
 **测试用例文件**：`docs/superpowers/specs/2026-10-27-s3-gate-wiring-design-testcase.md`
 
@@ -194,6 +211,7 @@ check-all.mjs
 | D7 | S2 spec §10.8-2 / S2 testcase A04 / PRD §8 S2 出口判据的验收命令原写作「先 `cd` 进子目录再给裸 glob」 | 统一改为**仓根** `node --test "tools/observation-check/*.test.mjs"`（带引号 glob + 写明 cwd），同批改上述三处 + 本 spec | 用户 2026-10-27 裁定（开放问题 1）；原写法缺 cwd 时 glob 不展开 → `# tests 0` 且 exit 0（假绿）；回扫见本目录 `impact-sheet.md` |
 | D8 | R1 的「S2 一字不改」与 D1/D2 需要新判定存在张力 | **显式声明例外**：D1/D2 是「接线期判定」，载体 `gate-run`，不回流 S2 | 把根层/孤立 md 塞回 S2 纯函数要改 S2 已签判据与 166 条测试，成本与风险都更高 |
 | D9 | PRD `:410`「评审账本本身就是归档内容，不得因『不是 observation』被判红」与 `:407` `ArtifactMissing` / D-12 义务产出存在字面张力 | **按 D-12 定音（用户 2026-10-27 裁定：仍判红）**：`:410` 只免 `UnclassifiedArtifact`，不免义务产出——**只含允许类账本、无 `observation-r<N>` 的归档子目录仍报 `ArtifactMissing`**；迁移状态机加「第 0 步」，见 §11.2 | D-12 是 PRD 已决条款（`:507`），`:410` 的语境是「有非产物文件」态；两者分工，不构成改判 |
+| D10 | 「`evidence.line` 必须精确」与「归档件不可改」叠成「被引用行不许移动」，与常态重构冲突（2026-11-27 脚本层重构实测撞上：`wrap-answer.mjs:144` / `rule-exec.mjs:841` / `rule-questions.mjs:37` 三处因加删注释整片报 `EvidenceQuoteMismatch`） | **接线期再锚定**：新增 `relocate.mjs`；`validateArtifact` 加可选 `relocate` 入参；只换「判定用的 doc 副本」，归档字节、S2 判据、PRD §4.3 第 5 道全部不变（详见 §11.2） | 行号是**快照**，`quote` 才是身份。改 `checkEvidence` 会改 S2 已签判据与 PRD；改归档会毁审计链；只有「判定前在内存里按 quote 定位」同时满足两边。载体放接线层，沿用 D8 已立的先例 |
 
 ### 11.7 内部对齐记录（问项与裁定，零未决）
 
@@ -219,6 +237,7 @@ check-all.mjs
 | Q18 | 只含允许类账本、无产物的归档子目录判什么？ | **`ArtifactMissing` 红**（`:410` 只免 `UnclassifiedArtifact`）；迁移前加「第 0 步」= 先产出 `observation-r<N>` | 用户 2026-10-27 裁定「按 D-12：仍判红」；D-12 见 PRD `:507` |
 | Q19 | skip 守卫要比条数吗？ | **不比**：只按名字判（名字 ⊄ 名单 → 红；解析 0 名且 M>0 → 红） | `DW_RUNTIME_CHECK=1` 时 skip 可为 0，条数相等会假红（同 S2 撤回「绝对基线 2」） |
 | Q20 | ⑥ 段输出里的 `findings` 与豁免行里的 `findings` 同名吗？ | 不同量：豁免行写「**卡面** findings <n>」（来自 `disposeCardFindings([])`） | 同一次输出不得互相否定；不加限定词会被读成「产物 0 问题」 |
+| Q21 | 行号漂移了，改归档还是改判据？ | **都不改**：判定前在内存里按 `quote` 重定位；归档仍只读、判据仍「该行含 quote」 | 改归档毁审计链（且触发 `ArtifactDirty`/`RenderMismatch`）；放宽判据会退化成「文件里出现过」，等于把可核降级为不可核 |
 
 ### 11.8 不在这一轮
 
@@ -244,3 +263,4 @@ check-all.mjs
 | 6 | skip 守卫 | PRD 未提（用户 2026-10-27 裁定，`progress.md` §0.1）：名单外 skip/todo → 红；白名单 2 条 → 绿 |
 | 7 | F-24 窗口登记 | PRD §5.2 `:416`：`EXEMPT_CARDS` = 15 项且形态为 `agents/<name>.md`；处置纯函数两态；状态行模板 + 非达标标记 |
 | 8 | 命令写法统一 | PRD §8 S2 出口判据 `:530`（2026-10-27 统一）：仓根 `node --test "tools/observation-check/*.test.mjs"` → `# tests 166 / # pass 166 / # fail 0` |
+| 9 | 行号再锚定（D10 增补） | PRD §4.3 第 5 道不变：quote 唯一命中 → 绿且计数行后打印 `再锚定 N 条`；quote 被删改 / 多处命中且原行失效 → 仍 `EvidenceQuoteMismatch`（M 组用例 + `relocate.test.mjs`） |

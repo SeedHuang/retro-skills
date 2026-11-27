@@ -18,7 +18,7 @@ description: 议会评审的账本与产物模板集（问题卡、轮间核对�
 ## 纪律
 
 - 三份模板都是生成物：手改即红。要改，改数据源 `tools/docgen/builders/agents/components/outputFormats.mjs` 的 `docs` 字段，再跑 `node tools/docgen/builders/agents/ledger.mjs --apply`。
-- 填数据行时优先用项目提供的 `md-table` 入口（`node scripts/md-table.mjs --json <table.json>`）生成整张表，列数与竖线转义由脚本保证；项目未提供时按模板手写，并自检每行列数等于表头列数。
+- 填数据行时优先用项目提供的 `md-table` 入口（`node scripts/doc/md-table.mjs --json <table.json>`）生成整张表，列数与竖线转义由脚本保证；项目未提供时按模板手写，并自检每行列数等于表头列数。
 - 填表前先读对应文件；缺项、留空的后果写在各文件内。
 
 ## 边界

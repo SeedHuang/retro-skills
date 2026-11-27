@@ -1,12 +1,11 @@
 // 计时打点：派发时写开始时间，回收时按开始时间算时长（spec §4.2 / §5.2）
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { readJson } from './json.mjs'
 
 export const timingDir = (base) => join(base, 'timing')
 
 export const timingFile = (base, key) => join(timingDir(base), `${key}.json`)
-
-const readJson = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 
 /** 读开始时间；文件不存在返回 null（解析错误抛给调用方转成 exit 2） */
 export function readStart(base, key) {

@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { GENERATOR_INPUTS, generatorFingerprint } from './lib/generator-fingerprint.mjs'
+import { GENERATOR_INPUTS, generatorFingerprint } from '../lib/generator-fingerprint.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-clean.mjs')
@@ -392,7 +392,7 @@ test('--if-rule-changed：只改生成器文件 → 预演提示指纹已变，-
     }
     const marker = readMarkerOf(root)
     writeFileSync(markerOf(root), JSON.stringify({ ...marker, generatorSha256: generatorFingerprint(root).sha256 }))
-    appendFileSync(join(root, 'scripts', 'rule-questions.mjs'), '\n// drift\n')
+    appendFileSync(join(root, 'scripts', 'eval', 'rule-questions.mjs'), '\n// drift\n')
 
     const dry = spawnSync(process.execPath, [CLI, '--rule', 'demo', '--if-rule-changed', '--root', root], { encoding: 'utf8' })
     assert.equal(dry.status, 0, dry.stderr)

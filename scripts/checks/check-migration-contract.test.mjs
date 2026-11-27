@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { scanSkillDirSources } from './check-skill-dir-single-source.mjs'
 
 // 锚定仓库根（与同目录其他测试一致：不依赖运行时的 cwd）
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BASE = join(ROOT, 'docs/devworkflows/20261109211349-script-layer-refactor/migration-baseline.json')
 const MAP = join(ROOT, 'docs/devworkflows/20261109211349-script-layer-refactor/migration-map.md')
 

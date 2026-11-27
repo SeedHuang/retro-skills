@@ -54,4 +54,4 @@
 
 产出任务目录下 `gate-record.md` 里 ④ 的那一行：六列齐，「核了什么」写**审计本人复算命令 + 输出首行**；sdet 核结论表、审计核命令。缺行不得进入 ⑤。
 
-**落行后必做**：改完本批任一个被 R8 词表命中的文件之后，当次 `.session/reviews/<次>/impact-sheet.md` 必须最后再改一次（`scope-sweep` 的自动发现要求该文件 mtime 不早于任一被扫文件）；否则 `node scripts/scope-sweep.mjs --check` 打印 `FAIL: impact-sheet 早于被扫文件`，本段视为未收口。impact-sheet 自身不在 I11 scope 内——别把它当「被扫文件」理解。
+**落行后必做**：改完本批任一个被 R8 词表命中的文件之后，当次 `.session/reviews/<次>/impact-sheet.md` 必须最后再改一次（`scope-sweep` 的自动发现要求该文件 mtime 不早于任一被扫文件）；否则 `node scripts/checks/scope-sweep.mjs --check` 打印 `FAIL: impact-sheet 早于被扫文件`，本段视为未收口。impact-sheet 自身不在 I11 scope 内——别把它当「被扫文件」理解。

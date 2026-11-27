@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process'
 import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf, roundDurationOf, independenceSummary, statusWithGates, segmentSpans, collectIndependence, roundGates, renderPerfRows, roundPeakOf } from './rule-report.mjs'
 import { migrateRule } from './rule-run.mjs'
 
-const TEMPLATE = readFileSync(fileURLToPath(new URL('../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
+const TEMPLATE = readFileSync(fileURLToPath(new URL('../../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
 test('extractJsonObject：跳过前置带大括号日志，取真实 JSON', () => {
   const got = extractJsonObject('warn {not json}\n{"ok":true,"n":{"a":1}}\nFAIL {"x":1}')
@@ -732,7 +732,7 @@ function putRoundMeta(root, models) {
 
 // ── 整轮 init / finish / abandon 与分段实测时长（spec §5 / §7 AC5、AC6、AC11–AC13）──
 const CLI = fileURLToPath(new URL('./rule-report.mjs', import.meta.url))
-const REPO = fileURLToPath(new URL('..', import.meta.url))
+const REPO = fileURLToPath(new URL('../..', import.meta.url))
 const REAL_RULE = 'evidence-before-conclusion'
 const REAL_MODEL = 'DeepSeek-V4.1-Flash'
 const realRuleDir = (root) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE)
@@ -750,7 +750,7 @@ function fullFixture() {
   const base = realRuleDir(root)
   for (const rel of ['execution/eval-run.json', 'understanding/timing', 'execution/timing']) rmSync(join(base, ...rel.split('/')), { recursive: true, force: true })
   // 生成器指纹输入三文件（spec §4.3）
-  for (const rel of ['tools/docgen/builders/cli.mjs', 'scripts/rule-questions.mjs', 'scripts/rule-baseline.mjs']) {
+  for (const rel of ['tools/docgen/builders/cli.mjs', 'scripts/eval/rule-questions.mjs', 'scripts/eval/rule-baseline.mjs']) {
     const p = join(root, rel)
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, readFileSync(join(REPO, rel)))
@@ -1256,7 +1256,7 @@ test('生成器文件变化 → finish exit 2 且不落 finishedAt；旧 marker 
   const root = fullFixture()
   try {
     assert.equal(runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1').status, 0)
-    appendFileSync(join(root, 'scripts', 'rule-questions.mjs'), '\n// drift\n')
+    appendFileSync(join(root, 'scripts', 'eval', 'rule-questions.mjs'), '\n// drift\n')
     const fin = runReport(root, '--model', REAL_MODEL, '--finish')
     assert.equal(fin.status, 2)
     assert.match(fin.stderr, /生成逻辑已变/)
@@ -1352,7 +1352,7 @@ test('--reopen：正文或生成器变 → exit 2 且不建目录', () => {
     ageRound(root)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
     const before = pointerOf(root)
-    appendFileSync(join(root, 'scripts', 'rule-questions.mjs'), '\n// drift\n')
+    appendFileSync(join(root, 'scripts', 'eval', 'rule-questions.mjs'), '\n// drift\n')
     const r = runReport(root, '--model', REAL_MODEL, '--reopen')
     assert.equal(r.status, 2)
     assert.match(r.stderr, /--if-rule-changed/)
@@ -1382,7 +1382,7 @@ test('AC13 恢复：clean 后 reopen 成功（rules:apply/重签由编排桩记�
     runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget')
     ageRound(root)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
-    appendFileSync(join(root, 'scripts', 'rule-questions.mjs'), '\n// drift\n')
+    appendFileSync(join(root, 'scripts', 'eval', 'rule-questions.mjs'), '\n// drift\n')
     assert.equal(runReport(root, '--model', REAL_MODEL, '--reopen').status, 2)
 
     const cleanCli = fileURLToPath(new URL('./rule-clean.mjs', import.meta.url))

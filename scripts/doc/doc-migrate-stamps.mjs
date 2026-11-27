@@ -17,7 +17,7 @@
 //   · 单份确定版 / 索引（README / index / *-index / overview）不进迁移清单。
 //
 // 零外部依赖，只用 Node 内置模块。
-import { resolve, relative, basename, dirname, join, sep } from 'node:path'
+import { resolve, relative, basename, dirname, join } from 'node:path'
 import { realpathSync, readdirSync, readFileSync, writeFileSync, existsSync, renameSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { ROOT, judge, stampOf, suggestName, needsHumanName, STAMP_DIRS, DATE_DIRS, fmt14, fmtDate, DIR_STAMP_RE } from './doc-name.mjs'
@@ -25,9 +25,7 @@ import {
   plan, applyPlan, walkMdFiles, findSameBasename,
   DEFAULT_SKIP_DIRS, DEFAULT_SKIP_FILE,
 } from './doc-rename.mjs'
-import { walkFiles } from './lib/scan.mjs'
-
-const toPosix = (p) => p.split(sep).join('/')
+import { toPosix, walkFiles } from '../lib/scan.mjs'
 
 // 只能人工处置的 kind：改名解决不了（给的是「该怎么放」，不是「该叫什么」）。
 // 必须落 skipped——静默 continue 会让 `doc-name --check` 红、而迁移工具不列任何条目（两工具不自洽）。
@@ -199,7 +197,7 @@ export function applyAll({ root, dirTasks = [], tasks }) {
 
 function usage() {
   console.log(`用法：
-  node scripts/doc-migrate-stamps.mjs --dir <目录> [--dir <目录>...] [--apply]
+  node scripts/doc/doc-migrate-stamps.mjs --dir <目录> [--dir <目录>...] [--apply]
     默认 dry-run：只列「旧名 → 新名」与跳过清单
     --apply     逐个改名并重写引用（先目录层、再文件层）
     目录层只对 docs/prd、docs/after 这类命名规则目录生效（改直接子目录名，目录内文件不动）`)

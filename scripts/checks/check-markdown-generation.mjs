@@ -3,9 +3,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isMainModule } from '../lib/cli.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..')
+export const REPO = resolve(HERE, '..', '..')
 
 // 命中即失败：拼表格/块前缀的基因
 export const BLACKLIST = [
@@ -22,7 +23,7 @@ export const BLACKLIST = [
 export const ALLOWLIST = [
   { file: 'tools/review-ledger/scripts/run-pilot.mjs', reason: '诊断脚本；产物是一次性研究记录（M8）' },
   { file: 'tools/docgen/render/index.mjs', reason: 'View 层唯一实现；分隔行与表格语法在此产生（生成器本体）' },
-  { file: 'scripts/check-markdown-generation.mjs', reason: '扫描器自身；黑名单模式以字符串形式存在（自指）' },
+  { file: 'scripts/checks/check-markdown-generation.mjs', reason: '扫描器自身；黑名单模式以字符串形式存在（自指）' },
   { file: 'tools/docgen/models/agents/render/sections.mjs', reason: 'agent 卡输出受 baseline 逐字节锁定；迁移需同批更新 baseline（M12）' },
   { file: 'tools/observation-check/render.mjs', reason: 'S2 遗留席位 README 渲染副本；删除/迁移属 S2 修订（M13）' },
   { file: 'tools/docgen/builders/agents/components/specTestCaseGate.mjs', reason: '不同域模板数据渲染，待单独评估（PRD §5.2）' },
@@ -34,18 +35,18 @@ export const ALLOWLIST = [
   // 一、B 类误报：目录名后缀 / console 前缀 / 输出前缀 / 比较符，不是 Markdown 结构
   { file: 'scripts/lib/rule-eval-state.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
   { file: 'scripts/lib/report-dirs.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
-  { file: 'scripts/rule-clean.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
-  { file: 'scripts/rule-eval-session.mjs', rule: 'bullet-splice', reason: 'console.log 输出前缀，非 Markdown 文件' },
+  { file: 'scripts/eval/rule-clean.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
+  { file: 'scripts/eval/rule-eval-session.mjs', rule: 'bullet-splice', reason: 'console.log 输出前缀，非 Markdown 文件' },
   { file: 'tools/docgen/builders/cli.mjs', rule: 'bullet-splice', reason: 'diff 人读输出前缀（stdout），非 Markdown 文件' },
   { file: 'tools/docgen/models/rules/types/schema.mjs', rule: 'quote-splice', reason: '判据标签里的比较符（`>` / `>=`），非 Markdown 引用' },
   // 二、解析/写入侧非目标（spec §1.4 非目标 1）
   { file: 'tools/review-ledger/fill.mjs', rule: 'table-row-splice', reason: 'review-ledger 解析/写入侧，spec §1.4 非目标 1' },
   // 三、本单范围外：执行派发文本（PRD M1–M13 未列）
-  { file: 'scripts/rule-exec.mjs', rule: 'bullet-splice', reason: '执行派发文本（prompt）拼接，不在本单迁移范围' },
+  { file: 'scripts/eval/rule-exec.mjs', rule: 'bullet-splice', reason: '执行派发文本（prompt）拼接，不在本单迁移范围' },
 
   // A 类文件的必要行级豁免（表头/分隔行在静态模板资产内，本行只拼行体）
-  { file: 'scripts/rule-report.mjs', line: 170, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
-  { file: 'scripts/rule-report.mjs', line: 183, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
+  { file: 'scripts/eval/rule-report.mjs', line: 172, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
+  { file: 'scripts/eval/rule-report.mjs', line: 185, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
 ]
 
 const SKIP_SEGMENTS = new Set(['node_modules', 'docs', 'skills', 'fixtures', '.git', '.superpowers', 'tmp'])
@@ -149,6 +150,6 @@ function main(argv) {
   return 0
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2))
 }

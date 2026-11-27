@@ -1,4 +1,4 @@
-// 作答格式配置的单源：要素键、格式说明全文、格式指纹（原在 scripts/wrap-answer.mjs 顶部）
+// 作答格式配置的单源：要素键、格式说明全文、格式指纹（原在 scripts/eval/wrap-answer.mjs 顶部）
 // 下沉理由：lib/* 需要 ELEMENT_KEYS / formatSpecSha，从入口文件反向 import 会让 lib 依赖入口，成环风险留给后来者
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'

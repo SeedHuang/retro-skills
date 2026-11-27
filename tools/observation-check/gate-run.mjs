@@ -1,10 +1,11 @@
 // ⑥ 观察产物门禁的接线层：runObservationGate()（无参、不 print）+ formatGateLine(res)（纯函数，唯一文案来源）。
 // 判定纯函数归 S2（gate-scan / artifact），本模块只做「列文件 → 调纯函数 → 报码」（S3 spec R1/R4）。
-import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ARTIFACT_RE, scanReviewDir } from './gate-scan.mjs';
 import { validateArtifact } from './artifact.mjs';
+import { relocateEvidence } from './relocate.mjs';
 import { REGISTERED_IDS } from './registered-ids.mjs';
 import { repoRoot } from './evidence.mjs';
 import { walkFiles } from '../../scripts/lib/scan.mjs';
@@ -35,6 +36,10 @@ const RETIRED_ARCHIVE_PREFIXES = [
   'tools/docgen/builders/agents/components/renderCard.mjs',
   'tools/docgen/builders/agents/components/renderReadme.mjs',
   'tools/docgen/dsl/agents/',
+  // 2026-11-27 scripts/ 按用途分组：历史证据引用的旧路径已迁入子目录
+  'scripts/wrap-answer.mjs',
+  'scripts/rule-exec.mjs',
+  'scripts/rule-questions.mjs',
 ];
 const MISSING_PREFIX = '文件不存在：';
 const isRetiredArchiveEvidence = (e) => {
@@ -52,17 +57,21 @@ const runGit = (root, args) => spawnSync('git', args, { cwd: root, encoding: 'ut
 // 零产物（无 findings 且 0 子目录 + 0 对）→ 计数行 + 「（归档 0 件，跳过）」后缀（只跳归档侧）；
 // 其余无 findings → 计数行无后缀。本函数不读进程状态、不读磁盘。
 export function formatGateLine(res) {
-  const { scannedDirs, archivePairs, processPairs, findings } = res;
+  const { scannedDirs, archivePairs, processPairs, findings, relocated = 0 } = res;
   if (findings.length > 0) {
     return findings.map((f) => `[observation] ${f.code}: ${f.path} —— ${f.message}`).join('\n');
   }
   const counts = `${GATE_PREFIX}${scannedDirs} 个子目录 / 归档 ${archivePairs} 对 / 过程 ${processPairs} 对 / findings 0`;
-  return scannedDirs === 0 && archivePairs === 0 ? `${counts}（归档 0 件，跳过）` : counts;
+  const line = scannedDirs === 0 && archivePairs === 0 ? `${counts}（归档 0 件，跳过）` : counts;
+  // D10：再锚定条数只作「证据行号已按 quote 重定位」的留痕，不是 findings；N=0 时输出与签定时逐字一致
+  return relocated > 0
+    ? `${line}\n[observation] 再锚定 ${relocated} 条（evidence.line 按 quote 重定位；归档 json 未改）`
+    : line;
 }
 
 export function runObservationGate() {
   const findings = [];
-  const res = { scannedDirs: 0, archivePairs: 0, processPairs: 0, findings };
+  const res = { scannedDirs: 0, archivePairs: 0, processPairs: 0, relocated: 0, findings };
 
   // 根不可用（含 spawn 失败 / 超时）→ 收敛为码直接返回，不抛栈（spec:75）
   let root;
@@ -88,6 +97,20 @@ export function runObservationGate() {
   }
 
   const rootFiles = [];
+  // D10 再锚定用的读取器：按仓内相对路径解析、进程内缓存（同一文件被多份产物引用只读一次）；
+  // 越出根 / 读不到一律给 null，让 S2 按原码报（EvidencePathOutside / EvidenceNotFound）
+  const textCache = new Map();
+  const readForRelocate = (rel) => {
+    if (textCache.has(rel)) return textCache.get(rel);
+    let text = null;
+    try {
+      const abs = resolve(root, rel);
+      if (abs === root || abs.startsWith(root + sep)) text = readFileSync(abs, 'utf8');
+    } catch { text = null; }
+    textCache.set(rel, text);
+    return text;
+  };
+  const relocate = (doc) => relocateEvidence(doc, { read: readForRelocate });
   // git 前置探测（R5）：非 0 / spawn error / 超时 → RepoRootUnresolved（fail-closed）
   const pre = runGit(root, ['rev-parse', '--is-inside-work-tree']);
   const gitUsable = !pre.error && pre.status === 0;
@@ -114,7 +137,8 @@ export function runObservationGate() {
     const anchors = topLevel.filter((f) => f.endsWith('.json') && ARTIFACT_RE.test(f));
     for (const anchor of anchors) {
       const relPath = `${archiveRel(dirName)}${anchor}`;
-      const v = validateArtifact(join(scanRoot, dirName, anchor), { registeredIds: REGISTERED_IDS });
+      const v = validateArtifact(join(scanRoot, dirName, anchor), { registeredIds: REGISTERED_IDS, relocate });
+      res.relocated += (v.relocated ?? []).length;
       for (const e of v.errors) {
         if (isRetiredArchiveEvidence(e)) continue;
         findings.push({ code: e.code, path: relPath, message: e.message });
@@ -195,7 +219,8 @@ export function runObservationGate() {
       const jsons = top.filter((f) => f.endsWith('.json'));
       const mds = top.filter((f) => f.endsWith('.md'));
       for (const j of jsons) {
-        const v = validateArtifact(join(processRoot, entry.name, j), { registeredIds: REGISTERED_IDS });
+        const v = validateArtifact(join(processRoot, entry.name, j), { registeredIds: REGISTERED_IDS, relocate });
+        res.relocated += (v.relocated ?? []).length;
         for (const e of v.errors) {
           findings.push({ code: e.code, path: `${PROCESS_TOP}/${entry.name}/${j}`, message: e.message });
         }

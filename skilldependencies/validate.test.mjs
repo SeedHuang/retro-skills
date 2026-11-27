@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readManifest } from 'file:///D:/Seed/agent-assets-sync/src/deps.mjs'
 // 「什么算技能目录」判据的唯一真相源（另两处消费方：check-all.mjs / skill-inspector check.mjs。勿在本文件另写一份）
-import { listSkillDirs } from '../scripts/skill-dir.mjs'
+import { listSkillDirs } from '../scripts/checks/skill-dir.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 

@@ -5,31 +5,40 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync,
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { DOMAINS } from '../tools/docgen/models/rules/verify/predicates.mjs'
-import { FACT_CLAIM_FIELDS } from '../tools/docgen/models/rules/types/schema.mjs'
-import { verifyFact } from './lib/fact-check.mjs'
-import { listJsonFiles } from './lib/scan.mjs'
+import { DOMAINS } from '../../tools/docgen/models/rules/verify/predicates.mjs'
+import { FACT_CLAIM_FIELDS } from '../../tools/docgen/models/rules/types/schema.mjs'
+import { verifyFact } from '../lib/fact-check.mjs'
+import { listJsonFiles, readTextFile } from '../lib/scan.mjs'
 // 锚形态判据单源：与 wrap-answer 共用，禁止两套正则
-import { ANCHOR_RE, SINGLE_BAN } from './lib/anchor-form.mjs'
+import { ANCHOR_RE, SINGLE_BAN } from '../lib/anchor-form.mjs'
 // 机器绝对路径判据单源（复盘改进项 B：录入即守卫，不另写第二份正则）
-import { MACHINE_PATH_RE } from './check-machine-paths.mjs'
+import { MACHINE_PATH_RE } from '../checks/check-machine-paths.mjs'
 // 答案要素化包壳（spec §8）与答案字段全集（单一来源在 wrap-answer）；
 // FORMAT_SPEC / formatSpecSha 也从 wrap-answer 取，派发文本禁止另抄一份格式细则造成第二真相
 import { ANSWER_FIELDS, ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha, parseElements, promptCharsFor, tokenEstimateOf, wrapAnswer } from './wrap-answer.mjs'
 // 交接件单源（任务书 / 空骨架 / 禁读段 / 预检）：四个派发入口都走这里，禁止另抄模板
-import { banReadBlock, checkSkeleton, elementTypeErrors, unknownSkeletonKeys, writeHandoff } from './lib/handoff.mjs'
+import { banReadBlock, checkSkeleton, elementTypeErrors, unknownSkeletonKeys, writeHandoff } from '../lib/handoff.mjs'
 // 稳定性比较口径单源（spec FR-05）：字段与比较逻辑只在这里
-import { compareMaterialFields } from './lib/stability.mjs'
-import { durationMsOf, readStart, timingDir, timingFileFor } from './lib/timing.mjs'
-import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from './lib/slots.mjs'
-import { appendDeviation, appendDeviationOnce } from './lib/deviations.mjs'
-import { formatRunId, nextRunSeq, parseRunId } from './lib/run-id.mjs'
-import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from './lib/session.mjs'
+import { compareMaterialFields } from '../lib/stability.mjs'
+import { durationMsOf, readStart, timingDir, timingFileFor } from '../lib/timing.mjs'
+import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from '../lib/slots.mjs'
+import { appendDeviation, appendDeviationOnce } from '../lib/deviations.mjs'
+import { formatRunId, nextRunSeq, parseRunId } from '../lib/run-id.mjs'
+import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from '../lib/session.mjs'
+import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../lib/cli.mjs'
+import { readJson, writeJson } from '../lib/json.mjs'
+import { executionDir as executionDirOf, evalRunPointer, ruleDataDir } from '../lib/paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '..')
+const REPO = resolve(HERE, '..', '..')
 
-import { OBLIGATIONS, OBLIGATION_FIELDS, SELF_STATUS } from './lib/obligations.mjs'
+// 共用件下沉（2026-11-27）：错误构造 / 旗标解析 → lib/cli.mjs；JSON 读写 → lib/json.mjs；
+// rule 数据目录与活动轮指针 → lib/paths.mjs。本文件不再自备 fail / parseFlags / readJson 副本。
+// 语义未变：缺值、未知参数、坏 JSON 的退出码与消息一字未改（调用方依赖这些字面串判红）。
+// 回退路径：要退回自备副本，只改 import 三行即可（lib 侧实现是这三份的原样提升）。
+// 注意：归档观察产物按行号引用本文件；行号漂移由 ⑥ 段 D10 再锚定兜住（按 quote 重定位，见 tools/observation-check/relocate.mjs）。
+
+import { OBLIGATIONS, OBLIGATION_FIELDS, SELF_STATUS } from '../lib/obligations.mjs'
 export const TASK_KINDS = ['project', 'pressure', 'boundary']
 export const ATTRIBUTION_KINDS = ['understanding', 'execution', 'form-semantic']
 // 规则义务（o1–o6）、落点字段与自证三态的单源在 lib/obligations.mjs（handoff 也引用同一份）
@@ -43,21 +52,12 @@ export const ROUND_META_MEASURES = ['session-observation', 'measure-command']
 const ROUND_META_NOTE_MAX = 200
 const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
 
-const readJson = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
-const writeJson = (p, v) => writeFileSync(p, JSON.stringify(v, null, 2) + '\n')
-
-function fail(exitCode, message) {
-  const e = new Error(message)
-  e.exitCode = exitCode
-  return e
-}
-
 /** execution 目录反推仓库根（<root>/tools/docgen/models/rules/jsons/<rule>/execution） */
 const rootOfExecDir = (execDir) => resolve(execDir, '..', '..', '..', '..', '..', '..', '..')
 
 /** 旧轮判定：报告目录 run.json 存在且无 strictIndependence 才允许回退平铺打点；run.json 缺失视为新轮 */
 function isLegacyRound(root, rule) {
-  const ptrPath = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json')
+  const ptrPath = evalRunPointer(rule, root)
   if (!existsSync(ptrPath)) return false
   let ptr
   try {
@@ -76,7 +76,7 @@ function isLegacyRound(root, rule) {
   }
 }
 
-export const executionDir = (ruleId, root = REPO) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'execution')
+export const executionDir = (ruleId, root = REPO) => executionDirOf(ruleId, root)
 
 function loadTasks(execDir) {
   const p = join(execDir, 'tasks.json')
@@ -140,7 +140,7 @@ export function anchorResolvable(anchor) {
  */
 function claimRuleLeaves(ruleId, root = REPO) {
   if (!ruleId) return []
-  const file = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'index.json')
+  const file = join(ruleDataDir(ruleId, root), 'index.json')
   if (!existsSync(file)) return []
   let doc
   try {
@@ -686,7 +686,7 @@ export function validateReplay(replay) {
 // ── 复述瘦身：义务清单（o1–o6）与缓存（spec `2026-11-19-replay-slimming-design.md`）──
 
 const nonWhitespace = (s) => String(s ?? '').replace(/\s+/g, '')
-const ruleModelFile = (ruleId, root) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', ruleId, 'index.json')
+const ruleModelFile = (ruleId, root) => join(ruleDataDir(ruleId, root), 'index.json')
 const ruleTextOf = (ruleId, root) => {
   const p = join(root, 'rules', `${ruleId}.md`)
   if (!existsSync(p)) throw fail(2, `缺规则正文：${p}`)
@@ -1221,38 +1221,13 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
   return { status, reasons, results, failures, manifest }
 }
 
-function parseFlags(argv) {
-  const flags = {}
-  const booleanFlags = new Set(['no-write-runs', 'adopt-version', 'dry-run', 'yes', 'check', 'json'])
-  const repeatable = new Set(['semantic'])
-  for (let i = 0; i < argv.length; i += 1) {
-    const name = argv[i]
-    if (!name.startsWith('--')) throw fail(2, `未知参数：${name}`)
-    if (booleanFlags.has(name.slice(2))) {
-      flags[name.slice(2)] = true
-      continue
-    }
-    const value = argv[i + 1]
-    if (value === undefined || value.startsWith('--')) throw fail(2, `${name} 缺值`)
-    const bare = name.slice(2)
-    if (repeatable.has(bare)) (flags[bare] ??= []).push(value)
-    else flags[bare] = value
-    i += 1
-  }
-  return flags
-}
+/** 本文件的旗标白名单：6 个开关 + semantic 可重复；解析与报错口径单源在 lib/cli.mjs */
+const parseExecFlags = (argv) => parseFlags(argv, {
+  booleanFlags: ['no-write-runs', 'adopt-version', 'dry-run', 'yes', 'check', 'json'],
+  repeatable: ['semantic'],
+})
 
-const need = (flags, names) => {
-  for (const n of names) if (!flags[n]) throw fail(2, `必须给 --${n}`)
-}
-
-const jsonFlag = (value, name) => {
-  try {
-    return JSON.parse(value)
-  } catch {
-    throw fail(2, `--${name} 不是合法 JSON`)
-  }
-}
+const jsonFlag = parseJsonFlag
 
 /** --root 只给测试与迁移用：默认落本仓（与 rule-report 的 --root 同口径） */
 const execDirOf = (flags) => executionDir(flags.rule, flags.root ? resolve(flags.root) : REPO)
@@ -1268,7 +1243,7 @@ function handoffDirOf(flags) {
 /** 活动轮守卫（spec §5.3）：无指针 / 已收尾 / 已放弃一律 exit 2，不写任何模型账 */
 function assertActiveRun(execDir, rule, model = '<model>') {
   const ptrFile = join(execDir, 'eval-run.json')
-  const hint = `node scripts/rule-report.mjs --init --rule ${rule} --model ${model}`
+  const hint = `node scripts/eval/rule-report.mjs --init --rule ${rule} --model ${model}`
   if (!existsSync(ptrFile)) throw fail(2, `本轮未开工：先跑 ${hint}`)
   let ptr
   try {
@@ -1457,7 +1432,7 @@ function runElementsCheck(flags) {
   if (!flags.elements) throw fail(2, '--check 必须配合 --elements')
   let text
   try {
-    text = readFileSync(resolve(flags.elements), 'utf8').replace(/^\uFEFF/, '')
+    text = readTextFile(resolve(flags.elements))
   } catch (e) {
     throw fail(2, `骨架读取失败：${e.message}`)
   }
@@ -1533,7 +1508,7 @@ function runRecord(flags) {
   if (flags.elements) {
     // 要素化路径（spec §8）：缺实质要素当场拒（exit 1），不进提交账——排版层错误在此结构性不存在
     // 两种形态共用同一入口：JSON 骨架（首非空字符 {）或行式 key: value
-    const text = readFileSync(resolve(flags.elements), 'utf8').replace(/^\uFEFF/, '')
+    const text = readTextFile(resolve(flags.elements))
     const { elements, errors, shas, hard, isJson } = readElementsFile(text)
     // 骨架自身读不出来（JSON 语法错 / 顶层非对象）不是编排偏差：直接报原因，
     // 不写 bad-format-spec-sha（否则真正错误被「缺指纹」掩盖，编排方会去重新派发）
@@ -1563,7 +1538,7 @@ function runRecord(flags) {
     if (!flags.answer && !flags['answer-file']) throw fail(2, '必须给 --answer 或 --answer-file')
     if (flags['answer-file']) {
       try {
-        answer = JSON.parse(readFileSync(resolve(flags['answer-file']), 'utf8').replace(/^\uFEFF/, ''))
+        answer = readJson(resolve(flags['answer-file']))
       } catch (e) {
         throw fail(2, `--answer-file 读取失败：${e.message}`)
       }
@@ -1621,7 +1596,7 @@ function runRecord(flags) {
     }
   } else {
     appendDeviation(execDir, { kind: 'missing-start', task: flags.task, executor: flags.executor, next: nextDispatch })
-    throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs ${nextDispatch}`)
+    throw fail(2, `缺开始时间：先跑 node scripts/eval/rule-exec.mjs ${nextDispatch}`)
   }
   // 格式规范守卫：优先读同 session 区间 meta，无区间才读旧平铺 stamp
   const formatSha = interval?.formatSpecSha ?? stamp?.meta?.formatSpecSha
@@ -1657,7 +1632,7 @@ export function parseReplayItems(flags) {
   if (!flags.items && !flags['items-file']) throw fail(2, '必须给 --items 或 --items-file')
   if (!flags['items-file']) return jsonFlag(flags.items, 'items')
   try {
-    return JSON.parse(readFileSync(resolve(flags['items-file']), 'utf8').replace(/^\uFEFF/, ''))
+    return readJson(resolve(flags['items-file']))
   } catch (e) {
     throw fail(2, `--items-file 读取失败：${e.message}`)
   }
@@ -1726,7 +1701,7 @@ function runReplayItemsCheck(flags) {
   if (!flags['items-file']) throw fail(2, '--check 必须配合 --items-file')
   let data
   try {
-    data = JSON.parse(readFileSync(resolve(flags['items-file']), 'utf8').replace(/^\uFEFF/, ''))
+    data = readJson(resolve(flags['items-file']))
   } catch (e) {
     throw fail(2, `骨架不是合法 JSON：${e.message}`)
   }
@@ -1796,7 +1771,7 @@ function runReplay(flags) {
       }
     } else if (strictRound) {
       appendDeviation(execDir, { kind: 'missing-start', run: flags.run, replayer: flags.replayer, next: nextStart })
-      throw fail(2, `缺开始时间：严格轮不回退旧打点，先跑 node scripts/rule-exec.mjs ${nextStart}`)
+      throw fail(2, `缺开始时间：严格轮不回退旧打点，先跑 node scripts/eval/rule-exec.mjs ${nextStart}`)
     } else {
       let stamp
       try {
@@ -1807,7 +1782,7 @@ function runReplay(flags) {
       }
       if (!stamp) {
         appendDeviation(execDir, { kind: 'missing-start', run: flags.run, replayer: flags.replayer, next: nextStart })
-        throw fail(2, `缺开始时间：先跑 node scripts/rule-exec.mjs ${nextStart}`)
+        throw fail(2, `缺开始时间：先跑 node scripts/eval/rule-exec.mjs ${nextStart}`)
       }
       try {
         durationMs = durationMsOf(stamp.startedAt)
@@ -1851,7 +1826,7 @@ function runReplayBatch(flags) {
   need(flags, ['rule', 'file'])
   let doc
   try {
-    doc = JSON.parse(readFileSync(resolve(flags.file), 'utf8').replace(/^\uFEFF/, ''))
+    doc = readJson(resolve(flags.file))
   } catch (e) {
     throw fail(2, `--file 读取失败：${e.message}`)
   }
@@ -1895,7 +1870,7 @@ function runReplayBatch(flags) {
         items = { ...scriptReplayItems(entry.run.answer), ...semanticItems(semantic) }
         itemsFrom = { o1: 'script', o2: 'ai', o3: 'ai', o4: 'script', o5: 'script', o6: 'script' }
       } else {
-        items = inlineItems ?? (itemsFile ? JSON.parse(readFileSync(resolve(itemsFile), 'utf8').replace(/^\uFEFF/, '')) : undefined)
+        items = inlineItems ?? (itemsFile ? readJson(resolve(itemsFile)) : undefined)
         if (!items) throw fail(2, '缺 items（或 itemsFile / semantic）')
         itemsFrom = { o1: 'ai', o2: 'ai', o3: 'ai', o4: 'ai', o5: 'ai', o6: 'ai' }
       }
@@ -1932,7 +1907,7 @@ function runReplayBatch(flags) {
           }
         } else if (strictRound) {
           appendDeviation(execDir, { kind: 'missing-start', run, replayer, next: nextStart })
-          throw timingFail(`缺开始时间：严格轮不回退旧打点，先跑 node scripts/rule-exec.mjs ${nextStart}`)
+          throw timingFail(`缺开始时间：严格轮不回退旧打点，先跑 node scripts/eval/rule-exec.mjs ${nextStart}`)
         } else {
           let stamp
           try {
@@ -1943,7 +1918,7 @@ function runReplayBatch(flags) {
           }
           if (!stamp) {
             appendDeviation(execDir, { kind: 'missing-start', run, replayer, next: nextStart })
-            throw timingFail(`缺开始时间：先跑 node scripts/rule-exec.mjs ${nextStart}`)
+            throw timingFail(`缺开始时间：先跑 node scripts/eval/rule-exec.mjs ${nextStart}`)
           }
           try {
             durationMs = durationMsOf(stamp.startedAt)
@@ -2087,7 +2062,7 @@ export function resolveStability(flags) {
   if (flags.stability && flags['stability-file']) throw fail(2, '--stability 与 --stability-file 只能二选一')
   if (flags['stability-file']) {
     try {
-      return JSON.parse(readFileSync(resolve(flags['stability-file']), 'utf8').replace(/^\uFEFF/, ''))
+      return readJson(resolve(flags['stability-file']))
     } catch (e) {
       throw fail(2, `--stability-file 读取失败：${e.message}`)
     }
@@ -2131,7 +2106,7 @@ function runJudge(flags) {
       }
       startAt = flat?.startedAt ?? null
     }
-    const next = `node scripts/rule-exec.mjs slot-acquire --rule ${flags.rule} --model ${modelFor ?? '<model>'} --session-id ${s.sessionId} --kind stability`
+    const next = `node scripts/eval/rule-exec.mjs slot-acquire --rule ${flags.rule} --model ${modelFor ?? '<model>'} --session-id ${s.sessionId} --kind stability`
     if (!startAt) throw fail(2, `缺稳定性开始时间：先跑 ${next}`)
     try {
       s.elapsedMs = durationMsOf(startAt)
@@ -2259,7 +2234,7 @@ function assertSlotRound(execDir, rule, model) {
   try {
     currentRoundId(rootOfExecDir(execDir), rule)
   } catch {
-    throw fail(2, `活动轮指针缺 reportDir：先跑 node scripts/rule-report.mjs --init --rule ${rule} --model ${model}`)
+    throw fail(2, `活动轮指针缺 reportDir：先跑 node scripts/eval/rule-report.mjs --init --rule ${rule} --model ${model}`)
   }
 }
 
@@ -2539,7 +2514,7 @@ export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
     if (!['tasks', 'record', 'exec-prompt', 'replay', 'judge', 'checklist', 'replay-input', 'ab', 'status', 'round-meta', 'stability-prompt', 'slot-acquire', 'slot-release', 'verify-scheduling', 'migrate-timing', 'migrate-submissions', 'stability-verdict'].includes(sub)) throw fail(2, `未知子命令：${sub}（tasks / record / exec-prompt / replay / judge / checklist / replay-input / ab / status / round-meta / stability-prompt / stability-verdict / slot-acquire / slot-release / verify-scheduling / migrate-timing / migrate-submissions）`)
-    const flags = parseFlags(argv.slice(1))
+    const flags = parseExecFlags(argv.slice(1))
     if (sub === 'tasks') return runTasks(flags)
     if (sub === 'record') return runRecord(flags)
     if (sub === 'exec-prompt') return runExecPrompt(flags)
@@ -2567,11 +2542,4 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-const isMain = (() => {
-  try {
-    return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
-  } catch {
-    return false
-  }
-})()
-if (isMain) process.exit(main())
+if (isMainModule(import.meta.url)) process.exit(main())

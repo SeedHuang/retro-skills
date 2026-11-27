@@ -1,18 +1,12 @@
 // Markdown 表格 CLI：JSON → 表格文本（表头 + 分隔行 + 数据行），供议会卡 / 审计表填行使用。
 // 用法：
-//   node scripts/md-table.mjs --json <table.json> [--out <file>]
+//   node scripts/doc/md-table.mjs --json <table.json> [--out <file>]
 // 输入：{"headers":["项","结果"],"rows":[["A","pass"]],"align":["left","center"]}
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { readJsonDoc } from './lib/intake.mjs'
-import { renderTable } from './lib/md-table.mjs'
-
-const fail = (code, message) => {
-  const e = new Error(message)
-  e.exitCode = code
-  return e
-}
+import { readJsonDoc } from '../lib/intake.mjs'
+import { renderTable } from '../lib/md-table.mjs'
+import { fail, isMainModule } from '../lib/cli.mjs'
 
 function parseArgs(argv) {
   const o = { json: null, out: null }
@@ -51,7 +45,4 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-const isMain = (() => {
-  try { return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url)) } catch { return false }
-})()
-if (isMain) process.exit(main())
+if (isMainModule(import.meta.url)) process.exit(main())

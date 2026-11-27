@@ -146,7 +146,7 @@ test('evaluated-pass：证据完整且全 pass（AC6）', () => {
     seedModel(root, rule, 'M1', 'pass')
     const c = classifyRule(loadRuleState(root, rule))
     assert.equal(c.state, 'evaluated-pass')
-    assert.equal(c.next[0], `node scripts/rule-report.mjs --rule ${rule}`)
+    assert.equal(c.next[0], `node scripts/eval/rule-report.mjs --rule ${rule}`)
     assert.ok(c.next.every((x) => /status|report/.test(x)))
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
@@ -157,7 +157,7 @@ test('evaluated-fail：证据完整但有 fail（AC7）', () => {
     seedModel(root, rule, 'M1', 'fail')
     const c = classifyRule(loadRuleState(root, rule))
     assert.equal(c.state, 'evaluated-fail')
-    assert.equal(c.next[0], `node scripts/rule-run.mjs status --rule ${rule}`)
+    assert.equal(c.next[0], `node scripts/eval/rule-run.mjs status --rule ${rule}`)
     assert.ok(c.next.slice(1).some((x) => /record|replay|judge/.test(x)))
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

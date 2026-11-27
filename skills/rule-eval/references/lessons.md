@@ -75,18 +75,18 @@
 3. **快速验证**：改动点 1 个任务 × 1 份作答，不落盘（见「快速验证与全量验证」）。
 4. **定点重跑**：只补失败项，再重出报告（报告只读 manifest）：
    ```bash
-   node scripts/rule-exec.mjs record --rule <id> --task T01 --executor E1 --elements <file>
-   node scripts/rule-exec.mjs replay --rule <id> --task T01 --run <runId> --replayer R1 --items-file <file>
-   node scripts/rule-exec.mjs judge  --rule <id> --task T01 --stability '<3 个变体>'
-   node scripts/rule-run.mjs  record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx>
-   node scripts/rule-run.mjs  judge  --rule <id> --question C16
-   node scripts/rule-report.mjs --rule <id>
+   node scripts/eval/rule-exec.mjs record --rule <id> --task T01 --executor E1 --elements <file>
+   node scripts/eval/rule-exec.mjs replay --rule <id> --task T01 --run <runId> --replayer R1 --items-file <file>
+   node scripts/eval/rule-exec.mjs judge  --rule <id> --task T01 --stability '<3 个变体>'
+   node scripts/eval/rule-run.mjs  record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx>
+   node scripts/eval/rule-run.mjs  judge  --rule <id> --question C16
+   node scripts/eval/rule-report.mjs --rule <id>
    ```
 5. **全量**：只有规则正文 / `FORMAT_SPEC` / 判分器 / 任务口径这类全局判据变更才需要。
 6. **记录**：把「失败项 → 谓词 → 改动类型 → 验证结果」四列写进报告 §6.2，不要只写现象。
 
 - 反例（本轮）：v7 只加了 3 行自检文案，没动 `anchorHay.includes`；v6 的 `T01-E2-01` 回放仍失败。这一步几十秒就能做完，却先跑了一轮全量。
-- 预算边界：理解度同题在当前 `specVersion` 下计入预算的尝试超过 3 份即 `failed`（`scripts/rule-run.mjs:149`）；定点重跑不能用来绕预算。
+- 预算边界：理解度同题在当前 `specVersion` 下计入预算的尝试超过 3 份即 `failed`（`scripts/eval/rule-run.mjs:149`）；定点重跑不能用来绕预算。
 
 ## 11 2026-11-19 补充：7 条评测经验
 
@@ -122,7 +122,7 @@
 ## 14 2026-11-21 补充：Qwen3.8-Flash 轮 5 条
 
 - **单模型视图的 modelId 必须贯穿每个调用点**：`singleModelManifestView` 对缺失键 fail-closed——`modelId=undefined` 时全部条目为 null，视图退化成 `overall=fail、statusCounts.pass=0`，不报错。报告头部与正文是两个调用点，头部漏传参数时正文照常显示 16/16，只有逐行对照才暴露矛盾。
-- 反例：`scripts/rule-report.mjs:303` 调 `overallStatus` 漏传 `modelId`，三份模型报告头部全部误写「理解度 fail（pass 0 / 共 16）；执行度 fail」，到第三个模型生成时才被发现；修复后重生成三份报告（报告只读 manifest，无需重跑判定）。
+- 反例：`scripts/eval/rule-report.mjs:303` 调 `overallStatus` 漏传 `modelId`，三份模型报告头部全部误写「理解度 fail（pass 0 / 共 16）；执行度 fail」，到第三个模型生成时才被发现；修复后重生成三份报告（报告只读 manifest，无需重跑判定）。
 - **计时命令要先试跑再派发执行者**：PowerShell 5 不支持 `Get-Date -AsUTC`，报错发生在与派发同一批的并行调用里，起始时间当场丢失且无法事后补测（伪造 duration 违反只判不改）。缺计时就按 `duration_ms=0` 落账并在 §6 标注，不得回填估算值。
 - 反例：T02-E1 的 9 份 run 里混入一个 0，p50/均值被拉低；后续轮次改用 `(Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")`。
 - **编排侧 prompt 漏发格式细则会污染一次通过门**：派发文本缺了「命令锚输出首行不得含空格」这类格式规范注释行，执行者首提被拒——门 fail 归因是编排偏差，不是模型失误；不写进 §6.2 就会被读成模型第一反应不合规。

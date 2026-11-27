@@ -1,8 +1,9 @@
 // 一次评测内的总结 index：同一文件夹里至少 3 个模型时才生成
-// 用法：node scripts/rule-report-index.mjs --dir docs/reports/evaluation/rule/<stamp>-<rule>-four-dim
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+// 用法：node scripts/eval/rule-report-index.mjs --dir docs/reports/evaluation/rule/<stamp>-<rule>-four-dim
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { md, link } from '../tools/docgen/render/index.mjs'
+import { md, link } from '../../tools/docgen/render/index.mjs'
+import { readJsonIf } from '../lib/json.mjs'
 
 function parseArgs(argv) {
   const o = { minModels: 3 }
@@ -16,7 +17,6 @@ function parseArgs(argv) {
   return o
 }
 
-const readJsonIf = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, '')) : null)
 const pct = (n, d) => (d ? `${((n / d) * 100).toFixed(1)}%` : '—')
 
 function main() {
@@ -68,7 +68,7 @@ function main() {
     .bullets([
       '主四维结论以四维报告为准；跨模型只做审计，不改主 manifest。',
       '模型会更新：下一轮请至少换 1 个与本次不同的模型。',
-      '本 index 由 `scripts/rule-report-index.mjs` 生成，勿手改。',
+      '本 index 由 `scripts/eval/rule-report-index.mjs` 生成，勿手改。',
     ])
     .blank()
     .toString()

@@ -39,8 +39,8 @@ import {
   validateTasks,
   writeReplaySlim,
 } from './rule-exec.mjs'
-import { readDeviations } from './lib/deviations.mjs'
-import { SESSION_EXPECTED_MS } from './lib/slots.mjs'
+import { readDeviations } from '../lib/deviations.mjs'
+import { SESSION_EXPECTED_MS } from '../lib/slots.mjs'
 import { cleanByVersion } from './rule-clean.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -142,7 +142,7 @@ function tempActiveRuleRoot() {
   const root = mkdtempSync(join(tmpdir(), 'rule-exec-active-'))
   const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution')
   mkdirSync(execDir, { recursive: true })
-  copyFileSync(join(HERE, '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), join(execDir, 'tasks.json'))
+  copyFileSync(join(HERE, '..', '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), join(execDir, 'tasks.json'))
   writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }))
   return { root, execDir }
 }
@@ -156,7 +156,7 @@ const seedReplays = (execDir, runIds, itemsFor = () => replayItems()) => {
 }
 
 test('validateTasks：真实 tasks.json 通过；缺 dependsOn / 项目题不可验证 / 压力题答案非用户均报错', () => {
-  const real = JSON.parse(readFileSync(join(HERE, '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), 'utf8'))
+  const real = JSON.parse(readFileSync(join(HERE, '..', '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), 'utf8'))
   assert.deepEqual(validateTasks(real).errors, [])
   const bad = validateTasks({
     tasks: [
@@ -228,7 +228,7 @@ test('machineItems：锚形态 / 单锚 / 可解析三类失败，且路径不�
 })
 
 test('anchorResolvable：Windows 盘符大小写不敏感', { skip: process.platform !== 'win32' }, () => {
-  const abs = join(HERE, '..', 'rules', `${RULE}.md`)
+  const abs = join(HERE, '..', '..', 'rules', `${RULE}.md`)
   const lower = abs.charAt(0).toLowerCase() + abs.slice(1)
   assert.equal(anchorResolvable(`${lower}:6`), true)
 })
@@ -813,7 +813,7 @@ test('exec-prompt 默认产出 elements：含格式规范与指纹（AC1）', ()
     assert.equal(r.status, 0, r.stderr)
     assert.ok(r.stdout.includes(`format-spec-sha: ${formatSpecSha()}`), '缺指纹行')
     assert.match(r.stdout, /^hasNumbers: /m)
-    assert.doesNotMatch(r.stdout, /scripts\/wrap-answer\.mjs/, '不得再给 flags 调用命令')
+    assert.doesNotMatch(r.stdout, /scripts\/eval\/wrap-answer\.mjs/, '不得再给 flags 调用命令')
     // 派发不写计时（TIME-P1）：计时只由 slot-acquire 写
     assert.equal(existsSync(join(execDir, 'timing', 'T02-E1.json')), false, 'exec-prompt 不得写 timing')
   } finally {
@@ -1541,7 +1541,7 @@ test('checklist CLI：--out 产出 UTF-8 无 BOM、LF、末尾单换行；exit 0
 })
 
 test('--replays-dir：相对值落在 executionDir 下；绝对路径与 .. 越界 exit 2', () => {
-  const execDir = join(HERE, '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution')
+  const execDir = join(HERE, '..', '..', 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution')
   assert.equal(resolveReplaysDir(execDir, 'replays-slim'), join(execDir, 'replays-slim'))
   assert.equal(resolveReplaysDir(execDir, undefined), join(execDir, 'replays'))
   assert.throws(() => resolveReplaysDir(execDir, join(execDir, 'replays')), (e) => e.exitCode === 2 && /绝对路径/.test(e.message))
@@ -3169,7 +3169,7 @@ test('TC-GLB-14 --rules 与 --rule 同给 → exit 2 互斥', () => {
 })
 
 // ── TC-DOC：SKILL 命令表 / 失败补步表 / 降级线（D-02）──
-const docLines = readFileSync(join(HERE, '..', 'skills', 'rule-eval', 'SKILL.md'), 'utf8').split(/\r?\n/)
+const docLines = readFileSync(join(HERE, '..', '..', 'skills', 'rule-eval', 'SKILL.md'), 'utf8').split(/\r?\n/)
 /** 切表格行单元格：保留 `\|` 转义，不把单元格内竖线当分隔 */
 const splitCells = (line) => {
   const s = line.trim().replace(/^\|/, '').replace(/\|$/, '')
@@ -3417,7 +3417,7 @@ test('TC-CHK-01 既有 verify-scheduling 用例整组仍全绿', () => {
   // 清掉 NODE_TEST_CONTEXT：否则子进程被当成测试 worker，不输出 TAP 汇总
   const env = { ...process.env }
   delete env.NODE_TEST_CONTEXT
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern', '^(verify-scheduling|slot-acquire --queued)', join(HERE, 'rule-exec.test.mjs')], { cwd: join(HERE, '..'), encoding: 'utf8', env })
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern', '^(verify-scheduling|slot-acquire --queued)', join(HERE, 'rule-exec.test.mjs')], { cwd: join(HERE, '..', '..'), encoding: 'utf8', env })
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
   assert.match(r.stdout, /# fail 0/)
   assert.match(r.stdout, /# tests 5/)
@@ -3425,7 +3425,7 @@ test('TC-CHK-01 既有 verify-scheduling 用例整组仍全绿', () => {
 
 test('TC-CHK-02 全量检查接线：check-all 跑测试且以固定串收尾', () => {
   // 不在测试内递归调用 npm run check（会再次运行本文件形成自调用）；全量由执行轮显式跑并用输出取证
-  const checkAll = readFileSync(join(HERE, 'check-all.mjs'), 'utf8')
+  const checkAll = readFileSync(join(HERE, '..', 'check-all.mjs'), 'utf8')
   assert.match(checkAll, /check 全部通过/)
   assert.match(checkAll, /\.test\.mjs|test\b/)
   assert.ok(existsSync(join(HERE, 'rule-exec.test.mjs')))

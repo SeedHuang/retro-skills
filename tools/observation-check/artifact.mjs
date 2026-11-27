@@ -81,7 +81,7 @@ function instanceMissing(doc, jsonPath) {
   return null;
 }
 
-export function validateArtifact(jsonPath, { registeredIds } = {}) {
+export function validateArtifact(jsonPath, { registeredIds, relocate = null } = {}) {
   if (!existsSync(jsonPath)) {
     return { ok: false, errors: [{ code: 'JsonNotFound', message: `json 不存在：${jsonPath}` }] };
   }
@@ -90,10 +90,15 @@ export function validateArtifact(jsonPath, { registeredIds } = {}) {
     return { ok: false, errors: [{ code: 'InvalidJson', message: `JSON 解析失败：${e.message}` }] };
   }
 
+  // D10 行号再锚定（S3 spec §11.2）：只换「用于判定的 doc 副本」；
+  // 轮次对账与 md 渲染对比仍用原始 doc（md 由原始 json 渲染，行号不能跟着漂）。
+  const judged = typeof relocate === 'function' ? relocate(doc) : { doc, relocated: [] };
+  const relocated = judged.relocated ?? [];
+
   const errors = [];
   const rm = roundMismatch(jsonPath, doc);
   if (rm) errors.push(rm);
-  errors.push(...validateObservation(doc, { registeredIds, resolveEvidence: true }).errors);
+  errors.push(...validateObservation(judged.doc, { registeredIds, resolveEvidence: true }).errors);
   const im = instanceMissing(doc, jsonPath);
   if (im) errors.push(im);
 
@@ -112,7 +117,7 @@ export function validateArtifact(jsonPath, { registeredIds } = {}) {
       if (!r.ok) errors.push({ code: r.code, message: r.detail, path: 'mdPath' });
     }
   }
-  return { ok: errors.length === 0, errors };
+  return { ok: errors.length === 0, errors, relocated };
 }
 
 export function validateArtifactExitCode(jsonPath, { registeredIds } = {}) {

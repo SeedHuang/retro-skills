@@ -6,7 +6,8 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { walkFiles } from './lib/scan.mjs'
+import { walkFiles } from '../lib/scan.mjs'
+import { isMainModule } from '../lib/cli.mjs'
 
 export const MACHINE_PATH_RE = /(?<![A-Za-z0-9])[A-Za-z]:[\\/]/
 
@@ -35,9 +36,9 @@ export function findMachinePaths(root) {
   return findings
 }
 
-const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isCli = isMainModule(import.meta.url)
 if (isCli) {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
   const files = collectScanFiles(root)
   const findings = findMachinePaths(root)
   for (const f of findings) console.error(`${f.file}:${f.line}  ${f.text}`)

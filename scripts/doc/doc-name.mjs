@@ -19,11 +19,11 @@
 //
 // 零外部依赖，只用 Node 内置模块。
 import { statSync, readdirSync, existsSync, realpathSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { walkFiles } from './lib/scan.mjs'
+import { toPosix, walkFiles } from '../lib/scan.mjs'
 
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 const STAMP_FILE_RE = /^\d{14}-[a-z0-9][a-z0-9-]*\.md$/
 const DATE_FILE_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*\.md$/
@@ -50,7 +50,6 @@ const isResearchRootFile = (rel) => rel.startsWith(RESEARCH_DIR + '/')
 // 含中文 / 空白 / 下划线的名字，脚本不自动起名（转写会造出看不懂的名字，交人定主题名）
 export const needsHumanName = (name) => BAD_GENERIC_RE.test(name)
 
-const toPosix = (p) => p.split(sep).join('/')
 const under = (rel, dir) => rel === dir || rel.startsWith(dir + '/')
 
 /** 该路径的任一祖先目录名是否已带时间戳（有则子文件不再加前缀） */
@@ -227,8 +226,8 @@ export function checkTree(dir, root = ROOT) {
 
 function usage() {
   console.log(`用法：
-  node scripts/doc-name.mjs --check [目录...] [--json]   检查命名（默认 docs/），有违规则退出码 1
-  node scripts/doc-name.mjs --suggest <目录> <名字> --birthtime <文件>
+  node scripts/doc/doc-name.mjs --check [目录...] [--json]   检查命名（默认 docs/），有违规则退出码 1
+  node scripts/doc/doc-name.mjs --suggest <目录> <名字> --birthtime <文件>
                                                         按该文件的创建时刻给出建议名`)
 }
 

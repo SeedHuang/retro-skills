@@ -1,11 +1,13 @@
 // 4 槽调度账本（会话级编排）：<execDir>/scheduling.json 互斥读写 + 计时区间开合
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { closeInterval, stampInterval } from './timing.mjs'
 import { appendDeviation } from './deviations.mjs'
 import { formatSpecSha } from './format-spec.mjs'
 import { roundIdFromExecDir } from './session.mjs'
 import { sleepSync } from './proc-lock.mjs'
+import { fail } from './cli.mjs'
+import { readJson } from './json.mjs'
 
 export const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600
@@ -19,13 +21,6 @@ const LOCK_STALE_MS = 30_000
 const ledgerFile = (execDir) => join(execDir, 'scheduling.json')
 const lockDir = (execDir) => join(execDir, 'scheduling.lock')
 
-const fail = (exitCode, message) => {
-  const e = new Error(message)
-  e.exitCode = exitCode
-  return e
-}
-
-const readJson = (file) => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
 const emptyState = () => ({ limit: SLOT_LIMIT, active: [], peak: 0, events: [] })
 const toDate = (now) => (now === undefined ? new Date() : now instanceof Date ? now : new Date(now))
 

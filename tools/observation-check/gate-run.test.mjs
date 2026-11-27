@@ -722,3 +722,57 @@ test('H05 静态 + 集成：根无入参 / 不自建白名单 / 生产调用点�
     cleanup(repo);
   }
 });
+
+// ── D10 行号再锚定（接线）：唯一命中即放行，找不到仍红 ──
+const driftedDoc = (evidence) => ({
+  ...validDoc(),
+  items: [
+    { id: 'k01', verdict: 'hit', evidence },
+    { id: 'k02', verdict: 'na', reason: '不适用' },
+    { id: 'k03', verdict: 'na', reason: '不适用' },
+  ],
+});
+
+test('H56 行号漂移 + quote 唯一 → 0 findings，计数行追加「再锚定 1 条」', () => {
+  const repo = mkRepo({ session: false });
+  try {
+    // 证据件第 2 行才是 quote；产物把 line 记成 1（漂移态）
+    put(repo, 'doc.md', '第一行别的内容\n第二条真实观察行\n');
+    writeArtifact(repo, `${ARCHIVE_REL}/2026-11-27-drift`, driftedDoc({ path: 'doc.md', line: 1, quote: '第二条真实观察行' }));
+    commitAll(repo);
+    const res = runGate(repo);
+    assert.deepEqual(res.findings, [], JSON.stringify(res.findings));
+    assert.strictEqual(res.relocated, 1, JSON.stringify(res));
+    assert.match(formatGateLine(res), /再锚定 1 条/);
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('H57 引用被删改（文件里找不到 quote）→ 仍红 EvidenceQuoteMismatch（不放宽）', () => {
+  const repo = mkRepo({ session: false });
+  try {
+    put(repo, 'doc.md', '第一行别的内容\n第二条真实观察行\n');
+    writeArtifact(repo, `${ARCHIVE_REL}/2026-11-27-gone`, driftedDoc({ path: 'doc.md', line: 1, quote: '这句已经从文件里删掉了' }));
+    commitAll(repo);
+    const res = runGate(repo);
+    assert.deepEqual(codesOf(res), ['EvidenceQuoteMismatch'], JSON.stringify(res.findings));
+    assert.strictEqual(res.relocated, 0, JSON.stringify(res));
+  } finally {
+    cleanup(repo);
+  }
+});
+
+test('H58 quote 多处命中且原行不在其中 → 不猜，仍红 EvidenceQuoteMismatch', () => {
+  const repo = mkRepo({ session: false });
+  try {
+    put(repo, 'doc.md', '重复句\n中间行\n重复句\n');
+    writeArtifact(repo, `${ARCHIVE_REL}/2026-11-27-ambig`, driftedDoc({ path: 'doc.md', line: 2, quote: '重复句' }));
+    commitAll(repo);
+    const res = runGate(repo);
+    assert.deepEqual(codesOf(res), ['EvidenceQuoteMismatch'], JSON.stringify(res.findings));
+    assert.strictEqual(res.relocated, 0, JSON.stringify(res));
+  } finally {
+    cleanup(repo);
+  }
+});
