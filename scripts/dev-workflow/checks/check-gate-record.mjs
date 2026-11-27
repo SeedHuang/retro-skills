@@ -10,12 +10,12 @@ import { readFileSync, readdirSync, existsSync, realpathSync, statSync } from 'n
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { splitRow, fenceMask } from '../../../tools/execution-matrix/markdown-rows.mjs'
-import { STAMP_DIR_NAME_RE } from '../../doc/doc-name.mjs'
+import { STAMP_DIR_NAME_RE } from '../../common/lib/stamp-dir-name.mjs'
 
 export const RECORD_DIR = 'docs/devworkflows'
 export const RECORD_NAME = 'gate-record.md'
 export const TEMPLATE_NAME = 'gate-record-template.md'
-// 目录名正则复用 `doc-name.mjs` 的唯一实现（不另写第二份）
+// 目录名正则复用 `common/lib/stamp-dir-name.mjs` 的唯一实现（不另写第二份）
 export const TASK_DIR_RE = STAMP_DIR_NAME_RE
 export const SEGMENTS = ['①', '②', '②→③', '③', '④', '⑤']
 export const LIMITS = Object.freeze({ fileBytes: 40 * 1024, row: 800, criteria: 300, evidence: 250, verdict: 120 })

@@ -660,6 +660,8 @@ runCheck('skill-dir', 'common/checks/check-skill-dir-single-source.mjs', /^skill
 runCheck('markdown-generation', 'common/checks/check-markdown-generation.mjs', /^markdown-generation ok/)
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
+// 布局守卫（spec §6.2）：旧目录复活 / 跨 skill 私有 import / common 反向依赖 / 层级推根 一律红
+runCheck('scripts-layout', 'common/checks/check-scripts-layout.mjs', /^scripts-layout ok/)
 
 if (failed) {
   console.error('check 未通过')

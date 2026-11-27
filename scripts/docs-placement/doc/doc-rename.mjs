@@ -8,14 +8,15 @@
 //
 // 零外部依赖，只用 Node 内置模块。
 import { readFileSync, writeFileSync, renameSync, existsSync, realpathSync } from 'node:fs'
-import { basename, dirname, relative, resolve } from 'node:path'
+import { basename, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from '../common/lib/scan.mjs'
+import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from '../../common/lib/scan.mjs'
+import { REPO } from '../../common/lib/repo-root.mjs'
 
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+export const ROOT = REPO
 
-// 单源在 scripts/lib/scan.mjs（含 tmp；本工具据此也会跳过 tmp/）
+// 单源在 scripts/common/lib/scan.mjs（含 tmp；本工具据此也会跳过 tmp/）
 export { DEFAULT_SKIP_DIRS }
 // 记录型文件默认跳过（改它等于改写历史）；日志同理。
 // `userconversation.md` 是 PRD 目录内约定的记录文件名（改名前的名字是 `*-transcript.md`），两个都要认——
