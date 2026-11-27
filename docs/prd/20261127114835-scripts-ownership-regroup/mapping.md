@@ -37,6 +37,7 @@
 | `scripts/lib/scan.test.mjs` | `scripts/common/lib/scan.test.mjs` | 随实现 |
 | （新增） | `scripts/common/lib/repo-root.mjs` | 仓库根定位单源 |
 | （新增） | `scripts/common/lib/repo-root.test.mjs` | 根定位判别力测试 |
+| （新增） | `scripts/common/lib/stamp-dir-name.mjs` | 14 位时间戳目录名正则单源（原 `doc-name.mjs` 内联）；因布局守卫禁「skill A import skill B」，dev-workflow 与 docs-placement 都从 common 取 |
 
 ### 1.3 common/checks
 

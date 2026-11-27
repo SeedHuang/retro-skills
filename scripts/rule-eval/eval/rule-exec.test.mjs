@@ -3418,7 +3418,7 @@ test('TC-CHK-01 既有 verify-scheduling 用例整组仍全绿', () => {
   // 清掉 NODE_TEST_CONTEXT：否则子进程被当成测试 worker，不输出 TAP 汇总
   const env = { ...process.env }
   delete env.NODE_TEST_CONTEXT
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern', '^(verify-scheduling|slot-acquire --queued)', join(HERE, 'rule-exec.test.mjs')], { cwd: join(HERE, '..', '..'), encoding: 'utf8', env })
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern', '^(verify-scheduling|slot-acquire --queued)', join(HERE, 'rule-exec.test.mjs')], { cwd: REPO, encoding: 'utf8', env })
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`)
   assert.match(r.stdout, /# fail 0/)
   assert.match(r.stdout, /# tests 5/)

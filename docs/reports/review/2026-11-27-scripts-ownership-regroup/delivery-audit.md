@@ -474,3 +474,181 @@
 - P2 四条均已在报告里给出证据与建议，处置均为「登记」（不采纳、不驳回），交付不再因此阻断。
 - 交付后仍需按 plan 复跑的一次性动作（不属审计残留，属实现期判据）：Task 8 Step 7 的 `node --test …/wrap-answer.test.mjs`、Task 11 Step 1a 的语法探针、Task 11 Step 5 的 4 条 `-e` 检索。
 - 本席未裁决任何他人分歧；本轮无越界写入（只追加本报告）。
+
+---
+
+## 实现阶段复核（第 6 轮，2026-11-27）
+
+> **本节为追加**：上文第 1–5 轮（plan ↔ spec / testcase 的承接审计）原样保留，不改判、不删行。
+>
+> **审计对象（本轮换面）**：**实现结果**，不是文档。核 `docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md` 的 AC-01–AC-20 / E-1–E-14、testcase 的 TC 是否**落在真实代码与真实输出里**，以及 `spec-testcase-gate` 五条。
+>
+> **适用范围**：仓库 `retro-skills`（工作区 `d:\Seed\retro-skills`），`HEAD` 工作区状态，`2026-11-27` 这一时点。
+> **回答目标**：实现态是否满足 AC-01–AC-20 / E-1–E-14；testcase 是否有用例真实落地；五条 gate 是否全过；P0/P1 是否清零、P2 是否逐条有处置；两个已知偏差（`stamp-dir-name.mjs`、批次边界重写）是否成立。
+>
+> **取数说明（重要）**：本轮**用户任务书明令「不跑命令——本席无 shell」**，故按「用户 > 规则 > 本席」采纳：本席未执行任何命令、不假称跑过命令。凡命令类判据，一律分两类给证据：① **静态锚**（`path:line` + 原文子串，可由复跑者原样复算）；② **落盘输出**（`tmp/<file>.out:<行号>` + 原文行），并明写「**以 tmp/ 证据文件为准**」。
+> **独立性声明**：本席未参与 spec / testcase / plan 编写、未参与本次实现、本轮只读 + 只追加本报告。
+> **写入范围**：仅本文件（追加）。未改代码、未改 spec / testcase / plan / gate-record、未写 `progress.md`、未写 `round-check.md`（本轮不是议会轮次，用户任务书指定落点即本文件）。
+
+### 6.0 术语（中文解释非空）
+
+| 术语 | 中文解释 |
+|---|---|
+| 实现态 | 仓库当前工作区里真实存在的文件与真实产出，而不是 spec / plan 里的描述。 |
+| 落盘输出 | 实现期实跑命令后留下的 `tmp/*.out` 文件；本轮只能读它，不能重跑。 |
+| 判别力 | 同一条判据在「该红」时确实能红、「该绿」时确实能绿；恒真或恒假都算没有判别力。 |
+| 判别性证据 | 两两不同的两份输出；若两份输出逐行相同（除耗时），就不能用来证明两个状态各自成立。 |
+| 指纹闭环 | 生成器指纹变了之后，标记文件（`rule-hash.json`）与答案键重签同批更新并留痕（G0.5）。 |
+| 回滚腿 | AC-18 里「批 1 / 批 2 / 批 3 各自回滚后仍绿」三条中的一条。 |
+
+### 6-A spec ↔ 实现：AC-01–AC-20 逐条（每题给判定 + 一句理由 + 可复算锚）
+
+| AC | 判据（摘要） | 结论 | 理由（一句） | 证据（path:line 原文子串 / tmp 文件:行） |
+|---|---|---|---|---|
+| AC-01 | 全量映射覆盖 `scripts/**/*.mjs`，无未归属 | **不过（miss）** | 实数 104 = 99 − 0 + **5 个新增**，而 mapping 只登记 4 个；`stamp-dir-name.mjs` 未入映射/计数 | [scripts/common/lib/stamp-dir-name.mjs:4](file:///d:/Seed/retro-skills/scripts/common/lib/stamp-dir-name.mjs#L4)「`export const STAMP_DIR_NAME_RE = /^\d{14}-[a-z0-9][a-z0-9-]*$/`」；[mapping.md:17](file:///d:/Seed/retro-skills/docs/prd/20261127114835-scripts-ownership-regroup/mapping.md#L17)「另新增 4 个文件（`repo-root.mjs` + 测试、`check-scripts-layout.mjs` + 测试）」；`tmp/final6.out:46`「`scripts-layout ok（104 个文件）`」 |
+| AC-02 | 旧目录 `checks/doc/eval/lib/tools` 清空 | **过（hit）** | 守卫 L1 在位且实跑通过；树上一级目录只剩 5 个 owner | [check-scripts-layout.mjs:83](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.mjs#L83)「`if (existsSync(join(scriptsDir, name))) push('E_LEGACY', ...`」；`tmp/final6.out:46`「`scripts-layout ok（104 个文件）`」（L1 未报违规即旧目录不存在） |
+| AC-03 | 目标目录齐 | **过（hit）** | 新增/搬迁目标文件均在位（`repo-root.mjs`、`common/lib/scan.mjs`、`common/doc/md-table.{mjs,test.mjs}` 等） | [repo-root.mjs:1](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.mjs#L1)「`// repo-root.mjs —— 仓库根定位单源（spec §6.1）`」；[doc-name.mjs:24](file:///d:/Seed/retro-skills/scripts/docs-placement/doc/doc-name.mjs#L24)「`import { toPosix, walkFiles } from '../../common/lib/scan.mjs'`」 |
+| AC-04 | 公共库测试绿 | **过（hit）** | ② 段 `**/*.test.mjs` 全仓 glob 覆盖之，全局 `# fail 0` | [check-all.mjs:89](file:///d:/Seed/retro-skills/scripts/check-all.mjs#L89)「`spawnSync(process.execPath, ['--test', '--test-reporter=tap', '**/*.test.mjs']`」；`tmp/final6.out:9`「`# fail 0`」 |
+| AC-05 | 公共门禁测试绿 | **过（hit）** | 同上；守卫测试文件 18 例在位并被全量测试带上 | `tmp/final6.out:6`「`# tests 1561`」/ `:9`「`# fail 0`」；[check-scripts-layout.test.mjs:18](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L18)「`test('干净仓 → ok', () => {`」 |
+| AC-06 | dev-workflow 门禁绿（首行 `tasks N rows R bad 0`、末行 `gate-record ok`） | **过（hit）** | 两条契约行都在落盘输出里出现过 | `tmp/g1.out:1`「`tasks 9 rows 42 bad 0`」、`tmp/g1.out:2`「`gate-record ok（tasks 9；R1/R2/R3/R6/R9 + 上限全过）`」；`tmp/final6.out:32`「`tasks 9 rows 45 bad 0`」 |
+| AC-07 | agent-modeling 门禁绿 | **过（hit）** | 两条首行契约均在 | `tmp/final6.out:41`「`command-layer ok`」、`tmp/final6.out:42`「`before-after ok（0 处「先改后记」字样）`」 |
+| AC-08 | rule-eval 门禁绿 | **过（hit）** | 两条首行契约均在 | `tmp/final6.out:38`「`machine-paths ok（391 个文件）`」、`tmp/final6.out:45`「`exec-submissions ok（9 run / 9 accepted；legacy 0）`」 |
+| AC-09 | rule-eval 入口测试绿 | **过（hit）** | 全仓 `# fail 0` 已含 `rule-eval/{eval,lib}/*.test.mjs` | `tmp/final6.out:9`「`# fail 0`」；[check-all.mjs:89](file:///d:/Seed/retro-skills/scripts/check-all.mjs#L89) 的 `**/*.test.mjs` |
+| AC-10 | docs-placement 绿（`命名检查通过（docs）`、`# fail 0`） | **过（hit，附证据缺口）** | 输出契约串与入口路径都在位、测试绿；但 `npm run doc:name` 的实跑输出没有落 tmp（记 P2-03） | [package.json:6](file:///d:/Seed/retro-skills/package.json#L6)「`"doc:name": "node scripts/docs-placement/doc/doc-name.mjs --check docs"`」；[doc-name.mjs:259](file:///d:/Seed/retro-skills/scripts/docs-placement/doc/doc-name.mjs#L259) 原文为 `console.log(...)` 且含字面串「命名检查通过（」；`tmp/final6.out:9`「`# fail 0`」 |
+| AC-11 | 入口与调度同步（末行 `check 全部通过`） | **过（hit）** | 收口输出末行即契约串 | `tmp/final6.out:47`「`check 全部通过`」 |
+| AC-12 | ① 段覆盖 `scripts/`（探针两步） | **过（hit）** | ① 段扫描面含 `scripts/`；探针红→`check 未通过`，`.test.mjs` 探针不被 ① 误纳（只在 ② 红） | [check-all.mjs:60](file:///d:/Seed/retro-skills/scripts/check-all.mjs#L60)「`const scanDirs = [skillsDir, join(root, 'scripts')]`」；`tmp/probe1.out:5`「`[语法] D:\Seed\retro-skills\scripts\common\lib\zz-syntax-probe.mjs`」+`tmp/probe1.out:62`「`check 未通过`」；`tmp/probe2.out:5`「`① 语法检查通过`」+`tmp/probe2.out:21`「`# fail 1`」 |
+| AC-13 | 生成侧与基线（agents / rules / baseline） | **过（hit）** | 主门禁内三条计数齐，且两条显式命令有落盘输出 | `tmp/final6.out:14-16`「`agents 18/18`」「`rules 5/5`」「`baseline 19/19`」；`tmp/b3-agents.out:5`「`baseline 19/19`」；`tmp/b3-baseline.out:5`「`update-baseline: 18 席一致`」 |
+| AC-14 | 指纹处理（不含「生成器指纹缺文件」；`rule-changed` 按 G0.5 处理并留痕） | **不过（miss）** | 标记文件仍是迁移前（`evaluatedAt` 11-26）的指纹，与 `fp-before`/`fp-after` 三个值互不相等；`rule-eval-status` 未跑、G0.5 未留痕；且该脚本不在 `npm run check` 链里 | [rule-hash.json:5-6](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/rule-hash.json#L5-L6)「`"generatorSha256": "fbddbc28…"`」「`"evaluatedAt": "2026-11-26T09:45:38.830Z"`」；`tmp/fp-before.txt:1`「`4379a4c6…deadf`」、`tmp/fp-after.txt:1`「`7afe92bd…bcda5e`」；`Grep` `rule-eval-status` 于 [check-all.mjs](file:///d:/Seed/retro-skills/scripts/check-all.mjs) 无命中（原文无此行） |
+| AC-15 | 守卫正例（首行 `scripts-layout ok（N 个文件）`、exit 0） | **过（hit）** | 收口输出里即有该行；且探针在场时 N=105（证明扫描面含 `scripts/**`） | `tmp/final6.out:46`「`scripts-layout ok（104 个文件）`」；`tmp/probe1.out:61`「`scripts-layout ok（105 个文件）`」；[check-scripts-layout.mjs:185](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.mjs#L185) 原文为 `console.log(...)` 且含字面串「scripts-layout ok（」 |
+| AC-16 | 守卫负例（旧目录 / 跨 skill / common→skill / 深层推根 / 空面）均 exit 1 | **过（hit）** | 18 例测试逐类覆盖 `E_*` + usage + `--json`，且全量测试 `# fail 0` | [check-scripts-layout.test.mjs:32](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L32)「`test('旧目录 → E_LEGACY'`」、[:44](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L44)「`E_DEP_COMMON_TO_SKILL`」、[:129](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L129)「`E_DEP_SKILL_TO_SKILL`」、[:58](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L58)「`E_EMPTY`」；`tmp/final6.out:9` |
+| AC-17 | 根定位单源（生产文件 0 命中；不误抓 `check-all.mjs:37`） | **过（hit）** | 全文检索 3 条命中**全在 `*.test.mjs`**（AC-17 已排除测试面）；生产文件 0 命中；`check-all.mjs:37` 的单层 `'..'` 未被抓 | 命中：[check-scripts-layout.test.mjs:149](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L149)、[:161](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L161)、[rule-exec.test.mjs:3421](file:///d:/Seed/retro-skills/scripts/rule-eval/eval/rule-exec.test.mjs#L3421)；未误抓：[check-all.mjs:37](file:///d:/Seed/retro-skills/scripts/check-all.mjs#L37)「`const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')`」 |
+| AC-18 | 批 1/2/3 回滚后 `npm run check` 仍绿 | **不过（miss）** | 三份输出末行都是 `check 全部通过`，但**三份除耗时逐行相同**（1543/159/42），且「批 1 回滚腿」与独立基线 `# tests 1540` 冲突 → 该腿无判别性证据 | `tmp/rr3.out:46` / `tmp/rr2.out:46` / `tmp/rr1.out:46` 均「`check 全部通过`」，三份 `:6` 均「`# tests 1543`」；`tmp/baseline-check.out:6`「`# tests 1540`」；`tmp/b1-check.out:6`「`# tests 1543`」（批 1 提交态=rr2 同值） |
+| AC-19 | 旧路径活引用清零（排除 `docs/**`、`deviations.json`、`*.test.mjs`） | **过（hit）** | 四类活目录检索：`skills/` 0 命中、`scripts/` 仅 2 处测试夹具、`tools/` 仅 `deviations.json`、`package.json` 无旧路径 | 检索式 `scripts/(checks\|doc\|eval\|lib\|tools)/`：命中 [check-scripts-layout.test.mjs:37](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L37)「`write(root, 'scripts/eval/x.mjs')`」与 [check-skill-dir-single-source.test.mjs:29](file:///d:/Seed/retro-skills/scripts/common/checks/check-skill-dir-single-source.test.mjs#L29)（均 `*.test.mjs`）；`tools/` 唯一命中 [deviations.json:7](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/execution/deviations.json#L7)（AC-19 豁免项） |
+| AC-20 | spec / testcase 绑定五条 | **过（hit，第 5 条不适用）** | 前四条成立，第 5 条「开卷清单」件未生成 → 不适用（详见 6-E） | 见 6-E 表 |
+
+### 6-B spec ↔ 实现：E-1–E-14 逐条（失败面是否有可观察的落地）
+
+| E | 失败面 | 结论 | 理由（一句） | 证据 |
+|---|---|---|---|---|
+| E-1 | 旧目录未清 → `E_LEGACY` | **过（hit）** | 守卫有该分支且真实树不触发 | [check-scripts-layout.mjs:83](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.mjs#L83) + `tmp/final6.out:46` |
+| E-2 | 一级目录不在白名单 → `E_OWNER` | **过（hit）** | 用例在位 | [check-scripts-layout.test.mjs:68](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L68)「`test('未知一级目录 → E_OWNER'`」 |
+| E-3 | 功能组越界 → `E_GROUP`（两侧） | **过（hit）** | common 侧与 skill 侧各 1 例 | [:80](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L80)「`common 越界功能组`」、[:92](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L92)「`skill 越界功能组`」 |
+| E-4 | common import skill → `E_DEP_COMMON_TO_SKILL` | **过（hit）** | 用例 + 实现分支同源 | [:44](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L44)；[check-scripts-layout.mjs:144](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.mjs#L144)「`push('E_DEP_COMMON_TO_SKILL'`」 |
+| E-5 | skill A import skill B → `E_DEP_SKILL_TO_SKILL` | **过（hit）** | 用例 + 实现分支同源 | [:129](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L129)；[check-scripts-layout.mjs:145](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.mjs#L145) |
+| E-6 | 除 `repo-root.mjs` 外用 `'..','..'` → `E_ROOT_DERIVE` | **过（hit）** | 两种起点各 1 例；自豁免在实现里 | [:144](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L144)、[:156](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L156)；[check-scripts-layout.mjs:148](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.mjs#L148)「`if (basename(abs) === ROOT_HELPER \|\| basename(abs) === SELF) continue`」 |
+| E-7 | `repo-root` 找不到 `package.json` → 抛错 | **过（hit）** | 有单元例，断言消息子串 | [repo-root.test.mjs:24](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L24)「`test('findRepoRoot：向上找不到 package.json → 抛错'`」；[repo-root.mjs:12](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.mjs#L12)「`找不到仓库根：从 … 向上未发现 package.json`」 |
+| E-8 | 单源守卫自指未改 | **过（hit）** | 自指白名单已指到新路径，门禁绿 | [check-skill-dir-single-source.mjs:17](file:///d:/Seed/retro-skills/scripts/common/checks/check-skill-dir-single-source.mjs#L17)「`rel !== 'scripts/common/checks/skill-dir.mjs'`」；`tmp/final6.out:43`「`skill-dir ok`」 |
+| E-9 | 生成器指纹缺文件 → 报 `生成器指纹缺文件` | **过（hit）** | 实现抛点 + 单测（缺文件即抛）都在位 | [generator-fingerprint.mjs:22](file:///d:/Seed/retro-skills/scripts/rule-eval/lib/generator-fingerprint.mjs#L22) 原文为 `throw new Error(...)`，消息体含「生成器指纹缺文件：」；[generator-fingerprint.test.mjs:31](file:///d:/Seed/retro-skills/scripts/rule-eval/lib/generator-fingerprint.test.mjs#L31)「`test('缺文件 → 抛错并点名'`」 |
+| E-10 | 生成物漂移（agent / rule / baseline） | **过（hit）** | 三条生成侧门禁全绿 | `tmp/final6.out:14-16`「`agents 18/18`」「`rules 5/5`」「`baseline 19/19`」 |
+| E-11 | 历史 `docs/**` 旧路径**不算失败** | **过（hit）** | 守卫只 `walk(scriptsDir)`，不扫 `docs/**` | [check-scripts-layout.mjs:74](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.mjs#L74)「`walk(scriptsDir, files, readErrors)`」 |
+| E-12 | 测试相对路径未更新 → `node --test` 红 | **过（hit，带残留）** | 全量 `# fail 0`，但 `rule-exec.test.mjs:3421` 的 `cwd` 已变义（记 P1-03） | `tmp/final6.out:9`「`# fail 0`」；[rule-exec.test.mjs:3421](file:///d:/Seed/retro-skills/scripts/rule-eval/eval/rule-exec.test.mjs#L3421)「`cwd: join(HERE, '..', '..')`」 |
+| E-13 | `check-migration-contract.test.mjs` 保留并改 `repo-root` | **过（hit）** | 文件在、且 `ROOT = REPO` | [check-migration-contract.test.mjs:10](file:///d:/Seed/retro-skills/scripts/common/checks/check-migration-contract.test.mjs#L10)「`import { REPO } from '../lib/repo-root.mjs'`」、[:13](file:///d:/Seed/retro-skills/scripts/common/checks/check-migration-contract.test.mjs#L13)「`const ROOT = REPO`」 |
+| E-14 | 空扫描面 → `E_EMPTY`、exit 1 | **过（hit）** | 实现提前返回只报 `E_EMPTY`，用例断言 exit 1 | [check-scripts-layout.mjs:76-78](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.mjs#L76-L78)「`if (files.length === 0) return { files: 0, violations: [{ code: 'E_EMPTY'`」；[:58](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L58) |
+
+### 6-C testcase ↔ 实现（TC 是否有用例真实落在实现里）
+
+| 覆盖块 | 结论 | 理由（一句） | 证据 |
+|---|---|---|---|
+| TC-005–TC-021 守卫判别力 | **过（hit）** | 实现里 18 个 `test(...)`：`E_LEGACY` / `E_OWNER` / `E_GROUP`×2 / `E_ROOT_FILE` / `E_NAME` / `E_DEP_SKILL_TO_SKILL` / `E_DEP_COMMON_TO_SKILL` / `E_ROOT_DERIVE`×2 / `E_READ` / `E_EMPTY` / usage×2 / `--json` / 3 个正例 | [check-scripts-layout.test.mjs:18,32,44,58,68,80,92,105,117,129,144,156,168,180,194,211,222,235](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L18)（18 行 `test(`）；`tmp/final6.out:9` 全绿 |
+| TC-022 / TC-024 / TC-025（repo-root 3 例） | **过（hit）** | 任意深度、抛错、最近祖先三条都有同名用例 | [repo-root.test.mjs:12](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L12)、[:24](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L24)、[:34](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L34) |
+| TC-023（`REPO` 等于仓根）/ TC-026（空格与盘符） | **不过（miss）** | 实现里 `repo-root.test.mjs` **只 import 了 `findRepoRoot`**，没有断言 `REPO`、也没有空格/盘符用例 → 两例无落点（记 P2-02） | [repo-root.test.mjs:7](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L7)「`import { findRepoRoot } from './repo-root.mjs'`」；testcase 对应行 [testcase:430](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md#L430)、[testcase:460](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md#L460)「`repo-root.test.mjs::空格与盘符`」 |
+| TC-027（AC-17 宽式检索 0 命中） | **过（hit）** | 生产文件 0 命中；宽度已收窄（排除 repo-root 自身） | 见 6-A AC-17 行；[testcase:466](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md#L466) 的检索式 |
+| TC-031 / TC-032 / TC-033（① 段覆盖面探针） | **过（hit，以 tmp 证据为准）** | 探针一旦出现即被 ① 抓；`.test.mjs` 探针不被 ① 误纳（只在 ② 红） | `tmp/probe1.out:5` + `:62`；`tmp/probe2.out:5` + `:21`；`tmp/probe1.out:61`「`scripts-layout ok（105 个文件）`」 |
+| TC-047 / TC-048（批次边界与回滚） | **不过（miss，部分）** | 三个批次指针存在（口径=1 批 1 commit），但回滚三份输出不可区分、批 1 腿与基线冲突（记 P1-01） | `tmp/batch1.sha:1`「`c4a6ea5a…36ae`」、`tmp/batch3.sha:1`「`5e8f3ef9…4efb`」；`tmp/rr1.out:6` / `tmp/rr2.out:6` 同「`# tests 1543`」 |
+| TC-052（指纹缺文件抛错）/ TC-053（前后必须不等） | **过（hit）** | 缺文件有单测；迁移前后指纹两份文件值不等 | [generator-fingerprint.test.mjs:31](file:///d:/Seed/retro-skills/scripts/rule-eval/lib/generator-fingerprint.test.mjs#L31)；`tmp/fp-before.txt:1` ≠ `tmp/fp-after.txt:1` |
+| TC-055 / TC-059 / TC-081（`deviations.json` sha 不变 / 生成物 diff 只许路径 / `.session` 零改动） | **不适用（na）** | 三者都是 `git` 侧判据，本席无 shell、tmp 里也没有对应 diff 落盘 → 无法判定；**以 tmp 证据为准**只能得到间接支撑（生成侧门禁全绿） | `tmp/final6.out:14-16`；[deviations.json:7](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/execution/deviations.json#L7)（仍含旧路径，符合「不改」） |
+| 总数口径（testcase §6.1 的 85 例） | **过（hit）** | §6.1 表行 131 = 85 验收 + 46 非验收，与第 1 轮复算一致 | 检索 `^\| TC-\d{3} \|` 于 testcase = **131** 行；[testcase:1071](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md#L1071)「`### 6.1 用例总表（85 行…`」 |
+
+### 6-D spec-testcase-gate 五条（本轮逐条勾选）
+
+| # | 判据 | 结论 | 证据 |
+|---|---|---|---|
+| 1 | 文件存在 + 命名 = spec 去 `.md` 加 `-testcase.md` | **过（hit）** | spec `docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md` 与 testcase `…-design-testcase.md` 同目录并存（两文件均 Read 通） |
+| 2 | 编写者独立（≠ spec 作者 ≠ 施工者 + 独立性声明） | **过（hit）** | [testcase:5-6](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md#L5-L6)「**编写者**：`senior-sdet`…**独立性声明**：**未参与 spec 编写、未参与实现、在独立上下文编写**」 |
+| 3 | 五要素齐 + 负例/边界 ≥ 正例 + 总表指回 spec 节 | **过（hit）** | [testcase:1210](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md#L1210)「计入最终验收 **84** 例（85 − TC-028）；负 + 边界 = **46** ≥ 正 **36**」；表行 131 = 85 + 46 复算一致 |
+| 4 | spec 外链（测试节只写「测什么/为什么」+ 用例文件路径） | **过（hit）** | [spec:424](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md#L424)「**测试用例文件**：`docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md`」 |
+| 5 | 一起送审（开卷清单含两份） | **不适用（na）** | 本任务 `.session/reviews/2026-11-27-scripts-ownership-regroup/` 只有 `impact-sheet.md`（scope-sweep 用），**没有**议会开卷清单件；不适用 ≠ 不合格 |
+
+### 6-E 两个已知偏差的定性（用户点名必核）
+
+**偏差 1：新增 `scripts/common/lib/stamp-dir-name.mjs`（不在原 98 对映射内）**
+
+| 子项 | 结论 | 证据 |
+|---|---|---|
+| ① 该常量只有一份实现 | **过（hit）** | 全文检索 `STAMP_DIR_NAME_RE` 共 8 行：唯一**定义**在 [stamp-dir-name.mjs:4](file:///d:/Seed/retro-skills/scripts/common/lib/stamp-dir-name.mjs#L4)「`export const STAMP_DIR_NAME_RE = /^\d{14}-[a-z0-9][a-z0-9-]*$/`」；`doc-name.mjs` 只做再导出（[:36](file:///d:/Seed/retro-skills/scripts/docs-placement/doc/doc-name.mjs#L36)「`export { STAMP_DIR_NAME_RE }`」），`check-gate-record.mjs` 只做别名（[:19](file:///d:/Seed/retro-skills/scripts/dev-workflow/checks/check-gate-record.mjs#L19)「`export const TASK_DIR_RE = STAMP_DIR_NAME_RE`」），其余命中为 docs 历史件 |
+| ② 两个消费方都从 common 取 | **过（hit）** | [doc-name.mjs:26](file:///d:/Seed/retro-skills/scripts/docs-placement/doc/doc-name.mjs#L26)「`import { STAMP_DIR_NAME_RE } from '../../common/lib/stamp-dir-name.mjs'`」；[check-gate-record.mjs:13](file:///d:/Seed/retro-skills/scripts/dev-workflow/checks/check-gate-record.mjs#L13) 同串 |
+| ③ 行为 / 输出契约未变 | **过（hit，附口径说明）** | 正则体与仓内既有的同形判据一致（[doc-name.mjs:30](file:///d:/Seed/retro-skills/scripts/docs-placement/doc/doc-name.mjs#L30)「`/^\d{14}-[a-z0-9][a-z0-9-]*\.md$/`」、[index.md:201](file:///d:/Seed/retro-skills/docs/prd/20261105160504-devworkflow-signoff-dir/index.md#L201)「`^\d{14}-[a-z0-9][a-z0-9-]*$`」）；两条输出契约串与实测输出对齐——`tmp/g1.out:2`「`gate-record ok（tasks 9；…）`」+ `tmp/g1.out:1`「`tasks 9 rows 42 bad 0`」；`doc:name` 侧契约串在 [doc-name.mjs:259](file:///d:/Seed/retro-skills/scripts/docs-placement/doc/doc-name.mjs#L259)，但其**实跑输出未落 tmp**（记 P2-03）；两文件各自测试随全量测试绿（`tmp/final6.out:9`「`# fail 0`」） |
+| ④ 该文件是否被登记 | **不过（miss）** | mapping 只登记 4 个新增（[mapping.md:17](file:///d:/Seed/retro-skills/docs/prd/20261127114835-scripts-ownership-regroup/mapping.md#L17)），无 `stamp-dir-name` 行；但 [impact-sheet.md:49](file:///d:/Seed/retro-skills/.session/reviews/2026-11-27-scripts-ownership-regroup/impact-sheet.md#L49) 的批 3 改动面**已列**该文件 → 缺陷只在 mapping 侧（记 P2-01） |
+
+**定性**：该偏差**设计上必要且实现正确**（L5 禁「skill A import skill B」，上移 common 是唯一不破 L5 的做法）；**唯一缺口是对账文档少 1 行**，不影响运行时行为、不影响守卫（`scripts-layout ok（104 个文件）`）。
+
+**偏差 2：批次提交边界被重写（批 1 补入 `scripts/checks|doc|eval` 的消费方 import 更新）**
+
+| 子项 | 结论 | 证据 |
+|---|---|---|
+| 原始失败的留痕 | **过（hit）** | `tmp/rb2.out:20`「`# Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'D:\Seed\retro-skills\scripts\lib\scan.mjs' imported from D:\Seed\retro-skills\scripts\checks\check-machine-paths.mjs`」→ 与偏差描述完全一致（批 1 树里消费方仍 import 已搬走的 `lib/scan.mjs`） |
+| 重写后批 3 回滚腿 | **过（hit）** | `tmp/rr0.out:6`「`# tests 1561`」+ `:46`「`scripts-layout ok（104 个文件）`」→ 回滚批 3 后 `tmp/rr3.out:6`「`# tests 1543`」且无 `scripts-layout` 行（守卫随批 3 一起回滚，差 18 例 = 守卫测试 18 个 `test(`），末行 `:46` 仍「`check 全部通过`」 |
+| 重写后批 2 回滚腿 | **过（hit，弱）** | `tmp/rr2.out:6`「`# tests 1543`」+ `:46`「`check 全部通过`」；但批 2 只搬文件、不改测试数，与 rr3 数字相同 → 数字无法区分，只能以「末行绿」为准 |
+| 重写后批 1 回滚腿 | **不过（miss）** | `tmp/rr1.out:6`「`# tests 1543`」与 rr2 **逐行相同**（仅 `:13` 耗时不同），而独立基线为 `tmp/baseline-check.out:6`「`# tests 1540`」、批 1 提交态为 `tmp/b1-check.out:6`「`# tests 1543`」→ rr1 的数字等于**批 1 提交态**而非基线，说明该腿要么 revert 未生效、要么取样取在批 1 态 → 无判别性（记 P1-01） |
+| 与「每批一个 commit」是否自洽 | **过（hit）** | 三个批次指针齐（[batch1.sha:1](file:///d:/Seed/retro-skills/tmp/batch1.sha#L1)、[batch2.sha:1](file:///d:/Seed/retro-skills/tmp/batch2.sha#L1)、[batch3.sha:1](file:///d:/Seed/retro-skills/tmp/batch3.sha#L1)），且批内收口有逐批输出（`b1-check.out:6`=1543 → `b2-check.out:6`=1543 → `b3a-check.out:6`=1543 → `b3-check.out:6`=1561）；基线 1540 → 批 1 的 1543 差值 3 = `repo-root.test.mjs` 的 3 个 `test(`（批 1 引入），**因此「批 1 真被 revert」应回到 1540**；rr1 仍为 1543 佐证的是**取样点错位**（取在批 1 态），不是「多一个 commit」 |
+
+**定性**：偏差 2 的**处置本身成立**（消费方 import 已并入批 1，批 3 / 批 2 回滚绿有落盘证据；原始失败有留痕）；**但「三批各自回滚均绿」这条结论只被 2 条腿支持**，批 1 腿的输出与批 1 提交态同值、与基线冲突 → 需补一条可区分的证据（见 P1-01 的修法）。
+
+### 6-F P0 / P1 / P2 与处置
+
+**P0 = 0 条**（无一条会让实现必错 / 无法执行 / 违反硬约束：收口 `check 全部通过`，守卫 104 文件通过，18 例守卫测试与 3 例根定位测试全绿）。
+
+**P1 = 3 条**
+
+| # | 级别 | 发现 | 证据 | 修法建议 |
+|---|---|---|---|---|
+| P1-01 | P1 | **AC-18「批 1 回滚腿」无判别性证据**：rr1 与 rr2 除耗时逐行相同（1543/159/42），且与独立基线 1540 冲突 | `tmp/rr1.out:6`「`# tests 1543`」、`tmp/rr2.out:6` 同值；`tmp/baseline-check.out:6`「`# tests 1540`」；`tmp/b1-check.out:6`「`# tests 1543`」 | 重做批 1 回滚腿：`git worktree add tmp/wt-b0 <batch1 的父提交>` → 在 worktree 里跑 `npm run check` → 落 `tmp/rr1b.out`，期望 `# tests 1540` + 末行 `check 全部通过`；并把三腿的 `git rev-parse HEAD` 一并落盘，避免再次出现「同值三份」 |
+| P1-02 | P1 | **AC-14 指纹闭环未核实**：`rule-hash.json` 仍是迁移前（`evaluatedAt` 2026-11-26）的指纹，与 fp-before / fp-after 三值互异；`rule-eval-status` 无落盘输出，G0.5 处置与留痕（gate-record / deviations）都没有；该脚本也不在 `npm run check` 链里 | [rule-hash.json:5-6](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/rule-hash.json#L5-L6)「`"generatorSha256": "fbddbc28…"`」「`"evaluatedAt": "2026-11-26T09:45:38.830Z"`」；`tmp/fp-before.txt:1`「`4379a4c6…`」、`tmp/fp-after.txt:1`「`7afe92bd…`」；[generator-fingerprint.mjs:16-24](file:///d:/Seed/retro-skills/scripts/rule-eval/lib/generator-fingerprint.mjs#L16-L24)（哈希含**相对路径串**，故搬迁必然改值） | 跑一次 `node scripts/rule-eval/eval/rule-eval-status.mjs --rule evidence-before-conclusion` 落 `tmp/rr-status.out`：若报 `rule-changed`，按 G0.5（`rule-clean --if-rule-changed --yes` → `rules:apply` → 重签答案键 → `--reopen`）处置，并在 gate-record ③ 行与 deviations 留痕；若已绿，则把该输出作为 AC-14 证据落盘 |
+| P1-03 | P1 | **测试侧根定位残留一处**：`rule-exec.test.mjs` 已 import `REPO`（:45），但 `:3421` 仍用 `join(HERE, '..', '..')` 作 `cwd`；文件已搬到 `scripts/rule-eval/eval/`，该表达式现在指向 `scripts/rule-eval`（迁移前指向仓库根）→ 绿而语义漂移，spec §6.1「其它脚本 / 测试一律 import `REPO`」未落实 | [rule-exec.test.mjs:3421](file:///d:/Seed/retro-skills/scripts/rule-eval/eval/rule-exec.test.mjs#L3421)「`cwd: join(HERE, '..', '..')`」；[:45](file:///d:/Seed/retro-skills/scripts/rule-eval/eval/rule-exec.test.mjs#L45)「`import { REPO } from '../../common/lib/repo-root.mjs'`」；`tmp/final6.out:9`「`# fail 0`」（未报红，故不会被 ② 段抓住） | 改为 `cwd: REPO`；并在 AC-17 的检索式旁加一条**测试面**检索（`--glob '**/*.test.mjs'`，期望仅剩守卫夹具 2 处），避免同类残留再次逃过判据 |
+
+**P2 = 5 条（逐条三态）**
+
+| # | 级别 | 发现 | 证据 | 处置 |
+|---|---|---|---|---|
+| P2-01 | P2 | mapping / spec §15 少登记 1 个新增文件（`stamp-dir-name.mjs`），使 AC-01 无法用 mapping 复算 | [mapping.md:17](file:///d:/Seed/retro-skills/docs/prd/20261127114835-scripts-ownership-regroup/mapping.md#L17)；[stamp-dir-name.mjs:4](file:///d:/Seed/retro-skills/scripts/common/lib/stamp-dir-name.mjs#L4) | **修**：mapping §1 增 1 行（`（新增）` + `scripts/common/lib/stamp-dir-name.mjs` + `14 位时间戳目录名单源`），并把 mapping:17 / spec §15 的「新增 4 个」改「新增 5 个」 |
+| P2-02 | P2 | testcase 两例无落点：TC-023（`REPO` 等于仓根）、TC-026（空格与盘符） | [repo-root.test.mjs:7](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L7)（只 import `findRepoRoot`）；[testcase:430](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md#L430)、[:460](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md#L460) | **修**：`repo-root.test.mjs` 补 2 例（`assert.equal(REPO, findRepoRoot())`；临时目录含空格 → `path.isAbsolute` + 不含 `%20`/`file://`） |
+| P2-03 | P2 | 两条 CLI 契约没有落盘证据：`npm run doc:name`、`rule-eval-status`（AC-10 / AC-14 都依赖它们） | [doc-name.mjs:259](file:///d:/Seed/retro-skills/scripts/docs-placement/doc/doc-name.mjs#L259)；`tmp/` 检索「命名检查通过」无命中 | **修**：两条命令各落一份 `tmp/*.out`（`doc-name.out` / `rr-status.out`），并在 gate-record ③ 证据格引用 |
+| P2-04 | P2 | 三条 `git` 侧判据无留证：TC-059（生成物 diff 只许路径串）、TC-055（`deviations.json` sha 不变）、TC-081（`.session` 零改动）；gate-record ③ 行还写了 `git status --short` 空但无落盘 | [gate-record.md:40](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L40)「`git status --short` 空」；`tmp/` 无对应 diff / status 文件 | **登记**（不阻断：生成侧门禁 `agents 18/18 / rules 5/5 / baseline 19/19` 已间接兜住漂移；建议在签字前补 3 份 diff 落盘） |
+| P2-05 | P2 | 违规输出的流序与 spec 字面不一致：spec 表写「有违规 → **stdout 首行** `scripts-layout fail（M 处）`」，实现是先把逐条 `[scripts-layout] …` 打 stderr、最后才打 fail 行；单看 stdout 首行成立，但复跑者若 `2>&1` 合并，首行会是违规行 | [check-scripts-layout.mjs:188-189](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.mjs#L188-L189) 第 188 行 `console.error(...)` 逐条打 `[scripts-layout] …`，第 189 行 `console.log(...)` 打 `scripts-layout fail（`；[spec:232](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md#L232) | **登记**（口径风险，非缺陷）；建议 spec §6.2 加一句「stderr 违规行可与 stdout 交错，判据只看 stdout 首行」，或实现改为先打 fail 行 |
+
+> 说明：本轮 **P0/P1 问题项非空**（P1 = 3），故席卡「问题项为空时必须显式写『全过、无问题』」两条（正文 / 附录）**不适用**，此处显式记「不适用：问题项非空」。
+
+### 6-G 席卡清单 8 条（本轮适用性）
+
+| # | 条目 | 结论 | 理由 / 证据 |
+|---|---|---|---|
+| 1 | 审计席卡：卡片合规核对（字段齐 / 解法非空 / 引句非空） | **不适用（na）** | 本轮是实现阶段复核，未产生新的问题卡；第 1–5 轮问题卡已在各自章节核过（不重复核） |
+| 2 | 审计席卡：级别匹配核对（冲突证据 ≥2、触发序列非空） | **不适用（na）** | 同上：本轮无新卡，级别只做沿用（P0/P1/P2 定义见 6.0 术语） |
+| 3 | 审计席卡：答辩合规核对（判定非空 / 修法落点非空） | **不适用（na）** | 本轮无答辩环节（不是议会轮次） |
+| 4 | 审计席卡：计数一致核对（求和 = 卡片数） | **过（hit）** | 本轮计数复算：spec 判据行 34 = AC 20 + E 14（检索 `^\| AC-\d{2} \|` 与 `^\| E-\d+ \|` 合计命中 34）；testcase 表行 131 = 85 + 46 |
+| 5 | 审计席卡：轮际对账核对（承诺全部在本轮清单） | **过（hit）** | 第 5 轮列的三项「交付后一次性动作」本轮逐条核到：探针（`tmp/probe1.out:5` / `probe2.out:5`）、`wrap-answer` 测试（`tmp/final6.out:9` `# fail 0`）、4 条 `-e` 检索（本席复跑等价检索式，生产文件 0 命中） |
+| 6 | 审计席卡：落点真实核对（`scs check landings --ledger`） | **不适用（na）** | 用户任务书明令本席无 shell、不跑命令 → 该命令不可用；改以人工锚点抽查完成（6-A / 6-B 每行均给 `path:line` + 原文子串） |
+| 7 | 审计席卡：证据复算核对（记录输出首行 = 实际输出首行） | **过（hit）** | `tmp/` 各份 `# tests` 逐份对齐：`baseline-check.out:6`=1540 → `b1-check.out:6`=1543 → `b3-check.out:6`=1561 → `rr0.out:6`=1561 → `rr3.out:6`=1543；差值 3 = `repo-root.test.mjs` 的 3 个 `test(`，差值 18 = 守卫测试 18 个 `test(`，两处均可复算 |
+| 8 | 审计席卡：转录核对（gate-record 摘句行号） | **过（hit）** | [gate-record.md:40](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L40) 摘句「`# tests 1561`」= `tmp/final6.out:6`、「`scripts-layout ok（104 个文件）`」= `tmp/final6.out:46`，逐字一致；同句「`git status --short` 空」无落盘（已并入 P2-04） |
+
+### 6-H 结论
+
+**实现阶段：有条件不通过（AC 17 过 / 3 不过；E 14 全过；P0 = 0、P1 = 3、P2 = 5）。**
+
+- AC 判定：**20 条里 17 条过，AC-01 / AC-14 / AC-18 三条不过**（对应 P2-01 / P1-02 / P1-01）；AC-20 的第 5 条不适用（无开卷清单），故 AC-20 计为「过（4/5 条成立）」。
+- E 判定：**E-1–E-14 全过**（14/14），其中 E-12 带 1 处残留（P1-03）。
+- gate 五条：**1–4 全过，第 5 条不适用**（无议会开卷清单件，`.session/reviews/…/` 只有 `impact-sheet.md`）。
+- 两个偏差的定性：**偏差 1 设计必要、实现正确，只差 mapping 一行**；**偏差 2 的处置成立（原始失败有留痕、批 2/批 3 回滚绿有证据），但「批 1 回滚绿」这条腿无判别性证据**。
+- 不判「通过」的理由：三条不过项都落在 spec §9 的硬验收（全量映射对账、指纹 G0.5、三批回滚）上；其中 P1-01 / P1-02 是**证据/闭环缺口**，P1-03 是**残留代码**，都不是「实现算错」→ 不属于 P0。
+- 本席未裁决任何他人分歧、未处置任何越界后果（本轮无越界写入）。
+
+### 6-I 打回清单（实现阶段，4 项）
+
+| # | 必修项 | 对应发现 | 复审判据 |
+|---|---|---|---|
+| 1 | 补「批 1 回滚腿」的可区分证据（worktree 到 batch1 父提交 + `npm run check`） | P1-01、AC-18 | 新落盘的 rr1b 输出出现 `# tests 1540` 且末行 `check 全部通过` |
+| 2 | 跑 `rule-eval-status` 并按 G0.5 处置 + 留痕；输出落盘 | P1-02、AC-14 | `tmp/rr-status.out` 无 `生成器指纹缺文件`；gate-record ③ 行含该证据 |
+| 3 | `rule-exec.test.mjs:3421` 的 `cwd` 改用 `REPO`，并加测试面检索自检 | P1-03、E-12 | 测试面检索只剩守卫夹具 2 处；`# fail 0` 不变 |
+| 4 | mapping 增 `stamp-dir-name.mjs` 一行并把「新增 4 个」改「5 个」；补 TC-023 / TC-026 两例 | P2-01、P2-02、AC-01 | mapping 检索 `stamp-dir-name` 有命中；`repo-root.test.mjs` 出现 `REPO` 断言与空格用例 |
+
+> 复审口径（若开第 7 轮）：只看上表 4 项是否落地 + P0/P1 是否清零；P2-04 / P2-05 只需保留处置结论。

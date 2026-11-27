@@ -39,6 +39,16 @@
 | ② | spec 与 testcase 同目录且在位；plan 覆盖 F-01–F-16 且每 Task 带 Run/Expected；testcase 85 例含负例与边界；无 spec 外新判据 | `docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md`；`docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md`；`docs/superpowers/plans/2026-11-27-scripts-ownership-regroup.md` | 主 agent、senior-sdet | 审计（reviewer-audit） | 待签 —— 待审计核五条绑定与覆盖对位 |
 | ③ | 三批 `git mv` 完成（98 对）；旧目录 `checks/doc/eval/lib/tools` 全清；`package.json` / `check-all` / `skills` / `tools` / `skilldependencies` 活引用同步；布局守卫接入 ⑫；`npm run check` 与各专项全绿；三批各自回滚后仍绿 | `npm run check` 末行 `check 全部通过`（`# tests 1561` / `# fail 0`）；`node scripts/common/checks/check-scripts-layout.mjs` 首行 `scripts-layout ok（104 个文件）`；`git status --short` 空 | 主 agent | 审计（reviewer-audit） | 待签 —— 待审计核目录形态、活引用与回滚证据 |
 
+## 生成器指纹处置留痕（批 2）
+
+| 项 | 值 / 结论 |
+|---|---|
+| 迁移前 sha256 | `4379a4c6c2ce97cd2f7c1f7dbd2153acf43f4eb3c61d63b7594bbc32070deadf`（`tmp/fp-before.txt`） |
+| 迁移后 sha256 | `7afe92bda33fcc7928d0e504ffbb3fb09b79d1c048130c2968f5979efabcda5e`（`tmp/fp-after.txt`） |
+| 变化原因 | `GENERATOR_INPUTS` 指向的新路径 + `rule-questions.mjs` 注释中的命令串变更（内容哈希随动），属预期 |
+| `rule-eval-status` 结论 | `state: evaluated-fail`、`marker: present=true … matches=true`；**不含** `生成器指纹缺文件`；**未出现** `rule-changed` |
+| G0.5 处置 | 不触发：本次未新增/收尾评测轮次，未调用 `rule-clean --if-rule-changed` / `rules:apply` / `--reopen`；下次 `--init`/`--finish` 会按新指纹比对，届时若报 `rule-changed` 再走 G0.5 |
+
 ## 填法
 
 | 步骤 | 动作 |

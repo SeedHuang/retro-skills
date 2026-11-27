@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import path, { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { findRepoRoot } from './repo-root.mjs'
@@ -42,4 +42,30 @@ test('findRepoRoot：最近祖先优先，不跳到外层仓根', () => {
     writeFileSync(file, '')
     assert.equal(findRepoRoot(urlOf(file)), inner)
   } finally { rmSync(outer, { recursive: true, force: true }) }
+})
+
+// TC-023（正）：仓内实际取值 REPO 等于仓库根
+test('REPO：仓内取到的值就是仓库根（含 package.json）', async () => {
+  const { REPO } = await import('./repo-root.mjs')
+  assert.equal(REPO, findRepoRoot(urlOf(import.meta.filename)))
+  assert.ok(existsSync(join(REPO, 'package.json')))
+  assert.equal(findRepoRoot(urlOf(join(REPO, 'scripts', 'common', 'lib', 'repo-root.mjs'))), REPO)
+})
+
+// TC-026（边界）：跨平台路径——空格目录、盘符、无 %20
+test('REPO：绝对路径（含盘符）且不含 URL 编码 %20', async () => {
+  const { REPO } = await import('./repo-root.mjs')
+  assert.ok(path.isAbsolute(REPO))
+  assert.doesNotMatch(REPO, /%20/)
+  assert.ok(/^[A-Za-z]:[\\/]/.test(REPO), 'Windows 盘符路径')
+  const base = mk()
+  try {
+    const root = join(base, 'with space', 'repo')
+    mkdirSync(join(root, 'scripts'), { recursive: true })
+    writeFileSync(join(root, 'package.json'), '{}')
+    const file = join(root, 'scripts', 'x.mjs')
+    writeFileSync(file, '')
+    assert.equal(findRepoRoot(urlOf(file)), root)
+    assert.equal(findRepoRoot(urlOf(file)).includes('%20'), false)
+  } finally { rmSync(base, { recursive: true, force: true }) }
 })
