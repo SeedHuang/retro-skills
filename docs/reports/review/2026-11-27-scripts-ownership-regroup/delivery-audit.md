@@ -652,3 +652,113 @@
 | 4 | mapping 增 `stamp-dir-name.mjs` 一行并把「新增 4 个」改「5 个」；补 TC-023 / TC-026 两例 | P2-01、P2-02、AC-01 | mapping 检索 `stamp-dir-name` 有命中；`repo-root.test.mjs` 出现 `REPO` 断言与空格用例 |
 
 > 复审口径（若开第 7 轮）：只看上表 4 项是否落地 + P0/P1 是否清零；P2-04 / P2-05 只需保留处置结论。
+
+---
+
+## 实现阶段复审（第 7 轮，2026-11-27）
+
+> **本节为追加**：第 1–6 轮原样保留，不改判、不删行。
+>
+> **复审对象**：第 6 轮打回清单 4 项（P1-01 / P1-02 / P1-03 / P2-01 / P2-02 / P2-03）的**落盘证据**，以及当前 HEAD 的最终收口输出。
+> **适用范围**：仓库 `retro-skills`（工作区 `d:\Seed\retro-skills`），`HEAD` 工作区状态，`2026-11-27` 时点。
+> **回答目标**：第 6 轮的 P1 是否清零、P2 是否逐条有处置结论；本轮能否判「P0/P1 = 0」。
+> **取数说明**：仍然**只读、不跑命令**（用户任务书约束）。证据只有两类：`path:line` + 原文子串；`tmp/<file>:<行号>` + 原文行。凡「本席不能复核」的，明写缺什么，不代为断言。
+> **独立性声明**：本席未参与本轮修复，只读 + 只追加本节。
+
+### 7.0 术语（中文解释非空）
+
+| 术语 | 中文解释 |
+|---|---|
+| 关闭 | 第 6 轮点名的缺陷，本轮给出了可复算证据且判据成立；有保留条件时写「过（附条件）」。 |
+| 态身份 | 某份输出到底取自哪棵树；数字相同不能代替态身份，须由 commit 指针或树清单固定。 |
+| 父提交态 | 批 1 的前一个提交所在的树；本任务用它替代「回滚批 1 之后」的树。 |
+| 空判 | 判据在实现上恒真（无论状态如何都通过），因此不构成证据。 |
+| 数字链 | 从基线到 HEAD 的用例数逐跳变化，用来核对每一步都有解释了增量。 |
+
+### 7-A 第 6 轮三条 P1 的关闭判定
+
+| # | 第 6 轮发现 | 本轮判定 | 理由（一句） | 证据（path:line 原文子串 / tmp 文件:行） |
+|---|---|---|---|---|
+| P1-01 | AC-18「批 1 回滚腿」无判别性证据（rr1 ≡ rr2，且与基线 1540 冲突） | **过（hit，附口径条件）** | **第 6 轮的「冲突」是本席误判**：1540 是「repo-root 提交之前」的基线，而批 1 的父提交 `d067c1f0` 已含 repo-root 的 3 条测试 → S0 本应为 1543，rr1 的 1543 不再与任何基线矛盾；新证据 `s0-check.out` 在父提交态为绿，批 1 / 批 2 腿（rr2 / rr3）也绿，AC-18 三条腿齐 | `tmp/s0-check.out:6`「`# tests 1543`」+ `:46`「`check 全部通过`」；`tmp/baseline-tests.txt:1`「`# tests 1540`」；[repo-root.test.mjs:12](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L12) 起的 3 条 `test(`（S0 时的 3 条）；`tmp/rr2.out:6`「`# tests 1543`」、`tmp/rr3.out:6`「`# tests 1543`」；三个批次指针与用户给的链一致：[batch1.sha:1](file:///d:/Seed/retro-skills/tmp/batch1.sha#L1)「`c4a6ea5ae18ec02b0976845b78933b026c5036ae`」、[batch2.sha:1](file:///d:/Seed/retro-skills/tmp/batch2.sha#L1)「`9f02276dfd7836d156ecd4f8c097d0f0b44146a1`」、[batch3.sha:1](file:///d:/Seed/retro-skills/tmp/batch3.sha#L1)「`5e8f3ef9f883264bf3bf1d22ac5dfdbf1cc74efb`」 |
+| P1-02 | AC-14 指纹未闭环（marker 仍旧值、G0.5 无留痕） | **不过（miss，未关闭）** | 留痕补上了（迁移前/后 sha + 原因 + 「不触发 G0.5」理由都在位），但**引用的 status 结论对指纹是空判**：`matches` 只比规则正文 sha（`rule-eval-state.mjs:47`），生成器指纹不在该 CLI 的状态机里；且 `rule-hash.json` 的 `generatorSha256` 仍是 11-26 旧值 → 下一次 `rule-report` 的指纹门会 `exit 2` | [gate-record.md:42-50](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L42-L50)（新增小节原文：「`state: evaluated-fail`、`marker: present=true … matches=true`；**未出现** `rule-changed`」）；[rule-eval-state.mjs:47](file:///d:/Seed/retro-skills/scripts/rule-eval/lib/rule-eval-state.mjs#L47)「`matches: Boolean(m.marker && ruleSha && m.marker.sha256 === ruleSha)`」；[rule-hash.json:5-6](file:///d:/Seed/retro-skills/tools/docgen/models/rules/jsons/evidence-before-conclusion/rule-hash.json#L5-L6)「`"generatorSha256": "fbddbc28…"`」「`"evaluatedAt": "2026-11-26T09:45:38.830Z"`」；[rule-report.mjs:1704](file:///d:/Seed/retro-skills/scripts/rule-eval/eval/rule-report.mjs#L1704)「`if (cur !== marker.generatorSha256) throw failReport(2, '生成逻辑已变：--abandon 后 rules:apply + 重签')`」；`tmp/fp-after.txt:1`「`7afe92bd…bcda5e`」；`tmp/` 检索 `evaluated-fail\|matches=true` 在 `*.out` 中 **0 命中**（status 输出未落盘） |
+| P1-03 | `rule-exec.test.mjs` 残留 `join(HERE,'..','..')` 作 cwd | **过（hit）** | 该行已改 `cwd: REPO`，且「测试面检索只剩守卫夹具 2 处」的自检口径成立 | [rule-exec.test.mjs:3421](file:///d:/Seed/retro-skills/scripts/rule-eval/eval/rule-exec.test.mjs#L3421)「`{ cwd: REPO, encoding: 'utf8', env })`」；全 `scripts/**` 检索 `(resolve\|join)\((HERE\|dirname(fileURLToPath(import.meta.url))), '\.\.', '\.\.'` 只剩 [check-scripts-layout.test.mjs:149](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L149) 与 [:161](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L161) 两条夹具；`tmp/final8.out:9`「`# fail 0`」 |
+
+**P1-02 仍差什么（写清，不放水）**：
+1. 一条 `rule-eval-status` 的**落盘输出**（现在只有 gate-record 的转述，`tmp/` 里无此文件）；
+2. 一句**能证明指纹关系**的数：例如「`marker.generatorSha256 = fbddbc28…`，当前 `generatorFingerprint().sha256 = 7afe92bd…`，二者不等 → 下次 `--init` 将 `exit 2`」——现在 gate-record 只写「未出现 `rule-changed`」，而 `rule-changed` 由 `matches`（规则正文）决定，与指纹无关，读表者会误以为指纹已核；
+3. 「G0.5 推迟」的**处置依据**：spec §6.5 原文要求「按 G0.5 流程…并在 gate-record 记录」，现在只做到「记录」，未记录「为何可以不做」的裁定来源（用户裁定 / spec 变更），也未落 `deviations.json`。
+
+### 7-B 第 6 轮 P2 的处置核对（+ 本轮新发现）
+
+| # | 第 6 轮 P2 | 本轮结论 | 证据 |
+|---|---|---|---|
+| P2-01 | mapping 少 1 个新文件 | **部分关闭 → 仍开（修）** | 行已补：[mapping.md:40](file:///d:/Seed/retro-skills/docs/prd/20261127114835-scripts-ownership-regroup/mapping.md#L40)「`（新增） \| scripts/common/lib/stamp-dir-name.mjs \| 14 位时间戳目录名正则单源…`」；表内「（新增）」行复算 **5** 行（检索 `^\| （新增）` 命中 5）。**但计数句未改**：[mapping.md:17](file:///d:/Seed/retro-skills/docs/prd/20261127114835-scripts-ownership-regroup/mapping.md#L17)「另新增 4 个文件（`repo-root.mjs` + 测试、`check-scripts-layout.mjs` + 测试）」、[spec:537](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md#L537)「新增 4 个（…）」→ 与 5 行自相矛盾 |
+| P2-02 | TC-023 / TC-026 无落点 | **关闭（修）** | [repo-root.test.mjs:48](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L48)「`test('REPO：仓内取到的值就是仓库根（含 package.json）'`」、[:56](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L56)「`test('REPO：绝对路径（含盘符）且不含 URL 编码 %20'`」；含空格夹具 [:63](file:///d:/Seed/retro-skills/scripts/common/lib/repo-root.test.mjs#L63)「`const root = join(base, 'with space', 'repo')`」；文件现 5 条 `test(`；`tmp/final8.out:6`「`# tests 1563`」（较 1561 恰 +2，与新增两条一致）。附注：TC-023 的判据用「`REPO` 的 `package.json` 存在 + 从 `scripts/` 下再求根仍等于 `REPO`」替代了 testcase 原文的 `git rev-parse --show-toplevel` —— 口径替换，等价性可接受 |
+| P2-03 | `doc:name` / `rule-eval-status` 两条 CLI 无落盘 | **仍开（修）** | 本轮落盘的是**守卫 CLI** 四种态（`tmp/layout-ok.out`「`scripts-layout ok（104 个文件）`」、`tmp/layout-fail.out`「`scripts-layout fail（2 处）`」+ `tmp/layout-fail.err` 含 `E_LEGACY`/`E_OWNER`、`tmp/layout-usage.out`「`scripts-layout usage: 未知参数 --bogus`」+ `tmp/layout-usage.err` 空、`tmp/layout-json.out`「`"files": 104`」）；`tmp/` 检索「命名检查通过」与 `rule-eval-status` 的实跑输出**均 0 命中** |
+| P2-04 | 三条 `git` 侧判据无留证（TC-055/059/081、`git status --short` 空） | **仍开（登记）** | [gate-record.md:40](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L40) 仍写「`git status --short` 空」；`tmp/` 无 `status` / `diff` 落盘（Glob `tmp/*.{txt,err,log,json,stat}` 未见对应件） |
+| P2-05 | 违规输出的流序与 spec 字面不一致 | **关闭（证据已自证）** | 分离流下契约成立：`tmp/layout-fail.out:1`「`scripts-layout fail（2 处）`」是 stdout 首行，违规行在 `tmp/layout-fail.err:1`「`[scripts-layout] E_LEGACY scripts/eval: …`」与 `:8`「`[scripts-layout] E_OWNER scripts/eval: …`」；剩余仅「spec 加一句说明」的措辞建议，降为建议 |
+| R7-P2-01 | （新）gate-record ③ 行摘句过期：写 `# tests 1561`，HEAD 为 1563 | **修** | [gate-record.md:40](file:///d:/Seed/retro-skills/docs/devworkflows/20261127114835-scripts-ownership-regroup/gate-record.md#L40)「`# tests 1561` / `# fail 0`」vs `tmp/final8.out:6`「`# tests 1563`」 |
+| R7-P2-02 | （新）`scope-sweep --check` 无落盘输出 | **登记** | `tmp/` 检索 `sweep ok` **0 命中**；间接支撑：`.session/reviews/2026-11-27-scripts-ownership-regroup/impact-sheet.md` 的 mtime 晚于 [mapping.md](file:///d:/Seed/retro-skills/docs/prd/20261127114835-scripts-ownership-regroup/mapping.md)（Glob `**/{mapping.md,impact-sheet.md}` 排序：impact-sheet 在前），故「清单早于被扫文件」这条不成立；但命中数未超基线一项仍无落盘 |
+| R7-P2-03 | （新）AC-18 的证据口径是「父提交态」而非 spec §7.3 的 `git revert <batch-commit>` | **登记** | spec 原文 [spec:345](file:///d:/Seed/retro-skills/docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md#L345)「每批一个独立 commit；回滚用 `git revert <batch-commit>`，不用 `git reset --hard`」；本轮证据 = `tmp/s0-check.out`（父提交态），未做 revert 演练 → 建议把该口径写进 gate-record ③，或补一次 worktree revert |
+
+### 7-C 数字链复算（各跳都有解释）
+
+| 节点 | 用例数 | 增量 | 解释 | 证据 |
+|---|---|---|---|---|
+| 基线（repo-root 之前） | 1540 | — | 任务开工基线 | `tmp/baseline-tests.txt:1`「`# tests 1540`」 |
+| S0（`d067c1f0`，批 1 父提交） | 1543 | +3 | repo-root 的 3 条测试 | `tmp/s0-check.out:6`「`# tests 1543`」；`tmp/baseline-check.out:6`「`# tests 1540`」 |
+| S1（批 1）/ S2（批 2） | 1543 | +0 | 两批只搬文件、不改测试数 | `tmp/rr2.out:6`、`tmp/rr3.out:6` 均「`# tests 1543`」 |
+| S3（批 3） | 1561 | +18 | 守卫测试 18 条 `test(` | `tmp/final6.out:6`「`# tests 1561`」；[check-scripts-layout.test.mjs:18](file:///d:/Seed/retro-skills/scripts/common/checks/check-scripts-layout.test.mjs#L18) 起共 18 条 |
+| HEAD（本轮修复后） | 1563 | +2 | TC-023 / TC-026 两例 | `tmp/final8.out:6`「`# tests 1563`」 |
+
+**复算**：1540 + 3 + 0 + 0 + 18 + 2 = **1563** ✔ 与 `tmp/final8.out:6` 一致；前四跳的「同值 1543」由此被解释为**预期**（搬迁不改测试数），第 6 轮据此判「无判别性」的推论已撤回。
+
+### 7-D AC / E 的重判（只列与第 6 轮结论有变化的行）
+
+| 项 | 第 6 轮 | 第 7 轮 | 理由 | 证据 |
+|---|---|---|---|---|
+| AC-01 | 不过 | **过（hit）** | mapping 现已覆盖 104（98 搬迁 + 5 新增 + 1 根层不变）；只剩计数句待订正（R7/P2-01） | [mapping.md:40](file:///d:/Seed/retro-skills/docs/prd/20261127114835-scripts-ownership-regroup/mapping.md#L40)；`tmp/final8.out:46`「`scripts-layout ok（104 个文件）`」 |
+| AC-14 | 不过 | **不过（miss）** | 见 7-A P1-02：留痕补上、指纹闭环仍未核实 | 同 P1-02 行 |
+| AC-18 | 不过 | **过（hit，附口径条件）** | 见 7-A P1-01：三条腿齐、数字链闭合 | 同 P1-01 行 |
+| AC-15 / AC-16 | 过 | **过（hit，证据加强）** | 守卫四态输出已落盘（ok / fail / usage / json），`stderr` 空与违规码均可复算 | `tmp/layout-ok.out:1`、`tmp/layout-fail.out:1`、`tmp/layout-fail.err:1,:8`、`tmp/layout-usage.out:1`、`tmp/layout-usage.err`（空）、`tmp/layout-json.out:3`「`"files": 104`」 |
+| E-1–E-14 | 全过（E-12 带残留） | **全过（E-12 残留已清）** | `rule-exec.test.mjs:3421` 改 `cwd: REPO` 后，测试面只剩 2 条守卫夹具（本意即为负例） | 见 P1-03 行 |
+
+### 7-E 席卡清单 8 条（本轮适用性）
+
+| # | 条目 | 结论 | 理由 / 证据 |
+|---|---|---|---|
+| 1 | 卡片合规核对 | **不适用（na）** | 本轮无新问题卡（沿承 6-G） |
+| 2 | 级别匹配核对 | **不适用（na）** | 同上 |
+| 3 | 答辩合规核对 | **不适用（na）** | 非议会轮次 |
+| 4 | 计数一致核对（求和 = 卡片数） | **过（hit）** | 本轮重判 5 条 AC（AC-01/14/15/16/18）+ E 段 14 条；数字链 1540→1543→1561→1563 求和一致（见 7-C） |
+| 5 | 轮际对账核对（承诺全部在本轮清单） | **部分（miss）** | 第 6 轮 4 项必修里 3 项落地（#1 父提交态证据、#3 `cwd: REPO`、#4 mapping 行+两例），#2「跑 `rule-eval-status` 并落盘」**未落地**（输出未落盘）→ 对应 P1-02 |
+| 6 | 落点真实核对（`scs check landings --ledger`） | **不适用（na）** | 用户任务书约束不跑命令；改以人工锚点抽查（7-A / 7-B 每行均给锚） |
+| 7 | 证据复算核对（记录输出首行 = 实际输出首行） | **过（hit）** | `tmp/s0-check.out:6`、`rr2/rr3.out:6`、`final6.out:6`、`final8.out:6` 逐份对齐；`layout-*.out` 首行与 spec §6.2 四态契约逐一对应 |
+| 8 | 转录核对（gate-record 摘句） | **部分（miss）** | 新增指纹小节的四项转录与可读文件一致（`tmp/fp-before.txt:1` / `tmp/fp-after.txt:1`）；但 ③ 行 `# tests 1561` 已过期（R7-P2-01），且「`git status --short` 空」「`matches=true`」两项无落盘可核 |
+
+### 7-F 结论与计数
+
+**本轮判定：P0 = 0、P1 = 1、P2 = 6（2 条关闭、6 条仍开）。**
+
+- **P0 = 0**：最终收口 `tmp/final8.out:47`「`check 全部通过`」，`# fail 0`，守卫 104 文件通过，无语法/加载级破口。
+- **P1 = 1**：仅 **P1-02（AC-14 指纹闭环）** 未关闭 —— 缺「status 落盘 + 指纹比对值 + G0.5 推迟的裁定依据」三件。
+- **P2 计数（开着的 6 条）**：① 第 6 轮 P2-01——mapping:17 / spec:537 仍写「新增 4 个」；② 第 6 轮 P2-03——`doc:name` 与 `rule-eval-status` 无落盘；③ 第 6 轮 P2-04——三条 `git` 侧判据无留证；④ R7-P2-01——gate-record ③ 摘句 `# tests 1561` 过期；⑤ R7-P2-02——`scope-sweep` 无落盘；⑥ R7-P2-03——AC-18 证据口径为「父提交态」而非 `git revert`。
+- **已关闭的 2 条 P2**：第 6 轮 P2-02（TC-023 / TC-026 补例，`# tests 1561→1563`）；第 6 轮 P2-05（违规流序，`layout-fail.out/err` 自证）。
+- **未达「P0/P1 = 0」**：因 P1 = 1，**不能签字**；但性质已从第 6 轮的「证据体系缺口」收窄为**单点证据缺口**（一条 status 输出 + 一句指纹比对 + 一句裁定依据）。
+- 第 6 轮判断的自我更正（按「用户 > 规则 > 本席」采纳）：**S0 的用例数是 1543 而非 1540**，第 6 轮把 1540 当 S0 基线是误判，据此产生的「批 1 腿矛盾」作废；P1-01 相应关闭。
+- 本席未裁决任何他人分歧；本轮无越界写入（只追加本节）。
+
+| 项 | 第 6 轮 | 第 7 轮 |
+|---|---|---|
+| P0 | 0 | 0 |
+| P1 | 3 | **1** |
+| P2 | 5 | **6**（2 条关闭、6 条仍开） |
+| 结论 | 有条件不通过 | **仍有 P1，不签字** |
+
+### 7-G 打回清单（第 7 轮，1 项必修）
+
+| # | 必修项 | 对应发现 | 复审判据 |
+|---|---|---|---|
+| 1 | 补 AC-14 三件证据：① `rule-eval-status` 输出落 `tmp/rr-status.out`；② 写明「`marker.generatorSha256 = fbddbc28…` vs 当前 `7afe92bd…` 不等 → 下次 `--init` 将 `exit 2`」；③ 写清「不触发 G0.5」的裁定来源（用户裁定 / spec §6.5 变更），并在 gate-record ③ 或 deviations 落一行 | P1-02、AC-14 | `tmp/rr-status.out` 存在且首行 `rule: evidence-before-conclusion`；gate-record 出现「不等 / exit 2 / 裁定来源」三点 |
+
+> 复审口径（若开第 8 轮）：只看上表 1 项是否落地；P2 只需保留处置结论（`...#1` 可一并顺手改 `# tests 1563`）。

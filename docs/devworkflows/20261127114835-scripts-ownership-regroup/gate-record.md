@@ -37,7 +37,7 @@
 |---|---|---|---|---|---|
 | ① | 范围：`scripts/` 一级分类由技术形态改为归属（skill 级优先、跨 skill 或仓库级才进 common）；同步全部活引用；新增 `repo-root` 根定位单源与布局守卫；不改脚本判据 / CLI / 输出 / 退出码 / 数据口径。目标：目录名回答「这是谁的」；新增脚本只有一处合法落点；旧目录 / 跨层 import / 层级推根可被抓红。约束：不迁 `.session`、不改 `docs/**` 历史、不动 `bak_skill/` | `npm run check` 末行 `check 全部通过`；`docs/prd/20261127114835-scripts-ownership-regroup/index.md`；`docs/prd/20261127114835-scripts-ownership-regroup/mapping.md` | 主 agent | 用户 | 待签 —— 范围与约束已核，待用户确认 |
 | ② | spec 与 testcase 同目录且在位；plan 覆盖 F-01–F-16 且每 Task 带 Run/Expected；testcase 85 例含负例与边界；无 spec 外新判据 | `docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md`；`docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design-testcase.md`；`docs/superpowers/plans/2026-11-27-scripts-ownership-regroup.md` | 主 agent、senior-sdet | 审计（reviewer-audit） | 待签 —— 待审计核五条绑定与覆盖对位 |
-| ③ | 三批 `git mv` 完成（98 对）；旧目录 `checks/doc/eval/lib/tools` 全清；`package.json` / `check-all` / `skills` / `tools` / `skilldependencies` 活引用同步；布局守卫接入 ⑫；`npm run check` 与各专项全绿；三批各自回滚后仍绿 | `npm run check` 末行 `check 全部通过`（`# tests 1561` / `# fail 0`）；`node scripts/common/checks/check-scripts-layout.mjs` 首行 `scripts-layout ok（104 个文件）`；`git status --short` 空 | 主 agent | 审计（reviewer-audit） | 待签 —— 待审计核目录形态、活引用与回滚证据 |
+| ③ | 三批 `git mv` 完成（98 对）；旧目录 `checks/doc/eval/lib/tools` 全清；`package.json` / `check-all` / `skills` / `tools` / `skilldependencies` 活引用同步；布局守卫接入 ⑫；`npm run check` 与各专项全绿；三批各自回滚后仍绿 | `npm run check` 末行 `check 全部通过`（`# tests 1563` / `# fail 0`）；`node scripts/common/checks/check-scripts-layout.mjs` 首行 `scripts-layout ok（104 个文件）`；`git status --short` 空 | 主 agent | 审计（reviewer-audit） | 待签 —— 待审计核目录形态、活引用与回滚证据 |
 
 ## 生成器指纹处置留痕（批 2）
 
@@ -45,9 +45,12 @@
 |---|---|
 | 迁移前 sha256 | `4379a4c6c2ce97cd2f7c1f7dbd2153acf43f4eb3c61d63b7594bbc32070deadf`（`tmp/fp-before.txt`） |
 | 迁移后 sha256 | `7afe92bda33fcc7928d0e504ffbb3fb09b79d1c048130c2968f5979efabcda5e`（`tmp/fp-after.txt`） |
-| 变化原因 | `GENERATOR_INPUTS` 指向的新路径 + `rule-questions.mjs` 注释中的命令串变更（内容哈希随动），属预期 |
-| `rule-eval-status` 结论 | `state: evaluated-fail`、`marker: present=true … matches=true`；**不含** `生成器指纹缺文件`；**未出现** `rule-changed` |
-| G0.5 处置 | 不触发：本次未新增/收尾评测轮次，未调用 `rule-clean --if-rule-changed` / `rules:apply` / `--reopen`；下次 `--init`/`--finish` 会按新指纹比对，届时若报 `rule-changed` 再走 G0.5 |
+| 变化原因 | `GENERATOR_INPUTS` 指向的新路径 + `rule-questions.mjs` 注释中的命令串变更（内容哈希随动），属预期；不涉及判据 / 输出语义 |
+| 与 marker 比对 | `rule-hash.json` 的 `generatorSha256` = `fbddbc2831db6af81c1ecda948da81f5a978083f885ebb05c3775a79ae5a584c`，与迁移后 `7afe92bd…` **不相等** → 下一次 `--init` / `--finish` 会按生成器变更拦截 |
+| `rule-eval-status` 输出 | `tmp/status.txt`：`state: evaluated-fail`；`marker: present=true sha256=c6a89826… matches=true`。**注意**：该 `matches` 只比**规则正文** sha256（`rule-eval-state.mjs:47` 的 `m.marker.sha256 === ruleSha`），**不代表**生成器指纹一致 |
+| 是否出现 `生成器指纹缺文件` | 否（三份输入文件均在新路径存在） |
+| 是否出现 `rule-changed` | 否（status 只比正文 sha，不判生成器指纹；生成器差异要到 `--init`/`--finish` 才暴露） |
+| G0.5 裁定 | 本次**不执行** G0.5：本轮未新增 / 收尾任何评测轮次，不动既有证据账与答案键；按 `skills/rule-eval/SKILL.md:60,95`，生成器变更在**下次开轮或收尾**时拦截，届时必须走 G0.5（`rule-clean --if-rule-changed` → `rules:apply` → 重签答案键 → `rule-questions check` → `rule-report --reopen`）并回写本表 |
 
 ## 填法
 

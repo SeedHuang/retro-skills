@@ -534,4 +534,4 @@ node scripts/common/checks/check-scripts-layout.mjs [--root <dir>] [--json]
 | `scripts/docs-placement/doc` | `scripts/doc` 的 3 个工具 + 3 个测试 | 6 |
 | 根层 | `scripts/check-all.mjs` | 1 |
 
-> 计数口径：`Get-ChildItem scripts -Recurse -File -Filter *.mjs` 共 99 个；`check-all.mjs` 不动，其余 98 个搬迁；新增 4 个（`repo-root.mjs` + 测试、`check-scripts-layout.mjs` + 测试）。
+> 计数口径：`Get-ChildItem scripts -Recurse -File -Filter *.mjs` 共 99 个；`check-all.mjs` 不动，其余 98 个搬迁；新增 5 个（`repo-root.mjs` + 测试、`check-scripts-layout.mjs` + 测试、`stamp-dir-name.mjs`——该文件为实现阶段因 L5 禁 skill 间 import 而新增，见 gate-record 偏差记录）。

@@ -14,7 +14,7 @@
 2	scripts\tools
 ```
 
-合计 99 个 `.mjs`。其中 `scripts/check-all.mjs` 保持根位，其余 98 个搬迁；另新增 4 个文件（`repo-root.mjs` + 测试、`check-scripts-layout.mjs` + 测试）。
+合计 99 个 `.mjs`。其中 `scripts/check-all.mjs` 保持根位，其余 98 个搬迁；另新增 5 个文件（`repo-root.mjs` + 测试、`check-scripts-layout.mjs` + 测试、`stamp-dir-name.mjs`）。
 
 ## 1 全量映射
 
