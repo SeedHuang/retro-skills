@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 // 「什么算技能目录」判据的唯一真相源（另两处消费方：skill-inspector check.mjs / validate.test.mjs。勿在本文件另写一份）
 import { listSkillDirs } from './common/checks/skill-dir.mjs'
-import { judgeRuleQuestionsGate } from './checks/rule-questions-gate.mjs'
+import { judgeRuleQuestionsGate } from './rule-eval/checks/rule-questions-gate.mjs'
 // docgen baseline 两清单（rule + agent）的共享常量——gate 的 baseline 断言从它派生，勿在本文件另写一份
 import { BASELINE_RULES, agentPaths } from '../tools/docgen/builders/agents/components/baseline.mjs'
 // 执行力度矩阵：归桶守卫 + A 组检查 + 共享项变更硬闸门 + 模式表守卫
@@ -574,7 +574,7 @@ if (scRun.status !== 0) {
 } else if (scLines.length > 1) {
   console.log(scLines[scLines.length - 1])
 }
-const auditRun = spawnSync(process.execPath, [join(root, 'scripts', 'eval', 'rule-audit-lite.mjs')], { cwd: root, encoding: 'utf8' })
+const auditRun = spawnSync(process.execPath, [join(root, 'scripts', 'rule-eval', 'eval', 'rule-audit-lite.mjs')], { cwd: root, encoding: 'utf8' })
 const auditLines = (auditRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
 if (auditLines[0]) console.log(auditLines[0])
 if (auditRun.status !== 0) {
@@ -586,12 +586,12 @@ if (auditRun.status !== 0) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑩ rule 评测资产机器路径守卫：跑 `scripts/checks/check-machine-paths.mjs`。
+// ⑩ rule 评测资产机器路径守卫：跑 `scripts/rule-eval/checks/check-machine-paths.mjs`。
 // 为什么：`d:\Seed\...` 只在本机可解析，换机/搬家后锚与命令不可复现；2026-11-14 已清一轮，本段防回潮。
 // 范围与豁免（v1 留档 / legacy-*）的唯一口径在脚本头注；计数单源 = 子进程首行 `machine-paths ok（N 个文件）`。
 // 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
 // ─────────────────────────────────────────────────────────────────────────────
-const mpRun = spawnSync(process.execPath, [join(root, 'scripts', 'checks', 'check-machine-paths.mjs')], { cwd: root, encoding: 'utf8' })
+const mpRun = spawnSync(process.execPath, [join(root, 'scripts', 'rule-eval', 'checks', 'check-machine-paths.mjs')], { cwd: root, encoding: 'utf8' })
 const mpFirst = (mpRun.stdout || '').split(/\r?\n/)[0]
 if (mpRun.stdout) console.log(mpFirst)
 if (mpRun.error) {
@@ -606,14 +606,14 @@ if (mpRun.error) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑪ rule 理解度/执行度题库门禁（S8）：跑 `scripts/eval/rule-questions.mjs check`（含 gate-check）。
+// ⑪ rule 理解度/执行度题库门禁（S8）：跑 `scripts/rule-eval/eval/rule-questions.mjs check`（含 gate-check）。
 // 软门只豁免未签署（E_KEY_SIGN）；E_COVERAGE / E_GATE 等其它错误照常判红。
 // 默认软门（答案键未签）；签署后设 RULE_QUESTIONS_HARD_GATE=1 转全量硬门。
 // 计数单源 = 子进程末行 `check ok：N 题` / `check 失败：M 个错误`。
 // 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
 // ─────────────────────────────────────────────────────────────────────────────
 const RULE_QUESTIONS_HARD = process.env.RULE_QUESTIONS_HARD_GATE === '1'
-const rqRun = spawnSync(process.execPath, [join(root, 'scripts', 'eval', 'rule-questions.mjs'), 'check', '--rule', 'evidence-before-conclusion'], { cwd: root, encoding: 'utf8' })
+const rqRun = spawnSync(process.execPath, [join(root, 'scripts', 'rule-eval', 'eval', 'rule-questions.mjs'), 'check', '--rule', 'evidence-before-conclusion'], { cwd: root, encoding: 'utf8' })
 const rqLines = (rqRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
 const rqVerdict = judgeRuleQuestionsGate({
   status: rqRun.status,
@@ -659,7 +659,7 @@ runCheck('before-after', 'agent-modeling/checks/check-before-after.mjs', /^befor
 runCheck('skill-dir', 'common/checks/check-skill-dir-single-source.mjs', /^skill-dir ok$/)
 runCheck('markdown-generation', 'common/checks/check-markdown-generation.mjs', /^markdown-generation ok/)
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
-runCheck('exec-submissions', 'checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
+runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 
 if (failed) {
   console.error('check 未通过')

@@ -59,7 +59,7 @@
 
 ## 9 修复技巧：先映射谓词，再决定改法
 
-- 每条失败先落到「哪一行代码、哪个条件」：例 `claimSubject` 失败 = `scripts/lib/fact-check.mjs:99` 的 `anchorHay.includes(subject)`。
+- 每条失败先落到「哪一行代码、哪个条件」：例 `claimSubject` 失败 = `scripts/rule-eval/lib/fact-check.mjs:99` 的 `anchorHay.includes(subject)`。
 - 改动分三类，只有前两类能改变判定：① 改谓词（代码判断）；② 换输入 / 换任务 / 换题；③ 只加提示文案（契约措辞、自检清单）。
 - 只做第 ③ 类时不得说「已修复」；只能说「减少歧义」，并预期同一批历史失败会原样复发。
 - 验证前先离线回放：把历史失败答案和历史通过答案各喂一遍新判分器，一条命令、不派 agent；产出「该拒的仍拒 / 该过的能过」两行结论。
@@ -75,18 +75,18 @@
 3. **快速验证**：改动点 1 个任务 × 1 份作答，不落盘（见「快速验证与全量验证」）。
 4. **定点重跑**：只补失败项，再重出报告（报告只读 manifest）：
    ```bash
-   node scripts/eval/rule-exec.mjs record --rule <id> --task T01 --executor E1 --elements <file>
-   node scripts/eval/rule-exec.mjs replay --rule <id> --task T01 --run <runId> --replayer R1 --items-file <file>
-   node scripts/eval/rule-exec.mjs judge  --rule <id> --task T01 --stability '<3 个变体>'
-   node scripts/eval/rule-run.mjs  record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx>
-   node scripts/eval/rule-run.mjs  judge  --rule <id> --question C16
-   node scripts/eval/rule-report.mjs --rule <id>
+   node scripts/rule-eval/eval/rule-exec.mjs record --rule <id> --task T01 --executor E1 --elements <file>
+   node scripts/rule-eval/eval/rule-exec.mjs replay --rule <id> --task T01 --run <runId> --replayer R1 --items-file <file>
+   node scripts/rule-eval/eval/rule-exec.mjs judge  --rule <id> --task T01 --stability '<3 个变体>'
+   node scripts/rule-eval/eval/rule-run.mjs  record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx>
+   node scripts/rule-eval/eval/rule-run.mjs  judge  --rule <id> --question C16
+   node scripts/rule-eval/eval/rule-report.mjs --rule <id>
    ```
 5. **全量**：只有规则正文 / `FORMAT_SPEC` / 判分器 / 任务口径这类全局判据变更才需要。
 6. **记录**：把「失败项 → 谓词 → 改动类型 → 验证结果」四列写进报告 §6.2，不要只写现象。
 
 - 反例（本轮）：v7 只加了 3 行自检文案，没动 `anchorHay.includes`；v6 的 `T01-E2-01` 回放仍失败。这一步几十秒就能做完，却先跑了一轮全量。
-- 预算边界：理解度同题在当前 `specVersion` 下计入预算的尝试超过 3 份即 `failed`（`scripts/eval/rule-run.mjs:149`）；定点重跑不能用来绕预算。
+- 预算边界：理解度同题在当前 `specVersion` 下计入预算的尝试超过 3 份即 `failed`（`scripts/rule-eval/eval/rule-run.mjs:149`）；定点重跑不能用来绕预算。
 
 ## 11 2026-11-19 补充：7 条评测经验
 
@@ -122,7 +122,7 @@
 ## 14 2026-11-21 补充：Qwen3.8-Flash 轮 5 条
 
 - **单模型视图的 modelId 必须贯穿每个调用点**：`singleModelManifestView` 对缺失键 fail-closed——`modelId=undefined` 时全部条目为 null，视图退化成 `overall=fail、statusCounts.pass=0`，不报错。报告头部与正文是两个调用点，头部漏传参数时正文照常显示 16/16，只有逐行对照才暴露矛盾。
-- 反例：`scripts/eval/rule-report.mjs:303` 调 `overallStatus` 漏传 `modelId`，三份模型报告头部全部误写「理解度 fail（pass 0 / 共 16）；执行度 fail」，到第三个模型生成时才被发现；修复后重生成三份报告（报告只读 manifest，无需重跑判定）。
+- 反例：`scripts/rule-eval/eval/rule-report.mjs:303` 调 `overallStatus` 漏传 `modelId`，三份模型报告头部全部误写「理解度 fail（pass 0 / 共 16）；执行度 fail」，到第三个模型生成时才被发现；修复后重生成三份报告（报告只读 manifest，无需重跑判定）。
 - **计时命令要先试跑再派发执行者**：PowerShell 5 不支持 `Get-Date -AsUTC`，报错发生在与派发同一批的并行调用里，起始时间当场丢失且无法事后补测（伪造 duration 违反只判不改）。缺计时就按 `duration_ms=0` 落账并在 §6 标注，不得回填估算值。
 - 反例：T02-E1 的 9 份 run 里混入一个 0，p50/均值被拉低；后续轮次改用 `(Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")`。
 - **编排侧 prompt 漏发格式细则会污染一次通过门**：派发文本缺了「命令锚输出首行不得含空格」这类格式规范注释行，执行者首提被拒——门 fail 归因是编排偏差，不是模型失误；不写进 §6.2 就会被读成模型第一反应不合规。

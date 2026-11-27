@@ -1,6 +1,6 @@
 # rule 四维评测报告（{{rule}}，{{totalCases}} 条用例）
 
-> 状态：{{status}}｜数据段由 `scripts/eval/rule-report.mjs` 生成于 {{generatedAt}}
+> 状态：{{status}}｜数据段由 `scripts/rule-eval/eval/rule-report.mjs` 生成于 {{generatedAt}}
 > 对象：{{ruleFile}}
 > 主模型：{{model}}
 > 口径：`scs eval rule`（{{scsVersion}}）；四维 = 理解度 / 执行度 / token 成本 / 执行性能

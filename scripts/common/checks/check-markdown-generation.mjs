@@ -32,20 +32,20 @@ export const ALLOWLIST = [
 
   // 以下按 spec §12.1 脚注追加，均收紧到「文件 + 命中规则」，不整文件放行。
   // 一、B 类误报：目录名后缀 / console 前缀 / 输出前缀 / 比较符，不是 Markdown 结构
-  { file: 'scripts/lib/rule-eval-state.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
-  { file: 'scripts/lib/report-dirs.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
-  { file: 'scripts/eval/rule-clean.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
-  { file: 'scripts/eval/rule-eval-session.mjs', rule: 'bullet-splice', reason: 'console.log 输出前缀，非 Markdown 文件' },
+  { file: 'scripts/rule-eval/lib/rule-eval-state.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
+  { file: 'scripts/rule-eval/lib/report-dirs.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
+  { file: 'scripts/rule-eval/eval/rule-clean.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
+  { file: 'scripts/rule-eval/eval/rule-eval-session.mjs', rule: 'bullet-splice', reason: 'console.log 输出前缀，非 Markdown 文件' },
   { file: 'tools/docgen/builders/cli.mjs', rule: 'bullet-splice', reason: 'diff 人读输出前缀（stdout），非 Markdown 文件' },
   { file: 'tools/docgen/models/rules/types/schema.mjs', rule: 'quote-splice', reason: '判据标签里的比较符（`>` / `>=`），非 Markdown 引用' },
   // 二、解析/写入侧非目标（spec §1.4 非目标 1）
   { file: 'tools/review-ledger/fill.mjs', rule: 'table-row-splice', reason: 'review-ledger 解析/写入侧，spec §1.4 非目标 1' },
   // 三、本单范围外：执行派发文本（PRD M1–M13 未列）
-  { file: 'scripts/eval/rule-exec.mjs', rule: 'bullet-splice', reason: '执行派发文本（prompt）拼接，不在本单迁移范围' },
+  { file: 'scripts/rule-eval/eval/rule-exec.mjs', rule: 'bullet-splice', reason: '执行派发文本（prompt）拼接，不在本单迁移范围' },
 
   // A 类文件的必要行级豁免（表头/分隔行在静态模板资产内，本行只拼行体）
-  { file: 'scripts/eval/rule-report.mjs', line: 172, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
-  { file: 'scripts/eval/rule-report.mjs', line: 185, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
+  { file: 'scripts/rule-eval/eval/rule-report.mjs', line: 173, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
+  { file: 'scripts/rule-eval/eval/rule-report.mjs', line: 186, rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
 ]
 
 const SKIP_SEGMENTS = new Set(['node_modules', 'docs', 'skills', 'fixtures', '.git', '.superpowers', 'tmp'])
