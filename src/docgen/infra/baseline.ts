@@ -6,20 +6,44 @@ import { join } from 'node:path'
 import { dataRoot, loadModel, readAux, readJson } from './load.ts'
 import { renderModel } from './render.ts'
 
-const json = (v) => JSON.stringify(v)
+// kind 声明的最小面（本模块只读这几项；`layout` 供 render 侧分段）
+interface KindDecl {
+  name: string
+  dir: string
+  dataDir: string
+  shared?: string | null
+  layout: (type: string) => string[]
+  baseline?: { fields?: string[]; snapshot?: (ctx: SnapshotContext) => Record<string, unknown> } | null
+}
 
-function pick(snapshot, fields) {
-  const out = {}
+// 快照入参：基线钩子只读这几项（由本模块组好传下去）
+interface SnapshotContext {
+  kind: KindDecl
+  id: string
+  model: Record<string, unknown>
+  modelPath: string
+  testcase: Record<string, unknown> | null
+  testcasePath: string | null
+  render: () => { type: string | null; text: string; lines: number }
+}
+
+// 基线比对结论
+interface BaselineFinding { code: string; file: string; message: string }
+
+const json = (v: unknown): string => JSON.stringify(v)
+
+function pick(snapshot: Record<string, unknown> | undefined, fields: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
   for (const f of fields) out[f] = snapshot?.[f]
   return out
 }
 
-export function baselinePath(kind, id) {
+export function baselinePath(kind: KindDecl, id: string): string {
   const root = dataRoot(kind)
   return existsSync(join(root, id, 'index.json')) ? join(root, id, '_baseline.json') : join(root, `${id}._baseline.json`)
 }
 
-export function snapshot(kind, id) {
+export function snapshot(kind: KindDecl, id: string): Record<string, unknown> {
   const root = dataRoot(kind)
   const modelPath = existsSync(join(root, id, 'index.json')) ? join(root, id, 'index.json') : join(root, `${id}.json`)
   const testcase = readAux(kind, id, 'testcase')
@@ -38,13 +62,13 @@ export function snapshot(kind, id) {
   return model
 }
 
-export function baselineWrite(kind, id) {
+export function baselineWrite(kind: KindDecl, id: string): string {
   const path = baselinePath(kind, id)
   writeFileAtomic(path, JSON.stringify(snapshot(kind, id), null, 2) + '\n')
   return path
 }
 
-export function baselineCheck(kind, id) {
+export function baselineCheck(kind: KindDecl, id: string): BaselineFinding[] {
   const path = baselinePath(kind, id)
   if (!existsSync(path)) return [{ code: 'Mismatch', file: path, message: '基线缺失' }]
   const frozen = readJson(path)

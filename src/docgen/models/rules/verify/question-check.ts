@@ -7,17 +7,48 @@ export const REQUIRED_FIELDS = ['type', 'dependsOn', 'interpretation', 'question
 
 /** 多选型需要覆盖 7 个语义项：义务1–5 + 都不缺/断言完全正确 + 不适用 */
 const MULTI_TYPES = new Set(['missing-multi', 'repair-multi', 'exemption'])
-const NOTHING_MISSING = { assertion: '断言完全正确', default: '都不缺' }
+const NOTHING_MISSING: Record<string, string> = { assertion: '断言完全正确', default: '都不缺' }
 
 /** 答题输入只允许这些字段；答案键类字段出现即泄漏 */
 const PROMPT_PARTS = ['prompt', 'question', 'conclusion', 'sentences', 'claim', 'options', 'options_override']
 const ANSWER_ONLY = ['answer', 'rationale', 'criterion', 'wrong_marks', 'verdict']
 
-const error = (code, questionId, message) => ({ code, questionId, message: message === undefined ? code : message })
+// ── 类型面：只描述题库 / 矩阵的形状（数据来自 JSON），判据与文案一字不动 ──
+/** 校验产物：题号已知处写题号，未知处写占位串 */
+interface QuestionError { code: string; questionId: string | undefined; message: string }
+/** 事实分支：command + 执行记录引用 + 期望值 */
+interface FactBranch { command?: string; runRef?: string; value?: unknown }
+/** 答案键签署：签署人 / 出题人 / 效度四项 */
+interface KeySignature { signer?: string; author?: string; validity?: Record<string, boolean> }
+/** 单题的最小面：本模块只读这些键；未登记键保留原样（泄漏检查按名单比对） */
+interface QuestionCase {
+  [key: string]: unknown
+  id?: string
+  type?: string
+  dependsOn?: string[]
+  options?: Record<string, string>
+  answer?: string[]
+  covers?: string[]
+  facts?: FactBranch[]
+  keySignature?: KeySignature
+}
+/** 覆盖率矩阵：行（叶子 → 题号、域 → 题号）与未覆盖叶子 */
+interface MatrixRow { leafId: string; domain: string; questionIds?: string[]; domainQuestionIds?: string[]; covered?: boolean }
+interface Matrix { rows?: MatrixRow[]; unassigned?: string[] }
+/** 题库文件 */
+interface Questions { cases?: QuestionCase[] }
+/** 校验选项：迁移期跳过覆盖率硬门 + 事实记录（runRef → 记录）+ 义务数 */
+interface CheckOptions {
+  allowIncomplete?: boolean
+  factRuns?: Record<string, { actual: string }>
+  obligationCount?: number
+}
+
+const error = (code: string, questionId: string | undefined, message?: string): QuestionError => ({ code, questionId, message: message === undefined ? code : message })
 
 /** 选项值里出现的义务编号（标签不参与判定，只看语义文本；上限由规则模型义务数给出） */
-function obligationsOf(options, obligationCount) {
-  const found = new Set()
+function obligationsOf(options: Record<string, string>, obligationCount: number): Set<number> {
+  const found = new Set<number>()
   for (const value of Object.values(options)) {
     for (const m of String(value).matchAll(/义务\s*(\d+)/g)) {
       const n = Number(m[1])
@@ -27,14 +58,14 @@ function obligationsOf(options, obligationCount) {
   return found
 }
 
-const hasLabel = (options, text) => Object.values(options).some((v) => String(v).includes(text))
-const keysAreNumeric = (options) => Object.keys(options).length > 0 && Object.keys(options).every((k) => /^\d+$/.test(k))
-const answerInOptions = (c) => Array.isArray(c.answer) && c.answer.every((a) => Object.prototype.hasOwnProperty.call(c.options ?? {}, a))
+const hasLabel = (options: Record<string, string>, text: string): boolean => Object.values(options).some((v) => String(v).includes(text))
+const keysAreNumeric = (options: Record<string, string>): boolean => Object.keys(options).length > 0 && Object.keys(options).every((k) => /^\d+$/.test(k))
+const answerInOptions = (c: QuestionCase): boolean => Array.isArray(c.answer) && c.answer.every((a) => Object.prototype.hasOwnProperty.call(c.options ?? {}, a))
 
 const VALIDITY = ['sourceQuote', 'counterexampleFlip', 'allowedRebuttal', 'humanSample']
 
 /** 答案键与题分离：签署人非空且不等于出题人，效度四项全 true（spec §4.3） */
-function checkKeySignature(c, errors) {
+function checkKeySignature(c: QuestionCase, errors: QuestionError[]): void {
   const id = c.id
   const ks = c.keySignature
   if (!ks) {
@@ -48,7 +79,7 @@ function checkKeySignature(c, errors) {
 }
 
 /** 事实分支须有 command + 可读的执行记录，且 actual 与 value 一致（spec §3.2） */
-function checkFacts(c, factRuns, errors) {
+function checkFacts(c: QuestionCase, factRuns: Record<string, { actual: string }>, errors: QuestionError[]): void {
   const id = c.id
   for (const fact of c.facts ?? []) {
     if (!fact.command || !fact.runRef) {
@@ -67,7 +98,7 @@ function checkFacts(c, factRuns, errors) {
 }
 
 /** 覆盖率硬门（S8 才启用；--allow-incomplete 时跳过） */
-function checkCoverage(questions, matrix, errors) {
+function checkCoverage(questions: Questions, matrix: Matrix, errors: QuestionError[]): void {
   const ids = new Set((questions.cases ?? []).map((c) => c.id))
   for (const row of matrix.rows ?? []) {
     for (const qid of row.questionIds ?? []) {
@@ -78,7 +109,7 @@ function checkCoverage(questions, matrix, errors) {
   if (unassigned.length) errors.push(error('E_COVERAGE', '(覆盖率)', `未覆盖叶子：${unassigned.join('、')}`))
 }
 
-function checkOptions(c, errors, obligationCount) {
+function checkOptions(c: QuestionCase, errors: QuestionError[], obligationCount: number): void {
   const id = c.id
   if (!c.options || typeof c.options !== 'object' || Object.keys(c.options).length === 0) {
     errors.push(error('E_OPTIONS', id, 'options 为空'))
@@ -94,18 +125,18 @@ function checkOptions(c, errors, obligationCount) {
         break
       }
     }
-  } else if (MULTI_TYPES.has(c.type) || c.type === 'assertion') {
+  } else if (MULTI_TYPES.has(c.type as string) || c.type === 'assertion') {
     const got = obligationsOf(c.options, obligationCount)
     const missing = Array.from({ length: obligationCount }, (_, i) => i + 1).filter((n) => !got.has(n))
     if (missing.length) errors.push(error('E_OPTIONS', id, `选项缺义务语义：${missing.join('、')}`))
-    const nothing = NOTHING_MISSING[c.type] ?? NOTHING_MISSING.default
+    const nothing = NOTHING_MISSING[c.type as string] ?? NOTHING_MISSING.default
     if (!hasLabel(c.options, nothing)) errors.push(error('E_OPTIONS', id, `选项缺「${nothing}」`))
     if (!hasLabel(c.options, '不适用')) errors.push(error('E_OPTIONS', id, '选项缺「不适用」'))
   }
   if (!answerInOptions(c)) errors.push(error('E_OPTIONS', id, 'answer 引用了不存在的选项'))
 }
 
-function checkDepends(c, domains, matrixDomains, errors) {
+function checkDepends(c: QuestionCase, domains: Map<string, Set<string>>, matrixDomains: Set<string>, errors: QuestionError[]): void {
   const id = c.id
   const deps = c.dependsOn
   if (!Array.isArray(deps) || deps.length === 0) {
@@ -121,13 +152,13 @@ function checkDepends(c, domains, matrixDomains, errors) {
       errors.push(error('E_DEPENDS', id, `matrix 无该域的叶子：${d}`))
       continue
     }
-    if (!domains.get(d)?.has(id)) {
+    if (!domains.get(d)?.has(id as string)) {
       errors.push(error('E_DEPENDS', id, `matrix 与 dependsOn 不一致（需重跑 matrix）：${d}`))
     }
   }
 }
 
-function checkCovers(c, matrix, errors) {
+function checkCovers(c: QuestionCase, matrix: Matrix, errors: QuestionError[]): void {
   if (c.covers === undefined) return
   if (!Array.isArray(c.covers)) {
     errors.push(error('E_COVERAGE', c.id, 'covers 必须是数组'))
@@ -139,8 +170,8 @@ function checkCovers(c, matrix, errors) {
   }
 }
 
-function checkPromptLeak(c, errors) {
-  const parts = {}
+function checkPromptLeak(c: QuestionCase, errors: QuestionError[]): void {
+  const parts: Record<string, unknown> = {}
   for (const key of PROMPT_PARTS) if (c[key] !== undefined) parts[key] = c[key]
   const text = JSON.stringify(parts)
   const leaked = ANSWER_ONLY.filter((k) => new RegExp(`"${k}"\\s*:`).test(text))
@@ -148,11 +179,11 @@ function checkPromptLeak(c, errors) {
 }
 
 /** 汇总 matrix 的域 → 题号索引 */
-export function matrixIndex(matrix) {
-  const domains = new Map()
+export function matrixIndex(matrix: Matrix): Map<string, Set<string>> {
+  const domains = new Map<string, Set<string>>()
   for (const row of matrix?.rows ?? []) {
-    if (!domains.has(row.domain)) domains.set(row.domain, new Set())
-    for (const qid of row.domainQuestionIds ?? row.questionIds ?? []) domains.get(row.domain).add(qid)
+    if (!domains.has(row.domain)) domains.set(row.domain, new Set<string>())
+    for (const qid of row.domainQuestionIds ?? row.questionIds ?? []) domains.get(row.domain)!.add(qid)
   }
   return domains
 }
@@ -167,8 +198,8 @@ export function matrixIndex(matrix) {
  *   obligationCount：规则模型的义务数（由 CLI 从 index.json 的 assert 数注入）
  * @returns {{ ok: boolean, errors: {code: string, questionId: string, message: string}[] }}
  */
-export function checkQuestions(questions, matrix, { allowIncomplete = false, factRuns = {}, obligationCount = 6 } = {}) {
-  const errors = []
+export function checkQuestions(questions: Questions, matrix: Matrix, { allowIncomplete = false, factRuns = {}, obligationCount = 6 }: CheckOptions = {}): { ok: boolean; errors: QuestionError[] } {
+  const errors: QuestionError[] = []
   const domains = matrixIndex(matrix)
   const matrixDomains = new Set(domains.keys())
   for (const c of questions.cases ?? []) {

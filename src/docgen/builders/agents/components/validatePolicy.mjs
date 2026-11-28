@@ -13,7 +13,7 @@ import * as PTH from '../policy/definitions/paths.ts';
 import { writeScopes } from '../policy/definitions/writeScopes.ts';
 import { SEAT_POLICY } from '../policy/seat-policy.ts';
 import { SLOTS, assertTemplatePure, slotValues } from './renderBoundary.ts';
-import { toolsForSeat } from './patternRegistry.mjs';
+import { toolsForSeat } from './patternRegistry.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // 报文路径一律仓内 POSIX 相对路径（spec:197）：首行会被贴进日志与账本，禁绝对路径 / 盘符 / file://

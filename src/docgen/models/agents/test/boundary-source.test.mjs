@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.mjs'
 import { renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
-import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.mjs'
+import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { splitSections } from '../../../../../src/execution-matrix/check-agent.mjs'
 

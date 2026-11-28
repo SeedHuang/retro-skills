@@ -7,7 +7,7 @@
 // （PRD `docs/prd/20261105182104-rule-refactor/prd/stage-2-new-mode-pilot.md` §1 步骤 1–2）
 import { listSeats } from '../../../models/agents/source.mjs';
 import { kind as ruleKind } from '../../../models/rules/kind.mjs';
-import { publishedIds } from '../../../infra/artifacts.mjs';
+import { publishedIds } from '../../../infra/artifacts.ts';
 import { agentCardPath, ruleDocPath } from '../../../../layout.mjs';
 
 // rule 清单不再写死：条数与内容一律由 rules.json 派生（新增 = 在 rules.json 加 id，代码零改动）

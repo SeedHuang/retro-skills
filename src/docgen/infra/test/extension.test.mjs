@@ -7,7 +7,7 @@ import { kind } from './fixtures/skill-kind/kind.ts'
 import { loadModel } from '../load.ts'
 import { renderModel } from '../render.ts'
 import { verifyModel, validateModel } from '../verify.mjs'
-import { baselineCheck } from '../baseline.mjs'
+import { baselineCheck } from '../baseline.ts'
 import { gate } from '../gate.mjs'
 
 test('空插件夹具：五个函数全跑通', () => {

@@ -2,7 +2,7 @@
 // 判据：白黑名单互斥；both 必须写清 default 与 precedence；渲染必须带默认封闭语。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { check, evalCond, renderObligation } from '../types/schema.mjs'
+import { check, evalCond, renderObligation } from '../types/schema.ts'
 
 const node = (over) => ({ label: '命令', field: 'command', op: 'notForbiddenCommand', probe: { kind: 'manual' }, ...over })
 const allows = (n, cmd) => evalCond(n, { command: cmd })

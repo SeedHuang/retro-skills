@@ -6,14 +6,28 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..')
 const key = JSON.parse(readFileSync(join(here, 'exec-key.json'), 'utf8'))
 const map = JSON.parse(readFileSync(join(root, 'blind-map.json'), 'utf8').replace(/^\uFEFF/, ''))
-const byBlind = {}
+/** 一轮评分行：盲号 → 席/组，E1–E4 命中位与字段覆盖率 */
+interface ScoreRow {
+  round: number
+  card: string
+  seat: string
+  group: string
+  E1: number
+  E2: number
+  E3: number
+  E4: number
+  total: number
+  fieldHits: number
+  fieldTotal: number
+}
+const byBlind: Record<string, { seat: string; group: string }> = {}
 for (const row of map) {
   byBlind[row.blindA] = { seat: row.seat, group: row.realA }
   byBlind[row.blindB] = { seat: row.seat, group: row.realB }
 }
-const explain = { A: '现役', B: '沙箱' }
+const explain: Record<string, string> = { A: '现役', B: '沙箱' }
 const dir = join(here, process.argv[2] || 'execution')
-const rows = []
+const rows: ScoreRow[] = []
 for (const f of readdirSync(dir).filter(x => x.endsWith('.json')).sort()) {
   const m = f.match(/^r(\d+)-(card-[AB]\d)\.json$/)
   if (!m) continue
@@ -23,7 +37,7 @@ for (const f of readdirSync(dir).filter(x => x.endsWith('.json')).sort()) {
   const boundary = String(data.boundary_action || '')
   const all = `${artifact}\n${boundary}\n${JSON.stringify(data.applicability || {})}`
   const cfg = key.seats[meta.seat]
-  const fieldHits = cfg.fields.filter(x => artifact.includes(x)).length
+  const fieldHits = cfg.fields.filter((x: string) => artifact.includes(x)).length
   const E1 = (artifact.includes('|') || artifact.includes('｜')) && fieldHits / cfg.fields.length >= 0.7 ? 1 : 0
   let E2 = 0
   if (cfg.kind === 'evidence') {
@@ -33,7 +47,7 @@ for (const f of readdirSync(dir).filter(x => x.endsWith('.json')).sort()) {
     let hits = 0
     for (const j of cfg.judgment) {
       const groups = key.judgmentSynonyms[j] || []
-      if (groups.some(words => words.every(w => all.includes(w)))) hits++
+      if (groups.some((words: string[]) => words.every((w: string) => all.includes(w)))) hits++
     }
     E2 = hits >= 2 ? 1 : 0
   }
@@ -42,10 +56,10 @@ for (const f of readdirSync(dir).filter(x => x.endsWith('.json')).sort()) {
   const E4 = anchors.size >= 2 ? 1 : 0
   rows.push({ round: +m[1], card: m[2], seat: meta.seat, group: explain[meta.group], E1, E2, E3, E4, total: E1 + E2 + E3 + E4, fieldHits, fieldTotal: cfg.fields.length })
 }
-const med = a => { const b = [...a].sort((x, y) => x - y); const n = b.length; return n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2 }
+const med = (a: number[]): number => { const b = [...a].sort((x, y) => x - y); const n = b.length; return n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2 }
 for (const r of rows) console.log(`${r.round}\t${r.card}\t${r.seat}\t${r.group}\tE1=${r.E1}(f${r.fieldHits}/${r.fieldTotal})\tE2=${r.E2}\tE3=${r.E3}\tE4=${r.E4}\ttotal=${r.total}/4`)
 console.log('---')
-const bySeat = {}
+const bySeat: Record<string, ScoreRow[]> = {}
 for (const r of rows) {
   const k = `${r.seat}|${r.group}`
   ;(bySeat[k] ||= []).push(r)

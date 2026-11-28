@@ -3,7 +3,7 @@
 // 输出：首行 `skill-criteria N 条 / 绿 M / 红 K`；末行 `skill-criteria ok`；红档 exit 1。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { check, checkTestcase, judge } from '../../../src/docgen/models/rules/types/schema.mjs'
+import { check, checkTestcase, judge } from '../../../src/docgen/models/rules/types/schema.ts'
 import { REPO } from '../lib/repo-root.mjs'
 
 const ROOT = REPO

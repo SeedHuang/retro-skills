@@ -2,7 +2,7 @@
 // 抽取器（rule-exec 的 claimRuleLeaves）按合取语义单取该叶子交给 fact-check，位置放错会与模型判据两张皮
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { check, renderObligation } from '../types/schema.mjs'
+import { check, renderObligation } from '../types/schema.ts'
 
 const claim = (over = {}) => ({ name: '拒绝类主体取条件短语', field: 'claimSubject', op: 'eq', value: '未授权不查', ...over })
 

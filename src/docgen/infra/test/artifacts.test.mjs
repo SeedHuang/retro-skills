@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { inventory, publishedIds, compare, unregistered, writeArtifact } from '../artifacts.mjs'
+import { inventory, publishedIds, compare, unregistered, writeArtifact } from '../artifacts.ts'
 
 function fixture({ register } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'infra-art-'))

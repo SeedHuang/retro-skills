@@ -43,7 +43,7 @@ test('叶子形状与域取自模型字段，且域不越出 PRD §5 取值域',
     assert.equal(typeof leaf.manual, 'boolean')
     assert.match(leaf.source, /^index\.json:\d+$|\.md:\d+$/)
   }
-  const formCmd = doc.leaves.find((l) => l.leafId === 'L-R1-FORM-CMD')
+  const formCmd = doc.leaves.find((l) => l.leafId === 'L-R1-FORM-CMD')!
   assert.deepEqual(
     { domain: formCmd.domain, path: formCmd.path, kind: formCmd.kind, form: formCmd.form, manual: formCmd.manual },
     { domain: 'D-锚形态', path: 'assert[0].allOf[1]', kind: 'matches', form: 'command', manual: false },
@@ -51,8 +51,8 @@ test('叶子形状与域取自模型字段，且域不越出 PRD §5 取值域',
 })
 
 test('unless 子句单独成叶：不含统计数字 / 已查到结果', () => {
-  const exemptNum = doc.leaves.find((l) => l.leafId === 'L-R4-EXEMPT-NUM')
-  const exemptHit = doc.leaves.find((l) => l.leafId === 'L-R5-EXEMPT-HIT')
+  const exemptNum = doc.leaves.find((l) => l.leafId === 'L-R4-EXEMPT-NUM')!
+  const exemptHit = doc.leaves.find((l) => l.leafId === 'L-R5-EXEMPT-HIT')!
   assert.equal(exemptNum.path, 'assert[3].unless')
   assert.equal(exemptNum.kind, 'exemption')
   assert.equal(exemptNum.domain, 'D-数字')

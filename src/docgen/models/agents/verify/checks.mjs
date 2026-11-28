@@ -4,7 +4,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tierOfCapabilities, TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
-import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.mjs'
+import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
 import { expand, shared as defaultShared, skillsRoot } from './expand.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))

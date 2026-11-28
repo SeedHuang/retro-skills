@@ -41,7 +41,7 @@
     "baseline:update": "node src/docgen/models/agents/scripts/update-baseline.mjs --all",
     "measure:ledger": "node src/review-ledger/scripts/measure-token-efficiency.mjs",
     "measure:ledger:check": "node src/review-ledger/scripts/measure-token-efficiency.mjs --check",
-    "reproduce:agent-model-four-dim": "node src/eval-repro/agent-model-four-dim/reproduce.mjs"
+    "reproduce:agent-model-four-dim": "node src/eval-repro/agent-model-four-dim/reproduce.ts"
   },
   "dependencies": {
     "@seedhuang/retro-skills-utils": "~0.1.0"

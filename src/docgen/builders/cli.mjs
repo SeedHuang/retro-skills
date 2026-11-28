@@ -15,14 +15,14 @@ import { RENDERED_RULES, renderedRuleAssets, renderRenderedRule } from './agents
 import { validatePolicy } from './agents/components/validatePolicy.mjs';
 import { exitCodeFor } from './cli/exitCodes.ts';
 import { parseArgs, VALUE, BOOL } from './cli/args.ts';
-import { dumpPolicy } from './agents/components/dumpPolicy.mjs';
+import { dumpPolicy } from './agents/components/dumpPolicy.ts';
 import { writeFileAtomic } from '@seedhuang/retro-skills-utils/fs/atomic-write';
 import { kind as ruleKind } from '../models/rules/kind.mjs';
 import { casesOf } from '../models/rules/verify/checks.mjs';
-import { baselineWrite, baselineCheck } from '../infra/baseline.mjs';
+import { baselineWrite, baselineCheck } from '../infra/baseline.ts';
 import { listIds } from '../infra/load.ts';
 import { gate as runGate } from '../infra/gate.mjs';
-import { publishedIds, writeArtifact } from '../infra/artifacts.mjs';
+import { publishedIds, writeArtifact } from '../infra/artifacts.ts';
 import { spawnSync } from 'node:child_process';
 
 // 对外仍从 cli 导出（既有测试/调用方按 cli.mjs 取渲染器）；实现已移入 components/renderByName.mjs

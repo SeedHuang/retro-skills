@@ -4,6 +4,9 @@ import { table, tableLines, renderTableLines, toLines, RenderError } from '@seed
 import { text, bold, italic, inlineCode, link, code, hr, renderDocument, md, h1, para, blank } from '@seedhuang/retro-skills-utils/markdown'
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows'
 
+// 库抛错的形状（`assert.throws` 的断言回调只看这两项）
+type LibError = { code: string; message: string }
+
 test('table 缺省 compact、末尾单换行', () => {
   assert.equal(table({ headers: ['a', 'b'], rows: [['1', '2']] }), '| a | b |\n|---|---|\n| 1 | 2 |\n')
 })
@@ -14,10 +17,11 @@ test('列数守卫', () => {
   assert.throws(() => table({ headers: ['a', 'b'], rows: [['1']] }), (e) => e instanceof RenderError && e.code === 'TABLE_WIDTH')
 })
 test('非数组行提示「非数组」', () => {
-  assert.throws(() => table({ headers: ['a'], rows: [null] }), (e) => e.code === 'TABLE_WIDTH' && /非数组/.test(e.message))
+  // 第 1 行故意不是数组（被测守卫的输入）：`as never` 只作用于类型，运行时仍是 null
+  assert.throws(() => table({ headers: ['a'], rows: [null as never] }), (e) => (e as LibError).code === 'TABLE_WIDTH' && /非数组/.test((e as LibError).message))
 })
 test('raw 单元格破表守卫', () => {
-  assert.throws(() => table({ headers: ['x'], rows: [[{ raw: 'a|b' }]] }), (e) => e.code === 'TABLE_RAW_PIPE')
+  assert.throws(() => table({ headers: ['x'], rows: [[{ raw: 'a|b' }]] }), (e) => (e as LibError).code === 'TABLE_RAW_PIPE')
 })
 test('切行口径', () => {
   assert.deepEqual(toLines(''), [])
@@ -51,7 +55,7 @@ test('link 非法字符抛 INLINE_LINK', () => {
 })
 test('code / hr', () => {
   assert.equal(code('js', 'const a=1'), '```js\nconst a=1\n```')
-  assert.throws(() => code('js', 'a\n```\nb'), (e) => e.code === 'CODE_FENCE')
+  assert.throws(() => code('js', 'a\n```\nb'), (e) => (e as LibError).code === 'CODE_FENCE')
   assert.equal(hr(), '---')
 })
 test('renderDocument 与 md 链', () => {

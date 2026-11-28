@@ -2,7 +2,7 @@ import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { SEATS } from '../../../builders/agents/policy/definitions/seats.ts'
 import { writeScopes } from '../../../builders/agents/policy/definitions/writeScopes.ts'
 import { renderAuthority, renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
-import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.mjs'
+import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { h1, h2, para, notes, bullets, blank, raw } from '@seedhuang/retro-skills-utils/markdown'
 
 const cn = (a, b) => (/[A-Za-z0-9)]$/.test(a) ? a + ' ' + b : a + b)

@@ -1,5 +1,5 @@
 // rule 模型类型声明（spec §7.2）：语义校验复用 schema.check，不复制算子
-import { check } from './schema.mjs'
+import { check } from './schema.ts'
 
 export const RuleModel = {
   typeName: 'RuleModel',

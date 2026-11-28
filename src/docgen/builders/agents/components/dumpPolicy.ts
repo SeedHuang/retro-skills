@@ -11,11 +11,14 @@ import * as ART from '../policy/definitions/artifacts.ts';
 import * as SEATS from '../policy/definitions/seats.ts';
 import { SLOTS, slotValues } from './renderBoundary.ts';
 
+// 每席快照：`display` 是显示名，`expanded` 是 15 个槽值（顺序同 SLOTS）
+type SeatDump = { display: string | null | undefined; expanded: (string | null | undefined)[] };
+
 // `dir` 保留 Interface（`dumpPolicy(dir)`）：定义层按模块自身位置解析，CLI 在副本进程内运行时 cwd / 模块
 // 都指向该副本，故本批不按 dir 另取数；不得借此写盘。
-export function dumpPolicy(_dir = process.cwd()) {
+export function dumpPolicy(_dir: string = process.cwd()) {
   void _dir;
-  const seats = {};
+  const seats: Record<string, SeatDump> = {};
   for (const slug of Object.keys(SEATS.SEATS)) {
     const values = slotValues(slug);
     seats[slug] = { display: values.SEAT, expanded: SLOTS.map((k) => values[k]) };

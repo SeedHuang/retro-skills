@@ -1,7 +1,7 @@
 // agent kind 契约声明（spec §3.1）：数据、类型、段、基线、产物与入口全部由此驱动 infra。
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ReviewerModel, AuditorModel, RespondentModel } from './types/derived.mjs'
+import { ReviewerModel, AuditorModel, RespondentModel } from './types/derived.ts'
 import { makeHelpers, sections as rawSections } from './render/sections.mjs'
 import { TYPE_SECTIONS, BLOCK_SECTIONS } from './render/index.mjs'
 import { expandOwn } from './verify/expand.ts'

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RuleModel } from './types/index.mjs'
-import { judge } from './types/schema.mjs'
+import { judge } from './types/schema.ts'
 import { renderBody } from './render/body.mjs'
 import { checks, kindChecks } from './verify/checks.mjs'
 

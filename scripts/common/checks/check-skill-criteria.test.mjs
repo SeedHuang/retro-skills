@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
-import { check, judge } from '../../../src/docgen/models/rules/types/schema.mjs'
+import { check, judge } from '../../../src/docgen/models/rules/types/schema.ts'
 import { REPO } from '../lib/repo-root.mjs'
 
 const ROOT = REPO

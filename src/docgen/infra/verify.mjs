@@ -2,8 +2,8 @@
 // type=null 短路；finding 只补缺省 file；不跑 kindChecks（由 gate 调）。
 import { dataRoot, loadModel, loadShared, resolveEntry } from './load.ts'
 import { detect, normalizeFindings } from './types.ts'
-import { baselineCheck } from './baseline.mjs'
-import { publishedIds } from './artifacts.mjs'
+import { baselineCheck } from './baseline.ts'
+import { publishedIds } from './artifacts.ts'
 
 const withFile = (f, file) => (f.file ? f : { ...f, file })
 

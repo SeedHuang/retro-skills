@@ -50,7 +50,7 @@
       "scope": [
         "docs/superpowers/specs/2026-10-25-docgen-policy-single-source-design.md",
         "docs/superpowers/specs/2026-10-25-docgen-policy-single-source-design-testcase.md",
-        "src/docgen/builders/agents/components/patternRegistry.mjs"
+        "src/docgen/builders/agents/components/patternRegistry.ts"
       ]
     },
     {

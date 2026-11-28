@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync,
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
 import { DOMAINS } from '../../../src/docgen/models/rules/verify/predicates.ts'
-import { FACT_CLAIM_FIELDS } from '../../../src/docgen/models/rules/types/schema.mjs'
+import { FACT_CLAIM_FIELDS } from '../../../src/docgen/models/rules/types/schema.ts'
 import { verifyFact } from '../lib/fact-check.mjs'
 import { listJsonFiles, readTextFile } from '../../common/lib/scan.mjs'
 // 锚形态判据单源：与 wrap-answer 共用，禁止两套正则

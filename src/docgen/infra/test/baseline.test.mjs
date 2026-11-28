@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { baselinePath, snapshot, baselineWrite, baselineCheck } from '../baseline.mjs'
+import { baselinePath, snapshot, baselineWrite, baselineCheck } from '../baseline.ts'
 
 function fixture({ nested = false, snapshotFn = null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'infra-base-'))

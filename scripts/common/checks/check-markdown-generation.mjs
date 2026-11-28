@@ -38,7 +38,7 @@ export const ALLOWLIST = [
   { file: 'scripts/rule-eval/eval/rule-clean.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
   { file: 'scripts/rule-eval/eval/rule-eval-session.mjs', rule: 'bullet-splice', reason: 'console.log 输出前缀，非 Markdown 文件' },
   { file: 'src/docgen/builders/cli.mjs', rule: 'bullet-splice', reason: 'diff 人读输出前缀（stdout），非 Markdown 文件' },
-  { file: 'src/docgen/models/rules/types/schema.mjs', rule: 'quote-splice', reason: '判据标签里的比较符（`>` / `>=`），非 Markdown 引用' },
+  { file: 'src/docgen/models/rules/types/schema.ts', rule: 'quote-splice', reason: '判据标签里的比较符（`>` / `>=`），非 Markdown 引用' },
   // 二、解析/写入侧非目标（spec §1.4 非目标 1）
   { file: 'src/review-ledger/fill.mjs', rule: 'table-row-splice', reason: 'review-ledger 解析/写入侧，spec §1.4 非目标 1' },
   // 三、本单范围外：执行派发文本（PRD M1–M13 未列）

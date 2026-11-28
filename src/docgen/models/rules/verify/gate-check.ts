@@ -7,10 +7,29 @@ const FOUR = ['when', 'action', 'target', 'doneValue']
 const VAGUE = ['看情况', '合理', '适当']
 const READER_CONTEXT = 'no-repo-context'
 
+// ── 类型面：只描述题库 / leaves 的形状（数据来自 JSON），判据与文案一字不动 ──
+/** 门的形状：四问 + 校准标记（缺 status 由 `!STATUSES.includes` 判红，故按必填声明） */
+interface Gate {
+  followupCount: number
+  status: string
+  readerContext?: string
+  fourQuestions?: Record<string, string>
+  aiFilterCalibrated?: boolean
+}
+/** 单题的最小面：本模块只读 id / dependsOn / gate */
+interface QuestionCase { id?: string; dependsOn?: string[]; gate?: Gate }
+/** 未决词：词 + 状态 + 影响域 */
+interface UnresolvedWord { word: string; status?: string; affects?: string[] }
+/** leaves.json 的最小面：本模块只读未决词段 */
+interface LeavesDoc { unresolvedWords?: UnresolvedWord[] }
+/** 校验产物：码 + 题号 + 文案 */
+interface GateFinding { code: string; questionId: string; message: string }
+interface GateResult { ok: boolean; errors: GateFinding[]; warnings: GateFinding[] }
+
 /** 未决词 → 受影响域（已改的词不再冻结） */
-export function blockingDomains(leavesDoc) {
+export function blockingDomains(leavesDoc: LeavesDoc): Map<string, string> {
   const words = leavesDoc?.unresolvedWords ?? UNRESOLVED_WORDS
-  const map = new Map()
+  const map = new Map<string, string>()
   for (const w of words) {
     if (w.status === '已改') continue
     for (const d of w.affects ?? []) map.set(d, w.word)
@@ -22,11 +41,11 @@ export function blockingDomains(leavesDoc) {
  * 校验每题的门字段。
  * aiFilterCalibrated=false 时四问只作快筛（记 warning），不单独判红（spec §3.5）。
  */
-export function checkGates(questions, leavesDoc) {
-  const errors = []
-  const warnings = []
+export function checkGates(questions: { cases?: QuestionCase[] }, leavesDoc: LeavesDoc): GateResult {
+  const errors: GateFinding[] = []
+  const warnings: GateFinding[] = []
   const blocked = blockingDomains(leavesDoc)
-  const err = (id, message) => errors.push({ code: 'E_GATE', questionId: id, message })
+  const err = (id: string, message: string) => errors.push({ code: 'E_GATE', questionId: id, message })
 
   for (const c of questions.cases ?? []) {
     const id = c.id ?? '(无 id)'

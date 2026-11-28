@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { expandModel } from '../source.mjs'
-import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.mjs'
+import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
 import { validateModel } from '../types/index.mjs'
 
 test('types/base：三席真实模型字段校验零错误', () => {

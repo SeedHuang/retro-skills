@@ -27,9 +27,9 @@ const REPO = resolve(repoAt >= 0 ? args[repoAt + 1] : resolve(SCRIPT_DIR, '..', 
 const KEEP = args.includes('--keep')
 const BASELINE = 'd678028' // 2026-11-11
 const ARCHIVE = 'fa67454' // 11-12 样本归档
-const norm = (s) => String(s).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trimEnd()
+const norm = (s: unknown): string => String(s).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trimEnd()
 
-function run(cmd, cmdArgs, opts = {}) {
+function run(cmd: string, cmdArgs: string[], opts: { cwd?: string } = {}): string {
   const r = spawnSync(cmd, cmdArgs, { encoding: 'utf8', ...opts })
   if (r.error) throw new Error(`${cmd} 启动失败：${r.error.message}`)
   if (r.status !== 0) throw new Error(`${cmd} ${cmdArgs.join(' ')} 失败（exit ${r.status}）：${(r.stderr || '').trim().slice(0, 300)}`)
@@ -81,17 +81,17 @@ function main() {
     copyFileSync(join(DATA_DIR, 'blind-map.json'), join(work, 'blind-map.json'))
 
     // 3) 重跑评分；保留汇总行（留档 aggregate 含汇总行），仅去掉 `---` 分隔
-    const score = (script, dir) => {
+    const score = (script: string, dir: string): string => {
       const out = run(process.execPath, [script, dir], { cwd: workRaw })
       return out.split(/\r?\n/).filter((line) => line && line !== '---').join('\n') + '\n'
     }
-    writeFileSync(join(workRaw, 'understanding-v2-score.txt'), score('score-understanding.mjs', 'understanding-v2'))
-    writeFileSync(join(workRaw, 'execution-v2-score.txt'), score('score-execution.mjs', 'execution-v2'))
+    writeFileSync(join(workRaw, 'understanding-v2-score.txt'), score('score-understanding.ts', 'understanding-v2'))
+    writeFileSync(join(workRaw, 'execution-v2-score.txt'), score('score-execution.ts', 'execution-v2'))
     const token = run(process.execPath, ['token/token-summary.mjs', 'execution-v2', 'cards-baseline'], { cwd: workRaw })
     writeFileSync(join(workRaw, 'token-v2-summary.txt'), token.split(/\r?\n/).filter(Boolean).join('\n') + '\n')
 
     // 4) 重建聚合表并比对
-    run(process.execPath, ['build-aggregate-v2.mjs'], { cwd: workRaw })
+    run(process.execPath, ['build-aggregate-v2.ts'], { cwd: workRaw })
     const expected = norm(readFileSync(join(DATA_DIR, 'aggregate-v2.csv'), 'utf8'))
     const actual = norm(readFileSync(join(workRaw, 'aggregate-v2.csv'), 'utf8'))
     if (actual !== expected) {

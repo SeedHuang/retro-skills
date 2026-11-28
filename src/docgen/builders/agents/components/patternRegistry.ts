@@ -8,6 +8,25 @@ import { renderBoundary } from './renderBoundary.ts';
 
 export const DOMAIN = '议会评审';
 
+// ── 类型面：只描述登记册与配置的形状；渲染顺序、文案一字不动 ──
+type SeatPolicyEntry = { capabilities: string[]; allowGroups: string[]; artifacts: string[] };
+/** 登记册的形状：`tools` 是档位表的同一引用（re-export），故按档名取用需索引视图 */
+interface PatternRegistry {
+  description: {
+    parliament: (role: string, when: string, domain?: string) => string;
+    handwritten: (identity: string, when: string, notWhen: string) => string;
+  };
+  identityMaster: string;
+  tools: Record<string, string[]>;
+  tierBySeat: Record<string, string | undefined>;
+  defaultTier: string;
+  boundaryBySeat: Record<string, string>;
+  outputKind: Set<string>;
+}
+
+// 索引视图（与 `renderBoundary` 同口径）：席 slug 在数据侧是字面量，运行期按字符串取用
+const POLICY_TABLE: Record<string, SeatPolicyEntry> = SEAT_POLICY;
+
 // 三个默认常量只在这里存一份（spec §7.1 C3）：渲染器与模板一律引用，禁止复制文本。
 // 默认值 = 改造前模板现句，故 14 席不带新字段时渲染逐字节不变（spec §7.6，由 gate 兜）。
 export const DEFAULT_BOUNDARY = '你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力。';
@@ -16,11 +35,11 @@ export const DEFAULT_EXPLORE_NONE = '本节不适用：本角色只交原文与�
 
 // ASCII 开头（首字符码 <128）的 role（UI 评委 / AI 评委）在派生式里前置一个空格，与迁移前现卡逐字一致（spec §3 派生式注）
 // 谓词与 testcase【DESC】判据同一口径 = 任意 ASCII，不限字母（原先 [A-Za-z] 会让数字开头 role 与判据分歧）
-const roleSep = (role) => (typeof role === 'string' && role.charCodeAt(0) < 128 ? ' ' : '');
+const roleSep = (role: string): string => (typeof role === 'string' && role.charCodeAt(0) < 128 ? ' ' : '');
 
 // domain 归一化的唯一实现（spec §7.3）：`??` 拦不住空串与全空格，非字符串会被隐式转换。
 // 回落值引用 DOMAIN 常量、不内联字面量（否则改 DOMAIN 时卡面不变，TC-D06 会抓出冲突）。
-export function resolveDomain(agent) {
+export function resolveDomain(agent: { domain?: unknown } | null | undefined): string {
   const d = typeof agent?.domain === 'string' ? agent.domain.trim() : '';
   return d || DOMAIN;
 }
@@ -33,7 +52,7 @@ export function resolveDomain(agent) {
 export const boundaryBySeat = Object.fromEntries(
   SEAT_NAMES
     .filter((s) => {
-      const caps = SEAT_POLICY[s]?.capabilities;
+      const caps = POLICY_TABLE[s]?.capabilities;
       return Array.isArray(caps) && caps.includes('write');
     })
     .map((s) => [s, renderBoundary(s)]),
@@ -41,11 +60,11 @@ export const boundaryBySeat = Object.fromEntries(
 
 // 席名 → 档位名（唯一来源 = `SEAT_POLICY` 的 capabilities，spec §3.6）：由 `SEAT_NAMES` 逐席派生，
 // **不含 `__default__`**（未登记的席仍走 defaultTier）。不再手写第二份映射。
-export const tierBySeat = Object.fromEntries(
-  SEAT_NAMES.map((s) => [s, tierOfCapabilities(SEAT_POLICY[s].capabilities)]),
+export const tierBySeat: Record<string, string | undefined> = Object.fromEntries(
+  SEAT_NAMES.map((s) => [s, tierOfCapabilities(POLICY_TABLE[s].capabilities)]),
 );
 
-export const patternRegistry = {
+export const patternRegistry: PatternRegistry = {
   description: {
     parliament: (role, when, domain = DOMAIN) => `在${domain}中担任${roleSep(role)}${role}。${when}时调用`,
     handwritten: (identity, when, notWhen) => `${identity}。${when}时调用。Do not use for ${notWhen}。`,
@@ -62,7 +81,7 @@ export const patternRegistry = {
 
 // 按席取档位名：必须用 Object.hasOwn 判自有键——`constructor` 能过 NAME_RE，
 // 直接取值会命中原型链，令 toolsForSeat 返回 undefined（spec §3.2）
-export function tierOf(name) {
+export function tierOf(name: string): string | undefined {
   return Object.hasOwn(patternRegistry.tierBySeat, name)
     ? patternRegistry.tierBySeat[name]
     : patternRegistry.defaultTier;
@@ -70,6 +89,7 @@ export function tierOf(name) {
 
 // 按席取工具数组：返回档位数组本身（共享引用，调用方不得就地 push / sort）。
 // 档位值写错时不给运行时静默兜底——由测试「tierBySeat 每个值 ∈ tools 键」在 CI 拦（spec §3.2）
-export function toolsForSeat(name) {
-  return patternRegistry.tools[tierOf(name)];
+export function toolsForSeat(name: string): string[] {
+  // 档位名必 ∈ tools 键（由测试「tierBySeat 每个值 ∈ tools 键」在 CI 拦），`as string` 只消可选性
+  return patternRegistry.tools[tierOf(name) as string];
 }

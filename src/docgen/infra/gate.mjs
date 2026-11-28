@@ -1,7 +1,7 @@
 // infra/gate.mjs —— 全 kind 只读门禁（spec §3.2 / §6.3 的纯函数部分，不含 CLI 与 env 预检）
 import { listIds } from './load.ts'
 import { verifyModel } from './verify.mjs'
-import { compare, unregistered, publishedIds, inventory } from './artifacts.mjs'
+import { compare, unregistered, publishedIds, inventory } from './artifacts.ts'
 import { renderText } from './render.ts'
 import { dataRoot } from './load.ts'
 import { relative } from 'node:path'

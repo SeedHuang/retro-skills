@@ -2,7 +2,7 @@
 // 术语挂在义务上（assert[].gloss），文案由结构派生（renderGloss）；不另建同领域模型。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { check, renderGloss } from '../types/schema.mjs'
+import { check, renderGloss } from '../types/schema.ts'
 
 const model = (gloss) => ({
   id: 'x',

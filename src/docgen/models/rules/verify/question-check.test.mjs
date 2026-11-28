@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { TYPES, checkQuestions, matrixIndex } from './question-check.mjs'
+import { TYPES, checkQuestions, matrixIndex } from './question-check.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const UNDERSTANDING = resolve(HERE, '../../../../../data/docgen/models/rules/jsons/evidence-before-conclusion/understanding')

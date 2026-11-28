@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { basename, join } from 'node:path'
-import { checkQuestions } from '../../../src/docgen/models/rules/verify/question-check.mjs'
+import { checkQuestions } from '../../../src/docgen/models/rules/verify/question-check.ts'
 import { reportRoundDirs } from './report-dirs.mjs'
 import { lockIsLive, lockPath, readLockFile } from './proc-lock.mjs'
 import { readJson, readJsonSafe as readJsonIf } from '@seedhuang/retro-skills-utils/fs/json'

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const rows = [['dimension', 'seat', 'group', 'card', 'round', 'value', 'detail']]
 
-const readLines = f => readFileSync(join(here, f), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter(x => x && !x.startsWith('---'))
+const readLines = (f: string): string[] => readFileSync(join(here, f), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter(x => x && !x.startsWith('---'))
 
 for (const line of readLines('understanding-v2-score.txt')) {
   const [round, card, seat, group, score, note = ''] = line.split('\t')
