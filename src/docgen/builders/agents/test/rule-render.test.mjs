@@ -10,7 +10,7 @@ import { execFileSync } from 'node:child_process'
 import { coldRepo, runCli } from './support/card-fixtures.ts'
 import { RENDERED_RULES, renderedRuleAssets } from '../components/renderedAssets.mjs'
 import { kind as ruleKind } from '../../../models/rules/kind.mjs'
-import { renderText } from '../../../infra/render.mjs'
+import { renderText } from '../../../infra/render.ts'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..')
 const NAME = 'evidence-before-conclusion'

@@ -9,7 +9,7 @@ import * as CMD from '../policy/definitions/commands.ts';
 import * as PTH from '../policy/definitions/paths.ts';
 import * as ART from '../policy/definitions/artifacts.ts';
 import * as SEATS from '../policy/definitions/seats.ts';
-import { SLOTS, slotValues } from './renderBoundary.mjs';
+import { SLOTS, slotValues } from './renderBoundary.ts';
 
 // `dir` 保留 Interface（`dumpPolicy(dir)`）：定义层按模块自身位置解析，CLI 在副本进程内运行时 cwd / 模块
 // 都指向该副本，故本批不按 dir 另取数；不得借此写盘。

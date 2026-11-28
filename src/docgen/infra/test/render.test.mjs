@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { renderModel, renderText } from '../render.mjs'
+import { renderModel, renderText } from '../render.ts'
 import { h1, para } from '@seedhuang/retro-skills-utils/markdown'
 
 function fixture(model, over = {}) {

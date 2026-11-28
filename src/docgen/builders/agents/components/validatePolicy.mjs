@@ -12,7 +12,7 @@ import * as SEATS from '../policy/definitions/seats.ts';
 import * as PTH from '../policy/definitions/paths.ts';
 import { writeScopes } from '../policy/definitions/writeScopes.ts';
 import { SEAT_POLICY } from '../policy/seat-policy.ts';
-import { SLOTS, assertTemplatePure, slotValues } from './renderBoundary.mjs';
+import { SLOTS, assertTemplatePure, slotValues } from './renderBoundary.ts';
 import { toolsForSeat } from './patternRegistry.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));

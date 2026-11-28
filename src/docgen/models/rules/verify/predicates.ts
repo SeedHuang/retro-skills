@@ -4,8 +4,42 @@
 /** 叶子域：PRD §5 的 dependsOn 取值域（题只用域，不用 leafId） */
 export const DOMAINS = ['R-TRIGGER', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'D-锚形态', 'D-锚内容', 'D-范围', 'D-目标', 'D-数字', 'D-查无']
 
+/** 叶子形状（spec §4.1 leaves.json 的条目）：`form` / `label` 是可选面 */
+interface Leaf {
+  leafId: string
+  domain: string
+  path: string
+  kind: string
+  form?: string
+  /** 手工例外（`path: 'manual'`）没有模型字段，故可选 */
+  field?: string
+  label?: string
+  source: string
+  manual: boolean
+}
+
+/** 谓词节点：模型 JSON 的最小面（`name` / `field` / `op` / `label`） */
+interface PredicateNode { name?: string; field: string; op: string; label?: string }
+
+/** 断言节点：`allOf` / `anyOf` 二选一，或单条 `op` + `field`；另可带 `unless` */
+interface AssertNode {
+  name?: string
+  field: string
+  op: string
+  label?: string
+  allOf?: PredicateNode[]
+  anyOf?: PredicateNode[]
+  unless?: PredicateNode
+}
+
+/** 规则模型的最小面：本模块只读 `id` / `when` / `assert` */
+interface RuleModel { id: string; when?: PredicateNode | null; assert?: AssertNode[] }
+
+/** 展开选项（`manualLeaves` 覆盖模型没有的例外） */
+interface ExtractOptions { sourceText?: string; sourceFile?: string; manualLeaves?: Leaf[] }
+
 /** 字段 → 域：模型字段到 PRD §5 域的映射（新增字段须先登记，否则提取即报错） */
-const FIELD_DOMAINS = {
+const FIELD_DOMAINS: Record<string, string> = {
   claimsEvidence: 'R-TRIGGER',
   anchor: 'D-锚形态',
   anchorCoversClaim: 'D-锚内容',
@@ -24,7 +58,7 @@ const FIELD_DOMAINS = {
 }
 
 /** 叶子 id：与 spec §3.1 / §4.1 的示例对齐；形状 L-<义务>-<子项> */
-const LEAF_IDS = {
+const LEAF_IDS: Record<string, string> = {
   when: 'L-WHEN',
   'assert[0].allOf[0]': 'L-R1-FORM-SINGLE',
   'assert[0].allOf[2]': 'L-R1-CONTENT',
@@ -44,7 +78,7 @@ const ANCHOR_FORMS = [
 ]
 
 /** 模型没有的例外（spec §3.1：标 manual，不伪造谓词） */
-const MANUAL_LEAVES = {
+const MANUAL_LEAVES: Record<string, Leaf[]> = {
   'evidence-before-conclusion': [
     {
       leafId: 'L-R5-EXEMPT-EXIST',
@@ -90,23 +124,26 @@ export const UNRESOLVED_WORDS = [
   },
 ]
 
-const domainOf = (field) => {
+const domainOf = (field: string): string => {
   const domain = FIELD_DOMAINS[field]
   if (!domain) throw new Error(`未登记字段的域：${field}`)
   return domain
 }
 
-const fallbackId = (path) => `L-${path.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase()}`
+const fallbackId = (path: string): string => `L-${path.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toUpperCase()}`
 
-function makeLineFinder(sourceText) {
+function makeLineFinder(sourceText: string): (needle: string) => number | null {
   const lines = sourceText ? sourceText.split(/\r?\n/) : []
-  return (needle) => {
+  return (needle: string) => {
     const i = lines.findIndex((l) => l.includes(needle))
     return i >= 0 ? i + 1 : null
   }
 }
 
-function leafOf({ path, op, field, label, source, form, alias }) {
+/** `leafOf` 入参：`form` / `alias` 可选（锚形态与显式 leafId 覆盖） */
+interface LeafInput { path: string; op: string; field: string; label?: string; source: string; form?: string; alias?: string }
+
+function leafOf({ path, op, field, label, source, form, alias }: LeafInput): Leaf {
   return {
     leafId: alias ?? LEAF_IDS[path] ?? fallbackId(path),
     domain: domainOf(field),
@@ -126,9 +163,9 @@ function leafOf({ path, op, field, label, source, form, alias }) {
  * @param {{ sourceText?: string, sourceFile?: string, manualLeaves?: object[] }} [opts]
  * @returns {{ rule: string, leaves: object[] }}
  */
-export function extractLeaves(model, { sourceText = '', sourceFile = 'index.json', manualLeaves } = {}) {
+export function extractLeaves(model: RuleModel, { sourceText = '', sourceFile = 'index.json', manualLeaves }: ExtractOptions = {}) {
   const lineOf = makeLineFinder(sourceText)
-  const at = (needle) => `${sourceFile}:${lineOf(needle) ?? '?'}`
+  const at = (needle: string): string => `${sourceFile}:${lineOf(needle) ?? '?'}`
   const leaves = []
 
   if (model.when) {
@@ -216,6 +253,6 @@ export function extractLeaves(model, { sourceText = '', sourceFile = 'index.json
 }
 
 /** leaves.json 形状（spec §4.1）：顶层同时带未决词 */
-export function buildLeavesDocument(model, opts) {
+export function buildLeavesDocument(model: RuleModel, opts?: ExtractOptions) {
   return { ...extractLeaves(model, opts), unresolvedWords: UNRESOLVED_WORDS.map((w) => ({ ...w })) }
 }

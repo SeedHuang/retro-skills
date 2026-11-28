@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { tierOfCapabilities, TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.mjs'
-import { expand, shared as defaultShared, skillsRoot } from './expand.mjs'
+import { expand, shared as defaultShared, skillsRoot } from './expand.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 // 代码在 src/、模型数据在 data/docgen/（B2b-2）

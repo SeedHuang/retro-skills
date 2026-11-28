@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync, renameSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { dataRoot, listIds, readJson } from './load.ts'
-import { renderModel } from './render.mjs'
+import { renderModel } from './render.ts'
 
 function fail(code, message) {
   const e = new Error(message ?? code)

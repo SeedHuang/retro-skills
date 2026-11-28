@@ -4,7 +4,7 @@
 import { TIERS, tierOfCapabilities } from '../policy/definitions/tiers.ts';
 import { SEAT_NAMES } from '../policy/definitions/seats.ts';
 import { SEAT_POLICY } from '../policy/seat-policy.ts';
-import { renderBoundary } from './renderBoundary.mjs';
+import { renderBoundary } from './renderBoundary.ts';
 
 export const DOMAIN = '议会评审';
 

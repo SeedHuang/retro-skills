@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(here, '..', '..', '..', '..', '..')
 const args = process.argv.slice(2)
-const val = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null }
+const val = (f: string): string | null => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null }
 const root = resolve(val('--root') || REPO)
 // 模型数据在 data/docgen/，代码在 src/（B2b-2）
 const jsons = join(root, 'data', 'docgen', 'models', 'agents', 'jsons')

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const SCRIPT = resolve(HERE, '..', 'scaffold-seat.mjs')
+const SCRIPT = resolve(HERE, '..', 'scaffold-seat.ts')
 // 代码（SEAT_ORDER / SEAT_POLICY）固定在 src/，--root 只改数据根，因此登记态用真实席名
 const REGISTERED = 'speaker'
 const UNREGISTERED = 'ghost-seat'
@@ -19,7 +19,7 @@ function makeRoot() {
   writeFileSync(join(jsons, '_shared.json'), '{}\n')
   return { root, jsons }
 }
-const run = (root, args) => spawnSync(process.execPath, [SCRIPT, '--root', root, ...args], { encoding: 'utf8' })
+const run = (root: string, args: string[]) => spawnSync(process.execPath, [SCRIPT, '--root', root, ...args], { encoding: 'utf8' })
 
 test('已登记席：直接写 jsons/<name>/index.json', () => {
   const { root, jsons } = makeRoot()

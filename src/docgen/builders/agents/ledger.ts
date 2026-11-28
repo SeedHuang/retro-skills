@@ -15,7 +15,7 @@ export const OUT = path.join(ROOT, 'skills', 'parliament-ledger', 'assets')
 export const BLOCK_KEYS = ['h1', 'h2', 'para', 'notes', 'bullets', 'table']
 
 // 模板字面块的松散视图：块键由 `BLOCK_KEYS` 约束，值形态按块键各取（表块另见 `TableBlock`）
-interface LedgerBlock {
+export interface LedgerBlock {
   h1?: string
   h2?: string
   para?: string
@@ -30,10 +30,14 @@ interface TableBlock { kind?: string; columns?: string[]; rows?: unknown[] }
 // 表块解析结果：表头文本 + 数据行（行由填充器后置生成）
 interface TableHeader { columns: string[]; rows: unknown[][] }
 
+// 文档条目（校验通过后）：`file` / `kind` 已确定为字符串
 interface LedgerDoc { file: string; kind: string; blocks?: LedgerBlock[] }
 
+// 输入侧宽松视图：缺 file / 缺 kind / 表块自带 columns 的坏数据由 `collectDocs` 统一判红
+interface LedgerDraft { file?: string; kind?: string; blocks?: LedgerBlock[] }
+
 // 输出格式条目：只有 `docs` 是本模块消费的面（`fields` / `checks` 留在类型面里，以便与无 docs 的条目同形）
-interface FormatEntry { docs?: LedgerDoc[]; fields?: string[]; checks?: string[] }
+interface FormatEntry { docs?: LedgerDraft[]; fields?: string[]; checks?: string[] }
 
 // kind 注册表的索引视图：注册表键在数据侧是字面量 union，运行期按字符串取用
 interface KindDef { columns: { id: string; label: string }[] }
@@ -49,8 +53,9 @@ function blockKeyOf(b: LedgerBlock, file: string | undefined, i: number): string
 }
 
 /** 表块取 kind：表块自带的 kind 覆盖文档 kind（issue-card 的观察记录表属 detective） */
-export function kindOf(t: TableBlock, defaultKind: string): string {
-  return t.kind ?? defaultKind
+export function kindOf(t: TableBlock, defaultKind: string | undefined): string {
+  // 两者皆缺时返回 `undefined`（`tableOf` 走「无 kind」分支），`as string` 只消可选性
+  return (t.kind ?? defaultKind) as string
 }
 
 /** kind → 列；未注册即抛错（列的唯一真相在 kinds 注册表） */
@@ -61,14 +66,14 @@ export function columnsOf(kind: string) {
 }
 
 /** 表块取列：给出 kind 时表头渲 kind 的 label，且不预置数据行（行由填充器按 checklist 生成） */
-function tableOf(t: TableBlock, defaultKind: string): TableHeader {
+function tableOf(t: TableBlock, defaultKind: string | undefined): TableHeader {
   const kind = kindOf(t, defaultKind)
   // 无 kind = 数据违约路径：原样返回表块（调用方的 `columns` / `rows` 自担）
   if (!kind) return t as TableHeader
   return { columns: columnsOf(kind).map((c) => c.label), rows: [] }
 }
 
-export function renderTemplate(tpl: LedgerDoc): string {
+export function renderTemplate(tpl: LedgerDraft): string {
   if (!tpl || !Array.isArray(tpl.blocks)) throw new Error(`${tpl?.file ?? '(未命名)'} 缺 blocks 数组`)
   const blocks: Block[] = []
   // `blockKeyOf` 已保证每块恰含一个块键，故各分支取到的字段必非空（`!` 只消类型）
@@ -107,7 +112,8 @@ export function collectDocs(formats: Record<string, FormatEntry> = outputFormats
       if (!KINDS[kindOf(b.table, d.kind)]) throw new Error(`${d.file} 表块 kind 未注册：${kindOf(b.table, d.kind)}`)
     }
   }
-  return docs
+  // 上方两轮校验已判红 `file` / `kind` 非空且合法，故返回侧按「已校验」视图收窄（`as` 只消可选性）
+  return docs as LedgerDoc[]
 }
 
 /** 全部账本模板：{ file, text }[]，来自 outputFormats 各 kind 的 `docs` */

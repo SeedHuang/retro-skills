@@ -1,6 +1,29 @@
 // BaseModel：所有 agent 卡共有字段
 // 字段格式：[类型, 必填]
-export const VALUE_CHECKS = {
+
+// 校验入口的对象视图：键名由各校验子按需访问（`req` / `in` 判定）；
+// 嵌套对象（duty 的 `action`）与条目数组（checklist / outputs 的 `items`）另有宽松视图
+interface LandingView { landingMode?: string; landingLabel?: string }
+interface ModelNode {
+  /** 显式类型名：`validate` 用它比对三张已知卡型 */
+  modelType?: string
+  /** duty 的落点对象：`landingMode` / `landingLabel` 两个字段参与校验 */
+  action?: LandingView
+  /** checklist / outputs 的条目数组：逐项下钻校验 */
+  items?: ModelNode[]
+  [key: string]: unknown
+}
+
+/** 校验子：收对象与路径，返回错误串（空数组 = 通过） */
+type ShapeChecker = (o: ModelNode, p: string) => string[]
+
+/** 字段表的值：[类型名, 是否必填] */
+type FieldSpec = [string, boolean]
+
+/** 数组下标校验用的元素视图：元素形态不参与匹配，只取长度与下标 */
+type ValueList = unknown[]
+
+export const VALUE_CHECKS: Record<string, ShapeChecker> = {
   Seat: (o, p) => req(o, ['id', 'display', 'triggers', 'description', 'artifacts'], p),
   Trigger: (o, p) => {
     const el = ['objects', 'perspective', 'scope', 'action', 'timing', 'schedule'].some((k) => k in o)
@@ -33,23 +56,23 @@ export const VALUE_CHECKS = {
   Escalation: (o, p) => req(o, ['title', 'recipients', 'report', 'steps'], p),
 }
 
-function req(o, keys, p) {
+function req(o: ModelNode, keys: string[], p: string): string[] {
   return keys.filter((k) => !(k in o)).map((k) => `MISSING:${p}.${k}`)
 }
 
-function checkShape(type, v, p) {
+function checkShape(type: string, v: unknown, p: string): string | null {
   const fn = VALUE_CHECKS[type]
   if (!fn) return null
   if (v === null || typeof v !== 'object') return `TYPE:${p}!=${type}`
-  return fn(v, p)[0] || null
+  return fn(v as ModelNode, p)[0] || null
 }
 
-function checkValue(type, v, p) {
+function checkValue(type: string, v: unknown, p: string): string | null {
   if (type === 'string|null') return v === null || typeof v === 'string' ? null : `TYPE:${p}!=string|null`
   if (type === 'Escalation|null') return v === null ? null : checkShape('Escalation', v, p)
   if (type.startsWith('Map<')) {
     const inner = type.slice(4, -1)
-    for (const [k, x] of Object.entries(v || {})) {
+    for (const [k, x] of Object.entries((v || {}) as Record<string, unknown>)) {
       const e = checkShape(inner, x, `${p}.${k}`)
       if (e) return e
     }
@@ -57,8 +80,8 @@ function checkValue(type, v, p) {
   }
   if (type.endsWith('[]')) {
     const inner = type.slice(0, -2)
-    for (let i = 0; i < (v || []).length; i++) {
-      const e = checkShape(inner, v[i], `${p}[${i}]`)
+    for (let i = 0; i < ((v || []) as ValueList).length; i++) {
+      const e = checkShape(inner, (v as ValueList)[i], `${p}[${i}]`)
       if (e) return e
     }
     return null
@@ -69,7 +92,7 @@ function checkValue(type, v, p) {
 export class BaseModel {
   static typeName = 'BaseModel'
 
-  static fields = {
+  static fields: Record<string, FieldSpec> = {
     version: ['number', true],
     id: ['string', true],
     extends: ['string', true],
@@ -97,11 +120,11 @@ export class BaseModel {
   }
 
   /** 子类实现：类型专属约束 */
-  static extra() {
+  static extra(_obj?: ModelNode): string[] {
     return []
   }
 
-  static validate(obj) {
+  static validate(obj: ModelNode): string[] {
     const errs = []
     for (const [k, [type, required]] of Object.entries(this.fields)) {
       if (!(k in obj)) {
@@ -112,7 +135,8 @@ export class BaseModel {
       if (e) errs.push(e)
     }
     // 显式类型只接受三个已知类型名；不写则不校验（退回特征推断）
-    if ('modelType' in obj && !['ReviewerModel', 'AuditorModel', 'RespondentModel'].includes(obj.modelType)) {
+    // `in` 已保证该键存在，`as string` 只消 `modelType?` 的可选性（键在但值显式 undefined 时行为不变）
+    if ('modelType' in obj && !['ReviewerModel', 'AuditorModel', 'RespondentModel'].includes(obj.modelType as string)) {
       errs.push(`MODELTYPE_UNKNOWN:${obj.modelType}`)
     }
     return errs.concat(this.extra(obj))

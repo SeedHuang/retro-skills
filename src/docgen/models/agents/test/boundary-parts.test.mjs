@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { boundaryParts, renderBoundary } from '../../../builders/agents/components/renderBoundary.mjs'
+import { boundaryParts, renderBoundary } from '../../../builders/agents/components/renderBoundary.ts'
 import { modelWithShared, renderSeatText } from '../source.mjs'
 import { splitSections } from '../../../../../src/execution-matrix/check-agent.mjs'
 

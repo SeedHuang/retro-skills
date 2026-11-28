@@ -7,7 +7,7 @@ if (maybePrintHelp(SPECS['rule-run'], import.meta.url)) process.exit(0);
 // 状态枚举沿 PRD §5；pass 的四条判定见 §3.3；gate 前置与校准出口见 §4.6。
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { DOMAINS } from '../../../src/docgen/models/rules/verify/predicates.mjs'
+import { DOMAINS } from '../../../src/docgen/models/rules/verify/predicates.ts'
 import { listJsonFiles } from '../../common/lib/scan.mjs'
 import { readJsonDoc } from '../../common/lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'

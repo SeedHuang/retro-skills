@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { kind } from '../kind.mjs'
 import { listSeats } from '../source.mjs'
-import { renderText } from '../../../infra/render.mjs'
+import { renderText } from '../../../infra/render.ts'
 import { verifyModel } from '../../../infra/verify.mjs'
 import { verify } from '../verify-models.mjs'
 

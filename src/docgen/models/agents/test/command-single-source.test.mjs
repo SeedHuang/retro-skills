@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.mjs'
-import { commandGroupsOfModel, renderBoundary } from '../../../builders/agents/components/renderBoundary.mjs'
+import { commandGroupsOfModel, renderBoundary } from '../../../builders/agents/components/renderBoundary.ts'
 import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
 
 // 单源守卫（2026-11-13）：边界的「允许组」必须由模型 `permissions.command.allow` 反推，

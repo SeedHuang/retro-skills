@@ -5,8 +5,12 @@ import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { renderTemplate, collectDocs, renderAll, BLOCK_KEYS, OUT } from '../ledger.ts'
+import type { LedgerBlock } from '../ledger.ts'
 
-const tpl = (blocks) => ({ file: 'x.md', blocks })
+// 夹具块：故意含非法键（`h3`、双键、空块），故在合法块形态上放宽任意键
+type FixtureBlock = LedgerBlock & { [key: string]: unknown }
+
+const tpl = (blocks: FixtureBlock[]) => ({ file: 'x.md', blocks })
 
 test('L-TC-01 六种块各自渲染正确', () => {
   const md = renderTemplate(tpl([

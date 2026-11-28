@@ -11,7 +11,7 @@ const SRC = resolve(HERE, '..', '..', '..', '..', '..', '..')
 const SCRIPT = join(SRC, 'scripts', 'agent-modeling', 'lib', 'verify.mjs')
 const IDX = join(SRC, 'data', 'docgen', 'models', 'agents', 'jsons', 'reviewer-actuary', 'index.json')
 
-const run = (args, cwd = SRC) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: 'utf8' })
+const run = (args: string[], cwd: string = SRC) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: 'utf8' })
 
 test('index.json 输入：席名取父目录，判 EQUIVALENT', () => {
   const r = run([IDX])

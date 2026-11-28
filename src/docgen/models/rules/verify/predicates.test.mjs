@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DOMAINS, UNRESOLVED_WORDS, buildLeavesDocument, extractLeaves } from './predicates.mjs'
+import { DOMAINS, UNRESOLVED_WORDS, buildLeavesDocument, extractLeaves } from './predicates.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '../../../../..')

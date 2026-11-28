@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { listIds, loadModel, readAux, dataRoot } from '../../../infra/load.ts'
-import { renderModel } from '../../../infra/render.mjs'
+import { renderModel } from '../../../infra/render.ts'
 import { judge, checkTestcase, RULE_MIN_CHARS, RULE_MAX_CHARS } from '../types/schema.mjs'
 
 const STRUCTURE = [

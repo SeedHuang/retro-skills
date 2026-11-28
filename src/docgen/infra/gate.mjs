@@ -2,7 +2,7 @@
 import { listIds } from './load.ts'
 import { verifyModel } from './verify.mjs'
 import { compare, unregistered, publishedIds, inventory } from './artifacts.mjs'
-import { renderText } from './render.mjs'
+import { renderText } from './render.ts'
 import { dataRoot } from './load.ts'
 import { relative } from 'node:path'
 

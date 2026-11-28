@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { h1, h2, h3, para, notes, bullets, ordered, blank, raw, renderBlocks } from '@seedhuang/retro-skills-utils/markdown'
 import { kind as ruleKind } from '../models/rules/kind.mjs'
-import { renderText } from '../infra/render.mjs'
+import { renderText } from '../infra/render.ts'
 
 test('块级渲染：标题/段落/引用/列表/空行/raw', () => {
   const text = renderBlocks([

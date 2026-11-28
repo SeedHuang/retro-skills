@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..', '..', '..', '..')
 // 共享库是 file: 依赖，副本仓也要能解析（render/policy 链会用到）
-const copyLib = (dst) => {
+const copyLib = (dst: string): void => {
   const src = join(REPO, 'node_modules', '@seedhuang/retro-skills-utils')
   const to = join(dst, 'node_modules', '@seedhuang/retro-skills-utils')
   mkdirSync(to, { recursive: true })

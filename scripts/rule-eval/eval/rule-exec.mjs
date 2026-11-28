@@ -8,7 +8,7 @@ if (maybePrintHelp(SPECS['rule-exec'], import.meta.url)) process.exit(0);
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
-import { DOMAINS } from '../../../src/docgen/models/rules/verify/predicates.mjs'
+import { DOMAINS } from '../../../src/docgen/models/rules/verify/predicates.ts'
 import { FACT_CLAIM_FIELDS } from '../../../src/docgen/models/rules/types/schema.mjs'
 import { verifyFact } from '../lib/fact-check.mjs'
 import { listJsonFiles, readTextFile } from '../../common/lib/scan.mjs'

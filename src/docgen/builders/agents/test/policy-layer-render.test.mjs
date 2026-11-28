@@ -1,7 +1,7 @@
 // Task 2（F-01 / spec §3.2 / §3.3）：卡面只渲染 run 组、席位配非 run 组即抛错、新门禁扫描卡面。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { allowGroups } from '../components/renderBoundary.mjs'
+import { allowGroups } from '../components/renderBoundary.ts'
 import { validateSeatLayers } from '../components/validatePolicy.mjs'
 import { scanCards } from '../../../../../scripts/agent-modeling/checks/check-command-layer.mjs'
 

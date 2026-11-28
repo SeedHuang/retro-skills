@@ -20,8 +20,8 @@ function makeRoot() {
   for (const s of SEATS) cpSync(join(srcJsons, s), join(jsons, s), { recursive: true })
   return { root, jsons }
 }
-const run = (root, args) => spawnSync(process.execPath, [SCRIPT, '--root', root, ...args], { encoding: 'utf8' })
-const hashOf = (p) => statSync(p).mtimeMs + ':' + readFileSync(p, 'utf8').length
+const run = (root: string, args: string[]) => spawnSync(process.execPath, [SCRIPT, '--root', root, ...args], { encoding: 'utf8' })
+const hashOf = (p: string): string => statSync(p).mtimeMs + ':' + readFileSync(p, 'utf8').length
 
 test('--check --all：一致时 exit 0 且不写盘', () => {
   const { root, jsons } = makeRoot()

@@ -1,4 +1,4 @@
-import { BaseModel } from './base.mjs'
+import { BaseModel } from './base.ts'
 
 const artifactsOf = (m) => new Set((m.outputs?.items || []).map((i) => i.artifact))
 

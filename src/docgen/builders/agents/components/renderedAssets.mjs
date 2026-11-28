@@ -2,7 +2,7 @@
 // M3 起 rule 侧统一走 infra + rule kind（nested 数据），本文件只保留调用面。
 import { kind as ruleKind } from '../../../models/rules/kind.mjs'
 import { publishedIds, inventory, writeArtifact } from '../../../infra/artifacts.mjs'
-import { renderText } from '../../../infra/render.mjs'
+import { renderText } from '../../../infra/render.ts'
 
 /** 登记了正文投影的 rule 名单（新增 = 在 rules.json 加 id，代码零改动） */
 export const RENDERED_RULES = publishedIds(ruleKind)

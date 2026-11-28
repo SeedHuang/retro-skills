@@ -1,6 +1,6 @@
 // 零追问门（spec §3.5）：followupCount / fourQuestions / aiFilterCalibrated / 未决词
 // 只读 questions + leaves；输出 { ok, errors, warnings }，错误码统一 E_GATE。
-import { UNRESOLVED_WORDS } from './predicates.mjs'
+import { UNRESOLVED_WORDS } from './predicates.ts'
 
 const STATUSES = ['pass', 'blocked-gate']
 const FOUR = ['when', 'action', 'target', 'doneValue']

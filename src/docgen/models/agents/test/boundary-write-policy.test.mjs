@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.mjs'
-import { renderBoundary } from '../../../builders/agents/components/renderBoundary.mjs'
+import { renderBoundary } from '../../../builders/agents/components/renderBoundary.ts'
 import { DATA_ROOT, SIGNOFF_LEDGER } from '../../../builders/agents/policy/definitions/paths.ts'
 import { ignoredArtifacts, matchesPattern } from '../../../builders/agents/components/ignoredPaths.ts'
 

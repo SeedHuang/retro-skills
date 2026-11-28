@@ -6,13 +6,27 @@ import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { dataRoot, resolveEntry, listIds, loadShared, loadModel, readAux } from '../load.ts'
 
+// kind 声明的最小面（`load.ts` 的 `KindDecl` 未导出，测试按同形构造）
+interface KindShape {
+  name: string
+  dir: string
+  dataDir: string
+  shared?: string | null
+  artifacts?: { dir?: string; ext?: string; register?: { file?: string; mode?: string } | null }
+  entry?: { prefer?: string; fallback?: string }
+  expand?: (own: Record<string, unknown>, shared: Record<string, unknown>) => Record<string, unknown>
+}
+
+// 带码错误的最小面（`load.ts` 抛的 `KindError` 未导出，测试只读这几项）
+interface CodedError { code?: string; exitCode?: number; message: string }
+
 const box = () => {
   const dir = mkdtempSync(join(tmpdir(), 'infra-load-'))
   mkdirSync(join(dir, 'jsons'), { recursive: true })
   return dir
 }
 
-const kindOf = (dir, over = {}) => ({
+const kindOf = (dir: string, over: Partial<KindShape> = {}): KindShape => ({
   name: 'demo',
   dir,
   dataDir: 'jsons',
@@ -22,7 +36,7 @@ const kindOf = (dir, over = {}) => ({
   ...over,
 })
 
-const write = (p, v = {}) => {
+const write = (p: string, v: string | Record<string, unknown> = {}) => {
   mkdirSync(dirname(p), { recursive: true })
   writeFileSync(p, typeof v === 'string' ? v : JSON.stringify(v))
 }
@@ -59,20 +73,20 @@ test('nested + flat 并存 → InvalidInputPath（message 含两侧样本路径�
   try {
     write(join(dir, 'jsons', 'a', 'index.json'), { id: 'a' })
     write(join(dir, 'jsons', 'a.json'), { id: 'a' })
-    let err
-    try { loadModel(kindOf(dir), 'a') } catch (e) { err = e }
+    let err: CodedError | undefined
+    try { loadModel(kindOf(dir), 'a') } catch (e) { err = e as CodedError }
     assert.equal(err?.code, 'InvalidInputPath')
     assert.equal(err.exitCode, 2)
-    assert.match(err.message, /a[\\/]index\.json/)
-    assert.match(err.message, /a\.json/)
+    assert.match(err!.message, /a[\\/]index\.json/)
+    assert.match(err!.message, /a\.json/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 test('缺 id → MissingComponentData（exit 2）', () => {
   const dir = box()
   try {
-    let err
-    try { loadModel(kindOf(dir), 'nope') } catch (e) { err = e }
+    let err: CodedError | undefined
+    try { loadModel(kindOf(dir), 'nope') } catch (e) { err = e as CodedError }
     assert.equal(err?.code, 'MissingComponentData')
     assert.equal(err.exitCode, 2)
   } finally { rmSync(dir, { recursive: true, force: true }) }
@@ -86,8 +100,8 @@ test('shared:null → 不合并；shared 缺文件 → MissingComponentData', ()
     assert.deepEqual(loadShared(kind), {})
     assert.deepEqual(loadModel(kind, 'a'), { id: 'a' })
 
-    let err
-    try { loadShared(kindOf(dir, { shared: '_shared.json' })) } catch (e) { err = e }
+    let err: CodedError | undefined
+    try { loadShared(kindOf(dir, { shared: '_shared.json' })) } catch (e) { err = e as CodedError }
     assert.equal(err?.code, 'MissingComponentData')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

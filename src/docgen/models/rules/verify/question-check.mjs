@@ -1,6 +1,6 @@
 // 题库基础校验（spec §3.2 / plan S3）：E_REQUIRED / E_TYPE / E_DEPENDS / E_OPTIONS / E_PROMPT_LEAK
 // 完整段（签署 / 事实 / 覆盖）在 S5 接入；本模块只读数据，不写盘。
-import { DOMAINS } from './predicates.mjs'
+import { DOMAINS } from './predicates.ts'
 
 export const TYPES = ['missing-multi', 'assertion', 'repair-multi', 'exemption', 'trigger', 'attribution']
 export const REQUIRED_FIELDS = ['type', 'dependsOn', 'interpretation', 'question', 'options', 'answer']

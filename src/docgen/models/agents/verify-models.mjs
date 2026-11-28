@@ -1,7 +1,7 @@
 // agent 校验门面：领域校验体已迁 `verify/checks.mjs`；本文件保留既有导出与单席 CLI。
 import { fileURLToPath } from 'node:url'
 import { report, anyError } from './verify/checks.mjs'
-import { expand, expandOwn, shared } from './verify/expand.mjs'
+import { expand, expandOwn, shared } from './verify/expand.ts'
 
 export { expand, expandOwn, anyError }
 

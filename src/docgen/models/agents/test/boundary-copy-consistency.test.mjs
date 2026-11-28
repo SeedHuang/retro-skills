@@ -10,7 +10,7 @@ import * as PTH from '../../../builders/agents/policy/definitions/paths.ts';
 import * as CMD from '../../../builders/agents/policy/definitions/commands.ts';
 import { writeScopes } from '../../../builders/agents/policy/definitions/writeScopes.ts';
 import { SEATS } from '../../../builders/agents/policy/definitions/seats.ts';
-import { renderBoundary } from '../../../builders/agents/components/renderBoundary.mjs';
+import { renderBoundary } from '../../../builders/agents/components/renderBoundary.ts';
 import { MODELS_DIR, modelWithShared } from '../source.mjs';
 
 const GOLDEN = JSON.parse(readFileSync(new URL('./fixtures/boundary-baseline.json', import.meta.url), 'utf8'));
