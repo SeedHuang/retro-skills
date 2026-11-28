@@ -1,19 +1,18 @@
-import { maybePrintHelp } from '../../../scripts/common/lib/cli-entry.mjs';
-import { SPECS } from '../../../scripts/common/lib/cli-specs.mjs';
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
 if (maybePrintHelp(SPECS['render'], import.meta.url)) process.exit(0);
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from './args.mjs'
+import { REPO } from '../../common/lib/repo-root.mjs'
 import { renderModel } from '../../../src/docgen/models/agents/render/index.mjs'
-const here = dirname(fileURLToPath(import.meta.url))
-const ENGINE = resolve(here, '..', '..', '..', 'data', 'docgen', 'models', 'agents')
+const ENGINE = join(REPO, 'data', 'docgen', 'models', 'agents')
 const { positional, flags } = parseArgs(process.argv.slice(2), ['out', 'shared'])
 const modelPath = positional[0]
 if (!modelPath) {
-  console.error('用法：node scripts/render.mjs <model.json> [--out <dir>] [--shared <shared.json>]')
+  console.error('用法：node scripts/agent-modeling/lib/render.mjs <model.json> [--out <dir>] [--shared <shared.json>]')
   process.exit(1)
 }
 // 预览是临时件：默认落系统临时目录（不入仓）；--out 可覆盖

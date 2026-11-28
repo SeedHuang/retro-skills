@@ -5,6 +5,10 @@ description: Split an existing PRD into independently developable specs with a r
 
 # PRD → Specs 拆分
 
+## 依赖
+
+无外部依赖：纯文档技能，拷走后按本文件执行即可，不调用任何脚本。
+
 把一个已定稿的 PRD 拆分为一组**可独立开发、可独立验收**的 spec，并把拆分结果作为路线图章节写进 PRD。全部句式与结构规范提取自 `bilibili_favorite_manager` 的真实实践（specs/README 索引制、决定必带为什么、JIT 延迟细化）。
 
 ## 输入

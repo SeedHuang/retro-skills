@@ -5,6 +5,10 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
 
 # rule-eval：能力评测的编排层
 
+## 依赖
+
+需要 scs >= 0.2.2 与 retro-skills 仓库：`scs` 命令由跨仓 CLI 提供，`node scripts/rule-eval/**` 命令在仓库根执行。
+
 ## 适用边界
 
 - rule 评测读项目配置目录下的 `<id>/understanding/`、`execution/`、`eval/`（本仓：`data/docgen/models/rules/jsons/<id>/`）；不读人工结论当数据。

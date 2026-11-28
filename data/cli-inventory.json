@@ -1,5 +1,31 @@
 [
   {
+    "command": "scripts/agent-modeling/lib/render.mjs",
+    "type": "skill-facing",
+    "group": "agent-modeling",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "render"
+    }
+  },
+  {
+    "command": "scripts/agent-modeling/lib/verify.mjs",
+    "type": "skill-facing",
+    "group": "agent-modeling",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "verify"
+    }
+  },
+  {
     "command": "scripts/common/checks/check-model-prose.mjs",
     "type": "skill-facing",
     "group": "modeling-conventions",
@@ -335,32 +361,6 @@
     "specSource": {
       "file": "../skill-common-script/src/registry.ts",
       "exportName": "META"
-    }
-  },
-  {
-    "command": "skills/agent-modeling/scripts/render.mjs",
-    "type": "skill-facing",
-    "group": "agent-modeling",
-    "help": true,
-    "json": false,
-    "returnsType": "text",
-    "sideEffects": "write",
-    "specSource": {
-      "file": "scripts/common/lib/cli-specs.mjs",
-      "exportName": "render"
-    }
-  },
-  {
-    "command": "skills/agent-modeling/scripts/verify.mjs",
-    "type": "skill-facing",
-    "group": "agent-modeling",
-    "help": true,
-    "json": false,
-    "returnsType": "text",
-    "sideEffects": "read",
-    "specSource": {
-      "file": "scripts/common/lib/cli-specs.mjs",
-      "exportName": "verify"
     }
   }
 ]

@@ -5,6 +5,10 @@ description: Use when 写或改 rule / skill / agent / references 的正文，�
 
 # carrier-conventions：载体写作规范
 
+## 依赖
+
+需要 scs >= 0.2.2：文档里的 `scs` 命令由跨仓 CLI 提供，未安装时按「scs 未安装」报错，不得抛 ENOENT 堆栈。
+
 管**文件怎么写对**（管不到「话说得站不站得住」——那是 assertion-quality；管不到「给用户怎么讲」——那是 plain-language）。
 
 ## 边界（与另两个技能的互斥条款）

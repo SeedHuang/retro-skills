@@ -693,6 +693,8 @@ Expected: 0 findings；拷走测试通过（TC-039、TC-049）。
 **完成判据**：skills 只留可分发资产；拷走可运行或明确依赖 scs。
 **风险 / 回滚**：若技能必须自带脚本，改为参数化引擎路径；回滚 = 恢复脚本位置。
 
+> **落地注（2026-11-28 批次，原文不改、判据不改、checkbox 不勾）**：本段的文件落点与 `testcase:520` 的样例技能与实际不符，偏差与判定依据统一登记在 [`docs/reports/2026-11-27-retro-skills-layering/task13-deviations.md`](../../reports/2026-11-27-retro-skills-layering/task13-deviations.md)；执行结果以该表 + `scripts/common/checks/skill-copy.test.mjs` 为准。
+
 ### Task 13.5: 分阶段回滚演练
 
 **Files:**

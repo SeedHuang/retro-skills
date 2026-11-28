@@ -1,16 +1,20 @@
 ---
 name: agent-modeling
-description: 把 agent 需求文档（新席）或现有卡面（存量席）拆成模型 JSON，再由确定性渲染产出 agents/<seat>.md 的七阶建模流程；新增与修改 agent 都走这里，在分支上产出模型改动与预览，不手写 agents/。当用户要「新增 agent / 修改 agent / 给某席建模 / 修改职责或权限 / 校验模型等价」时使用。Do not use for 评测席卡质量（走 parliament）、起草规则（走 rule-modeling）。
+description: 把 agent 需求文档（新席）或现有卡面（存量席）拆成模型 JSON，再由确定性渲染产出 output/agents/<seat>.md 的七阶建模流程；新增与修改 agent 都走这里，在分支上产出模型改动与预览，不手写卡面。当用户要「新增 agent / 修改 agent / 给某席建模 / 修改职责或权限 / 校验模型等价」时使用。Do not use for 评测席卡质量（走 parliament）、起草规则（走 rule-modeling）。
 ---
+
+## 依赖
+
+需要 retro-skills 仓库：`verify` / `render` / 生成命令都在仓库根执行，读 `data/docgen/models/agents/` 的模型与引擎。本技能目录不含项目脚本，拷走单独使用时这些命令不可用（缺依赖须报错，不得静默降级）。
 
 # agent-modeling：卡面 ↔ 模型
 
-把一份 agent 需求文档（或存量卡面 `agents/<seat>.md`）拆成 `jsons/<seat>/index.json`，再用引擎渲染出 `agents/<seat>.md`；拆解中的每个缺口都要落到可判字段，落不下就回退改文案。
+把一份 agent 需求文档（或存量卡面 `output/agents/<seat>.md`）拆成 `jsons/<seat>/index.json`，再用引擎渲染出 `output/agents/<seat>.md`；拆解中的每个缺口都要落到可判字段，落不下就回退改文案。
 
 ## 适用边界
 
 - 输入是需求文档（新席）或现有卡面（存量席）；新增与修改同一条链路。
-- `agents/*.md` 不手写，正式卡面由 docgen 生成（见「硬约束」）。
+- `output/agents/*.md` 不手写，正式卡面由 docgen 生成（见「硬约束」）。
 - 只改渲染器代码 → 直接改 `src/docgen/models/agents/render/`，不走建模流程。
 
 ## 七阶流程
@@ -34,14 +38,14 @@ description: 把 agent 需求文档（新席）或现有卡面（存量席）拆
 引擎在 `data/docgen/models/agents/`（本 skill 只调用，不复制实现）。
 
 ```powershell
-# 以下命令在技能目录（含 scripts/ 的那一层）下执行
-node scripts/verify.mjs <model.json>
-node scripts/render.mjs <model.json>
+# 以下命令在仓库根（含 package.json 的那一层）执行
+node scripts/agent-modeling/lib/verify.mjs <model.json>
+node scripts/agent-modeling/lib/render.mjs <model.json>
 ```
 
-参数（`--ref` / `--shared` / `--allow-no-baseline` / `--out`）、返回状态与退出码以 `node scripts/verify.mjs --help` / `node scripts/render.mjs --help` 为准；本文不抄参数表。
+参数（`--ref` / `--shared` / `--allow-no-baseline` / `--out`）、返回状态与退出码以 `node scripts/agent-modeling/lib/verify.mjs --help` / `node scripts/agent-modeling/lib/render.mjs --help` 为准；本文不抄参数表。
 
-落正式卡面走仓库根 `node src/docgen/builders/cli.mjs generate --kind agent --name <seat>`；`agents/*.md` 禁止手写。
+落正式卡面走仓库根 `node src/docgen/builders/cli.mjs generate --kind agent --name <seat>`；`output/agents/*.md` 禁止手写。
 
 状态词：`EQUIVALENT` = 有 `_baseline` 且展开后与基线相等；`CHECKS_PASS` = 显式 `--allow-no-baseline` 时无基线只过校验码；`FAIL` = 有码。缺基线默认 exit 1（不静默降级）。`--shared` 会真正替换共享层参与展开与比对。
 
@@ -49,7 +53,7 @@ node scripts/render.mjs <model.json>
 
 ## 硬约束
 
-1. **变更走 git 分支，不建草稿区**：新增 / 修改 / 批量新增 agent 一律开分支（如 `agent/<seat>`），在分支上直接改 `jsons/<seat>/index.json` 并登记 `SEAT_ORDER` + `SEAT_POLICY`；`verify` + `gate` + `npm run check` 全绿后合并。禁止手写 `agents/**`；正式卡面由 docgen 生成，不设独立草稿目录。
+1. **变更走 git 分支，不建草稿区**：新增 / 修改 / 批量新增 agent 一律开分支（如 `agent/<seat>`），在分支上直接改 `jsons/<seat>/index.json` 并登记 `SEAT_ORDER` + `SEAT_POLICY`；`verify` + `gate` + `npm run check` 全绿后合并。禁止手写 `output/agents/**`；正式卡面由 docgen 生成，不设独立草稿目录。
 2. **共用建模约束**：按 `modeling-conventions` 的六条执行（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件），缺一条不合格；本技能不复述正文。
 3. **派生文本由引擎出**：`outputFormat.checks[].text`、`checkCriteria.summary` 禁止手写；手写会报 `OUTPUT_TEXT_HANDWRITTEN` / `TitleDrift`。
 
@@ -58,7 +62,7 @@ node scripts/render.mjs <model.json>
 1. 跑 `verify.mjs`，首行含 `EQUIVALENT`，退出码 0。
 2. 跑 `render.mjs`，`preview.md` 生成且 `## ` 段顺序与现役卡一致。
 3. 若本席已建模，加 `--ref` 指向现模型，首行含 `REF_EQUIVALENT`。
-4. 跑 `node src/docgen/builders/cli.mjs generate --kind agent --name <seat>` 落 `agents/<seat>.md`，再跑 `npm run agents:check` 退出 0。
+4. 跑 `node src/docgen/builders/cli.mjs generate --kind agent --name <seat>` 落 `output/agents/<seat>.md`，再跑 `npm run agents:check` 退出 0。
 
 ## 参考文件
 

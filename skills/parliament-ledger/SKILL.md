@@ -5,6 +5,10 @@ description: 议会评审的账本与产物模板集（问题卡、轮间核对�
 
 # 议会账本（parliament-ledger）
 
+## 依赖
+
+需要 retro-skills 仓库：文档里的 `node src/` / `node scripts/` 命令都在仓库根执行，拷走单独使用时不可用。
+
 ## 它是什么
 
 议会评审要交的三张表，每张一份模板。

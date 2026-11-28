@@ -243,7 +243,7 @@ export const SPECS = {
     ],
     returns: { type: 'text' },
     exitCodes: { 0: '通过', 1: '有不合格项', 2: '用法或读取错误' },
-    examples: ['node skills/agent-modeling/scripts/verify.mjs <model.json>'],
+    examples: ['node scripts/agent-modeling/lib/verify.mjs <model.json>'],
     sideEffects: 'read',
   },
   render: {
@@ -257,7 +257,7 @@ export const SPECS = {
     ],
     returns: { type: 'text' },
     exitCodes: { 0: '成功', 1: '失败', 2: '用法或读取错误' },
-    examples: ['node skills/agent-modeling/scripts/render.mjs <model.json>'],
+    examples: ['node scripts/agent-modeling/lib/render.mjs <model.json>'],
     sideEffects: 'write',
   },
 };

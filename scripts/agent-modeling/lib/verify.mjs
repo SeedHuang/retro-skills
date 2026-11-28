@@ -1,19 +1,18 @@
-import { maybePrintHelp } from '../../../scripts/common/lib/cli-entry.mjs';
-import { SPECS } from '../../../scripts/common/lib/cli-specs.mjs';
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
 if (maybePrintHelp(SPECS['verify'], import.meta.url)) process.exit(0);
 
 import { readFileSync, existsSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { parseArgs } from './args.mjs'
+import { REPO } from '../../common/lib/repo-root.mjs'
 import { expand, verify, anyError } from '../../../src/docgen/models/agents/verify-models.mjs'
-const here = dirname(fileURLToPath(import.meta.url))
-const ENGINE = resolve(here, '..', '..', '..', 'data', 'docgen', 'models', 'agents')
+const ENGINE = join(REPO, 'data', 'docgen', 'models', 'agents')
 // 位置参数 = 模型文件；--ref <file> 追加等价比对；--shared <file> 覆盖共享层
 const { positional, flags } = parseArgs(process.argv.slice(2), ['ref', 'shared'])
 const modelPath = positional[0]
 if (!modelPath) {
-  console.error('用法：node scripts/verify.mjs <model.json> [--ref <model.json>] [--shared <shared.json>]')
+  console.error('用法：node scripts/agent-modeling/lib/verify.mjs <model.json> [--ref <model.json>] [--shared <shared.json>]')
   process.exit(1)
 }
 const base = basename(modelPath)

@@ -5,6 +5,10 @@ description: Use when 写或修改 docs/superpowers/specs/ 下的 spec、把 spe
 
 # spec 与 testcase 绑定
 
+## 依赖
+
+无外部依赖：纯文档技能，拷走后按本文件执行即可，不调用任何脚本。
+
 一句话：spec 定稿前必须有一份由独立编写者产出的 testcase，两者作为一件交付物送审。
 
 ## 五条判据（缺一不合格）

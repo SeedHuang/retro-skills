@@ -5,6 +5,10 @@ description: Use when 建立或修改 rule / agent / skill 的模型（需求文
 
 # 建模共用约束
 
+## 依赖
+
+需要 retro-skills 仓库：文档里的 `node src/` / `node scripts/` 命令都在仓库根执行，拷走单独使用时不可用。
+
 只做一件事：给出 `agent-modeling` / `rule-modeling`（以及后续 skill 建模）共用的六条自查。具体拆解流程归各建模技能，本技能不复述。
 
 ## 六条（缺一条不合格）

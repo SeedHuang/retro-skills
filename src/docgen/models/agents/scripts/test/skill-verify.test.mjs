@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SRC = resolve(HERE, '..', '..', '..', '..', '..', '..')
-const SCRIPT = join(SRC, 'skills', 'agent-modeling', 'scripts', 'verify.mjs')
+const SCRIPT = join(SRC, 'scripts', 'agent-modeling', 'lib', 'verify.mjs')
 const IDX = join(SRC, 'data', 'docgen', 'models', 'agents', 'jsons', 'reviewer-actuary', 'index.json')
 
 const run = (args, cwd = SRC) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: 'utf8' })

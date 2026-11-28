@@ -23,8 +23,8 @@ const PROJECT_COMMANDS = [
   ['scripts/docs-placement/doc/doc-migrate-stamps.mjs', 'docs-placement', { help: true, json: false, returnsType: 'text', sideEffects: 'write' }],
   ['scripts/common/doc/md-table.mjs', 'common', { help: false, json: false, returnsType: 'text', sideEffects: 'read' }],
   ['scripts/common/checks/check-model-prose.mjs', 'modeling-conventions', { help: false, json: false, returnsType: 'text', sideEffects: 'read' }],
-  ['skills/agent-modeling/scripts/verify.mjs', 'agent-modeling', { help: false, json: false, returnsType: 'text', sideEffects: 'read' }],
-  ['skills/agent-modeling/scripts/render.mjs', 'agent-modeling', { help: false, json: false, returnsType: 'text', sideEffects: 'write' }],
+  ['scripts/agent-modeling/lib/verify.mjs', 'agent-modeling', { help: false, json: false, returnsType: 'text', sideEffects: 'read' }],
+  ['scripts/agent-modeling/lib/render.mjs', 'agent-modeling', { help: false, json: false, returnsType: 'text', sideEffects: 'write' }],
 ];
 
 function scsEntries() {
