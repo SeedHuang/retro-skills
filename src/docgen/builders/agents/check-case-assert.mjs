@@ -6,10 +6,10 @@
 //   ③ 体内**出现的** assert **全部**恒真（参数侧 trim ∈ {true, 1, '1'}）→ `hollow`；
 //      零 assert 的用例体不判 hollow（本仓 testcase 是「判据即命令」的文档形态），单列 `noassert <M>`（不进首行、不改 exit 码）；
 //   ④ 找不到用例体 → `missing`（与 `hollow` 不混算，同为 exit 1）。
-// 表格切分 / 围栏掩码**不在这里重写**：`src/execution-matrix/markdown-rows.mjs` 是唯一实现（`cli.mjs` / `s3-predicates` 同源消费）。
+// 表格切分 / 围栏掩码**不在这里重写**：`retro-skills-utils/markdown/rows` 是唯一实现（`cli.mjs` / `s3-predicates` 同源消费）。
 // 不进 `npm run check`：与 `check-quotes.mjs` 同口径（验收在 ③/④/⑤ 门行跑命令 + 输出首行）。
 import { existsSync, readFileSync } from 'node:fs'
-import { splitRow, fenceMask } from '../../../../src/execution-matrix/markdown-rows.mjs'
+import { splitRow, fenceMask } from 'retro-skills-utils/markdown/rows'
 
 const fail = (line) => { console.log(line); process.exit(1) }
 const usage = (line) => { console.log(line); process.exit(2) }

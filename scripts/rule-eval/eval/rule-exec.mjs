@@ -28,9 +28,10 @@ import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from '.
 import { appendDeviation, appendDeviationOnce } from '../lib/deviations.mjs'
 import { formatRunId, nextRunSeq, parseRunId } from '../lib/run-id.mjs'
 import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from '../lib/session.mjs'
-import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../../common/lib/cli.mjs'
-import { readJson, writeJson } from '../../common/lib/json.mjs'
+import { fail, need, parseFlags, parseJsonFlag, isMainModule } from 'retro-skills-utils/cli/args'
+import { readJson, writeJson } from 'retro-skills-utils/fs/json'
 import { executionDir as executionDirOf, evalRunPointer, ruleDataDir } from '../lib/paths.mjs'
+import { rulesDir } from '../../../src/layout.mjs'
 // 共用件下沉（2026-11-27）：错误构造 / 旗标解析 → lib/cli.mjs；JSON 读写 → lib/json.mjs；
 // rule 数据目录与活动轮指针 → lib/paths.mjs。本文件不再自备 fail / parseFlags / readJson 副本。
 // 语义未变：缺值、未知参数、坏 JSON 的退出码与消息一字未改（调用方依赖这些字面串判红）。
@@ -647,7 +648,7 @@ export function validateReplay(replay) {
 const nonWhitespace = (s) => String(s ?? '').replace(/\s+/g, '')
 const ruleModelFile = (ruleId, root) => join(ruleDataDir(ruleId, root), 'index.json')
 const ruleTextOf = (ruleId, root) => {
-  const p = join(root, 'output', 'rules', `${ruleId}.md`)
+  const p = join(rulesDir(root), `${ruleId}.md`)
   if (!existsSync(p)) throw fail(2, `缺规则正文：${p}`)
   return readFileSync(p, 'utf8')
 }

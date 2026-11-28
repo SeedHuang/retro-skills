@@ -9,8 +9,9 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync } from 
 import { join, resolve, relative } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { isMainModule } from '../../common/lib/cli.mjs'
+import { isMainModule } from 'retro-skills-utils/cli/args'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { rulesDir } from '../../../src/layout.mjs'
 const ANNOTATIONS = join(REPO, 'data', 'quality', '.inspector-annotations.json')
 const TERMS = join(REPO, 'data', 'docgen', 'models', 'rules', 'vocab', 'observable-terms.json')
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex').toUpperCase()
@@ -64,7 +65,7 @@ function main() {
   const env = {}
   for (const k of ['DOCGEN_RULES_DIR', 'DOCGEN_AGENTS_DIR', 'DOCGEN_BASELINE_PATH', 'DOCGEN_TMP_ROOT', 'DOCGEN_BUILD_DATA_DIR', 'DOCGEN_BUILD_OUT_DIR', 'DOCGEN_BUILD_RULES_DIR']) env[k] = process.env[k] ?? ''
   const records = toRecords(report, { exitCode: r.status, scsVersion, nodeVersion: process.version, annotationsSha256: sha256(readFileSync(ANNOTATIONS)) })
-  const manifest = buildManifest({ gitSha, rules: listSha(join(REPO, 'output', 'rules')), env })
+  const manifest = buildManifest({ gitSha, rules: listSha(rulesDir(REPO)), env })
   mkdirSync(outDir, { recursive: true })
   writeFileSync(baselineFile, JSON.stringify(records, null, 2) + '\n')
   writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n')

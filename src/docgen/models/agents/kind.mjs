@@ -7,7 +7,7 @@ import { TYPE_SECTIONS, BLOCK_SECTIONS } from './render/index.mjs'
 import { expandOwn } from './verify/expand.mjs'
 import { checks } from './verify/checks.mjs'
 import { loadShared, readJson } from '../../infra/load.mjs'
-import { raw } from '../../render/index.mjs'
+import { raw } from 'retro-skills-utils/markdown'
 
 const dir = dirname(fileURLToPath(import.meta.url))
 

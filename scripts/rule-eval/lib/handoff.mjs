@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ELEMENT_KEYS, formatSpecSha } from './format-spec.mjs'
 import { OBLIGATIONS, SELF_STATUS } from './obligations.mjs'
-import { blank, bullets, h1, h2, para, renderDocument } from '../../../src/docgen/render/index.mjs'
+import { blank, bullets, h1, h2, para, renderDocument } from 'retro-skills-utils/markdown'
 
 export const HANDOFF_KINDS = ['understanding', 'exec', 'replay', 'stability']
 export const SKELETON_FILE = { understanding: 'answers.json', exec: 'elements.json', replay: 'replay-items.json', stability: 'elements.json' }

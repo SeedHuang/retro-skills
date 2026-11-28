@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { splitRow } from '../../../src/execution-matrix/markdown-rows.mjs'
+import { splitRow } from 'retro-skills-utils/markdown/rows'
 import { REPO } from '../../common/lib/repo-root.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

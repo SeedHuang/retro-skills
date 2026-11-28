@@ -6,10 +6,11 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { classifyRule, loadRuleState } from '../lib/rule-eval-state.mjs'
-import { fail, isMainModule } from '../../common/lib/cli.mjs'
-import { readJsonSafe } from '../../common/lib/json.mjs'
+import { fail, isMainModule } from 'retro-skills-utils/cli/args'
+import { readJsonSafe } from 'retro-skills-utils/fs/json'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { rulesDir } from '../../../src/layout.mjs'
 
 function parseArgs(argv) {
   const o = { root: REPO, rules: null, json: false, staleness: 'mtime' }
@@ -56,7 +57,7 @@ const listNames = (d) => (existsSync(d) && statSync(d).isDirectory() ? readdirSy
 function assertKnownRule(root, rule) {
   const jsonsDir = rulesJsonsDir(root)
   const hasData = listNames(jsonsDir).includes(rule)
-  const hasMd = listNames(join(root, 'output', 'rules')).includes(`${rule}.md`)
+  const hasMd = listNames(rulesDir(root)).includes(`${rule}.md`)
   if (!hasData && !hasMd) {
     const e = fail(2, `unknown rule: ${rule}`, 'unknown_rule')
     e.next = [`# 先建 rule 配置：rules/${rule}.md 与 data/docgen/models/rules/jsons/${rule}/`]

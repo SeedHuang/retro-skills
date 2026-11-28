@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { walkFiles } from '../../common/lib/scan.mjs'
-import { isMainModule } from '../../common/lib/cli.mjs'
+import { isMainModule } from 'retro-skills-utils/cli/args'
 import { REPO } from '../../common/lib/repo-root.mjs'
 import { rulesDir as rulesOut } from '../../../src/layout.mjs'
 

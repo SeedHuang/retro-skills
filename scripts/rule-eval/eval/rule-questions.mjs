@@ -15,10 +15,11 @@ import { checkGates } from '../../../src/docgen/models/rules/verify/gate-check.m
 import { stampStart } from '../lib/timing.mjs'
 // 交接件单源：理解度任务书与 answers.json 骨架由 handoff 生成，入口不另抄模板
 import { writeHandoff } from '../lib/handoff.mjs'
-import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../../../src/docgen/render/index.mjs'
-import { readJson } from '../../common/lib/json.mjs'
+import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from 'retro-skills-utils/markdown'
+import { readJson } from 'retro-skills-utils/fs/json'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { rulesDir } from '../../../src/layout.mjs'
 /** --root 只给测试与迁移用：默认落本仓 */
 let ROOT = REPO
 export function ruleDir(ruleId) {
@@ -163,7 +164,7 @@ export function renderPromptText(ruleId) {
     attribution: '归因多选',
   }
   const questions = readJson(join(ruleDir(ruleId), 'understanding', 'questions.json'))
-  const ruleText = readFileSync(join(ROOT, 'output', 'rules', `${ruleId}.md`), 'utf8').trim()
+  const ruleText = readFileSync(join(rulesDir(ROOT), `${ruleId}.md`), 'utf8').trim()
   const blocks = [
     h1(`${ruleId} 理解度测试题`),
     blank(),

@@ -13,7 +13,7 @@
 | S6 改回旧生成目标 | `src/layout.mjs` 四个路径函数改回 `<root>/agents`、`<root>/rules`，`src/docgen/models/rules/kind.mjs` 的 `artifacts.dir` 改回 `rules`，再跑两条 `generate --force` | `git checkout -- src/layout.mjs src/docgen/models/rules/kind.mjs` + 删 `agents/`、`rules/evidence-before-conclusion.md` | **红**：`# tests 1582` / `# fail 28` / `check 未通过` | 无 |
 | S1–S3（不可回溯） | 替代证据：`git worktree add D:\Seed\rs-pre d049a74f` 后直接 `npm run check` | `git worktree remove --force` | **红**：`# tests 1565` / `# fail 210` | 无（worktree 已移除，`git worktree list` 只剩主仓） |
 | S1–S3 替代证据（补生成物后） | 同一 worktree 里 `node tools/docgen/builders/cli.mjs generate --kind agent --force` + `--kind rule` | 同上 | **红**：`# tests 1565` / `# fail 1`，唯一失败 `coldRepo keepGit=true 复制 .git` | 无 |
-| S7 删兼容层 | 待 Task 14 Step 2 执行后回填（本轮只落盘前置记录：`check-legacy-paths --phase=shim` → `violations=0`，5 个兼容层在位） | — | — | — |
+| S7 删兼容层 | 删除 5 个 re-export 文件（`src/docgen/render/index.mjs`、`src/execution-matrix/markdown-rows.mjs`、`scripts/common/lib/json.mjs`、`scripts/common/lib/cli.mjs`、`src/docgen/builders/agents/atomicWrite.mjs`）+ `check-legacy-paths.mjs` 的 `SHIMS` 清空 + 57 个文件的 import 改到包路径 | `git checkout -- <5 个文件>` + 还原 `SHIMS` 数组 | **绿**：`# tests 1582` / `# fail 0` / `check 全部通过`；`scripts-layout ok（115 个文件）`（较删前 117 少 2，即 `scripts/common/lib/{json,cli}.mjs`） | 无 |
 
 ## 2 演练的三个发现
 

@@ -17,10 +17,11 @@ import { formatRunId, isLegacyRunId, nextRunSeq, parseRunId } from '../lib/run-i
 import { isStrictRound, safeCurrentRoundId, sessionIdError, sessionStartedAt } from '../lib/session.mjs'
 // 交接件预检：answers.json 骨架与 --check 判定都走 handoff 单源
 import { checkSkeleton } from '../lib/handoff.mjs'
-import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../../common/lib/cli.mjs'
-import { readJson, writeJson } from '../../common/lib/json.mjs'
+import { fail, need, parseFlags, parseJsonFlag, isMainModule } from 'retro-skills-utils/cli/args'
+import { readJson, writeJson } from 'retro-skills-utils/fs/json'
 import { understandingDir as understandingDirOf, executionDir as executionDirOf } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { rulesDir } from '../../../src/layout.mjs'
 export const ATTEMPT_KINDS = ['normal', 'prompt_edit', 'ablation', 'stability', 'spec_cascade']
 /** 计入 3 次预算的尝试种类（spec §3.4：只有 prompt_edit 计入；normal 是常规运行，也占一次运行） */
 const BUDGETED_KINDS = new Set(['normal', 'prompt_edit'])
@@ -88,7 +89,7 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
   // 题面只取答题者可见字段（question + options）：questions.json 的 answer / grounding / rationale /
   // wrong_marks / keySignature 是答案键与判据，若整条 JSON 计入会把答案键算进输入并高估 token 成本。
   const question = questions.cases.find((c) => c.id === questionId)
-  const ruleFile = join(REPO, 'output', 'rules', `${ruleId}.md`)
+  const ruleFile = join(rulesDir(REPO), `${ruleId}.md`)
   const questionText = [question?.question, Array.isArray(question?.options) ? JSON.stringify(question.options) : '']
     .filter(Boolean)
     .join('\n')

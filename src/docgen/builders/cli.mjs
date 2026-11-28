@@ -16,7 +16,7 @@ import { validatePolicy } from './agents/components/validatePolicy.mjs';
 import { exitCodeFor } from './cli/exitCodes.mjs';
 import { parseArgs, VALUE, BOOL } from './cli/args.mjs';
 import { dumpPolicy } from './agents/components/dumpPolicy.mjs';
-import { writeFileAtomic } from './agents/atomicWrite.mjs';
+import { writeFileAtomic } from 'retro-skills-utils/fs/atomic-write';
 import { kind as ruleKind } from '../models/rules/kind.mjs';
 import { casesOf } from '../models/rules/verify/checks.mjs';
 import { baselineWrite, baselineCheck } from '../infra/baseline.mjs';

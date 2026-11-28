@@ -16,7 +16,7 @@ import { modelWithShared, MODELS_DIR } from '../../src/docgen/models/agents/sour
 import { makeHelpers } from '../../src/docgen/models/agents/render/sections.mjs'
 import { kinds } from '../../src/docgen/builders/agents/components/outputFormats.mjs'
 import { collectDocs, renderTemplate } from '../../src/docgen/builders/agents/ledger.mjs'
-import { splitRow } from '../../src/execution-matrix/markdown-rows.mjs'
+import { splitRow } from 'retro-skills-utils/markdown/rows'
 import { findTables, normalizeText, parseLedger } from './lib/parse.mjs'
 
 const SHARED = JSON.parse(readFileSync(path.join(MODELS_DIR, '_shared.json'), 'utf8'))

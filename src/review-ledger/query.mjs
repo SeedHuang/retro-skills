@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { kinds } from '../../src/docgen/builders/agents/components/outputFormats.mjs'
-import { fenceMask } from '../../src/execution-matrix/markdown-rows.mjs'
+import { fenceMask } from 'retro-skills-utils/markdown/rows'
 import { normalizeText, normalizeKey, parseLedger, triStateOf, TRI_STATES } from './lib/parse.mjs'
 
 export { normalizeKey }

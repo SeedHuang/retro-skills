@@ -3,7 +3,7 @@ import { SEATS } from '../../../builders/agents/policy/definitions/seats.mjs'
 import { writeScopes } from '../../../builders/agents/policy/definitions/writeScopes.mjs'
 import { renderAuthority, renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.mjs'
 import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.mjs'
-import { h1, h2, para, notes, bullets, blank, raw } from '../../../render/index.mjs'
+import { h1, h2, para, notes, bullets, blank, raw } from 'retro-skills-utils/markdown'
 
 const cn = (a, b) => (/[A-Za-z0-9)]$/.test(a) ? a + ' ' + b : a + b)
 

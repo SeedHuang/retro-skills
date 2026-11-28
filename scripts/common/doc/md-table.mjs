@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { readJsonDoc } from '../lib/intake.mjs'
 import { renderTable } from '../lib/md-table.mjs'
-import { fail, isMainModule } from '../lib/cli.mjs'
+import { fail, isMainModule } from 'retro-skills-utils/cli/args'
 function parseArgs(argv) {
   const o = { json: null, out: null }
   const valueOf = (i, flag) => {

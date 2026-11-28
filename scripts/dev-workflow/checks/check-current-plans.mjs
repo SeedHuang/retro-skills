@@ -23,7 +23,7 @@ import { resolve, dirname } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 // 围栏掩码单源：plan 里的示例片段不算结构（与 check-plan 同一口径，不另写一份）
-import { fenceMask } from '../../../src/execution-matrix/markdown-rows.mjs'
+import { fenceMask } from 'retro-skills-utils/markdown/rows'
 import { REPO } from '../../common/lib/repo-root.mjs'
 const CHECK_PLAN = resolve(REPO, 'scripts/dev-workflow/checks/check-plan.mjs')
 const DEFAULT_MANIFEST = 'docs/superpowers/plans/current.json'

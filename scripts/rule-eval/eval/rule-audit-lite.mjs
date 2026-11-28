@@ -11,9 +11,10 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, resolve, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { rulesDir, ruleDocPath } from '../../../src/layout.mjs'
 
 const ROOT = REPO
-const RULES = join(ROOT, 'output', 'rules')
+const RULES = rulesDir(ROOT)
 
 // 结构行不计说明层：标题行（索引）与 `> 触发`（V-4 结构闸的件）、`另见：` / `落点：`
 // （§4.1 渲染元数据）、`残余（抽检）：` / `产物：` 都不是「说明」。阶段 2b 起 `> 来源` 已从渲染正文删除。
@@ -65,7 +66,7 @@ if (!existsSync(RULES)) {
     const pct = total === 0 ? 0 : explain / total
     sumExplain += explain
     sumTotal += total
-    rows.push({ file: `output/rules/${f}`, pct, chars: total })
+    rows.push({ file: ruleDocPath(f), pct, chars: total })
     if (pct > 0.2) { failed = true; console.error(`[rule-audit] ${relative(ROOT, join(RULES, f)).split('\\').join('/')} 说明层 ${(pct * 100).toFixed(1)}% > 20%`) }
   }
   const repoPct = sumTotal === 0 ? 0 : sumExplain / sumTotal

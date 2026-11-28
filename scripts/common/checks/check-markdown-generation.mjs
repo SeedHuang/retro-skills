@@ -2,7 +2,7 @@
 // 判据与豁免来自 spec §6 与 §12.1（每项豁免必须带理由，缺理由即失败）。
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { isMainModule } from '../lib/cli.mjs'
+import { isMainModule } from 'retro-skills-utils/cli/args'
 import { REPO as REPO_IMPORT } from '../lib/repo-root.mjs'
 
 export const REPO = REPO_IMPORT

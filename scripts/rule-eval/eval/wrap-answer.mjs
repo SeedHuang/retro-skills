@@ -8,10 +8,11 @@ import { dirname, join, resolve } from 'node:path'
 import { readAnchorText } from '../lib/fact-check.mjs'
 import { ANCHOR_FORM_HINT, anchorFormOk } from '../lib/anchor-form.mjs'
 import { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha } from '../lib/format-spec.mjs'
-import { fail, need, isMainModule, parseFlags } from '../../common/lib/cli.mjs'
-import { readJson } from '../../common/lib/json.mjs'
+import { fail, need, isMainModule, parseFlags } from 'retro-skills-utils/cli/args'
+import { readJson } from 'retro-skills-utils/fs/json'
 import { executionDir } from '../lib/paths.mjs'
 import { REPO as REPO_IMPORT } from '../../common/lib/repo-root.mjs'
+import { rulesDir } from '../../../src/layout.mjs'
 
 // 要素键 / 格式说明 / 格式指纹的单源在 lib/format-spec.mjs；此处只 re-export，既有 import 路径不变
 export { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha }
@@ -175,7 +176,7 @@ export function wrapAnswer(elements, task = {}) {
 /** promptChars = 规则正文 + 题面 + 作答格式说明（token spec §3.1；不是数据区文件全集） */
 export function promptCharsFor({ root = REPO, rule, task }) {
   const parts = []
-  const ruleFile = join(root, 'output', 'rules', `${rule}.md`)
+  const ruleFile = join(rulesDir(root), `${rule}.md`)
   if (existsSync(ruleFile)) parts.push(readFileSync(ruleFile, 'utf8'))
   parts.push(String(task?.task ?? ''))
   parts.push(FORMAT_SPEC)

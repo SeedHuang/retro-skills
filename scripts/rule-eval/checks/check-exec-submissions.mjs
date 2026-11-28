@@ -6,8 +6,8 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { listJsonFiles } from '../../common/lib/scan.mjs'
-import { readJson } from '../../common/lib/json.mjs'
-import { isMainModule } from '../../common/lib/cli.mjs'
+import { readJson } from 'retro-skills-utils/fs/json'
+import { isMainModule } from 'retro-skills-utils/cli/args'
 import { rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO as REPO_IMPORT } from '../../common/lib/repo-root.mjs'
 

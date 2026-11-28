@@ -18,7 +18,7 @@ import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './
 import { scoreUnderstanding } from './rule-run.mjs'
 import { listJsonFiles } from '../../common/lib/scan.mjs'
 import { reportRoundDirs } from '../lib/report-dirs.mjs'
-import { blank, bullets, h1, h2, link, para, renderDocument, tableLines } from '../../../src/docgen/render/index.mjs'
+import { blank, bullets, h1, h2, link, para, renderDocument, tableLines } from 'retro-skills-utils/markdown'
 // 清理与标记单源在 rule-clean；状态判定单源在 rule-eval-state（--init/--finish 复用，不另写判据）
 import { cleanByVersion, clearForRuleChange, writeMarker } from './rule-clean.mjs'
 import { classifyRule, loadRuleState } from '../lib/rule-eval-state.mjs'
@@ -29,17 +29,18 @@ import { generatorFingerprint } from '../lib/generator-fingerprint.mjs'
 // 稳定性比较口径单源（spec FR-05）：预注册进 run.json，报告软点引用同一份
 import { COMPARATOR_VERSION, MATERIAL_FIELDS } from '../lib/stability.mjs'
 import { appendDeviation } from '../lib/deviations.mjs'
-import { isMainModule } from '../../common/lib/cli.mjs'
-import { readJson, readJsonIf, readJsonSafe, writeJson as writeJsonFileRaw } from '../../common/lib/json.mjs'
+import { isMainModule } from 'retro-skills-utils/cli/args'
+import { readJson, readJsonIf, readJsonSafe, writeJson as writeJsonFileRaw } from 'retro-skills-utils/fs/json'
 import { evalRunPointer, ruleDataDir as ruleDataDirOf } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { rulesDir, ruleDocPath } from '../../../src/layout.mjs'
 export const REPO_ROOT = REPO
 export function locateConfig(root, rule) {
   const common = join(root, 'data', 'docgen', 'models', 'rules', 'evals', 'common')
   const specific = join(ruleDataDirOf(rule, root), 'eval')
   return {
     rule,
-    ruleFile: join(root, 'output', 'rules', `${rule}.md`),
+    ruleFile: join(rulesDir(root), `${rule}.md`),
     commonCases: join(common, 'cases.json'),
     commonAnswers: join(common, 'answers.json'),
     cases: join(specific, 'cases.json'),
@@ -764,7 +765,7 @@ export function replaySlimStats(root, rule, { modelId } = {}) {
   } else {
     legacy = true
   }
-  const ruleFile = join(root, 'output', 'rules', `${rule}.md`)
+  const ruleFile = join(rulesDir(root), `${rule}.md`)
   const fullChars = existsSync(ruleFile) ? checklistChars(readFileSync(ruleFile, 'utf8')) : null
   const cacheFile = slim.checklistSha ? join(root, 'tmp', 'checklist-cache', `${slim.checklistSha}.txt`) : null
   const slimChars = cacheFile && existsSync(cacheFile) ? checklistChars(readFileSync(cacheFile, 'utf8')) : null
@@ -1105,8 +1106,8 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
       console.error(`清理遗留槽位失败：${e.message}`)
     }
   }
-  const ruleText = join(root, 'output', 'rules', `${rule}.md`)
-  if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
+  const ruleText = join(rulesDir(root), `${rule}.md`)
+  if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：${ruleDocPath(rule)}`)
   const sha = sha256Of(readFileSync(ruleText))
   // 生成器指纹严格校验：缺文件 → exit 2 且零落盘（spec §4.2）
   let genSha
@@ -1163,8 +1164,8 @@ export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, 
   if (!ptr.finishedAt) throw failReport(2, '活动轮不可 reopen：先 --finish 收尾或 --abandon 放弃')
   const sv = specVersion ?? ptr.specVersion
   if (!sv) throw failReport(2, '缺 specVersion：给 --spec-version')
-  const ruleText = join(root, 'output', 'rules', `${rule}.md`)
-  if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
+  const ruleText = join(rulesDir(root), `${rule}.md`)
+  if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：${ruleDocPath(rule)}`)
   const sha = sha256Of(readFileSync(ruleText))
   const markerFile = join(ruleDataDir(root, rule), 'rule-hash.json')
   const hint = '规则正文或生成器已变：先跑 rule-clean --if-rule-changed --yes，再 npm run rules:apply，重签答案键，最后 --reopen'
@@ -1598,7 +1599,7 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   if (ptr.finishedAt) throw failReport(2, '本轮已收尾：先跑 --init 开新轮')
   if (ptr.abandoned) throw failReport(2, '本轮已放弃：先跑 --init 开新轮')
   // 指纹门（spec §4.3）：先于预算门校验；旧 marker 无 generatorSha256 → legacy 跳过并记偏差
-  const ruleText = join(root, 'output', 'rules', `${rule}.md`)
+  const ruleText = join(rulesDir(root), `${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
   const marker = readJsonIf(join(ruleDataDir(root, rule), 'rule-hash.json'))
   if (!marker || marker.sha256 !== sha) throw failReport(2, '规则正文已变：请重开本轮（--abandon 后 --init）')

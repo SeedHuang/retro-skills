@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 规则改动一条链：渲染投影 → 重算叶子/矩阵 → 重渲染题面 → 更新基线。
 import { execFileSync } from 'node:child_process'
-import { isMainModule } from '../../common/lib/cli.mjs'
+import { isMainModule } from 'retro-skills-utils/cli/args'
 
 export function runChain(run, rule) {
   run(['src/docgen/builders/cli.mjs', 'generate', '--kind', 'rule', '--name', rule, '--apply'])

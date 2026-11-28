@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { personalActions, renderCard, renderReadme } from './render.mjs';
 import { SEATS, SHARED_ACTIONS } from './data.mjs';
-import { splitRow } from '../../src/execution-matrix/markdown-rows.mjs';
+import { splitRow } from 'retro-skills-utils/markdown/rows';
 
 const clone = () => structuredClone(SEATS[0]);
 

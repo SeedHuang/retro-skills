@@ -21,13 +21,9 @@ const phase = valueOf('--phase', 'live');
 const asJson = has('--json');
 const allowEmpty = has('--allow-empty');
 const EXCLUDED = ['docs/', 'data/', 'output/', 'dist/', 'tmp/', '.session/', 'node_modules/'];
-const SHIMS = [
-  'src/docgen/render/index.mjs',
-  'src/execution-matrix/markdown-rows.mjs',
-  'scripts/common/lib/json.mjs',
-  'scripts/common/lib/cli.mjs',
-  'src/docgen/builders/agents/atomicWrite.mjs',
-];
+// S7（Task 14）已删除全部 5 个兼容层：清单清空是契约的一部分——再冒出 re-export 兼容层会被下面的
+// 反查判为「未登记的兼容层」，所以这里必须保持空数组，不要为了让它变绿而回填路径。
+const SHIMS = [];
 
 function walk(dir, out) {
   if (!existsSync(dir)) return;

@@ -15,7 +15,7 @@ if (maybePrintHelp(SPECS['check-plan'], import.meta.url)) process.exit(0);
 //   · 首行一律以 ` => <ok|fail>` 收尾，且 `fail` ⇔ exit 1（门行只贴首行即可判通过与否）。
 import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { splitRow, fenceMask } from '../../../src/execution-matrix/markdown-rows.mjs'
+import { splitRow, fenceMask } from 'retro-skills-utils/markdown/rows'
 import { loadDevWorkflow, ConfigError } from '../lib/config.mjs'
 const SPEC_MAX = 350
 const TC_MAX = 80

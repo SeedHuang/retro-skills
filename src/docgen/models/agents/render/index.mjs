@@ -1,7 +1,7 @@
 import { expand } from '../verify-models.mjs'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.mjs'
 import { makeHelpers, sections } from './sections.mjs'
-import { raw, renderBlocks } from '../../../render/index.mjs'
+import { raw, renderBlocks } from 'retro-skills-utils/markdown'
 
 const CLASSES = [ReviewerModel, AuditorModel, RespondentModel]
 

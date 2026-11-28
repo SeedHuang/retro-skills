@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSharedDefinitions } from '../shared-items.mjs';
-import { parseTableRows } from '../markdown-rows.mjs';
+import { parseTableRows } from 'retro-skills-utils/markdown/rows';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const LEDGER = join(ROOT, 'src', 'execution-matrix', 'shared-changes', 'changes.md');

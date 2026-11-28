@@ -5,7 +5,7 @@
 //   node scripts/rule-eval/eval/rule-eval-session.mjs list [--session <stamp>] [--root <dir>]
 import { resolve } from 'node:path'
 import { beginSession, endSession, listSessions } from '../lib/rule-eval-session.mjs'
-import { fail, isMainModule } from '../../common/lib/cli.mjs'
+import { fail, isMainModule } from 'retro-skills-utils/cli/args'
 import { REPO } from '../../common/lib/repo-root.mjs'
 
 const SAFE_ID = /^[A-Za-z0-9._-]+$/

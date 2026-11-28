@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { modelWithShared } from '../../../src/docgen/models/agents/source.mjs'
 import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.mjs'
-import { splitRow } from '../../../src/execution-matrix/markdown-rows.mjs'
+import { splitRow } from 'retro-skills-utils/markdown/rows'
 import { parseLedger } from '../lib/parse.mjs'
 import { buildSkeleton, applyStates, mergeRows, fillText, stamp } from '../fill.mjs'
 

@@ -1,7 +1,7 @@
 // 计时打点：派发时写开始时间，回收时按开始时间算时长（spec §4.2 / §5.2）
 import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { readJson } from '../../common/lib/json.mjs'
+import { readJson } from 'retro-skills-utils/fs/json'
 import { durationMsOf, safe, unionMs } from 'retro-skills-utils/timing'
 
 export { durationMsOf, unionMs }

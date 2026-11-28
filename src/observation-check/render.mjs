@@ -1,6 +1,6 @@
 // 一份数据 → 两个投影：卡面（句子，给 AI）/ README（表格 + 覆盖记录，给人）
 import { pathToFileURL } from 'node:url';
-import { escapeCell } from '../../src/execution-matrix/markdown-rows.mjs';
+import { escapeCell } from 'retro-skills-utils/markdown/rows';
 import { SHARED_ACTIONS, SEATS, PREDICATES, LANDINGS } from './data.mjs';
 
 // 表格单元格与 checks.mjs 同源（转义必须与 splitRow 互逆，见 markdown-rows.mjs）

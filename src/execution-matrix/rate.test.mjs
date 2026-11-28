@@ -6,7 +6,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rateFromRecords } from './rating.mjs';
 import { readScenarioRecords, rateScenario } from './rate.mjs';
-import { splitRow } from './markdown-rows.mjs';
+import { splitRow } from 'retro-skills-utils/markdown/rows';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TABLE = join(ROOT, 'src', 'execution-matrix', 'pattern-table.md');
