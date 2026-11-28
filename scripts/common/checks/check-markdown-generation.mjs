@@ -48,12 +48,13 @@ export const ALLOWLIST = [
   { file: 'scripts/rule-eval/eval/rule-report.mjs', rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
 ]
 
-const SKIP_SEGMENTS = new Set(['node_modules', 'docs', 'skills', 'fixtures', '.git', '.superpowers', 'tmp'])
+// dist 是 tsc 产物（gitignored）：`.d.ts` 也会落在这里，扫进来只会拿生成物判红
+const SKIP_SEGMENTS = new Set(['node_modules', 'docs', 'skills', 'fixtures', '.git', '.superpowers', 'tmp', 'dist'])
 
 /** 扫描范围（spec §6-1）：不扫文档/技能/夹具/临时区/测试；tools 下含 test 段的目录单独跳过 */
 export function isSkipped(file) {
   const f = String(file ?? '').replace(/\\/g, '/')
-  if (f.endsWith('.test.mjs')) return true
+  if (f.endsWith('.test.mjs') || f.endsWith('.test.ts')) return true
   const segs = f.split('/')
   if (SKIP_SEGMENTS.has(segs[0])) return true
   if ((segs[0] === 'tools' || segs[0] === 'src') && segs.includes('test')) return true
@@ -85,7 +86,7 @@ function walk(dir, out = []) {
     if (ent.name === 'node_modules' || ent.name === '.git') continue
     const p = join(dir, ent.name)
     if (ent.isDirectory()) walk(p, out)
-    else if (ent.name.endsWith('.mjs')) out.push(p)
+    else if (/\.(mjs|ts)$/.test(ent.name)) out.push(p)
   }
   return out
 }

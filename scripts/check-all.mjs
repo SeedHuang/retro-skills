@@ -34,7 +34,7 @@ import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '
 // 卡面 findings 实算入口（K-8/K-9 接线）：逐席过模型语义校验，本文件不另写一份
 import { collectModelFindings } from '../src/docgen/models/agents/source.mjs'
 import { SKIP_ALLOWLIST } from './common/checks/test-skip-allowlist.mjs'
-import { DEFAULT_SKIP_DIRS, walkFiles } from './common/lib/scan.mjs'
+import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from './common/lib/scan.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -99,12 +99,72 @@ for (const file of mjsFiles) {
 }
 if (!failed) console.log('① 语法检查通过')
 
+// ①b 类型检查（tsc --noEmit --listFiles）：src/ 全量进 tsc，fail-closed 三情形全判红
+// 为什么不用 `npx tsc`：PATH 上的 tsc 可能是别的版本/缺失；调用形态定死为仓内 typescript 的绝对路径
+// 为什么带 --listFiles：只判退出码时「include 写空 → 扫 0 个文件也退出 0」是静默失能，必须自证扫到了 src/
+const tscRun = spawnSync(process.execPath, [join(root, 'node_modules', 'typescript', 'bin', 'tsc'), '--noEmit', '--listFiles'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+const srcTsDisk = walkFiles(join(root, 'src'), { include: /\.ts$/ })
+let tscSrcListed = 0
+const TSC_SRC_PREFIX = `${toPosix(root)}/src/`
+if (tscRun.error) {
+  failed = true
+  console.error(`[类型] tsc 进程启动失败：${tscRun.error.message}`)
+} else if (tscRun.status === null) {
+  failed = true
+  console.error('[类型] tsc 未正常退出（status = null）')
+} else {
+  if (tscRun.status !== 0) {
+    failed = true
+    // stdout 含数千行 lib 路径，只挑诊断行与汇总行（否则报错被噪音淹没）
+    const diag = (tscRun.stdout || '').split(/\r?\n/).filter((l) => /error TS/.test(l) || /^Found \d+ error/.test(l))
+    for (const l of diag) console.error(`[类型] ${l}`)
+    if (diag.length === 0) console.error(`[类型] tsc 退出 ${tscRun.status} 但未打印 error TS 行`)
+    if (tscRun.stderr) console.error(tscRun.stderr)
+  }
+  tscSrcListed = (tscRun.stdout || '').split(/\r?\n/).map((l) => toPosix(l.trim())).filter((l) => l.startsWith(TSC_SRC_PREFIX)).length
+  if (tscSrcListed === 0) {
+    failed = true
+    console.error('[类型] tsc --listFiles 里没有任何 src/ 文件（include 失配或 tsc 未生效，类型检查未实际执行）')
+  } else if (tscSrcListed !== srcTsDisk.length) {
+    failed = true
+    console.error(`[类型] tsc 收录的 src/ 文件数 ${tscSrcListed} ≠ 磁盘 .ts 数 ${srcTsDisk.length}（有文件没被类型检查覆盖）`)
+  }
+}
+
+// ①c 批次预算守卫（TS 化 spec §3.3 / AC-12）：`src/**/*.mjs` 只减不增，上限按当前状态名取
+// current 缺失或非整数、budget 文件缺失/不可解析 → 一律判红（fail-closed，不把「读不到」当成「没超」）
+const budgetPath = join(root, 'data', 'ts-migration-budget.json')
+let budgetCfg = null
+try {
+  budgetCfg = JSON.parse(readFileSync(budgetPath, 'utf8'))
+} catch (e) {
+  failed = true
+  console.error(`[预算] 无法读取 data/ts-migration-budget.json：${e.message}`)
+}
+if (budgetCfg) {
+  const current = budgetCfg.current
+  const limit = budgetCfg.batches?.[current]
+  const srcMjsCount = walkFiles(join(root, 'src'), { include: /\.mjs$/ }).length
+  if (typeof current !== 'string' || current.trim() === '') {
+    failed = true
+    console.error(`[预算] current 缺失或非字符串（当前值 ${JSON.stringify(current)}）`)
+  } else if (!Number.isInteger(limit)) {
+    failed = true
+    console.error(`[预算] batches.${current} 不是整数（当前值 ${JSON.stringify(limit)}）：该批上限未登记`)
+  } else if (srcMjsCount > limit) {
+    failed = true
+    console.error(`[预算] src/ 剩余 .mjs ${srcMjsCount} 个 > ${current} 上限 ${limit}（只减不增）`)
+  } else if (!failed) {
+    console.log(`① 类型检查通过（src .ts ${tscSrcListed} 个全被 tsc 收录）；预算 ${current}：src .mjs ${srcMjsCount} ≤ ${limit}`)
+  }
+}
+
 // ② 测试：node --test（glob 由 Node 展开，引号包住防 shell 展开差异）
 // glob 覆盖全仓（不只 skills/，否则 skilldependencies/ 等目录下的测试会漏跑）；node_modules 由 Node 自身默认排除
 // maxBuffer 要给足：下面要回读 "# tests N" 判定测试是否真跑，输出被截断会误报成「解析不出用例总数」
 const testEnv = { ...process.env, DOCGEN_CHECK_ACTIVE: '1' }
 for (const key of ['DOCGEN_TMP_ROOT', 'DOCGEN_RULES_DIR', 'DOCGEN_AGENTS_DIR', 'DOCGEN_BASELINE_PATH', 'DOCGEN_BUILD_DATA_DIR', 'DOCGEN_BUILD_OUT_DIR', 'DOCGEN_BUILD_RULES_DIR', 'DOCGEN_TEST_MODE', 'DOCGEN_NESTED', 'NODE_TEST_CONTEXT']) delete testEnv[key]
-const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '**/*.test.mjs'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: testEnv })
+const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '**/*.test.mjs', '**/*.test.ts'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: testEnv })
 // ② 段输出：默认只打失败块 + 汇总（全量 TAP 上千行会刷屏）；CHECK_VERBOSE=1 打全量。
 // 解析（# tests / skip / todo 守卫）仍读完整 t.stdout，与是否打印无关。
 const TAP_SUMMARY = /^\s*#\s*(tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\s+\d/
@@ -148,6 +208,16 @@ if (t.error) {
     failed = true
     console.error('[测试] 用例总数为 0，测试未实际执行（glob 零匹配？）')
   }
+}
+
+// ② 段续：测试发现面不得缩水（AC-11 / F-9）——只数 src/ 下的测试文件（与 data/ts-baseline.json 的
+// testFiles 同口径）；不数全仓 glob：scripts/ 侧的测试文件会让「本批新增 .test.ts 数 == 增量」恒偏。
+const SRC_TEST_BASELINE = 80
+const srcTestFiles = walkFiles(join(root, 'src'), { include: /\.test\.(mjs|ts)$/ }).length
+console.log(`[测试] 测试文件数 ${srcTestFiles}（src/**，基线 ${SRC_TEST_BASELINE}）`)
+if (srcTestFiles < SRC_TEST_BASELINE) {
+  failed = true
+  console.error(`[测试] src/ 测试文件数 ${srcTestFiles} < 基线 ${SRC_TEST_BASELINE}（测试发现面缩水，glob 可能没匹配到新后缀）`)
 }
 
 // ② 段续：静默 skip / todo 守卫（R9）——只按用例名白名单核，不比较条数。
@@ -345,7 +415,7 @@ for (const file of mdFiles) {
 }
 
 // 检查 4.3b · 源文件（非 .md）不得带 UTF-8 BOM（FR-03）：扫 scripts / skills / src / data 四类源文件根
-const SRC_EXT = /\.(mjs|js|cjs|json|css|html|yml|yaml)$/
+const SRC_EXT = /\.(mjs|ts|js|cjs|json|css|html|yml|yaml)$/
 for (const dir of ['scripts', 'skills', 'src', 'data']) {
   const base = join(root, dir)
   if (!existsSync(base)) continue

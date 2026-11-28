@@ -1,6 +1,7 @@
 {
   "name": "retro-skills",
   "private": true,
+  "type": "module",
   "scripts": {
     "check": "node scripts/check-all.mjs",
     "build": "tsc -p tsconfig.build.json",
@@ -46,7 +47,7 @@
     "@seedhuang/retro-skills-utils": "~0.1.0"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
