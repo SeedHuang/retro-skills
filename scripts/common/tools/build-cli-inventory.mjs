@@ -28,25 +28,25 @@ const PROJECT_COMMANDS = [
 ];
 
 function scsEntries() {
+  // 缺 scs 不能静默降级：否则写出的 inventory 只含项目命令，而 check-cli-help 的 scanned=0
+  // 守卫只看总数（>0 即放行），28 → 17 的退化不会被任何门禁发现。
   if (!existsSync(SCS_BIN)) {
-    console.warn(`[cli-inventory] scs dist 不存在，跳过 scs 命令：${SCS_BIN}`);
-    return [];
+    throw new Error(`scs dist 不存在：${SCS_BIN}（先构建 ../skill-common-script，或用 SCS_BIN 指定）；拒绝写出缺 scs 条目的 inventory`);
   }
   const groupsResult = spawnSync(process.execPath, [SCS_BIN, 'list', '--json'], { encoding: 'utf8' });
   if (groupsResult.status !== 0) {
-    console.warn(`[cli-inventory] scs list 失败，跳过 scs 命令：${groupsResult.stderr || groupsResult.stdout}`);
-    return [];
+    throw new Error(`scs list 失败，拒绝写出退化 inventory：${groupsResult.stderr || groupsResult.stdout}`);
   }
   const groups = JSON.parse(groupsResult.stdout || '[]');
   const rows = [];
   for (const group of groups) {
     const r = spawnSync(process.execPath, [SCS_BIN, 'list', group.name, '--json'], { encoding: 'utf8' });
     if (r.status !== 0) {
-      console.warn(`[cli-inventory] scs list ${group.name} 失败，跳过该组：${r.stderr || r.stdout}`);
-      continue;
+      throw new Error(`scs list ${group.name} 失败，拒绝写出退化 inventory：${r.stderr || r.stdout}`);
     }
     rows.push(...JSON.parse(r.stdout || '[]'));
   }
+  if (rows.length === 0) throw new Error('scs list 返回 0 条命令，拒绝写出退化 inventory');
   return rows.map((row) => ({
     command: `scs ${(row.path ?? []).join(' ')}`.trim(),
     type: 'skill-facing',
@@ -72,13 +72,21 @@ function projectEntries() {
   }));
 }
 
-const entries = [...scsEntries(), ...projectEntries()].sort((a, b) => a.command.localeCompare(b.command));
-if (entries.length === 0) {
-  console.error('[cli-inventory] 0 条命令，拒绝写入（防失能）');
+let entries = [];
+try {
+  entries = [...scsEntries(), ...projectEntries()].sort((a, b) => a.command.localeCompare(b.command));
+} catch (e) {
+  console.error(`[cli-inventory] ${e.message}`);
   process.exitCode = 1;
-} else {
-  const out = join(REPO, 'data', 'cli-inventory.json');
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, `${JSON.stringify(entries, null, 2)}\n`);
-  console.log(`cli-inventory ok（${entries.length} 条）→ ${out}`);
+}
+if (process.exitCode !== 1) {
+  if (entries.length === 0) {
+    console.error('[cli-inventory] 0 条命令，拒绝写入（防失能）');
+    process.exitCode = 1;
+  } else {
+    const out = join(REPO, 'data', 'cli-inventory.json');
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, `${JSON.stringify(entries, null, 2)}\n`);
+    console.log(`cli-inventory ok（${entries.length} 条）→ ${out}`);
+  }
 }

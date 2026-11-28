@@ -64,3 +64,26 @@ test('check-cli-help：scanned=0 时 fail-closed', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('check-cli-help：仓内 specSource 缺失仍判红', () => {
+  const { root, inv } = fixture({ ...valid, specSource: { file: 'cmd/nope.spec.mjs', exportName: 'x' } });
+  try {
+    const r = spawnSync(process.execPath, [CHECK, '--root', root, '--inventory', inv], { encoding: 'utf8' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /specSource 文件不存在/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('check-cli-help：仓外 specSource 不可见只告警，不判本项目不合格', () => {
+  const { root, inv } = fixture({ ...valid, specSource: { file: '../sibling-repo/src/registry.ts', exportName: 'META' } });
+  try {
+    const r = spawnSync(process.execPath, [CHECK, '--root', root, '--inventory', inv], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /warn=1/);
+    assert.match(r.stderr, /仓外 specSource 不可见/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

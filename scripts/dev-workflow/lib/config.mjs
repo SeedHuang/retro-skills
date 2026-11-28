@@ -33,6 +33,22 @@ export const DEFAULTS = Object.freeze({
 
 export class ConfigError extends Error {}
 
+// 数值型字段：用户手改 JSON 时最容易写成字符串或负数，而消费方都拿它们做 `length > limit` 比较——
+// 类型不对不会抛错，只会让判据静默失效。这里在读取边界处一次性拦住。
+const NUMERIC_KEYS = {
+  limits: ['fileBytes', 'row', 'criteria', 'evidence', 'verdict'],
+  planLimits: ['spec', 'testcase', 'rounds'],
+}
+
+function assertPositiveNumbers(section, merged) {
+  for (const key of NUMERIC_KEYS[section]) {
+    const v = merged[key]
+    if (!Number.isFinite(v) || v <= 0) {
+      throw new ConfigError(`配置非法：${section}.${key} 必须是正数，实得 ${JSON.stringify(v)}`)
+    }
+  }
+}
+
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const merge = (base, over) => (isPlainObject(over) ? { ...base, ...over } : base)
 
@@ -68,7 +84,7 @@ export function loadDevWorkflow({ root = REPO, configPath = null } = {}) {
   }
   if (!isPlainObject(raw)) throw new ConfigError(`配置顶层必须是对象：${abs}`)
   const str = (k) => (typeof raw[k] === 'string' && raw[k] !== '' ? raw[k] : base[k])
-  return {
+  const out = {
     ...base,
     found: true,
     recordsDir: str('recordsDir'),
@@ -82,4 +98,7 @@ export function loadDevWorkflow({ root = REPO, configPath = null } = {}) {
     reviewDirs: Array.isArray(raw.reviewDirs) ? raw.reviewDirs : base.reviewDirs,
     historyPrefixes: Array.isArray(raw.historyPrefixes) ? raw.historyPrefixes : base.historyPrefixes,
   }
+  assertPositiveNumbers('limits', out.limits)
+  assertPositiveNumbers('planLimits', out.planLimits)
+  return out
 }

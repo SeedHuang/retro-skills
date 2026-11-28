@@ -31,6 +31,8 @@ const scanned = entries.length;
 const excluded = entries.filter((e) => e.type !== 'skill-facing').map((e) => e.command);
 const allowlist = [];
 const violations = [];
+// 仓外锚（`../<兄弟仓>/…`）属工作区前提，不是本项目不合格：缺失只告警，不判红。
+const outsideMissing = [];
 
 if (scanned === 0 && !allowEmpty) {
   violations.push(`scanned=0：inventory 为空或不可读（${inventoryPath}）`);
@@ -43,8 +45,12 @@ for (const entry of entries) {
   if (!entry.specSource || !entry.specSource.file || !entry.specSource.exportName) {
     violations.push(`${command}: 缺 specSource（file + exportName）`);
   } else {
-    const specPath = resolve(root, entry.specSource.file);
-    if (!existsSync(specPath)) violations.push(`${command}: specSource 文件不存在（${entry.specSource.file}）`);
+    const specFile = entry.specSource.file
+    const specPath = resolve(root, specFile)
+    if (!existsSync(specPath)) {
+      if (specFile.startsWith('..')) outsideMissing.push(`${command}: 仓外 specSource 不可见（${specFile}）`)
+      else violations.push(`${command}: specSource 文件不存在（${specFile}）`)
+    }
   }
   if (command && !command.startsWith('scs ') && !existsSync(resolve(root, command))) {
     violations.push(`${command}: 命令文件不存在`);
@@ -53,9 +59,10 @@ for (const entry of entries) {
 
 const ok = violations.length === 0 || (warnOnly && scanned > 0);
 if (asJson) {
-  console.log(JSON.stringify({ ok, scanned, excluded, allowlist, violations }, null, 2));
+  console.log(JSON.stringify({ ok, scanned, excluded, allowlist, warn: outsideMissing, violations }, null, 2));
 } else {
-  console.log(`check-cli-help ${ok ? 'ok' : 'fail'}（scanned=${scanned} excluded=[${excluded.join(',')}] allowlist=[${allowlist.join(',')}] violations=${violations.length}${warnOnly ? ' warn-only' : ''}）`);
+  console.log(`check-cli-help ${ok ? 'ok' : 'fail'}（scanned=${scanned} excluded=[${excluded.join(',')}] allowlist=[${allowlist.join(',')}] violations=${violations.length} warn=${outsideMissing.length}${warnOnly ? ' warn-only' : ''}）`);
+  for (const w of outsideMissing) console.error(`[check-cli-help] warn: ${w}`);
   for (const violation of violations) console.error(`[check-cli-help] ${violation}`);
 }
 process.exitCode = ok ? 0 : 1;

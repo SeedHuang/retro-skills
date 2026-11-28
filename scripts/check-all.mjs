@@ -26,6 +26,8 @@ import { kinds } from '../src/docgen/builders/agents/components/outputFormats.mj
 import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check-shared-changes.mjs'
 import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.mjs'
 import { splitRow, fenceMask } from 'retro-skills-utils/markdown/rows'
+// 生成物目录名单源（不要在本文件写 'output' 字面：布局一改，下面的生成前置门就会检查旧路径）
+import { ARTIFACTS_DIR_NAME } from '../src/layout.mjs'
 // ⑥ 段（观察产物门禁）与 ② 段 skip 守卫的判据单源：本文件只调用，不内联文案
 import { runObservationGate, formatGateLine } from '../src/observation-check/gate-run.mjs'
 import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../src/observation-check/card-exempt.mjs'
@@ -42,8 +44,8 @@ let failed = false
 // 缺目录时不开跑其余检查——否则 ②⑤ 段会拿空目录给出误导性的通过/失败。
 {
   const missing = [
-    ['output/agents', 'npm run agents:generate'],
-    ['output/rules', 'npm run rules:generate'],
+    [`${ARTIFACTS_DIR_NAME}/agents`, 'npm run agents:generate'],
+    [`${ARTIFACTS_DIR_NAME}/rules`, 'npm run rules:generate'],
   ].filter(([rel]) => !existsSync(join(root, rel)))
   if (missing.length > 0) {
     for (const [rel, cmd] of missing) {
