@@ -7,10 +7,10 @@ test('runChain 按序执行四步', () => {
   const calls = []
   runChain((args) => calls.push(args.join(' ')), 'demo')
   assert.deepEqual(calls, [
-    'src/docgen/builders/cli.mjs generate --kind rule --name demo --apply',
+    'src/docgen/builders/cli.ts generate --kind rule --name demo --apply',
     'scripts/rule-eval/eval/rule-questions.mjs matrix --rule demo',
     'scripts/rule-eval/eval/rule-questions.mjs prompt --rule demo',
-    'src/docgen/builders/cli.mjs baseline --kind rule --all --write',
+    'src/docgen/builders/cli.ts baseline --kind rule --all --write',
   ])
 })
 

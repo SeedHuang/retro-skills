@@ -9,11 +9,11 @@ import { BASELINE_RULES, agentPaths } from '../components/baseline.ts';
 const CLI = 'src/docgen/builders/agents/cli.mjs';
 // gate 打印的 baseline N/N 从两清单派生：正则由常量拼，只改字面量的写法下次加席必红
 const N = BASELINE_RULES.length + agentPaths().length;
-const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+const run = (args: string[], env: Record<string, string> = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
 
 // 共享库是 file: 依赖，副本仓也要能解析 render 兼容层。
 // 另带 `src/layout.ts`（产物目录单源，根由自身位置推导）：它在 cli.mjs 的 import 闭包里。
-const copyLib = (dst) => {
+const copyLib = (dst: string) => {
   const src = 'node_modules/@seedhuang/retro-skills-utils';
   const to = join(dst, 'node_modules', '@seedhuang/retro-skills-utils');
   mkdirSync(to, { recursive: true });
@@ -97,7 +97,7 @@ test('字节反例：副本仓注入一字节 → generate 判漂移 exit 1（�
 test('generate --preview 写 tmp/preview/agents；正式写后清预览（副本仓）', () => {
   const dst = mkdtempSync(join(tmpdir(), 'dg-preview-'));
   const env = { ...process.env };
-  const runIn = (args) => spawnSync(process.execPath, [CLI, ...args], { cwd: dst, encoding: 'utf8', env });
+  const runIn = (args: string[]) => spawnSync(process.execPath, [CLI, ...args], { cwd: dst, encoding: 'utf8', env });
   try {
     cpSync('src/docgen', join(dst, 'src/docgen'), { recursive: true });
     cpSync('data/docgen', join(dst, 'data/docgen'), { recursive: true });

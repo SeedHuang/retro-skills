@@ -100,7 +100,7 @@ node "$RUN" status --rule <id>
 | `REDISPATCH_LIMIT` | 该对象本轮已重派 1 次，不得再占槽：按已有结果收尾并在 §6 说明；确要重跑走新轮 |
 | `BUDGET_EXCEEDED`（slot-acquire 时） | 停止派发，按当前结果 `--finish` 收尾；需放宽上限用 `--finish --budget <n>` |
 | `OVER_ISSUE_GLOBAL` | 跨 rule 全局超发：降低跨 rule 在飞数后重跑 `verify-scheduling --rules <a,b>` 复核；已落账证据按 `--finish` 收尾，不丢证据 |
-| `生成器指纹缺文件` | 恢复 `src/docgen/builders/cli.mjs`、`scripts/rule-eval/eval/rule-questions.mjs`、`scripts/rule-eval/eval/rule-baseline.mjs` 后重试 `--init` |
+| `生成器指纹缺文件` | 恢复 `src/docgen/builders/cli.ts`、`scripts/rule-eval/eval/rule-questions.mjs`、`scripts/rule-eval/eval/rule-baseline.mjs` 后重试 `--init` |
 
 多条 rule 时：每条 rule 先用 rule-eval-session 的 begin 取锁并记账——`node "$SESSION" begin --rule <id> --model <modelId>`；结束时 rule-eval-session 的 end 写状态——`node "$SESSION" end --rule <id> --model <modelId> --status <pass|fail|partial|aborted>`；查看用 rule-eval-session 的 list——`node "$SESSION" list --session <stamp>`。会话账本与 rule 锁由 `$SESSION` 维护；同 rule 已有活锁则跳过等待。
 
@@ -169,7 +169,7 @@ node "$RUN" status --rule <id>
 
 ### 生成器指纹（`generatorSha256`）
 
-- 输入固定三项（按 `--root` 解析）：`src/docgen/builders/cli.mjs`、`scripts/rule-eval/eval/rule-questions.mjs`、`scripts/rule-eval/eval/rule-baseline.mjs`。
+- 输入固定三项（按 `--root` 解析）：`src/docgen/builders/cli.ts`、`scripts/rule-eval/eval/rule-questions.mjs`、`scripts/rule-eval/eval/rule-baseline.mjs`。
 - 算法：相对路径升序 → 逐文件 `sha256(字节)` → 拼 `"<rel>\n<sha>\n"` → 整体 `sha256`。
 - `--init` 严格计算：任一输入文件缺失 → exit 2「生成器指纹缺文件」且零落盘；`rule-hash.json` 标记写双指纹（`sha256` 正文 + `generatorSha256`）。
 - `rule-clean --if-rule-changed`：正文 hash 或生成器指纹**任一**不一致 → 提示清理；清理后同时重写两个指纹。

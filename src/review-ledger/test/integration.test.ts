@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { parseLedger } from '../lib/parse.ts'
 
-const SCRIPT = fileURLToPath(new URL('../scripts/make-fixtures.mjs', import.meta.url))
+const SCRIPT = fileURLToPath(new URL('../scripts/make-fixtures.ts', import.meta.url))
 const FILL = fileURLToPath(new URL('../fill.ts', import.meta.url))
 const QUERY = fileURLToPath(new URL('../query.ts', import.meta.url))
 const VERIFY = fileURLToPath(new URL('../verify.ts', import.meta.url))

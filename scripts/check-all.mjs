@@ -17,7 +17,7 @@ import { BASELINE_RULES, agentPaths } from '../src/docgen/builders/agents/compon
 // 执行力度矩阵：归桶守卫 + A 组检查 + 共享项变更硬闸门 + 模式表守卫
 // （判据单源在 src/execution-matrix/，本文件只调用不内联）
 import { checkBuckets } from '../src/execution-matrix/check-buckets.ts'
-import { checkAgentFile } from '../src/execution-matrix/check-agent.mjs'
+import { checkAgentFile } from '../src/execution-matrix/check-agent.ts'
 // 名字集来源（A 组检查覆盖集）：与 baseline / gate / check-agents 同一份模型席列表
 import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.ts'
 // 账本 kind 注册表与生成物清单：②.56 两条断言（assets 表头 == kind labels / 席位 kind 可解析）
@@ -635,7 +635,7 @@ if (gateRun.error) {
 // ─────────────────────────────────────────────────────────────────────────────
 // ⑨ 判据引擎（M2 起由统一 gate 承接）：`gate --kind rule` 覆盖 testcase 34 例、A9 结构/预算、A10 共享片段。
 // 原 criteria-engine 子命令已退役（spec §5.3 / §6.5）；本段不被旁路开关跳过。
-const ceRun = spawnSync(process.execPath, ['src/docgen/builders/cli.mjs', 'gate', '--kind', 'rule'], { cwd: root, encoding: 'utf8' })
+const ceRun = spawnSync(process.execPath, ['src/docgen/builders/cli.ts', 'gate', '--kind', 'rule'], { cwd: root, encoding: 'utf8' })
 const ceLines = (ceRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
 if (ceLines[0]) console.log(ceLines[0])
 if (ceRun.error || ceRun.status === null) {

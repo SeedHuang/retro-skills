@@ -22,7 +22,7 @@ export const BLACKLIST = [
 // 2026-11-28：原九项里的 `src/docgen/render/index.mjs` 随 S7 删兼容层一并移除（实现已迁
 // `@seedhuang/retro-skills-utils/markdown`，仓内不再有该文件），死豁免条目留着只会误导排查。
 export const ALLOWLIST = [
-  { file: 'src/review-ledger/scripts/run-pilot.mjs', reason: '诊断脚本；产物是一次性研究记录（M8）' },
+  { file: 'src/review-ledger/scripts/run-pilot.ts', reason: '诊断脚本；产物是一次性研究记录（M8）' },
   { file: 'scripts/common/checks/check-markdown-generation.mjs', reason: '扫描器自身；黑名单模式以字符串形式存在（自指）' },
   { file: 'src/docgen/models/agents/render/sections.ts', reason: 'agent 卡输出受 baseline 逐字节锁定；迁移需同批更新 baseline（M12）' },
   { file: 'src/observation-check/render.ts', reason: 'S2 遗留席位 README 渲染副本；删除/迁移属 S2 修订（M13）' },
@@ -37,7 +37,7 @@ export const ALLOWLIST = [
   { file: 'scripts/rule-eval/lib/report-dirs.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
   { file: 'scripts/rule-eval/eval/rule-clean.mjs', rule: 'bullet-splice', reason: '目录名后缀（-<rule>-four-dim），非 Markdown 列表（B 类误报）' },
   { file: 'scripts/rule-eval/eval/rule-eval-session.mjs', rule: 'bullet-splice', reason: 'console.log 输出前缀，非 Markdown 文件' },
-  { file: 'src/docgen/builders/cli.mjs', rule: 'bullet-splice', reason: 'diff 人读输出前缀（stdout），非 Markdown 文件' },
+  { file: 'src/docgen/builders/cli.ts', rule: 'bullet-splice', reason: 'diff 人读输出前缀（stdout），非 Markdown 文件' },
   { file: 'src/docgen/models/rules/types/schema.ts', rule: 'quote-splice', reason: '判据标签里的比较符（`>` / `>=`），非 Markdown 引用' },
   // 二、解析/写入侧非目标（spec §1.4 非目标 1）
   { file: 'src/review-ledger/fill.ts', rule: 'table-row-splice', reason: 'review-ledger 解析/写入侧，spec §1.4 非目标 1' },

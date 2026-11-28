@@ -12,7 +12,7 @@ const N = BASELINE_RULES.length + agentPaths().length;
 const REPO_BASELINE = 'src/docgen/builders/baseline.json';
 const box = () => mkdtempSync(join(tmpdir(), 'dg-cb-'));
 // DOCGEN_BASELINE_PATH：baseline 的读写目标重定向到临时目录——本文件绝不写真实仓（并行套件共享态）
-const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], {
+const run = (args: string[], env: Record<string, string> = {}) => spawnSync(process.execPath, [CLI, ...args], {
   encoding: 'utf8',
   env: { ...process.env, ...env },
 });

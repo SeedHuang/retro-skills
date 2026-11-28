@@ -357,7 +357,7 @@ test('S4S5-TC-32/33/35 门禁与独立入口接线', () => {
 })
 
 test('S4S5-TC-34 既有判据引擎零回归', () => {
-  const r = spawnSync(process.execPath, ['src/docgen/builders/cli.mjs', 'gate', '--kind', 'rule'], { cwd: ROOT, encoding: 'utf8' })
+  const r = spawnSync(process.execPath, ['src/docgen/builders/cli.ts', 'gate', '--kind', 'rule'], { cwd: ROOT, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stdout + r.stderr)
   assert.match(r.stdout, /^rules 5\/5$/m)
 })

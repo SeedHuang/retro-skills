@@ -38,11 +38,11 @@ const threeRows = (text: string, kind: string, opts: Parameters<typeof queryShow
 
 function ensureInputs() {
   if (!existsSync(join(FIX, 'manifest.json'))) {
-    const r = run('make-fixtures.mjs')
+    const r = run('make-fixtures.ts')
     if (r.status !== 0) { console.error(r.stderr || '夹具生成失败'); process.exit(1) }
   }
   if (!existsSync(SHORT)) {
-    const r = run('run-pilot.mjs')
+    const r = run('run-pilot.ts')
     if (r.status !== 0) { console.error(r.stderr || '试点生成失败'); process.exit(1) }
   }
 }

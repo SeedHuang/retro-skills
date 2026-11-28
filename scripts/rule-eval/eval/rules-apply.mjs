@@ -4,10 +4,10 @@ import { execFileSync } from 'node:child_process'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 
 export function runChain(run, rule) {
-  run(['src/docgen/builders/cli.mjs', 'generate', '--kind', 'rule', '--name', rule, '--apply'])
+  run(['src/docgen/builders/cli.ts', 'generate', '--kind', 'rule', '--name', rule, '--apply'])
   run(['scripts/rule-eval/eval/rule-questions.mjs', 'matrix', '--rule', rule])
   run(['scripts/rule-eval/eval/rule-questions.mjs', 'prompt', '--rule', rule])
-  run(['src/docgen/builders/cli.mjs', 'baseline', '--kind', 'rule', '--all', '--write'])
+  run(['src/docgen/builders/cli.ts', 'baseline', '--kind', 'rule', '--all', '--write'])
 }
 
 export function main(argv = process.argv.slice(2)) {

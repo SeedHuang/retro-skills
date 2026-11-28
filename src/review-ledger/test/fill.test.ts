@@ -11,14 +11,14 @@ import { buildSkeleton, applyStates, mergeRows, fillText, stamp } from '../fill.
 
 const MODEL = modelWithShared('reviewer-audit')
 const KIND = 'round-check'
-const TEMPLATE = renderTemplate(collectDocs().find((d) => d.kind === KIND))
+const TEMPLATE = renderTemplate(collectDocs().find((d) => d.kind === KIND)!)
 const NOW = new Date('2026-11-13T10:20:30+08:00')
 const OK = () => ({ ok: true, code: 0, firstLine: 'landings ok' })
-const sha = (s) => createHash('sha256').update(s).digest('hex')
+const sha = (s: string | Buffer) => createHash('sha256').update(s).digest('hex')
 
 const skeleton = () => buildSkeleton({ model: MODEL, kind: KIND })
 
-function setCell(text, key, col, value) {
+function setCell(text: string, key: string, col: number, value: string) {
   const lines = text.split('\n')
   const i = lines.findIndex((l) => l.startsWith('|') && splitRow(l)[0] === key)
   assert.ok(i >= 0, `找不到行 ${key}`)
@@ -48,10 +48,10 @@ test('T2-02 机算格写结果与 provenance；未给命令的判据留待判（
     now: NOW,
   })
   assert.equal(failures.length, 0)
-  const row6 = out.find((r) => r[0] === '6')
+  const row6 = out.find((r) => r[0] === '6')!
   assert.equal(row6[4], '[机算] hit')
   assert.match(row6[7], /^\[机算\] 命令=scs check landings --ledger \.；退出码=0；首行=landings ok；时刻=\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}$/)
-  const row1 = out.find((r) => r[0] === '1')
+  const row1 = out.find((r) => r[0] === '1')!
   assert.equal(row1[4], '[待判]')
   assert.equal(row1[5], '结构未冻结')
   assert.equal(out.filter((r) => r[4].startsWith('[待判]')).length, 7)
@@ -67,7 +67,7 @@ test('T2-03 脚本失败：写「待判（脚本失败）」并登记 failure（
   })
   assert.equal(failures.length, 1)
   assert.equal(failures[0].criterion, 'audit.spot')
-  assert.equal(rows.find((r) => r[0] === '6')[4], '[待判]（脚本失败：spawn ENOENT）')
+  assert.equal(rows.find((r) => r[0] === '6')![4], '[待判]（脚本失败：spawn ENOENT）')
 })
 
 test('T2-04 manual 判据即使给了命令也不跑（不猜）', () => {
@@ -80,7 +80,7 @@ test('T2-04 manual 判据即使给了命令也不跑（不猜）', () => {
     now: NOW,
   })
   assert.equal(called, false)
-  const row5 = rows.find((r) => r[0] === '5')
+  const row5 = rows.find((r) => r[0] === '5')!
   assert.equal(row5[4], '[待判]')
   assert.equal(row5[5], '记录未结构化')
 })
@@ -126,12 +126,12 @@ test('T2-08 人工已填格不被重跑覆盖，机算时刻不变（D4）', () 
     now: NOW,
   }
   const first = fillText({ ...args, text: TEMPLATE })
-  const timeOfRow6 = parseLedger(first.text).rows.find((r) => r.cells[0] === '6').cells[7]
+  const timeOfRow6 = parseLedger(first.text).rows.find((r) => r.cells[0] === '6')!.cells[7]
   const edited = setCell(first.text, '1', 4, '[人工] 已复核')
   const second = fillText({ ...args, text: edited, now: new Date('2026-11-14T09:00:00+08:00') })
   const rows = parseLedger(second.text).rows
-  assert.equal(rows.find((r) => r.cells[0] === '1').cells[4], '[人工] 已复核')
-  assert.equal(rows.find((r) => r.cells[0] === '6').cells[7], timeOfRow6)
+  assert.equal(rows.find((r) => r.cells[0] === '1')!.cells[4], '[人工] 已复核')
+  assert.equal(rows.find((r) => r.cells[0] === '6')!.cells[7], timeOfRow6)
 })
 
 const ARGS = {

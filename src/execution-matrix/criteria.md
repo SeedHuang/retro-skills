@@ -34,7 +34,7 @@ AI 判项（A 语义项 A1/A2 + B 组 4 项 + C 组全 4 项）判定结果写�
 
 ### 0.5 A 组结构项的统一口径：节内优先、整卡兜底
 
-A 组结构项（A3-A7）中**凡有「目标节」的按字样查的项（A4/A5）**，一律按「**节内优先、整卡兜底**」判定：先在**目标节内**匹配判定词，**未命中再退回全卡搜索**；命中位置（节内 / 节外兜底）记进检查 notes。判定语义与落位实现见 `src/execution-matrix/check-agent.mjs` 的 `checkStruct`，两者必须一致。
+A 组结构项（A3-A7）中**凡有「目标节」的按字样查的项（A4/A5）**，一律按「**节内优先、整卡兜底**」判定：先在**目标节内**匹配判定词，**未命中再退回全卡搜索**；命中位置（节内 / 节外兜底）记进检查 notes。判定语义与落位实现见 `src/execution-matrix/check-agent.ts` 的 `checkStruct`，两者必须一致。
 
 **为什么不是严格限节内**：整卡兜底是**防误伤**的必要设计，不是精度妥协。两份模板的字样落位并不一致——`agents/senior-sdet.md` 的闭环字样「只答固定清单 = 不合格」写在 `## 自由探索（必做）` 节内（不在 `## 测试设计固定清单` 节内），若 A4 严格限节内会把这份合规卡判红 = **判据误伤**（误伤比漂移更严重：漂移只是口径说不清，误伤直接把正确卡拦下）。
 
@@ -201,4 +201,4 @@ A 组结构项（A3-A7）中**凡有「目标节」的按字样查的项（A4/A5
 - **B 组 4 项**（AI 判）：B1 identity 真实 / B2 fixedList 判据可判 / B3 职责边界一致 / B4 自由探索触发
 - **C 组 4 项**（AI 判）：C1 固定清单逐条自证 / C2 自由探索逐条自证 / C3 结论可复算 / C4 自证贯穿不只在开头
 
-> 落位汇总：A 结构项（A3-A7）→ `src/execution-matrix/check-agent.mjs` 机器查；A 语义项（A1/A2）+ B 组 + C 组 → AI 判落 `data/quality/.inspector-annotations.json` 三态，脚本只机械接收。与 docgen `validateAgentData` 的判定对象（name/tools/when 格式/route/outputKind 等数据合法性）无交集（对应 TC-047）。
+> 落位汇总：A 结构项（A3-A7）→ `src/execution-matrix/check-agent.ts` 机器查；A 语义项（A1/A2）+ B 组 + C 组 → AI 判落 `data/quality/.inspector-annotations.json` 三态，脚本只机械接收。与 docgen `validateAgentData` 的判定对象（name/tools/when 格式/route/outputKind 等数据合法性）无交集（对应 TC-047）。

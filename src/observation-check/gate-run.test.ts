@@ -13,6 +13,23 @@ import os from 'node:os';
 import { formatGateLine } from './gate-run.ts';
 import { renderObservation } from './checks.ts';
 
+// ── 类型面：门禁结果与产物夹具的形状（断言与文案一字不动）──
+/** 门禁结果视图：与 `formatGateLine` 入参同形（`gate-run.ts` 不导出该类型，按参数取） */
+type GateResultView = Parameters<typeof formatGateLine>[0]
+/** `renderObservation` 的入参视图（校验/渲染两侧共用的同一形状） */
+type RenderDocView = Parameters<typeof renderObservation>[0]
+/** 产物条目：`check` 是 H19 故意加的未登记键（校验侧按未登记报码） */
+type DocItem = NonNullable<RenderDocView['items']>[number] & { check?: string }
+/** 产物夹具：四段齐（`round` / `instance` 供校验侧另判） */
+interface FixtureDoc {
+  round: number
+  instance: null
+  items: DocItem[]
+  open: NonNullable<RenderDocView['open']>
+  coverage: { read: number; total: number; skipped: string[] }
+  closure: null
+}
+
 // 静态红线（S2 baseline.test.mjs A05）：本目录测试文件不得出现角色卡目录字面量；
 // 仓库路径一律按段拼装，避免 path 字面量形态。
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -23,16 +40,16 @@ const ARCHIVE_REL = ['docs', 'superpowers', 'reviews'].join('/');
 const SESSION_REL = ['.session', 'reviews'].join('/');
 const STOCK_DIR = '2026-10-25-1723-s6-eval';
 
-const norm = (p) => String(p).replace(/\\/g, '/').replace(/\/+$/, '');
+const norm = (p: string) => String(p).replace(/\\/g, '/').replace(/\/+$/, '');
 
-const git = (repo, ...args) => {
+const git = (repo: string, ...args: string[]) => {
   const x = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
   assert.strictEqual(x.status, 0, `git ${args.join(' ')}: ${x.stderr}`);
   return x;
 };
 
 // 临时 git 仓：必须先有 HEAD（否则 H36 的 rev-parse HEAD 会 exit 128）
-const mkRepo = ({ session = true, archive = true } = {}) => {
+const mkRepo = ({ session = true, archive = true }: { session?: boolean; archive?: boolean } = {}) => {
   const r = mkdtempSync(join(os.tmpdir(), 's3-gate-'));
   git(r, 'init');
   git(r, 'config', 'user.email', 't@t');
@@ -43,29 +60,29 @@ const mkRepo = ({ session = true, archive = true } = {}) => {
   return r;
 };
 
-const cleanup = (r) => rmSync(r, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+const cleanup = (r: string) => rmSync(r, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 
 // 子进程注入（repoRoot 有进程内缓存，Q13）。
 // allowStderr 仅给 H24：git 自己把 `fatal: not a git repository` 写到 stderr（实测），
 // 那不是 gate 在 print——gate 不 print 由 stdout 必须可解析为纯 JSON 保证。
-const runGate = (repo, { cwd = repo, env = process.env, allowStderr = false } = {}) => {
+const runGate = (repo: string, { cwd = repo, env = process.env, allowStderr = false }: { cwd?: string; env?: NodeJS.ProcessEnv; allowStderr?: boolean } = {}): GateResultView => {
   const x = spawnSync(process.execPath, ['--input-type=module', '-e', DRIVER], { cwd, env, encoding: 'utf8' });
   assert.strictEqual(x.status, 0, x.stderr);
   if (!allowStderr) assert.strictEqual(x.stderr.trim(), '');
   return JSON.parse(x.stdout);
 };
 
-const put = (repo, rel, body = '') => {
+const put = (repo: string, rel: string, body = '') => {
   const abs = join(repo, rel);
   mkdirSync(dirname(abs), { recursive: true });
   writeFileSync(abs, body, 'utf8');
   return abs;
 };
 
-const codesOf = (res) => res.findings.map((f) => f.code);
+const codesOf = (res: GateResultView) => res.findings.map((f) => f.code);
 
 // 合法产物（四段全过的最小 doc）：全 na items + 与 read/total 对账一致
-const validDoc = () => ({
+const validDoc = (): FixtureDoc => ({
   round: 1,
   instance: null,
   items: [
@@ -78,25 +95,25 @@ const validDoc = () => ({
   closure: null,
 });
 
-const writeArtifact = (repo, relDir, doc = validDoc(), name = 'observation-r1') => {
+const writeArtifact = (repo: string, relDir: string, doc: FixtureDoc = validDoc(), name = 'observation-r1') => {
   put(repo, `${relDir}/${name}.json`, `${JSON.stringify(doc, null, 2)}\n`);
   put(repo, `${relDir}/${name}.md`, renderObservation(doc));
 };
 
-const commitAll = (repo, msg = 'artifact') => {
+const commitAll = (repo: string, msg = 'artifact') => {
   git(repo, 'add', '-A');
   git(repo, 'commit', '-m', msg);
 };
 
 
 test('H01① formatGateLine 四形态逐字（零产物 / 无 findings / 单条 / 多条）', () => {
-  const a = { scannedDirs: 0, archivePairs: 0, processPairs: 0, findings: [] };
+  const a: GateResultView = { scannedDirs: 0, archivePairs: 0, processPairs: 0, relocated: 0, findings: [] };
   assert.strictEqual(
     formatGateLine(a),
     '⑥ 观察产物门禁：扫描 0 个子目录 / 归档 0 对 / 过程 0 对 / findings 0（归档 0 件，跳过）',
   );
 
-  const b = { scannedDirs: 1, archivePairs: 1, processPairs: 0, findings: [] };
+  const b: GateResultView = { scannedDirs: 1, archivePairs: 1, processPairs: 0, relocated: 0, findings: [] };
   assert.strictEqual(
     formatGateLine(b),
     '⑥ 观察产物门禁：扫描 1 个子目录 / 归档 1 对 / 过程 0 对 / findings 0',
@@ -105,7 +122,7 @@ test('H01① formatGateLine 四形态逐字（零产物 / 无 findings / 单条 
   // 目录级 path 按段拼装（A05 静态红线：本目录测试不得出现 `path:` + 仓内路径字面量）
   const X = `${ARCHIVE_REL}/x`;
   const f1 = { code: 'ArtifactMissing', path: `${X}/`, message: '无产物' };
-  const c = { scannedDirs: 1, archivePairs: 1, processPairs: 0, findings: [f1] };
+  const c: GateResultView = { scannedDirs: 1, archivePairs: 1, processPairs: 0, relocated: 0, findings: [f1] };
   assert.strictEqual(
     formatGateLine(c),
     `[observation] ArtifactMissing: ${X}/ —— 无产物`,
@@ -114,7 +131,7 @@ test('H01① formatGateLine 四形态逐字（零产物 / 无 findings / 单条 
   // 多条：g1 的码字母序在 g2 之后 —— 若实现按码排序，输出顺序会与期望相反
   const g1 = { code: 'RenderMismatch', path: `${X}/observation-r1.md`, message: 'md 与渲染不一致' };
   const g2 = { code: 'ArtifactMissing', path: `${X}/`, message: '无产物' };
-  const d = { scannedDirs: 1, archivePairs: 1, processPairs: 0, findings: [g1, g2] };
+  const d: GateResultView = { scannedDirs: 1, archivePairs: 1, processPairs: 0, relocated: 0, findings: [g1, g2] };
   assert.strictEqual(
     formatGateLine(d),
     `[observation] RenderMismatch: ${X}/observation-r1.md —— md 与渲染不一致`
@@ -669,7 +686,7 @@ test('H36 跑 gate 前后 HEAD 与 git status --porcelain 不变（0 git 写）'
 });
 
 // 递归收集生产文件（排除测试），只用于 H05 的调用点计数
-const collectProd = (dir, out = []) => {
+const collectProd = (dir: string, out: string[] = []) => {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (e.name === 'node_modules' || e.name === '.git') continue;
     const p = join(dir, e.name);
@@ -724,7 +741,7 @@ test('H05 静态 + 集成：根无入参 / 不自建白名单 / 生产调用点�
 });
 
 // ── D10 行号再锚定（接线）：唯一命中即放行，找不到仍红 ──
-const driftedDoc = (evidence) => ({
+const driftedDoc = (evidence: { path: string; line: number; quote: string }): FixtureDoc => ({
   ...validDoc(),
   items: [
     { id: 'k01', verdict: 'hit', evidence },

@@ -7,7 +7,7 @@ import { modelWithShared } from '../source.ts'
 import { renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
-import { splitSections } from '../../../../../src/execution-matrix/check-agent.mjs'
+import { splitSections } from '../../../../../src/execution-matrix/check-agent.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..', '..', '..', '..')

@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
-const CLI = 'src/docgen/builders/cli.mjs'
+const CLI = 'src/docgen/builders/cli.ts'
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..')
 const run = (args: string[], env: Record<string, string> = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
 

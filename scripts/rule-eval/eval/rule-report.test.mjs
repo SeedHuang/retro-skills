@@ -750,7 +750,7 @@ function fullFixture() {
   const base = realRuleDir(root)
   for (const rel of ['execution/eval-run.json', 'understanding/timing', 'execution/timing']) rmSync(join(base, ...rel.split('/')), { recursive: true, force: true })
   // 生成器指纹输入三文件（spec §4.3）
-  for (const rel of ['src/docgen/builders/cli.mjs', 'scripts/rule-eval/eval/rule-questions.mjs', 'scripts/rule-eval/eval/rule-baseline.mjs']) {
+  for (const rel of ['src/docgen/builders/cli.ts', 'scripts/rule-eval/eval/rule-questions.mjs', 'scripts/rule-eval/eval/rule-baseline.mjs']) {
     const p = join(root, rel)
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, readFileSync(join(REPO, rel)))

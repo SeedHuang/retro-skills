@@ -45,7 +45,7 @@ node scripts/agent-modeling/lib/render.mjs <model.json>
 
 参数（`--ref` / `--shared` / `--allow-no-baseline` / `--out`）、返回状态与退出码以 `node scripts/agent-modeling/lib/verify.mjs --help` / `node scripts/agent-modeling/lib/render.mjs --help` 为准；本文不抄参数表。
 
-落正式卡面走仓库根 `node src/docgen/builders/cli.mjs generate --kind agent --name <seat>`；`output/agents/*.md` 禁止手写。
+落正式卡面走仓库根 `node src/docgen/builders/cli.ts generate --kind agent --name <seat>`；`output/agents/*.md` 禁止手写。
 
 状态词：`EQUIVALENT` = 有 `_baseline` 且展开后与基线相等；`CHECKS_PASS` = 显式 `--allow-no-baseline` 时无基线只过校验码；`FAIL` = 有码。缺基线默认 exit 1（不静默降级）。`--shared` 会真正替换共享层参与展开与比对。
 
@@ -62,7 +62,7 @@ node scripts/agent-modeling/lib/render.mjs <model.json>
 1. 跑 `verify.mjs`，首行含 `EQUIVALENT`，退出码 0。
 2. 跑 `render.mjs`，`preview.md` 生成且 `## ` 段顺序与现役卡一致。
 3. 若本席已建模，加 `--ref` 指向现模型，首行含 `REF_EQUIVALENT`。
-4. 跑 `node src/docgen/builders/cli.mjs generate --kind agent --name <seat>` 落 `output/agents/<seat>.md`，再跑 `npm run agents:check` 退出 0。
+4. 跑 `node src/docgen/builders/cli.ts generate --kind agent --name <seat>` 落 `output/agents/<seat>.md`，再跑 `npm run agents:check` 退出 0。
 
 ## 参考文件
 

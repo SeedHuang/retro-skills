@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { listSeats } from '../../../models/agents/source.ts';
-import { readAnnotations, checkSemantic } from '../../../../../src/execution-matrix/check-agent.mjs';
+import { readAnnotations, checkSemantic } from '../../../../../src/execution-matrix/check-agent.ts';
 import { listSkillDirs } from '../../../../../scripts/common/checks/skill-dir.mjs';
 import { ROOT, readRepo } from './support/dev-workflow-checks.ts';
 

@@ -15,6 +15,12 @@ import { modelWithShared } from '../../../src/docgen/models/agents/source.ts'
 import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.ts'
 import { buildSkeleton, mergeText } from '../fill.ts'
 
+// ── 类型面：manifest 与遍历产物的形状（生成逻辑与文案一字不动）──
+/** 单份夹具的冻结记录（sha256 + 字节数） */
+interface ManifestEntry { sha256: string; bytes: number }
+/** manifest.json 的结构：`files` = 「相对路径 → 冻结记录」 */
+interface Manifest { generatedAt: string; scsVersion: string; note: string; files: Record<string, ManifestEntry> }
+
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..', '..')
 const args = process.argv.slice(2)
@@ -25,21 +31,21 @@ const OUT = join(root, 'tmp', 'fixtures', 'ledger-fill')
 const MANIFEST = join(OUT, 'manifest.json')
 
 const MODEL = modelWithShared('reviewer-audit')
-const sha = (s) => createHash('sha256').update(s).digest('hex')
+const sha = (s: string | Buffer) => createHash('sha256').update(s).digest('hex')
 
-const cleanText = () => renderTemplate(collectDocs().find((d) => d.kind === 'round-check'))
+const cleanText = () => renderTemplate(collectDocs().find((d) => d.kind === 'round-check')!)
 const skeleton = () => buildSkeleton({ model: MODEL, kind: 'round-check' })
-const withRows = (rows) => mergeText(cleanText(), skeleton().headers, rows)
+const withRows = (rows: string[][]) => mergeText(cleanText(), skeleton().headers, rows)
 
 /** 把首格等于 key 的数据行替换成给定行 */
-function replaceRow(text, key, line) {
+function replaceRow(text: string, key: string, line: string) {
   const lines = text.split('\n')
   const i = lines.findIndex((l) => l.startsWith('|') && splitKey(l) === key)
   if (i < 0) throw new Error(`找不到行 ${key}`)
   lines[i] = line
   return lines.join('\n')
 }
-const splitKey = (l) => (l.split('|')[1] ?? '').trim()
+const splitKey = (l: string) => (l.split('|')[1] ?? '').trim()
 
 function round1() {
   return withRows(skeleton().rows)
@@ -71,7 +77,7 @@ function escapedPipe() {
   return replaceRow(round1(), '1', '| 1 | a \\| b | 判据1 | 可机判 | [待判] |  |  |  |')
 }
 function long() {
-  const tpl = renderTemplate(collectDocs().find((d) => d.kind === 'delivery-audit'))
+  const tpl = renderTemplate(collectDocs().find((d) => d.kind === 'delivery-audit')!)
   const { headers, rows } = buildSkeleton({ model: MODEL, kind: 'delivery-audit' })
   const base = mergeText(tpl, headers, rows)
   const pad = Array.from({ length: 100 }, (_, i) => `- 附录占位 ${i + 1}：用于读取量基线，不参与结构校验。`).join('\n')
@@ -97,8 +103,8 @@ function scsVersion() {
   return r.status === 0 ? (r.stdout || '').trim() : 'unavailable'
 }
 
-function walk(dir, rel = '') {
-  const out = []
+function walk(dir: string, rel = ''): string[] {
+  const out: string[] = [];
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const r = rel ? `${rel}/${e.name}` : e.name
     if (e.isDirectory()) out.push(...walk(join(dir, e.name), r))
@@ -110,8 +116,8 @@ function walk(dir, rel = '') {
 function main() {
   if (check) {
     if (!existsSync(MANIFEST)) { console.error(`缺 manifest：${MANIFEST}`); process.exit(1) }
-    const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'))
-    const bad = []
+    const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8')) as Manifest
+    const bad: string[] = []
     for (const [rel, info] of Object.entries(manifest.files)) {
       const p = join(OUT, rel)
       if (!existsSync(p)) { bad.push(`${rel} 缺失`); continue }
@@ -129,14 +135,14 @@ function main() {
 
   rmSync(OUT, { recursive: true, force: true })
   mkdirSync(OUT, { recursive: true })
-  const files = {}
+  const files: Record<string, ManifestEntry> = {}
   for (const [rel, text] of Object.entries(FILES)) {
     const p = join(OUT, rel)
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, text, 'utf8')
     files[rel] = { sha256: sha(text), bytes: Buffer.byteLength(text) }
   }
-  const manifest = {
+  const manifest: Manifest = {
     generatedAt: new Date().toISOString(),
     scsVersion: scsVersion(),
     note: 'T5 夹具冻结；历史 round-check 为 4 列旧格式（fill fail-closed），本集按 8 列 schema 重建。',

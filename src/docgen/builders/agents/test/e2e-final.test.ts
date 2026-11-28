@@ -6,8 +6,8 @@ import { renderBaseline, BASELINE_RULES, agentPaths } from '../components/baseli
 import { modelWithShared, renderSeatText } from '../../../models/agents/source.ts';
 
 const CLI = 'src/docgen/builders/agents/cli.mjs';
-const run = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
-const descriptionOf = (seat) => /^description:\s*(.+)$/m.exec(readFileSync(`output/agents/${seat}.md`, 'utf8'))?.[1]?.trim();
+const run = (args: string[]) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+const descriptionOf = (seat: string) => /^description:\s*(.+)$/m.exec(readFileSync(`output/agents/${seat}.md`, 'utf8'))?.[1]?.trim();
 
 test('W4：锚点席 description 形态（P5 后 = 模型 description 渲染直出）', () => {
   for (const name of ['reviewer-product', 'senior-sdet']) {
@@ -20,7 +20,7 @@ test('W4：锚点席 description 形态（P5 后 = 模型 description 渲染直�
   // senior-sdet 的「不用于」必须来自模型 template，而不是散落在卡面
   const sdet = modelWithShared('senior-sdet');
   assert.ok(sdet.seat.description.template.includes('不用于：'), 'senior-sdet 模型 template 必须含「不用于」');
-  assert.ok(descriptionOf('senior-sdet').endsWith('（那走 reviewer-qa）'), '卡面 description 必须保留结尾');
+  assert.ok(descriptionOf('senior-sdet')!.endsWith('（那走 reviewer-qa）'), '卡面 description 必须保留结尾');
 });
 
 test('W5：gate 输出 baseline N/N，N 从常量派生（不写死条数）', () => {

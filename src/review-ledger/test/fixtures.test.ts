@@ -11,8 +11,8 @@ import { modelWithShared } from '../../../src/docgen/models/agents/source.ts'
 import { parseLedger } from '../lib/parse.ts'
 import { verifyLedger } from '../verify.ts'
 
-const SCRIPT = fileURLToPath(new URL('../scripts/make-fixtures.mjs', import.meta.url))
-const RUNPILOT = fileURLToPath(new URL('../scripts/run-pilot.mjs', import.meta.url))
+const SCRIPT = fileURLToPath(new URL('../scripts/make-fixtures.ts', import.meta.url))
+const RUNPILOT = fileURLToPath(new URL('../scripts/run-pilot.ts', import.meta.url))
 const MODEL = modelWithShared('reviewer-audit')
 
 test('T5-01 生成夹具 + manifest，--check 冻结比对通过', () => {
@@ -48,7 +48,7 @@ test('T5-02 夹具结构属性：clean / rounds / 负例 / long', () => {
     const gen = spawnSync(process.execPath, [SCRIPT, '--root', root], { encoding: 'utf8' })
     assert.equal(gen.status, 0, gen.stderr)
     const out = join(root, 'tmp', 'fixtures', 'ledger-fill')
-    const read = (rel) => readFileSync(join(out, rel), 'utf8')
+    const read = (rel: string) => readFileSync(join(out, rel), 'utf8')
 
     assert.equal(parseLedger(read('clean/round-check.md')).scanned, 0)
     assert.deepEqual(verifyLedger({ text: read('round2/round-check.md'), model: MODEL, kind: 'round-check' }).reds, [])

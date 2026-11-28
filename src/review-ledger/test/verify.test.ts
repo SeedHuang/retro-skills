@@ -16,13 +16,13 @@ const KIND = 'round-check'
 const HEAD = '| 项 | 核对内容 | 判据 | 类型 | 结果 | 理由 | 适用性 | 证据 |'
 const DELIM = '|---|---|---|---|---|---|---|---|'
 const VERIFY = fileURLToPath(new URL('../verify.ts', import.meta.url))
-const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex')
+const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex')
 
-const row = (no, verdict = '[人工] hit', reason = '', app = '', ev = '') =>
+const row = (no: number | string, verdict = '[人工] hit', reason = '', app = '', ev = '') =>
   `| ${no} | 内容${no} | 判据${no} | 可机判 | ${verdict} | ${reason} | ${app} | ${ev} |`
-const table = (rows) => [HEAD, DELIM, ...rows].join('\n')
+const table = (rows: string[]) => [HEAD, DELIM, ...rows].join('\n')
 const clean = () => table(Array.from({ length: 8 }, (_, i) => row(i + 1)))
-const codes = (text) => verifyLedger({ text, model: MODEL, kind: KIND }).reds.map((r) => r.code)
+const codes = (text: string) => verifyLedger({ text, model: MODEL, kind: KIND }).reds.map((r) => r.code)
 const PROV = '[机算] 命令=scs check landings --ledger .；退出码=0；首行=ok；时刻=2026-11-13 10:00:00 +08:00'
 
 test('T4-01 干净表：reds 为空（TC-05）', () => {
@@ -101,7 +101,7 @@ test('T4-11 CLI：干净 exit 0 / 判红 exit 1 / 只读', () => {
     writeFileSync(file, table([row(1, '[人工] miss'), ...Array.from({ length: 7 }, (_, i) => row(i + 2))]), 'utf8')
     const bad = spawnSync(process.execPath, [VERIFY, file, '--kind', KIND, '--seat', 'reviewer-audit'], { encoding: 'utf8' })
     assert.notEqual(bad.status, 0)
-    assert.ok(JSON.parse(bad.stdout).reds.some((r) => r.code === 'missing_reason'))
+    assert.ok((JSON.parse(bad.stdout) as { reds: { code: string }[] }).reds.some((r) => r.code === 'missing_reason'))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

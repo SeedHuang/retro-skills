@@ -34,17 +34,17 @@ const CMD = 'node -e "console.log(\'ok\')"'
 const MECHANICAL = new Set(['parse_failed', 'duplicate_keys', 'machine_empty', 'machine_overwritten'])
 
 if (!existsSync(join(FIX, 'manifest.json'))) {
-  const r = spawnSync(process.execPath, [join(HERE, 'make-fixtures.mjs'), '--root', root], { encoding: 'utf8' })
+  const r = spawnSync(process.execPath, [join(HERE, 'make-fixtures.ts'), '--root', root], { encoding: 'utf8' })
   if (r.status !== 0) { console.error(r.stderr || '夹具生成失败'); process.exit(1) }
 }
 const manifest = JSON.parse(readFileSync(join(FIX, 'manifest.json'), 'utf8'))
-const template = renderTemplate(collectDocs().find((d) => d.kind === KIND))
+const template = renderTemplate(collectDocs().find((d) => d.kind === KIND)!)
 
-const pendingToHit = (text) => text.split('\n')
+const pendingToHit = (text: string) => text.split('\n')
   .map((l) => (l.startsWith('|') ? l.replace('[待判]', '[人工] hit') : l))
   .join('\n')
 
-function verifyOf(text) {
+function verifyOf(text: string) {
   const { reds } = verifyLedger({ text, model: MODEL, kind: KIND })
   return { reds, pending: reds.filter((r) => r.code.startsWith('pending')).length, errors: reds.filter((r) => MECHANICAL.has(r.code)).length }
 }
@@ -91,9 +91,9 @@ const reduction = ((1 - afterChars / fullChars) * 100).toFixed(1)
 const baseCalls = 1 + 8 + 1 // 整文件读取 + 8 行手填 + 1 次校验（估算）
 const pilotCalls = 1 + 3 + 1 // fill + 3 次 query + verify
 
-const table = (head, body) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...body.map((r) => `| ${r.join(' | ')} |`)].join('\n')
-const codeSummary = (reds) => {
-  const counts = {}
+const table = (head: string[], body: (string | number)[][]) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...body.map((r) => `| ${r.join(' | ')} |`)].join('\n')
+const codeSummary = (reds: { code: string }[]) => {
+  const counts: Record<string, number> = {}
   for (const r of reds) counts[r.code] = (counts[r.code] || 0) + 1
   return Object.entries(counts).map(([k, v]) => `${k}×${v}`).join(', ') || '—'
 }
