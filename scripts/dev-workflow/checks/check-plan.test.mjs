@@ -605,11 +605,11 @@ test('P46 静态：只用 node 内置 + splitRow，无写盘 / 无 env / 无旁�
   assert.doesNotMatch(src, /writeFileSync|appendFileSync|mkdirSync|rmSync|unlinkSync|cpSync|renameSync|createWriteStream/)
   assert.doesNotMatch(src, /--force|--skip|BYPASS/)
   assert.doesNotMatch(src, /\.split\('\|'\)/, '不得自写单元格切分')
-  assert.match(src, /from '\.\.\/\.\.\/\.\.\/tools\/execution-matrix\/markdown-rows\.mjs'/)
+  assert.match(src, /from '\.\.\/\.\.\/\.\.\/src\/execution-matrix\/markdown-rows\.mjs'/)
 })
 
 test('P47 静态：R8 —— commands.mjs 不补 check.local', () => {
-  const src = readFileSync(join(REPO, 'tools/docgen/builders/agents/policy/definitions/commands.mjs'), 'utf8')
+  const src = readFileSync(join(REPO, 'src/docgen/builders/agents/policy/definitions/commands.mjs'), 'utf8')
   assert.strictEqual((src.match(/check-plan/g) ?? []).length, 0)
 })
 

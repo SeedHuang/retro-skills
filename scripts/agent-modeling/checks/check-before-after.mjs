@@ -6,6 +6,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { agentsDir } from '../../../src/layout.mjs'
 
 const ROOT = REPO;
 const WORDS = ['已代为', '已代删'];
@@ -24,10 +25,10 @@ export function scanBeforeAfter(texts) {
 
 export function collectTargets(extra = []) {
   const out = extra.map((p) => ({ path: p, text: existsSync(p) ? readFileSync(p, 'utf8') : '' }));
-  const dir = join(ROOT, 'agents');
+  const dir = agentsDir(ROOT);
   if (existsSync(dir)) {
     for (const f of readdirSync(dir).filter((x) => x.endsWith('.md'))) {
-      out.push({ path: `agents/${f}`, text: readFileSync(join(dir, f), 'utf8') });
+      out.push({ path: `output/agents/${f}`, text: readFileSync(join(dir, f), 'utf8') });
     }
   }
   return out;

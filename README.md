@@ -75,15 +75,15 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 
 **复跑脚本**
 
-- 账本试点：[run-pilot.mjs](tools/review-ledger/scripts/run-pilot.mjs) — `node tools/review-ledger/scripts/run-pilot.mjs`
-- 账本效率定论：[measure-token-efficiency.mjs](tools/review-ledger/scripts/measure-token-efficiency.mjs) — `npm run measure:ledger`（打印）/ `npm run measure:ledger:check`（比对）；回归守卫 [measure.test.mjs](tools/review-ledger/test/measure.test.mjs)
-- 四维评分链路：[reproduce.mjs](tools/eval-repro/agent-model-four-dim/reproduce.mjs) — `npm run reproduce:agent-model-four-dim`；回归守卫 [reproduce.test.mjs](tools/eval-repro/agent-model-four-dim/reproduce.test.mjs)
-- 账本全量测试：`node --test "tools/review-ledger/test/*.test.mjs"`
+- 账本试点：[run-pilot.mjs](src/review-ledger/scripts/run-pilot.mjs) — `node src/review-ledger/scripts/run-pilot.mjs`
+- 账本效率定论：[measure-token-efficiency.mjs](src/review-ledger/scripts/measure-token-efficiency.mjs) — `npm run measure:ledger`（打印）/ `npm run measure:ledger:check`（比对）；回归守卫 [measure.test.mjs](src/review-ledger/test/measure.test.mjs)
+- 四维评分链路：[reproduce.mjs](src/eval-repro/agent-model-four-dim/reproduce.mjs) — `npm run reproduce:agent-model-four-dim`；回归守卫 [reproduce.test.mjs](src/eval-repro/agent-model-four-dim/reproduce.test.mjs)
+- 账本全量测试：`node --test "src/review-ledger/test/*.test.mjs"`
 
 **测试脚本（回归守卫）**
 
-- [measure.test.mjs](tools/review-ledger/test/measure.test.mjs) — 断言 `measure-token-efficiency.mjs --check` 通过，且 `--json` 数值与 README 定论一致；随 `npm run check` 执行。
-- [reproduce.test.mjs](tools/eval-repro/agent-model-four-dim/reproduce.test.mjs) — 断言 P2 评分链路能从 `d678028` + `fa67454` 复现 `aggregate-v2.csv`；随 `npm run check` 执行。
+- [measure.test.mjs](src/review-ledger/test/measure.test.mjs) — 断言 `measure-token-efficiency.mjs --check` 通过，且 `--json` 数值与 README 定论一致；随 `npm run check` 执行。
+- [reproduce.test.mjs](src/eval-repro/agent-model-four-dim/reproduce.test.mjs) — 断言 P2 评分链路能从 `d678028` + `fa67454` 复现 `aggregate-v2.csv`；随 `npm run check` 执行。
 
 ## 错题集 KB（数据在哪、长什么样）
 
@@ -119,7 +119,7 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 
 ## 生成 Agent 卡（维护者）
 
-18 张 `agents/*.md` 是**生成视图**，唯一源是 `tools/docgen/models/agents/jsons/<seat>/index.json`（每席一个目录，含 `_baseline.json`）。改模型 → 生成卡 → 复核，用下面这组命令：
+18 张 `agents/*.md` 是**生成视图**，唯一源是 `data/docgen/models/agents/jsons/<seat>/index.json`（每席一个目录，含 `_baseline.json`）。改模型 → 生成卡 → 复核，用下面这组命令：
 
 | 命令 | 作用 |
 |---|---|
@@ -139,9 +139,9 @@ npm run agents:generate -- --name reviewer-audit
 
 约束：
 
-- **正式写要求工作树干净**：除 `tools/docgen/models/agents/jsons/**`、`tools/docgen/models/rules/jsons/**`、`agents/**`、`rules/**`、`tmp/**` 外有未提交改动会报 `DirtyWorkTree`（exit 2）；先提交或在分支上做，确需越过用 `--force`。
+- **正式写要求工作树干净**：除 `data/docgen/models/agents/jsons/**`、`data/docgen/models/rules/jsons/**`、`agents/**`、`rules/**`、`tmp/**` 外有未提交改动会报 `DirtyWorkTree`（exit 2）；先提交或在分支上做，确需越过用 `--force`。
 - `agents/*.md` 与 `rules/*.md` 均禁止手改；任何变更都从模型重生成。
-- 规则（`rules/*.md`）与 agent 卡同一套写盘语义：`npm run rules:generate` 缺省**正式写**、`npm run rules:preview` 只写 `tmp/preview/rules/`、`npm run rules:check` 只读比对（漂移即 exit 1）；新增/改规则先改 `tools/docgen/models/rules/jsons/<id>/`。`generate --kind rule --name <id> --apply` 仍可用，等价于缺省写。
+- 规则（`rules/*.md`）与 agent 卡同一套写盘语义：`npm run rules:generate` 缺省**正式写**、`npm run rules:preview` 只写 `tmp/preview/rules/`、`npm run rules:check` 只读比对（漂移即 exit 1）；新增/改规则先改 `data/docgen/models/rules/jsons/<id>/`。`generate --kind rule --name <id> --apply` 仍可用，等价于缺省写。
 
 ## 设计文档
 

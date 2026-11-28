@@ -1,3 +1,7 @@
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['doc-name'], import.meta.url)) process.exit(0);
+
 // doc-name.mjs —— 文档命名的唯一判据实现
 //
 // 为什么要有这一份：`skills/docs-placement/SKILL.md`（原 docs-convention）里只有文字表格，没有机器实现，
@@ -24,9 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { toPosix, walkFiles } from '../../common/lib/scan.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
 import { STAMP_DIR_NAME_RE } from '../../common/lib/stamp-dir-name.mjs'
-
 export const ROOT = REPO
-
 const STAMP_FILE_RE = /^\d{14}-[a-z0-9][a-z0-9-]*\.md$/
 const DATE_FILE_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]*\.md$/
 // 目录名是否带时间戳：YYYYMMDDHHmmss- 或 YYYY-MM-DD-
@@ -38,30 +40,23 @@ const stampDirNameRe = (isStamp) => (isStamp ? STAMP_DIR_NAME_RE : DATE_DIR_NAME
 const BAD_GENERIC_RE = /[\u3400-\u9fff\s_]/
 // 单份确定版：原地更新、不产生多版本 → 不加时间戳
 const SINGLETON_RE = /^(README|index|overview)\.md$|^[a-z0-9-]+-index\.md$/
-
 // 课题目录制：一个课题一个目录，根层不放散文件
 const RESEARCH_DIR = 'docs/research'
 export const STAMP_DIRS = ['docs/prd', 'docs/after', RESEARCH_DIR, 'docs/devworkflows']
 export const DATE_DIRS = ['docs/superpowers/specs', 'docs/superpowers/plans', 'docs/handoffs']
-
 // 直接躺在课题目录制根层的 .md（不属于任何课题）
 const isResearchRootFile = (rel) => rel.startsWith(RESEARCH_DIR + '/')
   && rel.slice(RESEARCH_DIR.length + 1).split('/').length === 1
-
 // 含中文 / 空白 / 下划线的名字，脚本不自动起名（转写会造出看不懂的名字，交人定主题名）
 export const needsHumanName = (name) => BAD_GENERIC_RE.test(name)
-
 const under = (rel, dir) => rel === dir || rel.startsWith(dir + '/')
-
 /** 该路径的任一祖先目录名是否已带时间戳（有则子文件不再加前缀） */
 export function hasStampedAncestor(rel) {
   const parts = toPosix(rel).split('/').slice(0, -1)
   return parts.some((s) => DIR_STAMP_RE.test(s))
 }
-
 /** 单份确定版 / 索引：原地更新，不产生多版本 */
 export const isSingletonDoc = (name) => SINGLETON_RE.test(name)
-
 /**
  * 判一个文件的命名是否合规。
  * @returns {{ok: boolean, kind: string, rel: string, expect?: string}}
@@ -99,7 +94,6 @@ export function judge(absPath, root = ROOT) {
   }
   return { ok: true, kind: 'generic', rel }
 }
-
 /** 本地时区的 YYYYMMDDHHmmss；不用 toISOString（那是 UTC，会偏时区） */
 export function fmt14(date) {
   const p = (n, w = 2) => String(n).padStart(w, '0')
@@ -108,20 +102,17 @@ export function fmt14(date) {
     p(date.getHours()) + p(date.getMinutes()) + p(date.getSeconds())
   )
 }
-
 /** 本地时区的 YYYY-MM-DD */
 export function fmtDate(date) {
   const p = (n, w = 2) => String(n).padStart(w, '0')
   return `${p(date.getFullYear(), 4)}-${p(date.getMonth() + 1)}-${p(date.getDate())}`
 }
-
 /** 取文件的创建时刻；平台不提供 birthtime 时退回 ctime，并标记来路（不静默） */
 export function stampOf(absPath) {
   const st = statSync(absPath)
   if (st.birthtimeMs && st.birthtimeMs > 0) return { at: new Date(st.birthtimeMs), from: 'birthtime' }
   return { at: new Date(st.ctimeMs), from: 'ctime' }
 }
-
 /** 目录属于哪一类命名规则（按前缀匹配，支持主题子目录：docs/prd/<主题>/x.md 也算 stamp 类） */
 export function kindOfDir(relDir) {
   const d = toPosix(relDir)
@@ -129,7 +120,6 @@ export function kindOfDir(relDir) {
   if (DATE_DIRS.some((x) => under(d, x))) return 'date'
   return 'generic'
 }
-
 /**
  * 生成建议名。只加前缀，不做中文转写——转写会造出看不懂的名字，主题名交人来起。
  * @param {{kind: 'stamp'|'date'|'generic', name: string, at: Date}} p
@@ -140,7 +130,6 @@ export function suggestName({ kind, name, at }) {
   if (kind === 'date') return `${fmtDate(at)}-${clean}`
   return clean
 }
-
 /**
  * 目录层检查：某个「命名规则目录」的直接子目录必须带时间戳。
  * 只查直接子目录，不递归——「同一主题只加一层」，带戳目录内部的子目录不再要求。
@@ -163,7 +152,6 @@ function pushDirViolation({ abs, name, isStamp, findings, root }) {
     suggest: `${isStamp ? fmt14(at) : fmtDate(at)}-${name}/`,
   })
 }
-
 function checkRuleDirChildren({ ruleAbs, ruleRel, findings, root }) {
   const isStamp = STAMP_DIRS.includes(ruleRel)
   const re = stampDirNameRe(isStamp)
@@ -173,7 +161,6 @@ function checkRuleDirChildren({ ruleAbs, ruleRel, findings, root }) {
     pushDirViolation({ abs: join(ruleAbs, entry.name), name: entry.name, isStamp, findings, root })
   }
 }
-
 /** 扫描一个目录，返回全部不合规项及其建议名 */
 export function checkTree(dir, root = ROOT) {
   const target = resolve(root, dir) // 相对路径按 root 解析，避免受调用方 cwd 影响
@@ -185,7 +172,6 @@ export function checkTree(dir, root = ROOT) {
     return { ok: false, findings: [{ rel: toPosix(relative(root, target)), why: '不是目录' }] }
   }
   const findings = []
-
   // 目录层：凡是落在扫描目标内（含目标自身）的「命名规则目录」，都要查它的直接子目录。
   // ⚠️ 不能只判「target 恰好等于规则目录」——默认入口是 `--check docs`，那样整段检查会被静默跳过，
   // 守卫看起来存在、实际从不触发（2026-10-24 代码审查问题 1）。
@@ -206,7 +192,6 @@ export function checkTree(dir, root = ROOT) {
     if (stampDirNameRe(true).test(rest[0])) continue
     pushDirViolation({ abs: resolve(root, ruleRel, rest[0]), name: rest[0], isStamp: true, findings, root })
   }
-
   for (const f of walkFiles(target, { include: /\.md$/, skipDirs: new Set() })) {
     const r = judge(f, root)
     if (r.ok) continue
@@ -222,22 +207,18 @@ export function checkTree(dir, root = ROOT) {
   }
   return { ok: findings.length === 0, findings }
 }
-
 // ───────────────────────────── CLI ─────────────────────────────
-
 function usage() {
   console.log(`用法：
   node scripts/docs-placement/doc/doc-name.mjs --check [目录...] [--json]   检查命名（默认 docs/），有违规则退出码 1
   node scripts/docs-placement/doc/doc-name.mjs --suggest <目录> <名字> --birthtime <文件>
                                                         按该文件的创建时刻给出建议名`)
 }
-
 export function main(argv, root = ROOT) {
   const args = argv.slice(2)
   const json = args.includes('--json')
   const mode = args.find((a) => a === '--check' || a === '--suggest' || a === '--help')
   if (!mode || mode === '--help') { usage(); return mode ? 0 : 2 }
-
   if (mode === '--suggest') {
     const i = args.indexOf('--suggest')
     const dir = args[i + 1]
@@ -248,12 +229,10 @@ export function main(argv, root = ROOT) {
     console.log(suggestName({ kind: kindOfDir(dir), name, at }))
     return 0
   }
-
   const targets = args.filter((a) => !a.startsWith('--') && a !== mode)
   const dirs = targets.length > 0 ? targets : ['docs']
   const all = []
   for (const d of dirs) for (const f of checkTree(d, root).findings) all.push(f)
-
   if (json) console.log(JSON.stringify({ violations: all.length, findings: all }, null, 2))
   else if (all.length === 0) console.log(`命名检查通过（${dirs.join(', ')}）`)
   else {
@@ -262,7 +241,6 @@ export function main(argv, root = ROOT) {
   }
   return all.length === 0 ? 0 : 1
 }
-
 // 直接运行判定：realpath 归一后再比（Junction / symlink 下路径字符串必不等 → 会静默退出）
 function isMain() {
   if (!process.argv[1]) return false
@@ -272,5 +250,4 @@ function isMain() {
     return false
   }
 }
-
 if (isMain()) process.exitCode = main(process.argv)

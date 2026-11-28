@@ -1,0 +1,13 @@
+{
+  "$comment": "dev-workflow 项目配置（spec 2026-11-27-retro-skills-layering-design §4.5）。缺字段走脚本默认值；本文件的取值 = 抽参前的写死值。",
+  "recordsDir": "docs/devworkflows",
+  "template": "skills/dev-workflow/references/gate-record-template.md",
+  "roles": { "①": ["用户"], "②": ["审计"], "②→③": ["审计"], "③": ["审计"], "④": ["sdet"], "⑤": ["用户"] },
+  "limits": { "fileBytes": 40960, "row": 800, "criteria": 300, "evidence": 250, "verdict": 120 },
+  "planLimits": { "spec": 350, "testcase": 80, "rounds": 3 },
+  "scope": { "config": "data/scope-sweep/keywords.json", "baseline": "data/scope-sweep/baseline.json" },
+  "reviewDirs": [".session/reviews", "docs/superpowers/reviews"],
+  "historyPrefixes": ["docs/handoffs/", "docs/superpowers/plans/", "docs/superpowers/reviews/", "docs/superpowers/retro/", "docs/after/", "docs/research/"],
+  "checkCommand": "npm run check",
+  "observableCommand": "npx scs check observable --check"
+}

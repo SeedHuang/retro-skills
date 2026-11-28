@@ -11,7 +11,7 @@ description: 把 agent 需求文档（新席）或现有卡面（存量席）拆
 
 - 输入是需求文档（新席）或现有卡面（存量席）；新增与修改同一条链路。
 - `agents/*.md` 不手写，正式卡面由 docgen 生成（见「硬约束」）。
-- 只改渲染器代码 → 直接改 `tools/docgen/models/agents/render/`，不走建模流程。
+- 只改渲染器代码 → 直接改 `src/docgen/models/agents/render/`，不走建模流程。
 
 ## 七阶流程
 
@@ -31,18 +31,17 @@ description: 把 agent 需求文档（新席）或现有卡面（存量席）拆
 
 ## 与引擎的接口
 
-引擎在 `tools/docgen/models/agents/`（本 skill 只调用，不复制实现）。
+引擎在 `data/docgen/models/agents/`（本 skill 只调用，不复制实现）。
 
 ```powershell
 # 以下命令在技能目录（含 scripts/ 的那一层）下执行
-# 校验单个模型：展开 + 类型 + 权限 + 标题；--ref 追加等价比对；--allow-no-baseline 放行无基线草稿
-node scripts/verify.mjs <model.json> [--ref <model.json>] [--shared <shared.json>] [--allow-no-baseline]
-
-# 渲染单卡到系统临时目录（不入 git）；--out 可覆盖
-node scripts/render.mjs <model.json> [--out <dir>] [--shared <shared.json>]
+node scripts/verify.mjs <model.json>
+node scripts/render.mjs <model.json>
 ```
 
-落正式卡面走仓库根 `node tools/docgen/builders/cli.mjs generate --kind agent --name <seat>`；`agents/*.md` 禁止手写。
+参数（`--ref` / `--shared` / `--allow-no-baseline` / `--out`）、返回状态与退出码以 `node scripts/verify.mjs --help` / `node scripts/render.mjs --help` 为准；本文不抄参数表。
+
+落正式卡面走仓库根 `node src/docgen/builders/cli.mjs generate --kind agent --name <seat>`；`agents/*.md` 禁止手写。
 
 状态词：`EQUIVALENT` = 有 `_baseline` 且展开后与基线相等；`CHECKS_PASS` = 显式 `--allow-no-baseline` 时无基线只过校验码；`FAIL` = 有码。缺基线默认 exit 1（不静默降级）。`--shared` 会真正替换共享层参与展开与比对。
 
@@ -59,7 +58,7 @@ node scripts/render.mjs <model.json> [--out <dir>] [--shared <shared.json>]
 1. 跑 `verify.mjs`，首行含 `EQUIVALENT`，退出码 0。
 2. 跑 `render.mjs`，`preview.md` 生成且 `## ` 段顺序与现役卡一致。
 3. 若本席已建模，加 `--ref` 指向现模型，首行含 `REF_EQUIVALENT`。
-4. 跑 `node tools/docgen/builders/cli.mjs generate --kind agent --name <seat>` 落 `agents/<seat>.md`，再跑 `npm run agents:check` 退出 0。
+4. 跑 `node src/docgen/builders/cli.mjs generate --kind agent --name <seat>` 落 `agents/<seat>.md`，再跑 `npm run agents:check` 退出 0。
 
 ## 参考文件
 

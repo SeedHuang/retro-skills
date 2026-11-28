@@ -26,11 +26,11 @@ test('toRecords：10 字段与 reds', () => {
 
 test('buildManifest：两数组 + env', () => {
   const m = buildManifest({
-    gitSha: 'abc', rules: [{ path: 'rules/a.md', sha: '1' }],
+    gitSha: 'abc', rules: [{ path: 'output/rules/a.md', sha: '1' }],
     env: { DOCGEN_RULES_DIR: '' },
   })
   assert.equal(m.gitSha, 'abc')
-  assert.deepEqual(m.rulesSha256, [{ path: 'rules/a.md', sha: '1' }])
+  assert.deepEqual(m.rulesSha256, [{ path: 'output/rules/a.md', sha: '1' }])
   assert.deepEqual(Object.keys(m).sort(), ['env', 'gitSha', 'rulesSha256'])
   assert.equal(m.env.DOCGEN_RULES_DIR, '')
 })

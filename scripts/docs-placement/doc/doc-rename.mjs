@@ -1,3 +1,7 @@
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['doc-rename'], import.meta.url)) process.exit(0);
+
 // doc-rename.mjs —— 单文件改名 + 全仓引用重写（默认 dry-run）
 //
 // 为什么默认 dry-run：改名最容易翻车的不是漏改，是改错——
@@ -10,12 +14,9 @@
 import { readFileSync, writeFileSync, renameSync, existsSync, realpathSync } from 'node:fs'
 import { basename, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-
 import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from '../../common/lib/scan.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
 export const ROOT = REPO
-
 // 单源在 scripts/common/lib/scan.mjs（含 tmp；本工具据此也会跳过 tmp/）
 export { DEFAULT_SKIP_DIRS }
 // 记录型文件默认跳过（改它等于改写历史）；日志同理。
@@ -27,13 +28,10 @@ export const DEFAULT_SKIP_FILE = (rel) => {
   const base = rel.split(/[\\/]/).pop()
   return base.endsWith('-transcript.md') || base === 'userconversation.md' || base.endsWith('.log')
 }
-
 const CTX = 30 // 上下文各取多少字符
-
 export function walkMdFiles(dir, { skipDirs = DEFAULT_SKIP_DIRS } = {}) {
   return walkFiles(dir, { include: /\.md$/, skipDirs })
 }
-
 /**
  * 命中类型：link（markdown 链接目标 / file:/// 路径）、code（反引号内）、prose（正文提及）。
  * 只作标注，默认三类都改——但人能一眼看出哪条是「记录里的提及」需要跳过。
@@ -47,10 +45,8 @@ export function classifyHit(line, start, end) {
   if (before.includes('file:///')) return 'link'
   return 'prose'
 }
-
 const mark = (text, start, end, replacement) =>
   text.slice(0, start) + '[' + replacement + ']' + text.slice(end)
-
 /** 命中点前后各 CTX 字符的窗口（长表格行才不会把报告冲垮） */
 function windowed(line, start, end, replacement) {
   const from = Math.max(0, start - CTX)
@@ -64,7 +60,6 @@ function windowed(line, start, end, replacement) {
     after: `${prefix}${head}[${replacement}]${tail}${suffix}`,
   }
 }
-
 /**
  * 扫全仓引用。跳过的文件也照扫并单独归类——
  * 静默跳过与没扫过是一回事，所以跳过项必须在报告里单独列出来。
@@ -98,11 +93,9 @@ export function scanRefs({ root, oldName, newName, skipDirs = DEFAULT_SKIP_DIRS,
   }
   return hits
 }
-
 function walkAllFiles(dir, skipDirs) {
   return walkFiles(dir, { skipDirs })
 }
-
 /**
  * 仓库内同名文件（不含正在改的这个）。
  * 为什么必须查：本工具按「文件名」匹配引用，同名文件会让 `progress.md` 这类通用名的改名
@@ -113,7 +106,6 @@ export function findSameBasename({ root, oldRel, oldName, skipDirs = DEFAULT_SKI
     .map((f) => toPosix(relative(root, f)))
     .filter((rel) => rel !== toPosix(oldRel) && basename(rel) === oldName)
 }
-
 /** 生成改名计划（不落任何改动） */
 export function plan({ root, oldPath, newPath, skipDirs = DEFAULT_SKIP_DIRS, skipFile = DEFAULT_SKIP_FILE }) {
   const oldAbs = resolve(root, oldPath)
@@ -138,7 +130,6 @@ export function plan({ root, oldPath, newPath, skipDirs = DEFAULT_SKIP_DIRS, ski
     files,
   }
 }
-
 /**
  * 残留计数：改完之后仍然「没被改」的旧名出现次数。
  * ⚠ 加前缀式改名（`plain.md` → `20260102030405-plain.md`）里，新名本身包含旧名，
@@ -155,7 +146,6 @@ export function countResidual({ root, oldName, newName, skipDirs = DEFAULT_SKIP_
       return h.lineText.slice(Math.max(0, start - prefix.length), start) !== prefix
     }).length
 }
-
 /**
  * 执行：先改引用内容、再改文件名。
  * 顺序不能反——反了之后「被改名的文件自身含自引用」就写不回去了。
@@ -172,7 +162,6 @@ export function applyPlan({ root, oldPath, newPath, p }) {
   const residual = countResidual({ root, oldName: p.oldName, newName: p.newName })
   return { rewrittenFiles: p.files.length, residual }
 }
-
 /** 渲染报告（dry-run 与 apply 后共用） */
 export function renderReport(p, { full = false, capPerFile = 20 } = {}) {
   const out = []
@@ -184,7 +173,6 @@ export function renderReport(p, { full = false, capPerFile = 20 } = {}) {
     out.push(`⚠ 仓库内另有 ${p.ambiguous.length} 个同名文件：${p.ambiguous.join(' / ')}`)
     out.push('   按文件名匹配会连带改到指向它们的行；apply 默认拒绝（确认无影响才加 --allow-ambiguous）')
   }
-
   const byFile = new Map()
   for (const h of p.changes) {
     if (!byFile.has(h.file)) byFile.set(h.file, [])
@@ -199,21 +187,17 @@ export function renderReport(p, { full = false, capPerFile = 20 } = {}) {
     }
     if (list.length > capPerFile) out.push(`  …另有 ${list.length - capPerFile} 处（用 --full 查看）`)
   }
-
   if (p.skipped.length > 0) {
     out.push('')
     out.push('跳过（按规则不改）')
     for (const h of p.skipped) out.push(`  ${h.file}  L${h.line}  ${h.skipped}`)
   }
-
   const changedLines = new Set(p.changes.map((h) => `${h.file}:${h.line}`)).size
   out.push('')
   out.push(`合计：将改 ${changedLines} 行 / 分布在 ${p.files.length} 个文件`)
   return out.join('\n')
 }
-
 // ───────────────────────────── CLI ─────────────────────────────
-
 function usage() {
   console.log(`用法：
   node scripts/docs-placement/doc/doc-rename.mjs <旧路径> <新路径> [--apply] [--full] [--root <目录>] [--allow-ambiguous]
@@ -222,7 +206,6 @@ function usage() {
     --full             打印整行原文（默认只打命中点前后各 ${CTX} 字符）
     --allow-ambiguous  仓库内有同名文件时仍允许 apply（默认拒绝）`)
 }
-
 export function main(argv) {
   const args = argv.slice(2)
   if (args.length < 2 || args.includes('--help')) { usage(); return 2 }
@@ -233,7 +216,6 @@ export function main(argv) {
   const positional = args.filter((a, i) => !a.startsWith('--') && !(ri > -1 && i === ri + 1))
   const [oldPath, newPath] = positional
   if (!oldPath || !newPath) { usage(); return 2 }
-
   const p = plan({ root, oldPath, newPath })
   console.log(renderReport(p, { full }))
   if (!apply) {
@@ -251,7 +233,6 @@ export function main(argv) {
   if (res.residual !== 0) { console.error('残留不为 0（跳过项除外），请检查'); return 1 }
   return 0
 }
-
 // 直接运行判定：realpath 归一后再比（Junction / symlink 下路径字符串必不等 → 静默退出）
 function isMain() {
   if (!process.argv[1]) return false
@@ -261,5 +242,4 @@ function isMain() {
     return false
   }
 }
-
 if (isMain()) process.exitCode = main(process.argv)

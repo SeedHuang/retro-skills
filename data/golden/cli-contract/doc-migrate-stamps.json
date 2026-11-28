@@ -1,0 +1,8 @@
+{
+  "command": "scripts/docs-placement/doc/doc-migrate-stamps.mjs",
+  "scenarios": [
+    { "id": "help", "args": ["--help"], "exitCode": 0, "stdoutIncludes": ["用法"] },
+    { "id": "no-args", "args": [], "exitCode": 2, "stdoutIncludes": ["用法"] },
+    { "id": "help-wins", "args": ["--help", "--bogus"], "exitCode": 0, "stdoutIncludes": ["用法"] }
+  ]
+}

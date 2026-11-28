@@ -66,7 +66,7 @@ test('坏账本 list → session-invalid + exit 2', () => {
 test('begin/end 不改 round-meta', () => {
   const root = mkRoot()
   try {
-    const p = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'a', 'execution', 'round-meta.json')
+    const p = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'a', 'execution', 'round-meta.json')
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, JSON.stringify({ rule: 'a', models: { M1: { specVersion: 'v9', durationMs: 1234, measure: 'measure-command' } } }))
     const before = readFileSync(p, 'utf8')

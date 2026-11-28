@@ -1,19 +1,20 @@
+import { maybePrintHelp } from '../lib/cli-entry.mjs';
+import { SPECS } from '../lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['check-model-prose'], import.meta.url)) process.exit(0);
+
 // 模型里的自由文本防线：说明键一律红；说明字段里出现判据算子词也红。
 // 适用 rule / agent / skill 模型（只扫 <kind>/jsons/<id>/index.json）。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { isMainModule } from '../lib/cli.mjs'
 import { REPO as REPO_IMPORT } from '../lib/repo-root.mjs'
-
 export const REPO = REPO_IMPORT
-
 // 说明键：出现即违规（原始问题就是 `definitions[].meaning`）
 export const FORBIDDEN_KEYS = new Set(['meaning', 'explain', 'rationale', 'why', 'remark', 'remarks'])
 // 允许的说明字段：仍不许夹带判据算子
 export const PROSE_KEYS = new Set(['description', 'summary', 'note', 'notes', 'comment'])
 // 判据算子/状态词：出现在说明字段里 = 该语义应落字段
 export const OPERATOR_RE = /不算|只许|除非|已满足|已查到|任一|全部满足|必须|不得/
-
 function walk(node, path, file, out) {
   if (Array.isArray(node)) {
     node.forEach((v, i) => walk(v, `${path}[${i}]`, file, out))
@@ -31,12 +32,11 @@ function walk(node, path, file, out) {
     walk(v, keyPath, file, out)
   }
 }
-
 export function modelFiles(repoRoot = REPO) {
   const roots = [
-    join(repoRoot, 'tools/docgen/models/rules/jsons'),
-    join(repoRoot, 'tools/docgen/models/agents/jsons'),
-    join(repoRoot, 'tools/docgen/models/skills/jsons'),
+    join(repoRoot, 'data/docgen/models/rules/jsons'),
+    join(repoRoot, 'data/docgen/models/agents/jsons'),
+    join(repoRoot, 'data/docgen/models/skills/jsons'),
   ]
   const files = []
   for (const root of roots) {
@@ -49,7 +49,6 @@ export function modelFiles(repoRoot = REPO) {
   }
   return files
 }
-
 export function scanModelProse({ repoRoot = REPO } = {}) {
   const findings = []
   for (const file of modelFiles(repoRoot)) {
@@ -57,7 +56,6 @@ export function scanModelProse({ repoRoot = REPO } = {}) {
   }
   return findings
 }
-
 if (isMainModule(import.meta.url)) {
   const files = modelFiles()
   const findings = scanModelProse()

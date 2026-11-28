@@ -2,6 +2,9 @@
 import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { readJson } from '../../common/lib/json.mjs'
+import { durationMsOf, safe, unionMs } from 'retro-skills-utils/timing'
+
+export { durationMsOf, unionMs }
 
 export const timingDir = (base) => join(base, 'timing')
 
@@ -28,21 +31,7 @@ export function stampStart(base, key, meta = {}, now = new Date()) {
   return rec
 }
 
-/** 毫秒差；任一时间非法或差值 ≤ 0 抛错（spec §6：开始时间在未来 / 差值 ≤ 0 → exit 2） */
-export function durationMsOf(startedAt, finishedAt = new Date()) {
-  const from = Date.parse(startedAt)
-  const to = finishedAt instanceof Date ? finishedAt.getTime() : Date.parse(finishedAt)
-  if (!Number.isFinite(from) || !Number.isFinite(to)) throw new Error('时间戳非法')
-  if (to <= from) throw new Error('时间戳差值不为正')
-  return to - from
-}
-
-// Windows 下 ':' 是盘符分隔符、'.'/'..' 会抬升路径：':' 映射成 '~'（sessionId 正则不接受 '~'，不会与合法 id 撞名），
-// 其余非法字符映射成 '_'，保证文件永远落在 timingDir 之下
-const safe = (s) => {
-  const t = String(s).replace(/:/g, '~').replace(/[^A-Za-z0-9._~-]/g, '_')
-  return /^\.+$/.test(t) ? '_'.repeat(t.length) : t
-}
+// durationMsOf / safe / unionMs 的实现已迁至 retro-skills-utils/timing。
 export const timingFileFor = (base, { modelId, roundId, kind, sessionId }) =>
   join(timingDir(base), safe(modelId), safe(roundId), safe(kind), `${safe(sessionId)}.json`)
 
@@ -86,18 +75,3 @@ export function readIntervals(base, { modelId, roundId, kind }) {
   })
 }
 
-export function unionMs(intervals) {
-  const ranges = intervals
-    .filter((x) => x.startedAt && x.endedAt)
-    .map((x) => [Date.parse(x.startedAt), Date.parse(x.endedAt)])
-    .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a)
-    .sort((x, y) => x[0] - y[0])
-  let total = 0
-  let cur = null
-  for (const [a, b] of ranges) {
-    if (!cur) cur = [a, b]
-    else if (a <= cur[1]) cur[1] = Math.max(cur[1], b)
-    else { total += cur[1] - cur[0]; cur = [a, b] }
-  }
-  return cur ? total + cur[1] - cur[0] : 0
-}

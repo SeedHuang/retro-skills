@@ -1,9 +1,13 @@
 #!/usr/bin/env node
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['rule-run'], import.meta.url)) process.exit(0);
+
 // 运行 / 判定 / 状态机（spec §3.4 / §4.4–§4.6）：record / judge / status。
 // 状态枚举沿 PRD §5；pass 的四条判定见 §3.3；gate 前置与校准出口见 §4.6。
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { DOMAINS } from '../../../tools/docgen/models/rules/verify/predicates.mjs'
+import { DOMAINS } from '../../../src/docgen/models/rules/verify/predicates.mjs'
 import { listJsonFiles } from '../../common/lib/scan.mjs'
 import { readJsonDoc } from '../../common/lib/intake.mjs'
 import { loadExecManifestByModel, computeExecPerModelStats } from './rule-exec.mjs'
@@ -17,29 +21,24 @@ import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../../commo
 import { readJson, writeJson } from '../../common/lib/json.mjs'
 import { understandingDir as understandingDirOf, executionDir as executionDirOf } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
 export const ATTEMPT_KINDS = ['normal', 'prompt_edit', 'ablation', 'stability', 'spec_cascade']
 /** 计入 3 次预算的尝试种类（spec §3.4：只有 prompt_edit 计入；normal 是常规运行，也占一次运行） */
 const BUDGETED_KINDS = new Set(['normal', 'prompt_edit'])
 export const STATES = ['pass', 'stale', 'blocked-model', 'blocked-gate', 'key-disputed', 'out-of-spec', '未校准', 'failed']
 export const CLASSIFICATIONS = ['none', 'ambiguity', 'key-disputed', 'model-failure', 'over-read', 'missing-domain']
 export const DISPOSITIONS = ['none', 'fix_question', 'minimal_fix_with_approval', 'user_arbitrate', 'go_3_5']
-
-/** understanding 目录反推仓库根（<root>/tools/docgen/models/rules/jsons/<rule>/understanding） */
+/** understanding 目录反推仓库根（<root>/data/docgen/models/rules/jsons/<rule>/understanding） */
 const rootOfUnderstanding = (understanding) => resolve(understanding, '..', '..', '..', '..', '..', '..', '..')
-
 export const normalizeAnswer = (answer) => JSON.stringify([...new Set((answer ?? []).map(String))].sort())
 export const understandingDir = (ruleId, root = REPO) => understandingDirOf(ruleId, root)
 const runsDir = (understanding) => join(understanding, 'runs')
 /** 目录名 / 文件名安全化（modelId 等落盘用） */
 const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
-
 function loadQuestions(understanding) {
   const p = join(understanding, 'questions.json')
   if (!existsSync(p)) throw fail(2, `缺 questions.json：${p}`)
   return readJson(p)
 }
-
 export function readRuns(understanding, questionId) {
   const dir = runsDir(understanding)
   return listJsonFiles(dir)
@@ -49,11 +48,9 @@ export function readRuns(understanding, questionId) {
     .filter(({ run }) => parseRunId(run?.runId)?.id === questionId)
     .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || String(a.run.runId ?? '').localeCompare(String(b.run.runId ?? '')))
 }
-
 /** 计入预算的尝试数（ablation / stability / spec_cascade 不计）；按 (specVersion, modelId) 圈定当前规格与模型（spec 多模型 §4.1-1） */
 export const countAttempts = (runs, { specVersion, modelId } = {}) =>
   runs.filter((r) => (!specVersion || r.specVersion === specVersion) && (!modelId || r.modelId === modelId) && BUDGETED_KINDS.has(r.attemptKind)).length
-
 /** 写入一条运行记录；runId = <qid>-<yyyymmdd>-<当日序号>（spec §4.4） */
 export function recordRun(ruleId, questionId, opts, { understanding = understandingDir(ruleId) } = {}) {
   const sidError = sessionIdError(opts.sessionId)
@@ -70,7 +67,6 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
   if ((confidence === '犹豫' || changed) && (readings.length !== 2 || !opts.originalSentence || !opts.suggestion)) {
     throw fail(2, '犹豫或改判时须给 originalSentence + 两条 readings + suggestion')
   }
-
   const runs = readRuns(understanding, questionId)
   const manifestPath = join(understanding, 'manifest.json')
   const currentVersion = existsSync(manifestPath) ? readJson(manifestPath).version : null
@@ -92,7 +88,7 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
   // 题面只取答题者可见字段（question + options）：questions.json 的 answer / grounding / rationale /
   // wrong_marks / keySignature 是答案键与判据，若整条 JSON 计入会把答案键算进输入并高估 token 成本。
   const question = questions.cases.find((c) => c.id === questionId)
-  const ruleFile = join(REPO, 'rules', `${ruleId}.md`)
+  const ruleFile = join(REPO, 'output', 'rules', `${ruleId}.md`)
   const questionText = [question?.question, Array.isArray(question?.options) ? JSON.stringify(question.options) : '']
     .filter(Boolean)
     .join('\n')
@@ -142,7 +138,6 @@ export function recordRun(ruleId, questionId, opts, { understanding = understand
   writeJson(file, run)
   return { run, file }
 }
-
 /**
  * 判定一题（spec §3.3 四条 + §4.6 状态转移），按 (specVersion, modelId) 圈定（spec 多模型 §4.1-1）。
  * 返回 null status 表示 run 不足，调用方不写 pass。
@@ -162,7 +157,6 @@ export function computeStatus(runs, question, { calibrated = true, specVersion, 
   const equalsKey = same && norm[0] === key
   const confident = three.every((r) => r.confidence === '确定')
   const unchanged = three.every((r) => r.changed === false)
-
   if (question.outOfSpec) return { status: 'out-of-spec', reasons: ['压力题/规格无对应义务'] }
   if (question.gate?.status !== 'pass') {
     return { status: 'blocked-gate', reasons: [question.gate ? '零追问门未过' : '题缺 gate 字段（零追问门未过）'] }
@@ -170,27 +164,23 @@ export function computeStatus(runs, question, { calibrated = true, specVersion, 
   if (!calibrated) return { status: '未校准', reasons: ['判定方未校准'] }
   // 信心不否决：3 份一致且等于键即 pass；犹豫只作观察项（hesitant）
   if (same && equalsKey && unchanged) return { status: 'pass', reasons: [], hesitant: !confident }
-
   const groundings = three.map((r) => JSON.stringify(r.grounding ?? []))
   const sameGrounding = groundings[0] !== '[]' && groundings.every((g) => g === groundings[0])
   if (same && !equalsKey && sameGrounding) {
     return { status: 'key-disputed', classification: 'key-disputed', disposition: 'go_3_5', reasons: ['3 份答案同句同读法且与键冲突'], hesitant: !confident }
   }
-
   const reasons = []
   if (!same) reasons.push('3 份答案不一致')
   if (same && !equalsKey) reasons.push('答案偏离键')
   if (!unchanged) reasons.push('有人改判')
   return { status: 'failed', reasons, hesitant: !confident }
 }
-
 /** 理解度叶子状态（spec §1）：过 / 不过 / 不适用 / 未判定 */
 export const UNDERSTANDING_LEAF_STATES = ['pass', 'fail', 'na', 'unknown']
 /** 机制侧 / 无规格状态：题不参与叶子判定（前置门不进分数） */
 export const MECHANISM_QUESTION_STATES = new Set(['blocked-gate', 'blocked-model', '未校准', 'stale', 'out-of-spec'])
 /** 考生侧失败状态：题所在叶判不过 */
 const FAILED_QUESTION_STATES = new Set(['failed', 'key-disputed'])
-
 /**
  * 理解度 = 过叶数 / 适用叶数（spec §1）。
  * 叶过 ⇔ 覆盖该叶的每道适用题都 pass；一叶多题需全过。
@@ -243,7 +233,6 @@ export function scoreUnderstanding(manifest, questions, leaves) {
   const rate = applicable === 0 ? null : Math.round((totals.passed / applicable) * 10000) / 10000
   return { leaves: result, ...totals, applicable, rate }
 }
-
 /** nodes → questions 反查表（P0-29）：域 → 依赖它的题号（同题同域只列一次） */
 export function buildNodes(questions) {
   const nodes = {}
@@ -252,7 +241,6 @@ export function buildNodes(questions) {
   }
   return nodes
 }
-
 /** P0-29：dependsOn 只许 PRD §5 现值域；旧名（如 D-锚支撑）或拼写错误一律断链 */
 function assertQuestionDomains(questions) {
   for (const c of questions.cases ?? []) {
@@ -262,7 +250,6 @@ function assertQuestionDomains(questions) {
     }
   }
 }
-
 /** 按 runId 在 runs/（模型单层或迁移前旧布局）里递归找 run 文件 */
 export function findRunFileByRunId(base, runId) {
   if (!existsSync(base)) return null
@@ -271,7 +258,6 @@ export function findRunFileByRunId(base, runId) {
   }
   return null
 }
-
 /**
  * 读 manifest 并把旧单值结构原地升级为 byModel（spec 多模型 §3 兼容读取 + §4.1-4）。
  * 旧结构 questions.<qid> 的判定字段搬入 questions.<qid>.models.<modelId>；模型从 runIds 对应 run 的 modelId 反推。
@@ -305,7 +291,6 @@ export function loadManifestByModel(ruleId, manifestPath, understanding) {
   }
   return manifest
 }
-
 /** 单模型视图：把该模型在每题的状态提到题目级，供 scoreUnderstanding 等单模型口径复用 */
 export function singleModelView(manifest, modelId) {
   const questions = {}
@@ -314,7 +299,6 @@ export function singleModelView(manifest, modelId) {
   }
   return { skipped: manifest.skipped ?? [], questions }
 }
-
 /** 按模型派生 statusCounts 与 understandingScore，挂 manifest 顶层 models.<modelId> 下（spec 多模型 §3）；migrate 复用 */
 export function computePerModelStats(manifest, questions, leavesPath) {
   const models = new Set()
@@ -337,7 +321,6 @@ export function computePerModelStats(manifest, questions, leavesPath) {
     }
   }
 }
-
 function refreshManifest(manifest, questions) {
   // overall（spec 多模型 §3）：所有「有数据的 (题, 模型)」都 pass 才 pass；questions.<qid> = null 视为未判定，不参与 fail 判定
   const entries = []
@@ -351,7 +334,6 @@ function refreshManifest(manifest, questions) {
   manifest.stale ??= []
   return manifest
 }
-
 /**
  * 判定一题并写 manifest（spec §3.3 / §4.6 + 多模型 §4.1-1～4）。
  * 模型来源（§4.1-5）：opts.modelId 给了只判该模型；不给则对该题下所有有 run 的模型循环判定。
@@ -363,17 +345,14 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
   const question = questions.cases?.find((c) => c.id === questionId)
   if (!question) throw fail(2, `无此题：${questionId}`)
   assertQuestionDomains(questions)
-
   const runs = readRuns(understanding, questionId)
   const manifestPath = join(understanding, 'manifest.json')
   const manifest = loadManifestByModel(ruleId, manifestPath, understanding)
   // 与 recordRun 同一口径：manifest 缺 version 字段时回退 'v2'，避免 judge 混算所有 specVersion 的 run
   const specVersion = manifest.version ?? 'v2'
   const allRuns = runs.map((r) => r.run)
-
   const presentModels = [...new Set(allRuns.map((r) => r.modelId).filter(Boolean))]
   const modelIds = modelId ? [modelId] : presentModels
-
   const results = []
   const failures = []
   for (const m of modelIds) {
@@ -423,12 +402,10 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
     // 单模型目标（显式 --model 或只存在一个模型）失败：与旧口径一致抛 exit 1（真多模型循环才走「不中断」处置，§4.2-8）
     throw fail(1, failures.map((f) => `${f.modelId}：${f.reasons.join('；')}`).join('；'))
   }
-
   const leavesPath = join(understanding, 'leaves.json')
   computePerModelStats(manifest, questions, leavesPath)
   refreshManifest(manifest, questions)
   writeJson(manifestPath, manifest)
-
   // 兼容别名：单结果（单模型目标）时 status / reasons 即该结果；循环时取聚合
   let status, reasons
   if (results.length === 1 && failures.length === 0) {
@@ -442,7 +419,6 @@ export function judgeQuestion(ruleId, questionId, { calibrated = true, classific
   }
   return { status, reasons, results, failures, manifest, manifestPath }
 }
-
 /** 状态表（spec §3.4 status + 多模型 §4.1-6）：按 manifest 打印每题×每模型状态与整体结论 */
 export function statusReport(ruleId, { understanding = understandingDir(ruleId) } = {}) {
   const manifestPath = join(understanding, 'manifest.json')
@@ -462,13 +438,11 @@ export function statusReport(ruleId, { understanding = understandingDir(ruleId) 
   }
   return { manifest, rows }
 }
-
 const ROUND_RE = /^\d{8}(-v\d+)?$/
 const immediateDirs = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name) : [])
 const immediateFiles = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name) : [])
 const readJsonIfExists = (p) => (existsSync(p) ? readJson(p) : null)
 const roundVersionOf = (name) => /^\d{8}-(v\d+)$/.exec(name)?.[1] ?? null
-
 /** 形状优先：有子目录 → 轮次目录；只有 round.json → 轮次元数据空壳；只有文件 → 模型目录；空目录按日期正则 */
 function classifyDir(dir) {
   const entries = readdirSync(dir, { withFileTypes: true })
@@ -478,7 +452,6 @@ function classifyDir(dir) {
   if (names.every((n) => n === 'round.json')) return 'round-meta-only'
   return 'model'
 }
-
 /** 提交账目标名：字段优先；specVersion 缺失才用轮次目录名；禁止从文件名回填 */
 function submissionTargetName(fileName, json, roundVersion) {
   const version = json?.specVersion ?? roundVersion
@@ -486,7 +459,6 @@ function submissionTargetName(fileName, json, roundVersion) {
   if (!version || !sid) throw fail(2, `提交账缺 specVersion/submissionId，不允许从文件名回填：${fileName}`)
   return `${version}--${sid}.json`
 }
-
 function planFlatten(understanding, execDir) {
   const moves = []
   const shells = []
@@ -576,7 +548,6 @@ function planFlatten(understanding, execDir) {
   }
   return { moves, shells, warnings, conflicts }
 }
-
 function validateFlatten(plan) {
   const sources = new Set(plan.moves.map((m) => m.from))
   if (sources.size !== plan.moves.length) throw fail(2, '同一源文件被计划了多次')
@@ -587,14 +558,11 @@ function validateFlatten(plan) {
     if (norm.endsWith('/contexts.json') || /\/fact-[^/]+\.json$/.test(norm)) throw fail(2, `目标不得覆盖受保护文件：${mv.to}`)
   }
 }
-
 const runFileBases = (understanding, execDir) => [join(understanding, 'runs'), join(execDir, 'runs')]
 const runFilesIn = (understanding, execDir) => runFileBases(understanding, execDir).flatMap((b) => listJsonFiles(b))
 const isRunJson = (j) => Boolean(j?.runId && (j.questionId || j.taskId))
 const collectRunIds = (files) => files.map((p) => readJsonIfExists(p)).filter(isRunJson).map((j) => j.runId).sort()
-
 const flattenEvidence = (v) => (typeof v === 'string' ? v.replace(/^runs\/\d{8}(?:-v\d+)?\//, 'runs/') : v)
-
 /** statusEvidence 的旧相对路径 → 迁移后相对路径（只收 understanding 下的移动项；exec 侧路径跳过） */
 function evidenceMoveMap(understanding, moves) {
   const map = new Map()
@@ -605,7 +573,6 @@ function evidenceMoveMap(understanding, moves) {
   }
   return map
 }
-
 /** 迁移后把 manifest 的 statusEvidence 改写到下沉后的路径，并校验目标文件存在（此时副本已落盘） */
 function flattenManifestEvidence(manifest, understanding, moveMap) {
   const missing = []
@@ -621,7 +588,6 @@ function flattenManifestEvidence(manifest, understanding, moveMap) {
   }
   if (missing.length) throw fail(1, `statusEvidence 指向不存在的文件：${missing.join('、')}`)
 }
-
 /**
  * migrate-run-ids：把 legacy `<id>-<yyyymmdd>-<NN>` 文件名与字段改为 `<id>-<NN>`（FR-01）。
  * 两阶段：先构造改名计划并校验冲突（重复 runId / 目标已存在），再统一改名与重写字段；幂等、可 --dry-run。
@@ -632,7 +598,6 @@ export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false
   const runFiles = [...listJsonFiles(join(understanding, 'runs')), ...listJsonFiles(join(execDir, 'runs'))]
   const replayFiles = listJsonFiles(join(execDir, 'replays'))
   const rel = (p) => relative(root, p).replace(/\\/g, '/')
-
   const conflicts = []
   const legacyRe = /^(.+)-(\d{8})-(\d+)$/
   const legacy = []
@@ -680,7 +645,6 @@ export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false
     renames.push({ from: f, to })
   }
   if (conflicts.length) throw fail(2, `migrate-run-ids：冲突 ${conflicts.length} 处：${conflicts.join('、')}`)
-
   const rewriteValue = (value) => {
     if (typeof value !== 'string') return value
     let s = value
@@ -693,7 +657,6 @@ export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false
   }
   const deepRewrite = (v) =>
     Array.isArray(v) ? v.map(deepRewrite) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deepRewrite(x)])) : rewriteValue(v)
-
   const plan = () => {
     for (const r of renames) console.log(`rename ${rel(r.from)} -> ${rel(r.to)}`)
     console.log(`migrate-run-ids ${ruleId}：${renames.length} 个文件待改名、${map.size} 个 runId 待重写`)
@@ -712,7 +675,6 @@ export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false
     console.log(`migrate-run-ids ${ruleId}：no-op`)
     return { renamed: 0, noop: true }
   }
-
   // 提交：先改名，再重写 run / replay 的 runId、submission 的 linkedRunId、manifest 的指针
   for (const r of renames) renameSync(r.from, r.to)
   const finalOf = (f) => renames.find((r) => r.from === f)?.to ?? f
@@ -737,7 +699,6 @@ export function migrateRunIds(ruleId, { root = REPO, yes = false, dryRun = false
   console.log(`migrate-run-ids ${ruleId}：改名 ${renames.length} 份、重写 runId ${map.size} 个`)
   return { renamed: renames.length, noop: false }
 }
-
 /**
  * migrate：把四个产物目录的轮次层/平铺文件下沉为模型单层，重写 statusEvidence，并保留 manifest byModel 升级。
  * 两阶段提交：计划（不落盘）→ 校验（判定字段 / runId 集合 / 受保护路径）→ 提交（复制 → 校验副本 → 写 manifest → 删源 → 删空壳）。
@@ -748,7 +709,6 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
   const execDir = executionDirOf(ruleId, root)
   const uManifestPath = join(understanding, 'manifest.json')
   const eManifestPath = join(execDir, 'manifest.json')
-
   const uBefore = existsSync(uManifestPath) ? readJson(uManifestPath) : null
   const eBefore = existsSync(eManifestPath) ? readJson(eManifestPath) : null
   const uManifest = uBefore ? loadManifestByModel(ruleId, uManifestPath, understanding) : null
@@ -758,7 +718,6 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
     computePerModelStats(uManifest, questions, join(understanding, 'leaves.json'))
   }
   if (eManifest) computeExecPerModelStats(eManifest)
-
   const upgraded = (m) => Object.values(m?.questions ?? m?.tasks ?? {}).some((x) => x?.models)
   const plan = planFlatten(understanding, execDir)
   if (plan.conflicts.length) throw fail(2, `migrate：目标冲突 ${plan.conflicts.length} 处：${plan.conflicts.join('、')}`)
@@ -773,7 +732,6 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
     console.log(`migrate ${ruleId}：已是目标布局，no-op`)
     return { changed: false, moves: 0 }
   }
-
   // ── 校验阶段：迁移后的每 (题|任务, 模型) 条目，判定字段必须与迁移前逐字段一致 ──
   const verify = (before, after, key) => {
     for (const [id, prev] of Object.entries(before?.[key] ?? {})) {
@@ -792,7 +750,6 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
   }
   if (uBefore) verify(uBefore, uManifest, 'questions')
   if (eBefore) verify(eBefore, eManifest, 'tasks')
-
   console.log(`migrate ${ruleId}：移动 ${moves.length} 份、同名跳过 ${sameMoves.length} 份、空壳 ${shells.length} 个、manifest 重写 ${[uManifest, eManifest].filter(Boolean).length} 份`)
   if (!yes) {
     for (const mv of moves) console.log(`  ${relative(root, mv.from)} → ${relative(root, mv.to)}`)
@@ -800,7 +757,6 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
     console.log('预演完成（未写盘）；加 --yes 执行迁移')
     return { changed: false, moves: moves.length }
   }
-
   const created = []
   try {
     for (const mv of moves) {
@@ -833,12 +789,9 @@ export function migrateRule(ruleId, { root = REPO, yes = false } = {}) {
   console.log(`migrate ${ruleId}：完成（移动 ${moves.length} 份、空壳 ${shells.length} 个）`)
   return { changed: true, moves: moves.length }
 }
-
 /** 本文件的旗标白名单：booleanFlags 三类开关；解析与报错口径单源在 lib/cli.mjs */
 const parseRunFlags = (argv) => parseFlags(argv, { booleanFlags: ['yes', 'dry-run', 'check'] })
-
 const requireFlags = need
-
 /** 布尔旗标：接受 true/false（大小写不敏感）与 1/0，其余直接报错 */
 export function parseBool(value, name) {
   const v = String(value).toLowerCase()
@@ -846,13 +799,10 @@ export function parseBool(value, name) {
   if (v === 'false' || v === '0') return false
   throw fail(2, `--${name} 必须是布尔值（true / false / 1 / 0）`)
 }
-
 /** --root 只给测试与迁移用：默认落本仓（与 rule-exec / rule-report 同口径） */
 const rootOf = (flags) => (flags.root ? resolve(flags.root) : REPO)
-
 /** --file 读取：BOM 剥离与全仓 readJson 同口径；读不到 / 非 JSON 直接判输入错误 */
 const fileJson = (p) => readJsonDoc(resolve(p), '--file')
-
 /**
  * 批量 record（复盘序 2）：`{ defaults?: {...}, runs: [{ question, answer, context, ... }] }`。
  * defaults 复用 model / prompt / attemptKind 等逐条重复字段；单条失败只记该项，不中断整批。
@@ -917,7 +867,6 @@ function runRecordBatch(flags) {
   console.log(`batch record ${failures.length ? `失败：${ok}/${doc.runs.length} 项` : `ok：${ok} 项`}`)
   return failures.length ? 1 : 0
 }
-
 /**
  * 批量 judge（复盘序 2）：`{ defaults?: {...}, questions: ['C01', ...] }`（也接受纯题号数组）。
  * 单题失败（如 run 不足）只记该题，不中断整批。
@@ -955,7 +904,6 @@ function runJudgeBatch(flags) {
   console.log(`batch judge ${failures.length ? `失败：${ok}/${list.length} 题` : `ok：${ok} 题`}`)
   return failures.length ? 1 : 0
 }
-
 /** `record --file <answers.json> --check`：只校验形态，不落账（spec FR-02） */
 function runAnswersCheck(flags) {
   if (!flags.file) throw fail(2, '--check 必须配合 --file')
@@ -971,7 +919,6 @@ function runAnswersCheck(flags) {
   console.log(`check ok：${flags.file}`)
   return 0
 }
-
 function runRecord(flags) {
   if (flags.check) return runAnswersCheck(flags)
   if (flags.file) return runRecordBatch(flags)
@@ -1063,7 +1010,6 @@ function runRecord(flags) {
   console.log(`record ${run.runId}：${run.questionId} ${run.answer.join(',')}（${run.attemptKind}；tokenEstimate ${run.tokenEstimate}）`)
   return 0
 }
-
 function runJudge(flags) {
   if (flags.file) return runJudgeBatch(flags)
   requireFlags(flags, ['rule', 'question'])
@@ -1085,7 +1031,6 @@ function runJudge(flags) {
   console.log(`manifest: ${manifestPath}`)
   return 0
 }
-
 function runStatus(flags) {
   requireFlags(flags, ['rule'])
   const { manifest, rows } = statusReport(flags.rule, { understanding: understandingDir(flags.rule, rootOf(flags)) })
@@ -1097,19 +1042,16 @@ function runStatus(flags) {
   console.log(`skipped: ${manifest.skipped.length ? manifest.skipped.join('、') : '无'}`)
   return 0
 }
-
 function runMigrate(flags) {
   requireFlags(flags, ['rule'])
   migrateRule(flags.rule, { root: rootOf(flags), yes: flags.yes === true })
   return 0
 }
-
 function runMigrateRunIds(flags) {
   requireFlags(flags, ['rule'])
   migrateRunIds(flags.rule, { root: rootOf(flags), yes: flags.yes === true, dryRun: flags['dry-run'] === true })
   return 0
 }
-
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
@@ -1125,5 +1067,4 @@ export function main(argv = process.argv.slice(2)) {
     return e.exitCode ?? 1
   }
 }
-
 if (isMainModule(import.meta.url)) process.exit(main())

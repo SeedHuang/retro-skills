@@ -34,7 +34,7 @@ const run = (over = {}) => ({ runId: RUN_ID, taskId: 'T01', executorId: 'e1', sp
 
 function fixture({ runs = [run()], subs = [accepted()] } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'exec-subs-'))
-  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+  const execDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
   const write = (rel, obj) => {
     const p = join(execDir, rel)
     mkdirSync(dirname(p), { recursive: true })
@@ -122,7 +122,7 @@ test('提交账目录模型与字段不一致 → 红；跨轮同 submissionId �
 test('三级提交账目录 → 报「当前 3 级」', () => {
   const root = mkdtempSync(join(tmpdir(), 'exec-subs-'))
   try {
-    const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    const execDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
     mkdirSync(join(execDir, 'submissions', '20261117-v2', 'm'), { recursive: true })
     writeFileSync(join(execDir, 'submissions', '20261117-v2', 'm', `${SUB_ID}.json`), JSON.stringify(accepted()))
     const res = checkExecSubmissions(root)
@@ -135,7 +135,7 @@ test('三级提交账目录 → 报「当前 3 级」', () => {
 test('文件名与字段不一致 → 报逐字文案', () => {
   const root = mkdtempSync(join(tmpdir(), 'exec-subs-'))
   try {
-    const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    const execDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
     mkdirSync(join(execDir, 'submissions', 'm'), { recursive: true })
     writeFileSync(join(execDir, 'submissions', 'm', 'weird.json'), JSON.stringify(accepted()))
     const res = checkExecSubmissions(root)

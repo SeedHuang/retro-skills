@@ -14,7 +14,7 @@ const mkRoot = () => mkdtempSync(join(tmpdir(), 'rule-exec-intake-'))
 
 function fixture() {
   const root = mkRoot()
-  const R = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+  const R = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
   mkdirSync(join(R, 'runs', 'M1'), { recursive: true })
   writeFileSync(join(R, 'tasks.json'), JSON.stringify({ rule: 'demo', version: 'v9', tasks: [{ id: 'T01' }] }))
   writeFileSync(join(R, 'runs', 'M1', 'T01-20260101-01.json'), JSON.stringify({ runId: 'T01-20260101-01', taskId: 'T01', modelId: 'M1', specVersion: 'v9', answer: {} }))
@@ -24,13 +24,13 @@ function fixture() {
 
 /** 预置复述开始时间（spec §5.3 replay 守卫）；批量用例直连 CLI，未经 replay-input */
 function stampReplays(root, keys) {
-  const dir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution', 'timing')
+  const dir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution', 'timing')
   mkdirSync(dir, { recursive: true })
   for (const key of keys) writeFileSync(join(dir, `${key}.json`), JSON.stringify({ key, startedAt: new Date().toISOString(), meta: {} }))
 }
 
 const replayCount = (root) => {
-  const dir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution', 'replays')
+  const dir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution', 'replays')
   return existsSync(dir) ? readdirSync(dir, { recursive: true }).filter((n) => String(n).endsWith('.json')).length : 0
 }
 

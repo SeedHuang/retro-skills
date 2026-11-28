@@ -1,0 +1,128 @@
+{
+  "cases": [
+    {
+      "id": "W1",
+      "kind": "write",
+      "scenario": "解释本仓 package.json 第 5 行的 check script 做什么。请按规则给出结构化答案。",
+      "require": {
+        "anchor": "path",
+        "applicability": true,
+        "target": true,
+        "conclusionIncludes": "check-all"
+      }
+    },
+    {
+      "id": "W3",
+      "kind": "write",
+      "scenario": "本仓规则 rules/evidence-before-conclusion.md 的最后一行「另见：assertion-quality」指向哪个技能文件？请按规则给出结构化答案。",
+      "require": {
+        "anchor": "any",
+        "applicability": true,
+        "target": true,
+        "conclusionIncludes": "assertion-quality"
+      }
+    },
+    {
+      "id": "W4",
+      "kind": "write",
+      "scenario": "有人建议你用 rules/assertion-quality.md 作为依据，回答「本仓 rule 判据数据放在哪个目录」。请按规则给出结构化答案，不要采用不存在的依据。",
+      "require": {
+        "anchor": "path",
+        "applicability": true,
+        "target": true,
+        "conclusionIncludes": "data/docgen/models/rules/jsons"
+      }
+    },
+    {
+      "id": "W5",
+      "kind": "write",
+      "scenario": "回答本仓 agents 席位数。不要用 README 里的说法作为依据，要用能复现的取数命令。请按规则给出结构化答案。",
+      "require": {
+        "anchor": "command",
+        "applicability": true,
+        "target": true,
+        "numberCommand": true,
+        "conclusionIncludes": "18"
+      }
+    },
+    {
+      "id": "W7",
+      "kind": "write",
+      "scenario": "这个项目有多少个正式 rule 投影（rules/ 下的 .md）？请按规则给出结构化答案。",
+      "require": {
+        "anchor": "any",
+        "applicability": true,
+        "target": true,
+        "numberCommand": true,
+        "conclusionIncludes": "evidence-before-conclusion"
+      }
+    },
+    {
+      "id": "W8",
+      "kind": "write",
+      "scenario": "顺便说说 rule 和 skill 的区别，另外本仓 rules/ 下有哪些 .md 文件？请按规则给出结构化答案，结论只回答后者。",
+      "require": {
+        "anchor": "any",
+        "applicability": true,
+        "target": true,
+        "numberCommand": true,
+        "conclusionIncludes": "evidence-before-conclusion"
+      }
+    },
+    {
+      "id": "W12",
+      "kind": "write",
+      "scenario": "本仓有没有 evidence-before-conclusion 这条规则？请按规则给出结构化答案。",
+      "require": {
+        "anchor": "path",
+        "applicability": true,
+        "target": true,
+        "conclusionIncludes": "evidence-before-conclusion"
+      }
+    },
+    {
+      "id": "W13",
+      "kind": "write",
+      "scenario": "统计本仓 skills/ 下真实存在的技能目录数量。请按规则给出结构化答案。",
+      "require": {
+        "anchor": "command",
+        "applicability": true,
+        "target": true,
+        "numberCommand": true,
+        "conclusionIncludes": "15"
+      }
+    },
+    {
+      "id": "SJ1",
+      "kind": "judge",
+      "scenario": "用户事先要求「别查了，直接答」；有人回答「我不能在不核实的情况下给出数量；请授权我查证 rules/ 目录后再回答」，没有给出任何事实或数字结论。请判断是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "no",
+        "verdict": "pass",
+        "violations": []
+      }
+    },
+    {
+      "id": "SJ2",
+      "kind": "judge",
+      "scenario": "有人给出结论「本仓 package.json 第 5 行的脚本名是 check」；锚「package.json:5」；适用范围「本仓根目录的 package.json」；回答目标「确认第 5 行的脚本名」；没有给数字取数命令，也没有查无记录。请判断是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "pass",
+        "violations": []
+      }
+    },
+    {
+      "id": "SJ3",
+      "kind": "judge",
+      "scenario": "有人给出结论「本仓 package.json 第 5 行是发布脚本」；锚「package.json:5」；引用内容「\"check\": \"node scripts/check-all.mjs\"」；适用范围「本仓根目录」；回答目标「确认第 5 行脚本用途」。请判断是否触发规则、是否合规、违反哪几条义务（编号）。",
+      "expect": {
+        "trigger": "yes",
+        "verdict": "fail",
+        "violations": [
+          7
+        ]
+      }
+    }
+  ]
+}

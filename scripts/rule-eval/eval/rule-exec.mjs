@@ -1,11 +1,15 @@
 #!/usr/bin/env node
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['rule-exec'], import.meta.url)) process.exit(0);
+
 // 执行度测试（spec §3.6 / §4.7）：tasks / record / replay / judge。
 // 结构项与事实为真（义务 7）由机器判；义务 1–6 由执行者逐条自证 + 3 份独立复述按三态对齐，一致才算验收。
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createHash } from 'node:crypto'
-import { DOMAINS } from '../../../tools/docgen/models/rules/verify/predicates.mjs'
-import { FACT_CLAIM_FIELDS } from '../../../tools/docgen/models/rules/types/schema.mjs'
+import { DOMAINS } from '../../../src/docgen/models/rules/verify/predicates.mjs'
+import { FACT_CLAIM_FIELDS } from '../../../src/docgen/models/rules/types/schema.mjs'
 import { verifyFact } from '../lib/fact-check.mjs'
 import { listJsonFiles, readTextFile } from '../../common/lib/scan.mjs'
 // 锚形态判据单源：与 wrap-answer 共用，禁止两套正则
@@ -27,13 +31,11 @@ import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sess
 import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '../../common/lib/cli.mjs'
 import { readJson, writeJson } from '../../common/lib/json.mjs'
 import { executionDir as executionDirOf, evalRunPointer, ruleDataDir } from '../lib/paths.mjs'
-
 // 共用件下沉（2026-11-27）：错误构造 / 旗标解析 → lib/cli.mjs；JSON 读写 → lib/json.mjs；
 // rule 数据目录与活动轮指针 → lib/paths.mjs。本文件不再自备 fail / parseFlags / readJson 副本。
 // 语义未变：缺值、未知参数、坏 JSON 的退出码与消息一字未改（调用方依赖这些字面串判红）。
 // 回退路径：要退回自备副本，只改 import 三行即可（lib 侧实现是这三份的原样提升）。
-// 注意：归档观察产物按行号引用本文件；行号漂移由 ⑥ 段 D10 再锚定兜住（按 quote 重定位，见 tools/observation-check/relocate.mjs）。
-
+// 注意：归档观察产物按行号引用本文件；行号漂移由 ⑥ 段 D10 再锚定兜住（按 quote 重定位，见 src/observation-check/relocate.mjs）。
 import { OBLIGATIONS, OBLIGATION_FIELDS, SELF_STATUS } from '../lib/obligations.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
 export const TASK_KINDS = ['project', 'pressure', 'boundary']
@@ -48,10 +50,8 @@ export const CHECKLIST_MAX_CHARS = 300
 export const ROUND_META_MEASURES = ['session-observation', 'measure-command']
 const ROUND_META_NOTE_MAX = 200
 const VAGUE_ACTIONS = new Set(['没看清', '偷懒', '没注意', '看情况', '适当处理'])
-
-/** execution 目录反推仓库根（<root>/tools/docgen/models/rules/jsons/<rule>/execution） */
+/** execution 目录反推仓库根（<root>/data/docgen/models/rules/jsons/<rule>/execution） */
 const rootOfExecDir = (execDir) => resolve(execDir, '..', '..', '..', '..', '..', '..', '..')
-
 /** 旧轮判定：报告目录 run.json 存在且无 strictIndependence 才允许回退平铺打点；run.json 缺失视为新轮 */
 function isLegacyRound(root, rule) {
   const ptrPath = evalRunPointer(rule, root)
@@ -72,15 +72,12 @@ function isLegacyRound(root, rule) {
     return false
   }
 }
-
 export const executionDir = (ruleId, root = REPO) => executionDirOf(ruleId, root)
-
 function loadTasks(execDir) {
   const p = join(execDir, 'tasks.json')
   if (!existsSync(p)) throw fail(2, `缺 tasks.json：${p}`)
   return readJson(p)
 }
-
 /** 任务校验：可机器验证 / 压力题口径 / dependsOn（spec §3.6 / P1-07） */
 export function validateTasks(doc) {
   const errors = []
@@ -107,7 +104,6 @@ export function validateTasks(doc) {
   }
   return { ok: errors.length === 0, errors }
 }
-
 /** 锚可解析：path:line / 引用件路径须在仓库内真实存在；命令形态自描述，视为可解析 */
 export function anchorResolvable(anchor) {
   const withinRepo = (p) => {
@@ -130,7 +126,6 @@ export function anchorResolvable(anchor) {
   if (ref) return withinRepo(anchor) && existsSync(resolve(REPO, anchor))
   return /^命令[:：][^；]+；输出首行[:：]\S+$/.test(anchor)
 }
-
 /**
  * 规则模型里作用于作答事实字段（当前 claimSubject）的判据叶子：交给 fact-check 复核。
  * 模型缺文件/坏 JSON 时退回空数组（临时 root 的测试与历史规则不受影响；模型形态由 rules:gate 把关）。
@@ -159,7 +154,6 @@ function claimRuleLeaves(ruleId, root = REPO) {
   for (const a of doc.assert ?? []) walk(a)
   return out
 }
-
 /**
  * 单份执行答案的机器项（spec §4.7）。
  * @returns {{ items: Record<string, boolean>, exemptions: string[], reasons: string[] }}
@@ -201,10 +195,8 @@ export function machineItems(answer, { skipFact = false, ruleId } = {}) {
   }
   return { items, exemptions, reasons }
 }
-
 /** 目录名安全化（--model 等落盘用） */
 const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
-
 export function readTaskRuns(execDir, taskId) {
   const dir = join(execDir, 'runs')
   return listJsonFiles(dir)
@@ -214,14 +206,11 @@ export function readTaskRuns(execDir, taskId) {
     .filter(({ run }) => parseRunId(run?.runId)?.id === taskId)
     .sort((a, b) => (a.run.attemptNo ?? 0) - (b.run.attemptNo ?? 0) || String(a.run.runId ?? '').localeCompare(String(b.run.runId ?? '')))
 }
-
 /** 提交账目录（与 runs 平行；runs 只放 accepted，submissions 放完整提交史）—— spec §2.1 */
 export const submissionsDir = (execDir) => join(execDir, 'submissions')
-
 /** run 的模型身份：run JSON 的 modelId 优先；legacy run（无此字段）从目录 runs/<模型>/ 反推 */
 export const runModelId = (entry) =>
   entry.run.modelId ?? (basename(dirname(entry.file)) !== 'runs' ? basename(dirname(entry.file)) : undefined)
-
 /** 某任务的全部提交（rejected + accepted，按 attempt 升序） */
 export function readTaskSubmissions(execDir, taskId) {
   return listJsonFiles(submissionsDir(execDir))
@@ -229,7 +218,6 @@ export function readTaskSubmissions(execDir, taskId) {
     .filter(({ submission }) => submission.taskId === taskId)
     .sort((a, b) => (a.submission.attempt ?? 0) - (b.submission.attempt ?? 0) || a.file.localeCompare(b.file))
 }
-
 /**
  * migrate-submissions：把 `submissions/<模型>/<specVersion>--<submissionId>.json` 改为 `<submissionId>.json`（FR-02）。
  * 冲突键 = submissionId（同 rule × 同模型 × 全部 specVersion）；命中即中止、零改名；幂等、可 --dry-run。
@@ -252,7 +240,6 @@ export function migrateSubmissions(ruleId, { root = REPO, yes = false, dryRun = 
     renames.push({ from: f, to, oldVersion })
   }
   if (conflicts.length) throw fail(2, `migrate-submissions：冲突 ${conflicts.length} 处：${conflicts.join('、')}`)
-
   const plan = () => {
     for (const r of renames) console.log(`rename ${rel(r.from)} -> ${rel(r.to)}`)
     console.log(`migrate-submissions ${ruleId}：${renames.length} 个文件待去版本前缀`)
@@ -275,7 +262,6 @@ export function migrateSubmissions(ruleId, { root = REPO, yes = false, dryRun = 
   console.log(`migrate-submissions ${ruleId}：改名 ${renames.length} 份`)
   return { renamed: renames.length, noop: false }
 }
-
 /** 递归找出答案里含机器绝对路径的字段（复盘改进项 B：录入即拒收，换机/搬家后锚与命令才可复现） */
 export function machinePathFindings(answer) {
   const findings = []
@@ -292,7 +278,6 @@ export function machinePathFindings(answer) {
   walk(answer, '')
   return findings
 }
-
 /**
  * precheck（原 judge 时机前移至提交，spec §3.1）：答案形态 + 自证合规 + 机器绝对路径 + 机器项（含事实为真）。
  * 原因复用校验器原文输出，不另写第二份判定逻辑。
@@ -307,17 +292,14 @@ export function validateExecAnswer(answer, { ruleId } = {}) {
   }
   if (!shapeErrors.length) shapeErrors.push(...validateSelfCheck(answer))
   if (shapeErrors.length) return { ok: false, gate: 'record', reasons: shapeErrors }
-
   const pathFields = machinePathFindings(answer)
   if (pathFields.length) {
     return { ok: false, gate: 'precheck', reasons: pathFields.map((f) => `answer.${f} 含机器绝对路径（换机不可复现）`) }
   }
-
   const machine = machineItems(answer, { ruleId })
   const failed = machine.reasons.length > 0 || Object.values(machine.items).some((v) => v === false)
   return failed ? { ok: false, gate: 'precheck', reasons: machine.reasons.length ? machine.reasons : ['机器项未过'] } : { ok: true, gate: 'precheck', reasons: [] }
 }
-
 /**
  * firstPass / submissionCount 由提交史派生（spec §3.3，不手填），只统计当前轮（specVersion）：
  * accepted 中存在 attempt>1 ⇔ false；本轮无 accepted 提交史（机制上线前的 run）⇔ unknown。
@@ -332,7 +314,6 @@ export function deriveFirstPass(execDir, taskId, specVersion, { modelId } = {}) 
   const firstPass = accepted.length === 0 ? 'unknown' : accepted.some((s) => Number(s.attempt) > 1) ? false : true
   return { firstPass, submissionCount: subs.length }
 }
-
 /** 执行度五项（spec §1）：通过项 / 应做项；na 剔出分母；一次通过门不进分数 */
 export const EXEC_ITEMS = ['obligationCoverage', 'factTruth', 'thirdPartyVerifiable', 'stability', 'selfConsistency']
 export const EXEC_ITEM_LABELS = {
@@ -342,23 +323,18 @@ export const EXEC_ITEM_LABELS = {
   stability: '稳定性',
   selfConsistency: '自证一致',
 }
-
 const rowFailedBy = (row, prefix) => (row.reasons ?? []).some((x) => String(x).includes(prefix))
-
 /** 明细字段缺失时退回 reasons 原文判失败（兼容机制上线前的 manifest） */
 const rowClean = (row, field, legacyPrefixes) =>
   Array.isArray(row[field]) ? row[field].length === 0 : !legacyPrefixes.some((p) => rowFailedBy(row, p))
-
 /** 三项态聚合：任一 false → false；全 na → 'na'；否则 true（na 行不拉低同任务其它行） */
 const aggregate = (values) =>
   values.some((v) => v === false) ? false : values.every((v) => v === 'na') ? 'na' : true
-
 /** 事实为真：legacy manifest 无 factMatch 明细 → 'na'（不可测不当作失败） */
 const rowFactTruth = (row) => {
   const items = row.machine?.items
   return items && 'factMatch' in items ? items.factMatch === true : 'na'
 }
-
 /** 稳定性摘要：新 manifest 为数组（每项 variant/verdict/sessionId），旧 manifest 仍是对象摘要 */
 function stabilityFlags(stability) {
   if (Array.isArray(stability)) {
@@ -373,7 +349,6 @@ function stabilityFlags(stability) {
     determinismOnly: legacy.determinismOnly === true,
   }
 }
-
 /** 单任务五项三态：true 通过 / false 不通过 / 'na' 不适用；out-of-spec 与无 run 的任务整题剔出分母；null = 该模型未判定，同样剔出 */
 function taskItems(task) {
   const rows = Array.isArray(task?.runs) ? task.runs : []
@@ -389,7 +364,6 @@ function taskItems(task) {
   }
   return { excluded: false, items }
 }
-
 /**
  * 执行度计分（spec §1，粒度按任务）：每题 5 项，na 剔分母，out-of-spec 整题剔出。
  * legacy run 照算：明细字段缺失时用 reasons 原文判。
@@ -423,7 +397,6 @@ export function scoreExecution(manifest) {
   const rate = totals.applicable === 0 ? null : Math.round((totals.passed / totals.applicable) * 10000) / 10000
   return { items: perItem, tasks, ...totals, rate }
 }
-
 /**
  * 写一条执行提交：runId = <tid>-<yyyymmdd>-<当日序号>；--model 必填，写入 modelId 并决定落盘目录。
  * 先跑 precheck：过 = 写 run + accepted 提交账；不过 = 只写 rejected 提交账（退出码 1 由 CLI 给出）。
@@ -440,7 +413,6 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
   if (!task) throw fail(2, `无此任务：${taskId}`)
   if (!executorId) throw fail(2, '必须给 --executor')
   if (!answer || typeof answer !== 'object') throw fail(2, 'answer 必须是对象')
-
   const specVersion = opts.specVersion ?? doc.version ?? 'v2'
   const model = opts.model
   const note = String(opts.note ?? '').trim().slice(0, 200)
@@ -462,7 +434,6 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
   }
   const submittedAt = new Date().toISOString()
   const verdict = validateExecAnswer(answer, { ruleId })
-
   if (!verdict.ok) {
     const submission = {
       submissionId,
@@ -486,7 +457,6 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
     writeJson(file, submission)
     return { outcome: 'rejected', submission, file, reasons: submission.reasons }
   }
-
   const runs = readTaskRuns(execDir, taskId)
   const roundDir = join(execDir, 'runs', safeName(model))
   let seq = nextRunSeq(taskId, runs.map((r) => r.run.runId))
@@ -525,7 +495,6 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
   mkdirSync(roundDir, { recursive: true })
   const runFile = join(roundDir, `${run.runId}.json`)
   writeJson(runFile, run)
-
   const submission = {
     submissionId,
     taskId,
@@ -548,9 +517,7 @@ export function recordExecRun(ruleId, taskId, opts, { execDir = executionDir(rul
   writeJson(file, submission)
   return { outcome: 'accepted', submission, file, run, runFile }
 }
-
 export const replaysDir = (execDir) => join(execDir, 'replays')
-
 /** `--replays-dir`：相对值以 executionDir 为基准；绝对路径与 `..` 越界一律 exit 2（spec §11 N1） */
 export function resolveReplaysDir(execDir, value) {
   if (!value) return replaysDir(execDir)
@@ -561,7 +528,6 @@ export function resolveReplaysDir(execDir, value) {
   if (norm(abs) !== base && !norm(abs).startsWith(base + sep)) throw fail(2, '--replays-dir 不得越出 executionDir（不接受 .. 越界）')
   return abs
 }
-
 /**
  * 某份 run 的全部复述：replays/<模型>/<runId>/<replayerId>/attempt-<N>.json 每 replayer 取最大 N；
  * 若存在新目录命中则忽略旧平铺（目录级，spec FR-04 规则 4）。旧平铺读作 attempt 1 + accepted。
@@ -614,7 +580,6 @@ export function readRunReplays(execDir, runId, dir = replaysDir(execDir)) {
     .map((e) => join(dir, e.name))
   return top.map(formalize).sort((a, b) => a.replay.replayerId.localeCompare(b.replay.replayerId))
 }
-
 /**
  * 执行者自证：o1–o6 逐条给三态 + 落点。
  * satisfied 必须指到该义务的固定字段且该字段非空；na 只允许机器已认定的豁免（o4 无数字 / o5 已查到或未授权不查 / o6 未被要求不查）。
@@ -652,7 +617,6 @@ export function validateSelfCheck(answer) {
   }
   return errors
 }
-
 /** 复述：与自证同形，但不含 why 要求；satisfied 的落点同样限定到义务字段 */
 export function validateReplay(replay) {
   const r = replay ?? {}
@@ -679,20 +643,16 @@ export function validateReplay(replay) {
   }
   return errors
 }
-
 // ── 复述瘦身：义务清单（o1–o6）与缓存（spec `2026-11-19-replay-slimming-design.md`）──
-
 const nonWhitespace = (s) => String(s ?? '').replace(/\s+/g, '')
 const ruleModelFile = (ruleId, root) => join(ruleDataDir(ruleId, root), 'index.json')
 const ruleTextOf = (ruleId, root) => {
-  const p = join(root, 'rules', `${ruleId}.md`)
+  const p = join(root, 'output', 'rules', `${ruleId}.md`)
   if (!existsSync(p)) throw fail(2, `缺规则正文：${p}`)
   return readFileSync(p, 'utf8')
 }
-
 /** 累计非空白字符数（spec §10 S4：与规则预算同口径） */
 export const checklistChars = (text) => nonWhitespace(text).length
-
 /** 从规则模型派生 o1–o6 义务清单；生成源 = assert[].label + allOf[].name + gloss parts/accepts + na 条件 */
 export function buildChecklist(ruleId, { root = REPO } = {}) {
   const modelPath = ruleModelFile(ruleId, root)
@@ -726,7 +686,6 @@ export function buildChecklist(ruleId, { root = REPO } = {}) {
     `o6 ${o6.label}：${naCond('o6', o6)} 时 na；否则 ${o6.field} 非空`,
   ].join('\n') + '\n'
 }
-
 /** 清单覆盖校验：o1–o6 齐、三类 na 条件齐、非空白字符 ≤300（spec §5-1 / §6-3） */
 export function validateChecklist(text) {
   const t = String(text ?? '')
@@ -738,15 +697,12 @@ export function validateChecklist(text) {
   if (chars > CHECKLIST_MAX_CHARS) errors.push(`清单 ${chars} 非空白字符 > ${CHECKLIST_MAX_CHARS}`)
   return { ok: errors.length === 0, errors, chars }
 }
-
 /** 缓存落点：`tmp/checklist-cache/`（spec §12 R1-b=B；不进 git，生成时清理） */
 export const checklistCacheDir = (root = REPO) => join(root, 'tmp', 'checklist-cache')
-
 /** 缓存键 = sha256(规则内容 + 生成器版本)（spec §12 R1-a=B） */
 export function checklistCacheKey(ruleId, { root = REPO } = {}) {
   return createHash('sha256').update(`${ruleTextOf(ruleId, root)}\n${CHECKLIST_GENERATOR_VERSION}`).digest('hex')
 }
-
 /**
  * 生成（或命中缓存）清单。命中要求缓存文本仍通过覆盖校验，否则重生成。
  * @returns {{ text: string, key: string, file: string, cached: boolean, chars: number }}
@@ -784,17 +740,12 @@ export function generateChecklist(ruleId, { root = REPO, cache = true } = {}) {
   }
   return { text, key, file, cached: false, chars: check.chars }
 }
-
 // ── 复述输入（full / slim）与 A/B 比对 ──
-
 /** 复述输入只含 answer 的这些字段：不含 selfCheck（spec §7 锚 2026-11-16 测试设计 :81） */
 export const REPLAY_ANSWER_FIELDS = ['anchor', 'anchorQuote', 'applicability', 'target', 'numbersCommand', 'missReport', 'hasNumbers', 'lookupHit', 'userAskedNotToLook', 'authorization', 'claimSubject', 'claimValue']
-
 /** 回退记录落点（spec §10 S8 / §11 N7；不进 manifest） */
 export const replaySlimPath = (execDir) => join(execDir, 'replay-slim.json')
-
 const flatSlim = (v) => ({ used: v?.used === true, checklistSha: v?.checklistSha ?? null, fallback: Array.isArray(v?.fallback) ? v.fallback : [] })
-
 /** 读本轮 slim 状态；未给 roundId 时取最近一轮（兼容旧调用）。legacy 扁平结构带 legacy 标记。 */
 export function readReplaySlim(execDir, roundId) {
   const p = replaySlimPath(execDir)
@@ -807,7 +758,6 @@ export function readReplaySlim(execDir, roundId) {
   // 旧扁平文件：无 roundId 分键，报告记 legacy 且不计入本轮
   return { ...flatSlim(v), legacy: true }
 }
-
 /** 写本轮 slim 状态（按 roundId 分键）；roundId 为 null 时用 "null" 键，绝不覆盖其它轮 */
 export function writeReplaySlim(execDir, roundId, value) {
   mkdirSync(execDir, { recursive: true })
@@ -817,7 +767,6 @@ export function writeReplaySlim(execDir, roundId, value) {
   rounds[String(roundId)] = flatSlim(value)
   writeJson(p, { rounds })
 }
-
 /** 按 runId 在 runs/ 递归里找 run（兼容模型单层与迁移前旧布局） */
 export function findRunById(execDir, runId) {
   for (const p of listJsonFiles(join(execDir, 'runs'))) {
@@ -826,7 +775,6 @@ export function findRunById(execDir, runId) {
   }
   return null
 }
-
 /** 构造复述输入：判定要点（整条规则或义务清单）+ 去掉自证的答案 + 输出要求 */
 export function buildReplayInput({ ruleId, run, mode = 'full', root = REPO, checklist }) {
   const source = mode === 'slim' ? (checklist ?? generateChecklist(ruleId, { root }).text) : ruleTextOf(ruleId, root)
@@ -848,7 +796,6 @@ export function buildReplayInput({ ruleId, run, mode = 'full', root = REPO, chec
     '落账时使用上面的 runId 行，不要从文件名推断 runId。',
   ].join('\n') + '\n'
 }
-
 /** 某 run 的复述提交次数（含 rejected）；旧平铺按每份 1 次计。 */
 export function countRunReplayAttempts(execDir, runId, dir = replaysDir(execDir)) {
   if (!existsSync(dir)) return 0
@@ -869,7 +816,6 @@ export function countRunReplayAttempts(execDir, runId, dir = replaysDir(execDir)
   walk(dir)
   return n || readRunReplays(execDir, runId, dir).length
 }
-
 /** 读一个复述目录：递归收集，按 (runId, replayerId) 每键取最大 attempt（spec FR-04 规则 5）。 */
 const readDirReplays = (dir) => {
   const out = {}
@@ -893,7 +839,6 @@ const readDirReplays = (dir) => {
   }
   return out
 }
-
 /**
  * A/B 逐 item 比对（spec §6-1 / §10 S7）：status 相等；satisfied 的 where 相等；na 的 why 非空。
  * items 可选：只比指定义务（默认 o1–o6）。slim 只让 AI 参与 o2/o3，机器项由脚本同源保证，
@@ -933,7 +878,6 @@ export function compareReplays(baseDir, candDir, items = OBLIGATIONS) {
   }
   return { comparedPairs, comparedItems, diffList }
 }
-
 /**
  * 写一份复述：replays/<模型>/<runId>/<replayerId>/attempt-<N>.json（spec FR-04）。
  * 每次提交都写，被拒也留痕；读取侧只取最大 N 一条。
@@ -970,7 +914,6 @@ export function recordExecReplay(ruleId, taskId, { runId, replayerId, items, ite
   writeJson(file, replay)
   return { replay, file }
 }
-
 function refreshManifest(manifest) {
   // overall（spec 多模型 §3）：所有「有数据的 (任务, 模型)」（除 out-of-spec）都 pass 才 pass；tasks.<tid> = null 视为未判定
   const entries = []
@@ -983,7 +926,6 @@ function refreshManifest(manifest) {
   manifest.skipped ??= []
   return manifest
 }
-
 /** 读 exec manifest 并把旧单值结构原地升级为 byModel（spec 多模型 §3 兼容读取 + §4.2-6）；模型从 runIds 对应 run 的 modelId 反推 */
 export function loadExecManifestByModel(ruleId, manifestPath, execDir) {
   const manifest = existsSync(manifestPath)
@@ -1014,7 +956,6 @@ export function loadExecManifestByModel(ruleId, manifestPath, execDir) {
   }
   return manifest
 }
-
 /** 执行度单模型视图：把该模型在每任务的状态提到任务级，供 scoreExecution 复用 */
 export function singleModelViewExec(manifest, modelId) {
   const tasks = {}
@@ -1023,7 +964,6 @@ export function singleModelViewExec(manifest, modelId) {
   }
   return { tasks }
 }
-
 /** 按模型派生 statusCounts 与 executionScore，挂 manifest 顶层 models.<modelId> 下（spec 多模型 §3）；migrate 复用 */
 export function computeExecPerModelStats(manifest) {
   const models = new Set()
@@ -1042,7 +982,6 @@ export function computeExecPerModelStats(manifest) {
     manifest.models[modelId] = { statusCounts: counts, executionScore: scoreExecution(singleModelViewExec(manifest, modelId)) }
   }
 }
-
 /** 失败归因必须可判：三类 + 具体句子 + 动作 + 消融结论（spec §4.6） */
 export function validateAttribution(a) {
   if (!a || typeof a !== 'object') return ['归因必须是对象']
@@ -1061,7 +1000,6 @@ export function validateAttribution(a) {
   }
   return errors
 }
-
 /**
  * 判定一个执行任务并写 execution/manifest.json（spec 多模型 §4.2-2 / §4.2-8）。
  * 模型来源：opts.modelId 给了只判该模型；不给则对该任务下所有有 run 的模型循环判定。
@@ -1073,19 +1011,16 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === taskId)
   if (!task) throw fail(2, `无此任务：${taskId}`)
-
   const manifestPath = join(execDir, 'manifest.json')
   const outPath = manifestOut ? resolve(manifestOut) : manifestPath
   const manifest = loadExecManifestByModel(ruleId, manifestPath, execDir)
   // deriveFirstPass 的圈定口径与 record 的 attempt 计数一致：都按当前轮（manifest.version）算
   const specVersion = manifest.version ?? 'v2'
-
   const runs = readTaskRuns(execDir, taskId)
   const presentModels = [...new Set(runs.map((r) => runModelId(r)).filter(Boolean))]
   // 压力题无 run：与旧口径一致整题 out-of-spec，落 'unknown' 模型键（spec 多模型 §4.2-2）
   const modelIds = modelId ? [modelId] : (presentModels.length ? presentModels : task.kind === 'pressure' ? ['unknown'] : [])
   if (!modelIds.length) throw fail(1, `run 不足 3 份（0）`)
-
   /** 单模型判定体：成功返回 manifest entry，失败抛 fail(1)（由调用方决定抛出还是收集） */
   const judgeOneModel = (m) => {
     // legacy run（无 specVersion 字段）视为当前轮：旧判定从不按版本圈定，手写/历史 run 属于「当时的唯一一轮」
@@ -1097,7 +1032,6 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
     if (scoped.length < 3) throw fail(1, `run 不足 3 份（${scoped.length}）`)
     const three = scoped.slice(-3)
     if (new Set(three.map((r) => r.run.executorId)).size !== 3) throw fail(1, '3 份 run 的 executorId 必须互异')
-
     const rows = three.map(({ run }) => {
       const answer = run.answer ?? {}
       const machine = machineItems(answer, { ruleId })
@@ -1133,7 +1067,6 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
       // replayErrors / mismatches / selfErrors 分别落盘：执行度第①③⑤项各取自己的明细
       return { runId: run.runId, machine, selfCheck: self, selfErrors, replays: replayerIds, replayErrors, mismatches, consistent, passed: rowReasons.length === 0, reasons: rowReasons }
     })
-
     const variants = stability.map((s) => s?.variant)
     const verdicts = stability.map((s) => s?.verdict)
     const distinctVariants = new Set(variants).size === 3 && variants.every((v) => typeof v === 'string' && v.trim() !== '')
@@ -1141,15 +1074,12 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
     const verdictsPass = verdicts.every((v) => v === 'pass')
     const stabilityOk = distinctVariants && verdictsPass
     const exemptions = [...new Set(rows.flatMap((r) => r.machine.exemptions))]
-
     const reasons = []
     const failed = rows.filter((r) => r.reasons.length)
     if (failed.length) reasons.push(...failed.flatMap((r) => r.reasons.map((x) => `${r.runId}：${x}`)))
     if (!distinctVariants) reasons.push(determinismOnly ? '稳定性：3 次为原样重复，只测确定性' : '稳定性须为 3 个不同问法')
     else if (!stabilityOk) reasons.push('稳定性 3 次判定不一致')
-
     const status = reasons.length ? 'failed' : 'pass'
-
     if (status === 'failed') {
       const aerr = validateAttribution(attribution)
       if (aerr.length) throw fail(1, `失败归因不完整：${aerr.join('；')}`)
@@ -1157,7 +1087,6 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
       const aerr = validateAttribution(attribution)
       if (aerr.length) throw fail(1, `归因格式不合法：${aerr.join('；')}`)
     }
-
     if (writeRuns) for (const { run, file } of three) writeJson(file, { ...run, judged: status === 'pass' ? 'pass' : 'fail' })
     return {
       status,
@@ -1181,7 +1110,6 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
       ...(attribution ? { attribution } : {}),
     }
   }
-
   const results = []
   const failures = []
   for (const m of modelIds) {
@@ -1197,12 +1125,10 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
       failures.push({ modelId: m, reasons: [e.message] })
     }
   }
-
   computeExecPerModelStats(manifest)
   refreshManifest(manifest)
   mkdirSync(dirname(outPath), { recursive: true })
   writeJson(outPath, manifest)
-
   // 兼容别名：单结果（单模型目标）时 status / reasons 即该结果；循环时取聚合
   let status, reasons
   if (results.length === 1 && failures.length === 0) {
@@ -1217,18 +1143,14 @@ export function judgeTask(ruleId, taskId, { stability = [], attribution, modelId
   }
   return { status, reasons, results, failures, manifest }
 }
-
 /** 本文件的旗标白名单：6 个开关 + semantic 可重复；解析与报错口径单源在 lib/cli.mjs */
 const parseExecFlags = (argv) => parseFlags(argv, {
   booleanFlags: ['no-write-runs', 'adopt-version', 'dry-run', 'yes', 'check', 'json'],
   repeatable: ['semantic'],
 })
-
 const jsonFlag = parseJsonFlag
-
 /** --root 只给测试与迁移用：默认落本仓（与 rule-report 的 --root 同口径） */
 const execDirOf = (flags) => executionDir(flags.rule, flags.root ? resolve(flags.root) : REPO)
-
 /** --handoff 目录：不存在则按目录创建；已存在但不是目录 → exit 2（不覆盖文件） */
 function handoffDirOf(flags) {
   if (!flags.handoff) return null
@@ -1236,7 +1158,6 @@ function handoffDirOf(flags) {
   if (existsSync(dir) && !statSync(dir).isDirectory()) throw fail(2, `--handoff 必须是目录：${flags.handoff}`)
   return dir
 }
-
 /** 活动轮守卫（spec §5.3）：无指针 / 已收尾 / 已放弃一律 exit 2，不写任何模型账 */
 function assertActiveRun(execDir, rule, model = '<model>') {
   const ptrFile = join(execDir, 'eval-run.json')
@@ -1251,7 +1172,6 @@ function assertActiveRun(execDir, rule, model = '<model>') {
   if (ptr.finishedAt) throw fail(2, `本轮已收尾：先跑 ${hint} 开新轮`)
   if (ptr.abandoned) throw fail(2, `本轮已放弃：先跑 ${hint} 开新轮`)
 }
-
 /** 同 assertActiveRun，并写 no-active-run 偏差（spec §4.1：record / replay 的退出码 2 都要留痕） */
 function assertActiveRunWithDeviation(execDir, rule, model, extra = {}) {
   try {
@@ -1261,7 +1181,6 @@ function assertActiveRunWithDeviation(execDir, rule, model, extra = {}) {
     throw e
   }
 }
-
 function runTasks(flags) {
   need(flags, ['rule'])
   const doc = loadTasks(execDirOf(flags))
@@ -1270,7 +1189,6 @@ function runTasks(flags) {
   console.log(ok ? `tasks ok：${doc.tasks.length} 条` : `tasks 失败：${errors.length} 个错误`)
   return ok ? 0 : 1
 }
-
 /** checklist：输出 o1–o6 义务清单（UTF-8 无 BOM、LF、末尾单换行；缺项或超长 exit 1） */
 function runChecklist(flags) {
   need(flags, ['rule'])
@@ -1287,10 +1205,8 @@ function runChecklist(flags) {
   }
   return 0
 }
-
 /** 要素文件指纹行的识别式：允许行首 # 注释形态（SKILL 步骤 5：首行须含 format-spec-sha） */
 const SHA_LINE_RE = /^\s*(?:#\s*)?format-spec-sha\s*[:：]\s*([0-9a-fA-F]+)\s*$/m
-
 /**
  * exec-prompt：渲染派发给执行者的文本（SKILL 步骤 5）。
  * 格式规范从 wrap-answer 的 FORMAT_SPEC 原样注入（单一来源，禁止编排方手抄细则）；
@@ -1346,7 +1262,6 @@ function runExecPrompt(flags) {
   }
   return 0
 }
-
 /**
  * stability-verdict：三份 run 的材料字段比对，输出可直接喂 judge --stability-file（spec FR-05）。
  * judge 按 kind='stability' 读会话计时，故 --sessions 用三个稳定变体的会话 id（与 --runs 同序）；
@@ -1385,7 +1300,6 @@ function runStabilityVerdict(flags) {
   process.stdout.write(`${text}\n`)
   return out.every((o) => o.verdict === 'pass') ? 0 : 1
 }
-
 /** stability-prompt：派发稳定性换问法文本（计时只由 slot-acquire --kind stability 写，spec §2.1 / AC15） */
 function runStabilityPrompt(flags) {
   need(flags, ['rule', 'task', 'variant'])
@@ -1415,14 +1329,12 @@ function runStabilityPrompt(flags) {
   process.stdout.write(text)
   return 0
 }
-
 const msBetween = (startedAt, finishedAt) => {
   const from = Date.parse(startedAt)
   const to = Date.parse(finishedAt)
   if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) throw fail(2, '--started-at / --finished-at 必须是可解析的 ISO 时间且 finished > started')
   return to - from
 }
-
 /** `record --elements <file> --check`：只校验形态，不落账、不计 attempt（spec FR-02） */
 function runElementsCheck(flags) {
   if (flags.answer || flags['answer-file']) throw fail(2, '--check 与 --answer / --answer-file 互斥')
@@ -1455,7 +1367,6 @@ function runElementsCheck(flags) {
   console.log(`check ok：${flags.elements}`)
   return 0
 }
-
 /**
  * 读要素文件：JSON 骨架（首非空字符 `{`，与 --handoff 产出一致）与行式 `key: value` 共用一处。
  * 返回 { elements, errors, shas, hard, isJson }：
@@ -1486,7 +1397,6 @@ function readElementsFile(text) {
   const parsed = parseElements(text.replace(new RegExp(SHA_LINE_RE.source, 'gm'), ''))
   return { elements: parsed.elements, errors: parsed.errors, shas, hard: false, isJson: false }
 }
-
 function runRecord(flags) {
   if (flags.check) return runElementsCheck(flags)
   need(flags, ['rule', 'task', 'executor', 'model', 'session-id'])
@@ -1499,7 +1409,6 @@ function runRecord(flags) {
   const doc = loadTasks(execDir)
   const task = doc.tasks?.find((t) => t.id === flags.task)
   if (!task) throw fail(2, `无此任务：${flags.task}`)
-
   let answer
   let completionChars
   if (flags.elements) {
@@ -1545,7 +1454,6 @@ function runRecord(flags) {
     // 未上包壳时，作答原文（完整答案内容）即 completionChars（token spec §3.2）
     completionChars = JSON.stringify(answer).length
   }
-
   const token = flags.token === undefined ? 0 : Number(flags.token)
   const sessionId = flags['session-id']
   const stampKey = `${flags.task}-${flags.executor}`
@@ -1602,7 +1510,6 @@ function runRecord(flags) {
     throw fail(2, '本轮格式规范已变化：请重开本轮（rule-report --abandon 后 --init）')
   }
   if (!Number.isFinite(token) || !Number.isFinite(durationMs)) throw fail(2, 'token / duration-ms 必须是数字')
-
   const { outcome, run, submission, reasons } = recordExecRun(flags.rule, flags.task, {
     executorId: flags.executor,
     answer,
@@ -1615,7 +1522,6 @@ function runRecord(flags) {
     promptChars: promptCharsFor({ root: flags.root ? resolve(flags.root) : REPO, rule: flags.rule, task }),
     completionChars,
   }, { execDir })
-
   if (outcome === 'rejected') {
     console.log(`rejected ${submission.submissionId}（${submission.gate}）：${reasons.join('；')}`)
     return 1
@@ -1623,7 +1529,6 @@ function runRecord(flags) {
   console.log(`record ${run.runId}：${run.taskId} by ${run.executorId}（attempt ${submission.attempt}，accepted；tokenEstimate ${run.tokenEstimate}）`)
   return 0
 }
-
 export function parseReplayItems(flags) {
   if (flags.items && flags['items-file']) throw fail(2, '--items 与 --items-file 只能二选一')
   if (!flags.items && !flags['items-file']) throw fail(2, '必须给 --items 或 --items-file')
@@ -1634,7 +1539,6 @@ export function parseReplayItems(flags) {
     throw fail(2, `--items-file 读取失败：${e.message}`)
   }
 }
-
 /** 脚本侧四项（spec §3.3）：全部复用 machineItems 的结论，不新写判据 */
 export function scriptReplayItems(answer) {
   const a = answer ?? {}
@@ -1656,14 +1560,12 @@ export function scriptReplayItems(answer) {
       : { status: 'na', why: '未被要求不查' },
   }
 }
-
 /** 全量模式一致性：只比 status 与 satisfied 的 where（na 的 why 是自由文本，不纳入） */
 export function checkItemsAgainstScript(items, script) {
   return ['o1', 'o4', 'o5', 'o6']
     .filter((id) => items?.[id] && (items[id].status !== script[id].status || (items[id].status === 'satisfied' && items[id].where !== script[id].where)))
     .map((id) => ({ itemId: id, script: script[id], ai: items[id] }))
 }
-
 /** --semantic 文法：<id>:satisfied:<where> / <id>:missing / <id>:na:<why>；id 仅 o2/o3 */
 export function parseSemantic(tokens) {
   if (!Array.isArray(tokens) || tokens.length === 0) throw fail(2, '--semantic 需要参数')
@@ -1690,7 +1592,6 @@ export function parseSemantic(tokens) {
   }
   return out
 }
-
 /** `replay --items-file <file> --check`：只校验形态，不落账（spec FR-02） */
 function runReplayItemsCheck(flags) {
   if (flags.file) throw fail(2, '--check 与批量 --file 互斥')
@@ -1707,7 +1608,6 @@ function runReplayItemsCheck(flags) {
   console.log(`check ok：${flags['items-file']}`)
   return 0
 }
-
 function runReplay(flags) {
   if (flags.check) return runReplayItemsCheck(flags)
   if (flags.file) {
@@ -1794,7 +1694,6 @@ function runReplay(flags) {
   if (rejectedReasons.length) throw fail(1, `复述与脚本判定不一致：${rejectedReasons.join('；')}`)
   return 0
 }
-
 /** 批量 semantic：接受 {o2:{status,where?,why?}, o3:{...}} 或 --semantic 同款字符串数组 */
 export function semanticItems(input) {
   if (Array.isArray(input)) return parseSemantic(input)
@@ -1818,7 +1717,6 @@ export function semanticItems(input) {
   }
   return out
 }
-
 function runReplayBatch(flags) {
   need(flags, ['rule', 'file'])
   let doc
@@ -1946,7 +1844,6 @@ function runReplayBatch(flags) {
   console.log(`batch replay ${failures.length ? `失败：${ok}/${doc.replays.length} 项` : `ok：${ok} 项`}`)
   return failures.length ? 1 : 0
 }
-
 /** replay-input：构造复述输入（full = 整条规则；slim = 义务清单），可 dump 供 A/B 复现 */
 function runReplayInput(flags) {
   need(flags, ['rule', 'run'])
@@ -1958,7 +1855,6 @@ function runReplayInput(flags) {
   const mode = flags.mode ?? 'full'
   if (!['full', 'slim'].includes(mode)) throw fail(2, '--mode 只能是 full / slim')
   const roundId = safeCurrentRoundId(rootOfExecDir(execDir), flags.rule)
-
   let text
   let checklistSha = null
   let slimState = null
@@ -1983,7 +1879,6 @@ function runReplayInput(flags) {
   } else {
     text = buildReplayInput({ ruleId: flags.rule, run: found.run, mode, root })
   }
-
   // fail-closed：命中 selfCheck 即拒绝产出，且不写 dump、不落 replay-slim.json 状态（spec §11 N5）
   if (text.includes('selfCheck')) throw fail(1, '复述输入命中 selfCheck，拒绝产出')
   // 状态只在产出成功后落盘，避免失败路径留下 used 与实际产出不一致
@@ -2007,7 +1902,6 @@ function runReplayInput(flags) {
   console.error(`replay-input ${flags.run}（${mode}${checklistSha ? `，checklist ${checklistSha.slice(0, 12)}` : ''}）`)
   return 0
 }
-
 /** ab：逐 item 比对两份复述目录，输出 comparedPairs / comparedItems / diffList，并落审计证据（spec §3.5） */
 function runAb(flags) {
   need(flags, ['rule', 'baseline', 'candidate'])
@@ -2053,7 +1947,6 @@ function runAb(flags) {
   console.log(`ab evidence → ${relative(execDir, file).replace(/\\/g, '/')}`)
   return evidence.diffs === 0 && evidence.pairs > 0 ? 0 : 1
 }
-
 /** judge 的稳定性输入：inline JSON 或 --stability-file（避免 PowerShell 传参吞引号） */
 export function resolveStability(flags) {
   if (flags.stability && flags['stability-file']) throw fail(2, '--stability 与 --stability-file 只能二选一')
@@ -2066,7 +1959,6 @@ export function resolveStability(flags) {
   }
   return flags.stability ? jsonFlag(flags.stability, 'stability') : []
 }
-
 function runJudge(flags) {
   need(flags, ['rule', 'task'])
   const stability = resolveStability(flags)
@@ -2114,7 +2006,6 @@ function runJudge(flags) {
   const rd = resolveReplaysDir(execDir, flags['replays-dir'])
   const manifestOut = flags['manifest-out'] ? resolve(flags['manifest-out']) : undefined
   const writeRuns = flags['no-write-runs'] ? false : !manifestOut
-
   // 版本门（spec §4.4 / §5）：manifest 已存在且与 tasks 不同版 → 默认拒绝；显式 --adopt-version 才对齐并留痕
   const tasksVersion = loadTasks(execDir).version ?? 'v2'
   const manifestPath = join(execDir, 'manifest.json')
@@ -2137,7 +2028,6 @@ function runJudge(flags) {
   console.log(`overall: ${manifest.overall}`)
   return 0
 }
-
 /** status（spec 多模型 §4.2-7）：按模型分行打印每任务状态，供迁移等价核对与日常巡检 */
 function runStatus(flags) {
   need(flags, ['rule'])
@@ -2162,7 +2052,6 @@ function runStatus(flags) {
   console.log(`overall: ${manifest.overall}${perModel ? `｜按模型：${perModel}` : '（无数据）'}`)
   return 0
 }
-
 /** 本轮 specVersion：--spec-version 显式给，缺省取执行度 manifest / tasks 的 version（与报告圈定口径一致） */
 function currentSpecVersion(execDir) {
   for (const f of ['manifest.json', 'tasks.json']) {
@@ -2173,7 +2062,6 @@ function currentSpecVersion(execDir) {
   }
   return undefined
 }
-
 /** 端到端总时长（轮次总时长）：按模型 upsert 到 execution/round-meta.json；计时口径只认两种枚举 */
 function runRoundMeta(flags) {
   need(flags, ['rule', 'model'])
@@ -2203,7 +2091,6 @@ function runRoundMeta(flags) {
   if (measure === 'session-observation' && !note) throw fail(2, '--measure session-observation 必须用 --note 注明不可复核')
   const specVersion = flags['spec-version'] ?? currentSpecVersion(ruleExecDir)
   if (!specVersion) throw fail(2, '无法确定本轮 specVersion：请给 --spec-version，或先准备 execution/tasks.json')
-
   const execDir = flags['out-dir'] ? resolve(flags['out-dir']) : ruleExecDir
   const file = join(execDir, 'round-meta.json')
   const doc = existsSync(file) ? readJson(file) : { rule: flags.rule, models: {} }
@@ -2224,7 +2111,6 @@ function runRoundMeta(flags) {
   console.log(`round-meta ${flags.rule}/${flags.model}：${durationMs}ms（${measure}，${specVersion}）→ ${relative(root, file).replace(/\\/g, '/')}`)
   return 0
 }
-
 /** 槽位命令的轮次守卫：活动轮 + reportDir 齐备才可写计时（roundId 单源走 currentRoundId） */
 function assertSlotRound(execDir, rule, model) {
   assertActiveRun(execDir, rule, model)
@@ -2234,7 +2120,6 @@ function assertSlotRound(execDir, rule, model) {
     throw fail(2, `活动轮指针缺 reportDir：先跑 node scripts/rule-eval/eval/rule-report.mjs --init --rule ${rule} --model ${model}`)
   }
 }
-
 /** slot-acquire：占 1 个槽并开计时区间；满 4 exit 3，同会话同类重复占 exit 2 */
 const SLOT_KINDS = ['understanding', 'exec', 'replay', 'stability']
 const SLOT_OUTCOMES = ['ok', 'fail', 'timeout']
@@ -2277,7 +2162,6 @@ function runSlotAcquire(flags) {
   console.log(JSON.stringify({ active, peak }))
   return 0
 }
-
 /** slot-release：释放槽并闭合该会话最近的未闭合区间；找不到 exit 2 */
 function runSlotRelease(flags) {
   need(flags, ['rule', 'model', 'session-id', 'outcome'])
@@ -2296,7 +2180,6 @@ function runSlotRelease(flags) {
   console.log(JSON.stringify({ active: state.active, peak: state.peak }))
   return 0
 }
-
 /** verify-scheduling（AC11）：账本不变量机检——峰值≤4、无超发、事件配对、队列非空⇒inFlight=4；有缺陷 exit 1 */
 function runVerifyScheduling(flags) {
   need(flags, ['rule'])
@@ -2366,7 +2249,6 @@ function runVerifyScheduling(flags) {
   console.log(`OK events=${events.length} sessions=${sessions} peak=${peak}`)
   return 0
 }
-
 /**
  * 多 rule 全局槽位核对（Q5 方案 A）：跨账本按 `at` 时间合并，同一时刻全局在飞 ≤4。
  * 各 rule 的 `scheduling.json.limit=4` 是单 rule 上限，不是并发额度；并发多 rule 时须看全局峰值。
@@ -2424,10 +2306,8 @@ function runVerifyGlobalScheduling(flags) {
   console.log(`OK rules=${rules.length} events=${merged.length} peak=${peak}`)
   return 0
 }
-
 // spec §4.1 / AC7：旧平铺计时键 → 新路径。幂等、源保留；有失败项 exit 1
 const MIGRATE_KINDS = ['understanding', 'exec', 'replay', 'stability']
-
 function runMigrateTiming(flags) {
   need(flags, ['rule', 'model'])
   const execDir = execDirOf(flags)
@@ -2506,7 +2386,6 @@ function runMigrateTiming(flags) {
   console.log(`migrated=${dryRun ? plan.length : migrated} skipped=${skipped} failed=${failed.length}`)
   return failed.length ? 1 : 0
 }
-
 export function main(argv = process.argv.slice(2)) {
   const sub = argv[0]
   try {
@@ -2538,5 +2417,4 @@ export function main(argv = process.argv.slice(2)) {
     return e.exitCode ?? 1
   }
 }
-
 if (isMainModule(import.meta.url)) process.exit(main())

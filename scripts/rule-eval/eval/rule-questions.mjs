@@ -1,28 +1,29 @@
 #!/usr/bin/env node
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['rule-questions'], import.meta.url)) process.exit(0);
+
 // 出题 CLI（spec §3.3）：leaves / matrix / fact / check（基础段，S3）。
 // 路径按 --rule <id> 固定映射到 models/rules/jsons/<id>/understanding/，不读 cwd。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { buildLeavesDocument } from '../../../tools/docgen/models/rules/verify/predicates.mjs'
-import { checkQuestions } from '../../../tools/docgen/models/rules/verify/question-check.mjs'
-import { checkGates } from '../../../tools/docgen/models/rules/verify/gate-check.mjs'
+import { buildLeavesDocument } from '../../../src/docgen/models/rules/verify/predicates.mjs'
+import { checkQuestions } from '../../../src/docgen/models/rules/verify/question-check.mjs'
+import { checkGates } from '../../../src/docgen/models/rules/verify/gate-check.mjs'
 import { stampStart } from '../lib/timing.mjs'
 // 交接件单源：理解度任务书与 answers.json 骨架由 handoff 生成，入口不另抄模板
 import { writeHandoff } from '../lib/handoff.mjs'
-import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../../../tools/docgen/render/index.mjs'
+import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '../../../src/docgen/render/index.mjs'
 import { readJson } from '../../common/lib/json.mjs'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
 /** --root 只给测试与迁移用：默认落本仓 */
 let ROOT = REPO
-
 export function ruleDir(ruleId) {
   return join(rulesJsonsDir(ROOT), ruleId)
 }
-
 // 题面结构 lint：断言与元信息混写会制造歧义（C16 的 A/I/I 分裂即此）。
 // 只打「内联元信息且未独立成句」这一形态，不强制全局前缀（否则现有 15 题全红）。
 // 匹配前先剥掉行内代码与引用块：题面引用规则原文里的「适用范围：」不算混写。
@@ -42,7 +43,6 @@ export function conclusionShapeErrors(cases = []) {
   }
   return errors
 }
-
 export function loadLeaves(ruleId) {
   const dir = ruleDir(ruleId)
   const modelPath = join(dir, 'index.json')
@@ -52,7 +52,6 @@ export function loadLeaves(ruleId) {
     sourceFile: 'index.json',
   })
 }
-
 /** 分支矩阵（spec §4.2）：题按 dependsOn 的域挂到叶子上；题号缺省即 unassigned */
 export function buildMatrix(leavesDoc, questions) {
   const cases = questions.cases ?? []
@@ -84,10 +83,8 @@ export function buildMatrix(leavesDoc, questions) {
     coverage: { leaves: total, covered, rate: total === 0 ? 0 : Math.round((covered / total) * 10000) / 10000 },
   }
 }
-
 const cell = (v) => String(v).replace(/\|/g, '\\|')
 const rawTable = (headers, rows) => raw(tableLines({ headers, rows }))
-
 export function renderMatrixMd(leavesDoc, matrix) {
   const leaves = leavesDoc.leaves
   const leafRows = leaves.map((leaf, i) => {
@@ -117,7 +114,7 @@ export function renderMatrixMd(leavesDoc, matrix) {
     blank(),
     bullets([
       `生成：\`node scripts/rule-eval/eval/rule-questions.mjs matrix --rule ${leavesDoc.rule}\`（勿手改）`,
-      `来源：\`tools/docgen/models/rules/jsons/${leavesDoc.rule}/index.json\` 的谓词树`,
+      `来源：\`data/docgen/models/rules/jsons/${leavesDoc.rule}/index.json\` 的谓词树`,
       '口径：谓词叶子逐个列全；存量迁移题允许 1 题多叶子，但须在题号列入；覆盖率 = 已覆盖叶子 / 叶子总数',
       '不替代：存量 72 态矩阵仍在 `matrix.md`，本文件只做叶子覆盖对账',
     ]),
@@ -139,7 +136,6 @@ export function renderMatrixMd(leavesDoc, matrix) {
     blank(),
   ])
 }
-
 export function writeMatrixArtifacts(ruleId, outDir = join(ruleDir(ruleId), 'understanding')) {
   const leavesDoc = loadLeaves(ruleId)
   const questionsPath = join(ruleDir(ruleId), 'understanding', 'questions.json')
@@ -153,7 +149,6 @@ export function writeMatrixArtifacts(ruleId, outDir = join(ruleDir(ruleId), 'und
   write('matrix-leaves.md', md)
   return { leavesDoc, matrix }
 }
-
 /**
  * 题面 markdown（答题者视角）：规则正文 + 题目 + 选项。
  * 只读投影：answer / assertion / wrong_marks / grounding / rationale / criterion / gate / keySignature 一律不写入。
@@ -168,7 +163,7 @@ export function renderPromptText(ruleId) {
     attribution: '归因多选',
   }
   const questions = readJson(join(ruleDir(ruleId), 'understanding', 'questions.json'))
-  const ruleText = readFileSync(join(ROOT, 'rules', `${ruleId}.md`), 'utf8').trim()
+  const ruleText = readFileSync(join(ROOT, 'output', 'rules', `${ruleId}.md`), 'utf8').trim()
   const blocks = [
     h1(`${ruleId} 理解度测试题`),
     blank(),
@@ -202,7 +197,6 @@ export function renderPromptText(ruleId) {
   )
   return renderDocument(blocks)
 }
-
 export function renderPromptMd(ruleId, outDir = join(ruleDir(ruleId), 'understanding')) {
   const text = renderPromptText(ruleId)
   mkdirSync(outDir, { recursive: true })
@@ -210,7 +204,6 @@ export function renderPromptMd(ruleId, outDir = join(ruleDir(ruleId), 'understan
   writeFileSync(file, text)
   return { file, text }
 }
-
 /** 事实分支按 id 定位（缺 id 时回落到题号小写） */
 export function findFact(questions, factId) {
   for (const c of questions.cases ?? []) {
@@ -220,7 +213,6 @@ export function findFact(questions, factId) {
   }
   return null
 }
-
 /** 执行取数命令，actual 取输出首个非空行（spec §3.3 fact）；cwd 固定仓库根，与 --rule 解析同一基准 */
 export function executeFact(command, { cwd = REPO } = {}) {
   const runner = process.platform === 'win32' ? { file: 'powershell', args: ['-NoProfile', '-Command', command] } : { file: 'sh', args: ['-c', command] }
@@ -228,7 +220,6 @@ export function executeFact(command, { cwd = REPO } = {}) {
   const firstLine = (text) => (text ?? '').split(/\r?\n/).map((x) => x.trim()).find(Boolean) ?? ''
   return { actual: firstLine(r.stdout), exitCode: r.status, stderr: firstLine(r.stderr) }
 }
-
 /** 跑一条事实分支并写 understanding/runs/fact-<id>.json */
 export function recordFact(ruleId, factId, { outDir = join(ruleDir(ruleId), 'understanding', 'runs'), questions, producedBy = 'rule-questions.fact' } = {}) {
   const source = questions ?? readJson(join(ruleDir(ruleId), 'understanding', 'questions.json'))
@@ -251,10 +242,8 @@ export function recordFact(ruleId, factId, { outDir = join(ruleDir(ruleId), 'und
   writeFileSync(file, JSON.stringify(record, null, 2) + '\n')
   return { record, path: file }
 }
-
 /** 无值布尔旗标：旗标名 → 字段名（只在 check 子命令生效） */
 const BOOLEAN_FLAGS = { 'allow-incomplete': 'allowIncomplete' }
-
 function parseArgs(argv) {
   const args = { sub: argv[0], rule: null, fact: null, out: null, check: false, allowIncomplete: false }
   if (!args.sub) {
@@ -342,7 +331,6 @@ function parseArgs(argv) {
   }
   return args
 }
-
 export function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv)
   if (args.sub === 'prompt') {
@@ -460,7 +448,6 @@ export function main(argv = process.argv.slice(2)) {
   console.error(`NotImplemented: ${args.sub} 在后续步骤接入（S4–S6）`)
   return 2
 }
-
 const isMain = (() => {
   try {
     return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))

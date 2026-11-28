@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { OPS, evalCond } from '../../../tools/docgen/models/rules/types/schema.mjs'
+import { OPS, evalCond } from '../../../src/docgen/models/rules/types/schema.mjs'
 
 const CMD_RE = /^命令\s*[:：]\s*([\s\S]+?)[；;]\s*输出首行\s*[:：]\s*([\s\S]+)$/
 const LINE_RE = /^([^\s;；→（）()]+):(\d+)(?:-(\d+))?$/

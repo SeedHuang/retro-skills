@@ -1,0 +1,8 @@
+{
+  "command": "scripts/dev-workflow/checks/scope-sweep.mjs",
+  "scenarios": [
+    { "id": "check", "args": ["--check"], "exitCode": 0, "stdoutIncludes": ["sweep ok"] },
+    { "id": "json", "args": ["--json"], "exitCode": 0, "jsonKeys": ["counts", "missingScope", "hits"] },
+    { "id": "missing-config", "args": ["--check", "--config", "missing.json"], "exitCode": 2, "stderrIncludes": ["配置不存在"] }
+  ]
+}

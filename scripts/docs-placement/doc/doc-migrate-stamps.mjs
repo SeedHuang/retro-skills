@@ -1,3 +1,7 @@
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['doc-migrate-stamps'], import.meta.url)) process.exit(0);
+
 // doc-migrate-stamps.mjs —— 一次性批量迁移：给缺前缀的文档补命名前缀
 //
 // 判据不在这里另写：目录属于哪一类、该补什么前缀，全部来自 doc-name.mjs；
@@ -26,16 +30,13 @@ import {
   DEFAULT_SKIP_DIRS, DEFAULT_SKIP_FILE,
 } from './doc-rename.mjs'
 import { toPosix, walkFiles } from '../../common/lib/scan.mjs'
-
 // 只能人工处置的 kind：改名解决不了（给的是「该怎么放」，不是「该叫什么」）。
 // 必须落 skipped——静默 continue 会让 `doc-name --check` 红、而迁移工具不列任何条目（两工具不自洽）。
 const NO_AUTO_FIX = new Map([
   ['loose-in-research', '无自动修法：课题目录根层只放课题目录，请人工收进 YYYYMMDDHHmmss-<课题>/'],
 ])
-
 // 批量迁移本身不跳过记录型文件（见文件头）；「记录内部引用不重写」由 DEFAULT_SKIP_FILE 保证
 export const DEFAULT_SKIP_FILE_MIGRATE = () => false
-
 /**
  * 目录层待迁移清单：只查「命名规则目录」的直接子目录。
  * 不做递归——`docs/prd/<已带戳>/sub/` 属于第二层，按「同一主题只加一层」不再要求前缀。
@@ -68,7 +69,6 @@ export function collectDirs({ root, dirs, getStamp }) {
   }
   return { tasks, skipped }
 }
-
 /**
  * 算出待迁移清单（不落任何改动）。
  * @param {{root: string, dirs: string[], skipFile?: (rel: string) => boolean, getStamp?: (abs: string) => Date}} p
@@ -78,7 +78,6 @@ export function collect({ root, dirs, skipFile = DEFAULT_SKIP_FILE_MIGRATE, getS
   const pendingDirs = new Set(dirRes.tasks.map((t) => t.rel))
   const tasks = []
   const skipped = [...dirRes.skipped]
-
   for (const d of dirs) {
     const abs = resolve(root, d)
     // walkFiles 对不存在的根静默返回 []；先判「存在且是目录」，非目录也进跳过清单（保持旧诊断）
@@ -122,7 +121,6 @@ export function collect({ root, dirs, skipFile = DEFAULT_SKIP_FILE_MIGRATE, getS
   }
   return { dirTasks: dirRes.tasks, tasks, skipped }
 }
-
 /** 渲染迁移计划（dry-run 报告） */
 export function renderPlan({ dirTasks = [], tasks, skipped }) {
   const out = []
@@ -145,7 +143,6 @@ export function renderPlan({ dirTasks = [], tasks, skipped }) {
   }
   return out.join('\n')
 }
-
 /**
  * 目录改名：先重写 `旧前缀/` → `新前缀/`，再改目录名。
  * 顺序与文件改名一致——反了之后目录内的相对引用不受影响，但全仓的旧前缀会留在文本里。
@@ -175,7 +172,6 @@ export function applyDir({ root, task, skipFile = DEFAULT_SKIP_FILE }) {
   }
   return { ok: residual === 0, residual, rewrittenFiles: files }
 }
-
 /** 先跑目录层、再跑文件层（每个文件 / 目录都走 doc-rename 的同一份实现） */
 export function applyAll({ root, dirTasks = [], tasks }) {
   const done = []
@@ -192,9 +188,7 @@ export function applyAll({ root, dirTasks = [], tasks }) {
   }
   return done
 }
-
 // ───────────────────────────── CLI ─────────────────────────────
-
 function usage() {
   console.log(`用法：
   node scripts/docs-placement/doc/doc-migrate-stamps.mjs --dir <目录> [--dir <目录>...] [--apply]
@@ -202,7 +196,6 @@ function usage() {
     --apply     逐个改名并重写引用（先目录层、再文件层）
     目录层只对 docs/prd、docs/after 这类命名规则目录生效（改直接子目录名，目录内文件不动）`)
 }
-
 export function main(argv, root = ROOT) {
   const args = argv.slice(2)
   if (args.includes('--help')) { usage(); return 0 }
@@ -210,12 +203,10 @@ export function main(argv, root = ROOT) {
   for (let i = 0; i < args.length; i++) if (args[i] === '--dir' && args[i + 1]) dirs.push(args[i + 1])
   if (dirs.length === 0) { usage(); return 2 }
   const apply = args.includes('--apply')
-
   const { dirTasks, tasks, skipped } = collect({ root, dirs })
   console.log(renderPlan({ dirTasks, tasks, skipped }))
   if (!apply) { console.log('（dry-run：未改任何文件。确认无误后加 --apply）'); return 0 }
   if (dirTasks.length === 0 && tasks.length === 0) return 0
-
   const done = applyAll({ root, dirTasks, tasks })
   const bad = done.filter((d) => !d.ok)
   for (const d of done) console.log(`[APPLY] ${d.rel} → ${d.newRel}${d.ok ? '' : `  失败：${d.why ?? `残留 ${d.residual}`}`}`)
@@ -223,7 +214,6 @@ export function main(argv, root = ROOT) {
   console.log(`已完成 ${done.length} 个条目的迁移`)
   return 0
 }
-
 // 直接运行判定：realpath 归一后再比
 function isMain() {
   if (!process.argv[1]) return false
@@ -233,5 +223,4 @@ function isMain() {
     return false
   }
 }
-
 if (isMain()) process.exitCode = main(process.argv)

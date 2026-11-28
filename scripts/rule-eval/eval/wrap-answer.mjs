@@ -17,7 +17,7 @@ import { REPO as REPO_IMPORT } from '../../common/lib/repo-root.mjs'
 export { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha }
 
 // CLI 样板（fail / need / parseFlags / isMainModule）与 JSON 读写已下沉 lib/cli.mjs、lib/json.mjs：本文件只留「答案要素化」自己的判据。
-// 注意：归档观察产物按行号引用本文件；行号漂移由 ⑥ 段 D10 再锚定兜住（按 quote 重定位，见 tools/observation-check/relocate.mjs）。
+// 注意：归档观察产物按行号引用本文件；行号漂移由 ⑥ 段 D10 再锚定兜住（按 quote 重定位，见 src/observation-check/relocate.mjs）。
 
 export const REPO = REPO_IMPORT
 /** 答案字段全集（record / wrap 共用单一来源；顺序即落盘顺序） */
@@ -175,7 +175,7 @@ export function wrapAnswer(elements, task = {}) {
 /** promptChars = 规则正文 + 题面 + 作答格式说明（token spec §3.1；不是数据区文件全集） */
 export function promptCharsFor({ root = REPO, rule, task }) {
   const parts = []
-  const ruleFile = join(root, 'rules', `${rule}.md`)
+  const ruleFile = join(root, 'output', 'rules', `${rule}.md`)
   if (existsSync(ruleFile)) parts.push(readFileSync(ruleFile, 'utf8'))
   parts.push(String(task?.task ?? ''))
   parts.push(FORMAT_SPEC)

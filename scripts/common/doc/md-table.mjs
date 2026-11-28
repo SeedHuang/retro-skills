@@ -1,3 +1,7 @@
+import { maybePrintHelp } from '../lib/cli-entry.mjs';
+import { SPECS } from '../lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['md-table'], import.meta.url)) process.exit(0);
+
 // Markdown 表格 CLI：JSON → 表格文本（表头 + 分隔行 + 数据行），供议会卡 / 审计表填行使用。
 // 用法：
 //   node scripts/common/doc/md-table.mjs --json <table.json> [--out <file>]
@@ -7,7 +11,6 @@ import { dirname, resolve } from 'node:path'
 import { readJsonDoc } from '../lib/intake.mjs'
 import { renderTable } from '../lib/md-table.mjs'
 import { fail, isMainModule } from '../lib/cli.mjs'
-
 function parseArgs(argv) {
   const o = { json: null, out: null }
   const valueOf = (i, flag) => {
@@ -24,7 +27,6 @@ function parseArgs(argv) {
   if (!o.json) throw fail(2, '必须给 --json <文件>')
   return o
 }
-
 export function main(argv = process.argv.slice(2)) {
   try {
     const o = parseArgs(argv)
@@ -44,5 +46,4 @@ export function main(argv = process.argv.slice(2)) {
     return e.exitCode ?? 1
   }
 }
-
 if (isMainModule(import.meta.url)) process.exit(main())

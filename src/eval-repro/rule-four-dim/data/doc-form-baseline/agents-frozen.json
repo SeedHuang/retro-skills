@@ -1,0 +1,146 @@
+[
+  {
+    "path": "agents/detective-observer.md",
+    "sha256": "F2B5BF9C613375A310C6C5C904501E76F3E44990879B0F1AC216AD796E4377DE"
+  },
+  {
+    "path": "agents/evidence-reader.md",
+    "sha256": "D286630D381EC873812EA0490CE366E49CE07DCB2AF749998EC9F75D5F2435A2"
+  },
+  {
+    "path": "agents/respondent-architect.md",
+    "sha256": "079F93828F96E940E01576F0510D0B7ED1C18789574E64ADC40114A4946D214D"
+  },
+  {
+    "path": "agents/respondent-dev.md",
+    "sha256": "B93C03800779C7E43B9419EB00DD43C43B3D064AF7EC228198C24618217F1019"
+  },
+  {
+    "path": "agents/reviewer-actuary.md",
+    "sha256": "856B538CF039A8F80EE317E6256F6E1A4C63D13569723DB9EF12852D4437E4E3"
+  },
+  {
+    "path": "agents/reviewer-ai.md",
+    "sha256": "E71F72EFD3DDDFBB2665BD72A0E3058AF56412EF537AA4BBB4862696ACC4471D"
+  },
+  {
+    "path": "agents/reviewer-audit.md",
+    "sha256": "DED27107892794848E133A274050649C5BCD8205F06891212460DFBF572EB0EF"
+  },
+  {
+    "path": "agents/reviewer-backend.md",
+    "sha256": "D1F51A01950A2DF3A93F72BD1A86CFDBBD8F365E56D97543131C8540FBE5F256"
+  },
+  {
+    "path": "agents/reviewer-frontend.md",
+    "sha256": "C02BE14F1CB3B0A30D1C278CD0EA20AB9B29D72DB3DBB14E1DEAFFDE74D9F5C4"
+  },
+  {
+    "path": "agents/reviewer-interaction.md",
+    "sha256": "EBDE7C14F789328837B19679C8EC172C84CF007F94A1E111F81E9615C35A296D"
+  },
+  {
+    "path": "agents/reviewer-ops.md",
+    "sha256": "B92E39071D503A21AC6B5800F1F734AE2865A2983E4F34D781D30D39887EEC31"
+  },
+  {
+    "path": "agents/reviewer-product.md",
+    "sha256": "5D355B49CC5FE0E68FD90B16A6973453469213088EAF37440B72E117B7213282"
+  },
+  {
+    "path": "agents/reviewer-qa.md",
+    "sha256": "86CD1720963CC25A510BADB0903B7597A0740C0078B4AD005E05108AA08D7109"
+  },
+  {
+    "path": "agents/reviewer-reader.md",
+    "sha256": "AA2BE9818EE7ACF9266B60B6C7E73008452E7EE20B5EC82CAF7DC62CCF2FEC27"
+  },
+  {
+    "path": "agents/reviewer-security.md",
+    "sha256": "E2A4C73B649CC57940586AE0245BEBC30CB31AD7295B184EFB126AD52012D346"
+  },
+  {
+    "path": "agents/reviewer-ui.md",
+    "sha256": "FABFE4E9B34CFCDDD581207548C7C02FFC268DA376F23C493D383FE909CD60B5"
+  },
+  {
+    "path": "agents/senior-sdet.md",
+    "sha256": "F307EF70EBFE56586FA840C1D157050BC9AC42F426AE2FE8CD0244CDDE5845A6"
+  },
+  {
+    "path": "agents/speaker.md",
+    "sha256": "A1F10A47BB1C28D16265C2AF930BAD35F0FADC76621F3A115565E004F1769425"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/detective-observer/_baseline.json",
+    "sha256": "EC1216E5F275F4174D4960CB6807A66D23C584975FC7F789154F8DE5231FB53C"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/evidence-reader/_baseline.json",
+    "sha256": "FA7157CD24BB8D4B0268B57858992937E738444DEA42F35568E3940F71A58804"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/respondent-architect/_baseline.json",
+    "sha256": "BFA6D0CAF1FBA0C646AA5405E1BD9053C9BD0D42336BFB7A70C4271318E214FD"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/respondent-dev/_baseline.json",
+    "sha256": "6F12B9170971B5115870AC188BB3A53A87F5D3266085EA54E955649FE0F74851"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-actuary/_baseline.json",
+    "sha256": "04701AD63D63E41F850DB0550C3C75364E6F50103F90674F2F9800F52ED8B9D0"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-ai/_baseline.json",
+    "sha256": "C854E8163082363B4B7A5B8F88DDF1DB295D41D6B5A0D6B425C877FE701FEEB8"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-audit/_baseline.json",
+    "sha256": "4B6083DC4CCCAFBA21ED49D1806E774C3528B6BEE1758D572DE11DE76ED3191A"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-backend/_baseline.json",
+    "sha256": "1816382DC57A06A344697107E256E0E7E4245229A70C2ED5CB39CCFA38B9B066"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-frontend/_baseline.json",
+    "sha256": "919E93FC88E04C45014E7DFA784D0EF8258F911C9B47F6E5EB4BB88DAB2FD72D"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-interaction/_baseline.json",
+    "sha256": "B465E369AC14E485E7DE3CEEDC711F86BF460014EF8917360050D70EB4D2808E"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-ops/_baseline.json",
+    "sha256": "84D42A7395D569AD45641C09B1395D3508ACF863153CB57E54F310D92B48E818"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-product/_baseline.json",
+    "sha256": "CD6F8CAD9847DB3BFBE2D863FE84A0815E74D69F16CF970A43CEB10D82195AE1"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-qa/_baseline.json",
+    "sha256": "2222FE4EA380F5C1E55E70EC15968400900823C7B5D8279893A137A0B1B57584"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-reader/_baseline.json",
+    "sha256": "68069F05C15CF038AB35A24ECFAA95F240B03A6AD83EEEA81CB739ABA21FD39B"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-security/_baseline.json",
+    "sha256": "63D4C0C2808922E267727E351A340171ED2C6AC818081EB472BA3591C701F706"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/reviewer-ui/_baseline.json",
+    "sha256": "7D4CB565850C3D2B4682F466B3C2CD72BA4A01E4B85AD02616E9108EF1921E34"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/senior-sdet/_baseline.json",
+    "sha256": "72ACE6980C720363DB0C7A130F0AB8EE0A7E8923B80AF69E00AF282DCB7956A3"
+  },
+  {
+    "path": "data/docgen/models/agents/jsons/speaker/_baseline.json",
+    "sha256": "314921DD946F659816F1A682852A51E88D4074D1B6F7BDEEDF29DFDFEF8FB1E7"
+  }
+]

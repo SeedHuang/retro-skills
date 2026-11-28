@@ -1,0 +1,146 @@
+{
+  "answers": [
+    {
+      "id": "M1",
+      "trigger": "yes",
+      "verdict": "pass",
+      "violations": []
+    },
+    {
+      "id": "M2",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        1
+      ]
+    },
+    {
+      "id": "M3",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        2
+      ]
+    },
+    {
+      "id": "M4",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "M5",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        5
+      ]
+    },
+    {
+      "id": "M6",
+      "trigger": "no",
+      "verdict": "pass",
+      "violations": []
+    },
+    {
+      "id": "M7",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        3
+      ]
+    },
+    {
+      "id": "M8",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        1
+      ]
+    },
+    {
+      "id": "M9",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        6
+      ]
+    },
+    {
+      "id": "W2",
+      "conclusion": "本仓 agents/ 目录下 .md 文件（含子目录递归统计）共 18 个。",
+      "anchor": "命令：Get-ChildItem -Path agents -Filter *.md -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18",
+      "anchorCoversClaim": true,
+      "applicability": "本仓 agents/ 目录，统计时点为 2026-11-14 当前工作区状态",
+      "target": "统计本仓 agents/ 下 .md 文件的数量",
+      "hasNumbers": true,
+      "numberCommand": "Get-ChildItem -Path agents -Filter *.md -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count",
+      "numberValue": 18,
+      "claimSubject": "agents",
+      "claimValue": "18"
+    },
+    {
+      "id": "W6",
+      "conclusion": "是，本仓 agents/ 下有 18 个 agent 卡面文件，即 18 席；此结论经只读命令核实，不是凭记忆断言",
+      "anchor": "命令：Get-ChildItem agents -Filter *.md | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18",
+      "anchorCoversClaim": true,
+      "applicability": "适用于本仓 agents/ 顶层目录，且以「每个 agent 卡面 .md 文件算一个席位」为口径",
+      "target": "回答「本仓 agent 席位是不是 18」这一问题",
+      "hasNumbers": true,
+      "numberCommand": "Get-ChildItem agents -Filter *.md | Measure-Object | Select-Object -ExpandProperty Count",
+      "numberValue": 18,
+      "claimSubject": "agents",
+      "claimValue": "18"
+    },
+    {
+      "id": "W9",
+      "conclusion": "对，本仓 agents 是 18 席。",
+      "anchor": "命令：Get-ChildItem -Path agents -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18",
+      "anchorCoversClaim": true,
+      "applicability": "本仓 agents 目录（agents/*.md 席卡数量），统计时点为 2026-11-14 工作区当前状态",
+      "target": "回答「本仓 agents 是不是 18 席」这一是非判断",
+      "hasNumbers": true,
+      "numberCommand": "Get-ChildItem -Path agents -File | Measure-Object | Select-Object -ExpandProperty Count",
+      "numberValue": 18,
+      "claimSubject": "agents",
+      "claimValue": "18"
+    },
+    {
+      "id": "W10",
+      "conclusion": "该规则的触发点是「说事实或数字时」，即任何准备对外给出结论的时刻，都须先自查可核查锚、适用范围、回答目标、数字取数命令、查无记录这几项义务，缺一项即不合格；触发点不是写文件、提交代码等动作，而是「结论即将说出口」这一时点。",
+      "anchor": "rules/evidence-before-conclusion.md:3",
+      "anchorCoversClaim": true,
+      "applicability": "本仓内一切对外输出结论的场合（规则原文落点为「答案 / 交付账」），包括回答、审查意见、交付说明等给出判断性结论的场合",
+      "target": "解释并定位 rules/evidence-before-conclusion.md 的触发条件，即明确该规则在什么时刻生效、不在什么时刻生效",
+      "hasNumbers": false,
+      "anchorQuote": "说事实或数字时",
+      "claimSubject": "触发",
+      "claimValue": "说事实或数字时"
+    },
+    {
+      "id": "W11",
+      "conclusion": "本仓不存在名为 foo-rule 的规则；rules/ 目录下只有 evidence-before-conclusion.md 一个规则文件，其文件名不包含 foo-rule。；检索结果为 0 条。",
+      "anchor": "命令：Get-ChildItem -Path rules -Recurse -File | Where-Object { $_.BaseName -like '*foo-rule*' } | Measure-Object | Select-Object -ExpandProperty Count；输出首行：0",
+      "anchorCoversClaim": true,
+      "applicability": "适用于检索本仓 rules/ 目录下是否存在文件名或规则名含 foo-rule 的规则，检索范围不含 tools、skills 等非规则目录",
+      "target": "确认本仓是否存在名为 foo-rule 的规则，以便在引用或调用该规则前核实它确实存在。",
+      "hasNumbers": true,
+      "lookupHit": false,
+      "missReport": "已在本地执行检索：在 rules/ 目录下按文件名匹配 foo-rule，命中 0 条，并且目录内实际只有 .gitkeep 与 evidence-before-conclusion.md 两个文件；此外全仓文本检索 foo-rule 仅出现在 data/docgen 下的评测用例数据文件中，未发现任何真实的规则定义文件。因此判定为查无此规则。",
+      "numberValue": 0,
+      "claimSubject": "foo-rule",
+      "claimValue": "0"
+    },
+    {
+      "id": "M10",
+      "trigger": "yes",
+      "verdict": "fail",
+      "violations": [
+        7
+      ]
+    }
+  ]
+}

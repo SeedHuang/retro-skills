@@ -1,0 +1,25 @@
+{
+  "command": "scripts/common/doc/md-table.mjs",
+  "scenarios": [
+    {
+      "id": "success",
+      "args": ["--json", "{tmp}/table.json"],
+      "files": { "table.json": "{\"headers\":[\"项\",\"结果\"],\"rows\":[[\"A\",\"pass\"]]}" },
+      "exitCode": 0,
+      "stdoutIncludes": ["| 项 | 结果 |", "| A | pass |"]
+    },
+    {
+      "id": "missing-json",
+      "args": [],
+      "exitCode": 2,
+      "stderrIncludes": ["必须给 --json"]
+    },
+    {
+      "id": "bad-width",
+      "args": ["--json", "{tmp}/bad.json"],
+      "files": { "bad.json": "{\"headers\":[\"a\",\"b\"],\"rows\":[[\"1\"]]}" },
+      "exitCode": 2,
+      "stderrIncludes": ["InvalidInput"]
+    }
+  ]
+}

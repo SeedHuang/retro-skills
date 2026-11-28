@@ -1,0 +1,24 @@
+{
+  "command": "scripts/dev-workflow/checks/check-plan.mjs",
+  "scenarios": [
+    {
+      "id": "no-args",
+      "args": [],
+      "exitCode": 2,
+      "stderrIncludes": ["[check-plan] 用法错"]
+    },
+    {
+      "id": "missing-plan",
+      "args": ["map", "--plan", "{tmp}/missing.md"],
+      "exitCode": 2,
+      "stderrIncludes": ["不存在"]
+    },
+    {
+      "id": "map-structure-missing",
+      "args": ["map", "--plan", "{tmp}/plan.md"],
+      "files": { "plan.md": "# Plan\n\n无映射。\n" },
+      "exitCode": 2,
+      "stderrIncludes": ["缺 **Testcase:** 行"]
+    }
+  ]
+}

@@ -5,7 +5,7 @@
 //   · 一律 `mkdtemp` 临时根或内存副本，**不写仓内文件**（常量 9）；
 //   · **不得** spawn `npm run check` / `check-all.mjs`（常量 16，会与 ② 段 `node --test` 自递归）；
 //   · 「复制词表」判定一律黑盒调 CLI，不写测试侧 helper（常量 17）；
-//   · 词表字面只从 JSON 读（F10 要求 `tools/` + `scripts/` 内同形数组恰 1 处 = JSON 本身，
+//   · 词表字面只从 JSON 读（F10 要求 `data/` + `scripts/` 内同形数组恰 1 处 = JSON 本身，
 //     故本文件不得出现以「双引号 + 首词」起头的数组字面量 —— 需要时用 `J.terms` 拼接）。
 import test from 'node:test'
 import assert from 'node:assert'
@@ -14,14 +14,14 @@ import { join, dirname, resolve, basename } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { BASELINE_RULES } from '../../../tools/docgen/builders/agents/components/baseline.mjs'
+import { BASELINE_RULES } from '../../../src/docgen/builders/agents/components/baseline.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
 // 2026-11-08：校验器实现已迁公共 CLI（`scs check observable`），本文件只保留**项目侧契约**
 // （数据 JSON / 规则文档 / 门禁接线 / 词表派生）；机制级用例在 skill-common-script 的 vitest 里。
 const CLI_ARGS = ['check', 'observable']
-const TERMS_FILE = join(REPO, 'tools', 'docgen', 'models', 'rules', 'vocab', 'observable-terms.json')
-const EXEMPT_FILE = join(REPO, 'tools', 'docgen', 'models', 'rules', 'vocab', 'observable-exempt.json')
+const TERMS_FILE = join(REPO, 'data', 'docgen', 'models', 'rules', 'vocab', 'observable-terms.json')
+const EXEMPT_FILE = join(REPO, 'data', 'docgen', 'models', 'rules', 'vocab', 'observable-exempt.json')
 const TC_FILE = join(REPO, 'docs', 'superpowers', 'specs', '2026-10-31-observable-criteria-rollout-design-testcase.md')
 const PRD = join(REPO, 'docs', 'prd', '20261031202331-observable-criteria-rollout', 'index.md')
 const TRIAGE = join(REPO, 'docs', 'reports', 'research', '2026-10-31-observable-s1-triage.md')
@@ -48,7 +48,7 @@ const countOccurrences = (text, sub) => text.split(sub).length - 1
 
 // ── 临时根 / CLI ─────────────────────────────────────────────────────────
 const BASE_FILES = {
-  'rules/keep.md': '# 保底\n\n- 落点 `docs/a.md:12`。\n',
+  'output/rules/keep.md': '# 保底\n\n- 落点 `docs/a.md:12`。\n',
   'skills/keep/SKILL.md': '# 保底\n\n- 落点 `docs/a.md:12`。\n',
 }
 
@@ -63,8 +63,8 @@ function tmpRoot(files = {}, opts = {}) {
   }
   for (const d of opts.emptyDirs || []) mkdirSync(join(root, d), { recursive: true })
   // 临时根自带空豁免清单：豁免条目是「相对扫描根」解析的，直接复用仓内清单会整批 stale
-  mkdirSync(join(root, 'tools', 'quality'), { recursive: true })
-  writeFileSync(join(root, 'tools', 'quality', 'observable-exempt.json'), JSON.stringify({ entries: [] }), 'utf8')
+  mkdirSync(join(root, 'data', 'quality'), { recursive: true })
+  writeFileSync(join(root, 'data', 'quality', 'observable-exempt.json'), JSON.stringify({ entries: [] }), 'utf8')
   return { root, cleanup: () => rmSync(root, { recursive: true, force: true }) }
 }
 
@@ -75,7 +75,7 @@ function cli(args) {
   const rootIdx = full.indexOf('--root')
   if (!full.includes('--terms')) full.push('--terms', TERMS_FILE)
   if (!full.includes('--exempt')) {
-    full.push('--exempt', rootIdx >= 0 ? join(full[rootIdx + 1], 'tools', 'quality', 'observable-exempt.json') : EXEMPT_FILE)
+    full.push('--exempt', rootIdx >= 0 ? join(full[rootIdx + 1], 'data', 'quality', 'observable-exempt.json') : EXEMPT_FILE)
   }
   const r = spawnSync('scs', [...CLI_ARGS, ...full], { cwd: REPO, encoding: 'utf8', shell: true })
   const out = r.stdout || ''
@@ -177,7 +177,7 @@ function arrayLiteralHits(dir, out = []) {
 
 function assertSingleCopy(paths) {
   assert.strictEqual(paths.length, 1, `同形数组必须恰 1 处，实得 ${paths.length}：${paths.join(' / ')}`)
-  assert.ok(paths[0].endsWith(join('tools', 'docgen', 'models', 'rules', 'vocab', 'observable-terms.json')), `唯一一处必须是 observable-terms.json，实得 ${paths[0]}`)
+  assert.ok(paths[0].endsWith(join('data', 'docgen', 'models', 'rules', 'vocab', 'observable-terms.json')), `唯一一处必须是 observable-terms.json，实得 ${paths[0]}`)
 }
 
 // ── A 组：清单 JSON 约束（C-1～C-6） ─────────────────────────────────────
@@ -186,11 +186,11 @@ test('OCR-S1-TC-A01 terms 9 词逐字、长度 9、不含已剔除词', () => {
 })
 
 test('OCR-S1-TC-A02 删一词 → 长度与逐字比对必红（未落盘）', () => {
-  const before = readdirSync(join(REPO, 'tools', 'quality')).sort()
+  const before = readdirSync(join(REPO, 'data', 'quality')).sort()
   const c = structuredClone(J)
   c.terms.splice(c.terms.indexOf('良好'), 1)
   assert.throws(() => assertTerms(c))
-  assert.deepStrictEqual(readdirSync(join(REPO, 'tools', 'quality')).sort(), before, '本用例不得落盘')
+  assert.deepStrictEqual(readdirSync(join(REPO, 'data', 'quality')).sort(), before, '本用例不得落盘')
 })
 
 test('OCR-S1-TC-A03 互换清晰/准确 → 逐字比对必红（只断长度/集合会漏）', () => {
@@ -294,14 +294,14 @@ function countMdIndependently(dir) {
 test('OCR-S1-TC-B01 scanned 为 string[]、与同口径遍历同值、总数 ≥1、.MD 计、junction 不计', () => {
   const r = jsonOf(['--check', '--json'])
   assert.ok(Array.isArray(r.json.scanned), 'scanned 必须是数组')
-  const nodeCount = countMdIndependently(join(REPO, 'rules')) + countMdIndependently(join(REPO, 'skills'))
+  const nodeCount = countMdIndependently(join(REPO, 'output', 'rules')) + countMdIndependently(join(REPO, 'skills'))
   assert.strictEqual(r.json.scanned.length, nodeCount, `scanned 数必须与独立遍历同值（${r.json.scanned.length} vs ${nodeCount}）`)
   assert.ok(nodeCount > 0)
   // 总数不再写死（阶段 1/2/3 各会变一次）：只判「与独立遍历同值（上一条）+ ≥1」
   assert.ok(r.json.scanned.length >= 1, `扫描总数须 ≥1，实得 ${r.json.scanned.length}`)
   assert.ok(new Set(r.json.scanned).size === r.json.scanned.length, 'scanned 不得有重复路径')
   // .MD 计入 + junction 跳过（临时根）
-  const { root, cleanup } = tmpRoot({ 'rules/a.MD': '# x\n\n- 落点 `docs/a.md:12`。\n' })
+  const { root, cleanup } = tmpRoot({ 'output/rules/a.MD': '# x\n\n- 落点 `docs/a.md:12`。\n' })
   try {
     const outside = mkdtempSync(join(tmpdir(), 'obs-out-'))
     writeFileSync(join(outside, 'b.md'), '# y\n\n- 落点 `docs/a.md:12`。\n', 'utf8')
@@ -336,7 +336,7 @@ test('OCR-S1-TC-E01 ⑦ 段源码四静态断言 + 单跑 exit 0', () => {
 })
 
 test('OCR-S1-TC-E02 不吞 exit / 不降级 warning', () => {
-  const r = withRoot({ 'rules/x.md': '- 自省结论。\n' })
+  const r = withRoot({ 'output/rules/x.md': '- 自省结论。\n' })
   assert.strictEqual(r.status, 1)
   const src = readText(join(REPO, 'scripts', 'check-all.mjs'))
   assert.strictEqual(/console\.warn\(\s*'\[observable\]'/.test(src), false, '不得降级为 warning')
@@ -401,21 +401,21 @@ test('OCR-S1-TC-E05 规则文档 ≤120 行 + 六锚 + 两句声明 + 120/121 �
 test('OCR-S1-TC-E06 副本含 pattern 原文 → exit 1（判定 5）', () => {
   const rule = ruleDocText()
   const pat = J.markers.map((m) => m.pattern).find((p) => p.length >= 8)
-  const r = withRoot({ 'rules/observable-criteria.md': `${rule}\n正文片段：${pat}\n` })
+  const r = withRoot({ 'output/rules/observable-criteria.md': `${rule}\n正文片段：${pat}\n` })
   assert.strictEqual(r.status, 1)
   assert.ok(/check-observable fail/.test(r.last))
 })
 
 test('OCR-S1-TC-E10 单词面叙述 → 绿（不算复制词表）', () => {
   const rule = ruleDocText()
-  const r = withRoot({ 'rules/observable-criteria.md': `${rule}\n按本规则判「${J.terms[0]}」时，看它所在块有没有可观察标记。\n` })
+  const r = withRoot({ 'output/rules/observable-criteria.md': `${rule}\n按本规则判「${J.terms[0]}」时，看它所在块有没有可观察标记。\n` })
   assert.strictEqual(r.status, 0)
 })
 
 test('OCR-S1-TC-E11 同行 ≥2 词枚举 → exit 1', () => {
   const rule = ruleDocText()
   const enumLine = `本规则覆盖 ${J.terms.slice(0, 4).join('、')} 四类。`
-  const r = withRoot({ 'rules/observable-criteria.md': `${rule}\n${enumLine}\n` })
+  const r = withRoot({ 'output/rules/observable-criteria.md': `${rule}\n${enumLine}\n` })
   assert.strictEqual(r.status, 1)
   assert.ok(/check-observable fail/.test(r.last))
 })
@@ -454,7 +454,7 @@ test('OCR-S1-TC-E08 分诊表 19 行（历史快照）/ 现役行（载体仍在
 function rawHitLines(onlyFiles = null) {
   const out = []
   const relOf = (p) => p.slice(REPO.length).replace(/^[\\/]+/, '').split('\\').join('/')
-  for (const dir of ['rules', 'skills']) {
+  for (const dir of ['output/rules', 'skills']) {
     const walk = (d) => {
       for (const e of readdirSync(d, { withFileTypes: true })) {
         if (e.isSymbolicLink()) continue
@@ -519,24 +519,27 @@ test('OCR-S1-TC-F06 删日期注 → 必红', () => {
   assert.throws(() => assertDateNote(c))
 })
 
-// 2026-11-05 增量（S6-B 签后登记）：`tools/docgen/builders/agents/policy/**` 不再断言「零改动」——S6-B 按已签 spec
+// 2026-11-05 增量（S6-B 签后登记）：`src/docgen/builders/agents/policy/**` 不再断言「零改动」——S6-B 按已签 spec
 // 明确改动 `paths` / `seats` / 新增 `writeScopes` 三处。判据改为「只许这 3 个登记文件，其余 policy 文件零改动」。
 // 2026-11-07 增量（review 三技能归档）：`definitions/commands.mjs` 的 check.local 命令由
 // `node skills/review-log/scripts/time.mjs` 改为公共 CLI `scs time`（2026-11-08）——账本脚本随
 // `review-log` 迁出 `skills/`。该文件进入登记集（4 个）。
 // 2026-11-13 增量（边界逻辑建模）：按 `docs/superpowers/specs/2026-11-13-boundary-logic-interpreter-design.md`
 // 新增规则模型 `definitions/boundaryRules.mjs` 与解释器 `boundaryInterpreter.mjs`（登记集 9 个）。
-test('OCR-S1-TC-F07 tools/docgen/builders/agents/policy/** 只许登记的 9 个文件（其余零改动）', () => {
+test('OCR-S1-TC-F07 src/docgen/builders/agents/policy/** 只许登记的 9 个文件（其余零改动）', () => {
   const ALLOWED = ['definitions/paths.mjs', 'definitions/seats.mjs', 'definitions/writeScopes.mjs', 'definitions/commands.mjs',
     'definitions/artifacts.mjs', 'definitions/constraints.mjs', 'seat-policy.mjs',
     'definitions/boundaryRules.mjs', 'boundaryInterpreter.mjs']
-  const DIR = 'tools/docgen/builders/agents/policy'
+  const DIR = 'src/docgen/builders/agents/policy'
   // 登记文件必须仍在（否则「只许改动」会漏掉删除：`git status` 的 D 行也落在允许集内）
   for (const f of ALLOWED) {
     assert.ok(existsSync(join(REPO, DIR, f)), `登记文件不得被删除：${f}`)
   }
   // 2026-11-08 目录统一：policy/ 整体下沉一层。判据 = 「按内容与 HEAD 同路径比」，
   // 否则整目录搬迁会让每个文件都相对 HEAD 变成新增（`git diff NAME` 判不出「只是搬家」）。
+  // 2026-11-27 分层改造（B2b-1）：policy/ 从 tools/docgen/builders/... 迁到 src/docgen/builders/...。
+  // 迁移当次 HEAD 仍只有旧路径，故 HEAD 缺当前路径时回退到迁移前路径比内容；提交后自动回到同路径比对。
+  const LEGACY_DIR = 'tools/docgen/builders/agents/policy'
   // 枚举必须含未跟踪件（`--others`）：只查索引会让「新增 policy 文件未 git add」逃过守卫。
   const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', DIR], { cwd: REPO, encoding: 'utf8' })
     .trim().split(/\r?\n/).filter(Boolean)
@@ -544,10 +547,14 @@ test('OCR-S1-TC-F07 tools/docgen/builders/agents/policy/** 只许登记的 9 个
   for (const f of [...new Set(tracked)]) {
     const relFile = f.slice(DIR.length + 1)
     let old
-    try {
-      old = execFileSync('git', ['show', `HEAD:${f}`], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-    } catch {
-      changed.push(relFile)   // HEAD 上不存在 = 新增件
+    for (const ref of [`HEAD:${f}`, `HEAD:${LEGACY_DIR}/${relFile}`]) {
+      try {
+        old = execFileSync('git', ['show', ref], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+        break
+      } catch { /* 该路径在 HEAD 上不存在，试下一个 */ }
+    }
+    if (old === undefined) {
+      changed.push(relFile)   // 当前路径与迁移前路径在 HEAD 上都不存在 = 新增件
       continue
     }
     if (old !== readFileSync(join(REPO, f), 'utf8')) changed.push(relFile)
@@ -583,18 +590,18 @@ test('OCR-S1-TC-F08 R8 sweep ok + 基线表述日期注在位', () => {
 
 test('OCR-S1-TC-F09 gate baseline N/N 与 baseline.json 同源（阶段 1：规则清单 0 条、不写死总数）', () => {
   assert.strictEqual(cli(['--check']).status, 0)
-  const g = spawnSync(process.execPath, [join(REPO, 'tools', 'docgen', 'builders', 'agents', 'cli.mjs'), 'gate'], { cwd: REPO, encoding: 'utf8' })
-  const bj = JSON.parse(readText(join(REPO, 'tools', 'docgen', 'builders', 'baseline.json')))
+  const g = spawnSync(process.execPath, [join(REPO, 'src', 'docgen', 'builders', 'agents', 'cli.mjs'), 'gate'], { cwd: REPO, encoding: 'utf8' })
+  const bj = JSON.parse(readText(join(REPO, 'src', 'docgen', 'builders', 'baseline.json')))
   assert.ok(new RegExp(`baseline ${bj.length}\\/${bj.length}`).test(g.stdout || ''), (g.stdout || '').slice(0, 300))
-  const rulesJson = JSON.parse(readText(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', 'rules.json')).replace(/^\uFEFF/, ''))
+  const rulesJson = JSON.parse(readText(join(REPO, 'data', 'docgen', 'models', 'rules', 'jsons', 'rules.json')).replace(/^\uFEFF/, ''))
   const ids = rulesJson.rules ?? []
   assert.ok(BASELINE_RULES.length >= 1, 'BASELINE_RULES 必须非空（由 rules.json 派生）')
-  assert.deepStrictEqual(BASELINE_RULES, ids.map((i) => `rules/${i}.md`), 'BASELINE_RULES 必须由 rules.json 派生')
+  assert.deepStrictEqual(BASELINE_RULES, ids.map((i) => `output/rules/${i}.md`), 'BASELINE_RULES 必须由 rules.json 派生')
   assert.strictEqual(BASELINE_RULES.length, ids.length, 'BASELINE_RULES 条数必须等于 rules.json.rules.length')
 })
 
 test('OCR-S1-TC-F10 九词字面数组全仓恰 1 处（JSON 自身）；副本 >1 必红', () => {
-  const hits = [...arrayLiteralHits(join(REPO, 'tools')), ...arrayLiteralHits(join(REPO, 'scripts'))]
+  const hits = [...arrayLiteralHits(join(REPO, 'data')), ...arrayLiteralHits(join(REPO, 'scripts'))]
   assertSingleCopy(hits)
-  assert.throws(() => assertSingleCopy([hits[0], 'tools/quality/copy.json']))
+  assert.throws(() => assertSingleCopy([hits[0], 'data/quality/copy.json']))
 })

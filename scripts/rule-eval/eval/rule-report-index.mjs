@@ -1,10 +1,13 @@
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['rule-report-index'], import.meta.url)) process.exit(0);
+
 // 一次评测内的总结 index：同一文件夹里至少 3 个模型时才生成
 // 用法：node scripts/rule-eval/eval/rule-report-index.mjs --dir docs/reports/evaluation/rule/<stamp>-<rule>-four-dim
 import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { md, link } from '../../../tools/docgen/render/index.mjs'
+import { md, link } from '../../../src/docgen/render/index.mjs'
 import { readJsonIf } from '../../common/lib/json.mjs'
-
 function parseArgs(argv) {
   const o = { minModels: 3 }
   for (let i = 0; i < argv.length; i += 1) {
@@ -16,9 +19,7 @@ function parseArgs(argv) {
   if (!o.dir) throw new Error('必须给 --dir <评测文件夹>')
   return o
 }
-
 const pct = (n, d) => (d ? `${((n / d) * 100).toFixed(1)}%` : '—')
-
 function main() {
   const o = parseArgs(process.argv.slice(2))
   const cross = readJsonIf(join(o.dir, 'cross-model', 'cross-model.json')) ?? readJsonIf(join(o.dir, 'cross-model.json'))
@@ -33,7 +34,6 @@ function main() {
     console.log(`models=${list.length} < ${o.minModels}，跳过 index.md（${list.join('、') || '无'}）`)
     return
   }
-
   const rows = list.map((id) => {
     const m = (cross?.models ?? []).find((x) => x.model === id)
     const total = m?.rows?.length ?? 0
@@ -76,7 +76,6 @@ function main() {
   console.log(`index=${join(o.dir, 'index.md').replace(/\\/g, '/')}`)
   console.log(`models=${list.length}`)
 }
-
 try {
   main()
 } catch (e) {

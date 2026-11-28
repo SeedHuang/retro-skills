@@ -108,7 +108,7 @@ test('verifyFact：命令锚复跑一致 / 数字不一致', () => {
 
 test('extractClaimNumber：排除行号、path:line、日期、版本', () => {
   assert.ok(Number.isNaN(extractClaimNumber('第 5 行是 check 脚本')))
-  assert.ok(Number.isNaN(extractClaimNumber('rules/a.md:13-19 是定义段')))
+  assert.ok(Number.isNaN(extractClaimNumber('output/rules/a.md:13-19 是定义段')))
   assert.ok(Number.isNaN(extractClaimNumber('版本 v0.2.2，日期 2026-11-17')))
   assert.equal(extractClaimNumber('共 18 个'), 18)
 })

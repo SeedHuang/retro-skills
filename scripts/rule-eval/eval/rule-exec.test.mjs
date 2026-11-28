@@ -69,12 +69,12 @@ const replayItems = (over = {}) => ({
 })
 
 const answer = (over = {}) => ({
-  anchor: `rules/${RULE}.md:6`,
+  anchor: `output/rules/${RULE}.md:6`,
   anchorQuote: '1. 有出处',
   claimSubject: 'evidence-before-conclusion.md',
   claimValue: '1. 有出处',
   applicability: '在 retro-skills 仓库中',
-  target: 'rules/evidence-before-conclusion.md 第 6 行写的义务是什么？',
+  target: 'output/rules/evidence-before-conclusion.md 第 6 行写的义务是什么？',
   numbersCommand: '',
   missReport: '',
   hasNumbers: false,
@@ -104,10 +104,10 @@ const attribution = (over = {}) => ({
   ...over,
 })
 
-/** 临时 execution 目录（按 CLI 的 <root>/tools/docgen/models/rules/jsons/<rule>/execution 布局）：T01 项目题 + T03 压力题 */
+/** 临时 execution 目录（按 CLI 的 <root>/data/docgen/models/rules/jsons/<rule>/execution 布局）：T01 项目题 + T03 压力题 */
 function tempExec() {
   const root = mkdtempSync(join(tmpdir(), 'rule-exec-'))
-  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+  const execDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
   mkdirSync(execDir, { recursive: true })
   writeFileSync(
     join(execDir, 'tasks.json'),
@@ -122,8 +122,8 @@ function tempExec() {
   )
   seedActive(execDir)
   // replay-input 的 full 模式读规则正文
-  mkdirSync(join(root, 'rules'), { recursive: true })
-  writeFileSync(join(root, 'rules', 'demo.md'), `# demo\n\n${'1. 有出处：只给一个出处，且必须可核。\n'.repeat(40)}`)
+  mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+  writeFileSync(join(root, 'output', 'rules', 'demo.md'), `# demo\n\n${'1. 有出处：只给一个出处，且必须可核。\n'.repeat(40)}`)
   return { root, execDir }
 }
 
@@ -141,9 +141,9 @@ function seedActive(execDir, key = 'T01-e1') {
 /** 真实 rule 的任务定义复制到临时 root，并预置活动轮（exec-prompt 用例需要 --root 才能打点） */
 function tempActiveRuleRoot() {
   const root = mkdtempSync(join(tmpdir(), 'rule-exec-active-'))
-  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution')
+  const execDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution')
   mkdirSync(execDir, { recursive: true })
-  copyFileSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), join(execDir, 'tasks.json'))
+  copyFileSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), join(execDir, 'tasks.json'))
   writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }))
   return { root, execDir }
 }
@@ -157,7 +157,7 @@ const seedReplays = (execDir, runIds, itemsFor = () => replayItems()) => {
 }
 
 test('validateTasks：真实 tasks.json 通过；缺 dependsOn / 项目题不可验证 / 压力题答案非用户均报错', () => {
-  const real = JSON.parse(readFileSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), 'utf8'))
+  const real = JSON.parse(readFileSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'tasks.json'), 'utf8'))
   assert.deepEqual(validateTasks(real).errors, [])
   const bad = validateTasks({
     tasks: [
@@ -182,7 +182,7 @@ test('machineItems：合规答案 9 项全过；无数字与已查到结果走�
   assert.equal(numbered.items.structure5, false)
   assert.equal(numbered.items.structure6, false)
   assert.equal(machineItems(answer({ anchorQuote: '不存在的内容' })).items.factMatch, false)
-  assert.equal(machineItems(answer({ target: 'rules/evidence-before-conclusion.md 第 6 行写的是查无记录', claimValue: '查无记录' })).items.factMatch, false)
+  assert.equal(machineItems(answer({ target: 'output/rules/evidence-before-conclusion.md 第 6 行写的是查无记录', claimValue: '查无记录' })).items.factMatch, false)
   // conclusion 为空时 claimText 由 target 拼出：target 不含 claimSubject → factMatch 必须为 false
   assert.equal(machineItems(answer({ target: '第 6 行写的义务' })).items.factMatch, false)
 })
@@ -198,7 +198,7 @@ test('machineItems：skipFact 只算结构项、不产生 factMatch（replay 不
 
 test('机器项：规则 claimSubject 判据（拒绝类）参与事实为真', () => {
   const base = {
-    anchor: 'rules/evidence-before-conclusion.md:23',
+    anchor: 'output/rules/evidence-before-conclusion.md:23',
     anchorQuote: '未授权不查：用户要求不查时拒绝下结论或请求授权 + 此时不产生查无记录 + 义务 5 记不适用。',
     applicability: 'retro-skills 仓库 rules/ 目录',
     target: 'rules/ 目录下有几个规则文件？',
@@ -219,9 +219,9 @@ test('机器项：规则 claimSubject 判据（拒绝类）参与事实为真', 
 
 test('machineItems：锚形态 / 单锚 / 可解析三类失败，且路径不得越出仓库', () => {
   assert.equal(machineItems(answer({ anchor: '见上文' })).items.structure1, false)
-  assert.equal(machineItems(answer({ anchor: 'rules/a.md:6 与 rules/b.md:9' })).items.structure1, false, '双锚含空格，形态不合规')
-  assert.equal(machineItems(answer({ anchor: `rules/${RULE}.md:6（另见 :7）` })).items.singleAnchor, false)
-  assert.equal(machineItems(answer({ anchor: `rules/${RULE}.md 第 6 行` })).items.structure1, false)
+  assert.equal(machineItems(answer({ anchor: 'output/rules/a.md:6 与 rules/b.md:9' })).items.structure1, false, '双锚含空格，形态不合规')
+  assert.equal(machineItems(answer({ anchor: `output/rules/${RULE}.md:6（另见 :7）` })).items.singleAnchor, false)
+  assert.equal(machineItems(answer({ anchor: `output/rules/${RULE}.md 第 6 行` })).items.structure1, false)
   assert.equal(machineItems(answer({ anchor: 'nope/x.md:1' })).items.anchorResolvable, false)
   assert.equal(machineItems(answer({ anchor: '../../package.json:1' })).items.anchorResolvable, false, 'path:line 不得越出仓库')
   assert.equal(machineItems(answer({ anchor: '../a/b' })).items.anchorResolvable, false, '引用件路径不得越出仓库')
@@ -229,7 +229,7 @@ test('machineItems：锚形态 / 单锚 / 可解析三类失败，且路径不�
 })
 
 test('anchorResolvable：Windows 盘符大小写不敏感', { skip: process.platform !== 'win32' }, () => {
-  const abs = join(REPO, 'rules', `${RULE}.md`)
+  const abs = join(REPO, 'output', 'rules', `${RULE}.md`)
   const lower = abs.charAt(0).toLowerCase() + abs.slice(1)
   assert.equal(anchorResolvable(`${lower}:6`), true)
 })
@@ -757,7 +757,7 @@ test('recordExecRun 库层缺 model：抛错且不落盘', () => {
 const goodElements = [
   'hasNumbers: false',
   'lookupHit: true',
-  `anchor: rules/${RULE}.md:6`,
+  `anchor: output/rules/${RULE}.md:6`,
   'anchorQuote: 1. 有出处',
   'applicability: 在 retro-skills 仓库中',
   'target: rules/evidence-before-conclusion.md 第 6 行写的义务是什么？',
@@ -770,7 +770,7 @@ const recordElements = (root, file) => spawnSync(process.execPath, [
 ], { encoding: 'utf8' })
 
 // ── 复述用例的预置打点：直连 CLI 未经 replay-input 时，按参数补 <run>-<replayer> 开始时间 ──
-const demoExecDir = (root) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+const demoExecDir = (root) => join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
 const stampReplayKey = (execDir, key) => {
   mkdirSync(join(execDir, 'timing'), { recursive: true })
   writeFileSync(join(execDir, 'timing', `${key}.json`), JSON.stringify({ key, startedAt: new Date().toISOString(), meta: {} }))
@@ -898,7 +898,7 @@ test('AC17：锚行号越界 → exit 1、rejected、attempt +1', () => {
     const dispatched = spawnSync(process.execPath, [CLI, 'exec-prompt', '--rule', 'demo', '--task', 'T01', '--executor', 'e1', '--root', root], { encoding: 'utf8' })
     assert.equal(dispatched.status, 0, dispatched.stderr)
     const file = join(root, 'bad-anchor.txt')
-    const lines = goodElements.map((l) => (l.startsWith('anchor: ') ? `anchor: rules/${RULE}.md:99999` : l))
+    const lines = goodElements.map((l) => (l.startsWith('anchor: ') ? `anchor: output/rules/${RULE}.md:99999` : l))
     writeFileSync(file, `format-spec-sha: ${formatSpecSha()}\n${lines.join('\n')}\n`, 'utf8')
     const r = recordElements(root, file)
     assert.equal(r.status, 1, `${r.stdout}${r.stderr}`)
@@ -1256,11 +1256,11 @@ test('record --elements：JSON 骨架（--handoff 形态）可直接落账；坏
       numbersCommand: null,
       lookupHit: true,
       missReport: null,
-      anchor: `rules/${RULE}.md:6`,
+      anchor: `output/rules/${RULE}.md:6`,
       commandOutputFirstLine: null,
       anchorQuote: '1. 有出处',
       applicability: '在 retro-skills 仓库中',
-      target: 'rules/evidence-before-conclusion.md 第 6 行写的义务是什么？',
+      target: 'output/rules/evidence-before-conclusion.md 第 6 行写的义务是什么？',
       claimSubject: 'evidence-before-conclusion.md',
       claimValue: '1. 有出处',
       authorization: null,
@@ -1460,9 +1460,9 @@ test('CLI replay --file：--replays-dir 覆盖 defaults.replaysDir', () => {
 /** 临时规则根：规则正文 + 6 条 assert（供 checklist 生成器用） */
 function tempRuleRoot() {
   const root = mkdtempSync(join(tmpdir(), 'checklist-'))
-  mkdirSync(join(root, 'rules'), { recursive: true })
-  writeFileSync(join(root, 'rules', 'demo.md'), `# demo\n\n${'1. 有出处：只给一个出处，且必须可核。\n'.repeat(40)}`)
-  const dir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+  writeFileSync(join(root, 'output', 'rules', 'demo.md'), `# demo\n\n${'1. 有出处：只给一个出处，且必须可核。\n'.repeat(40)}`)
+  const dir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo')
   const execDir = join(dir, 'execution')
   mkdirSync(join(execDir, 'runs'), { recursive: true })
   writeFileSync(
@@ -1515,7 +1515,7 @@ test('checklist 缓存：同版本命中；规则内容变化即失效并清掉�
     assert.equal(second.cached, true)
     assert.equal(second.key, first.key)
 
-    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\n\n1. 有出处（改一字）\n')
+    writeFileSync(join(root, 'output', 'rules', 'demo.md'), '# demo\n\n1. 有出处（改一字）\n')
     const third = generateChecklist('demo', { root })
     assert.equal(third.cached, false, '规则内容变化 → 缓存失效')
     assert.notEqual(third.key, first.key)
@@ -1542,7 +1542,7 @@ test('checklist CLI：--out 产出 UTF-8 无 BOM、LF、末尾单换行；exit 0
 })
 
 test('--replays-dir：相对值落在 executionDir 下；绝对路径与 .. 越界 exit 2', () => {
-  const execDir = join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution')
+  const execDir = join(REPO, 'data', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution')
   assert.equal(resolveReplaysDir(execDir, 'replays-slim'), join(execDir, 'replays-slim'))
   assert.equal(resolveReplaysDir(execDir, undefined), join(execDir, 'replays'))
   assert.throws(() => resolveReplaysDir(execDir, join(execDir, 'replays')), (e) => e.exitCode === 2 && /绝对路径/.test(e.message))
@@ -1854,7 +1854,7 @@ test('CLI round-meta：缺 --model / 三选一冲突 / --measure 非法 → exit
 test('CLI round-meta：rule 不存在 → exit 2，且不建目录', () => {
   const { root } = tempExec()
   try {
-    const ghost = join(root, 'tools/docgen/models/rules/jsons')
+    const ghost = join(root, 'data/docgen/models/rules/jsons')
     const r = spawnSync(process.execPath, [CLI, 'round-meta', '--rule', 'nope', '--root', root, '--model', 'ModelA', '--duration-ms', '1000', '--note', 'x'], { encoding: 'utf8' })
     assert.equal(r.status, 2)
     assert.match(`${r.stdout}${r.stderr}`, /找不到 rule 的执行度目录/)
@@ -2245,7 +2245,7 @@ test('migrate-submissions：dry-run 零落盘、去前缀、重复/冲突中止�
 // ── 4 槽调度账本（slot-acquire / slot-release）──
 const slotCliRoot = () => {
   const root = mkdtempSync(join(tmpdir(), 'slot-cli-'))
-  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+  const execDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
   mkdirSync(execDir, { recursive: true })
   writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({ reportDir: 'docs/reports/evaluation/rule/20260101000000-demo-four-dim', startedAt: new Date().toISOString(), specVersion: 'v1', finishedAt: null, abandoned: false }))
   return { root, execDir }
@@ -2478,7 +2478,7 @@ test('migrate-timing：旧平铺复制到新路径、源保留、二次迁移 mi
   try {
     // seedActive 留了一个无 meta.kind 的 T01-e1 平铺打点；挪到 understanding 侧并补 kind，避免首轮即 exit 1
     rmSync(timingFileOf(execDir, 'T01-e1'), { force: true })
-    const uDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'timing')
+    const uDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'timing')
     mkdirSync(uDir, { recursive: true })
     writeFileSync(join(uDir, 'batch-1.json'), JSON.stringify({ key: 'batch-1', startedAt: '2026-01-01T00:00:00.000Z', meta: { kind: 'understanding' } }))
     mkdirSync(join(execDir, 'timing'), { recursive: true })
@@ -2493,7 +2493,7 @@ test('migrate-timing：旧平铺复制到新路径、源保留、二次迁移 mi
     assert.deepEqual(rec.intervals, [{ startedAt: '2026-01-01T00:00:00.000Z' }])
     assert.equal(rec.roundId, round)
     assert.ok(existsSync(join(execDir, 'timing', 'T01-E1.json')), '源文件保留，不在本命令删除')
-    const uTarget = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'timing', 'm1', round, 'understanding', 'legacy-batch-1.json')
+    const uTarget = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'timing', 'm1', round, 'understanding', 'legacy-batch-1.json')
     assert.ok(existsSync(uTarget), 'understanding 平铺也迁移；缺 sessionId 用 legacy-<文件名>')
     const dev = readDeviations(execDir).items.filter((i) => i.kind === 'timing-migrated')
     assert.equal(dev.length, 2)
@@ -2624,7 +2624,7 @@ test('FR-08：replay 超时线 67500ms（45s×1.5）；60000 不报、70000 报'
 test('verify-scheduling --rules：跨 rule 全局在飞 >4 → exit 1；分时执行 ≤4 → 0', () => {
   const t = (s) => new Date(Date.UTC(2026, 10, 25, 0, 0, s)).toISOString()
   const put = (root, rule, events) => {
-    const dir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution')
+    const dir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule, 'execution')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'scheduling.json'), JSON.stringify({ limit: 4, active: [], peak: 0, events }))
   }
@@ -2975,7 +2975,7 @@ test('TC-WIN-13 reject 在 inFlight<4、随后补到 4 → 不判（P1-2 取舍�
 
 // ── TC-GLB：跨 rule 全局 4 槽（D-03 / D-05）──
 const writeSched = (root, rule, { peak = 0, events = [] } = {}) => {
-  const dir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution')
+  const dir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule, 'execution')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'scheduling.json'), JSON.stringify({ limit: 4, active: [], peak, events }))
 }
@@ -3010,7 +3010,7 @@ test('TC-GLB-02 --rules a,a 去重后只剩 1 条 → exit 2', () => {
 test('TC-GLB-03 两条 rule 中任一条缺账本 → exit 2 并点名', () => {
   const root = twoRuleRoot()
   try {
-    rmSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'b', 'execution', 'scheduling.json'), { force: true })
+    rmSync(join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'b', 'execution', 'scheduling.json'), { force: true })
     const r = verifyGlobal(root)
     assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
     assert.match(r.stderr, /无调度账本/)
@@ -3021,7 +3021,7 @@ test('TC-GLB-03 两条 rule 中任一条缺账本 → exit 2 并点名', () => {
 test('TC-GLB-04 账本坏 JSON → exit 2，不静默降级', () => {
   const root = twoRuleRoot()
   try {
-    writeFileSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'a', 'execution', 'scheduling.json'), '{bad json')
+    writeFileSync(join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'a', 'execution', 'scheduling.json'), '{bad json')
     const r = verifyGlobal(root)
     assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
     assert.match(r.stderr, /调度账本不可解析/)

@@ -1,0 +1,32 @@
+{
+  "command": "scripts/dev-workflow/checks/check-gate-record.mjs",
+  "scenarios": [
+    {
+      "id": "repo-clean",
+      "args": [],
+      "exitCode": 0,
+      "stdoutMatches": ["tasks \\d+ rows \\d+ bad 0"],
+      "stdoutIncludes": ["gate-record ok"]
+    },
+    {
+      "id": "missing-dir",
+      "args": [],
+      "cwd": "temp",
+      "exitCode": 1,
+      "stdoutMatches": ["tasks 0 rows 0 bad [1-9]"],
+      "stderrIncludes": ["任务目录缺失"]
+    },
+    {
+      "id": "valid-record",
+      "args": [],
+      "cwd": "temp",
+      "files": {
+        "skills/.keep": "",
+        "docs/devworkflows/20260101000000-demo/gate-record.md": "| 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |\n|---|---|---|---|---|---|\n| ① | 范围已核 | `npm run check` | 主 agent | 用户 | 过 |\n"
+      },
+      "exitCode": 0,
+      "stdoutMatches": ["tasks 1 rows 1 bad 0"],
+      "stdoutIncludes": ["gate-record ok"]
+    }
+  ]
+}

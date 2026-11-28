@@ -3,11 +3,12 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { basename, join } from 'node:path'
-import { checkQuestions } from '../../../tools/docgen/models/rules/verify/question-check.mjs'
+import { checkQuestions } from '../../../src/docgen/models/rules/verify/question-check.mjs'
 import { reportRoundDirs } from './report-dirs.mjs'
 import { lockIsLive, lockPath, readLockFile } from './proc-lock.mjs'
 import { readJson, readJsonSafe as readJsonIf } from '../../common/lib/json.mjs'
 import { ruleDataDir } from './paths.mjs'
+import { ARTIFACTS_DIR_NAME } from '../../../src/layout.mjs'
 
 const isFile = (p) => existsSync(p) && statSync(p).isFile()
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
@@ -19,7 +20,8 @@ const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
 
 /** rule 数据目录：本库与既有调用方按 (root, rule) 取参，路径实现在 lib/paths.mjs */
 export const DATA_ROOT = (root, rule) => ruleDataDir(rule, root)
-export const RULE_FILE = (root, rule) => join(root, 'rules', `${rule}.md`)
+// 2026-11-28（Task 12）：规则投影生成物落 `output/rules/<id>.md`（路径单源 `src/layout.mjs`）
+export const RULE_FILE = (root, rule) => join(root, ARTIFACTS_DIR_NAME, 'rules', `${rule}.md`)
 
 /** 四个产物目录（证据只认这些目录下的模型子目录） */
 const MODEL_BASES = (base) => [
@@ -65,13 +67,13 @@ function readMarkerSafe(p) {
 
 function authoredState(root, rule) {
   const paths = [
-    `rules/${rule}.md`,
-    `tools/docgen/models/rules/jsons/${rule}/understanding/questions.json`,
-    `tools/docgen/models/rules/jsons/${rule}/understanding/leaves.json`,
-    `tools/docgen/models/rules/jsons/${rule}/understanding/matrix.json`,
-    `tools/docgen/models/rules/jsons/${rule}/execution/tasks.json`,
-    `tools/docgen/models/rules/jsons/${rule}/eval/cases.json`,
-    `tools/docgen/models/rules/jsons/${rule}/eval/answers.json`,
+    `output/rules/${rule}.md`,
+    `data/docgen/models/rules/jsons/${rule}/understanding/questions.json`,
+    `data/docgen/models/rules/jsons/${rule}/understanding/leaves.json`,
+    `data/docgen/models/rules/jsons/${rule}/understanding/matrix.json`,
+    `data/docgen/models/rules/jsons/${rule}/execution/tasks.json`,
+    `data/docgen/models/rules/jsons/${rule}/eval/cases.json`,
+    `data/docgen/models/rules/jsons/${rule}/eval/answers.json`,
   ]
   const missing = paths.filter((p) => !isFile(join(root, p)))
   if (missing.length) return { ok: false, missing, invalid: false }

@@ -15,7 +15,7 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 ## 流程
 
 1. **抽判定树**：需求文档里每句约束落成 `when`（触发条件）+ `assert[]`（义务）。落不下的句子回问需求方，不自行补语义。
-2. **落模型**：写 `tools/docgen/models/rules/jsons/<id>/index.json`；新规则同时在 `jsons/rules.json` 的 `rules` 数组登记 id。
+2. **落模型**：写 `data/docgen/models/rules/jsons/<id>/index.json`；新规则同时在 `jsons/rules.json` 的 `rules` 数组登记 id。
 3. **落判例**：写 `jsons/<id>/testcase.json`，至少一条 `expect: pass`、一条 `expect: fail`。
 4. **预算自查**：渲染正文 100–700 字；单条术语 ≤100 字。超 700 时只提示「建议改用 skill」，是否迁移由用户决定，工具不自动降级。
 5. **生成**：`npm run rules:check` → `npm run rules:preview` 看正文 → `npm run rules:generate` 落 `rules/<id>.md`。
@@ -38,9 +38,9 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 
 ## 字段与判据去哪读
 
-- 字段白名单、算子语义、label 形状：`tools/docgen/models/rules/types/schema.mjs`
-- 正文渲染：`tools/docgen/models/rules/render/body.mjs`
-- 预算与题库口径：`tools/docgen/models/rules/verify/schema-notes.md`
+- 字段白名单、算子语义、label 形状：`src/docgen/models/rules/types/schema.mjs`
+- 正文渲染：`src/docgen/models/rules/render/body.mjs`
+- 预算与题库口径：`src/docgen/models/rules/verify/schema-notes.md`
 - 命令全集：`package.json` 的 `rules:*`
 
 ## 写作经验（2026-11-19）

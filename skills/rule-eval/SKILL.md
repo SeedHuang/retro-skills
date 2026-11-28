@@ -7,7 +7,7 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
 
 ## 适用边界
 
-- rule 评测读项目配置目录下的 `<id>/understanding/`、`execution/`、`eval/`（本仓：`tools/docgen/models/rules/jsons/<id>/`）；不读人工结论当数据。
+- rule 评测读项目配置目录下的 `<id>/understanding/`、`execution/`、`eval/`（本仓：`data/docgen/models/rules/jsons/<id>/`）；不读人工结论当数据。
 - 只判不改：改规则走 `rule-modeling`，改 agent 走 `agent-modeling`；评测过程不改被评对象。
 - 判分只认脚本退出码；对话里手算的分数不算结论。
 - 技能只带判据、模板与流程；项目入口与数据目录由调用方提供（见「项目入口」），不假设技能目录能读到项目文件。
@@ -28,7 +28,7 @@ description: rule 与 agent 的能力评测——rule 走四维（理解度 / �
 | `$STATUS` | `rule-eval-status` | 只读状态探针；先跑它，按 `next` 执行 |
 | `$SESSION` | `rule-eval-session` | 多 rule 会话账本与 rule 锁 |
 
-本仓示例：八个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/tools/docgen/models/rules/jsons/<id>/`。
+本仓示例：八个入口都在 `<项目根>/scripts/`，数据在 `<项目根>/data/docgen/models/rules/jsons/<id>/`。
 
 ## rule 四维
 
@@ -96,7 +96,7 @@ node "$RUN" status --rule <id>
 | `REDISPATCH_LIMIT` | 该对象本轮已重派 1 次，不得再占槽：按已有结果收尾并在 §6 说明；确要重跑走新轮 |
 | `BUDGET_EXCEEDED`（slot-acquire 时） | 停止派发，按当前结果 `--finish` 收尾；需放宽上限用 `--finish --budget <n>` |
 | `OVER_ISSUE_GLOBAL` | 跨 rule 全局超发：降低跨 rule 在飞数后重跑 `verify-scheduling --rules <a,b>` 复核；已落账证据按 `--finish` 收尾，不丢证据 |
-| `生成器指纹缺文件` | 恢复 `tools/docgen/builders/cli.mjs`、`scripts/rule-eval/eval/rule-questions.mjs`、`scripts/rule-eval/eval/rule-baseline.mjs` 后重试 `--init` |
+| `生成器指纹缺文件` | 恢复 `src/docgen/builders/cli.mjs`、`scripts/rule-eval/eval/rule-questions.mjs`、`scripts/rule-eval/eval/rule-baseline.mjs` 后重试 `--init` |
 
 多条 rule 时：每条 rule 先用 rule-eval-session 的 begin 取锁并记账——`node "$SESSION" begin --rule <id> --model <modelId>`；结束时 rule-eval-session 的 end 写状态——`node "$SESSION" end --rule <id> --model <modelId> --status <pass|fail|partial|aborted>`；查看用 rule-eval-session 的 list——`node "$SESSION" list --session <stamp>`。会话账本与 rule 锁由 `$SESSION` 维护；同 rule 已有活锁则跳过等待。
 
@@ -165,7 +165,7 @@ node "$RUN" status --rule <id>
 
 ### 生成器指纹（`generatorSha256`）
 
-- 输入固定三项（按 `--root` 解析）：`tools/docgen/builders/cli.mjs`、`scripts/rule-eval/eval/rule-questions.mjs`、`scripts/rule-eval/eval/rule-baseline.mjs`。
+- 输入固定三项（按 `--root` 解析）：`src/docgen/builders/cli.mjs`、`scripts/rule-eval/eval/rule-questions.mjs`、`scripts/rule-eval/eval/rule-baseline.mjs`。
 - 算法：相对路径升序 → 逐文件 `sha256(字节)` → 拼 `"<rel>\n<sha>\n"` → 整体 `sha256`。
 - `--init` 严格计算：任一输入文件缺失 → exit 2「生成器指纹缺文件」且零落盘；`rule-hash.json` 标记写双指纹（`sha256` 正文 + `generatorSha256`）。
 - `rule-clean --if-rule-changed`：正文 hash 或生成器指纹**任一**不一致 → 提示清理；清理后同时重写两个指纹。
@@ -207,34 +207,21 @@ node "$RUN" status --rule <id>
 改动只落在某个任务 / 某道题时，不要重跑全量：只补该项证据，判该项，再重生成报告（报告只读 manifest，秒级）。
 
 ```bash
-# 执行度：只补失败任务（已 accepted 的 run 不动；复述只补新 run）
+# 执行度：slot-acquire → record → slot-release；复述 / 稳定同理
 node scripts/rule-eval/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id E10 --kind exec
-node scripts/rule-eval/eval/rule-exec.mjs exec-prompt --rule <id> --task T01 --executor E1
-node scripts/rule-eval/eval/rule-exec.mjs record      --rule <id> --task T01 --executor E1 --model <modelId> --session-id E10 --elements <file>
+node scripts/rule-eval/eval/rule-exec.mjs record --rule <id> --task T01 --executor E1 --model <modelId> --session-id E10 --elements <file>
 node scripts/rule-eval/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id E10 --outcome ok
-node scripts/rule-eval/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id R10 --kind replay
-node scripts/rule-eval/eval/rule-exec.mjs replay-input --rule <id> --run <新 runId> --replayer R1
-node scripts/rule-eval/eval/rule-exec.mjs replay      --rule <id> --task T01 --run <新 runId> --replayer R1 --session-id R10 --items-file <file>
-node scripts/rule-eval/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id R10 --outcome ok
-node scripts/rule-eval/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T10 --kind stability
-node scripts/rule-eval/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T11 --kind stability
-node scripts/rule-eval/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id T12 --kind stability
-node scripts/rule-eval/eval/rule-exec.mjs stability-prompt --rule <id> --task T01 --variant v1
-node scripts/rule-eval/eval/rule-exec.mjs judge       --rule <id> --model <modelId> --task T01 --stability-file <3 变体 JSON：variant/verdict 各一，sessionId 分别填 T10/T11/T12>
-node scripts/rule-eval/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T10 --outcome ok
-node scripts/rule-eval/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T11 --outcome ok
-node scripts/rule-eval/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id T12 --outcome ok
 
-# 理解度：只补失败题（受 3 次预算约束，超了判 failed；先占 understanding 槽或跑 prompt 打批次点）
+# 理解度：prompt → record → judge
 node scripts/rule-eval/eval/rule-questions.mjs prompt --rule <id>
-node scripts/rule-eval/eval/rule-exec.mjs slot-acquire --rule <id> --model <modelId> --session-id U10 --kind understanding
-node scripts/rule-eval/eval/rule-run.mjs record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx> --attempt-kind normal --session-id U10
-node scripts/rule-eval/eval/rule-exec.mjs slot-release --rule <id> --model <modelId> --session-id U10 --outcome ok
-node scripts/rule-eval/eval/rule-run.mjs judge  --rule <id> --question C16
+node scripts/rule-eval/eval/rule-run.mjs record --rule <id> --question C16 --answer '["I"]' --model <modelId> --context <ctx> --session-id U10
+node scripts/rule-eval/eval/rule-run.mjs judge --rule <id> --question C16
 
-# 收尾：读 manifest 生成报告，不重跑评测
+# 收尾
 node scripts/rule-eval/eval/rule-report.mjs --finish --rule <id> --model <modelId>
 ```
+
+子命令：`rule-exec` 支持 `slot-acquire` / `exec-prompt` / `record` / `slot-release` / `replay-input` / `replay` / `stability-prompt` / `judge`。每个子命令的参数、返回值与退出码以 `node scripts/rule-eval/eval/rule-exec.mjs --help` 为准；本文不再抄参数表。
 
 - 补跑不得复用该对象已用过的 `sessionId`（例如原执行用了 E1–E9，补跑从 E10 起；复述 / 稳定 / 理解度同理）。
 - 仍必须全量：改规则正文、改 `FORMAT_SPEC` / 判分器、改任务口径——全局判据一变，所有项都可能翻转。

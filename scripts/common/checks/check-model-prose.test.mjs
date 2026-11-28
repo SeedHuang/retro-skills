@@ -14,7 +14,7 @@ test('仓库模型无自由文本判据', () => {
 test('meaning / rationale 说明键 → ForbiddenProseKey', () => {
   const root = mkdtempSync(join(tmpdir(), 'model-prose-'))
   try {
-    const dir = join(root, 'tools/docgen/models/rules/jsons/x')
+    const dir = join(root, 'data/docgen/models/rules/jsons/x')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'index.json'), JSON.stringify({ definitions: [{ term: 't', meaning: '版本号不算。' }], rationale: '因为' }))
     const codes = scanModelProse({ repoRoot: root }).map((f) => f.code)
@@ -27,7 +27,7 @@ test('meaning / rationale 说明键 → ForbiddenProseKey', () => {
 test('说明字段夹带算子 → ProseCarriesOperator；label 里的算子不报', () => {
   const root = mkdtempSync(join(tmpdir(), 'model-prose-'))
   try {
-    const dir = join(root, 'tools/docgen/models/rules/jsons/x')
+    const dir = join(root, 'data/docgen/models/rules/jsons/x')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'index.json'), JSON.stringify({
       seat: { description: '这条描述里写了「不算」，应落字段。' },
@@ -44,7 +44,7 @@ test('说明字段夹带算子 → ProseCarriesOperator；label 里的算子不�
 test('skill 模型 root 也被扫描', () => {
   const root = mkdtempSync(join(tmpdir(), 'model-prose-'))
   try {
-    const dir = join(root, 'tools/docgen/models/skills/jsons/x')
+    const dir = join(root, 'data/docgen/models/skills/jsons/x')
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'index.json'), JSON.stringify({ definitions: [{ term: 't', meaning: '版本号不算。' }] }))
     assert.deepEqual(scanModelProse({ repoRoot: root }).map((f) => f.code), ['ForbiddenProseKey'])

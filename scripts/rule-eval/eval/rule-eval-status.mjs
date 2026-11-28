@@ -56,15 +56,15 @@ const listNames = (d) => (existsSync(d) && statSync(d).isDirectory() ? readdirSy
 function assertKnownRule(root, rule) {
   const jsonsDir = rulesJsonsDir(root)
   const hasData = listNames(jsonsDir).includes(rule)
-  const hasMd = listNames(join(root, 'rules')).includes(`${rule}.md`)
+  const hasMd = listNames(join(root, 'output', 'rules')).includes(`${rule}.md`)
   if (!hasData && !hasMd) {
     const e = fail(2, `unknown rule: ${rule}`, 'unknown_rule')
-    e.next = [`# 先建 rule 配置：rules/${rule}.md 与 tools/docgen/models/rules/jsons/${rule}/`]
+    e.next = [`# 先建 rule 配置：rules/${rule}.md 与 data/docgen/models/rules/jsons/${rule}/`]
     throw e
   }
   if (!hasData) {
-    const e = fail(2, `找不到 rule 数据目录：tools/docgen/models/rules/jsons/${rule}`, 'missing_data_dir')
-    e.next = [`# 先补配置：tools/docgen/models/rules/jsons/${rule}/understanding/questions.json`]
+    const e = fail(2, `找不到 rule 数据目录：data/docgen/models/rules/jsons/${rule}`, 'missing_data_dir')
+    e.next = [`# 先补配置：data/docgen/models/rules/jsons/${rule}/understanding/questions.json`]
     throw e
   }
 }

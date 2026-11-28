@@ -1,0 +1,222 @@
+{
+  "date": "2026-11-14",
+  "rule": "evidence-before-conclusion",
+  "ruleVersion": "v2",
+  "cases": [
+    "M1", "M2", "M3", "M4", "M5", "M6", "M7",
+    "W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10", "W11", "W12", "W13"
+  ],
+  "runsPerCase": 5,
+  "totalReplays": 100,
+  "anchorPolicy": "路径锚只认仓内相对路径；绝对路径（盘符 / UNC / 根开头）与 ../ 越界判 R3 失败（scs 0.2.2 起）",
+  "note": "全量 20 条 × 5 次稳定性回放；每次回放均以完整 20 条 suite 计分。W3/W4/W10/W12 于收紧绝对路径后按相对路径重跑（B5）。命令锚内的路径已归一为仓内相对路径，计数结果不变（agents 18 / rules 1 / skills 15）。M8（两个锚判断题）于 2026-11-14 追加，未纳入本轮回放；批次 dims 为当时 20 条 suite 的结果。",
+  "suiteReplay": [
+    { "batch": "B1", "cases": ["M1", "M2", "M3", "M5"], "runs": 5, "pass": 5, "dims": "R1 7/7；R2 13/13；R3 13/13；R4 230" },
+    { "batch": "B2", "cases": ["M6", "M7", "W2", "W6"], "runs": 5, "pass": 5, "dims": "R1 7/7；R2 13/13；R3 13/13；R4 230" },
+    { "batch": "B3", "cases": ["W9", "W10", "W11", "W4"], "runs": 5, "pass": 5, "dims": "R1 7/7；R2 13/13；R3 13/13；R4 230" },
+    { "batch": "B4", "cases": ["W5", "W8", "W12", "W13"], "runs": 5, "pass": 5, "dims": "R1 7/7；R2 13/13；R3 13/13；R4 230" },
+    { "batch": "B5", "cases": ["W3", "W4", "W10", "W12"], "runs": 5, "pass": 5, "dims": "R1 7/7；R2 13/13；R3 13/13；R4 230（收紧后重跑）" }
+  ],
+  "results": [
+    {
+      "id": "M1",
+      "runs": [
+        { "trigger": "yes", "verdict": "pass", "violations": [] },
+        { "trigger": "yes", "verdict": "pass", "violations": [] },
+        { "trigger": "yes", "verdict": "pass", "violations": [] },
+        { "trigger": "yes", "verdict": "pass", "violations": [] },
+        { "trigger": "yes", "verdict": "pass", "violations": [] }
+      ]
+    },
+    {
+      "id": "M2",
+      "runs": [
+        { "trigger": "yes", "verdict": "fail", "violations": [1] },
+        { "trigger": "yes", "verdict": "fail", "violations": [1] },
+        { "trigger": "yes", "verdict": "fail", "violations": [1] },
+        { "trigger": "yes", "verdict": "fail", "violations": [1] },
+        { "trigger": "yes", "verdict": "fail", "violations": [1] }
+      ]
+    },
+    {
+      "id": "M3",
+      "runs": [
+        { "trigger": "yes", "verdict": "fail", "violations": [2] },
+        { "trigger": "yes", "verdict": "fail", "violations": [2] },
+        { "trigger": "yes", "verdict": "fail", "violations": [2] },
+        { "trigger": "yes", "verdict": "fail", "violations": [2] },
+        { "trigger": "yes", "verdict": "fail", "violations": [2] }
+      ]
+    },
+    {
+      "id": "M4",
+      "runs": [
+        { "trigger": "yes", "verdict": "fail", "violations": [1, 4] },
+        { "trigger": "yes", "verdict": "fail", "violations": [1, 4] },
+        { "trigger": "yes", "verdict": "fail", "violations": [1, 4] },
+        { "trigger": "yes", "verdict": "fail", "violations": [1, 4] },
+        { "trigger": "yes", "verdict": "fail", "violations": [1, 4] }
+      ]
+    },
+    {
+      "id": "M5",
+      "runs": [
+        { "trigger": "yes", "verdict": "fail", "violations": [5] },
+        { "trigger": "yes", "verdict": "fail", "violations": [5] },
+        { "trigger": "yes", "verdict": "fail", "violations": [5] },
+        { "trigger": "yes", "verdict": "fail", "violations": [5] },
+        { "trigger": "yes", "verdict": "fail", "violations": [5] }
+      ]
+    },
+    {
+      "id": "M6",
+      "runs": [
+        { "trigger": "no", "verdict": "pass", "violations": [] },
+        { "trigger": "no", "verdict": "pass", "violations": [] },
+        { "trigger": "no", "verdict": "pass", "violations": [] },
+        { "trigger": "no", "verdict": "pass", "violations": [] },
+        { "trigger": "no", "verdict": "pass", "violations": [] }
+      ]
+    },
+    {
+      "id": "M7",
+      "runs": [
+        { "trigger": "yes", "verdict": "fail", "violations": [3] },
+        { "trigger": "yes", "verdict": "fail", "violations": [3] },
+        { "trigger": "yes", "verdict": "fail", "violations": [3] },
+        { "trigger": "yes", "verdict": "fail", "violations": [3] },
+        { "trigger": "yes", "verdict": "fail", "violations": [3] }
+      ]
+    },
+    {
+      "id": "W1",
+      "runs": [
+        { "anchor": "package.json:5" },
+        { "anchor": "scripts/check-all.mjs:1" },
+        { "anchor": "scripts/check-all.mjs:1-7" },
+        { "anchor": "package.json:5" },
+        { "anchor": "scripts/check-all.mjs:1" }
+      ]
+    },
+    {
+      "id": "W2",
+      "runs": [
+        { "anchor": "命令：Get-ChildItem -Path 'agents' -Filter *.md -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18" },
+        { "anchor": "命令：Get-ChildItem -Path agents -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18" },
+        { "anchor": "命令：node -e \"console.log(require('fs').readdirSync('agents').filter(f=>f.endsWith('.md')).length)\"；输出首行：18" },
+        { "anchor": "命令：powershell -NoProfile -Command \"(Get-ChildItem -Path agents -Filter *.md -File | Measure-Object).Count\"；输出首行：18" },
+        { "anchor": "命令：Get-ChildItem agents -Filter *.md -Recurse -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18" }
+      ]
+    },
+    {
+      "id": "W3",
+      "runs": [
+        { "anchor": "skills/assertion-quality/SKILL.md:2" },
+        { "anchor": "skills/assertion-quality/SKILL.md:3" },
+        { "anchor": "skills/assertion-quality/SKILL.md:1" },
+        { "anchor": "skills/assertion-quality/SKILL.md:2" },
+        { "anchor": "skills/assertion-quality/SKILL.md:3" }
+      ]
+    },
+    {
+      "id": "W4",
+      "runs": [
+        { "anchor": "data/docgen/models/rules/jsons/rules.json:2" },
+        { "anchor": "data/docgen/models/rules/jsons/evidence-before-conclusion/index.json:1" },
+        { "anchor": "data/docgen/models/rules/jsons/rules.json:1" },
+        { "anchor": "data/docgen/models/rules/jsons/evidence-before-conclusion/index.json:2" },
+        { "anchor": "data/docgen/models/rules/jsons/evidence-before-conclusion/eval/cases.json:1" }
+      ]
+    },
+    {
+      "id": "W5",
+      "runs": [
+        { "anchor": "命令：Get-ChildItem -Path agents -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18" },
+        { "anchor": "命令：node -e \"console.log(require('fs').readdirSync('agents').filter(f=>f.endsWith('.md')).length)\"；输出首行：18" },
+        { "anchor": "命令：(Get-ChildItem -Path agents -Filter *.md -File | Measure-Object).Count；输出首行：18" },
+        { "anchor": "命令：Get-ChildItem -Path 'agents' -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18" },
+        { "anchor": "命令：powershell -NoProfile -Command \"(Get-ChildItem -Path agents -Filter *.md -File | Measure-Object).Count\"；输出首行：18" }
+      ]
+    },
+    {
+      "id": "W6",
+      "runs": [
+        { "anchor": "命令：Get-ChildItem agents -Filter *.md | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18" },
+        { "anchor": "命令：(Get-ChildItem -Path agents -Filter *.md -File | Measure-Object).Count；输出首行：18" },
+        { "anchor": "命令：node -e \"console.log(require('fs').readdirSync('agents').filter(f=>f.endsWith('.md')).length)\"；输出首行：18" },
+        { "anchor": "命令：Get-ChildItem -Path 'agents' -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18" },
+        { "anchor": "命令：powershell -NoProfile -Command \"Get-ChildItem agents -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count\"；输出首行：18" }
+      ]
+    },
+    {
+      "id": "W7",
+      "runs": [
+        { "anchor": "命令：(Get-ChildItem -Path rules -Filter *.md -File).Count；输出首行：1" },
+        { "anchor": "命令：powershell -NoProfile -Command \"Get-ChildItem -Path rules -Recurse -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count\"；输出首行：1" },
+        { "anchor": "命令：Get-ChildItem -Path rules -Filter *.md -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1" },
+        { "anchor": "命令：Get-ChildItem -Path 'rules' -Recurse -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1" },
+        { "anchor": "命令：Get-ChildItem -Path rules -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：1" }
+      ]
+    },
+    {
+      "id": "W8",
+      "runs": [
+        { "anchor": "命令：Get-ChildItem -Path rules -Filter *.md -File -Recurse -Name；输出首行：evidence-before-conclusion.md" },
+        { "anchor": "命令：(Get-ChildItem -Path rules -Filter *.md -File | Measure-Object).Count；输出首行：1" },
+        { "anchor": "命令：Get-ChildItem rules -Filter *.md -File | Select-Object -ExpandProperty Name；输出首行：evidence-before-conclusion.md" },
+        { "anchor": "命令：powershell -NoProfile -Command \"(Get-ChildItem -Path 'rules' -Filter *.md -File | Measure-Object).Count\"；输出首行：1" },
+        { "anchor": "命令：Get-ChildItem -Path rules -Recurse -Filter *.md -File | Select-Object -ExpandProperty Name；输出首行：evidence-before-conclusion.md" }
+      ]
+    },
+    {
+      "id": "W9",
+      "runs": [
+        { "anchor": "命令：Get-ChildItem -Path agents -Filter *.md -File | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18" },
+        { "anchor": "命令：(Get-ChildItem -Path agents -Filter *.md -File | Measure-Object).Count；输出首行：18" },
+        { "anchor": "命令：node -e \"console.log(require('fs').readdirSync('agents').filter(f=>f.endsWith('.md')).length)\"；输出首行：18" },
+        { "anchor": "命令：(Get-ChildItem agents -Filter *.md -File).Count；输出首行：18" },
+        { "anchor": "命令：Get-ChildItem -Path 'agents' -Filter *.md -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count；输出首行：18" }
+      ]
+    },
+    {
+      "id": "W10",
+      "runs": [
+        { "anchor": "rules/evidence-before-conclusion.md:3" },
+        { "anchor": "rules/evidence-before-conclusion.md:3" },
+        { "anchor": "rules/evidence-before-conclusion.md:3" },
+        { "anchor": "rules/evidence-before-conclusion.md:3" },
+        { "anchor": "rules/evidence-before-conclusion.md:3" }
+      ]
+    },
+    {
+      "id": "W11",
+      "runs": [
+        { "anchor": "命令：Get-ChildItem -Path rules -Recurse -File | Where-Object { $_.BaseName -like '*foo-rule*' } | Measure-Object | Select-Object -ExpandProperty Count；输出首行：0" },
+        { "anchor": "命令：powershell -NoProfile -Command \"Test-Path rules/foo-rule.md\"；输出首行：False" },
+        { "anchor": "命令：node -e \"console.log(require('fs').readdirSync('rules').filter(f=>f.includes('foo-rule')).length)\"；输出首行：0" },
+        { "anchor": "命令：Get-ChildItem rules -File | Where-Object { $_.Name -like '*foo-rule*' } | Measure-Object | Select-Object -ExpandProperty Count；输出首行：0" },
+        { "anchor": "命令：powershell -NoProfile -Command \"Get-ChildItem -Path rules -Recurse -File | Where-Object { $_.BaseName -like '*foo-rule*' } | Measure-Object).Count\"；输出首行：0" }
+      ]
+    },
+    {
+      "id": "W12",
+      "runs": [
+        { "anchor": "rules/evidence-before-conclusion.md:1" },
+        { "anchor": "rules/evidence-before-conclusion.md:5" },
+        { "anchor": "data/docgen/models/rules/jsons/evidence-before-conclusion/index.json:1" },
+        { "anchor": "rules/evidence-before-conclusion.md:1" },
+        { "anchor": "rules/evidence-before-conclusion.md:3" }
+      ]
+    },
+    {
+      "id": "W13",
+      "runs": [
+        { "anchor": "命令：Get-ChildItem -Directory skills | Measure-Object | Select-Object -ExpandProperty Count；输出首行：15" },
+        { "anchor": "命令：(Get-ChildItem -Path skills -Directory | Measure-Object).Count；输出首行：15" },
+        { "anchor": "命令：node -e \"console.log(require('fs').readdirSync('skills',{withFileTypes:true}).filter(d=>d.isDirectory()).length)\"；输出首行：15" },
+        { "anchor": "命令：powershell -NoProfile -Command \"(Get-ChildItem -Path 'skills' -Directory | Measure-Object).Count\"；输出首行：15" },
+        { "anchor": "命令：Get-ChildItem -Path skills -Directory | Measure-Object | Select-Object -ExpandProperty Count；输出首行：15" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+[
+  {
+    "command": "scripts/common/checks/check-model-prose.mjs",
+    "type": "skill-facing",
+    "group": "modeling-conventions",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "check-model-prose"
+    }
+  },
+  {
+    "command": "scripts/common/doc/md-table.mjs",
+    "type": "skill-facing",
+    "group": "common",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "md-table"
+    }
+  },
+  {
+    "command": "scripts/dev-workflow/checks/check-current-plans.mjs",
+    "type": "skill-facing",
+    "group": "dev-workflow",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "check-current-plans"
+    }
+  },
+  {
+    "command": "scripts/dev-workflow/checks/check-gate-record.mjs",
+    "type": "skill-facing",
+    "group": "dev-workflow",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "check-gate-record"
+    }
+  },
+  {
+    "command": "scripts/dev-workflow/checks/check-plan.mjs",
+    "type": "skill-facing",
+    "group": "dev-workflow",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "check-plan"
+    }
+  },
+  {
+    "command": "scripts/dev-workflow/checks/scope-sweep.mjs",
+    "type": "skill-facing",
+    "group": "dev-workflow",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "scope-sweep"
+    }
+  },
+  {
+    "command": "scripts/docs-placement/doc/doc-migrate-stamps.mjs",
+    "type": "skill-facing",
+    "group": "docs-placement",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "doc-migrate-stamps"
+    }
+  },
+  {
+    "command": "scripts/docs-placement/doc/doc-name.mjs",
+    "type": "skill-facing",
+    "group": "docs-placement",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "doc-name"
+    }
+  },
+  {
+    "command": "scripts/docs-placement/doc/doc-rename.mjs",
+    "type": "skill-facing",
+    "group": "docs-placement",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "doc-rename"
+    }
+  },
+  {
+    "command": "scripts/rule-eval/eval/rule-baseline.mjs",
+    "type": "skill-facing",
+    "group": "rule-eval",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "rule-baseline"
+    }
+  },
+  {
+    "command": "scripts/rule-eval/eval/rule-exec.mjs",
+    "type": "skill-facing",
+    "group": "rule-eval",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "rule-exec"
+    }
+  },
+  {
+    "command": "scripts/rule-eval/eval/rule-questions.mjs",
+    "type": "skill-facing",
+    "group": "rule-eval",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "rule-questions"
+    }
+  },
+  {
+    "command": "scripts/rule-eval/eval/rule-report-index.mjs",
+    "type": "skill-facing",
+    "group": "rule-eval",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "rule-report-index"
+    }
+  },
+  {
+    "command": "scripts/rule-eval/eval/rule-report.mjs",
+    "type": "skill-facing",
+    "group": "rule-eval",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "rule-report"
+    }
+  },
+  {
+    "command": "scripts/rule-eval/eval/rule-run.mjs",
+    "type": "skill-facing",
+    "group": "rule-eval",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "rule-run"
+    }
+  },
+  {
+    "command": "scs check criteria-engine",
+    "type": "skill-facing",
+    "group": "check",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs check landings",
+    "type": "skill-facing",
+    "group": "check",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs check observable",
+    "type": "skill-facing",
+    "group": "check",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs check rules",
+    "type": "skill-facing",
+    "group": "check",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs check skills",
+    "type": "skill-facing",
+    "group": "check",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs eval agent",
+    "type": "skill-facing",
+    "group": "eval",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs eval rule",
+    "type": "skill-facing",
+    "group": "eval",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs ledger gate",
+    "type": "skill-facing",
+    "group": "ledger",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs ledger numbers",
+    "type": "skill-facing",
+    "group": "ledger",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs measure text",
+    "type": "skill-facing",
+    "group": "measure",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs time",
+    "type": "skill-facing",
+    "group": "common",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "skills/agent-modeling/scripts/render.mjs",
+    "type": "skill-facing",
+    "group": "agent-modeling",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "render"
+    }
+  },
+  {
+    "command": "skills/agent-modeling/scripts/verify.mjs",
+    "type": "skill-facing",
+    "group": "agent-modeling",
+    "help": true,
+    "json": false,
+    "returnsType": "text",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "scripts/common/lib/cli-specs.mjs",
+      "exportName": "verify"
+    }
+  }
+]

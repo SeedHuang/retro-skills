@@ -1,3 +1,7 @@
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['check-current-plans'], import.meta.url)) process.exit(0);
+
 // check-current-plans.mjs —— 「当前计划清单」的运行器（清单：docs/superpowers/plans/current.json）
 //
 // 为什么要有这一份：`check-plan.mjs` 的四条判据必须逐份传 --plan/--prd/--stage，
@@ -19,9 +23,8 @@ import { resolve, dirname } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 // 围栏掩码单源：plan 里的示例片段不算结构（与 check-plan 同一口径，不另写一份）
-import { fenceMask } from '../../../tools/execution-matrix/markdown-rows.mjs'
+import { fenceMask } from '../../../src/execution-matrix/markdown-rows.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
 const CHECK_PLAN = resolve(REPO, 'scripts/dev-workflow/checks/check-plan.mjs')
 const DEFAULT_MANIFEST = 'docs/superpowers/plans/current.json'
 const STATUSES = new Set(['进行中', '已完成', '受阻'])
@@ -29,28 +32,27 @@ const USAGE_PREFIX = '[check-current-plans] 清单错：'
 // plan 状态行已写「完成」的，不该继续留在当前清单里（清单过期，退出 1）。
 // 锚定行首（允许 **加粗** 等标记），避免「前置已完成，本阶段进行中」这类复合句误报。
 const DONE_MARK = /^[*_`\s]*(?:已执行|已完成|施工完成)/
-
 class UsageError extends Error {}
 const usage = (msg) => {
   throw new UsageError(msg)
 }
-
 // ── 参数层 ────────────────────────────────────────────────────────────────
 // --root 是本次运行的文件基准（默认仓库根）；--manifest 相对 root 解析。测试与外部仓库都靠这两个参数。
+// --config 是 dev-workflow 项目配置（相对 root），只做转发：阈值由 check-plan 自己按配置读。
 function parseArgs(argv) {
-  const out = { root: REPO, manifest: DEFAULT_MANIFEST }
+  const out = { root: REPO, manifest: DEFAULT_MANIFEST, config: null }
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i]
-    if (tok !== '--root' && tok !== '--manifest') usage(`不认识的参数：${tok}（只认 --root / --manifest）`)
+    if (tok !== '--root' && tok !== '--manifest' && tok !== '--config') usage(`不认识的参数：${tok}（只认 --root / --manifest / --config）`)
     const v = argv[i + 1]
     if (v === undefined || v.startsWith('--')) usage(`缺参数值：${tok}`)
     if (tok === '--root') out.root = resolve(v)
+    else if (tok === '--config') out.config = v
     else out.manifest = v
     i++
   }
   return out
 }
-
 const isFile = (abs) => {
   try {
     return statSync(abs).isFile()
@@ -58,7 +60,6 @@ const isFile = (abs) => {
     return false
   }
 }
-
 // ── 清单层 ────────────────────────────────────────────────────────────────
 function loadManifest(abs) {
   let text
@@ -90,7 +91,6 @@ function loadManifest(abs) {
   }
   return m
 }
-
 // ── 结构探针（只看围栏外的真实结构，不做语义判断）────────────────────────
 function structure(text) {
   const lines = String(text ?? '').split(/\r?\n/)
@@ -102,17 +102,15 @@ function structure(text) {
     appendixA: visible.some((l) => /^#{1,6}\s*附录 A/.test(l)),
   }
 }
-
 const statusLine = (text) => (/(?:^|\n)>\s*状态[：:]([^\n]*)/.exec(String(text ?? '')) ?? [])[1] ?? ''
-
 // ── check-plan 调用（判据单源在 check-plan.mjs，本文件只转发参数与汇总）────
-function runCheck(root, cmd, args) {
-  const r = spawnSync(process.execPath, [CHECK_PLAN, cmd, ...args], { cwd: root, encoding: 'utf8' })
+function runCheck(root, cmd, args, configPath = null) {
+  const forwarded = configPath ? [...args, '--config', configPath] : args
+  const r = spawnSync(process.execPath, [CHECK_PLAN, cmd, ...forwarded], { cwd: root, encoding: 'utf8' })
   const first = (r.stdout ?? '').split(/\r?\n/)[0].trim()
   const errs = (r.stderr ?? '').split(/\r?\n/).filter(Boolean)
   return { error: r.error, status: r.status, first, errs }
 }
-
 // ── 入口 ─────────────────────────────────────────────────────────────────
 function main(argv = process.argv.slice(2)) {
   try {
@@ -126,12 +124,10 @@ function main(argv = process.argv.slice(2)) {
     let active = 0
     let done = 0
     let blocked = 0
-
     const fail = (line) => {
       failures++
       details.push(line)
     }
-
     const handle = (id, cmd, r) => {
       if (r.error) return fail(`[${id}] ${cmd}：进程启动失败（${r.error.message}）`)
       if (r.status === 0) return details.push(`[${id}] ${r.first}`)
@@ -139,7 +135,6 @@ function main(argv = process.argv.slice(2)) {
       fail(`[${id}] ${r.first}`)
       for (const e of r.errs) details.push(`[${id}]   ${e}`)
     }
-
     for (const p of m.plans) {
       if (p.status === '已完成') {
         done++
@@ -153,7 +148,6 @@ function main(argv = process.argv.slice(2)) {
       }
       active++
       if (Array.isArray(p.next) && p.next.length) details.push(`[${p.id}] 下一步：${p.next.join('；')}`)
-
       // 引用文件必须存在：清单过期优先暴露，别让 check-plan 报成「参数不存在」用法错。
       // 缺失的文件记入 missing，后续判据跳过，避免同一缺失被 check-plan 再报一遍。
       const missing = new Set()
@@ -168,50 +162,44 @@ function main(argv = process.argv.slice(2)) {
           missing.add(f)
         }
       }
-
       const planText = readFileSync(planAbs, 'utf8')
       const st = statusLine(planText).trim()
       if (DONE_MARK.test(st)) fail(`[${p.id}] 清单过期：plan 状态行已标完成（${st}）`)
-
       const s = structure(planText)
-
+      const cfgPath = opts.config ? resolve(root, opts.config) : null
       // 1 coverage
       if (p.prd && p.stage && !missing.has('prd')) {
         checks++
-        handle(p.id, 'coverage', runCheck(root, 'coverage', ['--plan', p.plan, '--prd', p.prd, '--stage', p.stage]))
+        handle(p.id, 'coverage', runCheck(root, 'coverage', ['--plan', p.plan, '--prd', p.prd, '--stage', p.stage], cfgPath))
       } else {
         details.push(`[${p.id}] coverage：n/a（${missing.has('prd') ? 'prd 缺失' : p.prd ? '清单未声明 stage' : '清单未声明 prd'}）`)
       }
-
       // 2 deps
       if (s.tasks) {
         checks++
-        handle(p.id, 'deps', runCheck(root, 'deps', ['--plan', p.plan]))
+        handle(p.id, 'deps', runCheck(root, 'deps', ['--plan', p.plan], cfgPath))
       } else {
         details.push(`[${p.id}] deps：n/a（plan 无 Task 节点）`)
       }
-
       // 3 map
       if (s.testcaseLine && s.appendixA) {
         checks++
-        handle(p.id, 'map', runCheck(root, 'map', ['--plan', p.plan]))
+        handle(p.id, 'map', runCheck(root, 'map', ['--plan', p.plan], cfgPath))
       } else {
         const miss = []
         if (!s.testcaseLine) miss.push('无 **Testcase:** 行')
         if (!s.appendixA) miss.push('无附录 A 节')
         details.push(`[${p.id}] map：n/a（plan ${miss.join('、')}）`)
       }
-
       // 4 size
       if (p.spec && p.testcase && p.rounds !== undefined && !missing.has('spec') && !missing.has('testcase')) {
         checks++
-        handle(p.id, 'size', runCheck(root, 'size', ['--spec', p.spec, '--testcase', p.testcase, '--rounds', String(p.rounds)]))
+        handle(p.id, 'size', runCheck(root, 'size', ['--spec', p.spec, '--testcase', p.testcase, '--rounds', String(p.rounds)], cfgPath))
       } else {
         const sizeMiss = ['spec', 'testcase'].filter((f) => missing.has(f))
         details.push(`[${p.id}] size：n/a（${sizeMiss.length ? `${sizeMiss.join('/')} 缺失` : '清单未同时声明 spec / testcase / rounds'}）`)
       }
     }
-
     const ok = failures === 0
     console.log(`current-plans: ${m.plans.length} 份（进行中 ${active} / 已完成 ${done} / 受阻 ${blocked}）/ checks ${checks} / fail ${failures} => ${ok ? 'ok' : 'fail'}`)
     if (m.plans.length === 0) details.push('（清单为空：当前无进行中计划）')
@@ -225,5 +213,4 @@ function main(argv = process.argv.slice(2)) {
     throw e
   }
 }
-
 process.exitCode = main()

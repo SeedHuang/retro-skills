@@ -2,9 +2,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { checkGateRecord, checkDir, checkSkillLedgers, LIMITS, RECORD_DIR, RECORD_NAME } from './check-gate-record.mjs'
+
+const CLI = resolve(dirname(fileURLToPath(import.meta.url)), 'check-gate-record.mjs')
 
 const HEAD = [
   '| 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |',
@@ -130,6 +134,32 @@ test('文件体积 > 40 KB → 报出（长证据需外迁）', () => {
   const pad = 'x'.repeat(LIMITS.fileBytes)
   const r = checkGateRecord(`${HEAD}\n${ok('①@X')}\n\n${pad}\n`)
   assert.match(r.reasons.join('\n'), /字节 > 40960/)
+})
+
+// ── 参数化（Task 11）：空项目 + .dev-workflow.json 可跑；无配置时用默认值 ──
+test('CLI：--root + --config 让空项目跑通（六列齐、① 证据非空）', () => {
+  const root = mkdtempSync(join(tmpdir(), 'gate-config-'))
+  try {
+    const task = join(root, 'records', '20260102030405-demo')
+    mkdirSync(task, { recursive: true })
+    writeFileSync(join(task, RECORD_NAME), `${HEAD}\n${ok('①@X')}\n`, 'utf8')
+    writeFileSync(join(root, '.dev-workflow.json'), JSON.stringify({ recordsDir: 'records' }), 'utf8')
+    const r = spawnSync(process.execPath, [CLI, '--root', root, '--config', join(root, '.dev-workflow.json')], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stdout + r.stderr)
+    assert.match(r.stdout, /tasks 1 rows 1 bad 0/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('CLI：无 .dev-workflow.json → 用默认 recordsDir（空项目仍可跑）', () => {
+  const root = mkdtempSync(join(tmpdir(), 'gate-default-'))
+  try {
+    const task = join(root, RECORD_DIR, '20260102030405-demo')
+    mkdirSync(task, { recursive: true })
+    writeFileSync(join(task, RECORD_NAME), `${HEAD}\n${ok('①@X')}\n`, 'utf8')
+    const r = spawnSync(process.execPath, [CLI, '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stdout + r.stderr)
+    assert.match(r.stdout, /gate-record ok/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
 // ── 目录扫面（tasks / 缺文件 / 目录名）────────────────────────────────────

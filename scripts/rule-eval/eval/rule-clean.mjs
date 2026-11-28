@@ -16,6 +16,7 @@ import { fail, isMainModule } from '../../common/lib/cli.mjs'
 import { readJson, writeJson } from '../../common/lib/json.mjs'
 import { ruleDataDir, evalRunPointer } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { ruleDocPath } from '../../../src/layout.mjs'
 
 const CACHE_DIRS = [
   'checklist-cache',
@@ -66,7 +67,7 @@ function countFiles(p) {
 }
 
 // ── rule hash 清空（spec §5）──
-const ruleFileOf = (root, rule) => join(root, 'rules', `${rule}.md`)
+const ruleFileOf = (root, rule) => join(root, 'output', 'rules', `${rule}.md`)
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
 const markerPathOf = (dataRoot) => join(dataRoot, 'rule-hash.json')
 
@@ -100,13 +101,13 @@ function readMarker(p) {
 
 function assertMarker(j, rule) {
   if (j.rule !== rule) throw fail(2, `标记 rule=${j.rule} 与入参 ${rule} 不一致`)
-  if (j.rulesPath !== `rules/${rule}.md`) throw fail(2, `标记 rulesPath=${j.rulesPath} 不符`)
+  if (j.rulesPath !== ruleDocPath(rule)) throw fail(2, `标记 rulesPath=${j.rulesPath} 不符`)
   if (typeof j.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(j.sha256)) throw fail(2, '标记 sha256 不是 64 位小写十六进制')
 }
 
 export function writeMarker(p, rule, sha, generatorSha256) {
   const tmp = `${p}.tmp`
-  const rec = { rule, rulesPath: `rules/${rule}.md`, sha256: sha, ...(generatorSha256 ? { generatorSha256 } : {}), evaluatedAt: new Date().toISOString() }
+  const rec = { rule, rulesPath: ruleDocPath(rule), sha256: sha, ...(generatorSha256 ? { generatorSha256 } : {}), evaluatedAt: new Date().toISOString() }
   writeFileSync(tmp, JSON.stringify(rec, null, 2) + '\n')
   renameSync(tmp, p)
 }
@@ -139,7 +140,7 @@ function collectDerivedTargets(o, dataRoot) {
   for (const f of ['understanding/manifest.json', 'execution/manifest.json', 'execution/replay-slim.json', 'execution/round-meta.json']) push(join(dataRoot, ...f.split('/')))
   const execHome = join(dataRoot, 'execution')
   for (const f of listFiles(execHome)) if (/^ab-.+\.json$/.test(f)) push(join(execHome, f))
-  push(join(o.root, 'tools', 'docgen', 'models', 'rules', 'evals', 'results', `${o.rule}.json`))
+  push(join(o.root, 'data', 'docgen', 'models', 'rules', 'evals', 'results', `${o.rule}.json`))
   if (o.reports) {
     for (const round of reportRoundDirs(o.root, o.rule)) push(round.path)
   }
@@ -286,7 +287,7 @@ function run(argv) {
   const understandingManifest = join(dataRoot, 'understanding', 'manifest.json')
   const executionManifest = join(dataRoot, 'execution', 'manifest.json')
   const replaySlim = join(dataRoot, 'execution', 'replay-slim.json')
-  const snapshot = join(o.root, 'tools', 'docgen', 'models', 'rules', 'evals', 'results', `${o.rule}.json`)
+  const snapshot = join(o.root, 'data', 'docgen', 'models', 'rules', 'evals', 'results', `${o.rule}.json`)
 
   if (o.all) {
     // 全量：清单直接移除，下次 judge 重建

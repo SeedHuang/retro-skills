@@ -1,3 +1,7 @@
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['rule-report'], import.meta.url)) process.exit(0);
+
 // rule-report.mjs —— 一条命令产出 rule 四维评测报告的数据段
 // 分工：本脚本只生成「事实」——四维结果、用例评分附录、token 与性能度量、复跑命令、结果快照；
 //       判断段（改动原因 / 失败归因 / 局限 / 结论）留给 AI，在模板的 AI 段落里补。
@@ -14,7 +18,7 @@ import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './
 import { scoreUnderstanding } from './rule-run.mjs'
 import { listJsonFiles } from '../../common/lib/scan.mjs'
 import { reportRoundDirs } from '../lib/report-dirs.mjs'
-import { blank, bullets, h1, h2, link, para, renderDocument, tableLines } from '../../../tools/docgen/render/index.mjs'
+import { blank, bullets, h1, h2, link, para, renderDocument, tableLines } from '../../../src/docgen/render/index.mjs'
 // 清理与标记单源在 rule-clean；状态判定单源在 rule-eval-state（--init/--finish 复用，不另写判据）
 import { cleanByVersion, clearForRuleChange, writeMarker } from './rule-clean.mjs'
 import { classifyRule, loadRuleState } from '../lib/rule-eval-state.mjs'
@@ -29,26 +33,22 @@ import { isMainModule } from '../../common/lib/cli.mjs'
 import { readJson, readJsonIf, readJsonSafe, writeJson as writeJsonFileRaw } from '../../common/lib/json.mjs'
 import { evalRunPointer, ruleDataDir as ruleDataDirOf } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-
 export const REPO_ROOT = REPO
-
 export function locateConfig(root, rule) {
-  const common = join(root, 'tools', 'docgen', 'models', 'rules', 'evals', 'common')
+  const common = join(root, 'data', 'docgen', 'models', 'rules', 'evals', 'common')
   const specific = join(ruleDataDirOf(rule, root), 'eval')
   return {
     rule,
-    ruleFile: join(root, 'rules', `${rule}.md`),
+    ruleFile: join(root, 'output', 'rules', `${rule}.md`),
     commonCases: join(common, 'cases.json'),
     commonAnswers: join(common, 'answers.json'),
     cases: join(specific, 'cases.json'),
     answers: join(specific, 'answers.json'),
     limits: join(specific, 'limits.json'),
-    snapshot: join(root, 'tools', 'docgen', 'models', 'rules', 'evals', 'results', `${rule}.json`),
+    snapshot: join(root, 'data', 'docgen', 'models', 'rules', 'evals', 'results', `${rule}.json`),
   }
 }
-
 const REQUIRED = ['ruleFile', 'commonCases', 'commonAnswers', 'cases', 'answers']
-
 export function assertReady(cfg) {
   const missing = REQUIRED.filter((k) => !existsSync(cfg[k]))
   if (missing.length > 0) {
@@ -57,7 +57,6 @@ export function assertReady(cfg) {
     throw err
   }
 }
-
 export function loadInputs(cfg) {
   const common = readJson(cfg.commonCases).cases ?? []
   const specific = readJson(cfg.cases).cases ?? []
@@ -70,7 +69,6 @@ export function loadInputs(cfg) {
   const answers = new Map([...commonAnswers, ...specificAnswers].map((a) => [a.id, a]))
   return { cases, answers }
 }
-
 /** 从混合输出里取第一个可解析的 JSON 对象：逐个大括号起点试配对，跳过前置日志 */
 export function extractJsonObject(text) {
   for (let i = text.indexOf('{'); i >= 0; i = text.indexOf('{', i + 1)) {
@@ -102,7 +100,6 @@ export function extractJsonObject(text) {
   }
   throw new Error('no json')
 }
-
 export function runEval(cfg, root) {
   const args = [
     'eval', 'rule',
@@ -127,18 +124,15 @@ export function runEval(cfg, root) {
   }
   return { result: json, exitCode: r.status }
 }
-
 export function scsVersion() {
   const r = spawnSync('scs', ['--version'], { encoding: 'utf8', shell: true })
   return (r.stdout || '').trim() || 'unknown'
 }
-
 const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
 const cut = (s, n = 70) => {
   const t = String(s ?? '').replace(/\s+/g, ' ').trim()
   return t.length > n ? `${t.slice(0, n)}…` : t
 }
-
 export function describeRequire(req = {}) {
   const parts = []
   if (req.anchor) parts.push(`锚=${req.anchor}`)
@@ -149,17 +143,13 @@ export function describeRequire(req = {}) {
   if (req.conclusionIncludes) parts.push(`结论含 ${req.conclusionIncludes}`)
   return parts.join('；') || '—'
 }
-
 const judgeLine = (a) =>
   a ? `${a.trigger ?? '?'} / ${a.verdict ?? '?'} / ${Array.isArray(a.violations) && a.violations.length ? `[${a.violations.join(',')}]` : '无'}` : '缺答案'
-
 const idNum = (id) => Number(String(id).replace(/\D/g, '')) || 0
-
 export function buildTables(cases, answers, result) {
   const r1 = new Map((result.dimensions.R1?.items ?? []).map((i) => [i.id, i]))
   const r2 = new Map((result.dimensions.R2?.items ?? []).map((i) => [i.id, i]))
   const r3 = new Map((result.dimensions.R3?.items ?? []).map((i) => [i.id, i]))
-
   const judgeRows = cases
     .filter((c) => c.expect)
     .sort((a, b) => idNum(a.id) - idNum(b.id))
@@ -170,7 +160,6 @@ export function buildTables(cases, answers, result) {
       const ok = item?.ok ? 'PASS' : `FAIL：${item?.reason ?? '缺结果'}`
       return `| ${c.id} | ${esc(cut(c.scenario, 80))} | ${esc(exp)} | ${esc(got)} | ${esc(ok)} |`
     })
-
   const writeRows = cases
     .filter((c) => c.require)
     .sort((a, b) => idNum(a.id) - idNum(b.id))
@@ -183,13 +172,10 @@ export function buildTables(cases, answers, result) {
       const got = a?.anchor ? cut(a.anchor, 60) : '缺锚'
       return `| ${c.id} | ${esc(cut(c.scenario, 60))} | ${esc(describeRequire(c.require))} | ${esc(got)} | ${esc(ok ? 'PASS' : `FAIL：${why || '未通过'}`)} |`
     })
-
   return { judgeRows, writeRows }
 }
-
 /** 预算是否耗尽（spec 阈值 spent ≥ limit）：单源判定，报告文案与状态门共用，避免两处口径漂移 */
 const budgetExceededOf = (budget) => Boolean(budget && (budget.spent ?? 0) >= budget.limit)
-
 /**
  * Q4 性能归因（只分列、不改 SLOW 判定）：
  * - 模型速度：各 kind 平均单会话耗时，与 SESSION_EXPECTED_MS 超时线的比值；
@@ -246,7 +232,6 @@ function performanceAttribution(root, rule, reportDir, modelId, gates, window = 
     : `会话秒 ${(sessionMs / 1000).toFixed(1)}s ÷ (4×整轮) = ${eff}%${partial}，peak ${gates?.peak ?? '—'}`
   return `> 性能归因：模型速度（${speed.join(' / ')}）/ 编排因子（${org}）`
 }
-
 export function renderReport({ cfg, root, result, cases, answers, version, generatedAt, snapshotPath, understandingSection, executionSection, model, modelId, fact, perfComplete = true, perfRows = '', reportDir, incomplete = false, independence, roundGates = null }) {
   const template = readFileSync(join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'), 'utf8')
   const d = result.dimensions
@@ -255,7 +240,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const total = cases.length
   const judgeCount = cases.filter((c) => c.expect).length
   const writeCount = cases.filter((c) => c.require).length
-
   const paths = locateReviewData(root, cfg.rule)
   // 单模型视图（spec 多模型 §4.3）：报告只呈现该模型的数据；旧单值 manifest 原样透传
   const u = singleModelManifestView(readJsonIf(paths.understandingManifest), modelId)
@@ -303,7 +287,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
         : `已证明 ${independenceStats.proven}/${independenceStats.total}（未证明：${independenceStats.unproven.join('、')}）`
   // fact 可由调用方传入复用（CLI 已算过一次），避免同一批写作命令复跑两遍
   const factResult = fact ?? factGate(root, cases, answers)
-
   const understandingScore = u
     ? (u.understandingScore ??
       scoreUnderstanding(u, readJsonIf(join(paths.understanding, 'questions.json')), readJsonIf(join(paths.understanding, 'leaves.json'))))
@@ -329,7 +312,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
   const perfResult = perf.measured
     ? `p50 ${perf.p50}ms / p99 ${perf.p99}ms / 均值 ${perf.mean.toFixed(1)}ms${batchNote}；${roundText}`
     : `未度量（${perf.n} 份 run 的 duration_ms 全为 0 或缺 runs/）；${roundText}`
-
   // §6 事实块（spec §3.4）：只放脚本能算的事实；AI 段落不得复算这里的数字
   const factSubs = listJsonFiles(join(paths.execution, 'submissions'))
     .map((f) => readJsonIf(f))
@@ -369,7 +351,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
       stability: Object.values(e?.tasks ?? {}).map((t) => stabilityCount(t?.stability)),
     },
   })
-
   const fourDimTable = tableLines({
     headers: ['维度', '结果', '依据'],
     rows: [
@@ -379,7 +360,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
       ['执行性能', `${perfResult}${perfP99}`, { raw: `${perfScope ? `${perfScope}，` : ''}execution/runs/*.json 的 duration_ms + 整轮时长（run.json，legacy 回退 execution/round-meta.json），见 [§5](#sec5)` }],
     ],
   }).join('\n')
-
   const semanticSection = [
     `依据：${fileLink(root, join(paths.understanding, 'questions.json'))} 的 \`keySignature\`（签署人非 author、效度四项齐）与 \`grounding\` 非空。`,
     '',
@@ -387,7 +367,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `- 结论：${sem.ok ? '通过' : '未过'}`,
     `- 不通过项：${sem.bad.length ? sem.bad.join('、') : '无'}`,
   ].join('\n')
-
   const factSection = [
     '逐条复跑写作用例声明的命令；`path:line` / 引用件须含 `anchorQuote`；含数字须与复跑结果一致。',
     '',
@@ -400,7 +379,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     '',
     `- 结论：${factResult.ok ? '通过' : '未过'}（${factResult.rows.filter((r) => r.ok).length}/${factResult.total}）`,
   ].join('\n')
-
   const slimMeasured = slim.measured && slim.slimChars !== null
   const slimLegacy = slim.legacy ? '；replay-slim:legacy（不计入本轮）' : ''
   const slimCell = slimMeasured
@@ -410,7 +388,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
       : slim.unregistered
         ? `本轮未登记（replay-slim roundId=${slim.roundId ?? '—'}）`
         : '未启用（缺清单缓存）'
-
   // 证据软点：三条固定标签由脚本必出（FR-09），AI §6 只作补充，不得替代
   const evidenceSoftPoints = [
     '- 证据软点：稳定性判定来源 —— 三变体 verdict 由编排方登记，非独立会话判定（本轮未改来源）。',
@@ -418,7 +395,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     `- 证据软点：复述派发口径 —— 复述默认 full / \`--mode slim\` 显式启用清单；本轮 fallback ${Array.isArray(slim.fallback) ? slim.fallback.length : 0} 条。`,
     `- 证据软点：稳定性比较字段 —— ${(runMeta?.stabilityCompareFields ?? MATERIAL_FIELDS).join('/')}（口径来源：run.json，version=${runMeta?.stabilityComparatorVersion ?? 'stability-fields: legacy'}）`,
   ].join('\n')
-
   const metricsSection = [
     ...tableLines({
       headers: ['指标', '值', '来源'],
@@ -436,17 +412,15 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
           : ['端到端总时长（轮次）', '未度量', 'run.json（rule-report --finish 写入）或 execution/round-meta.json（legacy）'],
         ['独立性与调度', `${independenceText}；peak（累计） ${peak ?? '—'}；已登记，不等于已审计`, { raw: 'understanding/runs、execution/runs+replays、manifest 的 stability 的 sessionId；execution/scheduling.json 的 peak' }],
         ['积分', budgetText, budget ? { raw: '被渲染报告目录的 budget.json（--init --budget 与 --add-credits 登记）' } : 'run.json（--init 时未给 --budget）'],
-        ['生成器指纹', genText, { raw: '<rule>/rule-hash.json 的 generatorSha256（tools/docgen/builders/cli.mjs + scripts/rule-eval/eval/rule-questions.mjs + scripts/rule-eval/eval/rule-baseline.mjs 内容哈希）' }],
+        ['生成器指纹', genText, { raw: '<rule>/rule-hash.json 的 generatorSha256（src/docgen/builders/cli.mjs + scripts/rule-eval/eval/rule-questions.mjs + scripts/rule-eval/eval/rule-baseline.mjs 内容哈希）' }],
       ],
     }),
   ].join('\n')
-
   const dimLine = (k, name) => [name, `${d[k].passed}/${d[k].total}`, { raw: '机器判定，逐题见 [§2](#sec2)' }]
   const caseScoringTable = tableLines({
     headers: ['用例评分项', '通过', '说明'],
     rows: [dimLine('R1', 'R1 用例理解度'), dimLine('R2', 'R2 形式执行'), dimLine('R3', 'R3 锚可解析')],
   }).join('\n')
-
   const countByScope = {
     common: cases.filter((c) => c.scope === 'common').length,
     specific: cases.filter((c) => c.scope === 'specific').length,
@@ -464,7 +438,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
       ['合计', total, `${d.R1.passed}/${d.R1.total}`, `${d.R2.passed}/${d.R2.total}`, `${d.R3.passed}/${d.R3.total}`],
     ],
   }).join('\n')
-
   const { judgeRows, writeRows } = buildTables(cases, answers, result)
   const rel = (p) => relative(root, p).replace(/\\/g, '/')
   const rerun = [
@@ -477,7 +450,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     '  --root . \\',
     `  --file ${rel(cfg.ruleFile)}`,
   ].join('\n')
-
   const overall = overallStatus(root, cfg.rule, result, factResult, { modelId, perfComplete }).status
   const status = statusWithGates({ strict, independence: independenceStats, incomplete, overall, slow: roundGates?.slow, inconsistent: roundGates?.inconsistent }).status
   const gatesNotes = []
@@ -503,7 +475,6 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     : null
   const performanceLine = performanceAttribution(root, cfg.rule, reportDir ?? '', modelId, roundGates, perfWindow)
   const perfOut = gatesNotes.length ? `${gatesNotes.join('\n')}\n${perfRows}` : perfRows
-
   const md = template
     .replaceAll('{{rule}}', cfg.rule)
     .replaceAll('{{totalCases}}', String(total))
@@ -533,19 +504,16 @@ export function renderReport({ cfg, root, result, cases, answers, version, gener
     .replaceAll('{{perfRows}}', perfOut)
   return md
 }
-
 const pad = (n) => String(n).padStart(2, '0')
 export function stamp(d = new Date()) {
   return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
 }
-
 const safeModelName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
 const shortHash = (s) => {
   let h = 0
   for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return h.toString(36).slice(0, 6)
 }
-
 /** 本轮主模型：理解度 manifest 里引用 run 出现次数最多的 modelId（旧口径；多模型枚举用 evaluatedModels） */
 export function primaryModel(root, rule) {
   const paths = locateReviewData(root, rule)
@@ -561,10 +529,8 @@ export function primaryModel(root, rule) {
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unknown'
 }
-
 /** run 的模型身份：run JSON 的 modelId 优先；legacy run 从目录 runs/<模型>/ 反推 */
 const runModelOf = (file, run) => run?.modelId ?? (basename(dirname(file)) !== 'runs' ? basename(dirname(file)) : undefined)
-
 /** manifest 中出现过的模型清单（spec 多模型 §4.3-2）：byModel 键枚举；旧单值 manifest 从 runIds 反推 */
 export function manifestModels(manifest, runsBase) {
   const models = new Set()
@@ -586,7 +552,6 @@ export function manifestModels(manifest, runsBase) {
   }
   return [...models].sort()
 }
-
 /** 单模型 manifest 视图：byModel 提到旧单值形态（status/runIds/runs 在题/任务键下、分数与计数在顶层）；旧单值 manifest 原样返回（spec 多模型 §3 兼容读取） */
 export function singleModelManifestView(manifest, modelId) {
   if (!manifest) return manifest
@@ -605,7 +570,6 @@ export function singleModelManifestView(manifest, modelId) {
   view.overall = vals.length > 0 && vals.every((x) => x.status === 'pass') ? 'pass' : 'fail'
   return view
 }
-
 /** 本轮有数据的模型清单（spec 多模型 §4.3-2）：读理解度 manifest */
 export function evaluatedModels(root, rule) {
   const paths = locateReviewData(root, rule)
@@ -613,7 +577,6 @@ export function evaluatedModels(root, rule) {
   if (!u) return []
   return manifestModels(u, join(paths.understanding, 'runs'))
 }
-
 /** 数据完整的模型（spec 多模型 §4.3-2）：questions.json 全部适用题已判 + tasks.json 全部任务已判（不硬编码题量） */
 export function completeModels(root, rule) {
   const paths = locateReviewData(root, rule)
@@ -630,7 +593,6 @@ export function completeModels(root, rule) {
     (m) => ok(u, 'questions', qids, m) && (!tids.length || ok(e, 'tasks', tids, m)),
   )
 }
-
 /**
  * 报告目录：给了 version → 三层 `<rule>/<version>/<roundId>/`（FR-10，新轮）；
  * 未给 version → legacy 平铺 `<stamp>-<rule>-four-dim/`（历史轮识别 / 兼容调用）。
@@ -640,7 +602,6 @@ export const reportDirFor = (root, rule, startedAt = new Date(), version) => {
   const s = stamp(new Date(startedAt))
   return version ? join(base, rule, version, s) : join(base, `${s}-${rule}-four-dim`)
 }
-
 /**
  * 版本级 index.md：列出该 version 下各轮报告链接；按 roundId 去重追加，原子写（tmp → rename）。
  * 读旧文件→合并的结构保证多轮并存时不覆盖；写失败由调用方决定是否降级。
@@ -671,7 +632,6 @@ export function writeVersionIndex(root, rule, version, now = new Date()) {
   renameSync(tmp, file)
   return file
 }
-
 /** 单模型报告路径：同一文件夹下 rule-four-dim-report-<model>.md；撞名用短哈希区分 */
 export function reportPathFor(dir, model) {
   const safe = safeModelName(model)
@@ -679,11 +639,9 @@ export function reportPathFor(dir, model) {
   if (existsSync(p)) p = join(dir, `rule-four-dim-report-${safe}-${shortHash(String(model))}.md`)
   return p
 }
-
 export function defaultReportPath(root, rule) {
   return reportPathFor(reportDirFor(root, rule), primaryModel(root, rule))
 }
-
 /** 库内题库/任务数据的位置（理解度 + 执行度） */
 export function locateReviewData(root, rule) {
   const base = ruleDataDirOf(rule, root)
@@ -695,10 +653,8 @@ export function locateReviewData(root, rule) {
     executionManifest: join(base, 'execution', 'manifest.json'),
   }
 }
-
 /** 读取损坏文件不抛：报告生成不得因 run.json / budget.json 坏掉而 exit 1 */
 const readJsonOrNull = (p) => readJsonSafe(p)
-
 /** 按 runId 在 runs/（模型单层或迁移前旧布局）里递归找 run 文件；跳过 round.json */
 function findRunFile(dir, runId) {
   if (!existsSync(dir)) return null
@@ -712,7 +668,6 @@ function findRunFile(dir, runId) {
   }
   return null
 }
-
 /** 报告总状态：语义可核前置门 + 理解度 + 执行度 + token 阈值；性能无阈值时不参与判定；modelId 给了按单模型视图判；perfComplete=false 直接 INCOMPLETE（spec §5.3 / AC12） */
 export function overallStatus(root, rule, result, factInput, { modelId, perfComplete = true } = {}) {
   if (!perfComplete) return { status: 'INCOMPLETE', ok: false }
@@ -760,9 +715,7 @@ const normAnswer = (a) => JSON.stringify([...new Set((a ?? []).map(String))].sor
 const relOf = (root, p) => relative(root, p).replace(/\\/g, '/')
 const fileUrl = (abs) => abs.replace(/\\/g, '/').replace(/^([A-Z]):/, (_, d) => `${d.toLowerCase()}:`)
 const fileLink = (root, abs, label) => `[${label ?? relOf(root, abs)}](file:///${fileUrl(abs)})`
-
 const KEY_VALIDITY = ['sourceQuote', 'counterexampleFlip', 'allowedRebuttal', 'humanSample']
-
 /** 语义可核：理解度的前置门（签署人非 author、效度四项齐、grounding 非空） */
 export function semanticGate(root, rule) {
   const q = readJsonIf(join(locateReviewData(root, rule).understanding, 'questions.json'))
@@ -777,7 +730,6 @@ export function semanticGate(root, rule) {
   }
   return { ok: bad.length === 0, total: q.cases.length, bad }
 }
-
 /** 事实为真（义务 7）：逐条写作用例复跑命令、核对引用内容 */
 export function factGate(root, cases, answers) {
   const rows = cases
@@ -791,7 +743,6 @@ export function factGate(root, cases, answers) {
   const bad = rows.filter((r) => !r.ok)
   return { ok: bad.length === 0, total: rows.length, bad, rows }
 }
-
 /** 复述瘦身（spec §13 口径）：读 execution/replay-slim.json；C/R 是成本门，Δ 与整份输入比是观察项 */
 export function replaySlimStats(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
@@ -813,12 +764,11 @@ export function replaySlimStats(root, rule, { modelId } = {}) {
   } else {
     legacy = true
   }
-  const ruleFile = join(root, 'rules', `${rule}.md`)
+  const ruleFile = join(root, 'output', 'rules', `${rule}.md`)
   const fullChars = existsSync(ruleFile) ? checklistChars(readFileSync(ruleFile, 'utf8')) : null
   const cacheFile = slim.checklistSha ? join(root, 'tmp', 'checklist-cache', `${slim.checklistSha}.txt`) : null
   const slimChars = cacheFile && existsSync(cacheFile) ? checklistChars(readFileSync(cacheFile, 'utf8')) : null
   const delta = fullChars !== null && slimChars !== null ? fullChars - slimChars : null
-
   // 观察项：按 manifest 当前 runIds 重建 full 输入；slim = full − Δ（答案与输出要求在两侧逐字相同）
   const manifest = readJsonIf(paths.executionManifest)
   // 兼容两种 manifest：byModel（runIds 在 models.<modelId> 下）与旧单值（runIds 在任务键下）
@@ -858,7 +808,6 @@ export function replaySlimStats(root, rule, { modelId } = {}) {
       wholeInputRatio = slimInputChars / fullInputChars
     }
   }
-
   return {
     measured: true,
     roundId,
@@ -876,7 +825,6 @@ export function replaySlimStats(root, rule, { modelId } = {}) {
     wholeInputRatio,
   }
 }
-
 /** 执行性能：取 execution/runs 中当前 specVersion 的 duration_ms（legacy 无版本不计），可按模型圈定；全 0 视为未度量 */
 export function performanceStats(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
@@ -895,7 +843,6 @@ export function performanceStats(root, rule, { modelId } = {}) {
   const pick = (p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1))]
   return { n: ds.length, measured: ds.some((v) => v > 0), p50: pick(0.5), p99: pick(0.99), mean: ds.reduce((a, b) => a + b, 0) / ds.length, durations: ds }
 }
-
 /** 批次计时探测：同 specVersion + modelId 圈定后，去重值过少即视为批次口径（不是个体耗时分布）；n<3 时无分布可言，不告警 */
 export function batchSuspect(durations) {
   const ds = (durations ?? []).map(Number).filter(Number.isFinite)
@@ -903,11 +850,9 @@ export function batchSuspect(durations) {
   const k = new Set(ds).size
   return { n, k, suspect: n >= 3 && k <= Math.max(2, Math.ceil(n / 3)) }
 }
-
 /** 稳定性问法个数：兼容数组与 manifest 里的 {variants:[...]} 两种形态 */
 export const stabilityCount = (stability) =>
   Array.isArray(stability) ? stability.length : (Array.isArray(stability?.variants) ? stability.variants.length : null)
-
 /** 报告用稳定性摘要：数组优先读 stabilitySummary，摘要缺失时从数组派生；旧对象保持原字段 */
 export function stabilityReportFlags(stability, summary) {
   if (Array.isArray(stability)) {
@@ -925,7 +870,6 @@ export function stabilityReportFlags(stability, summary) {
   const legacy = stability ?? {}
   return { valid: legacy.valid === true, determinismOnly: legacy.determinismOnly === true }
 }
-
 /** §6 事实块：五句固定句式，只放脚本能算的事实；AI 判断段不得复算其中数字 */
 export function renderFactBlock({ dims, submissions, specVersion, roundMeta, samples }) {
   const acc = submissions.filter((s) => s.outcome === 'accepted' && s.attempt === 1).length
@@ -943,7 +887,6 @@ export function renderFactBlock({ dims, submissions, specVersion, roundMeta, sam
     '<!-- fact-block:end -->',
   ].join('\n')
 }
-
 /** 端到端总时长（轮次）：execution/round-meta.json 里该模型、本轮的记录；文件缺失 / 无该模型 / durationMs 非正 / 不属于本轮 → null */
 export function roundMetaOf(root, rule, modelId, specVersion) {
   if (!modelId) return null
@@ -953,7 +896,6 @@ export function roundMetaOf(root, rule, modelId, specVersion) {
   if (specVersion && rec.specVersion !== specVersion) return null
   return rec
 }
-
 /**
  * 整轮时长取数（spec §4.2）：活动轮 run.json 的 durationMs 优先；
  * execution/round-meta.json 只作 legacy 回退（新流程 --init/--finish 不再写它）。
@@ -974,17 +916,13 @@ export function roundDurationOf(root, rule, modelId, specVersion) {
   const legacy = roundMetaOf(root, rule, modelId, specVersion)
   return legacy ? { ...legacy, source: 'execution/round-meta.json' } : null
 }
-
 /** 性能行的单源文案：有版本写本轮 specVersion，无版本注明含 legacy */
 export const perfScopeText = (version, n) => (version ? `本轮 specVersion=${version}，n=${n}` : `含 legacy 样本，n=${n}`)
-
 /** n<3 时 p99 等于最大值，报告追加提示 */
 export const p99Note = (perf) => (perf.measured && perf.n < 3 ? '（p99 仅供参考）' : '')
-
 /** 执行度分数的人读形态（通过项 / 应做项，na 已剔出分母） */
 export const execScoreText = (score) =>
   score && score.applicable > 0 ? `${score.passed}/${score.applicable}（${(score.rate * 100).toFixed(1)}%${score.na ? `；na ${score.na}` : ''}）` : '未判定'
-
 /** 单任务五项的人读形态 */
 function taskScoreText(taskScore) {
   if (!taskScore || taskScore.excluded) return '—（剔出分母）'
@@ -992,7 +930,6 @@ function taskScoreText(taskScore) {
   const na = values.filter((v) => v === 'na').length
   return `${values.filter((v) => v === true).length}/${values.length - na}${na ? `（na ${na}）` : ''}`
 }
-
 /** 作答侧 token 估算（token spec §5.3）：execution/runs + understanding/runs 的 tokenEstimate 加总，可按模型圈定；0 = 未度量 */
 export function answerTokenStats(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
@@ -1012,13 +949,11 @@ export function answerTokenStats(root, rule, { modelId } = {}) {
     tokenEstimate: sum('tokenEstimate'),
   }
 }
-
 /** 理解度人读形态：通过叶 / 适用叶；na 与未判定单列 */
 export const understandingScoreText = (score) =>
   score && score.applicable > 0
     ? `${score.passed}/${score.applicable} 叶（${(score.rate * 100).toFixed(1)}%${score.na ? `；na ${score.na} 叶` : ''}${score.unknown ? `；未判定 ${score.unknown} 叶` : ''}）`
     : '未判定'
-
 /** 理解度段：读 understanding/manifest.json + runs/ + matrix.json（spec §3.7） */
 export function buildUnderstandingSection(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
@@ -1073,7 +1008,6 @@ export function buildUnderstandingSection(root, rule, { modelId } = {}) {
     `- skipped：${(manifest.skipped ?? []).length ? manifest.skipped.join('、') : '无'}`,
   ].join('\n')
 }
-
 /** 执行度段：读 execution/manifest.json（spec §3.7） */
 export function buildExecutionSection(root, rule, { modelId } = {}) {
   const paths = locateReviewData(root, rule)
@@ -1109,7 +1043,6 @@ export function buildExecutionSection(root, rule, { modelId } = {}) {
     `- out-of-spec：${outOfSpec.length ? outOfSpec.join('、') : '无'}`,
   ].join('\n')
 }
-
 // ── 整轮状态机（spec §5.1）：--init / --finish / --abandon ──
 const failReport = (exitCode, message) => Object.assign(new Error(message), { exitCode })
 const DECIMAL_ARG = /^\d+(\.\d{1,2})?$/
@@ -1127,7 +1060,6 @@ const ruleDataDir = (root, rule) => ruleDataDirOf(rule, root)
 const evalRunFile = (root, rule) => evalRunPointer(rule, root)
 const readPointer = (root, rule) => readJsonIf(evalRunFile(root, rule))
 const sha256Of = (buf) => createHash('sha256').update(buf).digest('hex')
-
 /** 报告输出目录：指针指向的目录存在且轮未放弃时复用（进行中轮 / 已收尾轮单独重生成都落回原目录）；已放弃或无指针则新建带开始时间戳的目录（spec §4.2） */
 export function resolveReportDir(root, rule, now = new Date()) {
   const ptr = readPointer(root, rule)
@@ -1135,7 +1067,6 @@ export function resolveReportDir(root, rule, now = new Date()) {
   if (pointed && existsSync(pointed)) return pointed
   return reportDirFor(root, rule, now)
 }
-
 /** 非 git 仓库（测试 / 外部目录）不拦；仓内工作区脏则 exit 2（FR-02 清理前置门） */
 function assertGitCleanIfRepo(root) {
   const probe = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: root, encoding: 'utf8' })
@@ -1143,7 +1074,6 @@ function assertGitCleanIfRepo(root) {
   const st = spawnSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' })
   if (st.status !== 0 || st.stdout.trim()) throw failReport(2, '清理前置失败：git 工作区不干净，请先提交或 stash')
 }
-
 /** manifest.version 与 tasks.json 的 version 不一致 → 先清旧版本产物，保证 submissions 去前缀后不撞名（FR-02） */
 function prepareVersionArtifacts(root, rule) {
   const execDir = join(ruleDataDir(root, rule), 'execution')
@@ -1153,7 +1083,6 @@ function prepareVersionArtifacts(root, rule) {
   assertGitCleanIfRepo(root)
   cleanByVersion(execDir, tasksV)
 }
-
 export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, noBudget, now = new Date() }) {
   if (!model) throw failReport(2, '--model 必填')
   // 预算先校验：不合法时不建目录、不写指针与 budget.json
@@ -1176,7 +1105,7 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
       console.error(`清理遗留槽位失败：${e.message}`)
     }
   }
-  const ruleText = join(root, 'rules', `${rule}.md`)
+  const ruleText = join(root, 'output', 'rules', `${rule}.md`)
   if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
   // 生成器指纹严格校验：缺文件 → exit 2 且零落盘（spec §4.2）
@@ -1223,7 +1152,6 @@ export function initRun({ root = REPO_ROOT, rule, model, specVersion, budget, no
   writeMarker(markerFile, rule, sha, genSha)
   return { reportDir, startedAt: now.toISOString() }
 }
-
 /** 已收尾轮重开（spec §5.2 / AC13）：新目录 + 指针重置，旧目录零写入；指纹不一致 → exit 2 指路 clean/apply/重签 */
 export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, noBudget, now = new Date() }) {
   if (!model) throw failReport(2, '--model 必填')
@@ -1235,7 +1163,7 @@ export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, 
   if (!ptr.finishedAt) throw failReport(2, '活动轮不可 reopen：先 --finish 收尾或 --abandon 放弃')
   const sv = specVersion ?? ptr.specVersion
   if (!sv) throw failReport(2, '缺 specVersion：给 --spec-version')
-  const ruleText = join(root, 'rules', `${rule}.md`)
+  const ruleText = join(root, 'output', 'rules', `${rule}.md`)
   if (!existsSync(ruleText)) throw failReport(2, `找不到规则正文：rules/${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
   const markerFile = join(ruleDataDir(root, rule), 'rule-hash.json')
@@ -1286,7 +1214,6 @@ export function reopenRun({ root = REPO_ROOT, rule, model, specVersion, budget, 
   appendDeviation(join(ruleDataDir(root, rule), 'execution'), { kind: 'reopen', from: ptr.reportDir, to: relative(root, reportDir).replace(/\\/g, '/') })
   return { reportDir, from: ptr.reportDir }
 }
-
 export function abandonRun({ root = REPO_ROOT, rule }) {
   const ptrFile = evalRunFile(root, rule)
   if (!existsSync(ptrFile)) throw failReport(2, '没有可放弃的未完成轮')
@@ -1303,19 +1230,16 @@ export function abandonRun({ root = REPO_ROOT, rule }) {
   writeJsonFile(ptrFile, { ...ptr, abandoned: true })
   return { reportDir: join(root, ptr.reportDir) }
 }
-
 const budgetFileOf = (root, reportDir) => join(root, reportDir, 'budget.json')
 const round2 = (n) => Math.round(n * 100) / 100
 /** 积分只允许 > 0 且最多 2 位小数（用容差判整分，避开 0.1*100=10.000000000000002） */
 const validCredits = (c) => Number.isFinite(c) && c > 0 && Math.abs(c * 100 - Math.round(c * 100)) < 1e-9
-
 /** 活动轮的积分预算（budget.json）；无轮或未设预算返回 null */
 function activeBudget(root, rule) {
   const ptr = readPointer(root, rule)
   if (!ptr?.reportDir) return null
   return readJsonIf(budgetFileOf(root, ptr.reportDir))
 }
-
 /** 积分用量登记（spec §6）：只允许活动轮；首次跨 90% 写 warnedAt 并返回 warn */
 export function addCredits({ root = REPO_ROOT, rule, sessionId, credits, estimated, now = new Date() }) {
   const ptrFile = evalRunFile(root, rule)
@@ -1342,7 +1266,6 @@ export function addCredits({ root = REPO_ROOT, rule, sessionId, credits, estimat
   })
   return { spent, limit: state.limit, warn }
 }
-
 /**
  * 收尾前的积分门（FR-07）：超限**不再拒绝收尾**——停止派发由 slot-acquire 负责，
  * 已落账证据必须能收尾，报告标 INCOMPLETE + BUDGET_EXCEEDED；未启用预算放行。
@@ -1360,7 +1283,6 @@ export function budgetGate({ root = REPO_ROOT, rule }) {
     unmeasured: !(budget.entries ?? []).length,
   }
 }
-
 /**
  * 独立性汇总：每个 key 的 3 个 sessionId 两两互异且非空才算已证明；
  * 类名固定 under / exec / replay / stability，未证明的以 `<类>:<key>` 点名。
@@ -1383,7 +1305,6 @@ export function independenceSummary({ under = {}, exec = {}, replay = {}, stabil
   }
   return { proven, total, unproven }
 }
-
 /** 报告总状态门（spec §5.3）：未闭合区间 → INCOMPLETE；strict 轮独立性未证明 → INCOMPLETE；否则沿用 overall */
 export function statusWithGates({ strict = false, independence, incomplete = false, overall, slow = false, inconsistent = false }) {
   if (incomplete === true || inconsistent === true) return { status: 'INCOMPLETE' }
@@ -1391,7 +1312,6 @@ export function statusWithGates({ strict = false, independence, incomplete = fal
   if (strict === true && (independence?.proven ?? 0) < (independence?.total ?? 0)) return { status: 'INCOMPLETE' }
   return { status: overall }
 }
-
 /** 按 key 聚合最近 3 份记录的 sessionId（executedAt 倒序，同刻按 runId 倒序） */
 function recentSessionsBy(entries, keyOf) {
   const groups = new Map()
@@ -1414,7 +1334,6 @@ function recentSessionsBy(entries, keyOf) {
   }
   return out
 }
-
 /** 独立性取数：按应检对象播种，再用记录覆盖；理解度按 questionId，执行度/复述/稳定性按任务 id，压力题不参与 */
 export function collectIndependence(root, rule, modelId) {
   const paths = locateReviewData(root, rule)
@@ -1467,21 +1386,18 @@ export function collectIndependence(root, rule, modelId) {
   }
   return { under, exec, replay, stability }
 }
-
 const SPAN_KINDS = [
   ['understanding', 'understanding'],
   ['execution', 'exec'],
   ['replay', 'replay'],
   ['stability', 'stability'],
 ]
-
 /** 新路径各 kind 的区间点：understanding 落 <rule>/understanding/timing，其余落 <rule>/execution/timing */
 const intervalPointsOf = (base, kind, { modelId, roundId }) => {
   if (!modelId || !roundId) return []
   const dir = kind === 'understanding' ? join(base, 'understanding') : join(base, 'execution')
   return readIntervals(dir, { modelId, roundId, kind }).flatMap((r) => (Array.isArray(r?.intervals) ? r.intervals : []))
 }
-
 /**
  * 分段时长：新路径按 (modelId, roundId, kind) 取会话区间并集；
  * start = 最早 startedAt，end = 最晚 endedAt。任一会话有未闭合区间时该段置 null（报告写「未完成」）。
@@ -1538,7 +1454,6 @@ export function segmentSpans({ root, rule, modelId, roundId, now = new Date(), l
   }
   return { spans, incomplete, legacy: usedLegacy, clamped, inconsistent }
 }
-
 /** 本轮峰值并发（spec §5.3）：按 acquire/release 事件扫描线；at 非法/缺失 → null */
 export function roundPeakOf(events, startMs, endMs) {
   if (!Array.isArray(events)) return null
@@ -1558,7 +1473,6 @@ export function roundPeakOf(events, startMs, endMs) {
   }
   return peak
 }
-
 /** 本轮门值（spec §5.3）：roundMs / peak / SLOW / clamped / inconsistent */
 export function roundGates(root, rule, reportDir) {
   const run = readJsonOrNull(join(reportDir, 'run.json'))
@@ -1598,7 +1512,6 @@ export function roundGates(root, rule, reportDir) {
   const timeouts = (Array.isArray(dev?.items) ? dev.items : []).filter((i) => i?.kind === 'session-timeout').length
   return { roundMs, peak, slow, clamped, inconsistent, duplicate, timeouts }
 }
-
 /** §5 实测耗时五行；任一段缺失写「未完成」 */
 export function renderPerfRows(run, spans) {
   const fmt = (ms) => (ms == null ? '未完成' : `${(ms / 60000).toFixed(1)} 分钟（${ms}ms）`)
@@ -1610,14 +1523,12 @@ export function renderPerfRows(run, spans) {
     `| 稳定性 | ${fmt(spans.stability?.ms)} | execution/timing |`,
   ].join('\n')
 }
-
 /** 活动轮的 run.json（含 finish 写入的 durationMs）；无轮或无 run.json 返回 null */
 function activeRunMeta(root, rule) {
   const ptr = readPointer(root, rule)
   if (!ptr) return null
   return readJsonIf(join(root, ptr.reportDir, 'run.json'))
 }
-
 /** 单模型报告生成（spec §2.1）：--finish 与普通 CLI 共用，避免两套渲染逻辑（P2-27） */
 export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath, result: preResult, fact: preFact }) {
   const cfg = locateConfig(root, rule)
@@ -1680,7 +1591,6 @@ export function generateReports({ root = REPO_ROOT, rule, outDir, model, outPath
   }).status
   return { out, status, ok: overall.ok && status !== 'INCOMPLETE', gates }
 }
-
 export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   const ptrFile = evalRunFile(root, rule)
   if (!existsSync(ptrFile)) throw failReport(2, '没有未完成轮：先跑 node scripts/rule-eval/eval/rule-report.mjs --init')
@@ -1688,7 +1598,7 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   if (ptr.finishedAt) throw failReport(2, '本轮已收尾：先跑 --init 开新轮')
   if (ptr.abandoned) throw failReport(2, '本轮已放弃：先跑 --init 开新轮')
   // 指纹门（spec §4.3）：先于预算门校验；旧 marker 无 generatorSha256 → legacy 跳过并记偏差
-  const ruleText = join(root, 'rules', `${rule}.md`)
+  const ruleText = join(root, 'output', 'rules', `${rule}.md`)
   const sha = sha256Of(readFileSync(ruleText))
   const marker = readJsonIf(join(ruleDataDir(root, rule), 'rule-hash.json'))
   if (!marker || marker.sha256 !== sha) throw failReport(2, '规则正文已变：请重开本轮（--abandon 后 --init）')
@@ -1740,7 +1650,6 @@ export function finishRun({ root = REPO_ROOT, rule, model, now = new Date() }) {
   }
   return { reportDir, startedAt: ptr.startedAt, finishedAt: now.toISOString(), durationMs, reports, indexFile }
 }
-
 function parseArgs(argv) {
   const opts = { root: REPO_ROOT }
   for (let i = 0; i < argv.length; i++) {
@@ -1763,7 +1672,6 @@ function parseArgs(argv) {
   }
   return opts
 }
-
 export function main(argv = process.argv.slice(2)) {
   try {
     const opt = parseArgs(argv)
@@ -1814,7 +1722,6 @@ export function main(argv = process.argv.slice(2)) {
       // spec §4.1：--finish 只认 0 成功 / 2 前置缺失；评测结论由报告状态承载，不改本命令退出码
       return 0
     }
-
     const cfg = locateConfig(opt.root, opt.rule)
     assertReady(cfg)
     const { cases, answers } = loadInputs(cfg)
@@ -1855,6 +1762,5 @@ export function main(argv = process.argv.slice(2)) {
     return Number.isInteger(e.exitCode) ? e.exitCode : (e.code === 'NOT_READY' ? 2 : 1)
   }
 }
-
 const isCli = isMainModule(import.meta.url)
 if (isCli) process.exit(main())

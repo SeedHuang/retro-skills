@@ -12,7 +12,7 @@
 
 ## 与 policy 的关系（单一来源）
 
-- 档位事实只在 `tools/docgen/builders/agents/policy/definitions/tiers.mjs`：`producer` / `command` / `readOnly` / …。
+- 档位事实只在 `src/docgen/builders/agents/policy/definitions/tiers.mjs`：`producer` / `command` / `readOnly` / …。
 - `seat.tier` 必须是该席 policy 推导出的档位；不一致报 `TIER_MISMATCH`。
 - 渲染出的 `tools:` 行直接取 `TIERS[seat.tier]`，模型里不写工具数组。
 - 写范围必须等于 `seat.artifacts`（集合与顺序都一致），否则报 `WRITE_SCOPE_MISMATCH`。

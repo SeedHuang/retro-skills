@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { splitRow } from '../../../tools/execution-matrix/markdown-rows.mjs'
+import { splitRow } from '../../../src/execution-matrix/markdown-rows.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -17,10 +17,10 @@ const RULE = 'evidence-before-conclusion'
 /** 临时 root：复制题库（packet 需要 question.md，ingest/report 需要 questions.json） */
 function mkRoot() {
   const root = mkdtempSync(join(tmpdir(), 'rule-cross-'))
-  const und = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding')
+  const und = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding')
   mkdirSync(und, { recursive: true })
   for (const f of ['question.md', 'questions.json']) {
-    copyFileSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', f), join(und, f))
+    copyFileSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', f), join(und, f))
   }
   return root
 }
@@ -90,7 +90,7 @@ test('未 packet 直接 ingest → exit 2 且不写 cross-model.json（AC14）',
     assert.match(r.stderr, /缺跨模型开始时间/)
     assert.match(r.stderr, /packet --model M1/)
     assert.equal(existsSync(join(root, 'cross-model.json')), false)
-    const dev = JSON.parse(readFileSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'deviations.json'), 'utf8'))
+    const dev = JSON.parse(readFileSync(join(root, 'data', 'docgen', 'models', 'rules', 'jsons', RULE, 'execution', 'deviations.json'), 'utf8'))
     assert.equal(dev.items.at(-1).kind, 'missing-start')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })

@@ -1,15 +1,15 @@
 // skill 判据检查器：复用判据引擎的 schema / judge，不复制判定语义。
-// 数据：tools/docgen/models/skills/<skill>.json + <skill>.testcase.json
+// 数据：data/docgen/models/skills/<skill>.json + <skill>.testcase.json
 // 输出：首行 `skill-criteria N 条 / 绿 M / 红 K`；末行 `skill-criteria ok`；红档 exit 1。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { check, checkTestcase, judge } from '../../../tools/docgen/models/rules/types/schema.mjs'
+import { check, checkTestcase, judge } from '../../../src/docgen/models/rules/types/schema.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
 const ROOT = REPO
 const SKILLS_DIR = process.env.SKILL_CRITERIA_DIR
   ? resolve(process.env.SKILL_CRITERIA_DIR)
-  : join(ROOT, 'tools', 'docgen', 'models', 'skills')
+  : join(ROOT, 'data', 'docgen', 'models', 'skills')
 const strip = (t) => t.replace(/^\uFEFF/, '')
 const loadJson = (p) => JSON.parse(strip(readFileSync(p, 'utf8')))
 
@@ -21,7 +21,7 @@ let red = 0
 
 if (!existsSync(SKILLS_DIR)) {
   console.log('skill-criteria 0 条 / 绿 0 / 红 0')
-  console.error(`[skill-criteria] tools/docgen/models/skills SkillDirMissing：目录不存在：${SKILLS_DIR}`)
+  console.error(`[skill-criteria] data/docgen/models/skills SkillDirMissing：目录不存在：${SKILLS_DIR}`)
   console.log('skill-criteria fail')
   process.exit(1)
 }

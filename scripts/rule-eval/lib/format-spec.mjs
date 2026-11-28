@@ -8,7 +8,7 @@ import { REPO } from '../../common/lib/repo-root.mjs'
 /** 执行者可写的要素键（其余一律由脚本派生） */
 export const ELEMENT_KEYS = ['hasNumbers', 'numbersCommand', 'lookupHit', 'missReport', 'anchor', 'commandOutputFirstLine', 'anchorQuote', 'applicability', 'target', 'claimSubject', 'claimValue', 'authorization']
 
-const FORMAT_SPEC_FILE = join(REPO, 'tools', 'docgen', 'models', 'rules', 'evals', 'common', 'format-spec.json')
+const FORMAT_SPEC_FILE = join(REPO, 'data', 'docgen', 'models', 'rules', 'evals', 'common', 'format-spec.json')
 
 function loadFormatSpec() {
   if (!existsSync(FORMAT_SPEC_FILE)) throw new Error(`缺作答格式配置：${FORMAT_SPEC_FILE}`)

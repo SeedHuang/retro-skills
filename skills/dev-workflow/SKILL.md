@@ -61,7 +61,11 @@ description: 当任务要走「需求 → 技术设计 → 计划门 → 实现 
 
 `node scripts/dev-workflow/checks/scope-sweep.mjs --check`
 
+两条命令的参数、返回值与退出码以 `--help` 为准；本文只给默认调用。
+
 判据：前者 `tasks N rows R bad 0` 且末行 `gate-record ok`；后者 exit 0（`sweep ok`）。任一不满足 = 本技能未过，不得进入下一段。
+
+**项目策略**：任务账目录、段表「谁签」、上限阈值、回扫配置与评审目录都在项目根的 `.dev-workflow.json`；缺该文件时用脚本默认值（与本仓取值一致）。换项目只换配置，不改脚本。
 
 ## 取证调度
 

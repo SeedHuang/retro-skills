@@ -31,13 +31,13 @@ function fixture({ ready = true } = {}) {
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, text)
   }
-  write('rules/demo.md', '# demo\n')
+  write('output/rules/demo.md', '# demo\n')
   write('skills/rule-eval/assets/report-template.md', TEMPLATE)
-  write('tools/docgen/models/rules/evals/common/cases.json', JSON.stringify({ cases: [{ id: 'M1', kind: 'judge', scenario: '判断示例', expect: { trigger: 'yes', verdict: 'pass', violations: [] } }] }))
-  write('tools/docgen/models/rules/jsons/demo/eval/cases.json', JSON.stringify({ cases: [{ id: 'W1', kind: 'write', scenario: '写作示例', require: { anchor: 'path', applicability: true, target: true } }] }))
+  write('data/docgen/models/rules/evals/common/cases.json', JSON.stringify({ cases: [{ id: 'M1', kind: 'judge', scenario: '判断示例', expect: { trigger: 'yes', verdict: 'pass', violations: [] } }] }))
+  write('data/docgen/models/rules/jsons/demo/eval/cases.json', JSON.stringify({ cases: [{ id: 'W1', kind: 'write', scenario: '写作示例', require: { anchor: 'path', applicability: true, target: true } }] }))
   if (ready) {
-    write('tools/docgen/models/rules/evals/common/answers.json', JSON.stringify({ answers: [{ id: 'M1', trigger: 'yes', verdict: 'pass', violations: [] }] }))
-    write('tools/docgen/models/rules/jsons/demo/eval/answers.json', JSON.stringify({ answers: [{ id: 'W1', anchor: 'rules/demo.md:1', anchorQuote: '# demo', conclusion: 'demo 文件第 1 行是 # demo', claimSubject: 'demo', claimValue: '# demo', applicability: '本仓', target: '演示' }] }))
+    write('data/docgen/models/rules/evals/common/answers.json', JSON.stringify({ answers: [{ id: 'M1', trigger: 'yes', verdict: 'pass', violations: [] }] }))
+    write('data/docgen/models/rules/jsons/demo/eval/answers.json', JSON.stringify({ answers: [{ id: 'W1', anchor: 'output/rules/demo.md:1', anchorQuote: '# demo', conclusion: 'demo 文件第 1 行是 # demo', claimSubject: 'demo', claimValue: '# demo', applicability: '本仓', target: '演示' }] }))
   }
   return root
 }
@@ -62,7 +62,7 @@ test('locateConfig 指向两池、快照与 rule 文件', () => {
   const root = fixture()
   try {
     const cfg = locateConfig(root, 'demo')
-    assert.equal(cfg.ruleFile, join(root, 'rules', 'demo.md'))
+    assert.equal(cfg.ruleFile, join(root, 'output', 'rules', 'demo.md'))
     assert.match(cfg.commonCases, /evals[\\/]common[\\/]cases\.json$/)
     assert.match(cfg.cases, /jsons[\\/]demo[\\/]eval[\\/]cases\.json$/)
     assert.match(cfg.snapshot, /evals[\\/]results[\\/]demo\.json$/)
@@ -85,7 +85,7 @@ test('loadInputs 合并两池并标 scope', () => {
   try {
     const { cases, answers } = loadInputs(locateConfig(root, 'demo'))
     assert.deepEqual(cases.map((c) => [c.id, c.scope]), [['M1', 'common'], ['W1', 'specific']])
-    assert.equal(answers.get('W1').anchor, 'rules/demo.md:1')
+    assert.equal(answers.get('W1').anchor, 'output/rules/demo.md:1')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -136,7 +136,7 @@ test('报告 §5：同版本 9 份同值告警；跨版本不计入同批', () =
     const cfg = locateConfig(root, 'demo')
     const { cases, answers } = loadInputs(cfg)
     const render = () => renderReport({ cfg, root, result: RESULT, cases, answers, version: 'v9', generatedAt: '2026-11-21T00:00:00Z', snapshotPath: cfg.snapshot, model: 'test-model', modelId: 'test-model' })
-    const exec = join(root, 'tools/docgen/models/rules/jsons/demo/execution')
+    const exec = join(root, 'data/docgen/models/rules/jsons/demo/execution')
     const runs = join(exec, 'runs')
     mkdirSync(runs, { recursive: true })
     writeFileSync(join(exec, 'manifest.json'), JSON.stringify({ rule: 'demo', version: 'v9', overall: 'fail', skipped: [], tasks: {} }))
@@ -160,7 +160,7 @@ test('报告 §5：duration_ms 全为 0（未度量）时不报「疑似批次�
   try {
     const cfg = locateConfig(root, 'demo')
     const { cases, answers } = loadInputs(cfg)
-    const exec = join(root, 'tools/docgen/models/rules/jsons/demo/execution')
+    const exec = join(root, 'data/docgen/models/rules/jsons/demo/execution')
     const runs = join(exec, 'runs')
     mkdirSync(runs, { recursive: true })
     writeFileSync(join(exec, 'manifest.json'), JSON.stringify({ rule: 'demo', version: 'v9', overall: 'fail', skipped: [], tasks: {} }))
@@ -208,7 +208,7 @@ test('renderFactBlock：五句固定句式 + 标记；缺失/不一致走兜底'
 test('§6 事实块复述计数：按 run 反查版本/模型，不依赖目录名转义', () => {
   const root = fixture()
   try {
-    const base = 'tools/docgen/models/rules/jsons/demo/execution'
+    const base = 'data/docgen/models/rules/jsons/demo/execution'
     const put = (rel, obj) => {
       const p = join(root, rel)
       mkdirSync(dirname(p), { recursive: true })
@@ -229,7 +229,7 @@ test('§6 事实块复述计数：按 run 反查版本/模型，不依赖目录�
 test('§6 事实块稳定性样本：按 manifest 实际任务键取，不硬编码 T01–T03', () => {
   const root = fixture()
   try {
-    const base = 'tools/docgen/models/rules/jsons/demo/execution'
+    const base = 'data/docgen/models/rules/jsons/demo/execution'
     const put = (rel, obj) => {
       const p = join(root, rel)
       mkdirSync(dirname(p), { recursive: true })
@@ -277,7 +277,7 @@ test('§1 执行性能含整轮端到端时长（round-meta）', () => {
 test('总状态接线：一次通过门与两维 100% 放行线', () => {
   const root = fixture()
   try {
-    const base = 'tools/docgen/models/rules/jsons/demo'
+    const base = 'data/docgen/models/rules/jsons/demo'
     const put = (rel, obj) => {
       const p = join(root, rel)
       mkdirSync(dirname(p), { recursive: true })
@@ -286,8 +286,8 @@ test('总状态接线：一次通过门与两维 100% 放行线', () => {
     const valid = { validity: { sourceQuote: true, counterexampleFlip: true, allowedRebuttal: true, humanSample: true } }
     put(`${base}/understanding/questions.json`, {
       cases: [
-        { id: 'C01', covers: ['L-A'], grounding: ['rules/demo.md:1'], keySignature: { signer: 'u', author: 'a', ...valid } },
-        { id: 'C02', covers: ['L-B'], grounding: ['rules/demo.md:1'], keySignature: { signer: 'u', author: 'a', ...valid } },
+        { id: 'C01', covers: ['L-A'], grounding: ['output/rules/demo.md:1'], keySignature: { signer: 'u', author: 'a', ...valid } },
+        { id: 'C02', covers: ['L-B'], grounding: ['output/rules/demo.md:1'], keySignature: { signer: 'u', author: 'a', ...valid } },
       ],
     })
     put(`${base}/understanding/leaves.json`, { rule: 'demo', leaves: [{ leafId: 'L-A' }, { leafId: 'L-B' }] })
@@ -351,7 +351,7 @@ test('事实门：anchorQuote 与原文不符判未过', () => {
 test('四维口径：语义可核前置门与执行性能统计', () => {
   const root = fixture()
   try {
-    const base = 'tools/docgen/models/rules/jsons/demo'
+    const base = 'data/docgen/models/rules/jsons/demo'
     const put = (rel, obj) => {
       const p = join(root, rel)
       mkdirSync(dirname(p), { recursive: true })
@@ -361,12 +361,12 @@ test('四维口径：语义可核前置门与执行性能统计', () => {
 
     const valid = { validity: { sourceQuote: true, counterexampleFlip: true, allowedRebuttal: true, humanSample: true } }
     put(`${base}/understanding/questions.json`, {
-      cases: [{ id: 'C01', grounding: ['rules/demo.md:1'], keySignature: { signer: 'u', author: 'u', ...valid } }],
+      cases: [{ id: 'C01', grounding: ['output/rules/demo.md:1'], keySignature: { signer: 'u', author: 'u', ...valid } }],
     })
     assert.deepEqual(semanticGate(root, 'demo').bad, ['C01:签署'])
 
     put(`${base}/understanding/questions.json`, {
-      cases: [{ id: 'C01', grounding: ['rules/demo.md:1'], keySignature: { signer: 'u', author: 'a', ...valid } }],
+      cases: [{ id: 'C01', grounding: ['output/rules/demo.md:1'], keySignature: { signer: 'u', author: 'a', ...valid } }],
     })
     assert.equal(semanticGate(root, 'demo').ok, true)
 
@@ -382,7 +382,7 @@ test('四维口径：语义可核前置门与执行性能统计', () => {
 test('作答侧 token 估算：tokenEstimate 加总，0 视为未度量', () => {
   const root = fixture()
   try {
-    const base = 'tools/docgen/models/rules/jsons/demo'
+    const base = 'data/docgen/models/rules/jsons/demo'
     const put = (rel, obj) => {
       const p = join(root, rel)
       mkdirSync(dirname(p), { recursive: true })
@@ -404,7 +404,7 @@ test('理解度/执行度段：读 manifest 渲染状态、3/3、覆盖率、结
       mkdirSync(dirname(p), { recursive: true })
       writeFileSync(p, JSON.stringify(obj, null, 2))
     }
-    const base = 'tools/docgen/models/rules/jsons/demo'
+    const base = 'data/docgen/models/rules/jsons/demo'
     const runIds = ['C01-20261116-01', 'C01-20261116-02', 'C01-20261116-03']
     put(`${base}/understanding/manifest.json`, {
       rule: 'demo',
@@ -436,7 +436,7 @@ test('理解度/执行度段：读 manifest 渲染状态、3/3、覆盖率、结
 
     assert.equal(
       locateReviewData(root, 'demo').understandingManifest,
-      join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'manifest.json'),
+      join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'manifest.json'),
     )
     const u = buildUnderstandingSection(root, 'demo')
     assert.match(u, /\| C01 \| pass \| 是 \| 1 \|/)
@@ -489,7 +489,7 @@ test('performanceStats：只统计当前 specVersion', () => {
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, JSON.stringify(obj))
   }
-  const base = 'tools/docgen/models/rules/jsons/demo/execution'
+  const base = 'data/docgen/models/rules/jsons/demo/execution'
   put(`${base}/manifest.json`, { rule: 'demo', version: 'v5', tasks: {} })
   put(`${base}/runs/20261117/legacy.json`, { runId: 'T01-20261117-01', duration_ms: 0 })
   put(`${base}/runs/20261118/DeepSeek/a.json`, { runId: 'T01-20261118-01', specVersion: 'v5', duration_ms: 100 })
@@ -515,8 +515,8 @@ test('replaySlimStats：读 replay-slim.json，按 sha 取清单，ratio = 清�
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, text)
   }
-  put('rules/demo.md', `# demo\n\n${'义务正文'.repeat(100)}\n`)
-  put('tools/docgen/models/rules/jsons/demo/execution/replay-slim.json', JSON.stringify({ used: false, checklistSha: 'abc', fallback: [{ version: 'v1', reason: 'x', at: 't' }] }))
+  put('output/rules/demo.md', `# demo\n\n${'义务正文'.repeat(100)}\n`)
+  put('data/docgen/models/rules/jsons/demo/execution/replay-slim.json', JSON.stringify({ used: false, checklistSha: 'abc', fallback: [{ version: 'v1', reason: 'x', at: 't' }] }))
   put('tmp/checklist-cache/abc.txt', 'o1 有出处\no2 适用范围\n')
   try {
     const s = replaySlimStats(root, 'demo')
@@ -531,8 +531,8 @@ test('replaySlimStats：读 replay-slim.json，按 sha 取清单，ratio = 清�
     assert.equal(s.inputs, 0)
     assert.equal(s.wholeInputRatio, null, '缺 manifest/run 时观察项未度量')
 
-    put('tools/docgen/models/rules/jsons/demo/execution/manifest.json', JSON.stringify({ tasks: { T01: { runIds: ['T01-20261118-10'] } } }))
-    put('tools/docgen/models/rules/jsons/demo/execution/runs/DeepSeek/T01-20261118-10.json', JSON.stringify({ runId: 'T01-20261118-10', taskId: 'T01', answer: { anchor: 'rules/demo.md:1' } }))
+    put('data/docgen/models/rules/jsons/demo/execution/manifest.json', JSON.stringify({ tasks: { T01: { runIds: ['T01-20261118-10'] } } }))
+    put('data/docgen/models/rules/jsons/demo/execution/runs/DeepSeek/T01-20261118-10.json', JSON.stringify({ runId: 'T01-20261118-10', taskId: 'T01', answer: { anchor: 'output/rules/demo.md:1' } }))
     const o = replaySlimStats(root, 'demo')
     assert.equal(o.inputs, 1)
     assert.ok(o.fullInputChars > 0)
@@ -542,7 +542,7 @@ test('replaySlimStats：读 replay-slim.json，按 sha 取清单，ratio = 清�
     assert.equal(replaySlimStats(root, 'demo', { modelId: 'DeepSeek' }).inputs, 1)
 
     // byModel manifest：runIds 在 models.<modelId> 下，按模型取数（此前只读 t.runIds 会误判未度量）
-    put('tools/docgen/models/rules/jsons/demo/execution/manifest.json', JSON.stringify({ tasks: { T01: { models: { DeepSeek: { runIds: ['T01-20261118-10'] } } } } }))
+    put('data/docgen/models/rules/jsons/demo/execution/manifest.json', JSON.stringify({ tasks: { T01: { models: { DeepSeek: { runIds: ['T01-20261118-10'] } } } } }))
     const bm = replaySlimStats(root, 'demo', { modelId: 'DeepSeek' })
     assert.equal(bm.inputs, 1)
     assert.equal(bm.wholeInputRatio, bm.slimInputChars / bm.fullInputChars)
@@ -568,28 +568,28 @@ function multiModelFixture() {
   }
   const uEntry = (status) => ({ status, runIds: [], attempts: 3, reasons: [] })
   const models = { DeepSeek: { statusCounts: { pass: 2 }, understandingScore: { passed: 2, failed: 0, applicable: 2, rate: 1 } }, GLM: { statusCounts: { failed: 2 }, understandingScore: { passed: 0, failed: 2, applicable: 2, rate: 0 } } }
-  write('tools/docgen/models/rules/jsons/demo/understanding/manifest.json', {
+  write('data/docgen/models/rules/jsons/demo/understanding/manifest.json', {
     rule: 'demo', version: 'v2', overall: 'fail', skipped: [], nodes: {},
     questions: { C01: { models: { DeepSeek: uEntry('pass'), GLM: uEntry('failed') } }, C02: { models: { DeepSeek: uEntry('pass'), GLM: uEntry('failed') } } },
     models,
   })
-  write('tools/docgen/models/rules/jsons/demo/execution/manifest.json', {
+  write('data/docgen/models/rules/jsons/demo/execution/manifest.json', {
     rule: 'demo', version: 'v8', overall: 'fail', skipped: [],
     tasks: { T01: { models: { DeepSeek: { status: 'pass', runIds: [], runs: [], firstPass: true, submissionCount: 3 }, GLM: { status: 'failed', runIds: [], runs: [], firstPass: true, submissionCount: 3 } } } },
     models: { DeepSeek: { statusCounts: { pass: 1 }, executionScore: { passed: 5, applicable: 5, na: 0, rate: 1 } }, GLM: { statusCounts: { failed: 1 }, executionScore: { passed: 0, applicable: 5, na: 0, rate: 0 } } },
   })
-  write('tools/docgen/models/rules/jsons/demo/understanding/questions.json', { rule: 'demo', cases: [{ id: 'C01' }, { id: 'C02' }] })
-  write('tools/docgen/models/rules/jsons/demo/execution/tasks.json', { rule: 'demo', version: 'v8', tasks: [{ id: 'T01' }] })
+  write('data/docgen/models/rules/jsons/demo/understanding/questions.json', { rule: 'demo', cases: [{ id: 'C01' }, { id: 'C02' }] })
+  write('data/docgen/models/rules/jsons/demo/execution/tasks.json', { rule: 'demo', version: 'v8', tasks: [{ id: 'T01' }] })
   // 各模型一份带 token 的 run（防串账断言用）
-  write('tools/docgen/models/rules/jsons/demo/understanding/runs/20261120-v2/DeepSeek/C01-20261120-01.json', { runId: 'C01-20261120-01', modelId: 'DeepSeek', specVersion: 'v2', contextId: 'd1', tokenEstimate: 100, promptChars: 300, completionChars: 100 })
-  write('tools/docgen/models/rules/jsons/demo/understanding/runs/20261120-v2/GLM/C01-20261120-01.json', { runId: 'C01-20261120-01b', modelId: 'GLM', specVersion: 'v2', contextId: 'g1', tokenEstimate: 40, promptChars: 120, completionChars: 40 })
+  write('data/docgen/models/rules/jsons/demo/understanding/runs/20261120-v2/DeepSeek/C01-20261120-01.json', { runId: 'C01-20261120-01', modelId: 'DeepSeek', specVersion: 'v2', contextId: 'd1', tokenEstimate: 100, promptChars: 300, completionChars: 100 })
+  write('data/docgen/models/rules/jsons/demo/understanding/runs/20261120-v2/GLM/C01-20261120-01.json', { runId: 'C01-20261120-01b', modelId: 'GLM', specVersion: 'v2', contextId: 'g1', tokenEstimate: 40, promptChars: 120, completionChars: 40 })
   return root
 }
 
 test('singleModelManifestView：byModel 提到单值形态；模型间互不串（AC5 前置）', () => {
   const root = multiModelFixture()
   try {
-    const u = JSON.parse(readFileSync(join(root, 'tools/docgen/models/rules/jsons/demo/understanding/manifest.json'), 'utf8'))
+    const u = JSON.parse(readFileSync(join(root, 'data/docgen/models/rules/jsons/demo/understanding/manifest.json'), 'utf8'))
     const d = singleModelManifestView(u, 'DeepSeek')
     assert.equal(d.questions.C01.status, 'pass')
     assert.equal(d.questions.C02.status, 'pass')
@@ -620,7 +620,7 @@ test('manifestModels / evaluatedModels：byModel 枚举两模型（TC-REP-01 前
 test('completeModels：缺任务判定的模型被剔出（TC-REP-03）', () => {
   const root = multiModelFixture()
   try {
-    const p = join(root, 'tools/docgen/models/rules/jsons/demo/execution/manifest.json')
+    const p = join(root, 'data/docgen/models/rules/jsons/demo/execution/manifest.json')
     const e = JSON.parse(readFileSync(p, 'utf8'))
     delete e.tasks.T01.models.GLM
     writeFileSync(p, JSON.stringify(e, null, 2))
@@ -677,7 +677,7 @@ test('buildUnderstandingSection / buildExecutionSection：--model 视图只含�
 
 test('buildExecutionSection：stability 数组按摘要/派生显示，不落「不一致」', () => {
   const root = multiModelFixture()
-  const manifestPath = join(root, 'tools/docgen/models/rules/jsons/demo/execution/manifest.json')
+  const manifestPath = join(root, 'data/docgen/models/rules/jsons/demo/execution/manifest.json')
   const rowOf = () => buildExecutionSection(root, 'demo', { modelId: 'DeepSeek' }).split('\n').find((l) => l.startsWith('| T01 |'))
   const writeStability = (stability, summary) => {
     const doc = JSON.parse(readFileSync(manifestPath, 'utf8'))
@@ -709,8 +709,8 @@ test('buildExecutionSection：stability 数组按摘要/派生显示，不落「
 
 // ── 端到端总时长（§5 渲染）：round-meta.json 单模型圈定 ──
 
-const ROUND_META_REL = 'tools/docgen/models/rules/jsons/demo/execution/round-meta.json'
-const EXEC_MANIFEST_REL = 'tools/docgen/models/rules/jsons/demo/execution/manifest.json'
+const ROUND_META_REL = 'data/docgen/models/rules/jsons/demo/execution/round-meta.json'
+const EXEC_MANIFEST_REL = 'data/docgen/models/rules/jsons/demo/execution/manifest.json'
 
 function putExecManifest(root, version) {
   const p = join(root, EXEC_MANIFEST_REL)
@@ -735,22 +735,22 @@ const CLI = fileURLToPath(new URL('./rule-report.mjs', import.meta.url))
 const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 const REAL_RULE = 'evidence-before-conclusion'
 const REAL_MODEL = 'DeepSeek-V4.1-Flash'
-const realRuleDir = (root) => join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE)
+const realRuleDir = (root) => join(root, 'data', 'docgen', 'models', 'rules', 'jsons', REAL_RULE)
 
 /** 整仓最小子集：规则正文 + 该 rule 全部数据（含既有证据与标记）+ 公共题库 + 报告模板 */
 function fullFixture() {
   const root = mkdtempSync(join(tmpdir(), 'rule-report-full-'))
-  mkdirSync(join(root, 'rules'), { recursive: true })
-  copyFileSync(join(REPO, 'rules', `${REAL_RULE}.md`), join(root, 'rules', `${REAL_RULE}.md`))
-  cpSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE), realRuleDir(root), { recursive: true })
-  cpSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'evals', 'common'), join(root, 'tools', 'docgen', 'models', 'rules', 'evals', 'common'), { recursive: true })
+  mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+  copyFileSync(join(REPO, 'output', 'rules', `${REAL_RULE}.md`), join(root, 'output', 'rules', `${REAL_RULE}.md`))
+  cpSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'jsons', REAL_RULE), realRuleDir(root), { recursive: true })
+  cpSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'evals', 'common'), join(root, 'data', 'docgen', 'models', 'rules', 'evals', 'common'), { recursive: true })
   mkdirSync(join(root, 'skills', 'rule-eval', 'assets'), { recursive: true })
   copyFileSync(join(REPO, 'skills', 'rule-eval', 'assets', 'report-template.md'), join(root, 'skills', 'rule-eval', 'assets', 'report-template.md'))
   // 只保留 authored 配置与既有证据；去掉“运行期状态”（活动轮指针 / 计时），否则夹具会继承真实仓库的已收尾轮
   const base = realRuleDir(root)
   for (const rel of ['execution/eval-run.json', 'understanding/timing', 'execution/timing']) rmSync(join(base, ...rel.split('/')), { recursive: true, force: true })
   // 生成器指纹输入三文件（spec §4.3）
-  for (const rel of ['tools/docgen/builders/cli.mjs', 'scripts/rule-eval/eval/rule-questions.mjs', 'scripts/rule-eval/eval/rule-baseline.mjs']) {
+  for (const rel of ['src/docgen/builders/cli.mjs', 'scripts/rule-eval/eval/rule-questions.mjs', 'scripts/rule-eval/eval/rule-baseline.mjs']) {
     const p = join(root, rel)
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, readFileSync(join(REPO, rel)))
@@ -894,7 +894,7 @@ test('--finish 正文 hash 与标记不一致 → exit 2 并提示重开本轮�
   const root = fullFixture()
   try {
     assert.equal(runReport(root, '--model', REAL_MODEL, '--init').status, 0)
-    writeFileSync(join(root, 'rules', `${REAL_RULE}.md`), `${readFileSync(join(root, 'rules', `${REAL_RULE}.md`), 'utf8')}\n新增一行\n`)
+    writeFileSync(join(root, 'output', 'rules', `${REAL_RULE}.md`), `${readFileSync(join(root, 'output', 'rules', `${REAL_RULE}.md`), 'utf8')}\n新增一行\n`)
     const r = runReport(root, '--model', REAL_MODEL, '--finish')
     assert.equal(r.status, 2, `${r.stdout}${r.stderr}`)
     assert.match(r.stderr, /重开本轮/)
@@ -1049,7 +1049,7 @@ test('§5 端到端优先读 run.json.durationMs，round-meta 仅作回退', () 
       startedAt: '2026-01-01T00:00:00.000Z', finishedAt: '2026-01-01T00:38:00.000Z',
       durationMs: 2280000, measure: 'wall-clock',
     }))
-    const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    const execDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
     mkdirSync(execDir, { recursive: true })
     writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({
       reportDir: dirRel, startedAt: '2026-01-01T00:00:00.000Z', specVersion: 'v9',
@@ -1074,7 +1074,7 @@ test('§5 端到端：有活动轮但未收尾 → 不回退旧 round-meta', () 
     writeFileSync(join(dir, 'run.json'), JSON.stringify({
       rule: 'demo', model: 'DeepSeek', specVersion: 'v9', startedAt: '2026-01-01T00:00:00.000Z',
     }))
-    const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    const execDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
     mkdirSync(execDir, { recursive: true })
     writeFileSync(join(execDir, 'eval-run.json'), JSON.stringify({
       reportDir: dirRel, startedAt: '2026-01-01T00:00:00.000Z', specVersion: 'v9', finishedAt: null, abandoned: false,
@@ -1138,7 +1138,7 @@ test('§5 端到端总时长：按本轮 specVersion 圈定，旧轮记录不算
 
 test('AC13：迁移前后 §3/§4 数据行一致（§3 忽略最后一列证据）', () => {
   const root = mkdtempSync(join(tmpdir(), 'rule-report-migrate-'))
-  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  const base = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo')
   const put = (rel, obj) => {
     const p = join(base, rel)
     mkdirSync(dirname(p), { recursive: true })
@@ -1367,7 +1367,7 @@ test('--reopen：正文变 → exit 2，提示 clean/apply/重签', () => {
     runReport(root, '--model', REAL_MODEL, '--init', '--spec-version', 'v1', '--no-budget')
     ageRound(root)
     assert.equal(runReport(root, '--model', REAL_MODEL, '--finish').status, 0)
-    appendFileSync(join(root, 'rules', `${REAL_RULE}.md`), '\n<!-- drift -->\n')
+    appendFileSync(join(root, 'output', 'rules', `${REAL_RULE}.md`), '\n<!-- drift -->\n')
     const r = runReport(root, '--model', REAL_MODEL, '--reopen')
     assert.equal(r.status, 2)
     assert.match(r.stderr, /--if-rule-changed/)
@@ -1738,7 +1738,7 @@ test('--finish 后单独重生成：复用原报告目录，状态 / 四段时�
 test('collectIndependence：复述按 runId 聚合，旧 run 三份重复 sessionId → unproven 含该 runId', () => {
   const root = fixture()
   try {
-    const base = 'tools/docgen/models/rules/jsons/demo/execution'
+    const base = 'data/docgen/models/rules/jsons/demo/execution'
     const put = (rel, obj) => {
       const p = join(root, rel)
       mkdirSync(dirname(p), { recursive: true })
@@ -1767,7 +1767,7 @@ test('collectIndependence：复述按 runId 聚合，旧 run 三份重复 sessio
 test('collectIndependence：只圈当前 specVersion，历史轮证据不算已证明', () => {
   const root = fixture()
   try {
-    const base = 'tools/docgen/models/rules/jsons/demo/execution'
+    const base = 'data/docgen/models/rules/jsons/demo/execution'
     const put = (rel, obj) => {
       const p = join(root, rel)
       mkdirSync(dirname(p), { recursive: true })
@@ -1899,7 +1899,7 @@ function seedTimedRound({ peak = 4, roundMs = 600000, offsetStartMs = 0, interva
   const iso = (ms) => new Date(base + ms).toISOString()
   const reportRel = `docs/reports/evaluation/rule/20260101000000-${REAL_RULE}-four-dim`
   const roundId = basename(reportRel)
-  const ruleBase = `tools/docgen/models/rules/jsons/${REAL_RULE}`
+  const ruleBase = `data/docgen/models/rules/jsons/${REAL_RULE}`
   // 真实布局（lib/timing.mjs timingFileFor）：<sub>/timing/<modelId>/<roundId>/<kind>/<sessionId>.json，记录含 intervals 数组
   const entries = []
   const add = (sub, kind, sessionId) => entries.push({ sub, kind, sessionId, startedAt: iso(offsetStartMs), endedAt: iso(offsetStartMs + 1000) })
@@ -1913,7 +1913,7 @@ function seedTimedRound({ peak = 4, roundMs = 600000, offsetStartMs = 0, interva
   const write = (rel, obj) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(obj)) }
   for (const e of entries) write(`${ruleBase}/${e.sub}/timing/${REAL_MODEL}/${roundId}/${e.kind}/${e.sessionId}.json`, { modelId: REAL_MODEL, roundId, kind: e.kind, sessionId: e.sessionId, intervals: [{ startedAt: e.startedAt, endedAt: e.endedAt }] })
   write(join(reportRel, 'run.json'), { rule: REAL_RULE, model: REAL_MODEL, startedAt: iso(0), finishedAt: iso(roundMs), durationMs: roundMs, strictIndependence: true })
-  write(`tools/docgen/models/rules/jsons/${REAL_RULE}/execution/scheduling.json`, {
+  write(`data/docgen/models/rules/jsons/${REAL_RULE}/execution/scheduling.json`, {
     rule: REAL_RULE, model: REAL_MODEL, limit: 4, active: [], peak,
     events: [
       { action: 'acquire', sessionId: 'S1', at: iso(1000) },
@@ -2002,8 +2002,8 @@ test('roundPeakOf：stale-release 计释放、同时刻先释放后占、窗口�
 test('重复打点观察项：旧平铺键 previous 非空 → roundGates.duplicate 计数并进报告', () => {
   const seeded = seedTimedRound({ peak: 4, roundMs: 600000 })
   try {
-    const uDir = join(seeded.root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE, 'understanding', 'timing')
-    const eDir = join(seeded.root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE, 'execution', 'timing')
+    const uDir = join(seeded.root, 'data', 'docgen', 'models', 'rules', 'jsons', REAL_RULE, 'understanding', 'timing')
+    const eDir = join(seeded.root, 'data', 'docgen', 'models', 'rules', 'jsons', REAL_RULE, 'execution', 'timing')
     // 清掉夹具继承的平铺打点，只留本用例可控的两个键
     for (const dir of [uDir, eDir]) for (const f of readdirSync(dir)) { const p = join(dir, f); if (statSync(p).isFile()) rmSync(p) }
     writeFileSync(join(uDir, 'Q9.json'), JSON.stringify({ key: 'Q9', startedAt: '2026-01-01T00:00:00.000Z', previous: ['2025-12-31T00:00:00.000Z'] }))
@@ -2020,7 +2020,7 @@ test('重复打点观察项：旧平铺键 previous 非空 → roundGates.duplic
 test('session-timeout 观察项：deviations 有 session-timeout → roundGates.timeouts 计数并进报告', () => {
   const seeded = seedTimedRound({ peak: 4, roundMs: 600000 })
   try {
-    const execDir = join(seeded.root, 'tools', 'docgen', 'models', 'rules', 'jsons', REAL_RULE, 'execution')
+    const execDir = join(seeded.root, 'data', 'docgen', 'models', 'rules', 'jsons', REAL_RULE, 'execution')
     writeFileSync(join(execDir, 'deviations.json'), JSON.stringify({ rule: REAL_RULE, items: [
       { kind: 'session-timeout', sessionId: 'S1', slotKind: 'exec', elapsedMs: 130000, expectedMs: 120000 },
       { kind: 'other', note: '不参与计数' },

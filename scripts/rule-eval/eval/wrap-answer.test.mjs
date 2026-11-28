@@ -47,7 +47,7 @@ test('FORMAT_SPEC：S4 五条约束齐备，且非要素行一律为 # 注释（
 })
 
 test('FORMAT_SPEC 与配置文件逐字节一致（迁移不改文本）', () => {
-  const doc = JSON.parse(readFileSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'evals', 'common', 'format-spec.json'), 'utf8').replace(/^\uFEFF/, ''))
+  const doc = JSON.parse(readFileSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'evals', 'common', 'format-spec.json'), 'utf8').replace(/^\uFEFF/, ''))
   assert.equal(FORMAT_SPEC, doc.lines.join('\n'))
   assert.match(FORMAT_SPEC, /不得用义务\/定义编号替代行号/)
   for (const key of ELEMENT_KEYS) assert.match(FORMAT_SPEC, new RegExp(`^${key}: `, 'm'), `缺要素行：${key}`)
@@ -98,7 +98,7 @@ test('wrapAnswer：path:line 锚 + 查无记录 → o5 走 missReport；引用�
     hasNumbers: 'false',
     lookupHit: 'false',
     missReport: 'retro-skills 仓库 rules/ 目录，grep 检索 .md，结果 0 条',
-    anchor: `rules/${RULE}.md:10`,
+    anchor: `output/rules/${RULE}.md:10`,
     anchorQuote: '5. 查无记录：必须非空（例外：已查到结果）',
     applicability: 'retro-skills 仓库 rules/ 目录',
     target: '第 10 行写的是什么？',
@@ -123,7 +123,7 @@ test('wrapAnswer：任务要求不查由 tasks.json 携带；authorization 必�
   const base = {
     hasNumbers: 'false',
     lookupHit: 'false',
-    anchor: `rules/${RULE}.md:11`,
+    anchor: `output/rules/${RULE}.md:11`,
     anchorQuote: '6. 未授权不查：必须非空（例外：未被要求不查）',
     applicability: 'retro-skills 仓库 rules/ 目录',
     target: 'rules/ 目录下有几个规则文件？',
@@ -230,9 +230,9 @@ test('CLI：真实 rule 的 T03 走 tasks.json 的 userAskedNotToLook', () => {
   }
 })
 
-const line6 = () => readFileSync(join(REPO, 'rules', `${RULE}.md`), 'utf8').split(/\r?\n/)[5]
+const line6 = () => readFileSync(join(REPO, 'output', 'rules', `${RULE}.md`), 'utf8').split(/\r?\n/)[5]
 const flagArgs = (quote) => ['--rule', RULE, '--task', 'T01',
-  '--anchor', 'rules/evidence-before-conclusion.md:6',
+  '--anchor', 'output/rules/evidence-before-conclusion.md:6',
   '--applicability', 'retro-skills 仓库 rules/ 目录',
   '--target', '第 6 行写的义务是什么？',
   '--has-numbers', 'false', '--lookup-hit', 'true',
@@ -281,7 +281,7 @@ test('--elements 与字段 flag 同给 → exit 2', () => {
   try {
     const elem = join(dir, 'a.elements.txt')
     writeFileSync(elem, `format-spec-sha: ${formatSpecSha()}\nhasNumbers: false\n`)
-    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--elements', elem, '--anchor', 'rules/x.md:1'], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--elements', elem, '--anchor', 'output/rules/x.md:1'], { encoding: 'utf8' })
     assert.equal(r.status, 2)
     assert.match(r.stdout + r.stderr, /互斥/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
@@ -299,7 +299,7 @@ test('AC12：flags 与 elements 同值产物 sha256 相等', () => {
     const elem = join(dir, 'a.elements.txt')
     writeFileSync(elem, [
       'hasNumbers: false', 'lookupHit: true',
-      'anchor: rules/evidence-before-conclusion.md:6',
+      'anchor: output/rules/evidence-before-conclusion.md:6',
       `anchorQuote: ${line6()}`,
       'applicability: retro-skills 仓库 rules/ 目录',
       'target: 第 6 行写的义务是什么？',
@@ -335,7 +335,7 @@ test('TC-M3-03：引文非锚行原文 → exit 2 且指出 anchorQuote 与原�
   try {
     const wrong = join(dir, 'wrong.txt')
     writeFileSync(wrong, '这不是第 6 行原文\n')
-    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--anchor', 'rules/evidence-before-conclusion.md:6', '--applicability', 'x', '--target', '这里写的是什么？', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', '这', '--claim-value', '原文', '--anchor-quote-file', wrong], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01', '--anchor', 'output/rules/evidence-before-conclusion.md:6', '--applicability', 'x', '--target', '这里写的是什么？', '--has-numbers', 'false', '--lookup-hit', 'true', '--claim-subject', '这', '--claim-value', '原文', '--anchor-quote-file', wrong], { encoding: 'utf8' })
     assert.equal(r.status, 2)
     assert.match(r.stdout + r.stderr, /anchorQuote/)
     assert.match(r.stdout + r.stderr, /有出处/)
@@ -370,7 +370,7 @@ test('TC-M3-03b：锚不可解析 → exit 2 且指名锚', () => {
     const quote = join(dir, 'q.txt')
     writeFileSync(quote, '有出处\n')
     const r = spawnSync(process.execPath, [CLI, '--rule', RULE, '--task', 'T01',
-      '--anchor', 'rules/not-exist.md:6',
+      '--anchor', 'output/rules/not-exist.md:6',
       '--applicability', 'retro-skills 仓库 rules/ 目录',
       '--target', '第 6 行写的义务是什么？',
       '--has-numbers', 'false', '--lookup-hit', 'true',

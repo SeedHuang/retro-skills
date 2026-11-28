@@ -73,7 +73,7 @@
 1. **映射**：失败项 → 谓词（文件:行 + 条件）。
 2. **离线回放**：历史失败答案 + 历史通过答案各喂新判分器；不通过就不改下一处。
 3. **快速验证**：改动点 1 个任务 × 1 份作答，不落盘（见「快速验证与全量验证」）。
-4. **定点重跑**：只补失败项，再重出报告（报告只读 manifest）：
+4. **定点重跑**：只补失败项，再重出报告（报告只读 manifest）；参数以各命令 `--help` 为准，下面只保留调用形态：
    ```bash
    node scripts/rule-eval/eval/rule-exec.mjs record --rule <id> --task T01 --executor E1 --elements <file>
    node scripts/rule-eval/eval/rule-exec.mjs replay --rule <id> --task T01 --run <runId> --replayer R1 --items-file <file>

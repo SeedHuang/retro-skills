@@ -8,13 +8,13 @@ import { dirname, join } from 'node:path'
 import { classifyRule, completenessKind, loadRuleState } from './rule-eval-state.mjs'
 import { TTL_MS, lockPath } from './proc-lock.mjs'
 
-const SRC = join(process.cwd(), 'tools', 'docgen', 'models', 'rules', 'jsons', 'evidence-before-conclusion')
+const SRC = join(process.cwd(), 'data', 'docgen', 'models', 'rules', 'jsons', 'evidence-before-conclusion')
 
 /** 复制真实配置（只读源），避免手搓 questions/matrix 触发 checkQuestions 必填/覆盖错误 */
 function makeRule({ marker, evidence = false, model = 'M1' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'rule-state-'))
   const rule = 'demo'
-  const R = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+  const R = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule)
   const copy = (rel) => {
     const to = join(R, rel)
     mkdirSync(dirname(to), { recursive: true })
@@ -22,13 +22,13 @@ function makeRule({ marker, evidence = false, model = 'M1' } = {}) {
   }
   // fact-c06.json / contexts.json 是 understanding/runs 根层文件，按 spec §3.2 不算证据
   for (const rel of ['understanding/questions.json', 'understanding/leaves.json', 'understanding/matrix.json', 'understanding/runs/fact-c06.json', 'understanding/runs/contexts.json', 'execution/tasks.json', 'eval/cases.json', 'eval/answers.json']) copy(rel)
-  mkdirSync(join(root, 'rules'), { recursive: true })
-  copyFileSync(join(process.cwd(), 'rules', 'evidence-before-conclusion.md'), join(root, 'rules', `${rule}.md`))
+  mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+  copyFileSync(join(process.cwd(), 'output', 'rules', 'evidence-before-conclusion.md'), join(root, 'output', 'rules', `${rule}.md`))
   if (marker === 'match') {
-    const sha = createHash('sha256').update(readFileSync(join(root, 'rules', `${rule}.md`))).digest('hex')
-    writeFileSync(join(R, 'rule-hash.json'), JSON.stringify({ rule, rulesPath: `rules/${rule}.md`, sha256: sha, evaluatedAt: '2026-11-23T00:00:00Z' }))
+    const sha = createHash('sha256').update(readFileSync(join(root, 'output', 'rules', `${rule}.md`))).digest('hex')
+    writeFileSync(join(R, 'rule-hash.json'), JSON.stringify({ rule, rulesPath: `output/rules/${rule}.md`, sha256: sha, evaluatedAt: '2026-11-23T00:00:00Z' }))
   } else if (marker === 'mismatch') {
-    writeFileSync(join(R, 'rule-hash.json'), JSON.stringify({ rule, rulesPath: `rules/${rule}.md`, sha256: 'a'.repeat(64), evaluatedAt: '2026-11-23T00:00:00Z' }))
+    writeFileSync(join(R, 'rule-hash.json'), JSON.stringify({ rule, rulesPath: `output/rules/${rule}.md`, sha256: 'a'.repeat(64), evaluatedAt: '2026-11-23T00:00:00Z' }))
   }
   if (evidence) {
     const p = join(R, 'understanding', 'runs', model, 'C01-20261123-01.json')
@@ -68,7 +68,7 @@ test('ready：标记匹配且无证据', () => {
 
 /** 按 spec §5.4 最小字段路径造一份模型证据；tasks 裁成单任务，便于判 complete */
 function seedModel(root, rule, model, mode = 'pass', { stabilityShape = 'object' } = {}) {
-  const R = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+  const R = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule)
   const U = join(R, 'understanding')
   const E = join(R, 'execution')
   const w = (p, obj) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(obj, null, 2) + '\n') }
@@ -182,7 +182,7 @@ test('数组稳定性只有 3 个空对象 → 不算完整（verdict 必须非�
   const { root, rule } = makeRule({ marker: 'match' })
   try {
     seedModel(root, rule, 'M1', 'pass', { stabilityShape: 'array' })
-    const manPath = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'manifest.json')
+    const manPath = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'manifest.json')
     const man = JSON.parse(readFileSync(manPath, 'utf8'))
     man.tasks.T01.models.M1.stability = [{}, {}, {}]
     writeFileSync(manPath, JSON.stringify(man, null, 2))
@@ -202,7 +202,7 @@ test('unknown：manifest 引用不存在的 run（AC13）', () => {
   const { root, rule } = makeRule({ marker: 'match' })
   try {
     seedModel(root, rule, 'M1', 'pass')
-    const U = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'understanding')
+    const U = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule, 'understanding')
     const man = JSON.parse(readFileSync(join(U, 'manifest.json'), 'utf8'))
     man.questions[Object.keys(man.questions)[0]].models.M1.runIds = ['C01-20990101-99']
     writeFileSync(join(U, 'manifest.json'), JSON.stringify(man))
@@ -259,7 +259,7 @@ test('runs 不足 3：runIds 齐但 runs 为空 → partial（spec §5.2）', ()
   const { root, rule } = makeRule({ marker: 'match' })
   try {
     seedModel(root, rule, 'M1', 'pass')
-    const p = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'manifest.json')
+    const p = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'manifest.json')
     const man = JSON.parse(readFileSync(p, 'utf8'))
     man.tasks.T01.models.M1.runs = []
     writeFileSync(p, JSON.stringify(man))

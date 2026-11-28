@@ -4,11 +4,11 @@ import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ELEMENT_KEYS, formatSpecSha } from './format-spec.mjs'
 import { OBLIGATIONS, SELF_STATUS } from './obligations.mjs'
-import { blank, bullets, h1, h2, para, renderDocument } from '../../../tools/docgen/render/index.mjs'
+import { blank, bullets, h1, h2, para, renderDocument } from '../../../src/docgen/render/index.mjs'
 
 export const HANDOFF_KINDS = ['understanding', 'exec', 'replay', 'stability']
 export const SKELETON_FILE = { understanding: 'answers.json', exec: 'elements.json', replay: 'replay-items.json', stability: 'elements.json' }
-export const BAN_READ_LINE = '不得读取 tools/docgen/models/rules/jsons/ 下任何文件。'
+export const BAN_READ_LINE = '不得读取 data/docgen/models/rules/jsons/ 下任何文件。'
 
 const HINT = '只填 null 处；键名与顺序不要改'
 const BOOL_KEYS = new Set(['hasNumbers', 'lookupHit'])

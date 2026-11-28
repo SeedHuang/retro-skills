@@ -5,7 +5,7 @@
 - ② 的 `docs/devworkflows/<任务目录>/gate-record.md` 行已齐六列，议会 #2 已通过。
 - plan 已写出：每个功能块对应哪些执行步骤、步骤间依赖、每步的验收命令。
 - plan 具备三条**结构必备项**（缺任一项，脚本只能给 exit 2，不是判据红）：① `**Testcase:**` 行（首个反引号内是 testcase 路径）；② 「附录 A」节，且节内表格**首列即用例 ID**；③ 「功能点→任务映射表」（表内出现首列含 `F-\d{2}` 的行，且表内任一单元格含 `Task N` / `T<N>`）。
-  缺项自检：`node scripts/dev-workflow/checks/check-plan.mjs map --plan <plan 文件>` —— **exit 2 = 结构缺项**（补结构后重跑），不是「实现坏了」。
+  缺项自检：`node scripts/dev-workflow/checks/check-plan.mjs map --plan <plan 文件>` —— **exit 2 = 结构缺项**（补结构后重跑），不是「实现坏了」。参数、返回值与退出码以 `check-plan --help` 为准；本文只保留证据命令形态。
 
 > **旁路（PRD §4.2）**：单点小改跳过议会 #2，「议会 #2 已通过」改为「`gate-record.md` 注明「旁路」+ 审计的集合 diff 结论」；本门只判「依赖无环 + 变更范围在白名单内」，另两条写「不适用（无功能块）」，审计签字不变。**旁路时 `coverage` / `map` 不跑**，证据列改贴审计的集合 diff 结论（脚本**不设旁路特例**：它读不到「旁路」标记，跑照判）。
 

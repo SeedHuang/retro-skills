@@ -2,19 +2,20 @@
 // 为什么要有它：`d:\Seed\...` 这类路径只在本机能解析，换机器/搬家后锚与命令不可复现，
 // 且会把本机目录结构带进评测证据。2026-11-14 已人工清过一轮（31 处活资产），本段防回潮。
 // 判定口径：盘符 + 反斜杠/斜杠（含 file:///d:/ 形式）；`https://` 这类 URL 不算（前一字符是字母）。
-// 范围：tools/docgen/models/rules/**/*.json + rules/*.md；v1 冻结留档与 legacy-* 历史配置不查。
+// 范围：data/docgen/models/rules/**/*.json + rules/*.md；v1 冻结留档与 legacy-* 历史配置不查。
 import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { walkFiles } from '../../common/lib/scan.mjs'
 import { isMainModule } from '../../common/lib/cli.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { rulesDir as rulesOut } from '../../../src/layout.mjs'
 
 export const MACHINE_PATH_RE = /(?<![A-Za-z0-9])[A-Za-z]:[\\/]/
 
 export function collectScanFiles(root) {
-  // 范围不变：rules 子树只收 json（跳 -v1 留档与 legacy-*），rules/ 只收根层 md
-  const rulesModels = join(root, 'tools', 'docgen', 'models', 'rules')
-  const rulesDir = join(root, 'rules')
+  // 范围不变：rules 子树只收 json（跳 -v1 留档与 legacy-*），规则投影只收 output/rules 根层 md
+  const rulesModels = join(root, 'data', 'docgen', 'models', 'rules')
+  const rulesDir = rulesOut(root)
   return [
     ...walkFiles(rulesModels, {
       include: /^(?!.*-v1\.json$).*\.json$/,

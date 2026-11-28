@@ -1,3 +1,7 @@
+import { maybePrintHelp } from '../../common/lib/cli-entry.mjs';
+import { SPECS } from '../../common/lib/cli-specs.mjs';
+if (maybePrintHelp(SPECS['check-gate-record'], import.meta.url)) process.exit(0);
+
 // check-gate-record.mjs —— 出口签字账（按任务分目录）的机械判据
 //
 // 载体：`docs/devworkflows/<YYYYMMDDHHmmss>-<任务名>/gate-record.md`（一任务一份）。
@@ -9,9 +13,9 @@
 import { readFileSync, readdirSync, existsSync, realpathSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { splitRow, fenceMask } from '../../../tools/execution-matrix/markdown-rows.mjs'
+import { splitRow, fenceMask } from '../../../src/execution-matrix/markdown-rows.mjs'
 import { STAMP_DIR_NAME_RE } from '../../common/lib/stamp-dir-name.mjs'
-
+import { loadDevWorkflow, ConfigError } from '../lib/config.mjs'
 export const RECORD_DIR = 'docs/devworkflows'
 export const RECORD_NAME = 'gate-record.md'
 export const TEMPLATE_NAME = 'gate-record-template.md'
@@ -19,7 +23,6 @@ export const TEMPLATE_NAME = 'gate-record-template.md'
 export const TASK_DIR_RE = STAMP_DIR_NAME_RE
 export const SEGMENTS = ['①', '②', '②→③', '③', '④', '⑤']
 export const LIMITS = Object.freeze({ fileBytes: 40 * 1024, row: 800, criteria: 300, evidence: 250, verdict: 120 })
-
 // 名字列按这些分隔符拆词（与 rules 的验证命令同口径）。
 // 括号与空白也拆：`开发（sdet 代拟）` 里的 `sdet` 必须能与另一格的 `sdet` 求交集
 // ——否则括起来的自签会漏判（2026-11-05 sdet P1）。通用限定语由下面的 NAME_IGNORE 排除。
@@ -29,12 +32,10 @@ const NAME_SPLIT = /[、+＋，,／/（）()\s]+/
 // 只过滤交集、不过滤「空值」判据：申报人整体写「主 agent」仍算有人填。
 const NAME_IGNORE = new Set(['主', 'agent', '代拟', '主持', '转录', '转述'])
 const MIN_EVIDENCE = 4 // 「核了什么」字数下限（兜底；主判据是下面的可复算锚点）
-
 // 段表「谁签」列（dev-workflow 技能的 gate-record 模板；旁路例外见下）
 const SIGNER_ROLE = Object.freeze({
   '①': ['用户'], '②': ['审计'], '②→③': ['审计'], '③': ['审计'], '④': ['sdet'], '⑤': ['用户'],
 })
-
 // 「可复算锚点」：证据必须能在不改语境的情况下重跑或回指
 //   · 行号锚（`#L12` / `path:12`）
 //   · 反引号里的**命令**（首词 + 参数，如 `npm run check`）或**路径**（含扩展名 / `path:line`）
@@ -65,11 +66,9 @@ const hasAnchor = (s) => {
   for (const m of t.matchAll(BACKTICK_RE)) if (isRecomputableBacktick(m[1])) return true
   return false
 }
-
 // 段值白名单：六种字面值 + 可选 `@批次` 后缀。`②→③` 必须排在 `②` 之前，否则首字符会被误当 ②。
 const SEG_RE = /^(①|②→③|②|③|④|⑤)(@[^\s|]+)?$/
 const LATER_SEGS = new Set(['②→③', '③', '④', '⑤'])
-
 const cellsOf = (line) => splitRow(line)
 const isSeparator = (cells) => cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c))
 const isHeader = (cells) => cells[0] === '段' && cells[3] === '申报人'
@@ -80,18 +79,20 @@ const names = (s) => String(s ?? '').split(NAME_SPLIT).map((x) => x.trim()).filt
 // 混进来会把正常 ① 行的签字人要求从「用户」改判成「审计」（2026-11-05 审查 P2）。
 const mentionsBypass = (cells) => String(cells[5] ?? '').includes('旁路')
 export const baseSeg = (s) => SEG_RE.exec(String(s ?? '').trim())?.[1] ?? null
-
 /**
  * 解析并判定一份 gate-record 正文。
+ * @param {string} text 正文
+ * @param {{limits?: object, roles?: object}} [opts] limits / roles 缺省 = 本文件的默认值（即 `.dev-workflow.json` 的缺省）
  * @returns {{rows: number, splitting: number, reasons: string[], rowsWithIssues: object[], fileIssues: string[]}}
  */
-export function checkGateRecord(text) {
+export function checkGateRecord(text, opts = {}) {
+  const limits = opts.limits ?? LIMITS
+  const roles = opts.roles ?? SIGNER_ROLE
   const lines = String(text ?? '').split(/\r?\n/)
   const reasons = []
   const rowsWithIssues = []
   const fileIssues = []
   const data = []
-
   // 围栏内的表格是示例，不是签字行；未闭合围栏会把其后全部吞掉 → 判红（否则整份静默跳过）
   const { mask, unclosedLine } = fenceMask(lines)
   const headerAt = (i) => !mask[i] && isHeader(cellsOf(lines[i].trim()))
@@ -102,7 +103,6 @@ export function checkGateRecord(text) {
     return { rows: 0, splitting: 0, reasons: fileIssues, rowsWithIssues, fileIssues }
   }
   if (unclosedLine) fileIssues.push(`第 ${unclosedLine} 行：围栏未闭合（其后内容按代码块跳过，签字行会被静默漏核）`)
-
   // 表从表头起算；遇非表格行即结束（下一张表必须自带同样的表头才继续收行）。
   // 表外出现的六列「段值」行 = 孤行（表被截断或贴错位置）→ 判红，不再静默跳过（2026-11-05 sdet P0）。
   let inTable = true
@@ -122,21 +122,20 @@ export function checkGateRecord(text) {
       fileIssues.push(`第 ${i + 1} 行：六列签字行不在表头之下（表被非表格行截断或贴错表）`)
     }
   }
-
   data.forEach(({ line, cells, lineNo }, i) => {
     const at = `第 ${i + 1} 条数据行（:${lineNo}，段=${cells[0] ?? ''}）`
     const issues = []
     if (cells.length !== 6) issues.push(`${at}：列数 ${cells.length} ≠ 6`)
-    if (line.length > LIMITS.row) issues.push(`${at}：整行 ${line.length} 字符 > ${LIMITS.row}`)
-    if ([...String(cells[1] ?? '').trim()].length > LIMITS.criteria) issues.push(`${at}：出口判据 ${[...cells[1].trim()].length} 字符 > ${LIMITS.criteria}`)
+    if (line.length > limits.row) issues.push(`${at}：整行 ${line.length} 字符 > ${limits.row}`)
+    if ([...String(cells[1] ?? '').trim()].length > limits.criteria) issues.push(`${at}：出口判据 ${[...cells[1].trim()].length} 字符 > ${limits.criteria}`)
     const evidence = cells[2] ?? ''
     if (!evidence.trim()) issues.push(`${at}：「核了什么」为空（R1）`)
     else if (!hasAnchor(evidence)) issues.push(`${at}：「核了什么」无可复算锚点（R1，「${evidence.trim().slice(0, 20)}」）`)
     else if ([...evidence.trim()].length < MIN_EVIDENCE) issues.push(`${at}：「核了什么」过短（R1，只写「${evidence}」）`)
-    else if ([...evidence.trim()].length > LIMITS.evidence) issues.push(`${at}：「核了什么」${[...evidence.trim()].length} 字符 > ${LIMITS.evidence}`)
+    else if ([...evidence.trim()].length > limits.evidence) issues.push(`${at}：「核了什么」${[...evidence.trim()].length} 字符 > ${limits.evidence}`)
     const verdict = cells[5] ?? ''
     if (!verdict.trim() || verdict.trim() === '—') issues.push(`${at}：结论为空（R3 / 表口径「留空 = 未收口」）`)
-    else if ([...verdict.trim()].length > LIMITS.verdict) issues.push(`${at}：结论 ${[...verdict.trim()].length} 字符 > ${LIMITS.verdict}`)
+    else if ([...verdict.trim()].length > limits.verdict) issues.push(`${at}：结论 ${[...verdict.trim()].length} 字符 > ${limits.verdict}`)
     const seg = baseSeg(cells[0])
     if (!seg) issues.push(`${at}：段值不在白名单（只认 ${SEGMENTS.join(' / ')}，可带 @批次 后缀）`)
     const a = names(cells[3])
@@ -153,16 +152,15 @@ export function checkGateRecord(text) {
     // R2 角色：签字人须属段表「谁签」列；旁路（①②）的签字人 = 审计，不受该列限制
     if (seg && b.length) {
       const signer = String(cells[4] ?? '')
-      const roles = SIGNER_ROLE[seg] ?? []
+      const want = roles[seg] ?? []
       if (mentionsBypass(cells) && (seg === '①' || seg === '②')) {
         if (!signer.includes('审计')) issues.push(`${at}：旁路行的签字人须为「审计」（R2）`)
-      } else if (roles.length && !roles.some((r) => signer.includes(r))) {
-        issues.push(`${at}：签字人「${signer.trim()}」不在段表「谁签」列（R2，${seg} 应为 ${roles.join(' / ')}）`)
+      } else if (want.length && !want.some((r) => signer.includes(r))) {
+        issues.push(`${at}：签字人「${signer.trim()}」不在段表「谁签」列（R2，${seg} 应为 ${want.join(' / ')}）`)
       }
     }
     if (issues.length) rowsWithIssues.push({ seg: cells[0] ?? '', issues })
   })
-
   // R3 阶段门：出现 ②→③ 及之后的行时，①、② 两行必须在位且结论非空；
   // 只有 ① 行（任务刚起）不判——这是合法中间态。有数据行却一条 ① 都没有 → 红（每份账必须从 ① 开始）。
   // 段值可带 `@批次`（同段多行），故**逐行**判，不用 `.find` 只取首行（2026-11-05 审查 P2）。
@@ -181,25 +179,24 @@ export function checkGateRecord(text) {
       fileIssues.push(`R3：计划门（②→③）行的「签字人」须含「审计」（:${planRow.lineNo}）`)
     }
   }
-
   // R6：同一任务目录内处于「拆 spec 中」的账行 ≤ 1。
   // 只数「出口判据」与「结论」两列——证据列引用别人的「拆 spec 中」不算本任务状态（2026-11-05 sdet P1）。
   const splitting = data.filter((d) => [d.cells[1], d.cells[5]].some((c) => String(c ?? '').includes('拆 spec 中'))).length
   if (splitting > 1) fileIssues.push(`R6：本任务「拆 spec 中」的账行 ${splitting} 条（应 ≤ 1）`)
-
   // 单份体积上限
   const bytes = Buffer.byteLength(String(text ?? ''), 'utf8')
-  if (bytes > LIMITS.fileBytes) fileIssues.push(`文件 ${bytes} 字节 > ${LIMITS.fileBytes}（长证据外迁到 docs/reports/evidence/<批次>-evidence/）`)
-
+  if (bytes > limits.fileBytes) fileIssues.push(`文件 ${bytes} 字节 > ${limits.fileBytes}（长证据外迁到 docs/reports/evidence/<批次>-evidence/）`)
   reasons.push(...fileIssues, ...rowsWithIssues.flatMap((x) => x.issues))
   return { rows: data.length, splitting, reasons, rowsWithIssues, fileIssues }
 }
-
 /**
  * 扫 `docs/devworkflows/` 下每个任务目录。
+ * @param {string} [root] 项目根（默认 cwd）
+ * @param {string} [dir] 任务目录（相对 root；默认配置的 recordsDir）
+ * @param {{limits?: object, roles?: object}} [opts]
  * @returns {{tasks: number, rows: number, bad: number, reasons: string[], tasksDetail: object[]}}
  */
-export function checkDir(root = process.cwd(), dir = RECORD_DIR) {
+export function checkDir(root = process.cwd(), dir = RECORD_DIR, opts = {}) {
   const abs = resolve(root, dir)
   const reasons = []
   const tasksDetail = []
@@ -229,7 +226,7 @@ export function checkDir(root = process.cwd(), dir = RECORD_DIR) {
       tasksDetail.push({ dir: rel, rows: 0, bad: 1 })
       continue
     }
-    const r = checkGateRecord(readFileSync(file, 'utf8'))
+    const r = checkGateRecord(readFileSync(file, 'utf8'), opts)
     rows += r.rows
     bad += r.rowsWithIssues.length + r.fileIssues.length
     for (const x of r.rowsWithIssues) {
@@ -240,11 +237,11 @@ export function checkDir(root = process.cwd(), dir = RECORD_DIR) {
   }
   return { tasks: dirs.length, rows, bad, reasons, tasksDetail }
 }
-
 /** R9：技能侧 `references/` 下的 .md 不得装真实签字行（模板与 `[[...]]` 占位行豁免） */
-export function checkSkillLedgers(root = process.cwd()) {
+export function checkSkillLedgers(root = process.cwd(), opts = {}) {
   const reasons = []
   const skillsDir = resolve(root, 'skills')
+  const templateAbs = opts.template ? resolve(root, opts.template) : null
   if (!existsSync(skillsDir)) return reasons
   const walk = (dir) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -254,7 +251,7 @@ export function checkSkillLedgers(root = process.cwd()) {
       if (!e.name.endsWith('.md')) continue
       // `references/` 的任意深度都算（不只直下）；命中口径同一份（2026-11-05 sdet P2）
       if (!p.split(/[\\/]/).includes('references')) continue
-      if (e.name === TEMPLATE_NAME) continue
+      if (e.name === TEMPLATE_NAME || (templateAbs && resolve(p) === templateAbs)) continue
       const rel = p.slice(resolve(root).length + 1).replace(/\\/g, '/')
       const lines = readFileSync(p, 'utf8').split(/\r?\n/)
       const { mask, unclosedLine } = fenceMask(lines)
@@ -274,10 +271,53 @@ export function checkSkillLedgers(root = process.cwd()) {
   walk(skillsDir)
   return reasons
 }
-
-function main() {
-  const d = checkDir()
-  const r9 = checkSkillLedgers()
+const USAGE_PREFIX = '[check-gate-record] 用法错：'
+const FLAGS = ['--root', '--config', '--records-dir', '--template', '--roles', '--limits']
+function parseJsonArg(flag, raw) {
+  try {
+    const v = JSON.parse(raw)
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('必须是对象')
+    return v
+  } catch (e) {
+    throw new Error(`${flag} 必须是 JSON 对象（${e.message}）`)
+  }
+}
+function parseArgv(argv) {
+  const out = { root: process.cwd(), config: null, recordsDir: null, template: null, roles: null, limits: null }
+  for (let i = 0; i < argv.length; i += 1) {
+    const tok = argv[i]
+    if (!FLAGS.includes(tok)) throw new Error(`不认识的参数：${tok}（只认 ${FLAGS.join(' / ')}）`)
+    const v = argv[i + 1]
+    if (v === undefined || v.startsWith('--')) throw new Error(`缺参数值：${tok}`)
+    if (tok === '--root') out.root = resolve(v)
+    else if (tok === '--config') out.config = v // 相对路径由 loadDevWorkflow 按 --root 解析
+    else if (tok === '--records-dir') out.recordsDir = v
+    else if (tok === '--template') out.template = v
+    else if (tok === '--roles') out.roles = parseJsonArg(tok, v)
+    else out.limits = parseJsonArg(tok, v)
+    i += 1
+  }
+  return out
+}
+function main(argv = process.argv.slice(2)) {
+  let opts
+  let cfg
+  try {
+    opts = parseArgv(argv)
+    cfg = loadDevWorkflow({ root: opts.root, configPath: opts.config })
+  } catch (e) {
+    if (e instanceof ConfigError || e instanceof Error) {
+      console.error(`${USAGE_PREFIX}${e.message}`)
+      return 2
+    }
+    throw e
+  }
+  const limits = { ...cfg.limits, ...(opts.limits ?? {}) }
+  const roles = { ...cfg.roles, ...(opts.roles ?? {}) }
+  const recordsDir = opts.recordsDir ?? cfg.recordsDir
+  const template = opts.template ?? cfg.template
+  const d = checkDir(opts.root, recordsDir, { limits, roles })
+  const r9 = checkSkillLedgers(opts.root, { template })
   const bad = d.bad + r9.length
   console.log(`tasks ${d.tasks} rows ${d.rows} bad ${bad}`)
   const all = [...d.reasons, ...r9]
@@ -288,7 +328,6 @@ function main() {
   for (const why of all) console.error(`[gate-record] ${why}`)
   return 1
 }
-
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   process.exitCode = main()
 }

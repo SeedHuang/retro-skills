@@ -29,7 +29,7 @@
 
 - **数据段**（结果表、逐题明细、复跑命令、结果快照路径）必须由项目提供的报告脚本生成；禁止手抄数字。
 - **判断段**（改动原因、失败归因、局限、结论）由 AI 撰写，必须基于数据段，不得与数据矛盾。
-- 结果快照放调用方配置目录（本仓：`tools/docgen/models/rules/evals/results/<rule>.json`），不得放进 `docs/reports/`。
+- 结果快照放调用方配置目录（本仓：`data/docgen/models/rules/evals/results/<rule>.json`），不得放进 `docs/reports/`。
 - 报告模板：`assets/report-template.md`；脚本填 `{{...}}` 占位符，AI 只补 `<!-- AI: ... -->` 段。
 - 缺答案 / 缺任一池时，脚本输出「未评测」（退出码 2），不得手写 PASS。
 

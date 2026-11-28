@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const GENERATOR_INPUTS = [
-  'tools/docgen/builders/cli.mjs',
+  'src/docgen/builders/cli.mjs',
   'scripts/rule-eval/eval/rule-questions.mjs',
   'scripts/rule-eval/eval/rule-baseline.mjs',
 ]

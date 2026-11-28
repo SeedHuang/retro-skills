@@ -18,13 +18,13 @@ function fixture(files) {
 
 test('命中盘符路径（含 JSON 双反斜杠与 file:/// 形式）', () => {
   const root = fixture({
-    'tools/docgen/models/rules/evals/common/answers.json': '{ "applicability": "仓库 d:\\\\Seed\\\\retro-skills 的 agents/" }\n',
-    'rules/demo.md': '看 [文件](file:///D:/Seed/retro-skills/rules/demo.md)\n',
+    'data/docgen/models/rules/evals/common/answers.json': '{ "applicability": "仓库 d:\\\\Seed\\\\retro-skills 的 agents/" }\n',
+    'output/rules/demo.md': '看 [文件](file:///D:/Seed/retro-skills/rules/demo.md)\n',
   })
   try {
     const findings = findMachinePaths(root)
     assert.equal(findings.length, 2)
-    assert.deepEqual(findings.map((f) => f.file).sort(), ['rules/demo.md', 'tools/docgen/models/rules/evals/common/answers.json'])
+    assert.deepEqual(findings.map((f) => f.file).sort(), ['data/docgen/models/rules/evals/common/answers.json', 'output/rules/demo.md'])
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
@@ -32,9 +32,9 @@ test('命中盘符路径（含 JSON 双反斜杠与 file:/// 形式）', () => {
 
 test('不误报 URL；v1 留档与 legacy 目录不扫', () => {
   const root = fixture({
-    'tools/docgen/models/rules/evals/common/answers.json': '{ "url": "https://example.com/a" }\n',
-    'tools/docgen/models/rules/evals/common/answers-v1.json': '{ "anchor": "d:\\\\Seed\\\\retro-skills\\\\rules" }\n',
-    'tools/docgen/models/rules/jsons/demo/eval/legacy-3-2/answers.json': '{ "anchor": "d:\\\\Seed\\\\retro-skills" }\n',
+    'data/docgen/models/rules/evals/common/answers.json': '{ "url": "https://example.com/a" }\n',
+    'data/docgen/models/rules/evals/common/answers-v1.json': '{ "anchor": "d:\\\\Seed\\\\retro-skills\\\\rules" }\n',
+    'data/docgen/models/rules/jsons/demo/eval/legacy-3-2/answers.json': '{ "anchor": "d:\\\\Seed\\\\retro-skills" }\n',
   })
   try {
     assert.deepEqual(findMachinePaths(root), [])

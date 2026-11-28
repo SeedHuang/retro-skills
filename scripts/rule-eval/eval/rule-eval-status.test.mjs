@@ -12,24 +12,24 @@ import { checklistCacheKey } from './rule-exec.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-eval-status.mjs')
-const SRC = join(process.cwd(), 'tools', 'docgen', 'models', 'rules', 'jsons', 'evidence-before-conclusion')
+const SRC = join(process.cwd(), 'data', 'docgen', 'models', 'rules', 'jsons', 'evidence-before-conclusion')
 
 function makeRoot({ rule = 'demo' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'rule-status-'))
-  const R = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+  const R = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule)
   const copy = (rel) => {
     const to = join(R, rel)
     mkdirSync(dirname(to), { recursive: true })
     copyFileSync(join(SRC, rel), to)
   }
   for (const rel of ['understanding/questions.json', 'understanding/leaves.json', 'understanding/matrix.json', 'understanding/runs/fact-c06.json', 'execution/tasks.json', 'eval/cases.json', 'eval/answers.json']) copy(rel)
-  mkdirSync(join(root, 'rules'), { recursive: true })
-  copyFileSync(join(process.cwd(), 'rules', 'evidence-before-conclusion.md'), join(root, 'rules', `${rule}.md`))
+  mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+  copyFileSync(join(process.cwd(), 'output', 'rules', 'evidence-before-conclusion.md'), join(root, 'output', 'rules', `${rule}.md`))
   return { root, rule }
 }
 
 function seedEvidence(root, rule, model) {
-  const R = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+  const R = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule)
   const p = join(R, 'understanding', 'runs', model, 'C01-20261123-01.json')
   mkdirSync(dirname(p), { recursive: true })
   writeFileSync(p, JSON.stringify({ runId: 'C01-20261123-01', questionId: 'C01', modelId: model, specVersion: 'v2' }))
@@ -61,7 +61,7 @@ test('legacy-no-marker 的 next 仍是 dry-run clean，且按 next 执行后不�
     assert.match(r.next[0], /rule-clean\.mjs .*--if-rule-changed/)
     const clean = spawnSync(process.execPath, [join(HERE, 'rule-clean.mjs'), '--rule', rule, '--if-rule-changed', '--yes', '--root', root], { encoding: 'utf8' })
     assert.equal(clean.status, 0, clean.stderr)
-    assert.ok(existsSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'understanding/runs/m1')), '无标记不得误删证据')
+    assert.ok(existsSync(join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule, 'understanding/runs/m1')), '无标记不得误删证据')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -115,7 +115,7 @@ test('next[0] 逐状态模板（14 态）', () => {
   const S = (over) => ({ ...base, ...over })
   const cases = [
     ['locked-live', S({ lock: { state: 'live' } }), /^# 锁/],
-    ['authored-missing', S({ authored: { ok: false, missing: ['rules/demo.md'] } }), /^# 先补配置/],
+    ['authored-missing', S({ authored: { ok: false, missing: ['output/rules/demo.md'] } }), /^# 先补配置/],
     ['authored-invalid', S({ authored: { ok: false, missing: [], invalid: true } }), /^# 先补配置/],
     ['locked-stale', S({ lock: { state: 'stale' } }), /^# 锁/],
     ['marker-malformed', S({ marker: { present: true, malformed: true, matches: false }, path: 'x' }), /^# 修\/删 rule-hash/],
@@ -165,9 +165,9 @@ test('--rules 两条 rule 隔离：证据/报告/锁互不串（AC11/AC19）', (
   const { root } = makeRoot()
   try {
     for (const r of ['a', 'b']) {
-      mkdirSync(join(root, 'rules'), { recursive: true })
-      writeFileSync(join(root, 'rules', `${r}.md`), `# ${r}\n`)
-      const R = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', r)
+      mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+      writeFileSync(join(root, 'output', 'rules', `${r}.md`), `# ${r}\n`)
+      const R = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', r)
       mkdirSync(R, { recursive: true })
       for (const rel of ['understanding/questions.json', 'understanding/leaves.json', 'understanding/matrix.json', 'understanding/runs/fact-c06.json', 'execution/tasks.json', 'eval/cases.json', 'eval/answers.json']) {
         mkdirSync(dirname(join(R, rel)), { recursive: true })
@@ -198,7 +198,7 @@ test('--rules 两条 rule 隔离：证据/报告/锁互不串（AC11/AC19）', (
 test('locked-stale 压过 marker-malformed（TC-ST-18）', () => {
   const { root, rule } = makeRoot()
   try {
-    const R = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+    const R = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule)
     writeFileSync(join(R, 'rule-hash.json'), '{bad json\n')
     mkdirSync(join(root, 'tmp', 'rule-eval-locks'), { recursive: true })
     writeFileSync(join(root, 'tmp', 'rule-eval-locks', `${rule}.lock`), JSON.stringify({ lockId: 's1:demo:M1', pid: 0, startedAt: '2026-01-01T00:00:00Z', model: 'M1', session: 's1' }))
@@ -226,7 +226,7 @@ test('未知参数 → exit 2；坏 JSON 不崩', () => {
     assert.equal(runCli(['--rule']).status, 2)
     assert.equal(runCli(['--rule', rule, '--root']).status, 2)
     assert.equal(runCli(['--rule', rule, '--root', '--json']).status, 2)
-    const R = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule)
+    const R = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule)
     writeFileSync(join(R, 'understanding', 'questions.json'), '{bad')
     writeFileSync(join(R, 'execution', 'tasks.json'), '{bad')
     const r = runCli(['--rule', rule, '--root', root, '--json'])
@@ -239,8 +239,8 @@ test('未知参数 → exit 2；坏 JSON 不崩', () => {
 test('rule 数据目录不存在 → exit 2 且 next 提示先建配置', () => {
   const root = mkdtempSync(join(tmpdir(), 'rule-status-none-'))
   try {
-    mkdirSync(join(root, 'rules'), { recursive: true })
-    writeFileSync(join(root, 'rules', 'no-such.md'), '# x\n')
+    mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+    writeFileSync(join(root, 'output', 'rules', 'no-such.md'), '# x\n')
     const r = runCli(['--rule', 'no-such', '--root', root, '--json'])
     assert.equal(r.status, 2)
     const j = JSON.parse(r.stdout)
@@ -253,13 +253,13 @@ test('rule 数据目录不存在 → exit 2 且 next 提示先建配置', () => 
 function completeRoot({ finished = true, abandoned = false } = {}) {
   const rule = 'evidence-before-conclusion'
   const root = mkdtempSync(join(tmpdir(), 'rule-g0-'))
-  cpSync(SRC, join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule), { recursive: true })
-  mkdirSync(join(root, 'rules'), { recursive: true })
-  copyFileSync(join(process.cwd(), 'rules', `${rule}.md`), join(root, 'rules', `${rule}.md`))
+  cpSync(SRC, join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule), { recursive: true })
+  mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+  copyFileSync(join(process.cwd(), 'output', 'rules', `${rule}.md`), join(root, 'output', 'rules', `${rule}.md`))
   const reportRel = 'docs/reports/evaluation/rule/20260101000000-demo-four-dim'
   mkdirSync(join(root, reportRel), { recursive: true })
   writeFileSync(join(root, reportRel, 'run.json'), JSON.stringify({ rule, model: 'DeepSeek-V4.1-Flash', strictIndependence: true, startedAt: '2026-01-01T00:00:00.000Z', ...(finished ? { finishedAt: '2026-01-01T00:10:00.000Z' } : {}) }))
-  writeFileSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json'), JSON.stringify({ reportDir: reportRel, startedAt: '2026-01-01T00:00:00.000Z', specVersion: 'v14', finishedAt: finished ? '2026-01-01T00:10:00.000Z' : null, abandoned }))
+  writeFileSync(join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json'), JSON.stringify({ reportDir: reportRel, startedAt: '2026-01-01T00:00:00.000Z', specVersion: 'v14', finishedAt: finished ? '2026-01-01T00:10:00.000Z' : null, abandoned }))
   return { root, rule }
 }
 
@@ -275,7 +275,7 @@ test('G0-A：complete-finished/active、无指针/已放弃、ask-user 与 JSON'
     const human = runCli(['--rule', rule, '--root', root, '--current-model', 'DeepSeek-V4.1-Flash'])
     assert.match(human.stdout, /ask-user:/) // TC-G0-14
 
-    rmSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json'))
+    rmSync(join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule, 'execution', 'eval-run.json'))
     const r2 = runCli(['--rule', rule, '--root', root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
     assert.equal(JSON.parse(r2.stdout).rules[0].modelGate, 'unknown')
     assert.ok(JSON.parse(r2.stdout).rules[0].next.some((x) => x.startsWith('ask-user: 先 --init 开新轮')))
@@ -306,7 +306,7 @@ test('G0-B：complete-active / new-model / 不完整 / 非法', () => {
 
   const partial = completeRoot({ finished: true })
   try {
-    const p = join(partial.root, 'tools', 'docgen', 'models', 'rules', 'jsons', partial.rule, 'execution', 'manifest.json')
+    const p = join(partial.root, 'data', 'docgen', 'models', 'rules', 'jsons', partial.rule, 'execution', 'manifest.json')
     const m = JSON.parse(readFileSync(p, 'utf8'))
     delete m.tasks.T01.models['DeepSeek-V4.1-Flash']
     writeFileSync(p, JSON.stringify(m))
@@ -338,8 +338,8 @@ test('G0-C：缺省不出门、合法点号、未知 rule、两 rule', () => {
     assert.ok(['new-model', 'complete-active', 'complete-finished', 'unknown'].includes(JSON.parse(dotted.stdout).rules[0].modelGate))
 
     const R2 = 'demo2'
-    cpSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', rule), join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', R2), { recursive: true })
-    copyFileSync(join(root, 'rules', `${rule}.md`), join(root, 'rules', `${R2}.md`))
+    cpSync(join(root, 'data', 'docgen', 'models', 'rules', 'jsons', rule), join(root, 'data', 'docgen', 'models', 'rules', 'jsons', R2), { recursive: true })
+    copyFileSync(join(root, 'output', 'rules', `${rule}.md`), join(root, 'output', 'rules', `${R2}.md`))
     const two = runCli(['--rules', `${rule},${R2}`, '--root', root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
     assert.equal(two.status, 0) // TC-G0-10：每条 rule 各一个 modelGate
     assert.equal(JSON.parse(two.stdout).rules.length, 2)
@@ -355,7 +355,7 @@ test('G0-C：缺省不出门、合法点号、未知 rule、两 rule', () => {
 test('G0-D：authored/locked → unknown', () => {
   const authored = makeRoot()
   try {
-    rmSync(join(authored.root, 'tools', 'docgen', 'models', 'rules', 'jsons', authored.rule, 'understanding', 'questions.json'))
+    rmSync(join(authored.root, 'data', 'docgen', 'models', 'rules', 'jsons', authored.rule, 'understanding', 'questions.json'))
     const r = runCli(['--rule', authored.rule, '--root', authored.root, '--current-model', 'DeepSeek-V4.1-Flash', '--json'])
     const row = JSON.parse(r.stdout).rules[0]
     assert.equal(row.modelGate, 'unknown') // TC-G0-05

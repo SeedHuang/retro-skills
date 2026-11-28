@@ -13,30 +13,46 @@ import { fileURLToPath } from 'node:url'
 import { listSkillDirs } from './common/checks/skill-dir.mjs'
 import { judgeRuleQuestionsGate } from './rule-eval/checks/rule-questions-gate.mjs'
 // docgen baseline 两清单（rule + agent）的共享常量——gate 的 baseline 断言从它派生，勿在本文件另写一份
-import { BASELINE_RULES, agentPaths } from '../tools/docgen/builders/agents/components/baseline.mjs'
+import { BASELINE_RULES, agentPaths } from '../src/docgen/builders/agents/components/baseline.mjs'
 // 执行力度矩阵：归桶守卫 + A 组检查 + 共享项变更硬闸门 + 模式表守卫
-// （判据单源在 tools/execution-matrix/，本文件只调用不内联）
-import { checkBuckets } from '../tools/execution-matrix/check-buckets.mjs'
-import { checkAgentFile } from '../tools/execution-matrix/check-agent.mjs'
+// （判据单源在 src/execution-matrix/，本文件只调用不内联）
+import { checkBuckets } from '../src/execution-matrix/check-buckets.mjs'
+import { checkAgentFile } from '../src/execution-matrix/check-agent.mjs'
 // 名字集来源（A 组检查覆盖集）：与 baseline / gate / check-agents 同一份模型席列表
-import { listSeats, modelPathOf } from '../tools/docgen/models/agents/source.mjs'
+import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.mjs'
 // 账本 kind 注册表与生成物清单：②.56 两条断言（assets 表头 == kind labels / 席位 kind 可解析）
-import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../tools/docgen/builders/agents/ledger.mjs'
-import { kinds } from '../tools/docgen/builders/agents/components/outputFormats.mjs'
-import { checkSharedChanges } from '../tools/execution-matrix/shared-changes/check-shared-changes.mjs'
-import { checkPatternTable } from '../tools/execution-matrix/check-pattern-table.mjs'
-import { splitRow, fenceMask } from '../tools/execution-matrix/markdown-rows.mjs'
+import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen/builders/agents/ledger.mjs'
+import { kinds } from '../src/docgen/builders/agents/components/outputFormats.mjs'
+import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check-shared-changes.mjs'
+import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.mjs'
+import { splitRow, fenceMask } from '../src/execution-matrix/markdown-rows.mjs'
 // ⑥ 段（观察产物门禁）与 ② 段 skip 守卫的判据单源：本文件只调用，不内联文案
-import { runObservationGate, formatGateLine } from '../tools/observation-check/gate-run.mjs'
-import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../tools/observation-check/card-exempt.mjs'
+import { runObservationGate, formatGateLine } from '../src/observation-check/gate-run.mjs'
+import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../src/observation-check/card-exempt.mjs'
 // 卡面 findings 实算入口（K-8/K-9 接线）：逐席过模型语义校验，本文件不另写一份
-import { collectModelFindings } from '../tools/docgen/models/agents/source.mjs'
+import { collectModelFindings } from '../src/docgen/models/agents/source.mjs'
 import { SKIP_ALLOWLIST } from './common/checks/test-skip-allowlist.mjs'
 import { DEFAULT_SKIP_DIRS, walkFiles } from './common/lib/scan.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 let failed = false
+
+// 生成前置门（Task 12 / TC-053）：`output/` 不进 git（Q-1 = ignored），fresh clone 必须先生成。
+// 缺目录时不开跑其余检查——否则 ②⑤ 段会拿空目录给出误导性的通过/失败。
+{
+  const missing = [
+    ['output/agents', 'npm run agents:generate'],
+    ['output/rules', 'npm run rules:generate'],
+  ].filter(([rel]) => !existsSync(join(root, rel)))
+  if (missing.length > 0) {
+    for (const [rel, cmd] of missing) {
+      console.error(`[生成前置门] ${rel} 缺失或不存在：先跑 \`${cmd}\`（output/ 不进 git，生成后再跑 npm run check）`)
+    }
+    console.log('check 未通过')
+    process.exit(1)
+  }
+}
 
 // ⑥ 段总旁路（R6）：唯一开关，只跳 ⑥ 段；未开启时不打印任何 BYPASS 行（留痕可被审计看见）
 let bypass = false
@@ -158,12 +174,12 @@ if (!t.error && t.stdout) {
   }
 }
 
-// ②.5 docgen gate：整文件生成物与 baseline 的只读守卫（P2：切换到 tools/docgen/builders/agents/cli.mjs gate；baseline 从共享常量派生）
+// ②.5 docgen gate：整文件生成物与 baseline 的只读守卫（P2：切换到 src/docgen/builders/agents/cli.mjs gate；baseline 从共享常量派生）
 const gateEnv = process.env.DOCGEN_NESTED === '1'
   ? { ...process.env, DOCGEN_CHECK_ACTIVE: '1' }
   : { ...testEnv, DOCGEN_CHECK_ACTIVE: '1' }
 const baselineN = BASELINE_RULES.length + agentPaths().length
-const g = spawnSync(process.execPath, ['tools/docgen/builders/agents/cli.mjs', 'gate'], { cwd: root, encoding: 'utf8', env: gateEnv })
+const g = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.mjs', 'gate'], { cwd: root, encoding: 'utf8', env: gateEnv })
 if (g.error) {
   failed = true
   console.error('[docgen] 进程启动失败：' + g.error.message)
@@ -179,7 +195,7 @@ if (g.error) {
 }
 
 // ②.55 议会账本模板：生成物漂移守卫（ledger.mjs 默认比对模式；手改 md 或改源未重生成 = 红）
-const ledgerRun = spawnSync(process.execPath, ['tools/docgen/builders/agents/ledger.mjs'], { cwd: root, encoding: 'utf8', env: gateEnv })
+const ledgerRun = spawnSync(process.execPath, ['src/docgen/builders/agents/ledger.mjs'], { cwd: root, encoding: 'utf8', env: gateEnv })
 if (ledgerRun.error) {
   failed = true
   console.error('[ledger] 进程启动失败：' + ledgerRun.error.message)
@@ -225,7 +241,7 @@ if (!patternRes.ok) {
 
 // ②.7 S-C 卡面形状守卫（spec §11.2 #7 #8 / §11.3 / §11.5）：三态只在「本席清单」表头声明 + trigger.kind 四型。
 // 判法 = **只看退出码**（不解析首行：首行是给人看的，退出码才是判据）；本段不接 ⑥ 的旁路开关。
-for (const rel of ['tools/docgen/builders/agents/check-tristate-header.mjs', 'tools/docgen/builders/agents/check-trigger-kind.mjs']) {
+for (const rel of ['src/docgen/builders/agents/check-tristate-header.mjs', 'src/docgen/builders/agents/check-trigger-kind.mjs']) {
   const r = spawnSync(process.execPath, [rel], { cwd: root, encoding: 'utf8', env: testEnv })
   if (r.stdout) console.log(r.stdout.trim().split(/\r?\n/)[0])
   if (r.error) {
@@ -261,7 +277,7 @@ if (c.error) {
 // 单源在 scripts/common/lib/scan.mjs；此处只保留别名，避免两份字面量漂移
 const MD_SKIP_DIRS = DEFAULT_SKIP_DIRS
 
-// 表格单元格切分 = tools/execution-matrix/markdown-rows.mjs 的共享单源（反引号跨度内的竖线是字面量）
+// 表格单元格切分 = src/execution-matrix/markdown-rows.mjs 的共享单源（反引号跨度内的竖线是字面量）
 // 为什么不再在本文件留一份：与执行力度矩阵守卫的 splitRow 逻辑完全一致（2026-10-20 归一化逐行比对
 // 19 行仅差注释/分号/空格 + 全仓 6653 条表格行实跑输出 0 条不一致），两份实现必然漂移 → 合成一份。
 // 改动切分口径时改 markdown-rows.mjs 一处，本文件与那边自动同步。
@@ -271,7 +287,7 @@ const isDelim = c => c.length > 0 && c.every(x => /^:?-{1,}:?$/.test(x))
 // 放宽到 GFM 的无首竖线写法会把正文里含 `|` 的行大量误判成表格（本 session 实测过 5 条假阳）
 const TABLE_ROW_RE = /^\s*\|/
 
-// 围栏掩码 fenceMask 也是共享单源（tools/execution-matrix/markdown-rows.mjs）：
+// 围栏掩码 fenceMask 也是共享单源（src/execution-matrix/markdown-rows.mjs）：
 // 「围栏内内容算不算结构」只能有一个口径——本文件的 markdown 机械检查与 A 组结构检查若各写一份，
 // 同一份卡会在两处得出相反结论。语义（含未闭合围栏的处理）见该文件注释。
 
@@ -326,9 +342,9 @@ for (const file of mdFiles) {
   }
 }
 
-// 检查 4.3b · 源文件（非 .md）不得带 UTF-8 BOM（FR-03）：扫 scripts / skills / tools 三类源文件根
+// 检查 4.3b · 源文件（非 .md）不得带 UTF-8 BOM（FR-03）：扫 scripts / skills / src / data 四类源文件根
 const SRC_EXT = /\.(mjs|js|cjs|json|css|html|yml|yaml)$/
-for (const dir of ['scripts', 'skills', 'tools']) {
+for (const dir of ['scripts', 'skills', 'src', 'data']) {
   const base = join(root, dir)
   if (!existsSync(base)) continue
   for (const file of walkFiles(base, { include: SRC_EXT, skipDirs: MD_SKIP_DIRS })) {
@@ -505,7 +521,7 @@ if (bypass) {
 // 计数单源 = 子命令的 `--json`（本段不重算、不解析文本）；本段**不走旁路开关**
 // （旁路只跳 ⑥，见上方 `:51-56`；不得把本段接进旁路分支）。
 // ─────────────────────────────────────────────────────────────────────────────
-const obsRun = spawnSync('scs check observable --check --json --terms tools/docgen/models/rules/vocab/observable-terms.json --exempt tools/docgen/models/rules/vocab/observable-exempt.json', { cwd: root, encoding: 'utf8', shell: true })
+const obsRun = spawnSync('scs check observable --check --json --terms data/docgen/models/rules/vocab/observable-terms.json --exempt data/docgen/models/rules/vocab/observable-exempt.json', { cwd: root, encoding: 'utf8', shell: true })
 if (obsRun.error || obsRun.status === null) {
   failed = true
   console.error(`[observable] 无法执行 scs（${obsRun.error?.code ?? 'status=null'}）：请先全局安装公共 CLI（npm i -g skill-common-script）`)
@@ -547,7 +563,7 @@ if (gateRun.error) {
 // ─────────────────────────────────────────────────────────────────────────────
 // ⑨ 判据引擎（M2 起由统一 gate 承接）：`gate --kind rule` 覆盖 testcase 34 例、A9 结构/预算、A10 共享片段。
 // 原 criteria-engine 子命令已退役（spec §5.3 / §6.5）；本段不被旁路开关跳过。
-const ceRun = spawnSync(process.execPath, ['tools/docgen/builders/cli.mjs', 'gate', '--kind', 'rule'], { cwd: root, encoding: 'utf8' })
+const ceRun = spawnSync(process.execPath, ['src/docgen/builders/cli.mjs', 'gate', '--kind', 'rule'], { cwd: root, encoding: 'utf8' })
 const ceLines = (ceRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
 if (ceLines[0]) console.log(ceLines[0])
 if (ceRun.error || ceRun.status === null) {
@@ -634,8 +650,8 @@ if (rqVerdict.failed) {
 // 这些脚本原先只在测试或专项流程里跑，`npm run check` 没覆盖；这里统一接入。
 // 每个脚本自己负责判据，本段只看退出码与首行，不重算细节。
 // ─────────────────────────────────────────────────────────────────────────────
-const runCheck = (label, script, okRe) => {
-  const r = spawnSync(process.execPath, [join(root, 'scripts', script)], { cwd: root, encoding: 'utf8' })
+const runCheck = (label, script, okRe, checkArgs = []) => {
+  const r = spawnSync(process.execPath, [join(root, 'scripts', script), ...checkArgs], { cwd: root, encoding: 'utf8' })
   const lines = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean)
   if (lines[0]) console.log(lines[0])
   if (r.error) {
@@ -662,6 +678,9 @@ runCheck('markdown-generation', 'common/checks/check-markdown-generation.mjs', /
 runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 // 布局守卫（spec §6.2）：旧目录复活 / 跨 skill 私有 import / common 反向依赖 / 层级推根 一律红
 runCheck('scripts-layout', 'common/checks/check-scripts-layout.mjs', /^scripts-layout ok/)
+// 命令行自描述：skill-facing 命令必须有 --help + specSource；兼容层只做 re-export
+runCheck('cli-help', 'common/checks/check-cli-help.mjs', /^check-cli-help ok/)
+runCheck('legacy-paths-shim', 'common/checks/check-legacy-paths.mjs', /^check-legacy-paths ok/, ['--phase=shim'])
 
 if (failed) {
   console.error('check 未通过')

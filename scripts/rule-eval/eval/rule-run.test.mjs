@@ -27,17 +27,17 @@ const run = (over = {}) => ({
 })
 const statusOf = (runs, over = {}, opts = {}) => computeStatus(runs, { ...QUESTION, ...over }, opts)
 
-/** 造一个临时 understanding 目录（按 CLI 的 <root>/tools/docgen/models/rules/jsons/<rule>/understanding 布局），供 record / judge / status 落盘测试 */
+/** 造一个临时 understanding 目录（按 CLI 的 <root>/data/docgen/models/rules/jsons/<rule>/understanding 布局），供 record / judge / status 落盘测试 */
 function tempUnderstanding(cases = [QUESTION]) {
   const dir = mkdtempSync(join(tmpdir(), 'rule-run-'))
-  const understanding = join(dir, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding')
+  const understanding = join(dir, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding')
   mkdirSync(understanding, { recursive: true })
   writeFileSync(join(understanding, 'questions.json'), JSON.stringify({ rule: 'demo', cases }, null, 2))
   return { root: dir, understanding }
 }
 
 test('token 折算：promptChars 只计题面可见字段，不含答案键；tokenEstimate 自洽', () => {
-  const q = { ...QUESTION, question: '题面正文', options: ['A', 'B'], rationale: '不公开理由', grounding: ['rules/demo.md:1'], wrong_marks: { A: '错' } }
+  const q = { ...QUESTION, question: '题面正文', options: ['A', 'B'], rationale: '不公开理由', grounding: ['output/rules/demo.md:1'], wrong_marks: { A: '错' } }
   const { root, understanding } = tempUnderstanding([q])
   try {
     const { run: r } = recordRun('demo', 'C01', run(), { understanding })
@@ -165,7 +165,7 @@ test('3/3 不一致 / 偏离键 / 改判均不判 pass', () => {
 })
 
 test('key-disputed：3 份同句同读法且与键冲突；无同句证据则不算', () => {
-  const disputed = () => run({ answer: ['C'], grounding: ['rules/x.md:7'] })
+  const disputed = () => run({ answer: ['C'], grounding: ['output/rules/x.md:7'] })
   assert.equal(computeStatus([disputed(), disputed(), disputed()], QUESTION).status, 'key-disputed')
   const noQuote = () => run({ answer: ['C'] })
   assert.equal(computeStatus([noQuote(), noQuote(), noQuote()], QUESTION).status, 'failed')
@@ -272,7 +272,7 @@ test('runId 去日期：部分删除不回填、全删回 01、占位跳号、99
 
 test('migrate-run-ids：dry-run 零落盘、迁移改名/重写、二次 no-op、冲突中止（AC-03）', () => {
   const { root, understanding } = tempUnderstanding()
-  const execDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+  const execDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
   const put = (p, obj) => {
     mkdirSync(dirname(p), { recursive: true })
     writeFileSync(p, JSON.stringify(obj))
@@ -693,7 +693,7 @@ test('record：落盘为 runs/<模型>/<runId>.json，不建日期目录', () =>
 /** 迁移夹具：理解度 + 执行度均为轮次层，含 statusEvidence、两份 manifest、round.json、superseded */
 function tempMigrate() {
   const root = mkdtempSync(join(tmpdir(), 'rule-migrate-'))
-  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  const base = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo')
   const u = join(base, 'understanding')
   const e = join(base, 'execution')
   const put = (p, obj) => {
@@ -775,7 +775,7 @@ test('migrate：round.json-only 目录与空日期壳删除；未知根层 JSON 
 
 test('migrate：根层平铺 run 迁入模型目录后 statusEvidence 同步改写（AC10）', () => {
   const root = mkdtempSync(join(tmpdir(), 'rule-migrate-flat-'))
-  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  const base = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo')
   const u = join(base, 'understanding')
   const put = (p, obj) => {
     mkdirSync(dirname(p), { recursive: true })
@@ -854,7 +854,7 @@ test('严格轮禁止回退旧批次打点：只有 batch-1 时 record exit 2', 
     const reportDir = join(root, 'docs', 'reports', 'evaluation', 'rule', round)
     mkdirSync(reportDir, { recursive: true })
     writeFileSync(join(reportDir, 'run.json'), JSON.stringify({ rule: 'demo', strictIndependence: true }))
-    const execution = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    const execution = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
     mkdirSync(execution, { recursive: true })
     writeFileSync(join(execution, 'eval-run.json'), JSON.stringify({ reportDir: `docs/reports/evaluation/rule/${round}`, startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }))
     mkdirSync(join(understanding, 'timing'), { recursive: true })
@@ -895,7 +895,7 @@ test('ENTRY-B1 / ENTRY-N6：sessionId 64 合法、65 与非法字符 exit 2，�
 test('slot-acquire --kind understanding 后 record 从区间取 duration（TC-TIME-understanding）', () => {
   const { root, understanding } = tempUnderstanding()
   try {
-    const execution = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
+    const execution = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'execution')
     mkdirSync(execution, { recursive: true })
     writeFileSync(
       join(execution, 'eval-run.json'),
@@ -918,12 +918,12 @@ const Q_CLI = join(HERE, 'rule-questions.mjs')
 
 test('TC-HAND-04/10：prompt --handoff 产出三件且同目录；缺 questions.json exit 2', () => {
   const { root, understanding } = tempUnderstanding()
-  const ruleDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  const ruleDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo')
   try {
     mkdirSync(join(ruleDir, 'execution'), { recursive: true })
     writeFileSync(join(ruleDir, 'execution', 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), finishedAt: null, abandoned: false }))
-    mkdirSync(join(root, 'rules'), { recursive: true })
-    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\n')
+    mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+    writeFileSync(join(root, 'output', 'rules', 'demo.md'), '# demo\n')
 
     const h = join(root, 'handoff')
     const r = spawnSync(process.execPath, [Q_CLI, 'prompt', '--rule', 'demo', '--handoff', h, '--root', root], { encoding: 'utf8' })
@@ -944,12 +944,12 @@ test('TC-HAND-04/10：prompt --handoff 产出三件且同目录；缺 questions.
 
 test('TC-HAND-11：--handoff 落点被目录占位 → exit 2 且不写 task.md', () => {
   const { root } = tempUnderstanding()
-  const ruleDir = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo')
+  const ruleDir = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo')
   try {
     mkdirSync(join(ruleDir, 'execution'), { recursive: true })
     writeFileSync(join(ruleDir, 'execution', 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), finishedAt: null, abandoned: false }))
-    mkdirSync(join(root, 'rules'), { recursive: true })
-    writeFileSync(join(root, 'rules', 'demo.md'), '# demo\n')
+    mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+    writeFileSync(join(root, 'output', 'rules', 'demo.md'), '# demo\n')
 
     const h = join(root, 'handoff-blocked')
     mkdirSync(join(h, 'answers.json'), { recursive: true })
@@ -973,7 +973,7 @@ test('TC-CHK-11/12/15：answers.json 预检合规、空答案拒收、与 --ques
     const ok = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--file', file, '--check', '--root', root], { encoding: 'utf8' })
     assert.equal(ok.status, 0, ok.stderr)
     assert.match(ok.stdout, /^check ok：/)
-    assert.equal(existsSync(join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'runs')), false)
+    assert.equal(existsSync(join(root, 'data', 'docgen', 'models', 'rules', 'jsons', 'demo', 'understanding', 'runs')), false)
 
     writeFileSync(file, JSON.stringify({ runs: [{ question: 'C01', answer: [] }] }))
     const empty = spawnSync(process.execPath, [CLI, 'record', '--rule', 'demo', '--file', file, '--check', '--root', root], { encoding: 'utf8' })

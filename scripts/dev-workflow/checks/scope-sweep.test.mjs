@@ -3,19 +3,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { runSweep, runCheck, classify, loadConfig } from './scope-sweep.mjs';
+
+const CLI = resolve(dirname(fileURLToPath(import.meta.url)), 'scope-sweep.mjs');
 
 function fixture({ doc = '旧话说一次\n无关行\n', baseline = { counts: { X: 1 } }, impact = '# 清单\n\nX 口径：docs/a.md 改\n' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'scope-sweep-'));
   mkdirSync(join(root, 'docs'), { recursive: true });
-  mkdirSync(join(root, 'tools/scope-sweep'), { recursive: true });
+  mkdirSync(join(root, 'data/scope-sweep'), { recursive: true });
   writeFileSync(join(root, 'docs/a.md'), doc);
-  writeFileSync(join(root, 'tools/scope-sweep/keywords.json'), JSON.stringify({
+  writeFileSync(join(root, 'data/scope-sweep/keywords.json'), JSON.stringify({
     entries: [{ id: 'X', words: ['旧话'], scope: ['docs/a.md'] }],
   }));
-  if (baseline) writeFileSync(join(root, 'tools/scope-sweep/baseline.json'), JSON.stringify(baseline));
+  if (baseline) writeFileSync(join(root, 'data/scope-sweep/baseline.json'), JSON.stringify(baseline));
   if (impact !== null) {
     mkdirSync(join(root, '.session/reviews/r1'), { recursive: true });
     writeFileSync(join(root, '.session/reviews/r1/impact-sheet.md'), impact);
@@ -40,7 +44,7 @@ test('分类：历史 / 引用 / 正文三分', () => {
 
 test('判红：scope 里文件不存在 → 红（fail-closed）', () => {
   const root = fixture();
-  writeFileSync(join(root, 'tools/scope-sweep/keywords.json'), JSON.stringify({
+  writeFileSync(join(root, 'data/scope-sweep/keywords.json'), JSON.stringify({
     entries: [{ id: 'X', words: ['旧话'], scope: ['docs/a.md', 'docs/missing.md'] }],
   }));
   const r = runCheck({ root });
@@ -75,9 +79,20 @@ test('判红：无基线 / 无影响清单 → 红；配置含通配 → 加载�
   rmSync(noImpact, { recursive: true, force: true });
 
   const wild = fixture();
-  writeFileSync(join(wild, 'tools/scope-sweep/keywords.json'), JSON.stringify({
+  writeFileSync(join(wild, 'data/scope-sweep/keywords.json'), JSON.stringify({
     entries: [{ id: 'X', words: ['旧话'], scope: ['docs/**'] }],
   }));
   assert.throws(() => loadConfig(wild), /不许用通配/);
   rmSync(wild, { recursive: true, force: true });
+});
+
+test('CLI：--root 指向空项目也按项目内配置/基线判绿（不绑本仓）', () => {
+  const root = fixture();
+  try {
+    const r = spawnSync(process.execPath, [CLI, '--root', root, '--check'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /sweep ok/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

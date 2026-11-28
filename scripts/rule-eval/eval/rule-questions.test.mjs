@@ -47,12 +47,12 @@ test('matrix 子命令：落 leaves.json / matrix.json / matrix-leaves.md，不�
 /** 临时 root：复制规则正文与题库，可选预置活动轮（spec §5.3 开工守卫） */
 function promptRoot({ active = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'rule-prompt-root-'))
-  mkdirSync(join(root, 'rules'), { recursive: true })
-  copyFileSync(join(REPO, 'rules', `${RULE}.md`), join(root, 'rules', `${RULE}.md`))
-  const base = join(root, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE)
+  mkdirSync(join(root, 'output', 'rules'), { recursive: true })
+  copyFileSync(join(REPO, 'output', 'rules', `${RULE}.md`), join(root, 'output', 'rules', `${RULE}.md`))
+  const base = join(root, 'data', 'docgen', 'models', 'rules', 'jsons', RULE)
   const und = join(base, 'understanding')
   mkdirSync(und, { recursive: true })
-  copyFileSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', 'questions.json'), join(und, 'questions.json'))
+  copyFileSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', 'questions.json'), join(und, 'questions.json'))
   if (active) {
     mkdirSync(join(base, 'execution'), { recursive: true })
     writeFileSync(join(base, 'execution', 'eval-run.json'), JSON.stringify({ reportDir: 'x', startedAt: new Date().toISOString(), specVersion: 'v2', finishedAt: null, abandoned: false }))
@@ -232,7 +232,7 @@ test('题面 lint：断言与「适用范围/回答目标」混写报 Q-CONCLUSI
 })
 
 test('事实分支与题面一致：C06 的 facts 值为 1 且 runRef 指向 fact-c06', () => {
-  const questions = JSON.parse(readFileSync(join(REPO, 'tools', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', 'questions.json'), 'utf8'))
+  const questions = JSON.parse(readFileSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'jsons', RULE, 'understanding', 'questions.json'), 'utf8'))
   const c06 = questions.cases.find((c) => c.id === 'C06')
   assert.deepEqual(c06.facts.map((f) => ({ id: f.id, value: f.value, runRef: f.runRef })), [{ id: 'c06', value: '1', runRef: 'runs/fact-c06.json' }])
   assert.ok(!c06.conclusion.includes('12 个规则文件'), 'C06 题面不得再写 12')

@@ -13,6 +13,7 @@ lessons/
 
 # ── 常规噪声 ───────────────────────────────────────────────
 node_modules/
+dist/
 .DS_Store
 Thumbs.db
 
@@ -26,4 +27,8 @@ tools/docgen-spike/.tmp-test/
 # ── 阶段 2（2026-11-05）：判据引擎/自动化产物的两个非源目录 ──────────
 .screenshots/
 tmp/
+
+# ── 生成物（Q-1 = ignored）：docgen 只写 output/，CI 先生成再校验 ──────
+# 缺目录时 `npm run check` 会以生成前置门判红，提示先跑 agents:generate / rules:generate
+output/
 
