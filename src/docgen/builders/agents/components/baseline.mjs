@@ -5,7 +5,7 @@
 // 阶段 2b（2026-11-06）：`anchor-forms` 与 evidence 锚义务重复，已删除现仓判据与发布物，保留集 = 1 条
 // 2026-11-12：`title-not-stronger-than-criterion` 迁入 `skills/assertion-quality/references/`（建模场景专用），保留集仍 = 1 条
 // （PRD `docs/prd/20261105182104-rule-refactor/prd/stage-2-new-mode-pilot.md` §1 步骤 1–2）
-import { listSeats } from '../../../models/agents/source.mjs';
+import { listSeats } from '../../../models/agents/source.ts';
 import { kind as ruleKind } from '../../../models/rules/kind.ts';
 import { publishedIds } from '../../../infra/artifacts.ts';
 import { agentCardPath, ruleDocPath } from '../../../../layout.ts';

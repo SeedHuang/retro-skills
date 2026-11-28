@@ -32,9 +32,17 @@ if (missingSeats.length || extraSeats.length) {
 // 非议会席（S3-A §10 唯一源）：trigger.kind 守卫按此判定「只许 need」
 export const NON_PARL_SEATS = ['evidence-reader', 'senior-sdet']
 
+// ── 类型面：本文件只读写盘点与 findings 形状（判据与文案一字不动）──
+/** 带码错误：模型校验与 IO 的异常都可能带 code */
+interface CodedError extends Error { code?: string }
+/** 卡面 finding：与 `disposeCardFindings` 的入参同形（原样透传到门禁两侧） */
+interface ModelFinding { file: string; code: string; message: string }
+/** 单席模型的触发条目：本文件只读 `kind` */
+interface TriggerView { kind?: string }
+
 const sharedOf = () => JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8'))
 
-export function isSeat(name) {
+export function isSeat(name: string) {
   return SEAT_ORDER.includes(name)
 }
 
@@ -47,23 +55,23 @@ export function modelSeats() {
   return [...MODEL_SEATS]
 }
 
-export function modelPathOf(seat) {
+export function modelPathOf(seat: string) {
   if (!isSeat(seat)) throw new Error(`UnknownSeat: ${seat}`)
   return join(MODELS_DIR, seat, 'index.json')
 }
 
 // 展开后的完整模型（共享层按 appliesWhen 过滤 + records/forms 浅合并）
-export function expandModel(seat) {
+export function expandModel(seat: string) {
   return expand(modelPathOf(seat), sharedOf())
 }
 
 // 渲染用的合并视图（共享层顶层键 + 本席展开）：与 `render/index.mjs` 的 `{ ...shared, ...expand(own) }` 同形
-export function modelWithShared(seat) {
+export function modelWithShared(seat: string) {
   return { ...sharedOf(), ...expandModel(seat) }
 }
 
 // 单席渲染文本；调用方负责与盘上 agents/<seat>.md 逐字节比对
-export function renderSeatText(seat) {
+export function renderSeatText(seat: string) {
   return renderText(agentKind, seat)
 }
 
@@ -72,9 +80,9 @@ export function renderAllSeats() {
 }
 
 // trigger.kind 的模型读法：一席多触发时逐条取，守卫要求同席同值（旧 triggerTable 每席只有一个 kind）
-export function triggerKindsOf(seat) {
+export function triggerKindsOf(seat: string) {
   const m = JSON.parse(readFileSync(modelPathOf(seat), 'utf8'))
-  return (Array.isArray(m.seat && m.seat.triggers) ? m.seat.triggers : []).map((t) => t.kind)
+  return (Array.isArray(m.seat && m.seat.triggers) ? m.seat.triggers : []).map((t: TriggerView) => t.kind)
 }
 
 // 卡面 findings 实算（替代旧 `collectCardFindings`）：只跑语义校验（`verify` 是 gate 的同一判据）。
@@ -82,14 +90,15 @@ export function triggerKindsOf(seat) {
 const INFO_FIELDS = new Set(['name', 'tier', 'must', 'never', 'pred', 'rec', 'modelType', 'modelFiles', 'policyFiles'])
 
 export function collectModelFindings() {
-  const findings = []
+  const findings: ModelFinding[] = []
   for (const seat of SEAT_ORDER) {
     const file = `agents/${seat}.md`
     let r
     try {
       r = verify(seat)
     } catch (e) {
-      findings.push({ file, code: 'ModelVerify', message: `${seat}: verify-error=${e.code || e.message}` })
+      const err = e as CodedError
+      findings.push({ file, code: 'ModelVerify', message: `${seat}: verify-error=${err.code || err.message}` })
       continue
     }
     for (const [k, v] of Object.entries(r)) {
@@ -105,11 +114,11 @@ export function collectModelFindings() {
 
 // 写盘/草稿路径的模型校验：语义校验但不比 baseline（改模型是合法变更，基线漂移由 gate 判）。
 // 返回 `{ ok, issues[] }`；模型文件缺失/JSON 损坏也收敛为 issue，不抛栈。
-export function validateSeatModel(seat) {
+export function validateSeatModel(seat: string) {
   try {
     const r = verify(seat, { baseline: false })
     if (!anyError(r)) return { ok: true, issues: [] }
-    const issues = []
+    const issues: string[] = []
     for (const [k, v] of Object.entries(r)) {
       if (INFO_FIELDS.has(k)) continue
       if (Array.isArray(v) ? v.length : Boolean(v)) {
@@ -118,6 +127,7 @@ export function validateSeatModel(seat) {
     }
     return { ok: false, issues }
   } catch (e) {
-    return { ok: false, issues: [`verify-error=${e.code || e.message}`] }
+    const err = e as CodedError
+    return { ok: false, issues: [`verify-error=${err.code || err.message}`] }
   }
 }

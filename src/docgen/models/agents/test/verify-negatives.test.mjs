@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { verify, anyError } from '../verify-models.ts'
-import { MODELS_DIR, listSeats } from '../source.mjs'
+import { MODELS_DIR, listSeats } from '../source.ts'
 
 const shared = JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8'))
 

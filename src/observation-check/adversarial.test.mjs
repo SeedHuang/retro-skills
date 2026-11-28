@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
-import { validateArtifact, writeObservation } from './artifact.mjs';
+import { validateArtifact, writeObservation } from './artifact.ts';
 import { validateObservation, checkPrerequisites, renderObservation, checkRendered } from './checks.ts';
 import { checkEvidence } from './evidence.ts';
 import { IDS, docBase, evidenceLines, makeDir } from './fixtures.ts';
@@ -215,7 +215,7 @@ test('H02 对抗分母唯一口径：30 条登记向量 + 承接可检索 + 0 �
     .filter((l) => !l.includes("V('"))
     .join('\n');
   const others = readdirSync(DIR)
-    .filter((f) => f.endsWith('.test.mjs') && f !== 'adversarial.test.mjs')
+    .filter((f) => (f.endsWith('.test.mjs') || f.endsWith('.test.ts')) && f !== 'adversarial.test.mjs')
     .map((f) => readFileSync(join(DIR, f), 'utf8'));
   const corpus = [selfSrc, ...others].join('\n');
   assert.deepEqual(ATTACK_VECTORS.filter((v) => !corpus.includes(v.testName)).map((v) => v.id), [], '承接测试检索不到');

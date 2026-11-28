@@ -4,7 +4,7 @@
 // 仍只看表头行、不扫整卡：整卡扫会被「输出格式/权限」段的同值文案假通过，负例（删值 / 挪出段）失效。
 //
 // 输出首行固定：`check-tristate-header: seats <N> / ok <k> / bad <n> => ok|fail`；`bad > 0` → exit 1。
-import { listSeats, renderSeatText, modelWithShared } from '../../models/agents/source.mjs'
+import { listSeats, renderSeatText, modelWithShared } from '../../models/agents/source.ts'
 
 const seats = listSeats()
 const bad = []

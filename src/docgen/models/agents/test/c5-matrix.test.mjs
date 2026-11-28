@@ -8,7 +8,7 @@ import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.t
 import { sections, makeHelpers } from '../render/sections.ts'
 import { renderModel } from '../render/index.ts'
 import { verify } from '../verify-models.ts'
-import { MODELS_DIR, modelWithShared } from '../source.mjs'
+import { MODELS_DIR, modelWithShared } from '../source.ts'
 
 const shared = JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8'))
 const M = modelWithShared('reviewer-audit')

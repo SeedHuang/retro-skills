@@ -13,7 +13,7 @@ const EXPLORATION = join(ROOT, 'docs/after/20261026164718-agent-card-composition
 const SELF = basename(fileURLToPath(import.meta.url));
 
 function testFiles() {
-  return readdirSync(DIR).filter((f) => f.endsWith('.test.mjs')).map((f) => ({ name: f, text: readFileSync(join(DIR, f), 'utf8') }));
+  return readdirSync(DIR).filter((f) => f.endsWith('.test.ts') || f.endsWith('.test.mjs')).map((f) => ({ name: f, text: readFileSync(join(DIR, f), 'utf8') }));
 }
 
 test('A05 测试对角色卡目录引用 = 0（静态面含 path 字面量扩展）', () => {

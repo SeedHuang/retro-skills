@@ -11,7 +11,25 @@ import { repoRoot } from './evidence.ts';
 const PROCESS_DIR_RE = /^\.session\/reviews\/[^/]+\/observation-r\d+(-[ab])?\.(json|md)$/;
 const ARTIFACT_NAME_RE = /^(observation-r\d+)(-[ab])?$/;
 
-export function resolveWriteTarget({ jsonDir, name }) {
+// ── 类型面：入参是未校验的产物 / 路径，本模块只按消费侧取值收（判据与文案一字不动）──
+/** 带码错误：`code` 由本模块给定，`fs` / `git` 的异常亦可能带 code */
+interface CodedError extends Error { code?: string }
+/** 目的地错误条目 */
+interface TargetError { code: string; message: string }
+/** 目的地解析结果：成功给两条绝对路径，失败给带码错误（二选一，`error` 真假即可判支） */
+type WriteTarget =
+  | { jsonPath: string; mdPath: string; error?: undefined }
+  | { jsonPath?: undefined; mdPath?: undefined; error: TargetError };
+/** 产物 doc 的读取面：轮次 / instance / items（形状未校验，故按消费侧取值收） */
+interface DocView { round?: unknown; instance?: unknown; items?: unknown }
+/** 校验错误条目：`path` 只在能定位到段时给 */
+interface ArtifactError { code: string; message: string; path?: string }
+/** 判据侧产物视图：与 `validateObservation` 的第一入参同形 */
+type Doc = Parameters<typeof validateObservation>[0];
+/** 再锚定钩子：入出都是判据侧视图（`relocated` 只用于回报） */
+type Relocate = (doc: Doc) => { doc: Doc; relocated?: unknown[] };
+
+export function resolveWriteTarget({ jsonDir, name }: { jsonDir?: unknown; name: string }): WriteTarget {
   if (typeof jsonDir !== 'string' || !jsonDir.trim()) {
     return { error: { code: 'InvalidWriteTarget', message: 'jsonDir 必填（过程目录路径）' } };
   }
@@ -21,19 +39,22 @@ export function resolveWriteTarget({ jsonDir, name }) {
   // 异常纪律：IO 异常收敛为码，不得冒泡（PRD §4.2）
   let isDir;
   try { isDir = statSync(jsonDir).isDirectory(); } catch (e) {
-    return { error: { code: 'InvalidWriteTarget', message: `jsonDir 不可读：${jsonDir}（${e.code ?? e.message}）` } };
+    const err = e as CodedError;
+    return { error: { code: 'InvalidWriteTarget', message: `jsonDir 不可读：${jsonDir}（${err.code ?? err.message}）` } };
   }
   if (!isDir) {
     return { error: { code: 'InvalidWriteTarget', message: `jsonDir 不存在或不是目录：${jsonDir}` } };
   }
   let root;
   try { root = repoRoot(); } catch (e) {
-    return { error: { code: e.code ?? 'RepoRootUnresolved', message: e.message } };
+    const err = e as CodedError;
+    return { error: { code: err.code ?? 'RepoRootUnresolved', message: err.message } };
   }
   // 无法证明在根内 = fail-closed（realpath 失败不得冒泡）
   let real;
   try { real = realpathSync(resolve(jsonDir)); } catch (e) {
-    return { error: { code: 'ArtifactPathOutside', message: `路径无法解析（realpath 失败）：${jsonDir}（${e.code ?? e.message}）` } };
+    const err = e as CodedError;
+    return { error: { code: 'ArtifactPathOutside', message: `路径无法解析（realpath 失败）：${jsonDir}（${err.code ?? err.message}）` } };
   }
   if (!(real === root || real.startsWith(root + sep))) {
     return { error: { code: 'ArtifactPathOutside', message: `jsonDir 不在仓库内：${jsonDir}` } };
@@ -55,9 +76,9 @@ export function resolveWriteTarget({ jsonDir, name }) {
   return { jsonPath, mdPath };
 }
 
-const artifactName = (doc) => `observation-r${doc.round}${doc.instance ? '-' + String(doc.instance).toLowerCase() : ''}`;
+const artifactName = (doc: DocView) => `observation-r${doc.round}${doc.instance ? '-' + String(doc.instance).toLowerCase() : ''}`;
 
-export function roundMismatch(jsonPath, doc) {
+export function roundMismatch(jsonPath: string, doc: DocView) {
   const m = ARTIFACT_NAME_RE.exec(basename(jsonPath, '.json'));
   if (!m || !doc || !Number.isInteger(doc.round)) return null;
   const n = Number(m[1].slice('observation-r'.length));
@@ -68,8 +89,9 @@ export function roundMismatch(jsonPath, doc) {
 }
 
 // InstanceMissing：items 含 check:'ai' 条目时，同目录必须有 -a / -b 两份（PRD §4.1 / §4.4 B 表）
-function instanceMissing(doc, jsonPath) {
-  if (!Array.isArray(doc.items) || !doc.items.some((it) => it && it.check === 'ai')) return null;
+// items 项形状未校验，本模块只读 `check` 这一键
+function instanceMissing(doc: { items?: unknown }, jsonPath: string) {
+  if (!Array.isArray(doc.items) || !doc.items.some((it: { check?: unknown } | null) => it && it.check === 'ai')) return null;
   const m = ARTIFACT_NAME_RE.exec(basename(jsonPath, '.json'));
   if (!m) return null;
   const dir = dirname(jsonPath);
@@ -81,13 +103,14 @@ function instanceMissing(doc, jsonPath) {
   return null;
 }
 
-export function validateArtifact(jsonPath, { registeredIds, relocate = null } = {}) {
+export function validateArtifact(jsonPath: string, { registeredIds, relocate = null }: { registeredIds?: string[]; relocate?: Relocate | null } = {}) {
   if (!existsSync(jsonPath)) {
     return { ok: false, errors: [{ code: 'JsonNotFound', message: `json 不存在：${jsonPath}` }] };
   }
   let doc;
   try { doc = JSON.parse(readFileSync(jsonPath, 'utf8')); } catch (e) {
-    return { ok: false, errors: [{ code: 'InvalidJson', message: `JSON 解析失败：${e.message}` }] };
+    const err = e as CodedError;
+    return { ok: false, errors: [{ code: 'InvalidJson', message: `JSON 解析失败：${err.message}` }] };
   }
 
   // D10 行号再锚定（S3 spec §11.2）：只换「用于判定的 doc 副本」；
@@ -95,7 +118,7 @@ export function validateArtifact(jsonPath, { registeredIds, relocate = null } = 
   const judged = typeof relocate === 'function' ? relocate(doc) : { doc, relocated: [] };
   const relocated = judged.relocated ?? [];
 
-  const errors = [];
+  const errors: ArtifactError[] = [];
   const rm = roundMismatch(jsonPath, doc);
   if (rm) errors.push(rm);
   errors.push(...validateObservation(judged.doc, { registeredIds, resolveEvidence: true }).errors);
@@ -110,21 +133,23 @@ export function validateArtifact(jsonPath, { registeredIds, relocate = null } = 
     let text;
     try { text = readFileSync(mdPath, 'utf8'); } catch (e) {
       // 异常纪律：IO 异常收敛为码，不得冒泡（PRD §4.2）
-      errors.push({ code: 'MdUnreadable', message: `md 不可读：${mdPath}（${e.message}）`, path: 'mdPath' });
+      const err = e as CodedError;
+      errors.push({ code: 'MdUnreadable', message: `md 不可读：${mdPath}（${err.message}）`, path: 'mdPath' });
     }
     if (text !== undefined) {
       const r = checkRendered(doc, text);
-      if (!r.ok) errors.push({ code: r.code, message: r.detail, path: 'mdPath' });
+      // 失败支恒带 code / detail（推断面收成可选，同 checks.ts 的 `r.code as string` 口径）
+      if (!r.ok) errors.push({ code: r.code as string, message: r.detail as string, path: 'mdPath' });
     }
   }
   return { ok: errors.length === 0, errors, relocated };
 }
 
-export function validateArtifactExitCode(jsonPath, { registeredIds } = {}) {
+export function validateArtifactExitCode(jsonPath: string, { registeredIds }: { registeredIds?: string[] } = {}) {
   return validateArtifact(jsonPath, { registeredIds }).ok ? 0 : 1;
 }
 
-export function writeObservation(doc, { jsonDir, registeredIds } = {}) {
+export function writeObservation(doc: Doc, { jsonDir, registeredIds }: { jsonDir?: unknown; registeredIds?: string[] } = {}) {
   const errors = validateObservation(doc, { registeredIds, resolveEvidence: true }).errors;
   if (errors.length > 0) return { ok: false, wrote: false, errors };
 
@@ -134,7 +159,8 @@ export function writeObservation(doc, { jsonDir, registeredIds } = {}) {
   // 异常纪律：序列化异常收敛为码，不得冒泡（PRD §4.2）
   let jsonText;
   try { jsonText = `${JSON.stringify(doc, null, 2)}\n`; } catch (e) {
-    return { ok: false, wrote: false, errors: [{ code: 'WriteFailed', message: `产物无法序列化：${e.message}`, path: 'doc' }] };
+    const err = e as CodedError;
+    return { ok: false, wrote: false, errors: [{ code: 'WriteFailed', message: `产物无法序列化：${err.message}`, path: 'doc' }] };
   }
   // 渲染段前置（PRD §4.2③「四段全过才落盘」）：转义后每行列数必须等于表头列数。
   // 未落地就写盘 = 把坏表写进唯一给人读的投影，故在写盘入口同判，不靠事后读校验兜。
@@ -151,7 +177,7 @@ export function writeObservation(doc, { jsonDir, registeredIds } = {}) {
 // 先全部渲染/序列化到内存 → 各写 tmp → 目标 md 已有则先备份 → 逐个 rename（md 先、json 后）
 // 任一失败统一回滚：清两个 tmp；新 md 已落地则删掉它、有备份则恢复旧 md（无 json 不得留 md）
 // 所有清理动作各自包 try —— 清理本身失败不得冒泡（PRD §4.2：失败即一个字都不写）
-function atomicWritePair(jsonPath, jsonText, mdPath, mdText) {
+function atomicWritePair(jsonPath: string, jsonText: string, mdPath: string, mdText: string) {
   const jTmp = `${jsonPath}.tmp-${process.pid}`;
   const mTmp = `${mdPath}.tmp-${process.pid}`;
   const mBak = `${mdPath}.bak-${process.pid}`;
@@ -175,6 +201,7 @@ function atomicWritePair(jsonPath, jsonText, mdPath, mdText) {
     try { rmSync(jTmp, { force: true }); } catch { /* 同上 */ }
     if (mdLanded) try { rmSync(mdPath, { force: true }); } catch { /* 同上 */ }
     if (hadOldMd) try { renameSync(mBak, mdPath); } catch { /* 同上 */ }
-    return { code: 'WriteFailed', message: `写盘失败：${e.message}（已回滚，旧产物不变）`, path: 'jsonDir' };
+    const err = e as CodedError;
+    return { code: 'WriteFailed', message: `写盘失败：${err.message}（已回滚，旧产物不变）`, path: 'jsonDir' };
   }
 }

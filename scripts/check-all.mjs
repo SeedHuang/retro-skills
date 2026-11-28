@@ -19,7 +19,7 @@ import { BASELINE_RULES, agentPaths } from '../src/docgen/builders/agents/compon
 import { checkBuckets } from '../src/execution-matrix/check-buckets.ts'
 import { checkAgentFile } from '../src/execution-matrix/check-agent.mjs'
 // 名字集来源（A 组检查覆盖集）：与 baseline / gate / check-agents 同一份模型席列表
-import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.mjs'
+import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.ts'
 // 账本 kind 注册表与生成物清单：②.56 两条断言（assets 表头 == kind labels / 席位 kind 可解析）
 import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen/builders/agents/ledger.ts'
 import { kinds } from '../src/docgen/builders/agents/components/outputFormats.ts'
@@ -32,7 +32,7 @@ import { ARTIFACTS_DIR_NAME } from '../src/layout.ts'
 import { runObservationGate, formatGateLine } from '../src/observation-check/gate-run.mjs'
 import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../src/observation-check/card-exempt.ts'
 // 卡面 findings 实算入口（K-8/K-9 接线）：逐席过模型语义校验，本文件不另写一份
-import { collectModelFindings } from '../src/docgen/models/agents/source.mjs'
+import { collectModelFindings } from '../src/docgen/models/agents/source.ts'
 import { SKIP_ALLOWLIST } from './common/checks/test-skip-allowlist.mjs'
 import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from './common/lib/scan.mjs'
 

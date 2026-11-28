@@ -10,8 +10,8 @@ import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '
 // 2026-11-28（Task 12）：卡面生成物目录改由 `src/layout.ts` 给出（output 下的 agents 子目录）。
 const CARD_DIR = ['output', 'agents', ''].join('/');
 const CARD_PATH_RE = new RegExp(`^${CARD_DIR}[a-z0-9-]+\\.md$`);
-const cell = (name) => `${CARD_DIR}${name}.md`;
-const finding = (file) => ({ file, code: 'X', message: '夹具' });
+const cell = (name: string) => `${CARD_DIR}${name}.md`;
+const finding = (file: string) => ({ file, code: 'X', message: '夹具' });
 
 test('H41 EXEMPT_CARDS 形态：恰 15 项且每项为角色卡目录下的 md 精确相对路径', () => {
   assert.strictEqual(EXEMPT_CARDS.length, 15);

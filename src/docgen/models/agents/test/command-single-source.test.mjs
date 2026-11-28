@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { modelWithShared } from '../source.mjs'
+import { modelWithShared } from '../source.ts'
 import { commandGroupsOfModel, renderBoundary } from '../../../builders/agents/components/renderBoundary.ts'
 import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
 

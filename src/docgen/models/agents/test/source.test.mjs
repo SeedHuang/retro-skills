@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import {
   MODELS_DIR, listSeats, modelSeats, renderSeatText, renderAllSeats, modelWithShared,
   triggerKindsOf, collectModelFindings, NON_PARL_SEATS,
-} from '../source.mjs'
+} from '../source.ts'
 
 test('source：18 席模型齐、席名唯一、模型文件存在', () => {
   const seats = listSeats()

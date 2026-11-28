@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { modelWithShared } from '../../../src/docgen/models/agents/source.mjs'
+import { modelWithShared } from '../../../src/docgen/models/agents/source.ts'
 import { verifyLedger } from '../verify.mjs'
 
 const MODEL = modelWithShared('reviewer-audit')

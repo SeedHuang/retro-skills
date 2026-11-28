@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateArtifact, writeObservation } from './artifact.mjs';
+import { validateArtifact, writeObservation } from './artifact.ts';
 import { renderObservation, checkRendered } from './checks.ts';
 import { repoRoot } from './evidence.ts';
 import { docBase, evidenceLines, makeDir, IDS } from './fixtures.ts';

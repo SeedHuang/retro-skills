@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, resolve, dirname, relative, isAbsolute, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { listSeats, isSeat, renderSeatText, modelWithShared, collectModelFindings } from '../models/agents/source.mjs';
+import { listSeats, isSeat, renderSeatText, modelWithShared, collectModelFindings } from '../models/agents/source.ts';
 import { BASELINE_RULES, agentPaths, renderBaseline } from './agents/components/baseline.mjs';
 import { agentsDir, rulesDir, agentCardPath, ruleDocPath } from '../../layout.ts';
 import { compareBuffers, checkEnvironment } from './agents/components/compare.ts';

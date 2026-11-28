@@ -24,11 +24,14 @@ export function evidenceLines(dir: string, lines: string[], { name = 'ev.md', li
   return { path: rel(abs), line, quote: lines[line - 1] };
 }
 
+/** `open[]` 项：与校验侧同名段同形（判据只做四列非空判断 + 证据校验） */
+interface OpenFieldView { category?: unknown; object?: unknown; impact?: unknown; suggestion?: unknown; evidence?: unknown }
+
 /** 基具可覆盖的段：`items` 给了就用它（缺省 = 两条合法项） */
 interface DocBaseOptions {
   evidence?: unknown;
   items?: { id: string; verdict: string; reason?: string; evidence?: unknown }[] | null;
-  open?: unknown[];
+  open?: OpenFieldView[];
   closure?: string | null;
   round?: number;
   instance?: string | null;

@@ -2,7 +2,7 @@
 // 最小 CLI：单件校验（exit 0 全过 / 1 有错 / 2 用法错）+ rewrite（只重渲染 md，json 一字节不动）
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
-import { validateArtifact, resolveWriteTarget, roundMismatch } from './artifact.mjs';
+import { validateArtifact, resolveWriteTarget, roundMismatch } from './artifact.ts';
 import { validateObservation, renderObservation } from './checks.ts';
 import { REGISTERED_IDS } from './registered-ids.ts';
 

@@ -12,10 +12,10 @@ import { buildIndex, queryShow, normalizeKey } from '../query.ts'
 
 const HEAD = '| 项 | 核对内容 | 判据 | 类型 | 结果 | 理由 | 适用性 | 证据 |'
 const DELIM = '|---|---|---|---|---|---|---|---|'
-const row = (n, result = '[待判]', content = `内容${n}`) => `| ${n} | ${content} | 判据${n} | 可机判 | ${result} |  |  |  |`
+const row = (n: number, result = '[待判]', content = `内容${n}`) => `| ${n} | ${content} | 判据${n} | 可机判 | ${result} |  |  |  |`
 const TABLE = [HEAD, DELIM, ...Array.from({ length: 8 }, (_, i) => row(i + 1))].join('\n')
 const QUERY = fileURLToPath(new URL('../query.ts', import.meta.url))
-const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex')
+const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex')
 
 test('T3-01 索引：键集合 = 1..8，行号 1-based，无重复（TC-06/25）', () => {
   const idx = buildIndex(TABLE, 'round-check')
@@ -88,10 +88,10 @@ test('T3-09 跨节上下文标 boundary 与 section（D6）', () => {
   const text = ['# 标题', '## 核对项', HEAD, DELIM, row(1), row(2), '## 结论'].join('\n')
   const r = queryShow(text, 'round-check', { row: '1', context: 2 })
   assert.deepEqual(r.matches[0].context.map((c) => c.line), [3, 4, 6, 7])
-  const conclusion = r.matches[0].context.find((c) => c.line === 7)
+  const conclusion = r.matches[0].context.find((c) => c.line === 7)!
   assert.equal(conclusion.section, '结论')
   assert.equal(conclusion.boundary, true)
-  assert.equal(r.matches[0].context.find((c) => c.line === 3).section, '核对项')
+  assert.equal(r.matches[0].context.find((c) => c.line === 3)!.section, '核对项')
 })
 
 test('T3-10 context 上限 5', () => {
@@ -102,9 +102,9 @@ test('T3-10 context 上限 5', () => {
 test('T3-12 围栏内伪标题不改变分节', () => {
   const text = ['## 核对项', HEAD, DELIM, row(1), '## 结论', '```', '# 假标题', '```', '说明文字'].join('\n')
   const r = queryShow(text, 'round-check', { row: '1', context: 5 })
-  const fake = r.matches[0].context.find((c) => c.line === 7)
+  const fake = r.matches[0].context.find((c) => c.line === 7)!
   assert.equal(fake.section, '结论')
-  const tail = r.matches[0].context.find((c) => c.text === '说明文字')
+  const tail = r.matches[0].context.find((c) => c.text === '说明文字')!
   assert.equal(tail.section, '结论')
   assert.equal(tail.boundary, true)
 })

@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SRC = resolve(HERE, '..', '..', '..', '..', '..', '..')
-const SCRIPT = resolve(HERE, '..', 'update-baseline.mjs')
+const SCRIPT = resolve(HERE, '..', 'update-baseline.ts')
 const SEATS = ['reviewer-audit', 'senior-sdet']
 
 function makeRoot() {

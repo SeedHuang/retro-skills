@@ -32,9 +32,9 @@ const EXPECTED = {
   write: { rows: 8, rowsChars: 762, templateChars: 639, evidenceChars: 121 },
 }
 
-const run = (script, extra = []) => spawnSync(process.execPath, [join(HERE, script), '--root', root, ...extra], { encoding: 'utf8' })
-const sum = (xs) => xs.reduce((s, x) => s + x.length, 0)
-const threeRows = (text, kind, opts) => sum(KEYS.map((row) => JSON.stringify(queryShow(text, kind, { row, ...opts }))))
+const run = (script: string, extra: string[] = []) => spawnSync(process.execPath, [join(HERE, script), '--root', root, ...extra], { encoding: 'utf8' })
+const sum = (xs: string[]) => xs.reduce((s, x) => s + x.length, 0)
+const threeRows = (text: string, kind: string, opts: Parameters<typeof queryShow>[2]) => sum(KEYS.map((row) => JSON.stringify(queryShow(text, kind, { row, ...opts }))))
 
 function ensureInputs() {
   if (!existsSync(join(FIX, 'manifest.json'))) {
@@ -76,8 +76,8 @@ export function measure() {
   }
 }
 
-const pct = (from, to) => `${(to >= from ? '+' : '')}${(((to - from) / from) * 100).toFixed(1)}%`
-const savedTok = (from, to) => {
+const pct = (from: number, to: number) => `${(to >= from ? '+' : '')}${(((to - from) / from) * 100).toFixed(1)}%`
+const savedTok = (from: number, to: number) => {
   const d = from - to
   const n = Math.round(Math.abs(d) / 4)
   return d >= 0 ? n : -n
@@ -95,10 +95,12 @@ function main() {
   console.log(`token(4chars): long save=${savedTok(m.long.chars, m.long.default3)} / ${savedTok(m.long.chars, m.long.minimal3)}; short save=${savedTok(m.short.chars, m.short.default3)} / ${savedTok(m.short.chars, m.short.minimal3)}; write rows≈${Math.round(m.write.rowsChars / 4)}`)
 
   if (args.includes('--check')) {
+    // 索引视图：组名 / 键名在 EXPECTED 数据侧是字面量，运行期按字符串取用
+    const TABLE: Record<string, Record<string, number>> = m
     const bad = []
     for (const [group, exp] of Object.entries(EXPECTED)) {
       for (const [key, value] of Object.entries(exp)) {
-        if (m[group]?.[key] !== value) bad.push(`${group}.${key}: 实得 ${m[group]?.[key]} ≠ 定论 ${value}`)
+        if (TABLE[group]?.[key] !== value) bad.push(`${group}.${key}: 实得 ${TABLE[group]?.[key]} ≠ 定论 ${value}`)
       }
     }
     for (const b of bad) console.error(`[measure] ${b}`)

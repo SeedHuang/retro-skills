@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderObservation, checkRendered, findBrokenTable } from './checks.ts';
-import { writeObservation, validateArtifact } from './artifact.mjs';
+import { writeObservation, validateArtifact } from './artifact.ts';
 import { docBase, evidenceLines, makeDir, IDS } from './fixtures.ts';
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 

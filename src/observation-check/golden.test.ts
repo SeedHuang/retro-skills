@@ -11,8 +11,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkRendered } from './checks.ts';
 
+// 夹具读取面：渲染入参（`checkRendered` 的 doc）+ 本文件另读的判别力字段（items / open / coverage.skipped）
+type RenderDoc = Parameters<typeof checkRendered>[0];
+interface GoldenDoc extends Record<string, unknown> {
+  items: NonNullable<RenderDoc['items']>;
+  open: NonNullable<RenderDoc['open']>;
+  coverage: NonNullable<RenderDoc['coverage']> & { skipped: string[] };
+}
+
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'golden');
-const DOC = JSON.parse(readFileSync(join(DIR, 'observation-r3.json'), 'utf8'));
+const DOC = JSON.parse(readFileSync(join(DIR, 'observation-r3.json'), 'utf8')) as GoldenDoc;
 const EXPECTED = readFileSync(join(DIR, 'observation-r3.expected.md'), 'utf8');
 
 test('D05 golden 全文断言：renderObservation === expected.md', () => {
@@ -39,5 +47,6 @@ test('D07 golden 判别力反例：expected 改一字必红且定位到行号', 
   lines[i] = lines[i].replace(':337', ':338');
   const r = checkRendered(DOC, lines.join('\n'));
   assert.equal(r.ok, false);
-  assert.ok(r.detail.includes(`第 ${i + 1} 行`), r.detail);
+  // 失败支恒带 detail（类型面是 `string | undefined`，故缺省按空串比：真缺详情时同样判红）
+  assert.ok((r.detail ?? '').includes(`第 ${i + 1} 行`), r.detail);
 });

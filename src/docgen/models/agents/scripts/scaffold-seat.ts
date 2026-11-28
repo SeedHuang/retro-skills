@@ -21,7 +21,7 @@ if (!NAME_RE.test(name)) { console.error(`非法席名：${name}（小写字母�
 if (existsSync(join(jsons, name))) { console.error(`已存在：jsons/${name}（不覆盖）`); process.exit(1) }
 
 const stamp = Date.now()
-const src = await import(`${pathToFileURL(join(here, '..', 'source.mjs')).href}?t=${stamp}`)
+const src = await import(`${pathToFileURL(join(here, '..', 'source.ts')).href}?t=${stamp}`)
 if (!src.listSeats().includes(name)) {
   console.error(`未登记：先把 ${name} 加入 source.mjs 的 SEAT_ORDER 与 seat-policy.mjs 的 SEAT_POLICY（建议在新分支上做）`)
   process.exit(1)

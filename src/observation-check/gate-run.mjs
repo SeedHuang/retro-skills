@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ARTIFACT_RE, scanReviewDir } from './gate-scan.ts';
-import { validateArtifact } from './artifact.mjs';
+import { validateArtifact } from './artifact.ts';
 import { relocateEvidence } from './relocate.ts';
 import { REGISTERED_IDS } from './registered-ids.ts';
 import { repoRoot } from './evidence.ts';

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
-const SCRIPT = fileURLToPath(new URL('../scripts/measure-token-efficiency.mjs', import.meta.url))
+const SCRIPT = fileURLToPath(new URL('../scripts/measure-token-efficiency.ts', import.meta.url))
 
 test('T6-04 账本效率定论可复现（--check + --json）', () => {
   const root = mkdtempSync(join(tmpdir(), 'ledger-measure-'))

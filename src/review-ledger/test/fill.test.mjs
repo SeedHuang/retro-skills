@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { modelWithShared } from '../../../src/docgen/models/agents/source.mjs'
+import { modelWithShared } from '../../../src/docgen/models/agents/source.ts'
 import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.ts'
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows'
 import { parseLedger } from '../lib/parse.ts'

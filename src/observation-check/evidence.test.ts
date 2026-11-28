@@ -23,7 +23,7 @@ const LONG = '这一行是一段很长的说明文字，用来验证短片段即
 writeFileSync(join(dir, 'len.md'), ['# 角色：侦探（独立观察）', LONG, '## 三态', '###'].join('\n'), 'utf8');
 const LEN = `${rel(dir)}/len.md`;
 
-const chk = (ev) => checkEvidence(ev);
+const chk = (ev: unknown) => checkEvidence(ev);
 
 test('正例：路径存在 + 行号正确 + 引用命中（含空白归一）', () => {
   const r = chk({ path: A, line: 3, quote: '第二行有 多余空格 的句子' });

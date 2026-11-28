@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { join } from 'node:path';
 import { renderObservation } from './checks.ts';
 import { repoRoot } from './evidence.ts';
-import { writeObservation, validateArtifact } from './artifact.mjs';
+import { writeObservation, validateArtifact } from './artifact.ts';
 import { IDS, docBase, evidenceLines, makeDir, rel } from './fixtures.ts';
 
 const tmpDirs = [];

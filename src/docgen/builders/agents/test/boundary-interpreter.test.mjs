@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decideWrite, decideCommand, visibility, escalationObligations, isEnvAssign, boundaryFacts } from '../policy/boundaryInterpreter.ts';
-import { modelWithShared } from '../../../models/agents/source.mjs';
+import { modelWithShared } from '../../../models/agents/source.ts';
 
 const M = (seat) => modelWithShared(seat);
 const ids = (r) => r.obligations.map((o) => o.id);

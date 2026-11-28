@@ -51,7 +51,7 @@ const two = () => [
   { id: 'k01', verdict: 'hit', evidence: covEv },
   { id: 'k02', verdict: 'na', reason: '不适用' },
 ];
-const codesOf = (doc, ids = IDS) => validateObservation(doc, { registeredIds: ids }).errors.map((e) => e.code);
+const codesOf = (doc: Parameters<typeof validateObservation>[0], ids = IDS) => validateObservation(doc, { registeredIds: ids }).errors.map((e) => e.code);
 
 test('B07 DuplicateItem', () => {
   const doc = docBase({ items: [...two(), { id: 'k01', verdict: 'na', reason: '重了' }] });
@@ -99,7 +99,7 @@ const RECON_CASES = [
   },
 ];
 
-const assertRecon = (id) => {
+const assertRecon = (id: string) => {
   const c = RECON_CASES.find((x) => x.id === id);
   assert.ok(c, `RECON_CASES 缺 ${id}`);
   for (const doc of c.build()) {

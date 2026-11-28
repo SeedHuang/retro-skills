@@ -11,8 +11,18 @@ test.after(() => tmp.dispose());
 const EV = evidenceLines(tmp.dir, ['第一条真实观察行']);
 const MISSING = `${rel(tmp.dir)}/does-not-exist.md`;
 
-const ok = ({ items = null, ...over } = {}) => ({ ...docBase({ evidence: EV, items }), ...over });
-const codes = (doc, opt = {}) => validateObservation(doc, { registeredIds: IDS, ...opt }).errors.map((e) => e.code);
+// 判据入参面（doc / 选项）：反例故意造非法形状（null / 数组 / 字符串），故在 `codes` 处收口类型
+type Doc = Parameters<typeof validateObservation>[0];
+type ValidateOptions = Parameters<typeof validateObservation>[1];
+/** 基具可覆盖面：`items` 单独给（缺省 null = 基具两条），`instance` 反例里故意给非枚举值故按 unknown 收 */
+type DocBaseOptions = NonNullable<Parameters<typeof docBase>[0]>;
+type OkOverrides = Omit<Partial<DocBaseOptions>, 'items' | 'instance'>
+  & { items?: DocBaseOptions['items']; instance?: unknown };
+
+const ok = ({ items = null, ...over }: OkOverrides = {}): Doc =>
+  ({ ...docBase({ evidence: EV, items }), ...over });
+const codes = (doc: unknown, opt: ValidateOptions = {}) =>
+  validateObservation(doc as Doc, { registeredIds: IDS, ...opt }).errors.map((e) => e.code);
 
 test('正例：合法产物 → 无错误', () => {
   assert.deepEqual(codes(ok()), []);
@@ -24,7 +34,7 @@ test('反例：缺 coverage → MissingCoverage', () => {
 });
 
 test('反例：coverage 写成字符串「无」→ MissingCoverage', () => {
-  assert.ok(codes(ok({ coverage: '无' })).includes('MissingCoverage'));
+  assert.ok(codes({ ...docBase({ evidence: EV }), coverage: '无' }).includes('MissingCoverage'));
 });
 
 test('反例：open 有 1 条却声明 no-findings → ContradictoryClosure', () => {
@@ -83,8 +93,10 @@ const { dir, dispose } = makeDir();
 test.after(dispose);
 const ev = evidenceLines(dir, ['第一条真实观察行']);
 
-const withItem = (patch) => docBase({ evidence: ev, items: [{ id: 'k01', verdict: 'hit', evidence: ev, ...patch }] });
-const CASES = [
+const withItem = (patch: { evidence?: unknown }) => docBase({ evidence: ev, items: [{ id: 'k01', verdict: 'hit', evidence: ev, ...patch }] });
+// 反例构造：`make` 故意返回非法形状（null / 数组 / 字符串），故按 unknown 收
+type Case = [name: string, make: () => unknown, want: string, absent?: string | null];
+const CASES: Case[] = [
   ['B01 InvalidDocument', () => null, 'InvalidDocument'],
   ['B01 InvalidDocument 数组', () => [], 'InvalidDocument'],
   ['B01 InvalidDocument 字符串', () => 'x', 'InvalidDocument'],
@@ -104,10 +116,10 @@ const CASES = [
 
 for (const [name, make, want, absent = null] of CASES) {
   test(name, () => {
-    const codes = validateObservation(make(), { registeredIds: IDS }).errors.map((e) => e.code);
+    const codes = validateObservation(make() as Doc, { registeredIds: IDS }).errors.map((e) => e.code);
     assert.ok(codes.includes(want), `期望 ${want}，实得 ${JSON.stringify(codes)}`);
     // F011：两形态各补「不含另一码」——只钉「有目标码」时，两码互相顶替也能混过
-    for (const a of absent ? [].concat(absent) : []) {
+    for (const a of absent ? [absent] : []) {
       assert.ok(!codes.includes(a), `不应出现 ${a}，实得 ${JSON.stringify(codes)}`);
     }
   });

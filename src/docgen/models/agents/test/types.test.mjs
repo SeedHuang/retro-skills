@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { expandModel } from '../source.mjs'
+import { expandModel } from '../source.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
 import { validateModel } from '../types/index.ts'
 
