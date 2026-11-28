@@ -24,7 +24,7 @@ import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.mjs'
 import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen/builders/agents/ledger.ts'
 import { kinds } from '../src/docgen/builders/agents/components/outputFormats.ts'
 import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check-shared-changes.mjs'
-import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.mjs'
+import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.ts'
 import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 // 生成物目录名单源（不要在本文件写 'output' 字面：布局一改，下面的生成前置门就会检查旧路径）
 import { ARTIFACTS_DIR_NAME } from '../src/layout.mjs'

@@ -2,10 +2,10 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ReviewerModel, AuditorModel, RespondentModel } from './types/derived.ts'
-import { makeHelpers, sections as rawSections } from './render/sections.mjs'
+import { makeHelpers, sections as rawSections } from './render/sections.ts'
 import { TYPE_SECTIONS, BLOCK_SECTIONS } from './render/index.mjs'
 import { expandOwn } from './verify/expand.ts'
-import { checks } from './verify/checks.mjs'
+import { checks } from './verify/checks.ts'
 import { loadShared, readJson } from '../../infra/load.ts'
 import { raw } from '@seedhuang/retro-skills-utils/markdown'
 

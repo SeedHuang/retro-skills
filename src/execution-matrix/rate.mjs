@@ -6,8 +6,8 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rateFromRecords } from './rating.mjs';
-import { parsePatternTable, PATTERN_TABLE } from './check-pattern-table.mjs';
+import { rateFromRecords } from './rating.ts';
+import { parsePatternTable, PATTERN_TABLE } from './check-pattern-table.ts';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 

@@ -12,8 +12,8 @@
 // 映射是判据（spec §4），buckets.mjs 是数据，一致性由本守卫兜住。
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BUCKETS } from './buckets.mjs';
-import { readSharedDefinitions, ROOT, MARKER_CLASS } from './shared-items.mjs';
+import { BUCKETS } from './buckets.ts';
+import { readSharedDefinitions, ROOT, MARKER_CLASS } from './shared-items.ts';
 
 // R1 命名 5 类：4 个共享桶 + 「各类型独有」（展开为 3 个具体桶名）→ 桶名白名单 7 个
 export const ALLOWED_BUCKET_NAMES = [

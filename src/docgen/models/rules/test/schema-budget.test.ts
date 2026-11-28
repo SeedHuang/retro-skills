@@ -4,7 +4,34 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { check, renderGloss } from '../types/schema.ts'
 
-const model = (gloss) => ({
+// ── 类型面：只描述术语解释 / 规则的最小面（`schema.ts` 的同域视图），造数与断言一字不动 ──
+/** 术语解释入参：本文件只造键，形态由 `check` 按 `kind` 收窄 */
+type GlossInput = { [key: string]: unknown }
+
+/** 条件节点视图：`op` + 算子参数同住一型（`gloss` 由索引签名透传） */
+interface NodeView {
+  [key: string]: unknown
+  label?: string
+  field?: string
+  op?: string
+  value?: unknown
+  probe?: { [key: string]: unknown; kind: string }
+  unless?: NodeView
+}
+
+/** 规则视图：本文件只造一条带预算术语的规则 */
+interface RuleView {
+  [key: string]: unknown
+  id: string
+  impl: string
+  title: string
+  when: NodeView
+  assert: NodeView[]
+  residual: { [key: string]: unknown }
+  landing: string
+}
+
+const model = (gloss?: GlossInput[]): RuleView => ({
   id: 'x',
   impl: 'script',
   title: 't',
@@ -21,10 +48,10 @@ const model = (gloss) => ({
   landing: '答案',
 })
 
-const exempt = (examples) => [{ term: '长义', kind: 'exempt', examples }]
+const exempt = (examples: string[]): GlossInput[] => [{ term: '长义', kind: 'exempt', examples }]
 
-const codes = (m) => {
-  const out = []
+const codes = (m: RuleView) => {
+  const out: { code: string; message: string }[] = []
   check(m, 'x.json', out)
   return out.map((f) => f.code)
 }

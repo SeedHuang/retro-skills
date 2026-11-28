@@ -6,7 +6,10 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { baselinePath, snapshot, baselineWrite, baselineCheck } from '../baseline.ts'
 
-function fixture({ nested = false, snapshotFn = null } = {}) {
+// 快照钩子的入参面：本测试只读 model 段
+type SnapshotFn = (ctx: { model: Record<string, unknown> }) => Record<string, unknown>
+
+function fixture({ nested = false, snapshotFn = null }: { nested?: boolean; snapshotFn?: SnapshotFn | null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'infra-base-'))
   const data = join(dir, 'jsons')
   mkdirSync(data, { recursive: true })

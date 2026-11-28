@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { tmpdir } from 'node:os'
-import { kindChecks } from '../verify/checks.mjs'
+import { kindChecks } from '../verify/checks.ts'
 import { kind } from '../kind.mjs'
 
 function box() {

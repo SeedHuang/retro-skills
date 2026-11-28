@@ -16,6 +16,65 @@ import { SLOTS, assertTemplatePure, slotValues } from './renderBoundary.ts';
 import { toolsForSeat } from './patternRegistry.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+
+// ── 类型面：只描述配置层 / 定义层的形状（两侧都是字面量对象），五条判据与文案一字不动 ──
+/** 带码错误：`code` 是 CLI 五码之一，`detail` 已拼进 message */
+interface CodedError extends Error { code: string }
+
+/** 越界上报人（`esc` 槽 6）：席 slug + 落点产物名 */
+interface EscalationWriter { slug: string; artifact: string }
+
+/** 席条目（`seats`）：显示名 + 席级文本槽 + 越界上报人 */
+interface SeatEntry {
+  [key: string]: unknown
+  display: string
+  writeScope?: string
+  roleKind?: string
+  hostNoun?: string
+  escalationWriter?: EscalationWriter | null
+}
+
+/** 策略条目（`seat-policy`）：三键配置（`LiteralInConfig` 按三键名取值比对） */
+interface PolicyEntry {
+  [key: string]: string[] | undefined
+  capabilities: string[]
+  allowGroups: string[]
+  artifacts: string[]
+}
+
+/** 产物归属（`artifacts`）：`host: true` 只配议长归属 */
+interface ArtifactEntry { owner: string; host?: boolean; note?: string }
+
+/** 命令组（`commandGroups`）：`layer` 决定是否落卡 */
+interface CommandGroupEntry { layer: string; purpose: string; verbs: string[] }
+
+/** 席级组（`seatGroups`）：本轮为空集，形态仍按 verbs 声明 */
+interface SeatGroupEntry { verbs: string[] }
+
+/** 写作用域（`writeScopes`）：席级文本槽 + 按 scope 的排除项 */
+interface WriteScopeEntry {
+  [key: string]: unknown
+  roleKind: string
+  label: string
+  location: string
+  hostRule: string
+  excludePathItems: string[]
+}
+
+/** 路径项（`pathGroups`）：`id` 供排除引用，`text` 供卡面 */
+interface PathItem { id: string; text: string }
+
+/** 引号字面量命中：值 + 行号 */
+interface LiteralHit { value: string; line: number }
+
+// 索引视图：这几张表的键在数据侧是字面量，运行期按席 slug / 组名 / 能力名（字符串）取用
+const SEAT_TABLE: Record<string, SeatEntry> = SEATS.SEATS
+const POLICY_TABLE: Record<string, PolicyEntry> = SEAT_POLICY
+const ARTIFACT_TABLE: Record<string, ArtifactEntry> = ART.artifacts
+const COMMAND_TABLE: Record<string, CommandGroupEntry> = CMD.commandGroups
+const CAPABILITY_TOOLS: Record<string, string[]> = CAP.capabilities
+const SCOPE_TABLE: Record<string, WriteScopeEntry> = writeScopes
+
 // 报文路径一律仓内 POSIX 相对路径（spec:197）：首行会被贴进日志与账本，禁绝对路径 / 盘符 / file://
 const CFG_REL = 'src/docgen/builders/agents/policy/seat-policy.ts';
 const CFG_PATH = join(HERE, '..', 'policy', 'seat-policy.ts');
@@ -29,26 +88,26 @@ const DEF_FILES = ['capabilities.mjs', 'tiers.mjs', 'commands.mjs', 'paths.mjs',
 // 定义层已全部转 .ts（capabilities / tiers / commands / paths / artifacts）。
 // DEF_FILES 保留原相对路径只因它同时用于判据报文与例外比较，读盘时按这张表换后缀 —— 报文口径不变。
 const DEF_TS = new Set(['capabilities.mjs', 'tiers.mjs', 'commands.mjs', 'paths.mjs', 'artifacts.mjs']);
-const defFilePath = (f) => join(DEF_DIR, DEF_TS.has(f) ? f.replace(/\.mjs$/, '.ts') : f);
+const defFilePath = (f: string) => join(DEF_DIR, DEF_TS.has(f) ? f.replace(/\.mjs$/, '.ts') : f);
 const CONFIG_KEYS = ['capabilities', 'allowGroups', 'artifacts'];
 const ID = /^[a-z][a-z0-9.:-]*$/;                    // = spec §3.4 归码谓词（与测试同一口径，不另造）
 const SEAT_GROUP = /^seat:([a-z][a-z0-9-]*)\.extra$/;
 
-const hasOwn = (o, k) => Object.hasOwn(o, k);
-function fail(code, detail) {
-  const e = new Error(`${code}: ${detail}`);
+const hasOwn = (o: object, k: PropertyKey) => Object.hasOwn(o, k);
+function fail(code: string, detail: string): never {
+  const e = new Error(`${code}: ${detail}`) as CodedError;
   e.code = code;
   throw e;
 }
 // 只剥注释：配置层若用注释藏路径 / 命令，仍需判红（与 testcase §0.3 的 `stripComments` 同口径）
-const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
-const lineOf = (src, needle) => {
+const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+const lineOf = (src: string, needle: string) => {
   const i = src.indexOf(needle);
   return i < 0 ? 1 : src.slice(0, i).split('\n').length;
 };
 // 违规值所在行：先定位**席块**起点，再在块内找该值（同一字面量可能在多席重复出现，
 // 全局 `indexOf` 会把它报成第一处，红点就指错了席）
-const lineOfValue = (src, seat, value) => {
+const lineOfValue = (src: string, seat: string, value: unknown) => {
   const lines = src.split('\n');
   const start = lines.findIndex((l) => l.includes(`'${seat}'`));
   if (start < 0) return lineOf(src, String(value));
@@ -65,7 +124,7 @@ const lineOfValue = (src, seat, value) => {
 
 // closed-world 允许集（spec §3.7 / 不变量 2）：对象键（席 slug）与三键名不计入字面量，
 // 但原始扫串会把键一起抓出来，故仍列入允许集；`__default__` 是保留键。
-function allowedLiterals() {
+function allowedLiterals(): Set<string> {
   return new Set([
     ...Object.keys(CAP.capabilities),
     ...Object.keys(CMD.commandGroups),
@@ -79,8 +138,8 @@ function allowedLiterals() {
   ]);
 }
 // 全部引号字面量（单 / 双 / 反引号）及其行号：值里出现路径 / 命令时仍要能定位到行
-function literalHits(src) {
-  const out = [];
+function literalHits(src: string): LiteralHit[] {
+  const out: LiteralHit[] = [];
   stripComments(src).split('\n').forEach((line, i) => {
     for (const m of line.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`/g)) {
       out.push({ value: m[1] ?? m[2] ?? m[3], line: i + 1 });
@@ -102,12 +161,12 @@ export function validatePolicy() {
   }
   for (const seat of seats) {
     if (!hasOwn(SEATS.SEATS, seat)) fail('UnknownPolicyRef', `${seat}:seat=${seat}`);
-    if (String(SEATS.SEATS[seat].display ?? '').trim() === '') fail('UnknownPolicyRef', `${seat}:seat=${seat}`);
+    if (String(SEAT_TABLE[seat].display ?? '').trim() === '') fail('UnknownPolicyRef', `${seat}:seat=${seat}`);
   }
 
   // ---- 不变量 2（形态）/ 1（存在性）/ 4·5（禁止）：逐席逐键，归码优先级 = 形态 → 存在性 → 禁止 ----
   for (const seat of seats) {
-    const p = SEAT_POLICY[seat];
+    const p = POLICY_TABLE[seat];
     const keys = Object.keys(p);
     if (keys.length !== CONFIG_KEYS.length || CONFIG_KEYS.some((k) => !hasOwn(p, k))) {
       fail('LiteralInConfig', `${CFG_REL}:${lineOf(cfgSrc, `'${seat}'`)}`);
@@ -144,7 +203,7 @@ export function validatePolicy() {
 
   // ---- 不变量 3：席 slug 不得作为**权限授予键**出现在定义层；显示名只许出现在 `seats.mjs` ----
   // 例外①（spec §3.5 #3）：`artifacts.owner` 是**归属**，值 ∈ `SEAT_NAMES ∪ {'host'}` 且 `'host'` 只配 `host: true`
-  for (const def of Object.values(ART.artifacts)) {
+  for (const def of Object.values(ARTIFACT_TABLE)) {
     const owner = def?.owner;
     if (!seatNames.includes(owner) && owner !== 'host') fail('SeatNameInDefinition', `${DEF_REL}/artifacts.mjs`);
     if (owner === 'host' && def.host !== true) fail('SeatNameInDefinition', `${DEF_REL}/artifacts.mjs`);
@@ -161,14 +220,14 @@ export function validatePolicy() {
         i = src.indexOf(slug, i + slug.length);
       }
     }
-    for (const seat of Object.keys(SEATS.SEATS)) {
-      if (src.includes(SEATS.SEATS[seat].display)) fail('SeatNameInDefinition', `${DEF_REL}/${f}`);
+    for (const seat of Object.keys(SEAT_TABLE)) {
+      if (src.includes(SEAT_TABLE[seat].display)) fail('SeatNameInDefinition', `${DEF_REL}/${f}`);
     }
   }
 
   // ---- 不变量 1（槽 6 引用面）：`escalationWriter` 的 `slug` / `artifact` 必须指到已登记项 ----
   // 缺这层时 `renderBoundary` 的 `displayOf` 会静默回落 `__default__.display`，卡面变成「默认席写 …」而无一码。
-  for (const [slug, seat] of Object.entries(SEATS.SEATS)) {
+  for (const [slug, seat] of Object.entries(SEAT_TABLE)) {
     if (slug === '__default__' || !hasOwn(seat, 'escalationWriter')) continue;
     const ew = seat.escalationWriter;
     if (!ew || typeof ew !== 'object') fail('UnknownPolicyRef', `${slug}:escalationWriter=invalid`);
@@ -188,9 +247,9 @@ export function validatePolicy() {
   const allowVerbs = new Set(Object.values(CMD.commandGroups).flatMap((g) => g.verbs));
   const denySeqs = Object.values(CMD.forbiddenGroups).flatMap((g) => g.verbs)
     .map((v) => String(v).split(/\s+/).filter(Boolean));
-  const containsSeq = (tokens, seq) => seq.length > 0
+  const containsSeq = (tokens: string[], seq: string[]) => seq.length > 0
     && tokens.some((_, i) => seq.every((t, k) => tokens[i + k] === t));
-  for (const [g, def] of Object.entries(CMD.seatGroups ?? {})) {
+  for (const [g, def] of Object.entries<SeatGroupEntry>(CMD.seatGroups ?? {})) {
     const m = SEAT_GROUP.exec(g);
     if (!m || !seatNames.includes(m[1])) fail('SeatNameInDefinition', `${DEF_REL}/commands.mjs`);
     const verbs = Array.isArray(def?.verbs) ? def.verbs : [];
@@ -226,8 +285,8 @@ export function validatePolicy() {
     const extra = scopeKeys.find((k) => !['review.ledger', 'spec.testcase', 'review.host'].includes(k)) ?? '(missing)';
     fail('ForbiddenGroupGranted', `writeScope=${extra}:not-allowed`);
   }
-  const ALLOWED_EXCLUSIONS = { 'review.ledger': [], 'spec.testcase': ['code.test'], 'review.host': [] };
-  for (const [scope, def] of Object.entries(writeScopes)) {
+  const ALLOWED_EXCLUSIONS: Record<string, string[]> = { 'review.ledger': [], 'spec.testcase': ['code.test'], 'review.host': [] };
+  for (const [scope, def] of Object.entries(SCOPE_TABLE)) {
     if (typeof def?.roleKind !== 'string' || def.roleKind.trim() === ''
       || typeof def?.label !== 'string' || def.label.trim() === ''
       || typeof def?.hostRule !== 'string' || def.hostRule.trim() === '') {
@@ -244,9 +303,9 @@ export function validatePolicy() {
       }
     }
   }
-  for (const seat of Object.keys(SEATS.SEATS)) {
+  for (const seat of Object.keys(SEAT_TABLE)) {
     if (seat === '__default__') continue;
-    const s = SEATS.SEATS[seat];
+    const s = SEAT_TABLE[seat];
     if (!hasOwn(s, 'writeScope')) continue;
     const v = s.writeScope;
     const shown = typeof v === 'string' && v.trim() !== '' ? v : '(missing)';
@@ -258,7 +317,7 @@ export function validatePolicy() {
     }
   }
   // 席级文本槽（`ROLE_KIND` / 主持席称谓的席级覆盖）：空串 / 非字符串会渲出空句，必须判红（形态 → 存在性 → 禁止）
-  for (const [seat, s] of Object.entries(SEATS.SEATS)) {
+  for (const [seat, s] of Object.entries(SEAT_TABLE)) {
     for (const k of ['roleKind', 'hostNoun']) {
       if (!hasOwn(s, k)) continue;
       if (typeof s[k] !== 'string' || s[k].trim() === '') {
@@ -268,23 +327,23 @@ export function validatePolicy() {
   }
   // 席级 `roleKind` 会渲成卡面首句「你是<roleKind>（<display>）」：若写成**其他席**的显示名，
   // 会出现「你是审计（精算）」这种撞名；本席自己的 display 允许（如「阅读取证员」含「取证」）。
-  const seatDisplays = Object.entries(SEATS.SEATS)
+  const seatDisplays = Object.entries(SEAT_TABLE)
     .filter(([k, v]) => k !== '__default__' && typeof v?.display === 'string' && v.display.trim() !== '')
     .map(([k, v]) => [k, v.display]);
-  for (const [seat, s] of Object.entries(SEATS.SEATS)) {
+  for (const [seat, s] of Object.entries(SEAT_TABLE)) {
     if (!hasOwn(s, 'roleKind')) continue;
     for (const [other, display] of seatDisplays) {
-      if (other !== seat && s.roleKind.includes(display)) {
+      if (other !== seat && s.roleKind!.includes(display)) {
         fail('SeatNameInDefinition', `${seat}:roleKind=${s.roleKind}`);
       }
     }
   }
   // 显示名扫描面（S6-B §3.3 / S3-A §5）：只判 `roleKind` / `label` 两个结构化字段，不把 `hostRule` 或全文并入——
   // §9 的 `display: '议长'` 与 `hostRule` 里的「议长」同词，按全文 includes 判会让登记新席必红。
-  for (const seat of Object.keys(SEATS.SEATS)) {
-    const display = SEATS.SEATS[seat]?.display;
+  for (const seat of Object.keys(SEAT_TABLE)) {
+    const display = SEAT_TABLE[seat]?.display;
     if (typeof display !== 'string' || display.trim() === '') continue;
-    for (const def of Object.values(writeScopes)) {
+    for (const def of Object.values(SCOPE_TABLE)) {
       for (const field of ['roleKind', 'label']) {
         if (String(def?.[field] ?? '').includes(display)) fail('SeatNameInDefinition', `${DEF_REL}/writeScopes.mjs`);
       }
@@ -295,8 +354,8 @@ export function validatePolicy() {
   assertTemplatePure();
 
   // ---- 不变量 7：槽集恰合（模板槽集 = 渲染器消费的槽集 = §3.4 表；每槽至少被引用一次）----
-  const impure = (fragment) => {
-    const e = new Error(`TemplateImpure: ${TPL_REL}:${fragment}`);
+  const impure = (fragment: string): never => {
+    const e = new Error(`TemplateImpure: ${TPL_REL}:${fragment}`) as CodedError;
     e.code = 'TemplateImpure';
     throw e;
   };
@@ -306,9 +365,9 @@ export function validatePolicy() {
 
   // ---- 不变量 9：`capabilities` 展开 ≡ `patternRegistry.toolsForSeat(席)`（同一事实的两处表达必须相等）----
   for (const seat of seats) {
-    const caps = SEAT_POLICY[seat].capabilities;
+    const caps = POLICY_TABLE[seat].capabilities;
     const derived = tierOfCapabilities(caps);
-    const expanded = caps.flatMap((c) => CAP.capabilities[c]);
+    const expanded = caps.flatMap((c) => CAPABILITY_TOOLS[c]);
     if (!derived || expanded.join(',') !== toolsForSeat(seat).join(',')) {
       fail('UnknownPolicyRef', `${seat}:tier=${derived ?? 'unknown'}`);
     }
@@ -319,17 +378,17 @@ export function validatePolicy() {
 
   // 槽值守卫（spec:57 / spec:93）：逐席取值——显式 `undefined` / `null` → TemplateImpure（片段 = 槽名）；
   // 「缺省未声明」的可选槽走缺省分支，不在此报错。渲染器与 dump 共用同一套取值，故此处一遍即够。
-  for (const seat of Object.keys(SEATS.SEATS)) slotValues(seat);
+  for (const seat of Object.keys(SEAT_TABLE)) slotValues(seat);
 }
 
 // 席位授权面只许 `layer=run` 的组（spec §3.3）：渲染层只过滤会让错误配置「看起来生效」，
 // 故在生成卡之前抛 `NonRunGroupGranted`。`policy` 可注入，供副本 / 单测使用。
-export function validateSeatLayers(policy = SEAT_POLICY) {
+export function validateSeatLayers(policy: Record<string, PolicyEntry> = SEAT_POLICY) {
   for (const [seat, p] of Object.entries(policy)) {
     for (const g of p?.allowGroups ?? []) {
       // 席级组（`seat:<slug>.extra`）与未登记组不属「命令组 layer」域：前者归不变量 8，后者归 UnknownPolicyRef
       if (!hasOwn(CMD.commandGroups, g)) continue;
-      if (CMD.commandGroups[g].layer !== 'run') fail('NonRunGroupGranted', `${seat}:${g}`)
+      if (COMMAND_TABLE[g].layer !== 'run') fail('NonRunGroupGranted', `${seat}:${g}`)
     }
   }
 }

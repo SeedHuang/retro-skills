@@ -5,26 +5,350 @@ import { renderAuthority, renderBan, renderAftermath } from '../../../builders/a
 import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { h1, h2, para, notes, bullets, blank, raw } from '@seedhuang/retro-skills-utils/markdown'
 
-const cn = (a, b) => (/[A-Za-z0-9)]$/.test(a) ? a + ' ' + b : a + b)
+// ── 类型面：只描述 agent 模型 / 共享层的形状（数据来自 jsons/*.json 与 _shared.json），渲染文案一字不动 ──
+/** 观测点（observable / slot / guard）：`op` 决定读哪些参数；`op` + `ofRef` 由基础模型强制齐备 */
+interface Observable {
+  [key: string]: unknown
+  op: string
+  ofRef: string
+  field?: string
+  left?: string
+  right?: string
+  value?: number | string
+  by?: string
+  byLabel?: string
+  carries?: string
+  hint?: string
+  pattern?: string
+  then?: Observable
+}
+
+/** 记录形态字段（`records[*].shape`） */
+interface ShapeField {
+  [key: string]: unknown
+  id: string
+  label: string
+}
+
+/** 记录（`records[*]`）：本模块只读 `label` 与 `shape` */
+interface RecordView {
+  [key: string]: unknown
+  label: string
+  shape: ShapeField[]
+}
+
+/** 形式（`forms[*]`）：`text` 必读，`path` 只在有落点的形态上存在 */
+interface FormView {
+  [key: string]: unknown
+  text: string
+  path?: string
+}
+
+/** 谓词（`predicates[*]`）：正反短语 + 槽 + 例外 */
+interface PredicateView {
+  [key: string]: unknown
+  ok: string
+  bad: string
+  slots?: Observable[]
+  guard?: Observable
+}
+
+/** 规则落点对象 */
+interface RuleTarget {
+  [key: string]: unknown
+  object: string
+}
+
+/** 规则条目（`must` / `never`）：判据名 + 落点对象（基础模型已强制两键齐备） */
+interface RuleView {
+  [key: string]: unknown
+  id?: string
+  criterion: string
+  targets: RuleTarget[]
+}
+
+/** 判定目标（`objective`）与残余（`residual`）：机器命令 / 抽检人二选一 */
+interface ObjectiveView {
+  [key: string]: unknown
+  target?: string
+  machineCmd?: string
+  reason?: string
+}
+
+interface ResidualView {
+  [key: string]: unknown
+  who?: string
+  objective?: ObjectiveView
+}
+
+/** 校验判据（`checkCriteria[*]`） */
+interface CriterionView {
+  [key: string]: unknown
+  action: string
+  mode: string
+  observable: Observable[]
+  residual?: ResidualView
+  objective?: ObjectiveView
+}
+
+/** 时机（`timing`）：场景 / 时点 / 频次三键都按词表取文案 */
+interface TimingView {
+  [key: string]: unknown
+  scene: string
+  moment: string
+  repeat: string
+}
+
+/** 词表（`vocab`）：按 moment / repeat / object 键取显示文案 */
+interface VocabView {
+  repeat: Record<string, string>
+  moment: Record<string, string>
+  object: Record<string, string>
+}
+
+/** 触发声明（`seat.triggers[*]`）：元素式（objects / perspective / …）或具名式（id + text） */
+interface TriggerView {
+  [key: string]: unknown
+  id: string
+  text?: string
+  objects?: string[]
+  perspective?: string
+  scope?: string
+  action?: string
+  timing?: TimingView
+  schedule?: string
+}
+
+/** 席描述模板（`seat.description`）：`{triggers}` 由触发声明填入 */
+interface DescriptionView {
+  [key: string]: unknown
+  template: string
+  joiner?: string
+  lastJoiner?: string
+}
+
+/** 席（`seat`）：本模块读 id / tier / triggers / description */
+interface SeatView {
+  [key: string]: unknown
+  id: string
+  tier: string
+  triggers: TriggerView[]
+  description: DescriptionView
+}
+
+/** 职责动作（`duty.action`）：`landingSubject` 是字段名或 emit 下标 */
+interface DutyActionView {
+  [key: string]: unknown
+  verb: string
+  scope: string
+  objects: string[]
+  emit: string[]
+  landingLabel?: string
+  landingMode?: string
+  landingJoiner?: string
+  landingSubject: string | { index: number }
+}
+
+interface DutyView {
+  [key: string]: unknown
+  action: DutyActionView
+}
+
+/** 冲突裁决短语（`conflict.phrases[*]`）：方向 + 动词 + 必带字段 */
+interface ConflictPhrase {
+  [key: string]: unknown
+  label: string
+  direction: string
+  verb: string
+  mustCarry: { record: string }
+}
+
+/** 冲突裁决（`conflict`）：优先级秩 + 裁决短语 + 判据分支 */
+interface ConflictView {
+  [key: string]: unknown
+  order: string[]
+  rankLabels: Record<string, string>
+  phrases: Record<string, ConflictPhrase>
+  decision: { cases: { result?: string }[] }
+}
+
+/** 判定三态（`verdicts`）：取值表 + 缺省原因文案 */
+interface VerdictView {
+  [key: string]: unknown
+  id: string
+  label: string
+  requireReason?: boolean
+  requireApplicability?: boolean
+}
+
+interface VerdictsView {
+  [key: string]: unknown
+  enum: VerdictView[]
+  reasonField: string
+  applicabilityPrompt: string
+  onMissingReason: { label: string }
+}
+
+/** 本席清单条目（`checklist.items[*]`） */
+interface ChecklistItem {
+  [key: string]: unknown
+  no: number
+  seatPrefix: string
+  category: string
+  criterion: string
+}
+
+/** 输出格式（`outputFormat`）：标题 + 必填字段 + 校验项 */
+interface OutputFormatView {
+  [key: string]: unknown
+  title: string
+  requiredFields: { [key: string]: unknown; label: string }[]
+  checks?: { [key: string]: unknown; observable: Observable }[]
+}
+
+/** 产物条目（`outputs.items[*]`） */
+interface OutputItem {
+  [key: string]: unknown
+  phase: string
+  artifact: string
+  template: string
+  action: string
+}
+
+/** 技能模板（`templates[*]`）：技能名 + 产物名 */
+interface TemplateView {
+  [key: string]: unknown
+  skill: string
+  label: string
+}
+
+/** 权限（`permissions`）：动作 / 写 / 命令三面的允许清单 */
+interface PermissionsView {
+  [key: string]: unknown
+  action: { allow: string[]; forbid: string[] }
+  write: { allow: string[] }
+  command: { allow: string[] }
+}
+
+/** 越界处置步骤：halt 只有正文，report / voidRound 带收件人键 */
+type EscalationStep =
+  | { kind: 'halt'; text: string }
+  | { kind: 'report'; to: string }
+  | { kind: 'voidRound'; to: string }
+
+/** 越界处置（`escalation`）：收件人表 + 上报字段 + 步骤 */
+interface EscalationView {
+  [key: string]: unknown
+  title: string
+  recipients: Record<string, string>
+  report: { record: string; fields: string[] }
+  steps: EscalationStep[]
+}
+
+/** 边界（`boundary`）：三型（policy / literal / default），`text` 只配 literal */
+interface BoundaryView {
+  [key: string]: unknown
+  kind?: string
+  text?: string
+}
+
+/** 席级声明（`SEATS`）：本模块读 writeScope / clause，其余键原样不看 */
+interface SeatMeta {
+  [key: string]: unknown
+  display?: string
+  writeScope?: string
+  clause?: string
+}
+
+/** 写作用域（`writeScopes`）：本模块只读 location */
+interface WriteScopeView {
+  [key: string]: unknown
+  location?: string
+}
+
+/** 共享层（`_shared.json`）的最小面：文案映射 + 词表 */
+interface SharedView {
+  [key: string]: unknown
+  actions: Record<string, string>
+  objectKinds?: Record<string, string>
+  perspectives?: Record<string, string>
+  schedules?: Record<string, string>
+  triggerPhrases?: Record<string, string>
+  timing: { scenes: Record<string, string> }
+  vocab: { repeat: Record<string, string>; moment: Record<string, string> }
+}
+
+/** 单席模型（expand 展开后的视图）：本模块只读这些段 */
+interface ModelView {
+  [key: string]: unknown
+  seat: SeatView
+  duty: DutyView
+  timing: TimingView
+  vocab: VocabView
+  records: Record<string, RecordView>
+  forms: Record<string, FormView>
+  predicates: Record<string, PredicateView>
+  must?: RuleView[]
+  never?: RuleView[]
+  globalRules: { [key: string]: unknown; text: string }[]
+  conflict: ConflictView
+  verdicts: VerdictsView
+  checklist: { items: ChecklistItem[] }
+  checkCriteria: Record<string, CriterionView>
+  outputFormat?: OutputFormatView | null
+  outputs: { items: OutputItem[] }
+  templates: Record<string, TemplateView>
+  enums: { action: { labels: Record<string, string> } }
+  outputKeys: string[]
+  permissions: PermissionsView
+  permissionGroups: Record<string, { label?: string }>
+  boundary?: BoundaryView | null
+  escalation?: EscalationView | null
+  defaultLanding?: string | null
+}
+
+/** 渲染辅助（`makeHelpers` 的产出）：段函数与模板共用同一份派生文案 */
+interface Helpers {
+  R: Record<string, RecordView>
+  F: Record<string, FormView>
+  fieldLabel: (rec: string, f?: string) => string | undefined
+  recLabel: (id: string) => string
+  cn: (a: string, b: string) => string
+  renderObs: (o: Observable) => string
+  renderCriterion: (c: CriterionView) => string
+  judgeOf: (c: CriterionView) => string
+  renderRule: (rule: RuleView, isMust: boolean) => string
+  timingText: string
+  seatDesc: string
+  tools: string[]
+  OP: Record<string, (o: Observable) => string>
+}
+
+// 索引视图：三张表的键在数据侧是字面量，运行期按席 slug / 档名 / scope 名（字符串）取用
+const SEAT_TABLE: Record<string, SeatMeta> = SEATS
+const SCOPE_TABLE: Record<string, WriteScopeView> = writeScopes
+const TIER_TABLE: Record<string, string[]> = TIERS
+
+const cn = (a: string, b: string) => (/[A-Za-z0-9)]$/.test(a) ? a + ' ' + b : a + b)
 
 // 落点单源：artifact（有 defaultLanding）/ file（真写盘但无 artifact id）/ ledger（只记入账本）
-function landingOf(M, h, subject = '判定') {
+function landingOf(M: ModelView, h: Helpers, subject = '判定') {
   if (M.defaultLanding) return { kind: 'artifact', text: h.F[M.defaultLanding].text }
   const a = M.duty.action
   const label = a.landingLabel || subject
   return { kind: a.landingMode === 'file' ? 'file' : 'ledger', text: label }
 }
 
-export function makeHelpers(M, shared) {
+export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
   const R = M.records
   const F = M.forms
-  const fieldLabel = (rec, f) => {
+  const fieldLabel = (rec: string, f?: string) => {
     const s = (R[rec]?.shape || []).find((x) => x.id === f)
     return s ? s.label : f
   }
-  const recLabel = (id) => R[id]?.label || id
+  const recLabel = (id: string) => R[id]?.label || id
 
-  const OP = {
+  const OP: Record<string, (o: Observable) => string> = {
     fieldNonEmpty: (o) => `${fieldLabel(o.ofRef, o.field)}非空`,
     fieldEmpty: (o) => `${fieldLabel(o.ofRef, o.field)}为空`,
     fieldEnumIn: (o) => `${fieldLabel(o.ofRef, o.field)}取值`,
@@ -48,23 +372,23 @@ export function makeHelpers(M, shared) {
     textMatches: (o) => cn(recLabel(o.ofRef), ' 出现评审结论词'),
     refExists: (o) => `${fieldLabel(o.ofRef, o.field)}存在`,
   }
-  const renderObs = (o) => (OP[o.op] ? OP[o.op](o) : o.op)
+  const renderObs = (o: Observable): string => (OP[o.op] ? OP[o.op](o) : o.op)
 
-  const ACTION = { verify: '核对', recount: '复算', spotCheck: '抽查', replay: '重放', compare: '比对' }
-  const renderCriterion = (c) => {
+  const ACTION: Record<string, string> = { verify: '核对', recount: '复算', spotCheck: '抽查', replay: '重放', compare: '比对' }
+  const renderCriterion = (c: CriterionView): string => {
     const obs = c.observable.map(renderObs).join('、')
     const mode = c.mode === 'any' ? '任一成立' : '全部成立'
     return `${ACTION[c.action] || c.action}：${obs}（${mode} = hit）`
   }
   // 执行主体具名：命令 → 写命令；manual → 抽检人；其余 → 本席
-  const judgeOf = (c) => {
+  const judgeOf = (c: CriterionView): string => {
     const r = c.residual || {}
     const o = c.objective || r.objective || {}
     if (o.target === 'manual') return r.who ? `抽检：${r.who}` : '抽检'
     if (o.machineCmd) return '`' + o.machineCmd + '`'
     return '本席'
   }
-  const renderRule = (rule, isMust) => {
+  const renderRule = (rule: RuleView, isMust: boolean): string => {
     const p = M.predicates[rule.criterion]
     const phrase = isMust ? p.ok : p.bad
     const slots = (p.slots || []).map((s) => renderObs(s)).join('、')
@@ -80,16 +404,16 @@ export function makeHelpers(M, shared) {
     const one = ts[0]
     const isElement = ts.length === 1 && (one.objects || one.perspective || one.action || one.timing || one.schedule)
     if (isElement) {
-      const pre = (s) => (/^[A-Za-z0-9]/.test(s) ? ' ' : '') + s
+      const pre = (s: string) => (/^[A-Za-z0-9]/.test(s) ? ' ' : '') + s
       const fill = {
         objects: pre((one.objects || []).map((o) => shared.objectKinds?.[o] || o).join(M.seat.description.joiner || '、')),
-        perspective: pre(shared.perspectives?.[one.perspective] || one.perspective || ''),
+        perspective: pre(shared.perspectives?.[one.perspective as string] || one.perspective || ''),
         scope: one.scope || '',
-        action: shared.actions?.[one.action] || one.action || '',
+        action: shared.actions?.[one.action as string] || one.action || '',
         timing: one.timing
           ? shared.vocab.repeat[one.timing.repeat] + shared.timing.scenes[one.timing.scene] + shared.vocab.moment[one.timing.moment] + '后'
           : '',
-        schedule: shared.schedules?.[one.schedule] || one.schedule || '',
+        schedule: shared.schedules?.[one.schedule as string] || one.schedule || '',
       }
       let s = M.seat.description.template
       for (const [k, v] of Object.entries(fill)) s = s.replaceAll('{' + k + '}', v)
@@ -100,13 +424,13 @@ export function makeHelpers(M, shared) {
     return M.seat.description.template.replace('{triggers}', joined)
   })()
 
-  const tools = TIERS[M.seat.tier] || []
+  const tools = TIER_TABLE[M.seat.tier] || []
 
   return { R, F, fieldLabel, recLabel, cn, renderObs, renderCriterion, judgeOf, renderRule, timingText, seatDesc, tools, OP }
 }
 
 export const sections = {
-  frontmatter(M, shared, h) {
+  frontmatter(M: ModelView, shared: SharedView, h: Helpers) {
     return [
       raw(['---']),
       para(`name: ${M.seat.id}`),
@@ -119,7 +443,7 @@ export const sections = {
     ]
   },
 
-  duty(M, shared, h) {
+  duty(M: ModelView, shared: SharedView, h: Helpers) {
     const a = M.duty.action
     const subject = typeof a.landingSubject === 'string' ? a.landingSubject : a.emit[a.landingSubject.index]
     // 有 outputs 时按 artifact 列表；无 outputs 时走 landingOf（file = 真写盘，ledger = 只记入账本）
@@ -139,7 +463,7 @@ export const sections = {
     ]
   },
 
-  must(M, shared, h) {
+  must(M: ModelView, shared: SharedView, h: Helpers) {
     if (!M.must?.length) return []
     const blocks = [h2('一定会'), notes(`时机：${h.timingText}。`)]
     for (const g of M.globalRules) blocks.push(notes(g.text))
@@ -159,7 +483,7 @@ export const sections = {
     return blocks
   },
 
-  never(M, shared, h) {
+  never(M: ModelView, shared: SharedView, h: Helpers) {
     if (!M.never?.length) return []
     const items = []
     let n = 0
@@ -172,7 +496,7 @@ export const sections = {
     return [h2('禁止'), bullets(items), blank()]
   },
 
-  conflict(M, shared, h) {
+  conflict(M: ModelView, shared: SharedView, h: Helpers) {
     const out = ['## 冲突裁决', `- 优先级：${M.conflict.order.map((r) => M.conflict.rankLabels[r]).join(' > ')}。`]
     for (const c of M.conflict.decision.cases) {
       if (!c.result) continue
@@ -183,7 +507,7 @@ export const sections = {
     return out
   },
 
-  checklist(M, shared, h) {
+  checklist(M: ModelView, shared: SharedView, h: Helpers) {
     const v = M.verdicts
     const enumText = v.enum.map((x) => `${x.id}（${x.label}）`).join('、')
     const requireReason = v.enum.filter((x) => x.requireReason).map((x) => x.id).join(' 与 ')
@@ -198,7 +522,7 @@ export const sections = {
     return out
   },
 
-  outputFormat(M, shared, h) {
+  outputFormat(M: ModelView, shared: SharedView, h: Helpers) {
     const o = M.outputFormat
     if (!o) return []
     const out = [`## ${o.title}`, '必填字段：', '', '| # | 字段 |', '|---|---|']
@@ -208,7 +532,7 @@ export const sections = {
     out.push('')
     return out
   },
-  outputs(M, shared, h) {
+  outputs(M: ModelView, shared: SharedView, h: Helpers) {
     if (!M.outputs.items.length) return []
     const out = ['## 产出']
     for (const o of M.outputs.items) {
@@ -219,17 +543,17 @@ export const sections = {
     return out
   },
 
-  permissions(M, shared, h) {
+  permissions(M: ModelView, shared: SharedView, h: Helpers) {
     const pm = M.permissions
     // 事实归属（2026-11-12）：允许写什么、允许跑什么只在「权限」段展开；边界段只给指针。
-    const meta = SEATS[M.seat.id] ?? {}
-    const scope = writeScopes[meta.writeScope ?? 'review.ledger'] ?? {}
+    const meta = SEAT_TABLE[M.seat.id] ?? {}
+    const scope = SCOPE_TABLE[meta.writeScope ?? 'review.ledger'] ?? {}
     const out = []
     // 三段化（2026-11-13）：policy 席的身份 / 档位 / 平台限制归「权限」段首
     if (M.boundary?.kind === 'policy') out.push(...renderAuthority(M.seat.id, M).split('\n'), '')
     if (!pm.write.allow.length) {
       // 档位含 Write 但无 artifact 级白名单 = 写作用域由本席 writeScope 约束，≠ 不能写
-      const canWrite = (TIERS[M.seat.tier] || []).includes('Write')
+      const canWrite = (TIER_TABLE[M.seat.tier] || []).includes('Write')
       out.push(canWrite ? `- 写文件：只限${scope.location ?? '本轮账本目录'}` : '- 写文件：不得写任何文件')
     } else out.push(`- 写文件：只许 ${pm.write.allow.map((id) => h.F[id].text).join('、')}（落点：${scope.location ?? '本轮账本目录'}）`)
     if (typeof meta.clause === 'string' && meta.clause.trim() !== '') out.push(`- 职责：${meta.clause.trim()}`)
@@ -239,12 +563,12 @@ export const sections = {
     return ['## 权限', ...out]
   },
 
-  ban(M) {
+  ban(M: ModelView) {
     if (M.boundary?.kind !== 'policy') return []
     return ['## 禁止事项', renderBan(M.seat.id, M), '']
   },
 
-  escalation(M, shared, h) {
+  escalation(M: ModelView, shared: SharedView, h: Helpers) {
     // 三段化（2026-11-13）：policy 恒出「越界处置」= 模型步骤（有则加）+ 边界后处理正文
     if (M.boundary?.kind !== 'policy') return []
     const esc = M.escalation
@@ -253,14 +577,14 @@ export const sections = {
       for (const [i, s] of esc.steps.entries()) {
         const n = i + 1
         if (s.kind === 'halt') out.push(`${n}. ${s.text}`)
-        if (s.kind === 'report') out.push(`${n}. 越权信息报${esc.recipients[s.to]}：${esc.report.fields.map((f) => h.R[esc.report.record].shape.find((x) => x.id === f).label).join('、')}。`)
+        if (s.kind === 'report') out.push(`${n}. 越权信息报${esc.recipients[s.to]}：${esc.report.fields.map((f) => h.R[esc.report.record].shape.find((x) => x.id === f)!.label).join('、')}。`)
         if (s.kind === 'voidRound') out.push(`${n}. 本轮结论作废，报${esc.recipients[s.to]}。`)
       }
     }
     out.push(renderAftermath(M.seat.id, M), '')
     return out
   },
-  boundary(M) {
+  boundary(M: ModelView) {
     const b = M.boundary || {}
     if (b.kind === 'policy') return []
     const body =

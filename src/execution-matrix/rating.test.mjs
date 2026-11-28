@@ -1,7 +1,7 @@
 // rating.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rateFromRecords } from './rating.mjs';
+import { rateFromRecords } from './rating.ts';
 
 test('记录 ≥3 且零回归 → high', () => {
   assert.equal(rateFromRecords({ records: 3, zero: 3 }).level, 'high');

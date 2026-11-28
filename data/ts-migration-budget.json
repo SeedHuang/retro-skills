@@ -1,11 +1,12 @@
 {
-  "current": "S2d",
+  "current": "S2e",
   "batches": {
     "S1": 177,
     "S2a": 160,
     "S2b": 144,
     "S2c": 130,
     "S2d": 113,
+    "S2e": 94,
     "S3": null,
     "S4": null,
     "S5": null,

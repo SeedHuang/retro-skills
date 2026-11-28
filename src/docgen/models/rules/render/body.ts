@@ -1,8 +1,32 @@
 // rule 正文装配（spec §7.3）：返回 Block[]；尾换行由末尾 blank() 承载（D5 / I4）
-import { h1, blank, para, notes, bullets } from '@seedhuang/retro-skills-utils/markdown'
+import { h1, blank, para, notes, bullets, type Block } from '@seedhuang/retro-skills-utils/markdown'
 import { renderTrigger, renderObligation, renderGloss } from '../types/schema.ts'
 
-export function renderBody(rule) {
+// ── 类型面：只描述 rule 模型的形状（数据来自 index.json），渲染文案一字不动 ──
+/** 术语解释（`assert[*].gloss`）：文案由 `renderGloss` 按结构派生 */
+interface Gloss {
+  [key: string]: unknown
+  kind: string
+  term?: string
+}
+
+/** 义务节点（`assert[*]`）：本模块只读 `gloss` */
+interface Obligation {
+  [key: string]: unknown
+  gloss?: Gloss[]
+}
+
+/** 规则模型：本模块只读标题 / 义务 / 另见 / 落点 / 是否渲染另见与落点 */
+interface RuleView {
+  [key: string]: unknown
+  title: string
+  assert: Obligation[]
+  refs?: string[]
+  landing?: unknown
+  renderMeta?: boolean
+}
+
+export function renderBody(rule: RuleView): Block[] {
   const glosses = rule.assert.flatMap((a, i) => (a.gloss ?? []).map((g) => ({ g, no: i + 1 })))
   const blocks = [
     h1(rule.title),

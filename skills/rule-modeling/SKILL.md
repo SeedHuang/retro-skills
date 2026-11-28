@@ -43,7 +43,7 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 ## 字段与判据去哪读
 
 - 字段白名单、算子语义、label 形状：`src/docgen/models/rules/types/schema.ts`
-- 正文渲染：`src/docgen/models/rules/render/body.mjs`
+- 正文渲染：`src/docgen/models/rules/render/body.ts`
 - 预算与题库口径：`src/docgen/models/rules/verify/schema-notes.md`
 - 命令全集：`package.json` 的 `rules:*`
 

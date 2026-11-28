@@ -19,7 +19,10 @@ const gate = (over = {}) => ({
   ...over,
 })
 
-const questions = (...cases) => ({ cases })
+/** 用例最小面：本文件只造门字段（其余键原样透传） */
+type CaseView = { [key: string]: unknown }
+
+const questions = (...cases: CaseView[]) => ({ cases })
 
 test('未决词映射：已改的词不再冻结其影响域', () => {
   const blocked = blockingDomains(LEAVES)

@@ -69,7 +69,7 @@ function main() {
     const workRaw = join(work, 'raw')
     mkdirSync(workRaw, { recursive: true })
     for (const f of readdirSync(SCRIPT_DIR)) {
-      if (f === 'runbook.md' || f.endsWith('.test.mjs')) continue
+      if (f === 'runbook.md' || f.endsWith('.test.ts')) continue
       cpSync(join(SCRIPT_DIR, f), join(workRaw, f), { recursive: true })
     }
     for (const f of readdirSync(DATA_DIR)) cpSync(join(DATA_DIR, f), join(workRaw, f), { recursive: true })
@@ -87,7 +87,7 @@ function main() {
     }
     writeFileSync(join(workRaw, 'understanding-v2-score.txt'), score('score-understanding.ts', 'understanding-v2'))
     writeFileSync(join(workRaw, 'execution-v2-score.txt'), score('score-execution.ts', 'execution-v2'))
-    const token = run(process.execPath, ['token/token-summary.mjs', 'execution-v2', 'cards-baseline'], { cwd: workRaw })
+    const token = run(process.execPath, ['token/token-summary.ts', 'execution-v2', 'cards-baseline'], { cwd: workRaw })
     writeFileSync(join(workRaw, 'token-v2-summary.txt'), token.split(/\r?\n/).filter(Boolean).join('\n') + '\n')
 
     // 4) 重建聚合表并比对

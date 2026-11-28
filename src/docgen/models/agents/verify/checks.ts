@@ -10,25 +10,311 @@ import { expand, shared as defaultShared, skillsRoot } from './expand.ts'
 const here = dirname(fileURLToPath(import.meta.url))
 // 代码在 src/、模型数据在 data/docgen/（B2b-2）
 const models = resolve(here, '../../../../../data/docgen/models/agents/jsons')
-const load = (p) => JSON.parse(readFileSync(p, 'utf8'))
+const load = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T
+
+// ── 类型面：只描述模型 / 共享层 / 富报告的形状（数据来自 JSON），判定与文案一字不动 ──
+/** 规则落点对象 */
+interface RuleTarget {
+  [key: string]: unknown
+  object?: string
+}
+
+/** 规则条目（`rules.must` / `rules.never`）：判据名 + 落点对象 + 适用席 */
+interface RuleEntry {
+  [key: string]: unknown
+  id?: string
+  criterion?: string
+  targets?: RuleTarget[]
+  appliesWhen?: string | string[]
+}
+
+/** 权限组（`permissionGroups[*]`）：文案 + 可观测信号 / 残余 */
+interface GroupEntry {
+  [key: string]: unknown
+  label?: string
+  signal?: unknown
+  residual?: unknown
+}
+
+/** 共享层（`_shared.json`）：`expand` 要的五段 + 本模块读的文案映射 */
+interface SharedView {
+  rules: { must: RuleEntry[]; never: RuleEntry[] }
+  predicates: Record<string, RuleEntry>
+  records: Record<string, RuleEntry>
+  forms: Record<string, unknown>
+  timing: { default: Record<string, unknown> }
+  placeholders?: Record<string, string>
+  permissionGroups?: Record<string, GroupEntry>
+  actions?: Record<string, string>
+  objectKinds?: Record<string, string>
+  perspectives?: Record<string, string>
+  schedules?: Record<string, string>
+  triggerPhrases?: Record<string, string>
+}
+
+/** 观测点（observable）：`op` 决定读哪些参数 */
+interface Observable {
+  [key: string]: unknown
+  op: string
+  ofRef?: string
+  field?: string
+}
+
+/** 谓词（`predicates[*]`）：正反短语 + 槽 + 例外 */
+interface PredicateEntry {
+  [key: string]: unknown
+  ok: string
+  bad: string
+  slots?: Observable[]
+  guard?: Observable
+}
+
+/** 记录来源段（`records[*].source`）：描述式与模板式两型 */
+interface SourceEntry {
+  [key: string]: unknown
+  kind?: string
+  template?: string
+  text?: string
+}
+
+/** 记录（`records[*]`）：本模块只读来源段 */
+interface RecordEntry {
+  [key: string]: unknown
+  source?: SourceEntry
+}
+
+/** 形式（`forms[*]`）：落点模板 */
+interface FormEntry {
+  [key: string]: unknown
+  path?: string
+}
+
+/** 技能模板（`templates[*]`）：技能名 */
+interface TemplateEntry {
+  [key: string]: unknown
+  skill?: string
+}
+
+/** 校验判据（`checkCriteria[*]`）：判定动作 + 观测点 */
+interface CriterionEntry {
+  [key: string]: unknown
+  action: string
+  observable?: Observable[]
+}
+
+/** 产物条目（`outputs.items[*]`）：落点 artifact id */
+interface OutputItem {
+  [key: string]: unknown
+  artifact: string
+}
+
+/** 输出格式校验项（`outputFormat.checks[*]`）：带手写 `text` 即违规 */
+interface OutputCheck {
+  [key: string]: unknown
+  id?: string
+  observable?: Observable
+}
+
+/** 输出格式（`outputFormat`） */
+interface OutputFormatEntry {
+  [key: string]: unknown
+  checks?: OutputCheck[]
+  requiredFields?: { [key: string]: unknown; id?: string }[]
+}
+
+/** 权限槽（`permissions.*`）：允许清单 + 禁写形态 */
+interface PermissionSlot {
+  [key: string]: unknown
+  allow?: string[]
+  forbid?: string[]
+  forbidForms?: string[]
+}
+
+/** 权限（`permissions`）：动作 / 写 / 命令三面 */
+interface PermissionsEntry {
+  [key: string]: unknown
+  action?: PermissionSlot
+  write?: PermissionSlot
+  command?: PermissionSlot
+}
+
+/** 触发声明（`seat.triggers[*]`）：元素式或具名式 */
+interface TriggerEntry {
+  [key: string]: unknown
+  id: string
+  text?: string
+  objects?: string[]
+  perspective?: string
+  action?: string
+  timing?: unknown
+  schedule?: string
+}
+
+/** 席（`seat`）：本模块读 id / tier / artifacts / triggers */
+interface SeatEntry {
+  [key: string]: unknown
+  id: string
+  tier?: string
+  artifacts?: string[]
+  triggers?: TriggerEntry[]
+}
+
+/** 落点模式（`duty.action`）：`file` 必须带 label */
+interface LandingEntry {
+  [key: string]: unknown
+  landingMode?: string
+  landingLabel?: string
+}
+
+/** 职责（`duty`） */
+interface DutyEntry {
+  [key: string]: unknown
+  action: LandingEntry
+}
+
+/** 边界（`boundary`）：三型（policy / literal / default） */
+interface BoundaryEntry {
+  [key: string]: unknown
+  kind?: string
+  text?: string
+}
+
+/** 本席清单条目（`checklist.items[*]`） */
+interface ChecklistItemEntry {
+  [key: string]: unknown
+  no?: number
+  category: string
+  criterion: string
+}
+
+/** 全局规则（`globalRules[*]`）：正文 + 观测点 */
+interface GlobalRuleEntry {
+  [key: string]: unknown
+  id?: string
+  text?: string
+  checks?: unknown
+}
+
+/** 越界处置（`escalation`）：本模块只读标题 */
+interface EscalationEntry {
+  [key: string]: unknown
+  title?: string
+}
+
+/** 展开后的本席模型（`expand()` 的产出）：必读七段 + 其余段按需取 */
+interface ModelView {
+  [key: string]: unknown
+  seat: SeatEntry
+  must: RuleEntry[]
+  never: RuleEntry[]
+  predicates: Record<string, PredicateEntry>
+  records: Record<string, RecordEntry>
+  forms: Record<string, FormEntry>
+  timing: Record<string, unknown>
+  permissions?: PermissionsEntry
+  boundary?: BoundaryEntry | null
+  duty?: DutyEntry
+  outputs?: { [key: string]: unknown; items?: OutputItem[] }
+  checklist?: { [key: string]: unknown; items?: ChecklistItemEntry[] }
+  checkCriteria?: Record<string, CriterionEntry>
+  templates?: Record<string, TemplateEntry>
+  outputFormat?: OutputFormatEntry | null
+  globalRules?: GlobalRuleEntry[]
+  escalation?: EscalationEntry | null
+  modelType?: string
+  defaultLanding?: string | null
+}
+
+/** 基线快照（`_baseline.json`）：只比 4 段 */
+interface BaselineView {
+  must: RuleEntry[]
+  never: RuleEntry[]
+  predicates: Record<string, PredicateEntry>
+  records: Record<string, RecordEntry>
+}
+
+/** `report()` 的选项：共享层 / 模型路径 / 是否跳过基线比对 */
+interface ReportOptions {
+  shared?: SharedView
+  modelPath?: string
+  baseline?: boolean
+}
+
+/** 富报告（键集合与旧 `verify()` 一致：CLI / 测试按此取数） */
+interface ReportView {
+  name: string
+  tier: string | undefined
+  tierBad: string
+  boundaryBad: string
+  escalationTitleBad: string
+  modelType: string | null
+  typeErr: string
+  landingBad: string
+  writeTierBad: string
+  must: number
+  never: number
+  pred: number
+  rec: number
+  errs: string[]
+  ownFail: string[]
+  policyDiff: boolean
+  modelFiles: (string | null | undefined)[]
+  policyFiles: string[]
+  pathUndefined: string[]
+  actionConflict: string[]
+  unknownAction: string[]
+  permOrphan: string[]
+  permUnobservable: string[]
+  titleDrifts: string[]
+  pathBad: string[]
+  skillBad: string[]
+  triggerBad: string[]
+  actionBad: string[]
+  outputTextHandwritten: (string | undefined)[]
+  writeScopeBad: string
+  outputUnwritable: (string | undefined)[]
+  cardRuleLeak: (string | undefined)[]
+}
+
+/** 策略条目（`seat-policy`）：三键配置 */
+interface PolicyEntry {
+  [key: string]: unknown
+  capabilities: string[]
+  allowGroups?: string[]
+  artifacts?: string[]
+}
+
+/** infra checks(ctx) 的入参面：本模块只读 id / modelPath / shared */
+interface VerifyContext {
+  id: string
+  modelPath: string
+  shared?: SharedView
+}
+
+// 索引视图：两张表的键在数据侧是字面量，运行期按席 slug / 档名（字符串）取用
+const POLICY_TABLE: Record<string, PolicyEntry> = SEAT_POLICY
+const TIER_TOOLS: Record<string, string[]> = TIERS
 
 const MODEL_CLASSES = [ReviewerModel, AuditorModel, RespondentModel]
 
-const PH = defaultShared.placeholders || {}
+// 共享层默认值（`_shared.json`）：`expand` 的入参只声明五段，文案映射由本模块按需取用
+const DEFAULT_SHARED: SharedView = defaultShared as SharedView
+const PH: Record<string, string> = DEFAULT_SHARED.placeholders || {}
 const PH_RE = /\{([a-zA-Z][\w-]*)\}/g
 
-function collectOps(node) {
+function collectOps(node: unknown): unknown[] {
   if (!node || typeof node !== 'object') return []
-  const ops = []
-  if (node.op) ops.push(node.op)
-  for (const v of Object.values(node)) {
+  const n = node as Record<string, unknown>
+  const ops: unknown[] = []
+  if (n.op) ops.push(n.op)
+  for (const v of Object.values(n)) {
     if (Array.isArray(v)) v.forEach((x) => ops.push(...collectOps(x)))
     else if (v && typeof v === 'object') ops.push(...collectOps(v))
   }
   return ops
 }
 
-function checkTemplate(tpl, ph = PH) {
+function checkTemplate(tpl: unknown, ph: Record<string, string> = PH) {
   const found = [...String(tpl).matchAll(PH_RE)].map((m) => m[1])
   if (found.some((p) => !ph[p])) return 'PlaceholderUndeclared'
   if (String(tpl).startsWith('/')) return 'PathAbsolute'
@@ -36,7 +322,7 @@ function checkTemplate(tpl, ph = PH) {
   return null
 }
 
-const ACTION_OPS = {
+const ACTION_OPS: Record<string, string[]> = {
   verify: ['fieldNonEmpty', 'fieldEmpty', 'fieldEnumIn', 'allExist', 'eachCarries', 'whenEmpty', 'fieldTrue', 'lineExists', 'quoteInLine', 'setSubset', 'coversAll', 'fieldMissing', 'fieldNeq', 'eachHas'],
   recount: ['fieldsEq', 'countGte'],
   spotCheck: ['lineExists'],
@@ -44,7 +330,7 @@ const ACTION_OPS = {
   compare: ['fieldsEq', 'quoteInLine', 'setSubset'],
 }
 
-const TITLE_ASSERT = {
+const TITLE_ASSERT: Record<string, string[]> = {
   可复算: ['quoteInLine', 'lineExists'],
   可理解: [],
   闭环: [],
@@ -54,8 +340,8 @@ const TITLE_ASSERT = {
   完整: ['fieldMissing', 'allExist', 'coversAll'],
 }
 
-function titleDrift(text, ops) {
-  const bad = []
+function titleDrift(text: string, ops: unknown[]): string[] {
+  const bad: string[] = []
   for (const [word, allowed] of Object.entries(TITLE_ASSERT)) {
     if (!text.includes(word)) continue
     if (!allowed.length || !allowed.some((o) => ops.includes(o))) bad.push(word)
@@ -63,22 +349,22 @@ function titleDrift(text, ops) {
   return bad
 }
 
-const pick = (r, id) => r.appliesWhen === '*' || (Array.isArray(r.appliesWhen) && r.appliesWhen.includes(id))
-const policyOf = (id) => (Object.hasOwn(SEAT_POLICY, id) ? SEAT_POLICY[id] : SEAT_POLICY.__default__)
-const baseName = (p) => String(p || '').split('/').pop()
+const pick = (r: RuleEntry, id: string) => r.appliesWhen === '*' || (Array.isArray(r.appliesWhen) && r.appliesWhen.includes(id))
+const policyOf = (id: string) => (Object.hasOwn(SEAT_POLICY, id) ? POLICY_TABLE[id] : SEAT_POLICY.__default__)
+const baseName = (p: unknown) => String(p || '').split('/').pop()
 
 /** 富报告：键集合与旧 verify() 一致（CLI / 测试按此取数） */
-export function report(name, opts = {}) {
-  const sh = opts.shared || defaultShared
+export function report(name: string, opts: ReportOptions = {}): ReportView {
+  const sh = opts.shared || DEFAULT_SHARED
   const PGx = sh.permissionGroups || {}
   const PHx = sh.placeholders || {}
-  const exp = expand(opts.modelPath || join(models, name, 'index.json'), sh)
+  const exp = expand(opts.modelPath || join(models, name, 'index.json'), sh) as ModelView
   // baseline:false = 草稿模型没有基线，跳过比对（比对对象退化为自身，恒等）
-  const base = opts.baseline === false
+  const base: BaselineView = opts.baseline === false
     ? { must: exp.must, never: exp.never, predicates: exp.predicates, records: exp.records }
     : load(join(models, name, '_baseline.json'))
-  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-  const errs = []
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+  const errs: string[] = []
   if (!eq(exp.must, base.must)) errs.push('must')
   if (!eq(exp.never, base.never)) errs.push('never')
   if (!eq(exp.predicates, base.predicates)) errs.push('predicates')
@@ -95,7 +381,7 @@ export function report(name, opts = {}) {
   const permUnobservable = (pAction.forbid || []).filter((a) => PGx[a] && !PGx[a].signal && !PGx[a].residual)
 
   const own = new Set(exp.seat.artifacts || [])
-  const ownFail = []
+  const ownFail: string[] = []
   for (const id of perm.write?.allow || []) if (!own.has(id)) ownFail.push('write:' + id)
   const ids = [...(perm.write?.allow || []), ...(perm.command?.allow || []), ...(perm.write?.forbidForms || []), ...(perm.command?.forbidForms || [])]
   for (const id of ids) if (!exp.forms[id]) ownFail.push('form:' + id)
@@ -106,12 +392,12 @@ export function report(name, opts = {}) {
   const tierBad = modelTier === tier ? '' : `TIER_MISMATCH model=${modelTier} policy=${tier}`
   const b = exp.boundary || {}
   const boundaryBad =
-    !['policy', 'literal', 'default'].includes(b.kind) ? `BOUNDARY_KIND_UNKNOWN ${b.kind}`
+    !['policy', 'literal', 'default'].includes(b.kind as string) ? `BOUNDARY_KIND_UNKNOWN ${b.kind}`
     : b.kind === 'literal' && (typeof b.text !== 'string' || b.text.trim() === '') ? 'BOUNDARY_TEXT_MISSING'
-    : b.kind === 'literal' && b.text !== b.text.trim() ? 'BOUNDARY_TEXT_WHITESPACE'
-    : b.kind === 'policy' && !(TIERS[tier] || []).includes('Write') ? 'BOUNDARY_POLICY_NONWRITER'
+    : b.kind === 'literal' && b.text !== b.text!.trim() ? 'BOUNDARY_TEXT_WHITESPACE'
+    : b.kind === 'policy' && !(TIER_TOOLS[tier as string] || []).includes('Write') ? 'BOUNDARY_POLICY_NONWRITER'
     : ''
-  const pathUndefined = []
+  const pathUndefined: string[] = []
   const modelFiles = [...own].map((id) => {
     const p = exp.forms[id]?.path
     if (!p) { pathUndefined.push(id); return null }
@@ -120,10 +406,10 @@ export function report(name, opts = {}) {
   const policyFiles = [...(policy.artifacts || [])].sort()
   const policyDiff = JSON.stringify(modelFiles) !== JSON.stringify(policyFiles)
 
-  const titleDrifts = []
+  const titleDrifts: string[] = []
   for (const [k, p] of Object.entries(exp.predicates)) {
     const ops = (p.slots || []).map((s) => s.op)
-    for (const f of ['ok', 'bad']) {
+    for (const f of ['ok', 'bad'] as const) {
       const bad = titleDrift(p[f] || '', ops)
       if (bad.length) titleDrifts.push(`${k}.${f}:${bad.join('/')}`)
     }
@@ -143,7 +429,7 @@ export function report(name, opts = {}) {
     if (bad.length) titleDrifts.push(`item${it.no}:${bad.join('/')}`)
   }
 
-  const pathBad = []
+  const pathBad: string[] = []
   for (const [id, f] of Object.entries(exp.forms)) {
     if (!f.path) continue
     const err = checkTemplate(f.path, PHx)
@@ -160,12 +446,12 @@ export function report(name, opts = {}) {
     }
   }
 
-  const skillBad = []
+  const skillBad: string[] = []
   for (const [id, t] of Object.entries(exp.templates || {})) {
     if (t.skill && !existsSync(join(skillsRoot(), t.skill))) skillBad.push(id + ':' + t.skill)
   }
 
-  const triggerBad = []
+  const triggerBad: string[] = []
   for (const t of exp.seat.triggers || []) {
     const isElement = t.objects || t.perspective || t.action || t.timing || t.schedule
     for (const o of t.objects || []) if (!sh.objectKinds?.[o]) triggerBad.push(`${t.id}:${o}`)
@@ -174,7 +460,7 @@ export function report(name, opts = {}) {
     if (!isElement && !t.text && !sh.triggerPhrases?.[t.id]) triggerBad.push(`${t.id}:unregistered`)
   }
 
-  const actionBad = []
+  const actionBad: string[] = []
   for (const [k, c] of Object.entries(exp.checkCriteria || {})) {
     const req = ACTION_OPS[c.action] || []
     if (req.length && !(c.observable || []).some((o) => req.includes(o.op))) actionBad.push(k + ':' + c.action)
@@ -189,7 +475,7 @@ export function report(name, opts = {}) {
   // 有写落点就必须真有 Write 工具：否则「结论写回 X」是空头承诺，边界也无法由 policy 派生
   const writes = seatArts.length > 0 || writeAllow.length > 0 || Boolean(exp.defaultLanding) ||
     exp.duty?.action?.landingMode === 'file'
-  const writeTierBad = writes && !(TIERS[tier] || []).includes('Write')
+  const writeTierBad = writes && !(TIER_TOOLS[tier as string] || []).includes('Write')
     ? `WRITE_TIER_MISMATCH tier=${tier} footprint=${[seatArts.length ? `art=${seatArts.length}` : '', writeAllow.length ? `write=${writeAllow.length}` : '', exp.defaultLanding ? 'landing' : '', exp.duty?.action?.landingMode === 'file' ? 'file' : ''].filter(Boolean).join('+')}`
     : ''
 
@@ -213,7 +499,7 @@ export function report(name, opts = {}) {
   // 落点模式是 display 语义，但仍要 fail-closed：未知值 / file 缺 label 都会渲染出错误文案
   const lm = exp.duty?.action?.landingMode
   const landingBad = lm !== undefined && lm !== 'file' ? `LANDINGMODE_UNKNOWN:${lm}`
-    : lm === 'file' && !exp.duty.action.landingLabel ? 'LANDING_LABEL_MISSING'
+    : lm === 'file' && !exp.duty!.action.landingLabel ? 'LANDING_LABEL_MISSING'
     : ''
   // 三段化（2026-11-13）：越界处置标题由渲染器硬编码，模型 title 必须与之一致，否则字段被静默忽略
   const escalationTitleBad = exp.escalation && exp.escalation.title !== '越界处置'
@@ -225,7 +511,7 @@ export function report(name, opts = {}) {
 
 const INFO_FIELDS = new Set(['name', 'tier', 'must', 'never', 'pred', 'rec', 'modelType', 'modelFiles', 'policyFiles'])
 
-export function anyError(r) {
+export function anyError(r: ReportView) {
   return r.errs.length || r.ownFail.length || r.policyDiff || r.pathUndefined.length ||
     r.actionConflict.length || r.unknownAction.length || r.permOrphan.length || r.permUnobservable.length ||
     r.titleDrifts.length || r.pathBad.length || r.skillBad.length || r.triggerBad.length || r.actionBad.length ||
@@ -234,9 +520,9 @@ export function anyError(r) {
 }
 
 /** infra checks(ctx)：富报告 → Finding[]（baseline 由 infra 单独比，这里跳过 errs） */
-export function checks(ctx) {
+export function checks(ctx: VerifyContext) {
   const r = report(ctx.id, { modelPath: ctx.modelPath, shared: ctx.shared, baseline: false })
-  const out = []
+  const out: { code: string; message: string }[] = []
   for (const [k, v] of Object.entries(r)) {
     if (INFO_FIELDS.has(k) || k === 'errs') continue
     if (Array.isArray(v) ? v.length : Boolean(v)) {

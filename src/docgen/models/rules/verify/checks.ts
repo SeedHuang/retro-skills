@@ -5,29 +5,66 @@ import { listIds, loadModel, readAux, dataRoot } from '../../../infra/load.ts'
 import { renderModel } from '../../../infra/render.ts'
 import { judge, checkTestcase, RULE_MIN_CHARS, RULE_MAX_CHARS } from '../types/schema.ts'
 
-const STRUCTURE = [
+// ── 类型面：只描述 kind 声明 / testcase / 校验入口的形状（数据来自 JSON），判据与文案一字不动 ──
+/** kind 声明的最小面（本模块只读这几项；name / dir / dataDir / layout 供 infra 侧定位与渲染） */
+interface KindDecl {
+  name: string
+  dir: string
+  repoRoot: string
+  dataDir: string
+  shared?: string | null
+  layout: (type: string) => string[]
+  artifacts?: { dir: string; ext: string; register?: { file: string; key?: string } | null }
+  entry?: { prefer?: string; fallback?: string }
+}
+
+/** 用例（`cases[*]`）：输入 + 期望 */
+interface CaseView {
+  [key: string]: unknown
+  input?: { [key: string]: unknown }
+  expect?: string
+}
+
+/** testcase（`<id>.testcase.json`）：引用的 rule + 用例表 */
+interface TestcaseView {
+  [key: string]: unknown
+  rule: string
+  cases?: CaseView[]
+}
+
+/** 校验入口：三处调用同形（gate / kind 清单 / 单条） */
+interface RuleCheckContext {
+  kind: KindDecl
+  id: string
+  isPublished: boolean
+  publishedIds: string[]
+  rel: (file: string) => string
+  renderText: (id: string) => string
+}
+
+const STRUCTURE: [string, RegExp][] = [
   ['触发', /触发/],
   ['义务/必须/禁止/不得', /(义务|必须|禁止|不得)/],
   ['例外/除非/只许/不再/不得', /(例外|除非|只许|不再|不得)/],
   ['判定动作', /(path:line|退出码|\bexit\b|命令|计数\s*=|非空|为空|枚举[：:]|diff|运行 `|检查 `|读取 `|统计 `|列出文件名)/],
 ]
 
-const nonSpace = (text) => text.replace(/\s/g, '').length
+const nonSpace = (text: string) => text.replace(/\s/g, '').length
 
 /** 全部 testcase 判定结果（gate --json 的 cases[] 同源） */
-export function casesOf(kind, id) {
+export function casesOf(kind: KindDecl, id: string) {
   const model = loadModel(kind, id)
-  const tc = readAux(kind, id, 'testcase') ?? { cases: [] }
-  return (tc.cases ?? []).map((c, index) => ({ rule: model.id, index, expect: c.expect, got: judge(model, c.input) }))
+  const tc = (readAux(kind, id, 'testcase') ?? { cases: [] }) as TestcaseView
+  return (tc.cases ?? []).map((c, index) => ({ rule: model.id, index, expect: c.expect, got: judge(model, c.input!) }))
 }
 
-export function checks(ctx) {
-  const out = []
-  const tc = readAux(ctx.kind, ctx.id, 'testcase')
+export function checks(ctx: RuleCheckContext) {
+  const out: { code: string; message: string }[] = []
+  const tc = readAux(ctx.kind, ctx.id, 'testcase') as TestcaseView | null
   if (!tc) {
     out.push({ code: 'MissingTestcase', message: `缺 testcase：${ctx.id}.testcase.json` })
   } else {
-    const errors = []
+    const errors: string[] = []
     checkTestcase(tc, `${ctx.id}.testcase.json`, new Set(listIds(ctx.kind)), errors)
     for (const message of errors) out.push({ code: 'Testcase', message })
     for (const c of casesOf(ctx.kind, ctx.id)) {
@@ -47,8 +84,8 @@ export function checks(ctx) {
 }
 
 /** kindChecks（spec §6.5）：A9 条数/总量预算 + A10 共享片段复制（承接面不排除目录） */
-export function kindChecks(ctx) {
-  const out = []
+export function kindChecks(ctx: RuleCheckContext) {
+  const out: { code: string; message: string; file?: string }[] = []
   const published = ctx.publishedIds
   if (published.length > 9) out.push({ code: 'RuleCountOverBudget', message: `published=${published.length} > 9` })
   const total = published.reduce((n, id) => n + nonSpace(ctx.renderText(id)), 0)
@@ -67,7 +104,7 @@ export function kindChecks(ctx) {
   return out
 }
 
-function walkMd(dir, out = []) {
+function walkMd(dir: string, out: string[] = []) {
   if (!existsSync(dir)) return out
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (e.isSymbolicLink()) continue

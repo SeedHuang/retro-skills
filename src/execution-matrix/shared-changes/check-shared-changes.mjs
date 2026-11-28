@@ -7,7 +7,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readSharedDefinitions } from '../shared-items.mjs';
+import { readSharedDefinitions } from '../shared-items.ts';
 import { parseTableRows } from '@seedhuang/retro-skills-utils/markdown/rows';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');

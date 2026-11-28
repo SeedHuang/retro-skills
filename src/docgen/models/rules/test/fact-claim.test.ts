@@ -4,9 +4,40 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { check, renderObligation } from '../types/schema.ts'
 
-const claim = (over = {}) => ({ name: '拒绝类主体取条件短语', field: 'claimSubject', op: 'eq', value: '未授权不查', ...over })
+// ── 类型面：只描述条件节点 / 规则的最小面（`schema.ts` 的同域视图），造数与断言一字不动 ──
+/** 条件节点视图：`op` + 各算子参数同住一型 */
+interface NodeView {
+  [key: string]: unknown
+  name?: string
+  label?: string
+  field?: string
+  op?: string
+  value?: unknown
+  allOf?: NodeView[]
+  anyOf?: NodeView[]
+  oneOf?: NodeView[]
+  not?: NodeView
+  unless?: NodeView
+  probe?: { [key: string]: unknown; kind: string }
+}
 
-const ruleOf = (assertNode) => ({
+/** 规则视图：本文件只造一条事实字段探针规则 */
+interface RuleView {
+  [key: string]: unknown
+  id: string
+  impl: string
+  type: string
+  scope: string
+  title: string
+  when: NodeView
+  assert: NodeView[]
+  residual: { [key: string]: unknown; who: string; sample: number; fields: string[]; objectivePath: string }
+  landing: string
+}
+
+const claim = (over: NodeView = {}): NodeView => ({ name: '拒绝类主体取条件短语', field: 'claimSubject', op: 'eq', value: '未授权不查', ...over })
+
+const ruleOf = (assertNode: NodeView): RuleView => ({
   id: 'fact-claim',
   impl: 'script',
   type: '持续适用',
@@ -18,12 +49,12 @@ const ruleOf = (assertNode) => ({
   landing: '答案',
 })
 
-const findings = (assertNode) => {
-  const out = []
+const findings = (assertNode: NodeView) => {
+  const out: { code: string; message: string }[] = []
   check(ruleOf(assertNode), 'fact-claim.json', out)
   return out
 }
-const codes = (assertNode) => findings(assertNode).map((f) => f.code)
+const codes = (assertNode: NodeView) => findings(assertNode).map((f) => f.code)
 
 test('位置：assert 顶层与 allOf 链允许；not / anyOf / oneOf / when / unless 报 FactClaimPlacement', () => {
   assert.ok(!codes(claim()).includes('FactClaimPlacement'))
@@ -35,7 +66,7 @@ test('位置：assert 顶层与 allOf 链允许；not / anyOf / oneOf / when / u
   assert.ok(codes({ label: '事实为真', ...claim(), probe: { kind: 'manual' }, unless: claim() }).includes('FactClaimPlacement'))
 
   const whenClaim = { ...ruleOf(claim()), when: claim() }
-  const out = []
+  const out: { code: string; message: string }[] = []
   check(whenClaim, 'fact-claim.json', out)
   assert.ok(out.map((f) => f.code).includes('FactClaimPlacement'))
 })

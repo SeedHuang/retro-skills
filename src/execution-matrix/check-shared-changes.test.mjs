@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkSharedChanges, parseLedger } from './shared-changes/check-shared-changes.mjs';
-import { readSharedDefinitions } from './shared-items.mjs';
+import { readSharedDefinitions } from './shared-items.ts';
 
 test('台账现状：三件套齐全 + 登记与权威载体当前定义一致 → 通过', () => {
   const { ok, findings } = checkSharedChanges();

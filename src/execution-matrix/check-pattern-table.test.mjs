@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkPatternTable, parsePatternTable, parseSource, PATTERN_TABLE } from './check-pattern-table.mjs';
+import { checkPatternTable, parsePatternTable, parseSource, PATTERN_TABLE } from './check-pattern-table.ts';
 
 test('模式表种子 ≥5 行且全部检查通过', () => {
   const { ok, findings, rows } = checkPatternTable();

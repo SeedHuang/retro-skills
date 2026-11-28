@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rateFromRecords } from './rating.mjs';
+import { rateFromRecords } from './rating.ts';
 import { readScenarioRecords, rateScenario } from './rate.mjs';
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 

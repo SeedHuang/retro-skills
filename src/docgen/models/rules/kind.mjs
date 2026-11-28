@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { RuleModel } from './types/index.mjs'
+import { RuleModel } from './types/index.ts'
 import { judge } from './types/schema.ts'
-import { renderBody } from './render/body.mjs'
-import { checks, kindChecks } from './verify/checks.mjs'
+import { renderBody } from './render/body.ts'
+import { checks, kindChecks } from './verify/checks.ts'
 
 const dir = dirname(fileURLToPath(import.meta.url))
 const sha = (b) => createHash('sha256').update(b).digest('hex').toUpperCase()

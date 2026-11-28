@@ -22,17 +22,37 @@ export const CRITERIA_CARRIERS = [
 
 const MIN_SEED_ROWS = 5;
 
+// ── 类型面：只描述模式表行与入参的形状；守卫四条与报码文案一字不动 ──
+/** 模式表数据行：场景 / 好例 / 坏例 / 来源 / 记录数 / 零回归 */
+interface PatternRow {
+  scenario: string
+  good: string
+  bad: string
+  source: string
+  records: string
+  zero: string
+}
+
+/** 来源单元格解析结果：`文件:起-止` */
+interface SourceSpec { file: string; start: number; end: number }
+
+/** 入参：可注入表路径与判据正文（单测用），缺省读仓内单源 */
+interface CheckOptions {
+  tablePath?: string
+  carriers?: Record<string, string>
+}
+
 // 表格行切分 = markdown-rows.mjs 的共享单源（反引号跨度内的竖线是字面量，本文件不保留第二份实现）
 
 // 解析模式表数据行（跳过表头与分隔行）
-export function parsePatternTable(text) {
+export function parsePatternTable(text: string): PatternRow[] {
   return parseTableRows(text, { headerFirstCell: '场景', minCells: 6 }).map((c) => ({
     scenario: c[0], good: c[1], bad: c[2], source: c[3], records: c[4], zero: c[5],
   }));
 }
 
 // 解析来源单元格里的 `文件:行号`（或 `文件:起-止`）
-export function parseSource(cell) {
+export function parseSource(cell: string): SourceSpec | null {
   const m = /`([^`]+)`/.exec(cell);
   if (!m) return null;
   const spec = m[1];
@@ -48,11 +68,11 @@ export function parseSource(cell) {
   return { file, start, end };
 }
 
-function lineCount(text) {
+function lineCount(text: string) {
   return text.split(/\r?\n/).length;
 }
 
-export function checkPatternTable(opts = {}) {
+export function checkPatternTable(opts: CheckOptions = {}) {
   const tablePath = opts.tablePath ?? PATTERN_TABLE;
   const findings = [];
   if (!existsSync(tablePath)) {

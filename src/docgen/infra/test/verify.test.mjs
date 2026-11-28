@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { verifyModel, validateModel } from '../verify.mjs'
+import { verifyModel, validateModel } from '../verify.ts'
 
 function fixture({ raw, types, checks, baseline = null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'infra-verify-'))

@@ -4,10 +4,42 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { check, evalCond, renderObligation } from '../types/schema.ts'
 
-const node = (over) => ({ label: '命令', field: 'command', op: 'notForbiddenCommand', probe: { kind: 'manual' }, ...over })
-const allows = (n, cmd) => evalCond(n, { command: cmd })
+// ── 类型面：只描述条件节点 / 规则的最小面（`schema.ts` 的同域视图），造数与断言一字不动 ──
+/** 条件节点视图：`op` + 各算子参数同住一型 */
+interface NodeView {
+  [key: string]: unknown
+  label?: string
+  field?: string
+  op?: string
+  value?: unknown
+  mode?: string
+  allow?: string[]
+  forbid?: string[]
+  conflict?: string
+  default?: string
+  precedence?: string
+  probe?: { [key: string]: unknown; kind: string }
+  unless?: NodeView
+}
 
-const ruleOf = (assertNode) => ({
+/** 规则视图：本文件只造一条探针规则 */
+interface RuleView {
+  [key: string]: unknown
+  id: string
+  impl: string
+  type: string
+  scope: string
+  title: string
+  when: NodeView
+  assert: NodeView[]
+  residual: { [key: string]: unknown; who: string; sample: number; fields: string[]; objectivePath: string }
+  landing: string
+}
+
+const node = (over: NodeView): NodeView => ({ label: '命令', field: 'command', op: 'notForbiddenCommand', probe: { kind: 'manual' }, ...over })
+const allows = (n: NodeView, cmd: string) => evalCond(n, { command: cmd })
+
+const ruleOf = (assertNode: NodeView): RuleView => ({
   id: 'probe-rule',
   impl: 'script',
   type: '持续适用',
@@ -18,8 +50,8 @@ const ruleOf = (assertNode) => ({
   residual: { who: 'reviewer-audit', sample: 1, fields: ['go'], objectivePath: 'x' },
   landing: '答案',
 })
-const codes = (assertNode) => {
-  const out = []
+const codes = (assertNode: NodeView) => {
+  const out: { code: string; message: string }[] = []
   check(ruleOf(assertNode), 'probe-rule.json', out)
   return out.map((f) => f.message).join('\n')
 }

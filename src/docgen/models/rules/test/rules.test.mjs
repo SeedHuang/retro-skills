@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os'
 import { kind } from '../kind.mjs'
 import { listIds, loadModel } from '../../../infra/load.ts'
 import { renderText } from '../../../infra/render.ts'
-import { verifyModel } from '../../../infra/verify.mjs'
-import { casesOf } from '../verify/checks.mjs'
+import { verifyModel } from '../../../infra/verify.ts'
+import { casesOf } from '../verify/checks.ts'
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..', '..')
 const projectionOf = (id) => {

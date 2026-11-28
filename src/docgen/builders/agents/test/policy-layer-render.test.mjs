@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { allowGroups } from '../components/renderBoundary.ts'
-import { validateSeatLayers } from '../components/validatePolicy.mjs'
+import { validateSeatLayers } from '../components/validatePolicy.ts'
 import { scanCards } from '../../../../../scripts/agent-modeling/checks/check-command-layer.mjs'
 
 test('F-01 卡面只渲染 run 组', () => {

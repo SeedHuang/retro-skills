@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { kind } from './fixtures/skill-kind/kind.ts'
 import { loadModel } from '../load.ts'
 import { renderModel } from '../render.ts'
-import { verifyModel, validateModel } from '../verify.mjs'
+import { verifyModel, validateModel } from '../verify.ts'
 import { baselineCheck } from '../baseline.ts'
 import { gate } from '../gate.mjs'
 

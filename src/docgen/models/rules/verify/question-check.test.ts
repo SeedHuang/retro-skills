@@ -6,27 +6,98 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TYPES, checkQuestions, matrixIndex } from './question-check.ts'
 
+// ── 类型面：只描述题库 / 矩阵 / 校验产物的形状（数据来自 JSON），造数与断言一字不动 ──
+/** 答案键签署：签署人 / 出题人 / 效度四项 */
+interface KeySignature {
+  [key: string]: unknown
+  signer: string
+  author: string
+  validity: Record<string, boolean>
+}
+
+/** 事实分支：执行记录引用（本文件只读 runRef） */
+interface FactView {
+  [key: string]: unknown
+  runRef?: string
+}
+
+/** 单题：本文件按需改 id / type / dependsOn / options / answer / facts / keySignature */
+interface QuestionCase {
+  [key: string]: unknown
+  id: string
+  type: string
+  dependsOn?: string[]
+  options: Record<string, string>
+  answer: string[]
+  facts?: FactView[]
+  keySignature?: KeySignature
+}
+
+/** 矩阵行（叶子 / 域 → 题号） */
+interface MatrixRow {
+  [key: string]: unknown
+  leafId: string
+  domain: string
+  questionIds: string[]
+  domainQuestionIds?: string[]
+}
+
+/** 覆盖率矩阵 */
+interface Matrix {
+  [key: string]: unknown
+  rows: MatrixRow[]
+  unassigned?: string[]
+}
+
+/** 题库文件 */
+interface Questions {
+  [key: string]: unknown
+  cases: QuestionCase[]
+}
+
+/** 校验产物：题号已知处写题号，未知处写占位串 */
+interface CheckError {
+  code: string
+  questionId?: string
+  message: string
+}
+
+/** 校验结论 */
+interface CheckResult {
+  ok: boolean
+  errors: CheckError[]
+}
+
+/** 事实记录：runRef → 记录 */
+type FactRuns = Record<string, { actual: string }>
+
+/** 校验选项（与 `checkQuestions` 同形） */
+interface RunOptions {
+  allowIncomplete?: boolean
+  factRuns?: FactRuns
+}
+
 const HERE = dirname(fileURLToPath(import.meta.url))
 const UNDERSTANDING = resolve(HERE, '../../../../../data/docgen/models/rules/jsons/evidence-before-conclusion/understanding')
-const load = () => ({
+const load = (): { questions: Questions; matrix: Matrix } => ({
   questions: JSON.parse(readFileSync(join(UNDERSTANDING, 'questions.json'), 'utf8')),
   matrix: JSON.parse(readFileSync(join(UNDERSTANDING, 'matrix.json'), 'utf8')),
 })
 
 /** 真实事实记录：runRef → 记录 */
 const factRuns = () => {
-  const runs = {}
+  const runs: FactRuns = {}
   for (const c of load().questions.cases) {
     for (const f of c.facts ?? []) {
-      const p = join(UNDERSTANDING, f.runRef)
-      if (existsSync(p)) runs[f.runRef] = JSON.parse(readFileSync(p, 'utf8'))
+      const p = join(UNDERSTANDING, f.runRef!)
+      if (existsSync(p)) runs[f.runRef!] = JSON.parse(readFileSync(p, 'utf8'))
     }
   }
   return runs
 }
 
 /** 测试基线：把答案键签好，避免未签署错误淹没被测错误 */
-const signAll = (questions) => {
+const signAll = (questions: Questions) => {
   for (const c of questions.cases) {
     c.keySignature = {
       author: 'senior-sdet',
@@ -38,15 +109,15 @@ const signAll = (questions) => {
 }
 
 /** 复制真实题库后做单点破坏，返回 check 结果 */
-function checkWith(mutate, opts = {}) {
+function checkWith(mutate: (questions: Questions, matrix: Matrix) => void, opts: RunOptions = {}) {
   const { questions, matrix } = load()
   signAll(questions)
   mutate(questions, matrix)
   return checkQuestions(questions, matrix, { factRuns: factRuns(), ...opts })
 }
 
-const codes = (result) => result.errors.map((e) => e.code)
-const caseOf = (questions, id) => questions.cases.find((c) => c.id === id)
+const codes = (result: CheckResult) => result.errors.map((e) => e.code)
+const caseOf = (questions: Questions, id: string) => questions.cases.find((c) => c.id === id)!
 
 test('真实题库（已签署）通过完整校验，且 matrix 与 dependsOn 一致', () => {
   const { questions, matrix } = load()
@@ -55,18 +126,18 @@ test('真实题库（已签署）通过完整校验，且 matrix 与 dependsOn �
   assert.deepEqual(result.errors, [])
   assert.equal(result.ok, true)
   const domains = matrixIndex(matrix)
-  for (const c of questions.cases) for (const d of c.dependsOn) assert.ok(domains.get(d)?.has(c.id), `${c.id} 未挂到 ${d}`)
+  for (const c of questions.cases) for (const d of c.dependsOn!) assert.ok(domains.get(d)?.has(c.id), `${c.id} 未挂到 ${d}`)
 })
 
 test('E_KEY_SIGN：未签署 / 自签 / 效度四项缺一（用合成题断言，不依赖题库签署状态）', () => {
   const missing = checkWith((q) => { delete caseOf(q, 'C01').keySignature })
   assert.ok(missing.errors.some((e) => e.code === 'E_KEY_SIGN' && e.questionId === 'C01' && e.message.includes('缺 keySignature')))
-  const unsigned = checkWith((q) => { caseOf(q, 'C01').keySignature.signer = '' })
+  const unsigned = checkWith((q) => { caseOf(q, 'C01').keySignature!.signer = '' })
   assert.ok(unsigned.errors.some((e) => e.code === 'E_KEY_SIGN' && e.message.includes('未签署')))
   assert.equal(unsigned.errors.filter((e) => e.code === 'E_KEY_SIGN').length, 1)
-  const selfSigned = checkWith((q) => { const c = caseOf(q, 'C01'); c.keySignature.signer = c.keySignature.author })
+  const selfSigned = checkWith((q) => { const c = caseOf(q, 'C01'); c.keySignature!.signer = c.keySignature!.author })
   assert.ok(selfSigned.errors.some((e) => e.code === 'E_KEY_SIGN' && e.message.includes('自签')))
-  const missingValidity = checkWith((q) => { caseOf(q, 'C01').keySignature.validity.humanSample = false })
+  const missingValidity = checkWith((q) => { caseOf(q, 'C01').keySignature!.validity.humanSample = false })
   assert.ok(missingValidity.errors.some((e) => e.code === 'E_KEY_SIGN' && e.message.includes('humanSample')))
 })
 

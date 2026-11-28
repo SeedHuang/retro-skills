@@ -12,13 +12,13 @@ import { agentsDir, rulesDir, agentCardPath, ruleDocPath } from '../../layout.mj
 import { compareBuffers, checkEnvironment } from './agents/components/compare.ts';
 import { renderByName } from './agents/components/renderByName.mjs';
 import { RENDERED_RULES, renderedRuleAssets, renderRenderedRule } from './agents/components/renderedAssets.mjs';
-import { validatePolicy } from './agents/components/validatePolicy.mjs';
+import { validatePolicy } from './agents/components/validatePolicy.ts';
 import { exitCodeFor } from './cli/exitCodes.ts';
 import { parseArgs, VALUE, BOOL } from './cli/args.ts';
 import { dumpPolicy } from './agents/components/dumpPolicy.ts';
 import { writeFileAtomic } from '@seedhuang/retro-skills-utils/fs/atomic-write';
 import { kind as ruleKind } from '../models/rules/kind.mjs';
-import { casesOf } from '../models/rules/verify/checks.mjs';
+import { casesOf } from '../models/rules/verify/checks.ts';
 import { baselineWrite, baselineCheck } from '../infra/baseline.ts';
 import { listIds } from '../infra/load.ts';
 import { gate as runGate } from '../infra/gate.mjs';

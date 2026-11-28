@@ -6,7 +6,10 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { inventory, publishedIds, compare, unregistered, writeArtifact } from '../artifacts.ts'
 
-function fixture({ register } = {}) {
+// 带码错误（`artifacts.ts` 的 fail 产物）：`code` 决定退出码归属
+interface CodedError { code?: string; exitCode?: number }
+
+function fixture({ register }: { register?: string[] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'infra-art-'))
   mkdirSync(join(dir, 'jsons'), { recursive: true })
   mkdirSync(join(dir, 'out'), { recursive: true })
@@ -20,7 +23,7 @@ function fixture({ register } = {}) {
     dataDir: 'jsons',
     shared: null,
     types: [{ typeName: 'D', matches: () => true }],
-    sections: { body: (M) => [{ kind: 'para', text: M.id }] },
+    sections: { body: (M: { id: string }) => [{ kind: 'para', text: M.id }] },
     layout: () => ['body'],
     baseline: { fields: ['id'] },
     artifacts: { dir: 'out', ext: '.md', register: { file: 'register.json', key: 'ids', mode: 'read' } },
@@ -32,8 +35,8 @@ function fixture({ register } = {}) {
 test('register 缺失 → InvalidInputPath（2）；publishedIds 按清单', () => {
   const f = fixture()
   try {
-    let err
-    try { publishedIds(f.kind) } catch (e) { err = e }
+    let err!: CodedError
+    try { publishedIds(f.kind) } catch (e) { err = e as CodedError }
     assert.equal(err?.code, 'InvalidInputPath')
     assert.equal(err.exitCode, 2)
   } finally { f.done() }

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUCKETS, checkBuckets, itemsFromCriteria, unknownMarkers, CARRIER_FILES, RULE_MARKER_ITEM } from './check-buckets.mjs';
-import { readSharedDefinitions, SHARED_MARKERS } from './shared-items.mjs';
+import { readSharedDefinitions, SHARED_MARKERS } from './shared-items.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
