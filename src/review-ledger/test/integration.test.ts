@@ -12,14 +12,14 @@ import { parseLedger } from '../lib/parse.ts'
 
 const SCRIPT = fileURLToPath(new URL('../scripts/make-fixtures.mjs', import.meta.url))
 const FILL = fileURLToPath(new URL('../fill.mjs', import.meta.url))
-const QUERY = fileURLToPath(new URL('../query.mjs', import.meta.url))
+const QUERY = fileURLToPath(new URL('../query.ts', import.meta.url))
 const VERIFY = fileURLToPath(new URL('../verify.mjs', import.meta.url))
-const run = (script, args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
-const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex')
+const run = (script: string, args: string[]) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
+const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex')
 const CMD = 'audit.spot=node -e "console.log(\'ok\')"'
 
-let ROOT
-let FIX
+let ROOT: string
+let FIX: string
 
 before(() => {
   ROOT = mkdtempSync(join(tmpdir(), 'ledger-integration-'))
@@ -30,7 +30,7 @@ before(() => {
 
 after(() => rmSync(ROOT, { recursive: true, force: true }))
 
-function pendingToHit(text) {
+function pendingToHit(text: string) {
   const lines = text.split('\n')
   for (let i = 0; i < lines.length; i++) {
     if (!lines[i].startsWith('|') || !lines[i].includes('[待判]')) continue
@@ -53,11 +53,11 @@ test('T6-01 clean → fill → query → verify → 人工补齐 → 全绿 → 
 
   const idx = run(QUERY, ['index', file, '--kind', 'round-check'])
   assert.equal(idx.status, 0, idx.stderr)
-  assert.deepEqual(JSON.parse(idx.stdout).rows.map((r) => r.key), ['1', '2', '3', '4', '5', '6', '7', '8'])
+  assert.deepEqual((JSON.parse(idx.stdout) as { rows: { key: string }[] }).rows.map((r) => r.key), ['1', '2', '3', '4', '5', '6', '7', '8'])
 
   const v1 = run(VERIFY, [file, '--kind', 'round-check', '--seat', 'reviewer-audit'])
   assert.notEqual(v1.status, 0)
-  const reds1 = JSON.parse(v1.stdout).reds
+  const reds1 = (JSON.parse(v1.stdout) as { reds: { code: string }[] }).reds
   assert.equal(reds1.filter((r) => r.code === 'pending_unfilled').length, 7)
 
   const show = run(QUERY, ['show', file, '--kind', 'round-check', '--row', '第 1 项'])
@@ -81,11 +81,11 @@ test('T6-02 坏行夹具：query / verify 均 exit 1', () => {
   assert.equal(JSON.parse(q.stdout).skipped, 1)
   const v = run(VERIFY, [bad, '--kind', 'round-check', '--seat', 'reviewer-audit'])
   assert.notEqual(v.status, 0)
-  assert.ok(JSON.parse(v.stdout).reds.some((r) => r.code === 'parse_failed'))
+  assert.ok((JSON.parse(v.stdout) as { reds: { code: string }[] }).reds.some((r) => r.code === 'parse_failed'))
 })
 
 test('T6-03 CRLF / BOM / 围栏 / 转义竖线作为查询输入', () => {
-  const indexOf = (rel) => JSON.parse(run(QUERY, ['index', join(FIX, rel), '--kind', 'round-check']).stdout)
+  const indexOf = (rel: string) => JSON.parse(run(QUERY, ['index', join(FIX, rel), '--kind', 'round-check']).stdout)
   const clean = JSON.stringify(indexOf('clean/round-check.md'))
   assert.equal(JSON.stringify(indexOf('crlf/round-check.md')), clean)
   assert.equal(JSON.stringify(indexOf('bom/round-check.md')), clean)

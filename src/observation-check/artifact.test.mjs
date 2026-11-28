@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateArtifact, validateArtifactExitCode, writeObservation } from './artifact.mjs';
-import { renderObservation } from './checks.mjs';
-import { IDS, docBase, evidenceLines, makeDir, rel } from './fixtures.mjs';
+import { renderObservation } from './checks.ts';
+import { IDS, docBase, evidenceLines, makeDir, rel } from './fixtures.ts';
 
 const tmpDirs = [];
 const makeTmp = (prefix = 'test-obs-check-artifact-') => {

@@ -12,28 +12,53 @@ import { normalizeText, normalizeKey, parseLedger, triStateOf, TRI_STATES } from
 
 export { normalizeKey }
 
-function columnsOf(kind) {
-  const columns = kinds[kind]?.columns
+// ── 类型面：kind 表按字符串键取用，结果按定位口径收（判据、行号与输出字段一字不动）──
+/** 列（`kinds[kind].columns` 的元素）：`id` 供脚本对齐、`label` 供表头 */
+type Column = { id: string; label: string };
+/** kind 注册表的索引视图：键在数据侧是字面量，运行期按 `--kind` 字符串取用 */
+const KIND_TABLE: Record<string, { columns: Column[] }> = kinds;
+/** 坏行 / 坏表：列数与表头不符 */
+interface BadLine { line: number; expected: number; actual: number }
+/** index 结果 */
+interface IndexResult { rows: { key: string; line: number; status: string }[]; scanned: number; skipped: number; badLines: BadLine[]; parseFailed: boolean }
+/** 上下文行：跨节时带 `boundary` 与所在节标题 */
+interface ContextRow { line: number; text: string; section: string | null; boundary?: boolean }
+/** `--where <列>=<值>` 条件 */
+interface WhereClause { col: string; value: string }
+/** show 结果 */
+interface ShowResult {
+  hits: number;
+  matches: { line: number; row: Record<string, string>; context: ContextRow[] }[];
+  scanned: number;
+  skipped: number;
+  badLines: BadLine[];
+  parseFailed: boolean;
+}
+/** show 选项：`row` / `where` 二选一，`context` 缺省 1（上限 5） */
+interface ShowOptions { row?: string | null; where?: WhereClause; fields?: string[]; context?: number }
+
+function columnsOf(kind: string) {
+  const columns = KIND_TABLE[kind]?.columns
   if (!columns) throw new Error(`kind 未注册：${kind}`)
   return columns
 }
 
 /** 列取值匹配：三态值按前缀匹配，其余按去空白后的全等匹配 */
-function cellMatches(cell, value) {
+function cellMatches(cell: unknown, value: unknown) {
   const s = String(cell ?? '').trim()
   const v = String(value ?? '').trim()
   if (TRI_STATES.includes(v)) return triStateOf(s) === v
   return s === v
 }
 
-function columnIndex(columns, name) {
+function columnIndex(columns: Column[], name: string) {
   const at = columns.findIndex((c) => c.id === name || c.label === name)
   if (at < 0) throw new Error(`未知列：${name}`)
   return at
 }
 
 /** 产物索引：{rows:[{key,line,status}], scanned, skipped, badLines, parseFailed} */
-export function buildIndex(text, kind) {
+export function buildIndex(text: string, kind: string): IndexResult {
   const columns = columnsOf(kind)
   const parsed = parseLedger(text)
   const statusAt = columns.findIndex((c) => c.id === 'verdict')
@@ -45,10 +70,10 @@ export function buildIndex(text, kind) {
   return { rows, scanned: parsed.scanned, skipped: parsed.skipped, badLines: parsed.badLines, parseFailed: parsed.parseFailed }
 }
 
-function sectionsOf(lines) {
+function sectionsOf(lines: string[]) {
   const { mask } = fenceMask(lines)
-  const out = new Array(lines.length).fill(null)
-  let cur = null
+  const out: (string | null)[] = new Array(lines.length).fill(null)
+  let cur: string | null = null
   for (let i = 0; i < lines.length; i++) {
     const m = mask[i] ? null : /^\s*#{1,6}\s+(.*)$/.exec(lines[i])
     if (m) cur = m[1].trim()
@@ -61,7 +86,7 @@ function sectionsOf(lines) {
  * 定位：{hits, matches:[{line,row,context}], scanned, skipped, badLines, parseFailed}
  * --context N = 命中行前后各 N 行（不含本行）；跨节时 context 项带 boundary 与 section。
  */
-export function queryShow(text, kind, { row, where, fields, context = 1 } = {}) {
+export function queryShow(text: string, kind: string, { row, where, fields, context = 1 }: ShowOptions = {}): ShowResult {
   const columns = columnsOf(kind)
   const parsed = parseLedger(text)
   const lines = normalizeText(text).split('\n')
@@ -73,19 +98,19 @@ export function queryShow(text, kind, { row, where, fields, context = 1 } = {}) 
   })
   const whereAt = where ? columnIndex(columns, where.col) : -1
 
-  const matches = []
+  const matches: ShowResult['matches'] = []
   for (const r of parsed.rows) {
     if (row !== undefined && normalizeKey(r.cells[0]) !== normalizeKey(row)) continue
-    if (whereAt >= 0 && !cellMatches(r.cells[whereAt], where.value)) continue
+    if (whereAt >= 0 && !cellMatches(r.cells[whereAt], where!.value)) continue
     const i = r.line - 1
-    const contextRows = []
+    const contextRows: ContextRow[] = []
     for (let j = Math.max(0, i - n); j <= Math.min(lines.length - 1, i + n); j++) {
       if (j === i) continue
-      const item = { line: j + 1, text: lines[j], section: sections[j] }
+      const item: ContextRow = { line: j + 1, text: lines[j], section: sections[j] }
       if (sections[j] !== sections[i]) item.boundary = true
       contextRows.push(item)
     }
-    const out = { key: normalizeKey(r.cells[0]) }
+    const out: Record<string, string> = { key: normalizeKey(r.cells[0]) }
     for (const id of selected) out[id] = r.cells[columnIndex(columns, id)] ?? ''
     matches.push({ line: r.line, row: out, context: contextRows })
   }
@@ -102,10 +127,10 @@ export function queryShow(text, kind, { row, where, fields, context = 1 } = {}) 
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
 const ARGV = process.argv.slice(2)
-const val = (f, def = null) => { const i = ARGV.indexOf(f); return i >= 0 ? ARGV[i + 1] : def }
-const has = (f) => ARGV.includes(f)
+const val = (f: string, def: string | null = null) => { const i = ARGV.indexOf(f); return i >= 0 ? ARGV[i + 1] : def }
+const has = (f: string) => ARGV.includes(f)
 
-function fail(msg) {
+function fail(msg: string): never {
   console.error(`[query] ${msg}`)
   process.exit(2)
 }
@@ -117,10 +142,10 @@ function main() {
   if (!['index', 'show'].includes(sub) || !file || !kind) {
     fail('用法：node query.mjs <index|show> <产物文件> --kind <kind> [--row <键> | --where <列>=<值>] [--fields a,b] [--context N]')
   }
-  let text
-  try { text = readFileSync(file, 'utf8') } catch (e) { fail(`读文件失败：${e.message}`) }
+  let text: string
+  try { text = readFileSync(file, 'utf8') } catch (e) { fail(`读文件失败：${(e as Error).message}`) }
 
-  let result
+  let result: { parseFailed: boolean }
   try {
     if (sub === 'index') {
       result = buildIndex(text, kind)
@@ -128,20 +153,20 @@ function main() {
       const whereRaw = val('--where')
       const row = val('--row')
       if (whereRaw && row) fail('--row 与 --where 只能二选一')
-      let where
+      let where: WhereClause | undefined
       if (whereRaw) {
         const at = whereRaw.indexOf('=')
         if (at <= 0) fail('--where 格式应为 <列>=<值>')
         where = { col: whereRaw.slice(0, at), value: whereRaw.slice(at + 1) }
       }
       if (!row && !where) fail('show 需要 --row <键> 或 --where <列>=<值>')
-      const fields = val('--fields') ? val('--fields').split(',').map((s) => s.trim()).filter(Boolean) : undefined
+      const fields = val('--fields') ? val('--fields')!.split(',').map((s) => s.trim()).filter(Boolean) : undefined
       const context = val('--context') === null ? 1 : Number(val('--context'))
       if (!Number.isInteger(context) || context < 0) fail('--context 必须是非负整数')
       result = queryShow(text, kind, { row, where, fields, context })
     }
   } catch (e) {
-    fail(e.message)
+    fail((e as Error).message)
   }
 
   console.log(JSON.stringify(result, null, has('--pretty') ? 2 : 0))

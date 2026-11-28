@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkRendered } from './checks.mjs';
+import { checkRendered } from './checks.ts';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), 'golden');
 const DOC = JSON.parse(readFileSync(join(DIR, 'observation-r3.json'), 'utf8'));

@@ -6,37 +6,73 @@ import { tableLines } from '@seedhuang/retro-skills-utils/markdown';
 
 // 判定三值（S-C spec §11.1 R4：改为 export——加性导出、零行为变化，供跨包相等断言消费）
 export const VERDICTS = new Set(['hit', 'miss', 'na']);
-const CLOSURES = new Set([null, 'no-findings', 'blocked']);
+const CLOSURES: Set<unknown> = new Set([null, 'no-findings', 'blocked']);
 
-function err(list, code, message, path) {
+// ── 类型面：入参按消费侧取值收（doc 是未校验输入，判据与文案一字不动）──
+/** 带码错误条目：`path` 在「产物不是对象」一处不给（缺省 `undefined`，与改造前同形） */
+interface ObservationError { code: string; message: string; path?: string }
+/** evidence 段（`{ path, line, quote }`）：三键按 `unknown` 收，再逐项判类型 */
+interface EvidenceFields { path?: unknown; line?: unknown; quote?: unknown }
+/** `items[]` 项：`id` / `verdict` 由后续判据当字符串消费，`reason` / `evidence` 只在对应判据读 */
+interface ItemFields { id: string; verdict: string; reason?: string; evidence?: unknown }
+/** `open[]` 项：四个文本字段只做非空判断，`evidence` 走同一套证据校验 */
+interface OpenFields { category?: unknown; object?: unknown; impact?: unknown; suggestion?: unknown; evidence?: unknown }
+/** `coverage` 段（校验侧）：只在对账算术处取值 */
+interface CoverageFields { read: number; total: number; skipped?: string[] }
+/** `requires[]` 项：只认 `id` / `must` 两个字段，其余键判为未登记 */
+interface RequiresFields { id: string; must: boolean }
+/** 产物入参（校验侧） */
+interface ObservationDoc {
+  round?: number;
+  instance?: unknown;
+  items?: ItemFields[];
+  open?: OpenFields[];
+  coverage?: CoverageFields;
+  closure?: string | null;
+}
+/** 产物入参（渲染侧）：段或字段可缺（缺则渲 `?` / 跳过），故 coverage 取可选面 */
+interface RenderDoc {
+  items?: ItemFields[];
+  open?: OpenFields[];
+  coverage?: { read?: number; total?: number; skipped?: string[] };
+  closure?: string | null;
+}
+/** 校验选项：`registeredIds` 缺省 = 未登记清单（发 UnregisteredIdsMissing） */
+interface ValidateOptions { registeredIds?: string[]; resolveEvidence?: unknown }
+
+function err(list: ObservationError[], code: string, message: string, path?: string) {
   list.push({ code, message, path });
 }
 
 // 结构化 evidence：{ path, line, quote }。给了 resolver 才做「可解析」校验（需要读盘）
-function checkEvidenceField(ev, at, errors, resolveEvidence) {
+function checkEvidenceField(ev: unknown, at: string, errors: ObservationError[], resolveEvidence: unknown) {
   if (!ev || typeof ev !== 'object' || Array.isArray(ev)) {
     err(errors, 'InvalidFieldType', 'evidence 必须是 { path, line, quote }', `${at}.evidence`);
     return;
   }
   if (resolveEvidence) {
     const r = checkEvidence(ev);
-    if (!r.ok) err(errors, r.code, r.detail, `${at}.evidence`);
+    // 围栏一分支是 `{ ok: false, ...confined.error }` 展开式返回，两键被推成可选；该支恒有值
+    if (!r.ok) err(errors, r.code as string, r.detail as string, `${at}.evidence`);
     return;
   }
-  if (typeof ev.path !== 'string' || !Number.isInteger(ev.line) || typeof ev.quote !== 'string') {
+  const fields = ev as EvidenceFields;
+  if (typeof fields.path !== 'string' || !Number.isInteger(fields.line) || typeof fields.quote !== 'string') {
     err(errors, 'InvalidFieldType', 'evidence 结构必须为 { path, line, quote }', `${at}.evidence`);
   }
 }
 
 // 七条覆盖对账（PRD §4.2 ①）。只在该段各字段类型合法时跑，避免类型错引发级联噪声。
-function checkCoverageReconciliation(items, c, registeredIds, errors) {
+function checkCoverageReconciliation(items: unknown, c: CoverageFields, registeredIds: string[] | undefined, errors: ObservationError[]) {
   const skipped = Array.isArray(c.skipped) ? c.skipped : null;
   const ids = Array.isArray(registeredIds) ? registeredIds : null;
   if (!Array.isArray(items) || !skipped || !ids) return;
   if (!Number.isInteger(c.read) || !Number.isInteger(c.total)) return;
 
-  if (items.length !== c.read) {
-    err(errors, 'CoverageMismatch', `items 条数 ${items.length} ≠ coverage.read ${c.read}`, 'coverage.read');
+  // 段形状未校验：对账前已过 Array.isArray，按消费侧视图取值（运行期判断不变）
+  const rows = items as (ItemFields | null)[];
+  if (rows.length !== c.read) {
+    err(errors, 'CoverageMismatch', `items 条数 ${rows.length} ≠ coverage.read ${c.read}`, 'coverage.read');
   }
   if (c.total !== ids.length) {
     err(errors, 'CoverageMismatch', `coverage.total ${c.total} ≠ registeredIds 长度 ${ids.length}`, 'coverage.total');
@@ -52,15 +88,15 @@ function checkCoverageReconciliation(items, c, registeredIds, errors) {
   if (dup.length) {
     err(errors, 'CoverageMismatch', `skipped 内 id 重复：${[...new Set(dup)].join('、')}`, 'coverage.skipped');
   }
-  const itemIds = items.map((it) => it && it.id);
+  const itemIds = rows.map((it) => it && it.id);
   const both = skipped.filter((id) => itemIds.includes(id));
   if (both.length) {
     err(errors, 'CoverageMismatch', `同一 id 又判又跳：${both.join('、')}`, 'coverage.skipped');
   }
 }
 
-export function validateObservation(doc, { registeredIds, resolveEvidence = null } = {}) {
-  const errors = [];
+export function validateObservation(doc: ObservationDoc, { registeredIds, resolveEvidence = null }: ValidateOptions = {}) {
+  const errors: ObservationError[] = [];
   const idsKnown = Array.isArray(registeredIds);
   if (!idsKnown) {
     err(errors, 'UnregisteredIdsMissing', '必须传入 registeredIds（本轮登记检查项 id 清单）', 'registeredIds');
@@ -71,7 +107,7 @@ export function validateObservation(doc, { registeredIds, resolveEvidence = null
   }
 
   // round
-  if (!Number.isInteger(doc.round) || doc.round < 1) {
+  if (!Number.isInteger(doc.round) || (doc.round as number) < 1) {
     err(errors, 'InvalidFieldType', 'round 必须是 ≥1 的整数', 'round');
   }
 
@@ -109,7 +145,7 @@ export function validateObservation(doc, { registeredIds, resolveEvidence = null
     doc.open.forEach((o, i) => {
       const at = `open[${i}]`;
       if (!o || typeof o !== 'object') return err(errors, 'InvalidFieldType', 'open 项必须是对象', at);
-      for (const k of ['category', 'object', 'impact', 'suggestion']) {
+      for (const k of ['category', 'object', 'impact', 'suggestion'] as const) {
         if (!String(o[k] ?? '').trim()) err(errors, 'MissingOpenField', `open 项缺 ${k}`, `${at}.${k}`);
       }
       if (o.evidence === undefined) err(errors, 'MissingOpenField', 'open 项缺 evidence', `${at}.evidence`);
@@ -141,7 +177,7 @@ export function validateObservation(doc, { registeredIds, resolveEvidence = null
   return { errors };
 }
 
-const V_LABEL = { hit: '命中', miss: '未命中', na: '不适用' };
+const V_LABEL: Record<string, string> = { hit: '命中', miss: '未命中', na: '不适用' };
 
 // R-7 版本横幅（PRD §5.4）：渲染器升级时存量归档 md 才有版本声明
 // 骨架常量统一在 md-format.mjs（校验侧判结构行也取同一份，避免两处漂移）
@@ -150,13 +186,14 @@ const V_LABEL = { hit: '命中', miss: '未命中', na: '不适用' };
 const cell = escapeCell;
 
 // 渲染最小信息集：hit 行必须含 path:line；open 行必须含 evidence 的 path 与 line
-const refOf = (ev, withQuote) => {
+const refOf = (ev: unknown, withQuote: boolean) => {
   if (!ev || typeof ev !== 'object') return '—';
-  const head = `${cell(ev.path)}:${ev.line ?? '?'}`;
-  return withQuote && ev.quote ? `${head}「${cell(ev.quote)}」` : head;
+  const fields = ev as EvidenceFields;
+  const head = `${cell(fields.path)}:${fields.line ?? '?'}`;
+  return withQuote && fields.quote ? `${head}「${cell(fields.quote)}」` : head;
 };
 
-export function renderObservation(doc) {
+export function renderObservation(doc: RenderDoc) {
   const itemRows = (doc.items ?? []).map((it) => {
     const why = it.verdict === 'hit'
       ? refOf(it.evidence, true)
@@ -190,7 +227,7 @@ export function renderObservation(doc) {
 }
 
 // 归一化：CRLF→LF、去行尾空白、去末尾空行。避免"换行风格不同"被误报
-const normText = (s) =>
+const normText = (s: unknown) =>
   String(s ?? '')
     .replace(/\r\n/g, '\n')
     .split('\n')
@@ -201,10 +238,10 @@ const normText = (s) =>
 // 列数守卫（PRD §4.2③）：每块表格的每行列数必须等于本块表头列数，用同一 splitRow 复算。
 // 为什么要独立于「全文一致」：两边都由同一渲染器产出时，转义再多错一处也会两边一致（自洽 ≠ 正确）。
 // 表格行判定与围栏掩码都取 markdown-rows.mjs 的单源实现——与 check-all 的机械检查同口径，避免两套「什么算表格行」。
-export function findBrokenTable(text) {
+export function findBrokenTable(text: unknown) {
   const lines = String(text ?? '').split('\n');
   const { mask } = fenceMask(lines);
-  let width = null;
+  let width: number | null = null;
   for (let i = 0; i < lines.length; i += 1) {
     if (mask[i] || !/^\s*\|/.test(lines[i])) { width = null; continue; }
     if (width === null) { width = splitRow(lines[i]).length; continue; }
@@ -215,7 +252,7 @@ export function findBrokenTable(text) {
 }
 
 // md 必须由 json 渲染得到：手改 md（而不改 json）→ RenderMismatch
-export function checkRendered(doc, mdText) {
+export function checkRendered(doc: RenderDoc, mdText: unknown) {
   const expected = normText(renderObservation(doc));
   const actual = normText(mdText);
   const broken = findBrokenTable(actual);
@@ -239,9 +276,9 @@ export function checkRendered(doc, mdText) {
 }
 
 // 前置条件：字段名与类型都要校验，未知字段不得静默当"可选"
-export function checkPrerequisites(requires = [], providedIds = []) {
-  const errors = [];
-  const missing = [];
+export function checkPrerequisites(requires: unknown[] = [], providedIds: string[] = []) {
+  const errors: ObservationError[] = [];
+  const missing: string[] = [];
   requires.forEach((r, i) => {
     const at = `requires[${i}]`;
     // 异常纪律：非对象项（如 null / 字符串）必须收敛为码，不得抛 TypeError
@@ -249,10 +286,12 @@ export function checkPrerequisites(requires = [], providedIds = []) {
       err(errors, 'InvalidFieldType', 'requires 项必须是对象', at);
       return;
     }
+    // 项形状未校验：字段按消费侧视图取（未登记键仍由下面的 Object.keys 判）
+    const req = r as RequiresFields;
     const unknown = Object.keys(r).filter((k) => !['id', 'must'].includes(k));
     if (unknown.length) err(errors, 'UnknownField', `未知字段：${unknown.join(', ')}`, at);
-    if (typeof r.must !== 'boolean') err(errors, 'InvalidFieldType', 'must 必须是布尔值', `${at}.must`);
-    if (r.must === true && !providedIds.includes(r.id)) missing.push(r.id);
+    if (typeof req.must !== 'boolean') err(errors, 'InvalidFieldType', 'must 必须是布尔值', `${at}.must`);
+    if (req.must === true && !providedIds.includes(req.id)) missing.push(req.id);
   });
   return { ok: missing.length === 0 && errors.length === 0, missing, errors };
 }

@@ -6,7 +6,7 @@ import { readdirSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { verify, anyError } from '../verify-models.ts'
-import { kind as agentKind } from '../kind.mjs'
+import { kind as agentKind } from '../kind.ts'
 import { baselineWrite, baselineCheck } from '../../../infra/baseline.ts'
 import { readJson } from '../../../infra/load.ts'
 

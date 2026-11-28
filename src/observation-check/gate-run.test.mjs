@@ -11,7 +11,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import os from 'node:os';
 import { formatGateLine } from './gate-run.mjs';
-import { renderObservation } from './checks.mjs';
+import { renderObservation } from './checks.ts';
 
 // 静态红线（S2 baseline.test.mjs A05）：本目录测试文件不得出现角色卡目录字面量；
 // 仓库路径一律按段拼装，避免 path 字面量形态。

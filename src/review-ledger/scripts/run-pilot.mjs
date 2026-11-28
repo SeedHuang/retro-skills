@@ -17,7 +17,7 @@ import { modelWithShared } from '../../../src/docgen/models/agents/source.mjs'
 import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.ts'
 import { parseLedger } from '../lib/parse.ts'
 import { fillText } from '../fill.mjs'
-import { queryShow } from '../query.mjs'
+import { queryShow } from '../query.ts'
 import { verifyLedger } from '../verify.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

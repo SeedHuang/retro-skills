@@ -4,7 +4,7 @@ import {
   existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
-import { validateObservation, renderObservation, checkRendered, findBrokenTable } from './checks.mjs';
+import { validateObservation, renderObservation, checkRendered, findBrokenTable } from './checks.ts';
 import { repoRoot } from './evidence.ts';
 
 // 目的地硬编码正则（不留配置项 / 环境变量 / skip 开关）

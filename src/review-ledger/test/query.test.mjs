@@ -8,13 +8,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { buildIndex, queryShow, normalizeKey } from '../query.mjs'
+import { buildIndex, queryShow, normalizeKey } from '../query.ts'
 
 const HEAD = '| 项 | 核对内容 | 判据 | 类型 | 结果 | 理由 | 适用性 | 证据 |'
 const DELIM = '|---|---|---|---|---|---|---|---|'
 const row = (n, result = '[待判]', content = `内容${n}`) => `| ${n} | ${content} | 判据${n} | 可机判 | ${result} |  |  |  |`
 const TABLE = [HEAD, DELIM, ...Array.from({ length: 8 }, (_, i) => row(i + 1))].join('\n')
-const QUERY = fileURLToPath(new URL('../query.mjs', import.meta.url))
+const QUERY = fileURLToPath(new URL('../query.ts', import.meta.url))
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex')
 
 test('T3-01 索引：键集合 = 1..8，行号 1-based，无重复（TC-06/25）', () => {

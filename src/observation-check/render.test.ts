@@ -8,22 +8,25 @@ import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 
 const clone = () => structuredClone(SEATS[0]);
 
+// 反例夹具插槽：故意缺字段 / 未知取值，故推入口按最宽形状收（推的还是同一个 own 数组，位置不变）
+type FixtureSlot = object[];
+
 test('I01 合并纪律三码冒烟（DuplicateStatement / OverrideWithoutReason / PointlessOverride）', () => {
   const a = clone();
   a.own.push({ ...a.own[0] });
   assert.throws(() => personalActions(a), /DuplicateStatement/);
 
   const b = clone();
-  b.own.push({ id: 'a01', kind: 'must', trigger: '写结论时', text: '改了口径' });
+  (b.own as FixtureSlot).push({ id: 'a01', kind: 'must', trigger: '写结论时', text: '改了口径' });
   assert.throws(() => personalActions(b), /OverrideWithoutReason/);
 
   const baseA01 = SHARED_ACTIONS.find((x) => x.id === 'a01');
   const c = clone();
-  c.own.push({ ...baseA01, reason: '无差异' });
+  (c.own as FixtureSlot).push({ ...baseA01, reason: '无差异' });
   assert.throws(() => personalActions(c), /PointlessOverride/);
 });
 
-const I02_CASES = [
+const I02_CASES: [string, object, RegExp][] = [
   ['MissingTrigger', { id: 'x1', kind: 'must', text: 'T', criterion: 'assertion.hasSource', landing: 'deliverable.body' }, /MissingTrigger/],
   ['MissingCriterion', { id: 'x2', kind: 'must', trigger: 'T', text: 'x', landing: 'deliverable.body' }, /MissingCriterion/],
   ['MissingLanding', { id: 'x3', kind: 'must', trigger: 'T', text: 'x', criterion: 'assertion.hasSource' }, /MissingLanding/],
@@ -34,7 +37,7 @@ const I02_CASES = [
 test('I02 必填与登记五码冒烟（renderCard 消费路径）', () => {
   for (const [name, action, re] of I02_CASES) {
     const s = clone();
-    s.own.push(action);
+    (s.own as FixtureSlot).push(action);
     assert.throws(() => renderCard(s), re, name);
   }
 });

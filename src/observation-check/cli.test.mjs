@@ -8,9 +8,9 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateArtifact, writeObservation } from './artifact.mjs';
-import { renderObservation, checkRendered } from './checks.mjs';
+import { renderObservation, checkRendered } from './checks.ts';
 import { repoRoot } from './evidence.ts';
-import { docBase, evidenceLines, makeDir, IDS } from './fixtures.mjs';
+import { docBase, evidenceLines, makeDir, IDS } from './fixtures.ts';
 
 const ROOT = repoRoot();
 const CLI = join(dirname(fileURLToPath(import.meta.url)), 'cli.mjs');

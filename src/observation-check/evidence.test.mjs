@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkEvidence, repoRoot } from './evidence.ts';
 import { MD_SKELETON } from './md-format.ts';
-import { evidenceLines, makeDir, rel } from './fixtures.mjs';
+import { evidenceLines, makeDir, rel } from './fixtures.ts';
 
 const tmp = makeDir();
 test.after(() => tmp.dispose());

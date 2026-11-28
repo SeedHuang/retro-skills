@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { validateArtifact, resolveWriteTarget, roundMismatch } from './artifact.mjs';
-import { validateObservation, renderObservation } from './checks.mjs';
+import { validateObservation, renderObservation } from './checks.ts';
 import { REGISTERED_IDS } from './registered-ids.ts';
 
 const USAGE = [

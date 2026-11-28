@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderText } from '../../infra/render.ts'
-import { kind as agentKind } from './kind.mjs'
+import { kind as agentKind } from './kind.ts'
 import { expand, verify, anyError } from './verify-models.ts'
 
 // 代码在 src/、模型数据在 data/docgen/（B2b-2）

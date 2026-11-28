@@ -30,7 +30,7 @@ import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows
 import { ARTIFACTS_DIR_NAME } from '../src/layout.ts'
 // ⑥ 段（观察产物门禁）与 ② 段 skip 守卫的判据单源：本文件只调用，不内联文案
 import { runObservationGate, formatGateLine } from '../src/observation-check/gate-run.mjs'
-import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../src/observation-check/card-exempt.mjs'
+import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../src/observation-check/card-exempt.ts'
 // 卡面 findings 实算入口（K-8/K-9 接线）：逐席过模型语义校验，本文件不另写一份
 import { collectModelFindings } from '../src/docgen/models/agents/source.mjs'
 import { SKIP_ALLOWLIST } from './common/checks/test-skip-allowlist.mjs'

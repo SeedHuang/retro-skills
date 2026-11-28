@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { REGISTERED_IDS } from './registered-ids.ts';
-import { validateObservation } from './checks.mjs';
-import { docBase, evidenceLines, makeDir, IDS } from './fixtures.mjs';
+import { validateObservation } from './checks.ts';
+import { docBase, evidenceLines, makeDir, IDS } from './fixtures.ts';
 
 test('B19 registeredIds 单源清单：删一个 id 即对账红', () => {
   // ① 单源常量存在且为非空字符串数组

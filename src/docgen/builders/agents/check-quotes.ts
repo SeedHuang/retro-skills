@@ -9,32 +9,41 @@ import { checkEvidence, repoRoot } from '../../../observation-check/evidence.ts'
 import { ARTIFACT_RE } from '../../../observation-check/gate-scan.ts'
 import { walkFiles } from '../../../../scripts/common/lib/scan.mjs'
 
-const fail = (line) => { console.log(line); process.exit(1) }
+// ── 类型面：入参按消费侧取值收（判据、退出码与输出文案一字不动）──
+/** 带码错误：`git` / `fs` 抛出的异常亦可能带 `code` */
+interface CodedError extends Error { code?: string }
+/** 语料文件（`observation-*.json`）：本文件只读 `items[]` */
+interface CorpusDoc { items?: unknown[] }
+/** `items[]` 项：只读 `id`（输出点名）与 `evidence`（交给 `checkEvidence`） */
+interface CorpusItem { id?: string; evidence?: unknown }
+
+const fail: (line: string) => never = (line) => { console.log(line); process.exit(1) }
 
 // 语料文件名口径与 ⑥ 段同源（`ARTIFACT_RE`）；只吃 `.json`——`.md` 是渲染投影，按 JSON 解析必崩
-const isCorpusJson = (name) => ARTIFACT_RE.test(name) && name.endsWith('.json')
+const isCorpusJson = (name: string) => ARTIFACT_RE.test(name) && name.endsWith('.json')
 
 // 语料枚举走共享扫描层；文件名判据仍用 ARTIFACT_RE（单源在 gate-scan）
-function listCorpus(dir) {
+function listCorpus(dir: string): string[] {
   return walkFiles(dir, { include: /\.json$/, skipDirs: new Set() })
-    .filter((p) => isCorpusJson(basename(p)))
+    .filter((p: string) => isCorpusJson(basename(p)))
     .sort()
 }
 
 // detail 可能自带括号说明（如 `路径无法解析（realpath 失败）`），只取首段，避免输出行套两层括号
-const firstSeg = (detail) => String(detail ?? '').split(/[；;]/)[0].trim()
+const firstSeg = (detail: unknown) => String(detail ?? '').split(/[；;]/)[0].trim()
 
-let root
+let root: string
 try {
   root = repoRoot()
 } catch (e) {
-  fail(`check-quotes: ${e.code ?? 'RepoRootUnresolved'}（${e.message}）=> fail`)
+  const err = e as CodedError
+  fail(`check-quotes: ${err.code ?? 'RepoRootUnresolved'}（${err.message}）=> fail`)
 }
 
 const base = join(root, 'docs', 'superpowers', 'reviews')
-const files = listCorpus(base)
+const files: string[] = listCorpus(base)
 
-const bad = []
+const bad: string[] = []
 let evidence = 0
 for (const abs of files) {
   const rel = abs.slice(root.length + 1).replace(/\\/g, '/')
@@ -42,14 +51,17 @@ for (const abs of files) {
   try {
     doc = JSON.parse(readFileSync(abs, 'utf8'))
   } catch (e) {
-    fail(`check-quotes: ${rel} 不是合法 JSON（${e.message}）=> fail`)
+    fail(`check-quotes: ${rel} 不是合法 JSON（${(e as Error).message}）=> fail`)
   }
-  if (!Array.isArray(doc.items)) fail(`check-quotes: ${rel} 缺 items[]（畸形语料不得静默跳过）=> fail`)
-  doc.items.forEach((it, i) => {
+  const corpus = doc as CorpusDoc
+  if (!Array.isArray(corpus.items)) fail(`check-quotes: ${rel} 缺 items[]（畸形语料不得静默跳过）=> fail`)
+  const items: unknown[] = corpus.items
+  items.forEach((it, i) => {
     if (!it || typeof it !== 'object' || !Object.prototype.hasOwnProperty.call(it, 'evidence')) return
+    const item = it as CorpusItem
     evidence += 1
-    const r = checkEvidence(it.evidence)
-    if (!r.ok) bad.push(`${rel}:items[${i}].${it.id ?? '(无 id)'} → ${r.code}（${firstSeg(r.detail)}）`)
+    const r = checkEvidence(item.evidence)
+    if (!r.ok) bad.push(`${rel}:items[${i}].${item.id ?? '(无 id)'} → ${r.code}（${firstSeg(r.detail)}）`)
   })
 }
 

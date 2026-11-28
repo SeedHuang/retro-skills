@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { renderObservation, checkRendered, findBrokenTable } from './checks.mjs';
+import { renderObservation, checkRendered, findBrokenTable } from './checks.ts';
 import { writeObservation, validateArtifact } from './artifact.mjs';
-import { docBase, evidenceLines, makeDir, IDS } from './fixtures.mjs';
+import { docBase, evidenceLines, makeDir, IDS } from './fixtures.ts';
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 
 const tmp = makeDir();

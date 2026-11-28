@@ -6,7 +6,7 @@ import { parseLedger, normalizeText, triStateOf } from '../lib/parse.ts'
 
 const HEAD = '| 项 | 核对内容 | 判据 | 类型 | 结果 | 理由 | 适用性 | 证据 |'
 const DELIM = '|---|---|---|---|---|---|---|---|'
-const table = (rows) => [HEAD, DELIM, ...rows].join('\n')
+const table = (rows: string[]) => [HEAD, DELIM, ...rows].join('\n')
 
 test('T1-01 干净表：scanned 只计数据行，行号 1-based，单元格去空白', () => {
   const text = table([

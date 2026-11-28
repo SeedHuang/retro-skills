@@ -18,8 +18,8 @@ const REL = `output/rules/${NAME}.md`
 
 // 把副本当前内容固化为干净 git 基线：让清洁门只看见 mutate 注入的改动，
 // 不受开发者本地未提交改动（如本改动自身）污染。
-const initCleanGit = (copy) => {
-  const g = (...a) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...a], { cwd: copy, stdio: 'ignore' })
+const initCleanGit = (copy: string) => {
+  const g = (...a: string[]) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...a], { cwd: copy, stdio: 'ignore' })
   g('init')
   g('add', '-A')
   g('commit', '-m', 'baseline', '--no-verify')
