@@ -159,6 +159,17 @@ if (budgetCfg) {
   }
 }
 
+// ①d 终态断言（TS 化 spec AC-1 / plan T4）：`src/**` 不得再有 `.mjs`
+// 不读 budget 文件——budget 被删/被改成宽松上限时本条仍判红，终态不依赖可配置项
+{
+  const leftover = walkFiles(join(root, 'src'), { include: /\.mjs$/ })
+  if (leftover.length > 0) {
+    failed = true
+    for (const f of leftover.slice(0, 10)) console.error(`[终态] src/ 仍残留 .mjs：${toPosix(f).slice(toPosix(root).length + 1)}`)
+    console.error(`[终态] src/ 残留 .mjs ${leftover.length} 个（终态要求 0；迁移已收口，新增 .mjs 属回归）`)
+  }
+}
+
 // ② 测试：node --test（glob 由 Node 展开，引号包住防 shell 展开差异）
 // glob 覆盖全仓（不只 skills/，否则 skilldependencies/ 等目录下的测试会漏跑）；node_modules 由 Node 自身默认排除
 // maxBuffer 要给足：下面要回读 "# tests N" 判定测试是否真跑，输出被截断会误报成「解析不出用例总数」

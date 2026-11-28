@@ -241,7 +241,7 @@ interface ReportOptions {
 }
 
 /** 富报告（键集合与旧 `verify()` 一致：CLI / 测试按此取数） */
-interface ReportView {
+export interface ReportView {
   name: string
   tier: string | undefined
   tierBad: string

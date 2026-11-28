@@ -8,8 +8,8 @@ import { REGISTERED_IDS } from './registered-ids.ts';
 
 const USAGE = [
   '用法：',
-  '  node src/observation-check/cli.mjs <json> [<json>…]   校验（exit 0 全过 / 1 有错）',
-  '  node src/observation-check/cli.mjs rewrite <json>     只重渲染 md（不写 json）',
+  '  node src/observation-check/cli.ts <json> [<json>…]   校验（exit 0 全过 / 1 有错）',
+  '  node src/observation-check/cli.ts rewrite <json>     只重渲染 md（不写 json）',
 ].join('\n');
 
 const usage = () => { console.error(USAGE); process.exit(2); };

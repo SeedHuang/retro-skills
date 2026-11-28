@@ -380,7 +380,7 @@ scs help <group> <func> --json      # 机读：同一份 spec
 
 | 任务 | 内容 | 验收 |
 |---|---|---|
-| P4-1 tsconfig | `src/` 只收 TS；`scripts/` 保持 mjs 并排除 | 类型检查通过 |
+| P4-1 tsconfig | `src/` 只收 TS；`scripts/` 保持 mjs 并排除 | 类型检查通过；**已由 `docs/prd/20261128164043-retro-skills-typescript/index.md` 承接并落地（2026-11-28，`src/` 178 个 `.ts` / 0 个 `.mjs`）** |
 | P4-2 `tools/` 拆分 | 代码 → `src/`；数据 → `data/`；测试随代码 | 无数据落在 `src/` |
 | P4-3 引用同步 | `package.json`、skills、内部 import、测试夹具、指纹 | 旧 `tools/` 活引用清零 |
 | P4-4 兼容层 | `tools/` 保留薄 re-export 一个周期 | 迁移期不破坏 |

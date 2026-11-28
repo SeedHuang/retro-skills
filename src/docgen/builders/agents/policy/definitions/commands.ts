@@ -40,9 +40,9 @@ export const commandGroups = {
     layer: 'build',
     purpose: 'docgen 只读子命令（gate / check-agents / diff）',
     verbs: [
-      'node src/docgen/builders/agents/cli.mjs gate',
-      'node src/docgen/builders/agents/cli.mjs check-agents',
-      'node src/docgen/builders/agents/cli.mjs diff --kind agent --name <席>',
+      'node src/docgen/builders/agents/cli.ts gate',
+      'node src/docgen/builders/agents/cli.ts check-agents',
+      'node src/docgen/builders/agents/cli.ts diff --kind agent --name <席>',
     ],
   },
 } satisfies Record<string, CommandGroup>;

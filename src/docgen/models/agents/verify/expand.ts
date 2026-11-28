@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const models = resolve(here, '../../../../../data/docgen/models/agents/jsons')
 
 /** 共享层 / 单席模型里的规则与谓词条目：`appliesWhen` 标明适用席（`'*'` = 全部） */
-interface SharedEntry { appliesWhen?: string | string[]; [key: string]: unknown }
+export interface SharedEntry { appliesWhen?: string | string[]; [key: string]: unknown }
 
 /** 共享层（`_shared.json`）的最小面：展开只读这几段 */
 interface SharedModel {
