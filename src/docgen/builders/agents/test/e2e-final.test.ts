@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { renderBaseline, BASELINE_RULES, agentPaths } from '../components/baseline.ts';
 import { modelWithShared, renderSeatText } from '../../../models/agents/source.ts';
 
-const CLI = 'src/docgen/builders/agents/cli.mjs';
+const CLI = 'src/docgen/builders/agents/cli.ts';
 const run = (args: string[]) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
 const descriptionOf = (seat: string) => /^description:\s*(.+)$/m.exec(readFileSync(`output/agents/${seat}.md`, 'utf8'))?.[1]?.trim();
 

@@ -15,7 +15,7 @@ export const runNode = (args: string[], cwd: string = REPO, env: Record<string, 
   const r = spawnSync(process.execPath, args, { cwd, encoding: 'utf8', env: env ? { ...process.env, ...env } : process.env })
   return { code: r.status ?? -1, out: `${r.stdout ?? ''}${r.stderr ?? ''}` }
 }
-export const runCli = (args: string[], cwd: string = REPO, env: Record<string, string> | null = null) => runNode(['src/docgen/builders/agents/cli.mjs', ...args], cwd, env)
+export const runCli = (args: string[], cwd: string = REPO, env: Record<string, string> | null = null) => runNode(['src/docgen/builders/agents/cli.ts', ...args], cwd, env)
 
 interface RunResult { code: number; out: string }
 

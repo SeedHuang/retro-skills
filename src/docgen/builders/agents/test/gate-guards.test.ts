@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 
-const CLI = 'src/docgen/builders/agents/cli.mjs';
+const CLI = 'src/docgen/builders/agents/cli.ts';
 const run = (args: string[], env: Record<string, string> = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
 
 test('gate：清单外新增 rules 文件 → UnregisteredHandwritten（exit 2）', () => {

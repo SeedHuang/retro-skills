@@ -13,7 +13,7 @@ import { ROOT, readRepo } from './support/dev-workflow-checks.ts';
 const KEYS = ['A1', 'A2', 'B1', 'B2', 'B3', 'B4', 'C1', 'C2', 'C3', 'C4'];
 
 test('TC-B06 check-agents 逐席由模型渲染：全席已检查且逐字节一致', () => {
-  const r = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.mjs', 'check-agents'], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.ts', 'check-agents'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.ok(r.stdout.includes(`${listSeats().length} 个 agent`), r.stdout);
   assert.match(r.stdout, /全部由模型渲染/);
@@ -33,12 +33,12 @@ test('TC-C10 check-all A 组覆盖集直接取 listSeats（18 席全量）', () 
 });
 
 test('TC-E15 manifest 与 skills/ 一一对应且含 dev-workflow；少了它必红', () => {
-  const m = JSON.parse(readRepo('skilldependencies/manifest.json'));
+  const m = JSON.parse(readRepo('skilldependencies/manifest.json')) as { skills: string[] };
   const dirs = listSkillDirs(join(ROOT, 'skills')).sort();
   assert.deepEqual([...m.skills].sort(), dirs, 'manifest 与 skills/ 必须一一对应');
   assert.ok(m.skills.includes('dev-workflow'));
   assert.equal(existsSync(join(ROOT, 'skilldependencies', 'dev-workflow.json')), true);
-  assert.notDeepEqual(m.skills.filter((x) => x !== 'dev-workflow').sort(), dirs, '缺 dev-workflow 时必须不再相等');
+  assert.notDeepEqual(m.skills.filter((x: string) => x !== 'dev-workflow').sort(), dirs, '缺 dev-workflow 时必须不再相等');
 });
 
 test('TC-E19 annotations 值为 pending / 缺键时 A 组必红', () => {
@@ -49,14 +49,14 @@ test('TC-E19 annotations 值为 pending / 缺键时 A 组必红', () => {
 });
 
 test('TC-E22 dev-workflow 依赖集合恰为 parliament + prd-to-specs（多一个 / 少一个必红）', () => {
-  const dep = JSON.parse(readRepo('skilldependencies/dev-workflow.json'));
+  const dep = JSON.parse(readRepo('skilldependencies/dev-workflow.json')) as { schemaVersion: number; skill: string; dependencies: { skills: { name: string }[] } };
   assert.equal(dep.schemaVersion, 1);
   assert.equal(dep.skill, 'dev-workflow');
   const exp = ['parliament', 'prd-to-specs'];
   const got = dep.dependencies.skills.map((x) => x.name).sort();
   assert.deepEqual(got, exp);
 
-  const same = (list) => JSON.stringify([...list].sort()) === JSON.stringify([...exp].sort());
+  const same = (list: string[]) => JSON.stringify([...list].sort()) === JSON.stringify([...exp].sort());
   assert.equal(same(['parliament']), false, '少一个依赖必须不等');
   assert.equal(same([...exp, 'speaker']), false, '多一个依赖必须不等');
 });

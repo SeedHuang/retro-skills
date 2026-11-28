@@ -256,8 +256,8 @@ test('A6/A7：围栏外有真实节 + 围栏内也有示例标题 → 判通过�
 });
 
 // —— A6 三段化（2026-11-13）：两种形态**恰好一种**成立 ——
-const a6Card = (lines) => ['---', 'name: x', '---', '', '# 角色：X', '', ...lines, ''].join('\n');
-const a6Red = (card) => checkAgentFromText(card).findings.some((f) => f.code === 'A6');
+const a6Card = (lines: string[]) => ['---', 'name: x', '---', '', '# 角色：X', '', ...lines, ''].join('\n');
+const a6Red = (card: string) => checkAgentFromText(card).findings.some((f) => f.code === 'A6');
 
 test('A6 正例：只读两段（## 权限 + ## 边界）→ 过', () => {
   const card = a6Card(['## 权限', '- 写文件：不得写任何文件', '', '## 边界', '你是只读评审角色。']);

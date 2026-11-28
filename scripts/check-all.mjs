@@ -251,7 +251,7 @@ const gateEnv = process.env.DOCGEN_NESTED === '1'
   ? { ...process.env, DOCGEN_CHECK_ACTIVE: '1' }
   : { ...testEnv, DOCGEN_CHECK_ACTIVE: '1' }
 const baselineN = BASELINE_RULES.length + agentPaths().length
-const g = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.mjs', 'gate'], { cwd: root, encoding: 'utf8', env: gateEnv })
+const g = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.ts', 'gate'], { cwd: root, encoding: 'utf8', env: gateEnv })
 if (g.error) {
   failed = true
   console.error('[docgen] 进程启动失败：' + g.error.message)

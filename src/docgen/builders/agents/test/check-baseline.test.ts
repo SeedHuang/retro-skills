@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { BASELINE_RULES, agentPaths } from '../components/baseline.ts';
 
-const CLI = 'src/docgen/builders/agents/cli.mjs';
+const CLI = 'src/docgen/builders/agents/cli.ts';
 // 两清单条数一律派生（gate 打印值与 baseline.json 长度同源）：本文件不写死任何条数
 const N = BASELINE_RULES.length + agentPaths().length;
 const REPO_BASELINE = 'src/docgen/builders/baseline.json';

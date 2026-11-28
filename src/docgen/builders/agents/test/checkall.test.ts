@@ -6,7 +6,7 @@ import { listSeats, collectModelFindings } from '../../../models/agents/source.t
 test('check-all.mjs：gate 调用已切到 src/docgen/builders/agents/cli.mjs gate', () => {
   const src = readFileSync('scripts/check-all.mjs', 'utf8');
   assert.ok(!src.includes('docgen-spike'), 'check-all 仍引用 docgen-spike');
-  assert.ok(src.includes('src/docgen/builders/agents/cli.mjs') && /cli\.mjs['"]?\s*,?\s*['"]?gate/.test(src), 'check-all 未调用 docgen gate');
+  assert.ok(src.includes('src/docgen/builders/agents/cli.ts') && /cli\.mjs['"]?\s*,?\s*['"]?gate/.test(src), 'check-all 未调用 docgen gate');
 });
 
 test('check-all.mjs：baseline 断言参数化（不再硬编码 21/21）', () => {

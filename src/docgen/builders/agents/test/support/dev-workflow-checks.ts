@@ -214,7 +214,7 @@ export function bareReaderRefs(text: string) {
 }
 
 export function runCli(dir: string, args: string[], env: Record<string, string> = {}) {
-  const r = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.mjs', ...args], {
+  const r = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.ts', ...args], {
     cwd: dir,
     encoding: 'utf8',
     env: { ...process.env, ...env },

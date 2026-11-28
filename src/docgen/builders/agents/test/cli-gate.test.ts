@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { BASELINE_RULES, agentPaths } from '../components/baseline.ts';
 
-const CLI = 'src/docgen/builders/agents/cli.mjs';
+const CLI = 'src/docgen/builders/agents/cli.ts';
 // gate 打印的 baseline N/N 从两清单派生：正则由常量拼，只改字面量的写法下次加席必红
 const N = BASELINE_RULES.length + agentPaths().length;
 const run = (args: string[], env: Record<string, string> = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
@@ -84,7 +84,7 @@ test('字节反例：副本仓注入一字节 → generate 判漂移 exit 1（�
     copyLib(dst);
     const target = join(dst, 'output', 'agents', 'reviewer-qa.md');
     appendFileSync(target, ' ');
-    const r = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.mjs', 'generate', '--kind', 'agent', '--name', 'reviewer-qa', '--check'], {
+    const r = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.ts', 'generate', '--kind', 'agent', '--name', 'reviewer-qa', '--check'], {
       cwd: dst, encoding: 'utf8', env: { ...process.env },
     });
     assert.equal(r.status, 1, r.stdout + r.stderr);

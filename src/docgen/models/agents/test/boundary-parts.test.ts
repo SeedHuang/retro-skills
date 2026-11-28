@@ -37,8 +37,8 @@ test('块级映射：渲染后卡面按标题切节，三段与 boundaryParts �
     const M = modelWithShared(seat)
     const parts = boundaryParts(seat, M)
     const secs = splitSections(renderSeatText(seat))
-    const at = (name) => secs.filter((s) => s.level === 2 && s.heading.trim() === name)
-    const one = (name) => {
+    const at = (name: string) => secs.filter((s) => s.level === 2 && s.heading.trim() === name)
+    const one = (name: string) => {
       assert.equal(at(name).length, 1, `${seat}: 「${name}」必须恰好 1 个`)
       return at(name)[0]
     }
@@ -56,12 +56,12 @@ test('块级映射：渲染后卡面按标题切节，三段与 boundaryParts �
 })
 
 // 卡面结构断言（负例用同一判据直接判，不写盘）
-function assertPolicyCard(text, seat) {
+function assertPolicyCard(text: string, seat: string) {
   const M = modelWithShared(seat)
   const parts = boundaryParts(seat, M)
   const secs = splitSections(text)
-  const at = (name) => secs.filter((s) => s.level === 2 && s.heading.trim() === name)
-  const one = (name) => {
+  const at = (name: string) => secs.filter((s) => s.level === 2 && s.heading.trim() === name)
+  const one = (name: string) => {
     assert.equal(at(name).length, 1, `${seat}: 「${name}」必须恰好 1 个`)
     return at(name)[0]
   }
@@ -84,26 +84,26 @@ test('负例：policy 卡结构走样必须判红', () => {
   const base = renderSeatText(seat)
   assert.doesNotThrow(() => assertPolicyCard(base, seat), '基线卡必须判绿')
 
-  const moveBanLineToAuthority = (text) => {
+  const moveBanLineToAuthority = (text: string) => {
     const lines = text.split('\n')
     const i = lines.indexOf('**禁止写**：')
     assert.ok(i > 0)
     const [moved] = lines.splice(i + 1, 1)
     // 真正移入「权限」段：插在 authority 之后、第一条白名单 bullet 之前
     const perm = lines.indexOf('## 权限')
-    const firstBullet = lines.findIndex((l, idx) => idx > perm && /^- /.test(l))
+    const firstBullet = lines.findIndex((l: string, idx: number) => idx > perm && /^- /.test(l))
     assert.ok(perm >= 0 && firstBullet > perm)
     lines.splice(firstBullet, 0, moved)
     return lines.join('\n')
   }
-  const dropBlankBeforeDefaultDeny = (text) => {
+  const dropBlankBeforeDefaultDeny = (text: string) => {
     const lines = text.split('\n')
     const i = lines.indexOf('**命令默认拒绝**：')
     assert.ok(i > 0 && lines[i - 1] === '')
     lines.splice(i - 1, 1)
     return lines.join('\n')
   }
-  const duplicateCommand = (text) => {
+  const duplicateCommand = (text: string) => {
     const lines = text.split('\n')
     const i = lines.indexOf('- 跑命令：只许跑')
     assert.ok(i >= 0)
@@ -111,7 +111,7 @@ test('负例：policy 卡结构走样必须判红', () => {
     lines.splice(i + 1, 0, lines[i + 1])
     return lines.join('\n')
   }
-  const keepBoundary = (text) => `${text}\n## 边界\n旧边界。\n`
+  const keepBoundary = (text: string) => `${text}\n## 边界\n旧边界。\n`
 
   const cases = {
     '禁止写首行挪到 authority 末尾': moveBanLineToAuthority,
