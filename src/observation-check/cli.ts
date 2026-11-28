@@ -13,7 +13,11 @@ const USAGE = [
 ].join('\n');
 
 const usage = () => { console.error(USAGE); process.exit(2); };
-const report = (errors) => { for (const e of errors) process.stdout.write(`${e.code}: ${e.message}\n`); };
+/** 校验 / 写盘错误条目：码 + 文案（report 只逐条打印） */
+interface ReportedError { code: string; message: string }
+/** 带码错误：JSON 解析与 IO 的异常都可能带 code */
+interface CodedError extends Error { code?: string }
+const report = (errors: ReportedError[]) => { for (const e of errors) process.stdout.write(`${e.code}: ${e.message}\n`); };
 
 const argv = process.argv.slice(2);
 if (argv.length === 0) usage();
@@ -28,7 +32,8 @@ if (argv[0] === 'rewrite') {
   }
   let doc;
   try { doc = JSON.parse(readFileSync(jsonPath, 'utf8')); } catch (e) {
-    report([{ code: 'InvalidJson', message: `JSON 解析失败：${e.message}` }]);
+    const err = e as CodedError;
+    report([{ code: 'InvalidJson', message: `JSON 解析失败：${err.message}` }]);
     process.exit(1);
   }
   // 裁决：rewrite 必须先过结构与证据校验（坏件不得被「修」成看似合规的 md）
@@ -47,8 +52,9 @@ if (argv[0] === 'rewrite') {
     writeFileSync(tmp, renderObservation(doc), 'utf8');
     renameSync(tmp, target.mdPath);
   } catch (e) {
+    const err = e as CodedError;
     try { rmSync(tmp, { force: true }); } catch { /* 清理失败不得冒泡 */ }
-    report([{ code: 'WriteFailed', message: `md 重渲染失败：${e.message}` }]);
+    report([{ code: 'WriteFailed', message: `md 重渲染失败：${err.message}` }]);
     process.exit(1);
   }
   process.exit(0);

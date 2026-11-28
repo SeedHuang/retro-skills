@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { modelWithShared } from '../../../src/docgen/models/agents/source.ts'
 import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.ts'
-import { buildSkeleton, mergeText } from '../fill.mjs'
+import { buildSkeleton, mergeText } from '../fill.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..', '..')

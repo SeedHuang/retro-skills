@@ -13,16 +13,21 @@ import { repoRoot } from './evidence.ts';
 import { docBase, evidenceLines, makeDir, IDS } from './fixtures.ts';
 
 const ROOT = repoRoot();
-const CLI = join(dirname(fileURLToPath(import.meta.url)), 'cli.mjs');
-const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+const CLI = join(dirname(fileURLToPath(import.meta.url)), 'cli.ts');
+const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
+
+// ── 类型面：只描述本测试读的错误字段（execFileSync 失败时带 status / stdout / stderr）──
+/** 子进程失败错误的最小面 */
+interface ExecError { status?: number; stdout?: string; stderr?: string }
 
 // 退出码捕获：execFileSync 失败时 e.status / e.stdout / e.stderr 一并取
-function runCli(args) {
+function runCli(args: string[]) {
   try {
     const out = execFileSync(process.execPath, [CLI, ...args], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     return { status: 0, out };
   } catch (e) {
-    return { status: e.status, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };
+    const err = e as ExecError;
+    return { status: err.status, out: `${err.stdout ?? ''}${err.stderr ?? ''}` };
   }
 }
 

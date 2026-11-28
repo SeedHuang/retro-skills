@@ -20,14 +20,19 @@ const seats = readdirSync(MODELS, { withFileTypes: true })
   .map((e) => e.name)
   .filter((seat) => modelWithShared(seat).boundary?.kind === 'policy')
 
-const globRe = (p) => new RegExp('^' + p
+const globRe = (p: string) => new RegExp('^' + p
   .replace(/[.+^${}()|[\]\\]/g, '\\$&')
   .replace(/\*\*/g, '.*')
   .replace(/\*/g, '[^/]*') + '$')
-const artifactPaths = (m) => {
+/** 模型最小面：本测试只读允许写清单与 forms 落点 */
+interface ModelView {
+  permissions?: { write?: { allow?: string[] } }
+  forms?: Record<string, { path?: string }>
+}
+const artifactPaths = (m: ModelView) => {
   const ids = m.permissions?.write?.allow ?? []
   const forms = m.forms ?? {}
-  return ids.map((id) => forms[id]?.path).filter((p) => typeof p === 'string' && p !== '')
+  return ids.map((id) => forms[id]?.path).filter((p): p is string => typeof p === 'string' && p !== '')
 }
 
 test('签字账规则登记在策略层且字段完整', () => {

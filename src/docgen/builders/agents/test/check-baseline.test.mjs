@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { BASELINE_RULES, agentPaths } from '../components/baseline.mjs';
+import { BASELINE_RULES, agentPaths } from '../components/baseline.ts';
 
 const CLI = 'src/docgen/builders/agents/cli.mjs';
 // 两清单条数一律派生（gate 打印值与 baseline.json 长度同源）：本文件不写死任何条数

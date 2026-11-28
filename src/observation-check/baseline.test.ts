@@ -41,7 +41,7 @@ test('F02 旧文案 0 残留、新文案 ≥2 处', () => {
   assert.ok(hits >= 2, `「已判」命中 ${hits} 处`);
   // F016 代理判据：「≥2 处」可由别的文件凑绿，故另钉 render-check 的 replace 负例目标仍在
   // （该负例整条被删后，仅靠计数是看不出来的）
-  const rc = readFileSync(join(DIR, 'render-check.test.mjs'), 'utf8');
+  const rc = readFileSync(join(DIR, 'render-check.test.ts'), 'utf8');
   assert.ok(rc.includes("replace('已判 2 条'"), 'render-check.test.mjs 的 replace 负例目标已不存在（负例可能被整条删掉）');
 });
 

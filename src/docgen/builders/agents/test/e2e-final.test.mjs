@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { renderBaseline, BASELINE_RULES, agentPaths } from '../components/baseline.mjs';
+import { renderBaseline, BASELINE_RULES, agentPaths } from '../components/baseline.ts';
 import { modelWithShared, renderSeatText } from '../../../models/agents/source.ts';
 
 const CLI = 'src/docgen/builders/agents/cli.mjs';

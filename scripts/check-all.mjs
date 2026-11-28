@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { listSkillDirs } from './common/checks/skill-dir.mjs'
 import { judgeRuleQuestionsGate } from './rule-eval/checks/rule-questions-gate.mjs'
 // docgen baseline 两清单（rule + agent）的共享常量——gate 的 baseline 断言从它派生，勿在本文件另写一份
-import { BASELINE_RULES, agentPaths } from '../src/docgen/builders/agents/components/baseline.mjs'
+import { BASELINE_RULES, agentPaths } from '../src/docgen/builders/agents/components/baseline.ts'
 // 执行力度矩阵：归桶守卫 + A 组检查 + 共享项变更硬闸门 + 模式表守卫
 // （判据单源在 src/execution-matrix/，本文件只调用不内联）
 import { checkBuckets } from '../src/execution-matrix/check-buckets.ts'
@@ -29,7 +29,7 @@ import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows
 // 生成物目录名单源（不要在本文件写 'output' 字面：布局一改，下面的生成前置门就会检查旧路径）
 import { ARTIFACTS_DIR_NAME } from '../src/layout.ts'
 // ⑥ 段（观察产物门禁）与 ② 段 skip 守卫的判据单源：本文件只调用，不内联文案
-import { runObservationGate, formatGateLine } from '../src/observation-check/gate-run.mjs'
+import { runObservationGate, formatGateLine } from '../src/observation-check/gate-run.ts'
 import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../src/observation-check/card-exempt.ts'
 // 卡面 findings 实算入口（K-8/K-9 接线）：逐席过模型语义校验，本文件不另写一份
 import { collectModelFindings } from '../src/docgen/models/agents/source.ts'
@@ -313,7 +313,7 @@ if (!patternRes.ok) {
 
 // ②.7 S-C 卡面形状守卫（spec §11.2 #7 #8 / §11.3 / §11.5）：三态只在「本席清单」表头声明 + trigger.kind 四型。
 // 判法 = **只看退出码**（不解析首行：首行是给人看的，退出码才是判据）；本段不接 ⑥ 的旁路开关。
-for (const rel of ['src/docgen/builders/agents/check-tristate-header.mjs', 'src/docgen/builders/agents/check-trigger-kind.mjs']) {
+for (const rel of ['src/docgen/builders/agents/check-tristate-header.ts', 'src/docgen/builders/agents/check-trigger-kind.ts']) {
   const r = spawnSync(process.execPath, [rel], { cwd: root, encoding: 'utf8', env: testEnv })
   if (r.stdout) console.log(r.stdout.trim().split(/\r?\n/)[0])
   if (r.error) {

@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, cpSync, appendFileSync, rmSync, existsSync } fr
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { BASELINE_RULES, agentPaths } from '../components/baseline.mjs';
+import { BASELINE_RULES, agentPaths } from '../components/baseline.ts';
 
 const CLI = 'src/docgen/builders/agents/cli.mjs';
 // gate 打印的 baseline N/N 从两清单派生：正则由常量拼，只改字面量的写法下次加席必红

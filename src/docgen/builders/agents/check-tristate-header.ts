@@ -7,19 +7,28 @@
 import { listSeats, renderSeatText, modelWithShared } from '../../models/agents/source.ts'
 
 const seats = listSeats()
-const bad = []
+// ── 类型面：判红条目与三态取值项的形状（判据与文案一字不动）──
+/** 带码错误：渲染异常可能带 code */
+interface CodedError extends Error { code?: string }
+/** 判红条目 */
+interface BadEntry { seat: string; why: string }
+/** 三态取值项：本守卫只读 `id` 与 `label` */
+interface VerdictView { id: string; label: string }
+
+const bad: BadEntry[] = []
 let ok = 0
 for (const seat of seats) {
   let text = ''
   try {
     text = renderSeatText(seat)
   } catch (e) {
-    bad.push({ seat, why: `渲染失败 ${e && (e.code || e.name)}` })
+    const err = e as CodedError
+    bad.push({ seat, why: `渲染失败 ${err && (err.code || err.name)}` })
     continue
   }
   const note = (() => {
     const v = modelWithShared(seat).verdicts
-    return `判定取值：${v.enum.map((x) => `${x.id}（${x.label}）`).join('、')}`
+    return `判定取值：${v.enum.map((x: VerdictView) => `${x.id}（${x.label}）`).join('、')}`
   })()
   const seg = String(text).split(/^## 本席清单\s*$/m)[1]
   const head = seg === undefined ? '' : (seg.split(/\r?\n/).find((l) => l.trim().startsWith('|')) || '')

@@ -7,7 +7,7 @@ import { modelWithShared } from '../../../src/docgen/models/agents/source.ts'
 import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.ts'
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows'
 import { parseLedger } from '../lib/parse.ts'
-import { buildSkeleton, applyStates, mergeRows, fillText, stamp } from '../fill.mjs'
+import { buildSkeleton, applyStates, mergeRows, fillText, stamp } from '../fill.ts'
 
 const MODEL = modelWithShared('reviewer-audit')
 const KIND = 'round-check'

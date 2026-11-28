@@ -10,8 +10,11 @@ test('types/base：三席真实模型字段校验零错误', () => {
   assert.deepEqual(RespondentModel.validate(expandModel('evidence-reader')), [])
 })
 
+/** 展开模型的可改视图：`defaultLanding` / `permissions` 两段在 `expandModel` 的返回类型里不外露，按消费侧收 */
+type CloneView = ReturnType<typeof expandModel> & { defaultLanding?: unknown; permissions?: unknown }
+
 test('types/base：defaultLanding 的 string|null 分支 + 缺失键 + 未知 modelType', () => {
-  const m = structuredClone(expandModel('reviewer-backend'))
+  const m: CloneView = structuredClone(expandModel('reviewer-backend'))
   assert.equal(m.defaultLanding, null)
   const badNull = { ...m, defaultLanding: 42 }
   assert.match(ReviewerModel.validate(badNull).join(';'), /TYPE:defaultLanding!=string\|null/)

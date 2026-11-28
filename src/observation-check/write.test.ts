@@ -8,7 +8,7 @@ import { repoRoot } from './evidence.ts';
 import { writeObservation, validateArtifact } from './artifact.ts';
 import { IDS, docBase, evidenceLines, makeDir, rel } from './fixtures.ts';
 
-const tmpDirs = [];
+const tmpDirs: ReturnType<typeof makeDir>[] = [];
 const makeTmp = (prefix = 'test-obs-check-write-') => {
   const d = makeDir(prefix);
   tmpDirs.push(d);
@@ -17,9 +17,14 @@ const makeTmp = (prefix = 'test-obs-check-write-') => {
 test.after(() => { for (const d of tmpDirs) d.dispose(); });
 
 const EV = evidenceLines(makeTmp(), ['第一条真实观察行']);
-const doc = ({ items = null, ...over } = {}) => ({ ...docBase({ evidence: EV, items }), ...over });
+/** 基具入参视图：`items` 由各反例自定，其余键原样透传 */
+type DocBaseOptions = NonNullable<Parameters<typeof docBase>[0]>;
+/** 产物视图：`coverage` 可整段删掉（反例用） */
+type DocView = Partial<ReturnType<typeof doc>>;
 
-const paths = (dir, name = 'observation-r3') => ({ jsonPath: join(dir, `${name}.json`), mdPath: join(dir, `${name}.md`) });
+const doc = ({ items = null, ...over }: Partial<DocBaseOptions> = {}) => ({ ...docBase({ evidence: EV, items }), ...over });
+
+const paths = (dir: string, name = 'observation-r3') => ({ jsonPath: join(dir, `${name}.json`), mdPath: join(dir, `${name}.md`) });
 
 test('正例：合法产物 → 两个文件都写，且 md 等于渲染结果', () => {
   const dir = makeTmp();
@@ -34,7 +39,7 @@ test('正例：合法产物 → 两个文件都写，且 md 等于渲染结果',
 test('反例：缺 coverage → 不写盘（两个文件都不存在）', () => {
   const dir = makeTmp();
   const p = paths(dir);
-  const d = doc(); delete d.coverage;
+  const d: DocView = doc(); delete d.coverage;
   const r = writeObservation(d, { jsonDir: dir, registeredIds: IDS });
   assert.equal(r.ok, false);
   assert.equal(r.wrote, false);
@@ -112,7 +117,7 @@ test('E01 文件名派生：r3 两文件；instance=A → 小写 -a', () => {
   for (const [instance, names] of [
     [null, ['observation-r3.json', 'observation-r3.md']],
     ['A', ['observation-r3-a.json', 'observation-r3-a.md']],
-  ]) {
+  ] as [string | null, string[]][]) {
     const f = makeDir();
     const t = makeDir();
     try {

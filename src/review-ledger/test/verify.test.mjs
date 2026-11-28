@@ -9,13 +9,13 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../../../src/docgen/models/agents/source.ts'
-import { verifyLedger } from '../verify.mjs'
+import { verifyLedger } from '../verify.ts'
 
 const MODEL = modelWithShared('reviewer-audit')
 const KIND = 'round-check'
 const HEAD = '| 项 | 核对内容 | 判据 | 类型 | 结果 | 理由 | 适用性 | 证据 |'
 const DELIM = '|---|---|---|---|---|---|---|---|'
-const VERIFY = fileURLToPath(new URL('../verify.mjs', import.meta.url))
+const VERIFY = fileURLToPath(new URL('../verify.ts', import.meta.url))
 const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex')
 
 const row = (no, verdict = '[人工] hit', reason = '', app = '', ev = '') =>

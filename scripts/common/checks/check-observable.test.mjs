@@ -14,7 +14,7 @@ import { join, dirname, resolve, basename } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { BASELINE_RULES } from '../../../src/docgen/builders/agents/components/baseline.mjs'
+import { BASELINE_RULES } from '../../../src/docgen/builders/agents/components/baseline.ts'
 import { REPO } from '../lib/repo-root.mjs'
 
 // 2026-11-08：校验器实现已迁公共 CLI（`scs check observable`），本文件只保留**项目侧契约**

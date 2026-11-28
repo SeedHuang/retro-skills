@@ -8,7 +8,18 @@ import { MODELS_DIR, listSeats } from '../source.ts'
 
 const shared = JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8'))
 
-function run(seat, mutate, sharedOverride = shared) {
+// ── 类型面：模型草稿视图只登记被改到的键；断言与文案一字不动 ──
+interface ModelDraft {
+  seat: { tier?: string; artifacts?: string[] }
+  boundary?: unknown
+  permissions: { write: { allow: string[] } }
+  outputs: { items: { artifact: string }[] }
+  checkCriteria: Record<string, { action?: string }>
+  predicates: Record<string, unknown>
+  modelType?: string
+}
+
+function run(seat: string, mutate: (m: ModelDraft) => void, sharedOverride = shared) {
   const own = JSON.parse(readFileSync(join(MODELS_DIR, seat, 'index.json'), 'utf8'))
   mutate(own)
   const dir = mkdtempSync(join(tmpdir(), 'model-neg-'))

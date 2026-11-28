@@ -9,10 +9,24 @@ import { tmpdir } from 'node:os'
 
 const shared = JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8'))
 
+// ── 类型面：段函数按最松形态调用（测试只喂被读的段 + 空 helpers，函数内对缺失段兜底）；
+//    运行期仍是同一函数、同一实参，断言与文案一字不动 ──
+/** 类型判定入参视图（与 `typeOf` 的第一入参同形） */
+type TypedModel = Parameters<typeof typeOf>[0]
+/** 段函数的模型入参（与 `makeHelpers` 的第一入参同形） */
+type SectionModel = Parameters<typeof makeHelpers>[0]
+/** 段函数的 helpers 入参（与 `makeHelpers` 的产出同形） */
+type SectionHelpers = ReturnType<typeof makeHelpers>
+
+/** 部分模型：只给被读的段，取用处按段函数入参断言 */
+const viewModel = (m: Record<string, unknown>) => m as SectionModel
+/** 空 helpers：被测段都不读 helpers（读的在下方按真实 helpers 调用） */
+const NO_HELPERS = {} as SectionHelpers
+
 test('render/index：typeOf 优先显式 modelType；非法显式值不静默兜底', () => {
-  assert.equal(typeOf({ modelType: 'ReviewerModel' }), 'ReviewerModel')
-  assert.equal(typeOf({ modelType: 'Bogus' }), null)
-  assert.equal(typeOf({ outputs: { items: [{ artifact: 'artifact.roundCheck' }] } }), 'AuditorModel')
+  assert.equal(typeOf({ modelType: 'ReviewerModel' } as TypedModel), 'ReviewerModel')
+  assert.equal(typeOf({ modelType: 'Bogus' } as TypedModel), null)
+  assert.equal(typeOf({ outputs: { items: [{ artifact: 'artifact.roundCheck' }] } } as TypedModel), 'AuditorModel')
 })
 
 test('render/index：18 席模型全出卡，无空标题，两次渲染同字节', () => {
@@ -27,20 +41,20 @@ test('render/index：18 席模型全出卡，无空标题，两次渲染同字�
 })
 
 test('render/sections：空段一律返回 []（不留空标题）', () => {
-  assert.deepEqual(sections.must({ must: [] }, shared, {}), [])
-  assert.deepEqual(sections.never({ never: [] }, shared, {}), [])
-  assert.deepEqual(sections.outputs({ outputs: { items: [] } }, shared, {}), [])
-  assert.deepEqual(sections.outputFormat({ outputFormat: null }, shared, {}), [])
-  assert.deepEqual(sections.escalation({ escalation: null }, shared, {}), [])
+  assert.deepEqual(sections.must(viewModel({ must: [] }), shared, NO_HELPERS), [])
+  assert.deepEqual(sections.never(viewModel({ never: [] }), shared, NO_HELPERS), [])
+  assert.deepEqual(sections.outputs(viewModel({ outputs: { items: [] } }), shared, NO_HELPERS), [])
+  assert.deepEqual(sections.outputFormat(viewModel({ outputFormat: null }), shared, NO_HELPERS), [])
+  assert.deepEqual(sections.escalation(viewModel({ escalation: null }), shared, NO_HELPERS), [])
 })
 
 test('render/sections：escalation 按 boundary.kind 分型（default + null → []，policy + null → 越界处置）', () => {
-  assert.deepEqual(sections.escalation({ escalation: null, boundary: { kind: 'default' } }, shared, {}), [])
-  const out = sections.escalation({
+  assert.deepEqual(sections.escalation(viewModel({ escalation: null, boundary: { kind: 'default' } }), shared, NO_HELPERS), [])
+  const out = sections.escalation(viewModel({
     escalation: null,
     boundary: { kind: 'policy' },
     seat: { id: 'reviewer-audit' },
-  }, shared, {})
+  }), shared, NO_HELPERS)
   assert.equal(out[0], '## 越界处置')
 })
 
@@ -50,8 +64,8 @@ test('render/sections：本席清单表头逐字含模型声明的三态取值',
     const h = makeHelpers(M, shared)
     const lines = sections.checklist(M, shared, h)
     const head = lines.find((l) => l.trim().startsWith('|'))
-    const enumText = M.verdicts.enum.map((x) => `${x.id}（${x.label}）`).join('、')
-    assert.ok(head.includes(`判定取值：${enumText}`), `${seat}: 表头缺判定取值`)
+    const enumText = M.verdicts.enum.map((x: { id: string; label: string }) => `${x.id}（${x.label}）`).join('、')
+    assert.ok(head!.includes(`判定取值：${enumText}`), `${seat}: 表头缺判定取值`)
   }
 })
 

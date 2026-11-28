@@ -16,9 +16,9 @@ import { spawnSync } from 'node:child_process'
 import { modelWithShared } from '../../../src/docgen/models/agents/source.ts'
 import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.ts'
 import { parseLedger } from '../lib/parse.ts'
-import { fillText } from '../fill.mjs'
+import { fillText } from '../fill.ts'
 import { queryShow } from '../query.ts'
-import { verifyLedger } from '../verify.mjs'
+import { verifyLedger } from '../verify.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..', '..')

@@ -18,18 +18,30 @@ const SPEC8 = ['项', '核对内容', '判据', '类型', '结果', '理由', '�
 const SPEC8_IDS = ['no', 'item', 'criterion', 'kind', 'verdict', 'reason', 'applicability', 'evidence']
 // 行键列 `no` 只属于账本型 kind：P0 blocker 的范围是 round-check / delivery-audit（PRD §7、plan §1 T0.5）
 const LEDGER_KINDS = new Set(['round-check', 'delivery-audit'])
-const isDelim = (cells) => cells.length > 0 && cells.every((x) => /^:?-{1,}:?$/.test(x))
+
+// ── 类型面：只描述本测试读的模型 / 注册表形状；断言与文案一字不动 ──
+/** 单席模型最小面：本测试只读行键与模板 kind */
+interface ModelView {
+  checklist?: { items?: { no: number }[] }
+  templates?: Record<string, { kind: string }>
+}
+/** kind 注册表索引视图（先例 `ledger.ts` 的 KINDS）：运行期按字符串取用 */
+interface KindDef { columns: { id: string; label: string }[] }
+
+const KINDS: Record<string, KindDef> = kinds
+
+const isDelim = (cells: string[]) => cells.length > 0 && cells.every((x) => /^:?-{1,}:?$/.test(x))
 const TABLE_ROW_RE = /^\s*\|/
 
 test('T0.5 模型与 kind：checklist 行键唯一连续，kind 含行键列 no', () => {
   for (const seat of listSeats()) {
-    const m = JSON.parse(readFileSync(modelPathOf(seat), 'utf8'))
+    const m: ModelView = JSON.parse(readFileSync(modelPathOf(seat), 'utf8'))
     const nos = (m.checklist?.items || []).map((i) => i.no)
     assert.ok(nos.length > 0, `${seat}: checklist.items 为空`)
     assert.equal(new Set(nos).size, nos.length, `${seat}: checklist.no 有重复：${nos}`)
     nos.forEach((n, i) => assert.equal(n, i + 1, `${seat}: checklist.no 必须 1 起连续，实得 ${nos}`))
     for (const [id, t] of Object.entries(m.templates || {})) {
-      const columns = kinds[t.kind]?.columns
+      const columns = KINDS[t.kind]?.columns
       assert.ok(columns, `${seat}: templates.${id}.kind 未注册（${t.kind}）`)
       assert.ok(columns.length > 0, `${seat}: templates.${id} kind=${t.kind} 列集为空`)
       if (LEDGER_KINDS.has(t.kind)) {
@@ -41,13 +53,13 @@ test('T0.5 模型与 kind：checklist 行键唯一连续，kind 含行键列 no'
 
 test('T0.5 kind 与 spec：账本型 8 列 label 逐项相等', () => {
   for (const kind of ['round-check', 'delivery-audit']) {
-    assert.deepEqual(kinds[kind].columns.map((c) => c.label), SPEC8, `${kind}: 列 label 与 spec §3 不一致`)
+    assert.deepEqual(KINDS[kind].columns.map((c) => c.label), SPEC8, `${kind}: 列 label 与 spec §3 不一致`)
   }
 })
 
 test('T0.5 kind 与 spec：账本型 8 列 id 逐项相等（label 相同也必须钉住 id 顺序）', () => {
   for (const kind of ['round-check', 'delivery-audit']) {
-    assert.deepEqual(kinds[kind].columns.map((c) => c.id), SPEC8_IDS, `${kind}: 列 id 与 spec §3 不一致`)
+    assert.deepEqual(KINDS[kind].columns.map((c) => c.id), SPEC8_IDS, `${kind}: 列 id 与 spec §3 不一致`)
   }
 })
 

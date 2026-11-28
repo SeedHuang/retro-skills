@@ -14,8 +14,30 @@ const shared = JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8')
 const M = modelWithShared('reviewer-audit')
 const h = makeHelpers(M, shared)
 
+// ── 类型面：夹具与索引视图只描述本测试用到的形状，断言与文案一字不动 ──
+/** 校验子与它的入参视图（与 `types/base.ts` 的 VALUE_CHECKS 同形） */
+type ValueChecker = (typeof VALUE_CHECKS)[string]
+type ModelNode = Parameters<ValueChecker>[0]
+/** 夹具侧最小面：正例是裸对象字面量，取用处按校验子入参视图断言 */
+type Fixture = Record<string, unknown>
+/** 段函数索引视图：`boundary` 只吃 M，其余吃 (M, shared, helpers)；多余实参在运行期被忽略 */
+type SectionFn = (M: Parameters<typeof makeHelpers>[0], shared: Parameters<typeof makeHelpers>[1], h: ReturnType<typeof makeHelpers>) => unknown[]
+/** 模型草稿视图：本测试逐键改模型，只登记被改到的键 */
+interface ModelDraft {
+  must?: { id: string; criterion: string; targets: unknown[] }[]
+  records: Record<string, { label: string }>
+  forms: Record<string, { path?: string }>
+  templates: Record<string, { skill?: string }>
+  seat: { triggers: { objects?: string[] }[]; artifacts: string[] }
+  outputFormat: { checks: { text?: string }[] }
+  permissions: { action: { forbid: string[]; allow: string[] }; write: { allow: string[] } }
+  duty: { action: { landingMode?: string; landingLabel?: string } }
+}
+
+const SECTIONS: Record<string, SectionFn> = sections
+
 // VALUE_CHECKS 每个值类型一条正例 + 一条反例
-const P = {
+const P: Record<string, Fixture> = {
   Seat: { id: 'x', display: 'X', triggers: [{ id: 't' }], description: { template: '{triggers}', joiner: '、', lastJoiner: '、' }, artifacts: [] },
   Trigger: { id: 't' },
   Timing: { scene: 's', moment: 'end', repeat: 'per-round' },
@@ -42,7 +64,7 @@ const P = {
 test('C5 types/base：VALUE_CHECKS 每个类型正例 / 反例', () => {
   for (const [type, fn] of Object.entries(VALUE_CHECKS)) {
     assert.ok(P[type], `缺 ${type} 正例夹具`)
-    assert.deepEqual(fn(P[type], 'p'), [], `${type} 正例应通过`)
+    assert.deepEqual(fn(P[type] as ModelNode, 'p'), [], `${type} 正例应通过`)
     assert.ok(fn({}, 'p').length > 0, `${type} 空对象应报错`)
   }
 })
@@ -91,15 +113,15 @@ test('C5 render/sections：renderRule ok / bad / guard 三态', () => {
 
 test('C5 render/sections：9+ 段函数均返回数组且必填段按 kind 非空', () => {
   for (const key of Object.keys(sections)) {
-    const out = sections[key](M, shared, h)
+    const out = SECTIONS[key](M, shared, h)
     assert.ok(Array.isArray(out), `${key} 必须返回数组`)
     if (key === 'boundary') assert.deepEqual(out, [], 'policy 席不再输出「边界」段')
     else assert.ok(out.length > 0, `${key} 在 reviewer-audit（policy）上不得为空`)
   }
   const Md = modelWithShared('reviewer-product')
   const hd = makeHelpers(Md, shared)
-  assert.deepEqual(sections.ban(Md, shared, hd), [], 'default 席不得输出「禁止事项」段')
-  assert.ok(sections.boundary(Md, shared, hd).length > 0, 'default 席必须保留「边界」段')
+  assert.deepEqual(SECTIONS.ban(Md, shared, hd), [], 'default 席不得输出「禁止事项」段')
+  assert.ok(SECTIONS.boundary(Md, shared, hd).length > 0, 'default 席必须保留「边界」段')
 })
 
 test('C5 render/index：段装配顺序', () => {
@@ -111,7 +133,7 @@ test('C5 render/index：段装配顺序', () => {
 })
 
 // verify 失败码矩阵：每条至少构造一个反例
-function run(seat, mutate, { baseline = true, sh = shared } = {}) {
+function run(seat: string, mutate: (m: ModelDraft) => void, { baseline = true, sh = shared }: { baseline?: boolean; sh?: NonNullable<Parameters<typeof verify>[1]>['shared'] } = {}) {
   const own = JSON.parse(readFileSync(join(MODELS_DIR, seat, 'index.json'), 'utf8'))
   mutate(own)
   const dir = mkdtempSync(join(tmpdir(), 'c5-'))

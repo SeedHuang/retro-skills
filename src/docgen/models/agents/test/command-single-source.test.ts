@@ -16,15 +16,19 @@ const seats = readdirSync(MODELS, { withFileTypes: true })
   .map((e) => e.name)
   .filter((seat) => modelWithShared(seat).boundary?.kind === 'policy')
 
-const sorted = (xs) => [...new Set(xs)].sort()
+// 席策略索引视图（先例 `renderBoundary` 的 POLICY_TABLE）：运行期按席 slug 取用
+interface SeatPolicyEntry { allowGroups: string[] }
+const POLICY_TABLE: Record<string, SeatPolicyEntry> = SEAT_POLICY
+
+const sorted = (xs: string[]) => [...new Set(xs)].sort()
 
 test('边界允许组 == 模型命令反推组 == 策略 allowGroups（逐席集合相等）', () => {
   assert.ok(seats.length > 0, '没有 policy 席，测试失去判别力')
   for (const seat of seats) {
     const m = modelWithShared(seat)
     const derived = commandGroupsOfModel(m)
-    const policy = SEAT_POLICY[seat]?.allowGroups ?? SEAT_POLICY.__default__.allowGroups
-    assert.deepEqual(sorted(derived), sorted(policy), `${seat}：模型命令反推组与策略 allowGroups 不一致`)
+    const policy = POLICY_TABLE[seat]?.allowGroups ?? SEAT_POLICY.__default__.allowGroups
+    assert.deepEqual(sorted(derived as string[]), sorted(policy), `${seat}：模型命令反推组与策略 allowGroups 不一致`)
   }
 })
 

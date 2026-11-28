@@ -26,11 +26,11 @@ test('source：output/agents/*.md 与模型渲染逐字节相等，且两次渲�
 })
 
 test('source：description 缺口已补齐（senior-sdet / speaker 的「当」前缀 + sdet 的「不用于」）', () => {
-  const desc = (seat) => /^description:\s*(.+)$/m.exec(renderSeatText(seat))?.[1]?.trim()
-  assert.ok(desc('speaker').startsWith('当议会评审轮需要'))
-  assert.ok(desc('senior-sdet').startsWith('当需要为 PRD、spec 设计并编写测试用例'))
-  assert.ok(desc('senior-sdet').endsWith('（那走 reviewer-qa）'))
-  assert.ok(desc('senior-sdet').includes('；不用于：'))
+  const desc = (seat: string) => /^description:\s*(.+)$/m.exec(renderSeatText(seat))?.[1]?.trim()
+  assert.ok(desc('speaker')!.startsWith('当议会评审轮需要'))
+  assert.ok(desc('senior-sdet')!.startsWith('当需要为 PRD、spec 设计并编写测试用例'))
+  assert.ok(desc('senior-sdet')!.endsWith('（那走 reviewer-qa）'))
+  assert.ok(desc('senior-sdet')!.includes('；不用于：'))
 })
 
 test('source：trigger.kind 四型齐全，非议会席只许 need', () => {
@@ -38,7 +38,7 @@ test('source：trigger.kind 四型齐全，非议会席只许 need', () => {
   for (const seat of listSeats()) {
     const kinds = [...new Set(triggerKindsOf(seat))]
     assert.equal(kinds.length, 1, `${seat}: 同席 kind 必须唯一（实得 ${kinds.join('+')}）`)
-    assert.ok(four.has(kinds[0]), `${seat}: kind 不在四值内（${kinds[0]}）`)
+    assert.ok(four.has(kinds[0] as string), `${seat}: kind 不在四值内（${kinds[0]}）`)
     if (NON_PARL_SEATS.includes(seat)) assert.equal(kinds[0], 'need', `${seat}: 非议会席只许 need`)
   }
 })

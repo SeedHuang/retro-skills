@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../../../src/docgen/models/agents/source.ts'
 import { parseLedger } from '../lib/parse.ts'
-import { verifyLedger } from '../verify.mjs'
+import { verifyLedger } from '../verify.ts'
 
 const SCRIPT = fileURLToPath(new URL('../scripts/make-fixtures.mjs', import.meta.url))
 const RUNPILOT = fileURLToPath(new URL('../scripts/run-pilot.mjs', import.meta.url))

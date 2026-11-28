@@ -13,15 +13,27 @@ import { findTables, normalizeKey, parseLedger, triStateOf } from './lib/parse.t
 const VERDICTS = new Set(['hit', 'miss', 'na'])
 const PROV_KEYS = ['命令=', '退出码=', '首行=', '时刻=']
 
+// ── 类型面：只描述入参与判红清单的形状；判据、码集与文案一字不动 ──
+/** 带码错误：IO 异常可能带 code */
+interface CodedError extends Error { code?: string }
+/** 单席模型最小面：本文件只读 checklist 的行键 */
+interface SeatModel { checklist?: { items?: { no: number }[] } }
+/** kind 注册表索引视图（先例 `ledger.ts` 的 KINDS）：运行期按字符串取用 */
+interface KindDef { columns: { id: string; label: string }[] }
+/** 判红条目 */
+interface Red { line: number; col: number; code: string; reason: string }
+
+const KINDS: Record<string, KindDef> = kinds
+
 /** 去掉三态前缀后的格内文本 */
-function textOf(cell) {
+function textOf(cell: unknown) {
   const s = String(cell ?? '').trim()
   const state = triStateOf(s)
   return state ? s.slice(s.indexOf(']') + 1).trim() : s
 }
 
 /** 结果格：{state, value}；value 只认 hit / miss / na */
-function verdictOf(cell) {
+function verdictOf(cell: unknown) {
   const state = triStateOf(cell)
   const rest = textOf(cell)
   const first = rest.split(/\s+/)[0]
@@ -31,12 +43,12 @@ function verdictOf(cell) {
 /**
  * @returns {{reds:{line:number,col:number,code:string,reason:string}[]}}
  */
-export function verifyLedger({ text, model, kind }) {
-  const reds = []
-  const columns = kinds[kind]?.columns
+export function verifyLedger({ text, model, kind }: { text: string; model: SeatModel; kind: string }) {
+  const reds: Red[] = []
+  const columns = KINDS[kind]?.columns
   if (!columns) throw new Error(`kind 未注册：${kind}`)
   const labels = columns.map((c) => c.label)
-  const at = (id) => columns.findIndex((c) => c.id === id)
+  const at = (id: string) => columns.findIndex((c) => c.id === id)
   const REQUIRED = ['no', 'verdict', 'reason', 'applicability', 'evidence']
   const missingCols = REQUIRED.filter((id) => at(id) < 0)
   if (missingCols.length) throw new Error(`kind ${kind} 缺账本必需列：${missingCols.join(', ')}`)
@@ -70,11 +82,11 @@ export function verifyLedger({ text, model, kind }) {
   }
 
   const rows = parsed.rows.filter((r) => r.line >= t.delimIndex + 2 && r.line <= t.endIndex)
-  const keyLines = new Map()
+  const keyLines = new Map<string, number[]>()
   for (const r of rows) {
     const key = normalizeKey(r.cells[noI])
     if (!keyLines.has(key)) keyLines.set(key, [])
-    keyLines.get(key).push(r.line)
+    keyLines.get(key)!.push(r.line)
   }
   for (const [key, lines] of keyLines) {
     if (lines.length > 1) {
@@ -150,10 +162,10 @@ export function verifyLedger({ text, model, kind }) {
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
 const ARGV = process.argv.slice(2)
-const val = (f, def = null) => { const i = ARGV.indexOf(f); return i >= 0 ? ARGV[i + 1] : def }
-const has = (f) => ARGV.includes(f)
+const val = (f: string, def: string | null = null) => { const i = ARGV.indexOf(f); return i >= 0 ? ARGV[i + 1] : def }
+const has = (f: string) => ARGV.includes(f)
 
-function fail(msg) {
+function fail(msg: string): never {
   console.error(`[verify] ${msg}`)
   process.exit(2)
 }
@@ -164,9 +176,9 @@ function main() {
   const seat = val('--seat')
   if (!file || !kind || !seat) fail('用法：node verify.mjs <产物文件> --kind <kind> --seat <席名> [--pretty]')
   let text
-  try { text = readFileSync(file, 'utf8') } catch (e) { fail(`读文件失败：${e.message}`) }
+  try { text = readFileSync(file, 'utf8') } catch (e) { fail(`读文件失败：${(e as CodedError).message}`) }
   let result
-  try { result = verifyLedger({ text, model: modelWithShared(seat), kind }) } catch (e) { fail(e.message) }
+  try { result = verifyLedger({ text, model: modelWithShared(seat), kind }) } catch (e) { fail((e as Error).message) }
   console.log(JSON.stringify(result, null, has('--pretty') ? 2 : 0))
   if (result.reds.length) process.exitCode = 1
 }

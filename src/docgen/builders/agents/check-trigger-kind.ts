@@ -14,20 +14,33 @@ import { listSeats, expandModel, NON_PARL_SEATS } from '../../models/agents/sour
 const KIND_ORDER = ['dispatch', 'occasion', 'moment', 'need']
 const WHEN_HEAD = 12
 
+// ── 类型面：只描述本守卫读的模型面与输出形状（判据与文案一字不动）──
+/** 带码错误：模型读取异常可能带 code */
+interface CodedError extends Error { code?: string }
+/** 触发条目：本守卫只读 `kind` */
+type TriggerRead = { kind: string }[];
+/** 描述段：本守卫只读 `template` */
+type DescriptionRead = { template?: string };
+/** 判红条目 */
+interface BadEntry { seat: string; kind: string; why: string }
+/** 模型视图：`expandModel` 的返回（`seat` 段按索引签名落在 unknown，取用处按消费侧收窄） */
+type ModelView = ReturnType<typeof expandModel>
+
 const seats = listSeats()
-const counts = Object.fromEntries(KIND_ORDER.map((k) => [k, 0]))
-const bad = []
-const models = new Map()
+const counts: Record<string, number> = Object.fromEntries(KIND_ORDER.map((k) => [k, 0]))
+const bad: BadEntry[] = []
+const models = new Map<string, ModelView>()
 for (const seat of seats) {
-  let m
+  let m: ModelView
   try {
     m = expandModel(seat)
   } catch (e) {
-    bad.push({ seat, kind: '(missing)', why: `模型读取失败 ${e.code ?? e.name}` })
+    const err = e as CodedError
+    bad.push({ seat, kind: '(missing)', why: `模型读取失败 ${err.code ?? err.name}` })
     continue
   }
   models.set(seat, m)
-  const kinds = (m.seat.triggers || []).map((t) => t.kind)
+  const kinds = ((m.seat.triggers as TriggerRead | undefined) || []).map((t) => t.kind)
   const uniq = [...new Set(kinds)]
   if (uniq.length !== 1) {
     bad.push({ seat, kind: uniq.join('+') || '(missing)', why: '同席触发 kind 不唯一' })
@@ -48,8 +61,8 @@ for (const seat of seats) {
     console.log(`  ${seat} (missing) | (模型读取失败)`)
     continue
   }
-  const when = String(m.seat.description.template || '').slice(0, WHEN_HEAD)
-  const kinds = [...new Set((m.seat.triggers || []).map((t) => t.kind))].join('+')
+  const when = String((m.seat.description as DescriptionRead).template || '').slice(0, WHEN_HEAD)
+  const kinds = [...new Set(((m.seat.triggers as TriggerRead | undefined) || []).map((t) => t.kind))].join('+')
   console.log(`  ${seat} ${kinds} | ${when}`)
 }
 if (bad.length > 0) {

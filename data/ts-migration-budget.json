@@ -1,5 +1,5 @@
 {
-  "current": "S2i",
+  "current": "S2j",
   "batches": {
     "S1": 177,
     "S2a": 160,
@@ -11,6 +11,7 @@
     "S2g": 63,
     "S2h": 52,
     "S2i": 41,
+    "S2j": 16,
     "S3": null,
     "S4": null,
     "S5": null,

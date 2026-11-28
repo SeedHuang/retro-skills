@@ -66,7 +66,7 @@ test('报错要能定位到行号', () => {
   const d = doc();
   const md = renderObservation(d).replace('不适用', '未命中');
   const r = checkRendered(d, md);
-  assert.match(r.detail, /第 \d+ 行/);
+  assert.match(r.detail!, /第 \d+ 行/);
 });
 
 // ── D 组：渲染最小信息集与竖线转义（D01–D04 / D08）──
@@ -74,9 +74,9 @@ const rdir = makeDir();
 test.after(rdir.dispose);
 
 // 产物里有**两张列数不同的表**（items 3 列 / open 4 列）：按「连续 | 行块」分组，每组与本块首行比
-const splitBlocks = (md) => {
-  const out = [];
-  let cur = [];
+const splitBlocks = (md: string) => {
+  const out: string[][] = [];
+  let cur: string[] = [];
   for (const l of md.split('\n')) {
     if (l.startsWith('|')) cur.push(l);
     else if (cur.length) { out.push(cur); cur = []; }
@@ -95,7 +95,7 @@ test('D02 open 行含 evidence 的 path 与 line', () => {
   const ev = { path: 'fixtures/open.md', line: 9, quote: '真实引用' };
   const md = renderObservation(docBase({ evidence: evidenceLines(rdir.dir, ['第一条真实观察行']), open: [{ object: '甲乙结论句', impact: 'i', suggestion: 's', evidence: ev }] }));
   const row = md.split('\n').find((l) => l.includes('甲乙结论句'));
-  assert.ok(row.includes(ev.path) && row.includes(String(ev.line)), row);
+  assert.ok(row!.includes(ev.path) && row!.includes(String(ev.line)), row);
 });
 
 test('D03 竖线转义后表格行列数 = 表头列数', () => {
@@ -131,7 +131,7 @@ test('D09 多行字段不断表：reason / impact 的换行渲染为 <br>，列�
 
 // D10 / D11：转义必须与 splitRow 互逆——反斜杠与反引号漏转义时，合法字段会被切出多余列
 const BS = String.fromCharCode(92);
-const colsOk = (md) => {
+const colsOk = (md: string) => {
   const rows = md.split('\n').filter((l) => l.startsWith('|'));
   const w = splitRow(rows[0]).length;
   assert.deepEqual(rows.filter((l) => splitRow(l).length !== w), [], md);

@@ -21,7 +21,7 @@
 1. 模板不得出现清单成员（组 ID / verb / 路径项 / 盲区项）——守卫 `assertTemplatePure`，见 `src/docgen/builders/agents/components/validatePolicy.ts`。
 2. 模板槽集 = `SLOTS` = 渲染器消费集，增删槽必须三处同批改——守卫 `validatePolicy` 的槽集恰合。
 3. 解释器只依赖定义层与席位模型，不 import 渲染层；文案成品进模型 `forms`，不在解释器里拼字面句。
-4. 模型只存结构 + 指针，不复制清单 / 标签；必须留 fallback 时，用一致性测试钉住（参照 `src/docgen/models/agents/test/boundary-copy-consistency.test.mjs` 的 fallback 单源用例）。
+4. 模型只存结构 + 指针，不复制清单 / 标签；必须留 fallback 时，用一致性测试钉住（参照 `src/docgen/models/agents/test/boundary-copy-consistency.test.ts` 的 fallback 单源用例）。
 
 ## 反例对照
 

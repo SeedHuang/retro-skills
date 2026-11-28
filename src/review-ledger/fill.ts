@@ -19,6 +19,44 @@ import { collectDocs, renderTemplate } from '../../src/docgen/builders/agents/le
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows'
 import { findTables, normalizeText, parseLedger } from './lib/parse.ts'
 
+// ── 类型面：只描述入参与产物的形状（模型取 `sections.ts` 的同一视图，另加本文件读的键）；口径一字不动 ──
+/** 带码错误：IO 与填充异常都可能带 code */
+interface CodedError extends Error { code?: string }
+/** 单席模型（渲染侧 `ModelView` 同形）：本文件另读 reasonCodes 与 coverage 标签 */
+type SeatModel = Parameters<typeof makeHelpers>[0] & {
+  reasonCodes?: Record<string, string>
+  enums?: { coverage?: { labels?: Record<string, string> } }
+}
+/** 判据（`checkCriteria[*]`）：与 helpers.renderCriterion 的入参同形 */
+type CriterionView = Parameters<ReturnType<typeof makeHelpers>['renderCriterion']>[0]
+/** kind 注册表索引视图（先例 `ledger.ts` 的 KINDS）：运行期按字符串取用 */
+interface KindDef { columns: { id: string; label: string }[] }
+/** 取数命令结果：启动失败 / 无退出码给 `reason`，否则给退出码与首行 */
+interface CommandResult { ok: boolean; code?: number; firstLine?: string; reason?: string }
+type RunCommand = (cmd: string, opts: { cwd?: string }) => CommandResult
+/** 三态填充的入参（键与原 JSDoc 一致） */
+interface ApplyStatesOptions {
+  model: SeatModel
+  rows: string[][]
+  commands?: Record<string, string>
+  runCommand?: RunCommand
+  now?: Date
+  cwd?: string
+}
+/** 脚本失败条目（写进汇总，不改行内容） */
+interface Failure { no: string; criterion: string; cmd: string; reason?: string }
+/** 库入口入参（键与原 JSDoc 一致） */
+interface FillTextOptions {
+  model: SeatModel
+  kind: string
+  text: string
+  commands?: Record<string, string>
+  runCommand?: RunCommand
+  now?: Date
+  cwd?: string
+}
+
+const KINDS: Record<string, KindDef> = kinds
 const SHARED = JSON.parse(readFileSync(path.join(MODELS_DIR, '_shared.json'), 'utf8'))
 
 export const MACHINE_OPS = new Set(['fieldNonEmpty', 'fieldEnumIn', 'lineExists', 'quoteInLine', 'countGte', 'fieldsEq'])
@@ -27,7 +65,7 @@ const HUMAN = '[人工]'
 const MACHINE = '[机算]'
 
 /** 判据覆盖度：全部 op 可机判 = full；部分 = partial；其余 = manual */
-export function coverageOf(criterion) {
+export function coverageOf(criterion: CriterionView) {
   const ops = (criterion?.observable || []).map((o) => o.op)
   if (ops.length === 0) return 'manual'
   const machine = ops.filter((op) => MACHINE_OPS.has(op)).length
@@ -35,14 +73,14 @@ export function coverageOf(criterion) {
 }
 
 /** residual / objective 原因码 → 中文（没有则空串） */
-export function reasonOf(model, criterion) {
+export function reasonOf(model: SeatModel, criterion: CriterionView) {
   const code = criterion?.residual?.objective?.reason ?? criterion?.objective?.reason
   return code ? model.reasonCodes?.[code] || code : ''
 }
 
 /** 含时区的取数时刻（本机时区；Asia/Shanghai 下为 +08:00） */
 export function stamp(now = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
+  const p = (n: number) => String(n).padStart(2, '0')
   const off = -now.getTimezoneOffset()
   const sign = off >= 0 ? '+' : '-'
   const abs = Math.abs(off)
@@ -50,8 +88,8 @@ export function stamp(now = new Date()) {
 }
 
 /** 骨架：表头 = kind 列 label；行 = checklist.items[]（no 升序），未判定格初始写 [人工] */
-export function buildSkeleton({ model, kind }) {
-  const columns = kinds[kind]?.columns
+export function buildSkeleton({ model, kind }: { model: SeatModel; kind: string }) {
+  const columns = KINDS[kind]?.columns
   if (!columns) throw new Error(`kind 未注册：${kind}`)
   const helpers = makeHelpers(model, SHARED)
   const rows = [...(model.checklist?.items || [])]
@@ -75,7 +113,7 @@ export function buildSkeleton({ model, kind }) {
 }
 
 /** 执行命令并取退出码 / 输出首行；启动失败或无退出码 = 脚本失败 */
-export function runShell(cmd, { cwd } = {}) {
+export function runShell(cmd: string, { cwd }: { cwd?: string } = {}): CommandResult {
   const r = spawnSync(cmd, { shell: true, cwd, encoding: 'utf8' })
   if (r.error) return { ok: false, reason: r.error.message }
   if (r.status === null) return { ok: false, reason: '进程无退出码' }
@@ -93,18 +131,18 @@ export function runShell(cmd, { cwd } = {}) {
  * @param {string} [opts.cwd]
  * @returns {{rows:string[][], failures:{no:string,criterion:string,cmd:string,reason:string}[]}}
  */
-export function applyStates({ model, rows, commands = {}, runCommand = runShell, now = new Date(), cwd } = {}) {
+export function applyStates({ model, rows, commands = {}, runCommand = runShell, now = new Date(), cwd }: ApplyStatesOptions = {} as ApplyStatesOptions) {
   const items = new Map((model.checklist?.items || []).map((it) => [String(it.no), it]))
-  const failures = []
+  const failures: Failure[] = []
   for (const row of rows) {
     const it = items.get(String(row[0]).trim())
     const criterion = it ? model.checkCriteria?.[it.criterion] : null
     if (!criterion) continue
-    const cmd = commands[it.criterion]
+    const cmd = commands[it!.criterion]
     if (cmd && coverageOf(criterion) !== 'manual') {
       const r = runCommand(cmd, { cwd })
       if (!r.ok) {
-        failures.push({ no: row[0], criterion: it.criterion, cmd, reason: r.reason })
+        failures.push({ no: row[0], criterion: it!.criterion, cmd, reason: r.reason })
         row[4] = `${PENDING}（脚本失败：${r.reason}）`
         continue
       }
@@ -122,9 +160,9 @@ export function applyStates({ model, rows, commands = {}, runCommand = runShell,
 }
 
 /** 按行键合并：已有格只有在空 / [待判] 时才被新值补上；已填格（含时刻）不动 */
-export function mergeRows(existing, next) {
+export function mergeRows(existing: string[][], next: string[][]) {
   const out = existing.map((r) => [...r])
-  const byKey = new Map(out.map((r) => [String(r[0]).trim(), r]))
+  const byKey = new Map(out.map((r): [string, string[]] => [String(r[0]).trim(), r]))
   for (const row of next) {
     const key = String(row[0]).trim()
     const cur = byKey.get(key)
@@ -142,11 +180,11 @@ export function mergeRows(existing, next) {
   return out
 }
 
-const cell = (s) => String(s ?? '').replace(/\|/g, '\\|')
-const rowLine = (r) => `| ${r.map(cell).join(' | ')} |`
+const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '\\|')
+const rowLine = (r: string[]) => `| ${r.map(cell).join(' | ')} |`
 
 /** 把行合并进文本的第一张表（保留表头、分隔行与表外内容）；表头不符或解析失败即拒绝写入 */
-export function mergeText(text, headers, rows) {
+export function mergeText(text: string, headers: string[], rows: string[][]) {
   const parsed = parseLedger(text)
   if (parsed.parseFailed) {
     const detail = [
@@ -173,7 +211,7 @@ export function mergeText(text, headers, rows) {
 }
 
 /** 库入口：骨架 → 三态 → 合并进文本；返回最终文本、行、失败清单 */
-export function fillText({ model, kind, text, commands = {}, runCommand = runShell, now = new Date(), cwd } = {}) {
+export function fillText({ model, kind, text, commands = {}, runCommand = runShell, now = new Date(), cwd }: FillTextOptions = {} as FillTextOptions) {
   const { headers, rows } = buildSkeleton({ model, kind })
   const { rows: filled, failures } = applyStates({ model, rows, commands, runCommand, now, cwd })
   return { text: mergeText(text, headers, filled), headers, rows: filled, failures }
@@ -181,10 +219,10 @@ export function fillText({ model, kind, text, commands = {}, runCommand = runShe
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
 const ARGV = process.argv.slice(2)
-const has = (f) => ARGV.includes(f)
-const val = (f, def = null) => { const i = ARGV.indexOf(f); return i >= 0 ? ARGV[i + 1] : def }
-function parseCommands() {
-  const out = {}
+const has = (f: string) => ARGV.includes(f)
+const val = (f: string, def: string | null = null) => { const i = ARGV.indexOf(f); return i >= 0 ? ARGV[i + 1] : def }
+function parseCommands(): Record<string, string> {
+  const out: Record<string, string> = {}
   for (let i = 0; i < ARGV.length; i++) {
     if (ARGV[i] !== '--command') continue
     const raw = ARGV[i + 1] || ''
@@ -203,7 +241,7 @@ function main() {
     process.exit(2)
   }
   const model = modelWithShared(seat)
-  const out = (model.outputs?.items || []).find((x) => x.phase === phase)
+  const out = (model.outputs?.items || []).find((x: { phase?: string }) => x.phase === phase)
   if (!out) { console.error(`席位 ${seat} 没有「${phase}」产物`); process.exit(2) }
   const kind = model.templates?.[out.template]?.kind
   const doc = collectDocs().find((d) => d.kind === kind)
@@ -216,7 +254,8 @@ function main() {
   try {
     result = fillText({ model, kind, text: base, commands: parseCommands(), cwd: dir })
   } catch (e) {
-    console.error(`[填充失败] ${e.message}`)
+    const err = e as CodedError
+    console.error(`[填充失败] ${err.message}`)
     process.exitCode = 1
     return
   }

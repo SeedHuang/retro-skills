@@ -11,6 +11,10 @@ import { verify } from '../verify-models.ts'
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..', '..')
 
+// infra `KindDecl` 的 `expand` 入参面比模型侧更宽（模型侧要 `SeatModel` / `SharedModel`），
+// 故调用面按「收 unknown、交回同一结果」收 —— 运行期仍是同一个 `verifyModel`，断言与文案一字不动。
+const verifyKind = verifyModel as (k: unknown, id: string) => ReturnType<typeof verifyModel>
+
 test('kind 渲染：18 席逐字节等于盘上卡', () => {
   for (const seat of listSeats()) {
     assert.equal(renderText(kind, seat), readFileSync(join(REPO, 'output', 'agents', `${seat}.md`), 'utf8'), `DIFF ${seat}`)
@@ -19,7 +23,7 @@ test('kind 渲染：18 席逐字节等于盘上卡', () => {
 
 test('infra verifyModel：18 席 0 findings（类型 + 基线 + checks 全接）', () => {
   for (const seat of listSeats()) {
-    assert.deepEqual(verifyModel(kind, seat).findings, [], seat)
+    assert.deepEqual(verifyKind(kind, seat).findings, [], seat)
   }
 })
 

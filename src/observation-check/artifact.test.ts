@@ -7,7 +7,7 @@ import { validateArtifact, validateArtifactExitCode, writeObservation } from './
 import { renderObservation } from './checks.ts';
 import { IDS, docBase, evidenceLines, makeDir, rel } from './fixtures.ts';
 
-const tmpDirs = [];
+const tmpDirs: ReturnType<typeof makeDir>[] = [];
 const makeTmp = (prefix = 'test-obs-check-artifact-') => {
   const d = makeDir(prefix);
   tmpDirs.push(d);
@@ -16,17 +16,25 @@ const makeTmp = (prefix = 'test-obs-check-artifact-') => {
 test.after(() => { for (const d of tmpDirs) d.dispose(); });
 
 const EV = evidenceLines(makeTmp(), ['第一条真实观察行']);
-const doc = ({ items = null, ...over } = {}) => ({ ...docBase({ evidence: EV, items }), ...over });
+/** 基具入参视图：`items` 由各反例自定，其余键原样透传 */
+type DocBaseOptions = NonNullable<Parameters<typeof docBase>[0]>;
+/** 产物视图：`coverage` 可整段删掉（反例用） */
+type DocView = Partial<ReturnType<typeof doc>>;
+/** 再锚定钩子与它的入参视图（与 `validateArtifact` 的第二入参同形） */
+type Relocate = NonNullable<NonNullable<Parameters<typeof validateArtifact>[1]>['relocate']>;
+type ArtifactDoc = Parameters<Relocate>[0];
+
+const doc = ({ items = null, ...over }: Partial<DocBaseOptions> = {}) => ({ ...docBase({ evidence: EV, items }), ...over });
 
 // 手造文件（绕过写盘入口，用于制造「本来就不合格」的产物）
-const writeFile = (dir, name, content) => {
+const writeFile = (dir: string, name: string, content: unknown) => {
   const p = join(dir, name);
   writeFileSync(p, typeof content === 'string' ? content : JSON.stringify(content, null, 2), 'utf8');
   return p;
 };
-const art = (dir, name = 'observation-r3') => join(dir, `${name}.json`);
+const art = (dir: string, name = 'observation-r3') => join(dir, `${name}.json`);
 
-const codes = (r) => r.errors.map((e) => e.code);
+const codes = (r: ReturnType<typeof validateArtifact>) => r.errors.map((e) => e.code);
 
 test('正例：json 合法 + md 与渲染一致 → ok', () => {
   const dir = makeTmp();
@@ -50,7 +58,7 @@ test('反例：JSON 语法坏掉 → InvalidJson', () => {
 
 test('反例：结构缺 coverage → MissingCoverage', () => {
   const dir = makeTmp();
-  const d = doc(); delete d.coverage;
+  const d: DocView = doc(); delete d.coverage;
   const j = writeFile(dir, 'observation-r3.json', d);
   assert.ok(codes(validateArtifact(j, { registeredIds: IDS })).includes('MissingCoverage'));
 });
@@ -76,12 +84,12 @@ test('反例：md 被手改 → RenderMismatch（带行号）', () => {
   writeFileSync(mdPath, readFileSync(mdPath, 'utf8').replace('命中', '未命中'), 'utf8');
   const r = validateArtifact(art(dir), { registeredIds: IDS });
   assert.ok(codes(r).includes('RenderMismatch'));
-  assert.match(r.errors.find((e) => e.code === 'RenderMismatch').message, /第 \d+ 行/);
+  assert.match(r.errors.find((e) => e.code === 'RenderMismatch')!.message, /第 \d+ 行/);
 });
 
 test('结构错时不跑渲染比对（避免级联噪声）', () => {
   const dir = makeTmp();
-  const d = doc(); delete d.coverage;
+  const d: DocView = doc(); delete d.coverage;
   const j = writeFile(dir, 'observation-r3.json', d);
   const m = writeFile(dir, 'observation-r3.md', '# 完全不相干的文本');
   const c = codes(validateArtifact(j, { registeredIds: IDS }));
@@ -104,7 +112,7 @@ test.after(evi.dispose);
 const ev = evidenceLines(evi.dir, ['第一条真实观察行']);
 
 // k03 带 check:'ai'（PRD §4.1 双实例口径：ai 条目必须有 -a / -b 成对文件）
-const aiItems = (evidence) => [
+const aiItems = (evidence: unknown) => [
   { id: 'k01', verdict: 'hit', evidence },
   { id: 'k02', verdict: 'na', reason: '不适用' },
   { id: 'k03', check: 'ai', verdict: 'hit', evidence },
@@ -155,7 +163,7 @@ test.after(evi2.dispose);
 const ev2 = evidenceLines(evi2.dir, ['第一条真实观察行', '第二行是别的内容'], { line: 1 });
 const staleEv = { ...ev2, line: 2 };
 // 漂移件是「本来就不合格」的产物：写盘入口会拒，故手造 json + 用同一 doc 渲染 md（只留行号这一处错）
-const writeStale = (dir) => {
+const writeStale = (dir: string) => {
   const d = docBase({ evidence: staleEv });
   writeFileSync(join(dir, 'observation-r3.json'), `${JSON.stringify(d, null, 2)}\n`, 'utf8');
   writeFileSync(join(dir, 'observation-r3.md'), renderObservation(d), 'utf8');
@@ -176,12 +184,12 @@ test('D10 传 relocate：行号失效 → 绿，且 relocated 记 1 条、md 渲
   const t = makeDir();
   try {
     writeStale(t.dir);
-    const relocate = (doc) => ({
-      doc: { ...doc, items: doc.items.map((it) => (it.evidence ? { ...it, evidence: { ...it.evidence, line: ev2.line } } : it)) },
+    const relocate = (doc: ArtifactDoc) => ({
+      doc: { ...doc, items: doc.items!.map((it) => (it.evidence ? { ...it, evidence: { ...(it.evidence as { [key: string]: unknown; line: number }), line: ev2.line } } : it)) },
       relocated: [{ at: 'items[0]', path: ev2.path, from: staleEv.line, to: ev2.line }],
     });
     const r = validateArtifact(join(t.dir, 'observation-r3.json'), { registeredIds: IDS, relocate });
     assert.deepEqual(r.errors, [], JSON.stringify(r.errors));
-    assert.equal(r.relocated.length, 1);
+    assert.equal(r.relocated!.length, 1);
   } finally { t.dispose(); }
 });

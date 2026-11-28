@@ -14,10 +14,15 @@ import { renderBoundary } from '../../../builders/agents/components/renderBounda
 import { MODELS_DIR, modelWithShared } from '../source.ts';
 
 const GOLDEN = JSON.parse(readFileSync(new URL('./fixtures/boundary-baseline.json', import.meta.url), 'utf8'));
-const POLICY_SEATS = Object.keys(GOLDEN);
-const M = (seat) => modelWithShared(seat);
-const scopeOf = (seat) => writeScopes[SEATS[seat]?.writeScope ?? 'review.ledger'];
-const artifactPath = (path) => path.replace(/\{[^}]+\}/g, 'x');
+const POLICY_SEATS = Object.keys(GOLDEN)
+// ── 索引视图（先例 `renderBoundary` 的 SEAT_TABLE / POLICY_TABLE）：
+//    席 slug / 组 ID / scope 名在数据侧是字面量，运行期按字符串取用 ──
+const SEAT_TABLE: Record<string, { display?: string; writeScope?: string }> = SEATS;
+const SCOPE_TABLE: Record<string, { excludePathItems?: string[] }> = writeScopes;
+const COMMAND_GROUPS: Record<string, { verbs: string[] }> = CMD.commandGroups;
+const M = (seat: string) => modelWithShared(seat);
+const scopeOf = (seat: string) => SCOPE_TABLE[SEAT_TABLE[seat]?.writeScope ?? 'review.ledger'];
+const artifactPath = (path: string) => path.replace(/\{[^}]+\}/g, 'x');
 
 test('文案 ↔ 写判定：卡面禁写集合的每个路径项都被拒绝；每个允许产物都被放行', () => {
   for (const seat of POLICY_SEATS) {
@@ -52,7 +57,7 @@ test('文案 ↔ 命令判定：允许组里的每个 verb 放行；禁止组的
     const allowGroups = commandGroupsOfModel(model) ?? [];
     if (allowIds.length > 0) assert.ok(allowGroups.length > 0, `${seat}: allow 非空但推导不出组`);
     for (const g of allowGroups) {
-      for (const verb of CMD.commandGroups[g].verbs) {
+      for (const verb of COMMAND_GROUPS[g].verbs) {
         assert.equal(decideCommand(seat, verb, { model }).decision, 'allow', `${seat}:${verb}`);
       }
     }
@@ -107,7 +112,7 @@ test('变异负例：改规则模型 → 卡面必须随之变化（证明文案
   }
 
   const states = boundaryRules.detection.states;
-  const ignored = states.find((s) => s.id === 'ignored');
+  const ignored = states.find((s) => s.id === 'ignored')!;
   const oldLabel = ignored.label;
   ignored.label = '负例盲区';
   try {

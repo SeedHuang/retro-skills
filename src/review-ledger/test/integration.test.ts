@@ -11,9 +11,9 @@ import { fileURLToPath } from 'node:url'
 import { parseLedger } from '../lib/parse.ts'
 
 const SCRIPT = fileURLToPath(new URL('../scripts/make-fixtures.mjs', import.meta.url))
-const FILL = fileURLToPath(new URL('../fill.mjs', import.meta.url))
+const FILL = fileURLToPath(new URL('../fill.ts', import.meta.url))
 const QUERY = fileURLToPath(new URL('../query.ts', import.meta.url))
-const VERIFY = fileURLToPath(new URL('../verify.mjs', import.meta.url))
+const VERIFY = fileURLToPath(new URL('../verify.ts', import.meta.url))
 const run = (script: string, args: string[]) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
 const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex')
 const CMD = 'audit.spot=node -e "console.log(\'ok\')"'

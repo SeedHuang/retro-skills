@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { decideWrite, decideCommand, visibility, escalationObligations, isEnvAssign, boundaryFacts } from '../policy/boundaryInterpreter.ts';
 import { modelWithShared } from '../../../models/agents/source.ts';
 
-const M = (seat) => modelWithShared(seat);
-const ids = (r) => r.obligations.map((o) => o.id);
+const M = (seat: string) => modelWithShared(seat);
+const ids = (r: ReturnType<typeof escalationObligations>) => r.obligations.map((o) => o.id);
 
 test('写判定：允许产物放行，且 .gitignore 例外（.session 下的 defense.md）', () => {
   const r = decideWrite('respondent-dev', '.session/reviews/r1/defense.md', { model: M('respondent-dev') });
@@ -74,22 +74,22 @@ test('检测可见性：tracked 未提交 / staged 可见，其余不可见', ()
   assert.equal(visibility('committed').visible, false);
   assert.equal(visibility('restored').visible, false);
   assert.equal(visibility('ignored').visible, false);
-  assert.throws(() => visibility('unknown'), (e) => e.code === 'UnknownState');
+  assert.throws(() => visibility('unknown'), (e) => (e as { code?: string }).code === 'UnknownState');
 });
 
 test('越权义务：可复原 → record/recompute/restore；不可复原 → record/recompute/baseline', () => {
   assert.deepEqual(ids(escalationObligations({ recoverable: true })), ['record', 'recompute', 'restore']);
   assert.deepEqual(ids(escalationObligations({ recoverable: false })), ['record', 'recompute', 'baseline']);
-  const restore = escalationObligations({ recoverable: true }).obligations.find((o) => o.id === 'restore');
+  const restore = escalationObligations({ recoverable: true }).obligations.find((o) => o.id === 'restore')!;
   assert.ok(restore.text.includes('`checkout` / `restore`'), restore.text);
 });
 
 test('越权义务：越权者自写产物与非本席复算两形态由席数据决定', () => {
-  const self = escalationObligations({ recoverable: true, seat: 'reviewer-audit' }).obligations.find((o) => o.id === 'record');
+  const self = escalationObligations({ recoverable: true, seat: 'reviewer-audit' }).obligations.find((o) => o.id === 'record')!;
   assert.ok(self.text.includes('越权者即本席'), self.text);
-  const other = escalationObligations({ recoverable: true, seat: 'detective-observer' }).obligations.find((o) => o.id === 'record');
+  const other = escalationObligations({ recoverable: true, seat: 'detective-observer' }).obligations.find((o) => o.id === 'record')!;
   assert.ok(other.text.includes('交审计在 `round-check.md` 独立复算。'), other.text);
-  const none = escalationObligations({ recoverable: true, seat: 'speaker' }).obligations.find((o) => o.id === 'record');
+  const none = escalationObligations({ recoverable: true, seat: 'speaker' }).obligations.find((o) => o.id === 'record')!;
   assert.equal(none.text.includes('越权者即本席'), false);
 });
 

@@ -15,11 +15,29 @@ const ARCHIVE_SEGMENTS = ['docs', 'superpowers', 'reviews'];
 const ARCHIVE_TOP = ARCHIVE_SEGMENTS.join('/');
 const PROCESS_TOP = ['.session', 'reviews'].join('/');
 
+// ── 类型面：只描述接线侧的入参与产物形状（判定与文案一字不动）──
+/** 带码错误：`repoRoot` / `fs` 的异常都可能带 code */
+interface CodedError extends Error { code?: string }
+/** 门禁 finding：码 + 路径 + 文案（顺序与条数即输出顺序） */
+interface Finding { code: string; path: string; message: string }
+/** 目录项最小面：本模块只读 `name` 与 `isDirectory()` */
+interface DirEntry { name: string; isDirectory(): boolean }
+/** 门禁结果：四计数 + findings（`relocated` 只作留痕） */
+interface GateResult {
+  scannedDirs: number
+  archivePairs: number
+  processPairs: number
+  relocated: number
+  findings: Finding[]
+}
+/** 再锚定钩子：入出同 `validateArtifact` 的第二入参（本模块只负责接线） */
+type Relocate = NonNullable<NonNullable<Parameters<typeof validateArtifact>[1]>['relocate']>
+
 // 归档侧目录级 path：docs/superpowers/reviews/<次>/（根层散文件用 docs/superpowers/reviews/）
-const archiveRel = (dirName) => `${ARCHIVE_TOP}/${dirName ? `${dirName}/` : ''}`;
+const archiveRel = (dirName: string) => `${ARCHIVE_TOP}/${dirName ? `${dirName}/` : ''}`;
 
 // 成对组数：根层 json 与同名 md 都在即 1 组（-a / -b 各自成对，Q14）
-const countPairs = (files) =>
+const countPairs = (files: string[]) =>
   files.filter((f) => !f.includes('/') && f.endsWith('.json') && ARTIFACT_RE.test(f)
     && files.includes(f.replace(/\.json$/, '.md'))).length;
 
@@ -45,7 +63,7 @@ const RETIRED_ARCHIVE_PREFIXES = [
   'scripts/rule-questions.mjs',
 ];
 const MISSING_PREFIX = '文件不存在：';
-const isRetiredArchiveEvidence = (e) => {
+const isRetiredArchiveEvidence = (e: { code?: string; message?: string }) => {
   if (e.code !== 'EvidenceNotFound') return false;
   const msg = String(e.message || '');
   if (!msg.startsWith(MISSING_PREFIX)) return false;
@@ -54,12 +72,12 @@ const isRetiredArchiveEvidence = (e) => {
 };
 
 // git 三条命令一律带 cwd 与 timeout（R5）
-const runGit = (root, args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', timeout: 30000 });
+const runGit = (root: string, args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8', timeout: 30000 });
 
 // 四条分支：有 findings → 逐条一行（顺序 = 数组顺序，不排序不去重不聚合）；
 // 零产物（无 findings 且 0 子目录 + 0 对）→ 计数行 + 「（归档 0 件，跳过）」后缀（只跳归档侧）；
 // 其余无 findings → 计数行无后缀。本函数不读进程状态、不读磁盘。
-export function formatGateLine(res) {
+export function formatGateLine(res: GateResult) {
   const { scannedDirs, archivePairs, processPairs, findings, relocated = 0 } = res;
   if (findings.length > 0) {
     return findings.map((f) => `[observation] ${f.code}: ${f.path} —— ${f.message}`).join('\n');
@@ -72,16 +90,17 @@ export function formatGateLine(res) {
     : line;
 }
 
-export function runObservationGate() {
-  const findings = [];
-  const res = { scannedDirs: 0, archivePairs: 0, processPairs: 0, relocated: 0, findings };
+export function runObservationGate(): GateResult {
+  const findings: Finding[] = [];
+  const res: GateResult = { scannedDirs: 0, archivePairs: 0, processPairs: 0, relocated: 0, findings };
 
   // 根不可用（含 spawn 失败 / 超时）→ 收敛为码直接返回，不抛栈（spec:75）
   let root;
   try {
     root = repoRoot();
   } catch (e) {
-    findings.push({ code: e.code ?? 'RepoRootUnresolved', path: '', message: e.message });
+    const err = e as CodedError;
+    findings.push({ code: err.code ?? 'RepoRootUnresolved', path: '', message: err.message });
     return res;
   }
 
@@ -91,21 +110,22 @@ export function runObservationGate() {
   try {
     entries = readdirSync(scanRoot, { withFileTypes: true });
   } catch (e) {
+    const err = e as CodedError;
     findings.push({
       code: 'ArtifactNamingOff',
       path: ARCHIVE_TOP,
-      message: `扫描根不可枚举：${ARCHIVE_TOP}（${e.code ?? e.message}）`,
+      message: `扫描根不可枚举：${ARCHIVE_TOP}（${err.code ?? err.message}）`,
     });
     return res;
   }
 
-  const rootFiles = [];
+  const rootFiles: string[] = [];
   // D10 再锚定用的读取器：按仓内相对路径解析、进程内缓存（同一文件被多份产物引用只读一次）；
   // 越出根 / 读不到一律给 null，让 S2 按原码报（EvidencePathOutside / EvidenceNotFound）
-  const textCache = new Map();
-  const readForRelocate = (rel) => {
-    if (textCache.has(rel)) return textCache.get(rel);
-    let text = null;
+  const textCache = new Map<string, string | null>();
+  const readForRelocate = (rel: string): string | null => {
+    if (textCache.has(rel)) return textCache.get(rel) ?? null;
+    let text: string | null = null;
     try {
       const abs = resolve(root, rel);
       if (abs === root || abs.startsWith(root + sep)) text = readFileSync(abs, 'utf8');
@@ -113,7 +133,7 @@ export function runObservationGate() {
     textCache.set(rel, text);
     return text;
   };
-  const relocate = (doc) => relocateEvidence(doc, { read: readForRelocate });
+  const relocate: Relocate = (doc) => relocateEvidence(doc, { read: readForRelocate }) as ReturnType<Relocate>;
   // git 前置探测（R5）：非 0 / spawn error / 超时 → RepoRootUnresolved（fail-closed）
   const pre = runGit(root, ['rev-parse', '--is-inside-work-tree']);
   const gitUsable = !pre.error && pre.status === 0;
@@ -194,15 +214,16 @@ export function runObservationGate() {
   // 过程根不存在 → processPairs 0、不报码（与 ⑤ 段同口径）；存在但不可读 → RepoRootUnresolved。
   const processRoot = join(root, '.session', 'reviews');
   if (existsSync(processRoot)) {
-    let procEntries;
+    let procEntries: DirEntry[];
     try {
       procEntries = readdirSync(processRoot, { withFileTypes: true });
     } catch (e) {
+      const err = e as CodedError;
       procEntries = [];
       findings.push({
         code: 'RepoRootUnresolved',
         path: '',
-        message: `过程根不可读：${PROCESS_TOP}（${e.code ?? e.message}）`,
+        message: `过程根不可读：${PROCESS_TOP}（${err.code ?? err.message}）`,
       });
     }
     for (const entry of procEntries) {
@@ -211,10 +232,11 @@ export function runObservationGate() {
       try {
         names = readdirSync(join(processRoot, entry.name));
       } catch (e) {
+        const err = e as CodedError;
         findings.push({
           code: 'RepoRootUnresolved',
           path: '',
-          message: `过程目录不可读：${PROCESS_TOP}/${entry.name}（${e.code ?? e.message}）`,
+          message: `过程目录不可读：${PROCESS_TOP}/${entry.name}（${err.code ?? err.message}）`,
         });
         continue;
       }
