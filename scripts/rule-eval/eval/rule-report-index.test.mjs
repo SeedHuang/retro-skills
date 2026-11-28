@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { splitRow } from 'retro-skills-utils/markdown/rows'
+import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CLI = join(HERE, 'rule-report-index.mjs')

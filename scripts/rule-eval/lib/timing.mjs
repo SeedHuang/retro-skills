@@ -1,8 +1,8 @@
 // 计时打点：派发时写开始时间，回收时按开始时间算时长（spec §4.2 / §5.2）
 import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { readJson } from 'retro-skills-utils/fs/json'
-import { durationMsOf, safe, unionMs } from 'retro-skills-utils/timing'
+import { readJson } from '@seedhuang/retro-skills-utils/fs/json'
+import { durationMsOf, safe, unionMs } from '@seedhuang/retro-skills-utils/timing'
 
 export { durationMsOf, unionMs }
 
@@ -31,7 +31,7 @@ export function stampStart(base, key, meta = {}, now = new Date()) {
   return rec
 }
 
-// durationMsOf / safe / unionMs 的实现已迁至 retro-skills-utils/timing。
+// durationMsOf / safe / unionMs 的实现已迁至 @seedhuang/retro-skills-utils/timing。
 export const timingFileFor = (base, { modelId, roundId, kind, sessionId }) =>
   join(timingDir(base), safe(modelId), safe(roundId), safe(kind), `${safe(sessionId)}.json`)
 

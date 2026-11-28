@@ -17,8 +17,8 @@ import { formatRunId, isLegacyRunId, nextRunSeq, parseRunId } from '../lib/run-i
 import { isStrictRound, safeCurrentRoundId, sessionIdError, sessionStartedAt } from '../lib/session.mjs'
 // 交接件预检：answers.json 骨架与 --check 判定都走 handoff 单源
 import { checkSkeleton } from '../lib/handoff.mjs'
-import { fail, need, parseFlags, parseJsonFlag, isMainModule } from 'retro-skills-utils/cli/args'
-import { readJson, writeJson } from 'retro-skills-utils/fs/json'
+import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
+import { readJson, writeJson } from '@seedhuang/retro-skills-utils/fs/json'
 import { understandingDir as understandingDirOf, executionDir as executionDirOf } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
 import { rulesDir } from '../../../src/layout.mjs'

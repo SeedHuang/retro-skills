@@ -10,8 +10,8 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..', '..', '..', '..')
 // 共享库是 file: 依赖，副本仓也要能解析（render/policy 链会用到）
 const copyLib = (dst) => {
-  const src = join(REPO, 'node_modules', 'retro-skills-utils')
-  const to = join(dst, 'node_modules', 'retro-skills-utils')
+  const src = join(REPO, 'node_modules', '@seedhuang/retro-skills-utils')
+  const to = join(dst, 'node_modules', '@seedhuang/retro-skills-utils')
   mkdirSync(to, { recursive: true })
   cpSync(join(src, 'package.json'), join(to, 'package.json'))
   cpSync(join(src, 'dist'), join(to, 'dist'), { recursive: true })

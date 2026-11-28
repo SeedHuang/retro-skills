@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { listSeats, modelPathOf } from '../../../src/docgen/models/agents/source.mjs'
 import { kinds } from '../../../src/docgen/builders/agents/components/outputFormats.mjs'
 import { collectDocs, OUT } from '../../../src/docgen/builders/agents/ledger.mjs'
-import { splitRow, fenceMask } from 'retro-skills-utils/markdown/rows'
+import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 
 // spec §3 定版的 8 列 label 与 id（id 供校验按列对齐；label 供产物表头渲染）
 const SPEC8 = ['项', '核对内容', '判据', '类型', '结果', '理由', '适用性', '证据']

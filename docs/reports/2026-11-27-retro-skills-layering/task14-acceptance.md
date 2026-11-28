@@ -26,11 +26,21 @@
 | 兼容层清零：shim 文件不存在，`scripts-layout` 从 117 → **115** 个文件（差 2 = `scripts/common/lib/{json,cli}.mjs`） | `Test-Path src\docgen\render\index.mjs` → `False`；`node scripts/common/checks/check-scripts-layout.mjs` |
 | `export * from 'retro-skills-utils` 字面命中 1 处，是检查器自身的判据字符串 | `Select-String -Path scripts,src\*.mjs -Pattern "export \* from 'retro-skills-utils"` → `scripts\common\checks\check-legacy-paths.mjs:71` |
 
-## 3 Step 3：npm 版本切换（按用户决定挂起）
+## 3 Step 3：npm 版本切换（已完成，2026-11-28）
 
-`node -e` 读 `package.json` → `utils=file:../retro-skills-utils`。计划 `:739` 写的是「**用户发布后**，把 `file:` 改为 `^0.1.0`」，即发布是外部前置。2026-11-28 用户决定：本轮不发布、保持 `file:` 现状，Step 3 记为「待发布」不做。
+发布件：`@seedhuang/retro-skills-utils@0.1.0`（公开，registry 与 `npm pack` 均可取，74 文件 / 21.8 KB，所需子路径 `markdown`、`markdown/rows`、`fs/json`、`fs/atomic-write`、`cli/args` 的 `dist/*.js|d.ts` 都在包内）。
 
-已知语义（非缺陷）：`file:` 是相对路径，fresh clone 在装了同级 `retro-skills-utils` 目录的机器上可 `npm ci`，换机器会断。分发时的三条可选路径（未选）：`npm pack` 出 tarball 入仓 / git 依赖 / 发布 npm（`npm view retro-skills-utils` → E404，名字可用）。
+| 动作 | 明细 |
+|---|---|
+| 依赖声明 | `"retro-skills-utils": "file:../retro-skills-utils"` → `"@seedhuang/retro-skills-utils": "^0.1.0"`；`npm install` 后 `node_modules/@seedhuang/retro-skills-utils/dist/index.js` 存在，旧 `node_modules/retro-skills-utils` 已移除 |
+| import 规格 | 65 个文件由 `retro-skills-utils/…` 改为 `@seedhuang/retro-skills-utils/…`（含 `check-legacy-paths` 的 re-export 识别串与 `cli-gate.test.mjs` 的副本仓路径） |
+
+切换中暴露并修掉的 2 处问题：
+
+1. **正则被包名的 `/` 截断**：`check-plan.test.mjs:608` 的断言 `/from 'retro-skills-utils\/…'/` 机器改名后 `/` 未转义，直接 `SyntaxError: Invalid regular expression flags`（整个测试文件失败，用例数从 1584 掉到 1524）。已改为 `\/` 转义。
+2. **消费方用了库不存在的回调名**：`wrap-answer.mjs:192` 传 `parseFlags(argv, { onUnknown })`，而库的签名是 `{ booleanFlags, repeatable, onFlag }`——`onUnknown` 从未被调用，`--conclusion` 红线靠的是「未知旗标若无人回调就当普通旗标」的旧行为。切到发布版后 `TC-M3-07` 变红（报 `必须给 --elements` 而不是 `未知参数`）。已改为 `onFlag`。
+
+验证：`npm run check` → `# tests 1584` / `# fail 0` / `check 全部通过`；定向 3 个受影响文件 `ℹ tests 98 / pass 98 / fail 0`（`check-plan.test` + `wrap-answer.test` + `cli-gate.test`）。
 
 ## 4 Step 4：最终验收
 

@@ -15,8 +15,8 @@ import { checkGates } from '../../../src/docgen/models/rules/verify/gate-check.m
 import { stampStart } from '../lib/timing.mjs'
 // 交接件单源：理解度任务书与 answers.json 骨架由 handoff 生成，入口不另抄模板
 import { writeHandoff } from '../lib/handoff.mjs'
-import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from 'retro-skills-utils/markdown'
-import { readJson } from 'retro-skills-utils/fs/json'
+import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '@seedhuang/retro-skills-utils/markdown'
+import { readJson } from '@seedhuang/retro-skills-utils/fs/json'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
 import { rulesDir } from '../../../src/layout.mjs'

@@ -2,7 +2,7 @@
 // 供 rule-eval-session（抢锁/放锁）与 rule-eval-state（只读探针）共用；路径、TTL、判据不得在调用方另写一份。
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { readJson } from 'retro-skills-utils/fs/json'
+import { readJson } from '@seedhuang/retro-skills-utils/fs/json'
 
 /** 锁有效期：超时即视为僵死锁（两个消费者共用同一阈值） */
 export const TTL_MS = 120 * 60 * 1000

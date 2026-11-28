@@ -13,7 +13,7 @@ if (maybePrintHelp(SPECS['check-gate-record'], import.meta.url)) process.exit(0)
 import { readFileSync, readdirSync, existsSync, realpathSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { splitRow, fenceMask } from 'retro-skills-utils/markdown/rows'
+import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 import { STAMP_DIR_NAME_RE } from '../../common/lib/stamp-dir-name.mjs'
 import { loadDevWorkflow, ConfigError } from '../lib/config.mjs'
 export const RECORD_DIR = 'docs/devworkflows'

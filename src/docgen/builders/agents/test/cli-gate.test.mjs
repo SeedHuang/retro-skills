@@ -14,8 +14,8 @@ const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { en
 // 共享库是 file: 依赖，副本仓也要能解析 render 兼容层。
 // 另带 `src/layout.mjs`（产物目录单源，根由自身位置推导）：它在 cli.mjs 的 import 闭包里。
 const copyLib = (dst) => {
-  const src = 'node_modules/retro-skills-utils';
-  const to = join(dst, 'node_modules', 'retro-skills-utils');
+  const src = 'node_modules/@seedhuang/retro-skills-utils';
+  const to = join(dst, 'node_modules', '@seedhuang/retro-skills-utils');
   mkdirSync(to, { recursive: true });
   cpSync(join(src, 'package.json'), join(to, 'package.json'));
   cpSync(join(src, 'dist'), join(to, 'dist'), { recursive: true });

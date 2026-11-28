@@ -9,7 +9,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync } from 
 import { join, resolve, relative } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { isMainModule } from 'retro-skills-utils/cli/args'
+import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO } from '../../common/lib/repo-root.mjs'
 import { rulesDir } from '../../../src/layout.mjs'
 const ANNOTATIONS = join(REPO, 'data', 'quality', '.inspector-annotations.json')

@@ -1,5 +1,5 @@
 // 空插件夹具（A8）：只声明一个类型与一个段，验证 infra 扩展点无需改动。
-import { h1, para } from 'retro-skills-utils/markdown'
+import { h1, para } from '@seedhuang/retro-skills-utils/markdown'
 
 export const kind = {
   name: 'demo',

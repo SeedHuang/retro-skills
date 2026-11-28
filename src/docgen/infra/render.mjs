@@ -2,7 +2,7 @@
 // 不补尾换行（D5）；段返回非数组直接 InvalidArgs，未知类型直接失败（不兜底）。
 import { loadModel, loadShared } from './load.mjs'
 import { detect } from './types.mjs'
-import { renderBlocks } from 'retro-skills-utils/markdown'
+import { renderBlocks } from '@seedhuang/retro-skills-utils/markdown'
 
 function fail(code, message, exitCode) {
   const e = new Error(message ?? code)

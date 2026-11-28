@@ -61,14 +61,14 @@ if (phase === 'live') {
       violations.push(`${shim}: 兼容层缺失`);
       continue;
     }
-    if (!readFileSync(p, 'utf8').includes("from 'retro-skills-utils")) {
-      violations.push(`${shim}: 不是 retro-skills-utils 的 re-export`);
+    if (!readFileSync(p, 'utf8').includes("from '@seedhuang/retro-skills-utils")) {
+      violations.push(`${shim}: 不是 @seedhuang/retro-skills-utils 的 re-export`);
     }
   }
   for (const file of files) {
     const rel = relative(root, file).replace(/\\/g, '/');
     if (SELF.includes(rel)) continue;
-    if (!readFileSync(file, 'utf8').includes("export * from 'retro-skills-utils")) continue;
+    if (!readFileSync(file, 'utf8').includes("export * from '@seedhuang/retro-skills-utils")) continue;
     if (!SHIMS.includes(rel)) violations.push(`${rel}: 未登记的兼容层（只允许 SHIMS 清单）`);
   }
 } else {

@@ -1,12 +1,12 @@
 // 账本解析库（spec §4/§5 前置）：只做结构解析，不做语义判断、不写盘。
-// 表格切分与围栏掩码复用 `retro-skills-utils/markdown/rows` 的唯一实现，不在本文件另写一份。
+// 表格切分与围栏掩码复用 `@seedhuang/retro-skills-utils/markdown/rows` 的唯一实现，不在本文件另写一份。
 //
 // 口径（spec §12 D5/D9）：
 //   - `scanned` = 成功解析的数据行数，不含表头、分隔行、说明与小节行；仅表头时 = 0
 //   - `skipped` = 列数与表头不符的数据行数（坏行），坏行不进 rows
 //   - `line` 为 1-based 物理行号；BOM 与 CRLF 在解析前归一化，不改变行号
-import { splitRow, fenceMask } from 'retro-skills-utils/markdown/rows'
-import { normalizeText } from 'retro-skills-utils/text/normalize'
+import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
+import { normalizeText } from '@seedhuang/retro-skills-utils/text/normalize'
 
 export { normalizeText }
 

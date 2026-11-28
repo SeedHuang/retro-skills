@@ -6,7 +6,7 @@ if (maybePrintHelp(SPECS['check-model-prose'], import.meta.url)) process.exit(0)
 // 适用 rule / agent / skill 模型（只扫 <kind>/jsons/<id>/index.json）。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { isMainModule } from 'retro-skills-utils/cli/args'
+import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO as REPO_IMPORT } from '../lib/repo-root.mjs'
 export const REPO = REPO_IMPORT
 // 说明键：出现即违规（原始问题就是 `definitions[].meaning`）

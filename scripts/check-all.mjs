@@ -25,7 +25,7 @@ import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen
 import { kinds } from '../src/docgen/builders/agents/components/outputFormats.mjs'
 import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check-shared-changes.mjs'
 import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.mjs'
-import { splitRow, fenceMask } from 'retro-skills-utils/markdown/rows'
+import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 // 生成物目录名单源（不要在本文件写 'output' 字面：布局一改，下面的生成前置门就会检查旧路径）
 import { ARTIFACTS_DIR_NAME } from '../src/layout.mjs'
 // ⑥ 段（观察产物门禁）与 ② 段 skip 守卫的判据单源：本文件只调用，不内联文案
@@ -279,7 +279,7 @@ if (c.error) {
 // 单源在 scripts/common/lib/scan.mjs；此处只保留别名，避免两份字面量漂移
 const MD_SKIP_DIRS = DEFAULT_SKIP_DIRS
 
-// 表格单元格切分 = retro-skills-utils/markdown/rows 的共享单源（反引号跨度内的竖线是字面量）
+// 表格单元格切分 = @seedhuang/retro-skills-utils/markdown/rows 的共享单源（反引号跨度内的竖线是字面量）
 // 为什么不再在本文件留一份：与执行力度矩阵守卫的 splitRow 逻辑完全一致（2026-10-20 归一化逐行比对
 // 19 行仅差注释/分号/空格 + 全仓 6653 条表格行实跑输出 0 条不一致），两份实现必然漂移 → 合成一份。
 // 改动切分口径时改 markdown-rows.mjs 一处，本文件与那边自动同步。
@@ -289,7 +289,7 @@ const isDelim = c => c.length > 0 && c.every(x => /^:?-{1,}:?$/.test(x))
 // 放宽到 GFM 的无首竖线写法会把正文里含 `|` 的行大量误判成表格（本 session 实测过 5 条假阳）
 const TABLE_ROW_RE = /^\s*\|/
 
-// 围栏掩码 fenceMask 也是共享单源（retro-skills-utils/markdown/rows）：
+// 围栏掩码 fenceMask 也是共享单源（@seedhuang/retro-skills-utils/markdown/rows）：
 // 「围栏内内容算不算结构」只能有一个口径——本文件的 markdown 机械检查与 A 组结构检查若各写一份，
 // 同一份卡会在两处得出相反结论。语义（含未闭合围栏的处理）见该文件注释。
 

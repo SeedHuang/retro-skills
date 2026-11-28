@@ -28,8 +28,8 @@ import { DEFAULT_STALE_AFTER_SEC, SLOT_LIMIT, acquireSlot, releaseSlot } from '.
 import { appendDeviation, appendDeviationOnce } from '../lib/deviations.mjs'
 import { formatRunId, nextRunSeq, parseRunId } from '../lib/run-id.mjs'
 import { currentRoundId, isStrictRound, safeCurrentRoundId, sessionIdError, sessionInterval, sessionStartedAt } from '../lib/session.mjs'
-import { fail, need, parseFlags, parseJsonFlag, isMainModule } from 'retro-skills-utils/cli/args'
-import { readJson, writeJson } from 'retro-skills-utils/fs/json'
+import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
+import { readJson, writeJson } from '@seedhuang/retro-skills-utils/fs/json'
 import { executionDir as executionDirOf, evalRunPointer, ruleDataDir } from '../lib/paths.mjs'
 import { rulesDir } from '../../../src/layout.mjs'
 // 共用件下沉（2026-11-27）：错误构造 / 旗标解析 → lib/cli.mjs；JSON 读写 → lib/json.mjs；

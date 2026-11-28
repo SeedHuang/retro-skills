@@ -4,7 +4,7 @@
 import { existsSync, realpathSync } from 'node:fs'; // Ruling S12 例外
 import { resolve, relative, isAbsolute, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareBuffers, diffSet } from 'retro-skills-utils/diff';
+import { compareBuffers, diffSet } from '@seedhuang/retro-skills-utils/diff';
 
 export { compareBuffers, diffSet };
 
@@ -15,7 +15,7 @@ function fail(code, fields = {}) {
   throw e;
 }
 
-// compareBuffers / diffSet 的实现已迁至 retro-skills-utils/diff。
+// compareBuffers / diffSet 的实现已迁至 @seedhuang/retro-skills-utils/diff。
 
 // ImpureRender 静态扫描：render 模块图固定，源码级禁止任何 fs 模块导入。
 // 运行时探针无法 patch node:fs/promises 的 ESM 命名导出（实测 read-only、configurable=false），

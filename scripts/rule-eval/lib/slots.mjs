@@ -6,8 +6,8 @@ import { appendDeviation } from './deviations.mjs'
 import { formatSpecSha } from './format-spec.mjs'
 import { roundIdFromExecDir } from './session.mjs'
 import { sleepSync } from './proc-lock.mjs'
-import { fail } from 'retro-skills-utils/cli/args'
-import { readJson } from 'retro-skills-utils/fs/json'
+import { fail } from '@seedhuang/retro-skills-utils/cli/args'
+import { readJson } from '@seedhuang/retro-skills-utils/fs/json'
 
 export const SLOT_LIMIT = 4
 export const DEFAULT_STALE_AFTER_SEC = 600

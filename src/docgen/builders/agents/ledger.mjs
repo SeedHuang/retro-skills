@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { outputFormats, kinds } from './components/outputFormats.mjs'
-import { h1, h2, para, notes, bullets, blank, raw, renderBlocks, tableLines } from 'retro-skills-utils/markdown'
+import { h1, h2, para, notes, bullets, blank, raw, renderBlocks, tableLines } from '@seedhuang/retro-skills-utils/markdown'
 
 const DIR = path.dirname(fileURLToPath(import.meta.url))
 export const ROOT = path.resolve(DIR, '..', '..', '..', '..')

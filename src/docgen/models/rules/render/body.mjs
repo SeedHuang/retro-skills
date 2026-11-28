@@ -1,5 +1,5 @@
 // rule 正文装配（spec §7.3）：返回 Block[]；尾换行由末尾 blank() 承载（D5 / I4）
-import { h1, blank, para, notes, bullets } from 'retro-skills-utils/markdown'
+import { h1, blank, para, notes, bullets } from '@seedhuang/retro-skills-utils/markdown'
 import { renderTrigger, renderObligation, renderGloss } from '../types/schema.mjs'
 
 export function renderBody(rule) {

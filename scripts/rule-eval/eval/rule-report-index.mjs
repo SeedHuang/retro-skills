@@ -6,8 +6,8 @@ if (maybePrintHelp(SPECS['rule-report-index'], import.meta.url)) process.exit(0)
 // 用法：node scripts/rule-eval/eval/rule-report-index.mjs --dir docs/reports/evaluation/rule/<stamp>-<rule>-four-dim
 import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { md, link } from 'retro-skills-utils/markdown'
-import { readJsonIf } from 'retro-skills-utils/fs/json'
+import { md, link } from '@seedhuang/retro-skills-utils/markdown'
+import { readJsonIf } from '@seedhuang/retro-skills-utils/fs/json'
 function parseArgs(argv) {
   const o = { minModels: 3 }
   for (let i = 0; i < argv.length; i += 1) {

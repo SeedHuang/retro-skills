@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { renderModel, renderText } from '../render.mjs'
-import { h1, para } from 'retro-skills-utils/markdown'
+import { h1, para } from '@seedhuang/retro-skills-utils/markdown'
 
 function fixture(model, over = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'infra-render-'))

@@ -39,9 +39,9 @@ export const coldRepo = ({ mutate = null, args = ['gate'], verify = null, env = 
     if (existsSync(srcDir)) cpSync(srcDir, join(copy, 'output', sub), { recursive: true })
   }
   // 共享库是 file: 依赖，默认在 node_modules（.gitignore 内）；副本仓也要能解析 render 兼容层。
-  const libSrc = join(REPO, 'node_modules', 'retro-skills-utils')
+  const libSrc = join(REPO, 'node_modules', '@seedhuang/retro-skills-utils')
   if (existsSync(libSrc)) {
-    const libDst = join(copy, 'node_modules', 'retro-skills-utils')
+    const libDst = join(copy, 'node_modules', '@seedhuang/retro-skills-utils')
     mkdirSync(libDst, { recursive: true })
     cpSync(join(libSrc, 'package.json'), join(libDst, 'package.json'))
     cpSync(join(libSrc, 'dist'), join(libDst, 'dist'), { recursive: true })

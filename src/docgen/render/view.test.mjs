@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { table, tableLines, renderTableLines, toLines, RenderError } from 'retro-skills-utils/markdown'
-import { text, bold, italic, inlineCode, link, code, hr, renderDocument, md, h1, para, blank } from 'retro-skills-utils/markdown'
-import { splitRow } from 'retro-skills-utils/markdown/rows'
+import { table, tableLines, renderTableLines, toLines, RenderError } from '@seedhuang/retro-skills-utils/markdown'
+import { text, bold, italic, inlineCode, link, code, hr, renderDocument, md, h1, para, blank } from '@seedhuang/retro-skills-utils/markdown'
+import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows'
 
 test('table 缺省 compact、末尾单换行', () => {
   assert.equal(table({ headers: ['a', 'b'], rows: [['1', '2']] }), '| a | b |\n|---|---|\n| 1 | 2 |\n')

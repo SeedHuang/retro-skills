@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { splitRow } from 'retro-skills-utils/markdown/rows';
+import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 import { validateArtifact, writeObservation } from './artifact.mjs';
 import { validateObservation, checkPrerequisites, renderObservation, checkRendered } from './checks.mjs';
 import { checkEvidence } from './evidence.mjs';

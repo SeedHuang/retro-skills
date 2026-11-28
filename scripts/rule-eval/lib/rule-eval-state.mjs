@@ -6,7 +6,7 @@ import { basename, join } from 'node:path'
 import { checkQuestions } from '../../../src/docgen/models/rules/verify/question-check.mjs'
 import { reportRoundDirs } from './report-dirs.mjs'
 import { lockIsLive, lockPath, readLockFile } from './proc-lock.mjs'
-import { readJson, readJsonSafe as readJsonIf } from 'retro-skills-utils/fs/json'
+import { readJson, readJsonSafe as readJsonIf } from '@seedhuang/retro-skills-utils/fs/json'
 import { ruleDataDir } from './paths.mjs'
 import { ruleDocPath, rulesDir } from '../../../src/layout.mjs'
 

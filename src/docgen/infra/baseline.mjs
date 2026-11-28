@@ -1,7 +1,7 @@
 // infra/baseline.mjs —— 模型基线生成/比对（spec §4.5）
 // 基线是快照里 kind.baseline.fields 指定的键；缺失或不等一律 Mismatch（1）。
 import { existsSync } from 'node:fs'
-import { writeFileAtomic } from 'retro-skills-utils/fs/atomic-write'
+import { writeFileAtomic } from '@seedhuang/retro-skills-utils/fs/atomic-write'
 import { join } from 'node:path'
 import { dataRoot, loadModel, readAux, readJson } from './load.mjs'
 import { renderModel } from './render.mjs'

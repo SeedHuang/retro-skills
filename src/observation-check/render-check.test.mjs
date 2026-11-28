@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { renderObservation, checkRendered, findBrokenTable } from './checks.mjs';
 import { writeObservation, validateArtifact } from './artifact.mjs';
 import { docBase, evidenceLines, makeDir, IDS } from './fixtures.mjs';
-import { splitRow } from 'retro-skills-utils/markdown/rows';
+import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 
 const tmp = makeDir();
 test.after(() => tmp.dispose());

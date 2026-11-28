@@ -8,8 +8,8 @@ import { dirname, join, resolve } from 'node:path'
 import { readAnchorText } from '../lib/fact-check.mjs'
 import { ANCHOR_FORM_HINT, anchorFormOk } from '../lib/anchor-form.mjs'
 import { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha } from '../lib/format-spec.mjs'
-import { fail, need, isMainModule, parseFlags } from 'retro-skills-utils/cli/args'
-import { readJson } from 'retro-skills-utils/fs/json'
+import { fail, need, isMainModule, parseFlags } from '@seedhuang/retro-skills-utils/cli/args'
+import { readJson } from '@seedhuang/retro-skills-utils/fs/json'
 import { executionDir } from '../lib/paths.mjs'
 import { REPO as REPO_IMPORT } from '../../common/lib/repo-root.mjs'
 import { rulesDir } from '../../../src/layout.mjs'
@@ -189,7 +189,8 @@ export const tokenEstimateOf = (promptChars, completionChars) =>
 
 /** 本文件的旗标解析：全部取值（无布尔开关），`--conclusion*` 是红线（不代写结论），其余口径单源在 lib/cli.mjs */
 const parseElementFlags = (argv) => parseFlags(argv, {
-  onUnknown: (bare, raw) => {
+  // 库的口径是「每个 --xxx 都回调」（onFlag）；用不存在的 onUnknown 会静默失效，红色就会被绕过
+  onFlag: (bare, raw) => {
     if (bare.startsWith('conclusion')) {
       throw fail(2, `未知参数：${raw}；不代写结论（红线见 scripts/rule-eval/eval/wrap-answer.mjs:4-5）`)
     }

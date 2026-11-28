@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderByName } from '../../src/docgen/builders/agents/components/renderByName.mjs';
-import { splitRow, fenceMask } from 'retro-skills-utils/markdown/rows';
+import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows';
 import { agentsDir } from '../layout.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');

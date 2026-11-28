@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { h1, h2, h3, para, notes, bullets, ordered, blank, raw, renderBlocks } from 'retro-skills-utils/markdown'
+import { h1, h2, h3, para, notes, bullets, ordered, blank, raw, renderBlocks } from '@seedhuang/retro-skills-utils/markdown'
 import { kind as ruleKind } from '../models/rules/kind.mjs'
 import { renderText } from '../infra/render.mjs'
 
