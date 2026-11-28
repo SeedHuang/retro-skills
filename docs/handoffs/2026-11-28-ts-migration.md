@@ -9,7 +9,28 @@
 | HEAD | `541c1e09`；工作树：2 个未提交修改（`docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md`、`…-design-testcase.md`，均为本次交接前修的 markdown 表格列数）+ 本交接文件本身未跟踪（`docs/handoffs/2026-11-28-ts-migration.md`） |
 | 验证基线 | `npm run typecheck` 0 错误（exit 0）+ `npm run build` 成功（exit 0）+ `npm run check`：`# tests 1584` / `# pass 1582` / `# fail 0` / `# skipped 2` / 末行 `check 全部通过`（17:37 实跑） |
 | 继任自 | 无（本 session 首份 TS 化交接） |
-| 状态 | 可直开工（1 个开工第一问：A-1 运行方式，见「开放问题」） |
+| 状态 | **已完成（2026-11-28 收口）**：见下方「收口结果」，本文件转为历史记录 |
+
+## 收口结果（2026-11-28）
+
+| 项 | 结果 |
+|---|---|
+| AC-1 | `src/` 178 个 `.ts` / **0 个 `.mjs`**（`Get-ChildItem src -Recurse -Filter *.mjs` = 0） |
+| 批次 | S1 护栏 + S2a…S2l 共 13 个提交（每批 ≤60 改动文件、单批可 `git revert`、提交信息含状态名） |
+| 终态门禁 | `scripts/check-all.mjs` ①d：`src/**/*.mjs` ≠ 0 即红（不依赖 budget 文件；负例实测红） |
+| 预算 | `data/ts-migration-budget.json`：`current = S8`、`batches.S8 = 0` |
+| 导出面 | `src/index.ts` 45 个导出（layout / docgen / 执行矩阵 / 观察门禁 / 评审账本） |
+| A-9 | `npm run build` exit 0；`dist/index.js` 相对说明符已重写为 `.js`（`rewriteRelativeImportExtensions` 生效） |
+| AC-9 | `scripts/` 内 `from '…../src/…mjs'` = 0；`'src/…mjs'` 裸路径 = 0（两条 `rg` 均 0 命中） |
+| AC-13 | `data/` 的 4 处白名单（answers.json 2 条答案键 + respondent-architect 2 处负数用例）未改 |
+| 生成物 | 19 份 `output/**` sha256 与 `data/ts-baseline.json` 全一致（`files=19 bad=0`） |
+| 范围守卫 | `scope-sweep --json` hits = 297 = 基线 |
+| 门禁 | `npm run check` 末行 `check 全部通过`；`# tests 1584` / `# fail 0` |
+
+**过程中确定的偏离**：批次按「依赖闭包」重划为 12 批（plan 附录 B），原「子树 = 批」在 TS7016 下不可执行。
+
+**遗留（不影响门禁，供后续处理）**：`src/docgen/builders/agents/policy/definitions/commands.ts` 之外仍有若干**注释/产出文案**写着旧 `.mjs` 路径（`review-ledger/scripts/run-pilot.ts` 生成的报告正文、`rate.ts` 用法注释、`rule-report.mjs` 的指纹说明标签）；`data/…/eval/answers.json` 的 `numberCommand` 仍 `import('./src/…/source.mjs')`（属 AC-13 白名单，未改）。
+
 
 ## 项目定位
 
