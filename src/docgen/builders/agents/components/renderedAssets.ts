@@ -13,10 +13,10 @@ export function renderedRuleAssets() {
 }
 
 /** 显式落盘（只有 `generate --kind rule --name <名> --apply` 会调；gate 只比对不写） */
-export function writeRenderedRule(name) {
+export function writeRenderedRule(name: string) {
   return writeArtifact(ruleKind, name, renderText(ruleKind, name))
 }
 
-export function renderRenderedRule(name) {
+export function renderRenderedRule(name: string) {
   return renderText(ruleKind, name)
 }

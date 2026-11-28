@@ -27,7 +27,7 @@ import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check
 import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.ts'
 import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 // 生成物目录名单源（不要在本文件写 'output' 字面：布局一改，下面的生成前置门就会检查旧路径）
-import { ARTIFACTS_DIR_NAME } from '../src/layout.mjs'
+import { ARTIFACTS_DIR_NAME } from '../src/layout.ts'
 // ⑥ 段（观察产物门禁）与 ② 段 skip 守卫的判据单源：本文件只调用，不内联文案
 import { runObservationGate, formatGateLine } from '../src/observation-check/gate-run.mjs'
 import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../src/observation-check/card-exempt.mjs'

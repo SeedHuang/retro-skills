@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 import { validateArtifact, writeObservation } from './artifact.mjs';
 import { validateObservation, checkPrerequisites, renderObservation, checkRendered } from './checks.mjs';
-import { checkEvidence } from './evidence.mjs';
+import { checkEvidence } from './evidence.ts';
 import { IDS, docBase, evidenceLines, makeDir } from './fixtures.mjs';
 
 const tmp = makeDir();

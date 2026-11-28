@@ -1,7 +1,7 @@
 // 结构化产物校验 + 渲染：机器校验 JSON，markdown 只是视图
 import { splitRow, escapeCell, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows';
 import { MD_BANNER, MD_TITLE, MD_OPEN_SECTION, MD_NONE, MD_ITEMS_HEADER, MD_OPEN_HEADER } from './md-format.ts';
-import { checkEvidence } from './evidence.mjs';
+import { checkEvidence } from './evidence.ts';
 import { tableLines } from '@seedhuang/retro-skills-utils/markdown';
 
 // 判定三值（S-C spec §11.1 R4：改为 export——加性导出、零行为变化，供跨包相等断言消费）

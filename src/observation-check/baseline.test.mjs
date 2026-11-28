@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { repoRoot } from './evidence.mjs';
+import { repoRoot } from './evidence.ts';
 
 const ROOT = repoRoot();
 const DIR = join(ROOT, 'src/observation-check');

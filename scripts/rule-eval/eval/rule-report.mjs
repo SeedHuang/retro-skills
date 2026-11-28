@@ -33,7 +33,7 @@ import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { readJson, readJsonIf, readJsonSafe, writeJson as writeJsonFileRaw } from '@seedhuang/retro-skills-utils/fs/json'
 import { evalRunPointer, ruleDataDir as ruleDataDirOf } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { rulesDir, ruleDocPath } from '../../../src/layout.mjs'
+import { rulesDir, ruleDocPath } from '../../../src/layout.ts'
 export const REPO_ROOT = REPO
 export function locateConfig(root, rule) {
   const common = join(root, 'data', 'docgen', 'models', 'rules', 'evals', 'common')

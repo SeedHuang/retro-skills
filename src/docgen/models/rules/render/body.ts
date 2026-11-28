@@ -26,7 +26,9 @@ interface RuleView {
   renderMeta?: boolean
 }
 
-export function renderBody(rule: RuleView): Block[] {
+// infra 侧按 kind 声明的最小面调段函数（M 为 `Record<string, unknown>`）；渲染只读 rule 模型的几个键
+export function renderBody(M: Record<string, unknown>): Block[] {
+  const rule = M as RuleView
   const glosses = rule.assert.flatMap((a, i) => (a.gloss ?? []).map((g) => ({ g, no: i + 1 })))
   const blocks = [
     h1(rule.title),

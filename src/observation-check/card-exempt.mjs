@@ -1,7 +1,7 @@
 // F-24 存量 15 张角色卡豁免窗口登记件（纯函数，无 IO）。
 // 到期 = S4 首次重生成落地时把 EXPIRY_LANDED 置 true（spec §11.8）；本文件不校验角色卡内容（R7）。
-// 2026-11-28（Task 12）：卡面生成物落 `output/agents/`，路径形态取 `src/layout.mjs` 单源。
-import { agentCardPath } from '../layout.mjs';
+// 2026-11-28（Task 12）：卡面生成物落 `output/agents/`，路径形态取 `src/layout.ts` 单源。
+import { agentCardPath } from '../layout.ts';
 
 export const EXEMPT_CARDS = [
   'detective-observer',

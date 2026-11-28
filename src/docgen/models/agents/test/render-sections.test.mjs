@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { renderModel, typeOf } from '../render/index.mjs'
+import { renderModel, typeOf } from '../render/index.ts'
 import { sections, makeHelpers } from '../render/sections.ts'
 import { MODELS_DIR, listSeats, modelWithShared, renderSeatText } from '../source.mjs'
 import { join } from 'node:path'

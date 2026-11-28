@@ -10,7 +10,7 @@ import { fail, isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { readJsonSafe } from '@seedhuang/retro-skills-utils/fs/json'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { rulesDir } from '../../../src/layout.mjs'
+import { rulesDir } from '../../../src/layout.ts'
 
 function parseArgs(argv) {
   const o = { root: REPO, rules: null, json: false, staleness: 'mtime' }

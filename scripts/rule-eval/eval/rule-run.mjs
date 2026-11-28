@@ -21,7 +21,7 @@ import { fail, need, parseFlags, parseJsonFlag, isMainModule } from '@seedhuang/
 import { readJson, writeJson } from '@seedhuang/retro-skills-utils/fs/json'
 import { understandingDir as understandingDirOf, executionDir as executionDirOf } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { rulesDir } from '../../../src/layout.mjs'
+import { rulesDir } from '../../../src/layout.ts'
 export const ATTEMPT_KINDS = ['normal', 'prompt_edit', 'ablation', 'stability', 'spec_cascade']
 /** 计入 3 次预算的尝试种类（spec §3.4：只有 prompt_edit 计入；normal 是常规运行，也占一次运行） */
 const BUDGETED_KINDS = new Set(['normal', 'prompt_edit'])

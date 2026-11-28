@@ -7,7 +7,7 @@ import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '
 
 // S2 静态红线（baseline.test.mjs A05）：本目录的测试文件不得出现角色卡目录的字面量。
 // 故路径按段拼装——拼出的值仍逐字等于判据要求的形态，断言语义不变。
-// 2026-11-28（Task 12）：卡面生成物目录改由 `src/layout.mjs` 给出（output 下的 agents 子目录）。
+// 2026-11-28（Task 12）：卡面生成物目录改由 `src/layout.ts` 给出（output 下的 agents 子目录）。
 const CARD_DIR = ['output', 'agents', ''].join('/');
 const CARD_PATH_RE = new RegExp(`^${CARD_DIR}[a-z0-9-]+\\.md$`);
 const cell = (name) => `${CARD_DIR}${name}.md`;

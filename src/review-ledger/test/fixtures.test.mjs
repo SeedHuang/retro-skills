@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../../../src/docgen/models/agents/source.mjs'
-import { parseLedger } from '../lib/parse.mjs'
+import { parseLedger } from '../lib/parse.ts'
 import { verifyLedger } from '../verify.mjs'
 
 const SCRIPT = fileURLToPath(new URL('../scripts/make-fixtures.mjs', import.meta.url))

@@ -21,8 +21,8 @@ export function readScenarioRecords(text: string = readFileSync(PATTERN_TABLE, '
   return map;
 }
 
-// 单场景评级（现算，不持久化）
-export function rateScenario(scenario: string, text: string) {
+// 单场景评级（现算，不持久化）；取数文本缺省同 `readScenarioRecords`（读模式表）
+export function rateScenario(scenario: string, text: string = readFileSync(PATTERN_TABLE, 'utf8')) {
   const records = readScenarioRecords(text);
   const hit = records.get(scenario);
   if (!hit) return null;

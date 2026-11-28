@@ -2,7 +2,7 @@
 // 对应 TC-13 / TC-14 / TC-19 / TC-20 / TC-21 的解析层前置。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseLedger, normalizeText, triStateOf } from '../lib/parse.mjs'
+import { parseLedger, normalizeText, triStateOf } from '../lib/parse.ts'
 
 const HEAD = '| 项 | 核对内容 | 判据 | 类型 | 结果 | 理由 | 适用性 | 证据 |'
 const DELIM = '|---|---|---|---|---|---|---|---|'

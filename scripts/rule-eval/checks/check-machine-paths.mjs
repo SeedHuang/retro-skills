@@ -8,7 +8,7 @@ import { join, relative } from 'node:path'
 import { walkFiles } from '../../common/lib/scan.mjs'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { rulesDir as rulesOut } from '../../../src/layout.mjs'
+import { rulesDir as rulesOut } from '../../../src/layout.ts'
 
 export const MACHINE_PATH_RE = /(?<![A-Za-z0-9])[A-Za-z]:[\\/]/
 

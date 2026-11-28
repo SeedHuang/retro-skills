@@ -7,7 +7,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { parseArgs } from './args.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { renderModel } from '../../../src/docgen/models/agents/render/index.mjs'
+import { renderModel } from '../../../src/docgen/models/agents/render/index.ts'
 const ENGINE = join(REPO, 'data', 'docgen', 'models', 'agents')
 const { positional, flags } = parseArgs(process.argv.slice(2), ['out', 'shared'])
 const modelPath = positional[0]

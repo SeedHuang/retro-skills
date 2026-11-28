@@ -12,7 +12,7 @@ import { fail, need, isMainModule, parseFlags } from '@seedhuang/retro-skills-ut
 import { readJson } from '@seedhuang/retro-skills-utils/fs/json'
 import { executionDir } from '../lib/paths.mjs'
 import { REPO as REPO_IMPORT } from '../../common/lib/repo-root.mjs'
-import { rulesDir } from '../../../src/layout.mjs'
+import { rulesDir } from '../../../src/layout.ts'
 
 // 要素键 / 格式说明 / 格式指纹的单源在 lib/format-spec.mjs；此处只 re-export，既有 import 路径不变
 export { ELEMENT_KEYS, FORMAT_SPEC, formatSpecSha }

@@ -8,10 +8,10 @@ import { join, resolve, dirname, relative, isAbsolute, basename } from 'node:pat
 import { fileURLToPath } from 'node:url';
 import { listSeats, isSeat, renderSeatText, modelWithShared, collectModelFindings } from '../models/agents/source.mjs';
 import { BASELINE_RULES, agentPaths, renderBaseline } from './agents/components/baseline.mjs';
-import { agentsDir, rulesDir, agentCardPath, ruleDocPath } from '../../layout.mjs';
+import { agentsDir, rulesDir, agentCardPath, ruleDocPath } from '../../layout.ts';
 import { compareBuffers, checkEnvironment } from './agents/components/compare.ts';
 import { renderByName } from './agents/components/renderByName.mjs';
-import { RENDERED_RULES, renderedRuleAssets, renderRenderedRule } from './agents/components/renderedAssets.mjs';
+import { RENDERED_RULES, renderedRuleAssets, renderRenderedRule } from './agents/components/renderedAssets.ts';
 import { validatePolicy } from './agents/components/validatePolicy.ts';
 import { exitCodeFor } from './cli/exitCodes.ts';
 import { parseArgs, VALUE, BOOL } from './cli/args.ts';

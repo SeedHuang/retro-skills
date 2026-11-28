@@ -8,7 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../../src/docgen/models/agents/source.mjs'
 import { kinds } from '../../src/docgen/builders/agents/components/outputFormats.ts'
-import { findTables, normalizeKey, parseLedger, triStateOf } from './lib/parse.mjs'
+import { findTables, normalizeKey, parseLedger, triStateOf } from './lib/parse.ts'
 
 const VERDICTS = new Set(['hit', 'miss', 'na'])
 const PROV_KEYS = ['命令=', '退出码=', '首行=', '时刻=']

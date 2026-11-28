@@ -8,10 +8,10 @@
 import { listSeats } from '../../../models/agents/source.mjs';
 import { kind as ruleKind } from '../../../models/rules/kind.ts';
 import { publishedIds } from '../../../infra/artifacts.ts';
-import { agentCardPath, ruleDocPath } from '../../../../layout.mjs';
+import { agentCardPath, ruleDocPath } from '../../../../layout.ts';
 
 // rule 清单不再写死：条数与内容一律由 rules.json 派生（新增 = 在 rules.json 加 id，代码零改动）
-// 2026-11-28（Task 12）：生成物落 `output/rules`，路径形态取 `src/layout.mjs` 单源。
+// 2026-11-28（Task 12）：生成物落 `output/rules`，路径形态取 `src/layout.ts` 单源。
 export const BASELINE_RULES = publishedIds(ruleKind).map((id) => ruleDocPath(id));
 
 // 单席角色卡路径的唯一派生式（`agentPaths()` 与 `collectCardFindings` 的 `finding.file` 共用；

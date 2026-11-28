@@ -11,7 +11,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, resolve, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { rulesDir, ruleDocPath } from '../../../src/layout.mjs'
+import { rulesDir, ruleDocPath } from '../../../src/layout.ts'
 
 const ROOT = REPO
 const RULES = rulesDir(ROOT)

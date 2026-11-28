@@ -21,7 +21,7 @@ export const agentsDir = (root = REPO) => join(artifactsRoot(root), 'agents');
 export const rulesDir = (root = REPO) => join(artifactsRoot(root), 'rules');
 
 /** 仓内相对路径：`output/agents/<seat>.md` */
-export const agentCardPath = (seat) => `${ARTIFACTS_DIR_NAME}/agents/${seat}.md`;
+export const agentCardPath = (seat: string) => `${ARTIFACTS_DIR_NAME}/agents/${seat}.md`;
 
 /** 仓内相对路径：`output/rules/<id>.md` */
-export const ruleDocPath = (id) => `${ARTIFACTS_DIR_NAME}/rules/${id}.md`;
+export const ruleDocPath = (id: string) => `${ARTIFACTS_DIR_NAME}/rules/${id}.md`;

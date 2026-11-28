@@ -5,7 +5,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { validateObservation, renderObservation, checkRendered, findBrokenTable } from './checks.mjs';
-import { repoRoot } from './evidence.mjs';
+import { repoRoot } from './evidence.ts';
 
 // 目的地硬编码正则（不留配置项 / 环境变量 / skip 开关）
 const PROCESS_DIR_RE = /^\.session\/reviews\/[^/]+\/observation-r\d+(-[ab])?\.(json|md)$/;

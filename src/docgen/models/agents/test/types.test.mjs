@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { expandModel } from '../source.mjs'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
-import { validateModel } from '../types/index.mjs'
+import { validateModel } from '../types/index.ts'
 
 test('types/base：三席真实模型字段校验零错误', () => {
   assert.deepEqual(ReviewerModel.validate(expandModel('reviewer-backend')), [])

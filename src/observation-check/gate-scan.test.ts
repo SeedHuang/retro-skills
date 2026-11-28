@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALLOWED_FILE_RE, STOCK_DIR_WHITELIST, STOCK_FILE_WHITELIST, scanReviewDir } from './gate-scan.ts';
 
-const codesOf = (dir, files) => scanReviewDir(dir, files).map((c) => c.code);
+const codesOf = (dir: string, files: string[]) => scanReviewDir(dir, files).map((c) => c.code);
 
 test('G03 ArtifactMissing：无产物且不在存量白名单（允许类文件不误报）', () => {
   assert.deepEqual(codesOf('2026-10-20-0000-no-obs', ['progress.md']), ['ArtifactMissing']);

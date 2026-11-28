@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { parseLedger } from '../lib/parse.mjs'
+import { parseLedger } from '../lib/parse.ts'
 
 const SCRIPT = fileURLToPath(new URL('../scripts/make-fixtures.mjs', import.meta.url))
 const FILL = fileURLToPath(new URL('../fill.mjs', import.meta.url))

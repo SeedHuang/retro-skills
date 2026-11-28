@@ -11,7 +11,7 @@ import { verifyModel } from '../../../infra/verify.ts'
 import { casesOf } from '../verify/checks.ts'
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..', '..')
-const projectionOf = (id) => {
+const projectionOf = (id: string) => {
   for (const p of [join(REPO, 'output', 'rules', `${id}.md`), join(REPO, 'data', 'docgen', 'models', 'rules', 'golden', `${id}.md`)]) {
     if (existsSync(p)) return p
   }
@@ -27,7 +27,8 @@ test('5/5 渲染与迁移前投影逐字节相等', () => {
 test('编号义务 = assert.length，合计 15', () => {
   let total = 0
   for (const id of listIds(kind)) {
-    const m = loadModel(kind, id)
+    // 模型顶层 `assert`：数据侧是义务数组，`loadModel` 的视图按记录给出，故按数组视图取用
+    const m = loadModel(kind, id) as { assert: unknown[] }
     const n = (renderText(kind, id).match(/^\d+\. /gm) ?? []).length
     assert.equal(n, m.assert.length, id)
     total += m.assert.length

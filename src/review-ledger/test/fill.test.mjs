@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { modelWithShared } from '../../../src/docgen/models/agents/source.mjs'
 import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.ts'
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows'
-import { parseLedger } from '../lib/parse.mjs'
+import { parseLedger } from '../lib/parse.ts'
 import { buildSkeleton, applyStates, mergeRows, fillText, stamp } from '../fill.mjs'
 
 const MODEL = modelWithShared('reviewer-audit')

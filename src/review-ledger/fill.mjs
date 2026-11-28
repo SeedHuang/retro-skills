@@ -17,7 +17,7 @@ import { makeHelpers } from '../../src/docgen/models/agents/render/sections.ts'
 import { kinds } from '../../src/docgen/builders/agents/components/outputFormats.ts'
 import { collectDocs, renderTemplate } from '../../src/docgen/builders/agents/ledger.ts'
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows'
-import { findTables, normalizeText, parseLedger } from './lib/parse.mjs'
+import { findTables, normalizeText, parseLedger } from './lib/parse.ts'
 
 const SHARED = JSON.parse(readFileSync(path.join(MODELS_DIR, '_shared.json'), 'utf8'))
 

@@ -58,7 +58,8 @@ export function casesOf(kind: KindDecl, id: string) {
   return (tc.cases ?? []).map((c, index) => ({ rule: model.id, index, expect: c.expect, got: judge(model, c.input!) }))
 }
 
-export function checks(ctx: RuleCheckContext) {
+/** 校验入口：本函数只读 kind / id / isPublished 三项（其余键由 gate 侧上下文提供） */
+export function checks(ctx: Pick<RuleCheckContext, 'kind' | 'id' | 'isPublished'>) {
   const out: { code: string; message: string }[] = []
   const tc = readAux(ctx.kind, ctx.id, 'testcase') as TestcaseView | null
   if (!tc) {
@@ -83,8 +84,9 @@ export function checks(ctx: RuleCheckContext) {
   return out
 }
 
-/** kindChecks（spec §6.5）：A9 条数/总量预算 + A10 共享片段复制（承接面不排除目录） */
-export function kindChecks(ctx: RuleCheckContext) {
+/** kindChecks（spec §6.5）：A9 条数/总量预算 + A10 共享片段复制（承接面不排除目录）
+ *  本函数只读 kind / publishedIds / renderText / rel 四项（gate 侧上下文按这四项给齐） */
+export function kindChecks(ctx: Pick<RuleCheckContext, 'kind' | 'publishedIds' | 'renderText' | 'rel'>) {
   const out: { code: string; message: string; file?: string }[] = []
   const published = ctx.publishedIds
   if (published.length > 9) out.push({ code: 'RuleCountOverBudget', message: `published=${published.length} > 9` })

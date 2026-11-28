@@ -5,12 +5,12 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderByName } from '../../src/docgen/builders/agents/components/renderByName.mjs';
 import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows';
-import { agentsDir } from '../layout.mjs';
+import { agentsDir } from '../layout.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // 阶段 1（2026-11-05）：annotations 随 `rules/` 退役迁到 `data/quality/`
 const ANNOTATIONS = join(ROOT, 'data', 'quality', '.inspector-annotations.json');
-// 2026-11-28（Task 12）：角色卡生成物落 `output/agents/`（路径单源 `src/layout.mjs`）
+// 2026-11-28（Task 12）：角色卡生成物落 `output/agents/`（路径单源 `src/layout.ts`）
 const AGENTS_DIR = agentsDir(ROOT);
 
 // AI 判的 10 键（A 语义 2 + B 4 + C 4）——键命名 = `agent 卡名:判定项名`

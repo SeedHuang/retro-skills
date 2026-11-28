@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { checkSharedChanges, parseLedger } from './shared-changes/check-shared-changes.ts';
 import { readSharedDefinitions } from './shared-items.ts';
 
+// finding 视图：源码 finding 带索引签名（各条判据字段不同，值取 unknown），用例按字段名读证
+interface FindingView { code: string; [key: string]: unknown }
+
 test('台账现状：三件套齐全 + 登记与权威载体当前定义一致 → 通过', () => {
   const { ok, findings } = checkSharedChanges();
   assert.equal(ok, true, JSON.stringify(findings));
@@ -11,7 +14,7 @@ test('台账现状：三件套齐全 + 登记与权威载体当前定义一致 �
 
 test('台账覆盖全部 5 个共享项', () => {
   const { records } = checkSharedChanges();
-  const items = new Set(records.map((r) => r.item));
+  const items = new Set(records!.map((r) => r.item));
   for (const item of readSharedDefinitions().keys()) {
     assert.ok(items.has(item), `台账缺共享项：${item}`);
   }
@@ -32,7 +35,7 @@ test('台账解析：跳过表头与分隔行', () => {
 });
 
 test('缺「改前版 / 改后版 / 用户确认」任一件 → SharedChangeIncomplete', () => {
-  const COL = { 改前版: [2, 'before'], 改后版: [3, 'after'], 用户确认: [4, 'confirmed'] };
+  const COL: Record<string, [number, string]> = { 改前版: [2, 'before'], 改后版: [3, 'after'], 用户确认: [4, 'confirmed'] };
   for (const [label, [col, field]] of Object.entries(COL)) {
     const cells = ['2026-10-20', '来源覆盖④', '前', '后', '用户确认', 'refs'];
     cells[col] = '';
@@ -57,7 +60,7 @@ test('登记的改后版与权威载体当前定义不一致 → SharedDefinitio
     '|---|---|---|---|---|---|',
     `| 2026-10-20 | 来源覆盖④ | ${def} | 登记成了别的版本 | 用户确认 | refs |`,
   ].join('\n');
-  const { findings } = checkSharedChanges({ ledgerText: text });
+  const { findings }: { findings: FindingView[] } = checkSharedChanges({ ledgerText: text });
   const hit = findings.find((f) => f.code === 'SharedDefinitionMismatch' && f.item === '来源覆盖④');
   assert.ok(hit, '登记的改后版 ≠ 权威载体当前定义必须报 SharedDefinitionMismatch');
   assert.equal(hit.registered, '登记成了别的版本');
@@ -93,7 +96,7 @@ test('乱序追加：更晚日期的未落地变更排在中间，也不得被�
   const rows = [...defs].map(([item, def]) => `| 2026-10-19 | ${item} | 前-${item} | ${def} | 用户确认 | refs |`);
   // 插在最前面：10-20 的变更把「改后版」写成尚未落地的版本
   rows.unshift('| 2026-10-20 | 来源覆盖④ | 前 | 未落地的新版 | 用户确认 | refs |');
-  const { ok, findings } = checkSharedChanges({ ledgerText: [...LEDGER_HEADER, ...rows].join('\n') });
+  const { ok, findings }: { ok: boolean; findings: FindingView[] } = checkSharedChanges({ ledgerText: [...LEDGER_HEADER, ...rows].join('\n') });
   assert.equal(ok, false, '按日期最新那条与当前定义不一致时必须报红');
   const hit = findings.find((f) => f.code === 'SharedDefinitionMismatch' && f.item === '来源覆盖④');
   assert.ok(hit);
@@ -103,7 +106,7 @@ test('乱序追加：更晚日期的未落地变更排在中间，也不得被�
 test('日期非 YYYY-MM-DD → SharedChangeBadDate', () => {
   const defs = [...readSharedDefinitions()];
   const rows = defs.map(([item, def], i) => `| ${i === 0 ? '2026/10/20' : '2026-10-20'} | ${item} | 前 | ${def} | 用户确认 | refs |`);
-  const { findings } = checkSharedChanges({ ledgerText: [...LEDGER_HEADER, ...rows].join('\n') });
+  const { findings }: { findings: FindingView[] } = checkSharedChanges({ ledgerText: [...LEDGER_HEADER, ...rows].join('\n') });
   const hit = findings.find((f) => f.code === 'SharedChangeBadDate');
   assert.ok(hit, '非法日期必须报红，否则「取最新」的排序依据不可信');
   assert.equal(hit.date, '2026/10/20');

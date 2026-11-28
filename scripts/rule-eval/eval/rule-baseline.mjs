@@ -11,7 +11,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { rulesDir } from '../../../src/layout.mjs'
+import { rulesDir } from '../../../src/layout.ts'
 const ANNOTATIONS = join(REPO, 'data', 'quality', '.inspector-annotations.json')
 const TERMS = join(REPO, 'data', 'docgen', 'models', 'rules', 'vocab', 'observable-terms.json')
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex').toUpperCase()

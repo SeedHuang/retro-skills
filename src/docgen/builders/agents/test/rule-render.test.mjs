@@ -8,7 +8,7 @@ import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { coldRepo, runCli } from './support/card-fixtures.ts'
-import { RENDERED_RULES, renderedRuleAssets } from '../components/renderedAssets.mjs'
+import { RENDERED_RULES, renderedRuleAssets } from '../components/renderedAssets.ts'
 import { kind as ruleKind } from '../../../models/rules/kind.ts'
 import { renderText } from '../../../infra/render.ts'
 

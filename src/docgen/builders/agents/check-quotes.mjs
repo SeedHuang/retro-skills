@@ -5,7 +5,7 @@
 // 语料归档到 < 2 条时仍会经测试面变红（没有专项报码）；耦合与张力登记在 `docs/after/` 那条（带触发条件）。
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { checkEvidence, repoRoot } from '../../../observation-check/evidence.mjs'
+import { checkEvidence, repoRoot } from '../../../observation-check/evidence.ts'
 import { ARTIFACT_RE } from '../../../observation-check/gate-scan.ts'
 import { walkFiles } from '../../../../scripts/common/lib/scan.mjs'
 

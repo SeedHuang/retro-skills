@@ -19,7 +19,7 @@ import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLine
 import { readJson } from '@seedhuang/retro-skills-utils/fs/json'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { rulesDir } from '../../../src/layout.mjs'
+import { rulesDir } from '../../../src/layout.ts'
 /** --root 只给测试与迁移用：默认落本仓 */
 let ROOT = REPO
 export function ruleDir(ruleId) {

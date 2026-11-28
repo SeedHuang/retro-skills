@@ -2,7 +2,7 @@
 // 编写者 / 独立性声明：senior-sdet 子代理，全新上下文；≠ spec 作者、≠ 施工者
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { personalActions, renderCard, renderReadme } from './render.mjs';
+import { personalActions, renderCard, renderReadme } from './render.ts';
 import { SEATS, SHARED_ACTIONS } from './data.ts';
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 

@@ -12,14 +12,14 @@ const N = BASELINE_RULES.length + agentPaths().length;
 const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
 
 // 共享库是 file: 依赖，副本仓也要能解析 render 兼容层。
-// 另带 `src/layout.mjs`（产物目录单源，根由自身位置推导）：它在 cli.mjs 的 import 闭包里。
+// 另带 `src/layout.ts`（产物目录单源，根由自身位置推导）：它在 cli.mjs 的 import 闭包里。
 const copyLib = (dst) => {
   const src = 'node_modules/@seedhuang/retro-skills-utils';
   const to = join(dst, 'node_modules', '@seedhuang/retro-skills-utils');
   mkdirSync(to, { recursive: true });
   cpSync(join(src, 'package.json'), join(to, 'package.json'));
   cpSync(join(src, 'dist'), join(to, 'dist'), { recursive: true });
-  cpSync('src/layout.mjs', join(dst, 'src', 'layout.mjs'));
+  cpSync('src/layout.ts', join(dst, 'src', 'layout.ts'));
 };
 
 test('generate --check 缺省 = rule + agent 两清单全遍历（NF-2）：全部席已拆槽且渲染 == 现卡 → exit 0 + baseline N/N', () => {

@@ -4,13 +4,17 @@ import { fileURLToPath } from 'node:url'
 import { expand } from '../verify-models.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from './derived.ts'
 
+// ── 类型面：模型视图取类型类 `matches` 的入参（形状随类型类走，不另写第二份）──
+/** 模型视图：三张类型表的 `matches` 共用同一份视图 */
+type ModelView = NonNullable<Parameters<typeof ReviewerModel.matches>[0]>
+
 export const MODELS = [ReviewerModel, AuditorModel, RespondentModel]
 
-export function detectAll(m) {
+export function detectAll(m: ModelView) {
   return MODELS.filter((C) => C.matches(m))
 }
 
-export function validateModel(m) {
+export function validateModel(m: ModelView) {
   const hits = detectAll(m)
   if (hits.length === 0) return { type: null, errors: ['MODEL_TYPE_UNKNOWN'] }
   if (hits.length > 1) return { type: null, errors: ['MODEL_TYPE_CONFLICT:' + hits.map((c) => c.typeName).join(',')] }
@@ -27,6 +31,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (!f.isDirectory() || f.name.startsWith('_')) continue
     const m = expand(join(dir, f.name, 'index.json'))
     const { type, errors } = validateModel(m)
-    console.log(`${m.id.padEnd(22)} [${type}] ${errors.length ? 'ERR ' + errors.slice(0, 3).join(';') : 'OK'}`)
+    // 顶层 `id`：数据侧是字符串（`SeatModel` 视图未声明该键，故按记录视图取）
+    const id = (m as Record<string, unknown>).id as string
+    console.log(`${id.padEnd(22)} [${type}] ${errors.length ? 'ERR ' + errors.slice(0, 3).join(';') : 'OK'}`)
   }
 }

@@ -7,7 +7,7 @@ import { ARTIFACT_RE, scanReviewDir } from './gate-scan.ts';
 import { validateArtifact } from './artifact.mjs';
 import { relocateEvidence } from './relocate.ts';
 import { REGISTERED_IDS } from './registered-ids.ts';
-import { repoRoot } from './evidence.mjs';
+import { repoRoot } from './evidence.ts';
 import { walkFiles } from '../../scripts/common/lib/scan.mjs';
 
 const GATE_PREFIX = '⑥ 观察产物门禁：扫描 ';

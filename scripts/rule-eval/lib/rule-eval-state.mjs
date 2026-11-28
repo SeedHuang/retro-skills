@@ -8,7 +8,7 @@ import { reportRoundDirs } from './report-dirs.mjs'
 import { lockIsLive, lockPath, readLockFile } from './proc-lock.mjs'
 import { readJson, readJsonSafe as readJsonIf } from '@seedhuang/retro-skills-utils/fs/json'
 import { ruleDataDir } from './paths.mjs'
-import { ruleDocPath, rulesDir } from '../../../src/layout.mjs'
+import { ruleDocPath, rulesDir } from '../../../src/layout.ts'
 
 const isFile = (p) => existsSync(p) && statSync(p).isFile()
 const isDir = (p) => existsSync(p) && statSync(p).isDirectory()
@@ -20,7 +20,7 @@ const safeName = (s) => String(s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-')
 
 /** rule 数据目录：本库与既有调用方按 (root, rule) 取参，路径实现在 lib/paths.mjs */
 export const DATA_ROOT = (root, rule) => ruleDataDir(rule, root)
-// 2026-11-28（Task 12）：规则投影生成物落 `output/rules/<id>.md`（路径单源 `src/layout.mjs`）
+// 2026-11-28（Task 12）：规则投影生成物落 `output/rules/<id>.md`（路径单源 `src/layout.ts`）
 export const RULE_FILE = (root, rule) => join(rulesDir(root), `${rule}.md`)
 
 /** 四个产物目录（证据只认这些目录下的模型子目录） */

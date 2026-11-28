@@ -9,11 +9,14 @@ import { readSharedDefinitions, SHARED_MARKERS } from './shared-items.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-function cloneBuckets() {
+// 桶视图：`BUCKETS` 的元素（克隆后同形），用例按名字查找时不接受缺项
+type BucketView = { name: string; items: string[] };
+
+function cloneBuckets(): BucketView[] {
   return BUCKETS.map((b) => ({ name: b.name, items: [...b.items] }));
 }
-function bucketOf(list, name) {
-  return list.find((b) => b.name === name);
+function bucketOf(list: BucketView[], name: string): BucketView {
+  return list.find((b) => b.name === name)!;
 }
 
 test('五桶枚举齐全：allShared / 两两 shared ×3 / 独有', () => {
@@ -80,7 +83,7 @@ test('TC-005 负例：共享项判定定义行被复制进第二个载体 → Sh
   const { findings } = checkBuckets(cloneBuckets(), { carriers });
   const hit = findings.find((f) => f.code === 'SharedBodyDuplicated' && f.item === '来源覆盖④');
   assert.ok(hit, '共享项定义行复制到第二载体必须报 SharedBodyDuplicated');
-  assert.ok(hit.sites.includes(CARRIER_FILES.skill));
+  assert.ok((hit.sites as string[]).includes(CARRIER_FILES.skill));
 });
 
 test('TC-006 负例：某类 checklist 缺项 → MissingBucket', () => {
@@ -98,7 +101,7 @@ test('TC-008 负例（独有项误入共享桶 / 共享项降为独有）→ Buc
   bucketOf(buckets, 'skillAndRuleShared').items.push('A7');   // 独有项误入共享桶
   const shared = bucketOf(buckets, 'skillAndRuleShared');
   const rule = bucketOf(buckets, 'rule 独有');
-  rule.items.push(shared.items.find((i) => i === '来源覆盖④'));   // 共享项降为 rule 独有
+  rule.items.push(shared.items.find((i) => i === '来源覆盖④')!);   // 共享项降为 rule 独有
   shared.items = shared.items.filter((i) => i !== '来源覆盖④');
   const { findings } = checkBuckets(buckets);
   const wrong = findings.filter((f) => f.code === 'BucketMismatch');

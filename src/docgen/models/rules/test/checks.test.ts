@@ -16,14 +16,24 @@ function box() {
   return dir
 }
 
-const ctxOf = (dir, over = {}) => ({
+// 夹具上下文：kindChecks 只读 kind / publishedIds / renderText / rel，其余键按同形补齐
+interface CtxView {
+  kind: typeof kind
+  ids: string[]
+  publishedIds: string[]
+  modelOf: () => Record<string, unknown>
+  renderText: () => string
+  rel: (abs: string) => string
+}
+
+const ctxOf = (dir: string, over: Partial<CtxView> = {}): CtxView => ({
   // 夹具：数据根落在箱内（vocab 与 jsons 同级），不指向真实 data/docgen
   kind: { ...kind, dir, dataDir: 'jsons', repoRoot: dir },
   ids: ['a'],
   publishedIds: ['a'],
   modelOf: () => ({}),
   renderText: () => 'x'.repeat(120),
-  rel: (abs) => relative(dir, abs).replace(/\\/g, '/'),
+  rel: (abs: string) => relative(dir, abs).replace(/\\/g, '/'),
   ...over,
 })
 

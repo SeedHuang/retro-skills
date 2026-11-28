@@ -25,7 +25,7 @@ export const ALLOWLIST = [
   { file: 'src/review-ledger/scripts/run-pilot.mjs', reason: '诊断脚本；产物是一次性研究记录（M8）' },
   { file: 'scripts/common/checks/check-markdown-generation.mjs', reason: '扫描器自身；黑名单模式以字符串形式存在（自指）' },
   { file: 'src/docgen/models/agents/render/sections.ts', reason: 'agent 卡输出受 baseline 逐字节锁定；迁移需同批更新 baseline（M12）' },
-  { file: 'src/observation-check/render.mjs', reason: 'S2 遗留席位 README 渲染副本；删除/迁移属 S2 修订（M13）' },
+  { file: 'src/observation-check/render.ts', reason: 'S2 遗留席位 README 渲染副本；删除/迁移属 S2 修订（M13）' },
   { file: 'src/docgen/builders/agents/components/specTestCaseGate.ts', reason: '不同域模板数据渲染，待单独评估（PRD §5.2）' },
   { file: 'bak_skill/rule-inspector/scripts/gen-rule-checklist.mjs', reason: '已归档复盘套件；取回运行时再迁（M9）' },
   { file: 'bak_skill/managing-lessons-store/scripts/lessons.mjs', reason: '已归档复盘套件（M10）' },

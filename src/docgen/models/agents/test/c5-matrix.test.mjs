@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { VALUE_CHECKS } from '../types/base.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
 import { sections, makeHelpers } from '../render/sections.ts'
-import { renderModel } from '../render/index.mjs'
+import { renderModel } from '../render/index.ts'
 import { verify } from '../verify-models.ts'
 import { MODELS_DIR, modelWithShared } from '../source.mjs'
 

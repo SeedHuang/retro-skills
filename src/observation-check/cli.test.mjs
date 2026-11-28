@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateArtifact, writeObservation } from './artifact.mjs';
 import { renderObservation, checkRendered } from './checks.mjs';
-import { repoRoot } from './evidence.mjs';
+import { repoRoot } from './evidence.ts';
 import { docBase, evidenceLines, makeDir, IDS } from './fixtures.mjs';
 
 const ROOT = repoRoot();
