@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { boundaryFacts, decideWrite, decideCommand, visibility, commandGroupsOfModel } from '../../../builders/agents/policy/boundaryInterpreter.mjs';
-import { boundaryRules } from '../../../builders/agents/policy/definitions/boundaryRules.mjs';
-import * as PTH from '../../../builders/agents/policy/definitions/paths.mjs';
-import * as CMD from '../../../builders/agents/policy/definitions/commands.mjs';
-import { writeScopes } from '../../../builders/agents/policy/definitions/writeScopes.mjs';
-import { SEATS } from '../../../builders/agents/policy/definitions/seats.mjs';
+import { boundaryRules } from '../../../builders/agents/policy/definitions/boundaryRules.ts';
+import * as PTH from '../../../builders/agents/policy/definitions/paths.ts';
+import * as CMD from '../../../builders/agents/policy/definitions/commands.ts';
+import { writeScopes } from '../../../builders/agents/policy/definitions/writeScopes.ts';
+import { SEATS } from '../../../builders/agents/policy/definitions/seats.ts';
 import { renderBoundary } from '../../../builders/agents/components/renderBoundary.mjs';
 import { MODELS_DIR, modelWithShared } from '../source.mjs';
 

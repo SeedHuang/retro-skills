@@ -1,13 +1,13 @@
 // 边界规则解释器（spec `2026-11-13-boundary-logic-interpreter-design.md` §4）。
 // 纯函数：只依赖定义层 + 席位模型入参，不读盘、不 import 渲染层（保持 build 依赖方向）。
 // 四类逻辑各一个入口：写判定 / 命令判定 / 检测可见性 / 越权处置义务；`boundaryFacts` 供渲染层取槽值。
-import { boundaryRules } from './definitions/boundaryRules.mjs';
-import { SEAT_POLICY } from './seat-policy.mjs';
-import { writeScopes } from './definitions/writeScopes.mjs';
-import * as PTH from './definitions/paths.mjs';
-import * as CMD from './definitions/commands.mjs';
-import * as SEATS from './definitions/seats.mjs';
-import { isIgnored, matchesPattern } from '../components/ignoredPaths.mjs';
+import { boundaryRules } from './definitions/boundaryRules.ts';
+import { SEAT_POLICY } from './seat-policy.ts';
+import { writeScopes } from './definitions/writeScopes.ts';
+import * as PTH from './definitions/paths.ts';
+import * as CMD from './definitions/commands.ts';
+import * as SEATS from './definitions/seats.ts';
+import { isIgnored, matchesPattern } from '../components/ignoredPaths.ts';
 
 const hasOwn = (o, k) => Object.hasOwn(o, k);
 // 配置侧一律 `Object.hasOwn`：`__proto__` / `constructor` 回落 `__default__`（与渲染层同口径）

@@ -8,8 +8,8 @@ import { compareBuffers, diffSet } from '@seedhuang/retro-skills-utils/diff';
 
 export { compareBuffers, diffSet };
 
-function fail(code, fields = {}) {
-  const e = new Error(code);
+function fail(code: string, fields: Record<string, unknown> = {}): never {
+  const e = new Error(code) as Error & { code: string };
   e.code = code;
   Object.assign(e, fields);
   throw e;
@@ -22,14 +22,14 @@ function fail(code, fields = {}) {
 // 因此用静态扫描兜底：命中 fs / fs/promises 的导入语句即判 ImpureRender。
 const FS_IMPORT_RE = /(?:from\s*['"]|require\(\s*['"])(?:node:)?fs(?:\/promises)?['"]/;
 
-function isOutside(base, target) {
+function isOutside(base: string, target: string): boolean {
   const rel = relative(base, target);
   if (rel === '') return true;
   if (isAbsolute(rel)) return true;
   return rel === '..' || rel.startsWith(`..${sep}`);
 }
 
-function safeRealpath(path) {
+function safeRealpath(path: string): string {
   try {
     return realpathSync(path);
   } catch {
@@ -42,7 +42,7 @@ function safeRealpath(path) {
  * kind = 'input' → InvalidInputPath；kind = 'output' → InvalidOutputPath。
  * 返回解析后的绝对路径；越界直接抛错（exitCode 2）。
  */
-export function assertInside(root, input, kind = 'input') {
+export function assertInside(root: string, input: string, kind: 'input' | 'output' = 'input'): string {
   const code = kind === 'output' ? 'InvalidOutputPath' : 'InvalidInputPath';
   const abs = resolve(input);
   const resolvedRoot = resolve(root);
@@ -72,7 +72,7 @@ export function assertInside(root, input, kind = 'input') {
  * spec §6.2（按输入角色）：BOM → CR → 非法 UTF-8 → 末尾恰一个 \n。
  * generated 副本是比对对象，不预检。
  */
-export function checkEnvironment(buffer, role, path) {
+export function checkEnvironment(buffer: unknown, role: string, path?: string): null {
   if (role === 'generated') return null;
   if (!['target', 'template', 'baseline'].includes(role)) {
     fail('InvalidArgs', {
@@ -84,8 +84,8 @@ export function checkEnvironment(buffer, role, path) {
   }
 
   const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(String(buffer), 'utf8');
-  const error = (violation) => {
-    const fields = { violation, role, exitCode: 2 };
+  const error = (violation: string) => {
+    const fields: Record<string, unknown> = { violation, role, exitCode: 2 };
     if (path !== undefined) fields.path = path;
     fields.message = `EnvironmentEOL（violation=${violation}，role=${role}）`;
     fail('EnvironmentEOL', fields);
@@ -112,11 +112,17 @@ export function checkEnvironment(buffer, role, path) {
   return null;
 }
 
+// 运行时打补丁需要可变视图：node:fs 的 ESM 命名空间导出在类型上是只读的，补丁点只能按字典形态索引
+interface MutableFs {
+  [name: string]: unknown;
+  promises: Record<string, unknown>;
+}
+
 /**
  * spec §5.5：在 fn 执行期间替换 fs 读取 API；命中 forbiddenPaths → ImpureRender。
  * finally 恢复原函数（探针只包住 render，不包模板读取与比较）。
  */
-export async function withReadProbe(fn, forbiddenPaths = [], pureSources = []) {
+export async function withReadProbe<T>(fn: () => T | Promise<T>, forbiddenPaths: string[] = [], pureSources: string[] = []): Promise<T> {
   // 静态扫描先行：模块图的 fs 导入无法被运行时 patch 拦截（node:fs/promises 命名导出只读）。
   for (const source of pureSources) {
     if (FS_IMPORT_RE.test(source)) {
@@ -128,11 +134,11 @@ export async function withReadProbe(fn, forbiddenPaths = [], pureSources = []) {
     }
   }
 
-  const fsDefault = (await import('node:fs')).default;
+  const fsDefault = (await import('node:fs')).default as unknown as MutableFs;
   const forbidden = new Set(forbiddenPaths.map((item) => resolve(item)));
-  const originals = [];
+  const originals: [string, Function][] = [];
 
-  const checkPath = (path) => {
+  const checkPath = (path: unknown) => {
     if (typeof path !== 'string' && !(path instanceof URL)) return;
     const abs = path instanceof URL ? fileURLToPath(path) : resolve(path);
     if (forbidden.has(abs)) {
@@ -147,7 +153,7 @@ export async function withReadProbe(fn, forbiddenPaths = [], pureSources = []) {
   for (const name of ['readFileSync', 'openSync', 'readFile', 'open', 'createReadStream']) {
     const original = fsDefault[name];
     if (typeof original !== 'function') continue;
-    fsDefault[name] = function probed(path, ...rest) {
+    fsDefault[name] = function probed(this: unknown, path: unknown, ...rest: unknown[]) {
       checkPath(path);
       return original.call(this, path, ...rest);
     };
@@ -157,14 +163,14 @@ export async function withReadProbe(fn, forbiddenPaths = [], pureSources = []) {
   const promises = fsDefault.promises;
   const originalPromisesRead = promises && promises.readFile;
   if (typeof originalPromisesRead === 'function') {
-    promises.readFile = function probed(path, ...rest) {
+    promises.readFile = function probed(this: unknown, path: unknown, ...rest: unknown[]) {
       checkPath(path);
       return originalPromisesRead.call(this, path, ...rest);
     };
   }
   const originalPromisesOpen = promises && promises.open;
   if (typeof originalPromisesOpen === 'function') {
-    promises.open = function probed(path, ...rest) {
+    promises.open = function probed(this: unknown, path: unknown, ...rest: unknown[]) {
       checkPath(path);
       return originalPromisesOpen.call(this, path, ...rest);
     };

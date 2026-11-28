@@ -11,8 +11,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 
-const fail = (line) => { console.log(line); process.exit(1) }
-const usage = (line) => { console.log(line); process.exit(2) }
+const fail = (line: string) => { console.log(line); process.exit(1) }
+const usage = (line: string) => { console.log(line); process.exit(2) }
 
 // ID 形态（spec §11.2.5 口径 1）：三位 `TC-\d{3}`；`S[A-Z]*-` 前缀同时覆盖 `S3-TC-H06` 与本段自己的 `SB-TC-09`
 // （写成 `S\d+-TC-` 时后者取不到）。尾随 `(?!\d)` 防 `TC-0012` 被截成 `TC-001`。
@@ -23,7 +23,7 @@ const CONST_ARGS = new Set(['true', '1', "'1'", '"1"'])
 
 const USAGE = '（用法：--plan <plan.md> --testcase <testcase.md>）'
 const argv = process.argv.slice(2)
-const opt = { plan: '', testcase: '' }
+const opt: Record<string, string> = { plan: '', testcase: '' }
 for (let i = 0; i < argv.length; i += 1) {
   const a = argv[i]
   if (a !== '--plan' && a !== '--testcase') usage(`check-case-assert: 未知参数 ${a}${USAGE}`)
@@ -37,19 +37,19 @@ for (const k of ['plan', 'testcase']) {
   if (!existsSync(opt[k])) usage(`check-case-assert: ${opt[k]} 不存在（--${k}）`)
 }
 
-const readText = (p) => readFileSync(p, 'utf8').replace(/^\uFEFF/, '')
-const isTableLine = (l) => l.trim().startsWith('|')
-const isSeparator = (l) => {
+const readText = (p: string) => readFileSync(p, 'utf8').replace(/^\uFEFF/, '')
+const isTableLine = (l: string) => l.trim().startsWith('|')
+const isSeparator = (l: string) => {
   const cells = splitRow(l)
   return cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c))
 }
 
 // 口径 1：表头含「用例」且下一行是分隔行的那张表，逐行取第 1 列（单元格切分走 `splitRow`），按 ID 形态匹配后去重
-function planCaseIds(planText) {
+function planCaseIds(planText: string): string[] {
   const lines = planText.split(/\r?\n/)
   const head = lines.findIndex((l, i) => isTableLine(l) && splitRow(l).some((c) => c.includes('用例')) && isSeparator(lines[i + 1] ?? ''))
   if (head < 0) return []   // 取不到表 = ids 0，由空转守卫 exit 1（不是用法错）
-  const ids = []
+  const ids: string[] = []
   for (let i = head + 2; i < lines.length && isTableLine(lines[i]); i += 1) {
     const cell = splitRow(lines[i])[0] ?? ''
     const m = ID_RE.exec(cell)
@@ -61,17 +61,19 @@ function planCaseIds(planText) {
 const HEADING_RE = /^(#{1,6})\s+(.*)$/
 const TEST_RE = new RegExp(`test\\(\\s*['"\`](${ID_SRC})`)
 
+interface CaseBody { line: number; body: string }
+
 // 口径 2：`### <ID>` 起至下一个同级标题止；`test('<ID> …` 起至下一个 `test(` 止。同一 ID 取首个命中。
 // 围栏掩码走 `fenceMask`（同一份实现）：围栏内的行不参与「标题 / test(」判断，否则正文示例代码会把用例体截断。
-function caseBodies(tcText) {
+function caseBodies(tcText: string): Map<string, CaseBody> {
   const lines = tcText.split(/\r?\n/)
   const { mask } = fenceMask(lines)
-  const bodies = new Map()
+  const bodies = new Map<string, CaseBody>()
   for (let i = 0; i < lines.length; i += 1) {
     if (mask[i]) continue
     const t = lines[i].trim()
     const h = HEADING_RE.exec(t)
-    let id = null
+    let id: string | null = null
     let level = 0
     let fromTest = false
     if (h) {
@@ -98,7 +100,7 @@ function caseBodies(tcText) {
 }
 
 // `assert.<方法>(` 的配对右括号（跳过字符串字面量里的括号）
-function closingParen(text, open) {
+function closingParen(text: string, open: number): number {
   let depth = 0
   let quote = ''
   for (let i = open; i < text.length; i += 1) {
@@ -116,8 +118,8 @@ function closingParen(text, open) {
 }
 
 // 口径 3 的取数面：逐个 `assert.*` 调用取参数侧原文（trim 后再比 token）
-function assertArgs(text) {
-  const out = []
+function assertArgs(text: string): string[] {
+  const out: string[] = []
   const re = /assert\s*\.\s*[A-Za-z_$][\w$]*\s*\(/g
   let m
   while ((m = re.exec(text)) !== null) {
@@ -136,8 +138,8 @@ if (ids.length === 0) fail('check-case-assert: ids 0（取不到用例 ID：表�
 
 const bodies = caseBodies(readText(opt.testcase))
 
-const hollow = []
-const missing = []
+const hollow: { id: string; line: number }[] = []
+const missing: string[] = []
 let noassert = 0
 for (const id of ids) {
   const hit = bodies.get(id)

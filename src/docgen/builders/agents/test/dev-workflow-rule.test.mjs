@@ -3,7 +3,7 @@
 // 活载体（SKILL.md 的义务边界 + gate-record-template 的 R1–R9）由 dev-workflow-files.test.mjs 的 TC-A15 守护。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readRepo, readBakRule, ruleHeadings, ruleItems, ruleExceptionReport, ruleVerifyReport, ruleCopyReport, section } from './support/dev-workflow-checks.mjs';
+import { readRepo, readBakRule, ruleHeadings, ruleItems, ruleExceptionReport, ruleVerifyReport, ruleCopyReport, section } from './support/dev-workflow-checks.ts';
 
 // 阶段 1（2026-11-05）：该 rule 已退出 `rules/`，取留底原文段
 const RULE = 'docs/bak/rules/dev-workflow-mainline.md';

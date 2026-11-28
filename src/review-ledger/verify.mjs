@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../../src/docgen/models/agents/source.mjs'
-import { kinds } from '../../src/docgen/builders/agents/components/outputFormats.mjs'
+import { kinds } from '../../src/docgen/builders/agents/components/outputFormats.ts'
 import { findTables, normalizeKey, parseLedger, triStateOf } from './lib/parse.mjs'
 
 const VERDICTS = new Set(['hit', 'miss', 'na'])

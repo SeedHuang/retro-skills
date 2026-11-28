@@ -10,7 +10,7 @@ import {
   ROOT, readRepo, tableAt, diffStageCells, stageOrder, rowLoop, transitionReport, refsReport,
   missingSections, missingPowers, planGateReport, exitWordReport, section, inlineHeadings,
   bareReaderRefs, readBakRule,
-} from './support/dev-workflow-checks.mjs';
+} from './support/dev-workflow-checks.ts';
 
 const SKILL = 'skills/dev-workflow/SKILL.md';
 const PRD = 'docs/prd/20261024073606-dev-workflow-mainline/index.md';

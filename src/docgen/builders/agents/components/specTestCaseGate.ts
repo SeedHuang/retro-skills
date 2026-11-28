@@ -1,6 +1,42 @@
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+// 规则数据形状：`buildData()` 的产出，渲染与校验两侧共用
+interface RuleCriterion {
+  id?: string;
+  no?: number;
+  name?: string;
+  pass?: string;
+}
+
+interface RuleData {
+  [key: string]: unknown;
+  applicability: string;
+  polarity: string;
+  title: string;
+  sourceLine: string;
+  fourElements: Record<string, string>;
+  criteriaIntro: string;
+  criteria: RuleCriterion[];
+  examples: { positive: string[]; negative: string[] };
+  why: string;
+  scope: string;
+  conflict: string;
+  exceptions: string;
+  trigger: string[];
+  verification: string[];
+}
+
+// 块槽来源检查只看「有没有形」，入参按松散未知面取
+interface BlockSourceData {
+  [key: string]: unknown;
+  fourElements?: unknown;
+  criteria?: unknown;
+  examples?: unknown;
+  trigger?: unknown;
+  verification?: unknown;
+}
+
 export const TEMPLATE_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', 'templates', 'rule.md.tpl');
 
 export const TEMPLATE_H2S = [
@@ -93,7 +129,7 @@ export function buildData() {
   };
 }
 
-export function renderBlocks(data) {
+export function renderBlocks(data: RuleData): Record<string, string> {
   const four = data.fourElements;
   return {
     fourElements: [
@@ -134,18 +170,18 @@ const SCALAR_FIELDS = ['title', 'sourceLine', 'criteriaIntro', 'why', 'scope', '
 
 const FOUR_ELEMENT_KEYS = ['scope', 'condition', 'action', 'object'];
 
-function fail(code, fields) {
-  const err = new Error(code);
+function fail(code: string, fields: Record<string, unknown>): Error & { code: string } {
+  const err = new Error(code) as Error & { code: string };
   err.code = code;
   Object.assign(err, fields);
   return err;
 }
 
-function isBlank(value) {
+function isBlank(value: unknown): boolean {
   return typeof value !== 'string' || value.trim() === '' || value.trim() === 'TODO';
 }
 
-function hasBlockSource(data, key) {
+function hasBlockSource(data: BlockSourceData, key: string): boolean {
   switch (key) {
     case 'fourElements':
       return data.fourElements !== null && typeof data.fourElements === 'object';
@@ -162,7 +198,7 @@ function hasBlockSource(data, key) {
   }
 }
 
-export function assertTemplateClean(template) {
+export function assertTemplateClean(template: string) {
   const hit = TARGET_SIGNATURES.find((snippet) => template.includes(snippet));
   if (hit !== undefined) {
     throw fail('TemplateHardcoded', {
@@ -171,7 +207,7 @@ export function assertTemplateClean(template) {
     });
   }
   const lines = template.split('\n');
-  const allowed = (line) =>
+  const allowed = (line: string) =>
     line === '' ||
     line.startsWith('# ') ||
     line.startsWith('## ') ||
@@ -187,7 +223,7 @@ export function assertTemplateClean(template) {
   }
 }
 
-function lineNumberAt(text, index) {
+function lineNumberAt(text: string, index: number): number {
   let line = 1;
   for (let i = 0; i < index; i += 1) {
     if (text.charCodeAt(i) === 0x0a) line += 1;
@@ -195,7 +231,7 @@ function lineNumberAt(text, index) {
   return line;
 }
 
-function renderPlaceholder(data, key) {
+function renderPlaceholder(data: RuleData, key: string): string {
   if (!SCALAR_KEYS.has(key) && !BLOCK_KEYS.has(key)) {
     throw fail('MissingPlaceholder', { key });
   }
@@ -209,7 +245,7 @@ function renderPlaceholder(data, key) {
   return value;
 }
 
-export function render(data, template) {
+export function render(data: RuleData, template: string): string {
   let output = '';
   let cursor = 0;
   for (;;) {
@@ -233,7 +269,7 @@ export function render(data, template) {
   return output;
 }
 
-export function validateData(data) {
+export function validateData(data: RuleData): RuleData {
   if (!APPLICABILITY.has(data.applicability)) {
     throw fail('InvalidRuleType', { field: 'applicability', value: data.applicability });
   }
@@ -274,7 +310,7 @@ export function validateData(data) {
     seenIds.add(id);
   });
 
-  for (const field of ['positive', 'negative']) {
+  for (const field of ['positive', 'negative'] as const) {
     const list = data.examples && data.examples[field];
     if (!Array.isArray(list) || list.length === 0) {
       throw fail('MissingSlot', { slot: `examples.${field}` });
@@ -286,7 +322,7 @@ export function validateData(data) {
     });
   }
 
-  for (const field of ['trigger', 'verification']) {
+  for (const field of ['trigger', 'verification'] as const) {
     if (!Array.isArray(data[field]) || data[field].length === 0) {
       throw fail('MissingSlot', { slot: field });
     }

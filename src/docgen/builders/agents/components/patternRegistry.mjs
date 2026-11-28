@@ -2,8 +2,8 @@
 // 边界句 / 档位表不再在本文件存第二份（spec §3.6）：边界句由 `renderBoundary` 渲染、档位表 re-export `TIERS`。
 // 依赖方向：本文件 → 定义层 / 配置层 / 渲染层；`renderBoundary` 不反向 import 本文件（无初始化环）。
 import { TIERS, tierOfCapabilities } from '../policy/definitions/tiers.mjs';
-import { SEAT_NAMES } from '../policy/definitions/seats.mjs';
-import { SEAT_POLICY } from '../policy/seat-policy.mjs';
+import { SEAT_NAMES } from '../policy/definitions/seats.ts';
+import { SEAT_POLICY } from '../policy/seat-policy.ts';
 import { renderBoundary } from './renderBoundary.mjs';
 
 export const DOMAIN = '议会评审';

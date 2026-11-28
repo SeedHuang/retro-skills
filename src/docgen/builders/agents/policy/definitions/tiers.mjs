@@ -1,6 +1,6 @@
 // 档位表（spec §3.2，自 S5 下沉到定义层）：四档一个不少，值是**工具名**（不是 capability ID）。
 // `patternRegistry.tools` 必须是本对象的同一引用（re-export，不深拷贝、不改名）。
-import { capabilities } from './capabilities.mjs';
+import { capabilities } from './capabilities.ts';
 
 export const TIERS = {
   readOnly: ['Read', 'Glob', 'Grep'],

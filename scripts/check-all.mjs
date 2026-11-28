@@ -22,7 +22,7 @@ import { checkAgentFile } from '../src/execution-matrix/check-agent.mjs'
 import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.mjs'
 // 账本 kind 注册表与生成物清单：②.56 两条断言（assets 表头 == kind labels / 席位 kind 可解析）
 import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen/builders/agents/ledger.mjs'
-import { kinds } from '../src/docgen/builders/agents/components/outputFormats.mjs'
+import { kinds } from '../src/docgen/builders/agents/components/outputFormats.ts'
 import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check-shared-changes.mjs'
 import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.mjs'
 import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'

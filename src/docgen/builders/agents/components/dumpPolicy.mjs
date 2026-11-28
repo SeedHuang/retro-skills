@@ -3,12 +3,12 @@
 // 形状写死：`{ capabilities, tiers, commands, seatGroups, paths:{groups,patterns:{specPlan}}, detectionBlindSpots, artifacts, seats }`；
 // `commands` = 允许 3 组 ∪ 禁止 5 组 ∪ `seatGroups`；`seats` = 3 席 + `__default__`，每席 `{display, expanded}`，
 // `expanded` = 15 个槽值（顺序 = spec §3.4 表行序）。
-import * as CAP from '../policy/definitions/capabilities.mjs';
+import * as CAP from '../policy/definitions/capabilities.ts';
 import { TIERS } from '../policy/definitions/tiers.mjs';
-import * as CMD from '../policy/definitions/commands.mjs';
-import * as PTH from '../policy/definitions/paths.mjs';
-import * as ART from '../policy/definitions/artifacts.mjs';
-import * as SEATS from '../policy/definitions/seats.mjs';
+import * as CMD from '../policy/definitions/commands.ts';
+import * as PTH from '../policy/definitions/paths.ts';
+import * as ART from '../policy/definitions/artifacts.ts';
+import * as SEATS from '../policy/definitions/seats.ts';
 import { SLOTS, slotValues } from './renderBoundary.mjs';
 
 // `dir` 保留 Interface（`dumpPolicy(dir)`）：定义层按模块自身位置解析，CLI 在副本进程内运行时 cwd / 模块

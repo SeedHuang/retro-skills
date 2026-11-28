@@ -526,10 +526,12 @@ test('OCR-S1-TC-F06 删日期注 → 必红', () => {
 // `review-log` 迁出 `skills/`。该文件进入登记集（4 个）。
 // 2026-11-13 增量（边界逻辑建模）：按 `docs/superpowers/specs/2026-11-13-boundary-logic-interpreter-design.md`
 // 新增规则模型 `definitions/boundaryRules.mjs` 与解释器 `boundaryInterpreter.mjs`（登记集 9 个）。
-test('OCR-S1-TC-F07 src/docgen/builders/agents/policy/** 只许登记的 9 个文件（其余零改动）', () => {
-  const ALLOWED = ['definitions/paths.mjs', 'definitions/seats.mjs', 'definitions/writeScopes.mjs', 'definitions/commands.mjs',
-    'definitions/artifacts.mjs', 'definitions/constraints.mjs', 'seat-policy.mjs',
-    'definitions/boundaryRules.mjs', 'boundaryInterpreter.mjs']
+// 2026-11-28 增量（TS 化 S2a）：policy 下 9 个定义文件转 `.ts`（capabilities / commands / paths / artifacts /
+// constraints / seats / writeScopes / boundaryRules / seat-policy）；`tiers.mjs` 未转但改了指向它们的说明符。
+test('OCR-S1-TC-F07 src/docgen/builders/agents/policy/** 只许登记的 10 个文件（其余零改动）', () => {
+  const ALLOWED = ['definitions/paths.ts', 'definitions/seats.ts', 'definitions/writeScopes.ts', 'definitions/commands.ts',
+    'definitions/artifacts.ts', 'definitions/constraints.ts', 'seat-policy.ts',
+    'definitions/boundaryRules.ts', 'definitions/capabilities.ts', 'definitions/tiers.mjs', 'boundaryInterpreter.mjs']
   const DIR = 'src/docgen/builders/agents/policy'
   // 登记文件必须仍在（否则「只许改动」会漏掉删除：`git status` 的 D 行也落在允许集内）
   for (const f of ALLOWED) {

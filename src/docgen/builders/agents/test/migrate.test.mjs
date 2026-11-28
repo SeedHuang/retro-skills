@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildData, render, renderBlocks, validateData, assertTemplateClean, TEMPLATE_PATH } from '../components/specTestCaseGate.mjs';
-import { compareBuffers, checkEnvironment, assertInside } from '../components/compare.mjs';
-import { readBakRule } from './support/dev-workflow-checks.mjs';
+import { buildData, render, renderBlocks, validateData, assertTemplateClean, TEMPLATE_PATH } from '../components/specTestCaseGate.ts';
+import { compareBuffers, checkEnvironment, assertInside } from '../components/compare.ts';
+import { readBakRule } from './support/dev-workflow-checks.ts';
 
 const TEMPLATE = () => readFileSync(TEMPLATE_PATH, 'utf8');
 

@@ -2,7 +2,7 @@
 // 报码优先级在此冻结（testcase §7 缺口 5）：Missing → Invalid → Mixed → Empty → Duplicated。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { LAYERS, commandGroups, validateCommandLayers } from '../policy/definitions/commands.mjs'
+import { LAYERS, commandGroups, validateCommandLayers } from '../policy/definitions/commands.ts'
 import { exitCodeFor } from '../components/exitCodes.mjs'
 
 test('F-01 五组 layer 合法且一组一层', () => {

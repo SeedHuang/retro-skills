@@ -1,8 +1,9 @@
 {
-  "current": "S1",
+  "current": "S2a",
   "batches": {
     "S1": 177,
-    "S2": null,
+    "S2a": 160,
+    "S2b": null,
     "S3": null,
     "S4": null,
     "S5": null,

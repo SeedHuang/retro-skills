@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, rmSync, appendFileSync, existsSync } from 
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
-import { coldRepo, runCli } from './support/card-fixtures.mjs'
+import { coldRepo, runCli } from './support/card-fixtures.ts'
 import { RENDERED_RULES, renderedRuleAssets } from '../components/renderedAssets.mjs'
 import { kind as ruleKind } from '../../../models/rules/kind.mjs'
 import { renderText } from '../../../infra/render.mjs'

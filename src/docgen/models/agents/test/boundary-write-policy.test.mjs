@@ -5,8 +5,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.mjs'
 import { renderBoundary } from '../../../builders/agents/components/renderBoundary.mjs'
-import { DATA_ROOT, SIGNOFF_LEDGER } from '../../../builders/agents/policy/definitions/paths.mjs'
-import { ignoredArtifacts, matchesPattern } from '../../../builders/agents/components/ignoredPaths.mjs'
+import { DATA_ROOT, SIGNOFF_LEDGER } from '../../../builders/agents/policy/definitions/paths.ts'
+import { ignoredArtifacts, matchesPattern } from '../../../builders/agents/components/ignoredPaths.ts'
 
 // 边界写禁则可测化（2026-11-13）：
 // ① 签字账禁写来自策略定义层，不再藏在模板字面量里；

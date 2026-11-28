@@ -3,6 +3,8 @@
 // `layer` = 生命周期层（build 构建期 / dev 开发期 / run 运行期）：一组只装一层，卡面只渲染 run 组。
 export const LAYERS = ['build', 'dev', 'run']
 
+interface CommandGroup { layer: string; purpose: string; verbs: string[] }
+
 export const commandGroups = {
   'repo.check': {
     layer: 'dev',
@@ -43,7 +45,9 @@ export const commandGroups = {
       'node src/docgen/builders/agents/cli.mjs diff --kind agent --name <席>',
     ],
   },
-};
+} satisfies Record<string, CommandGroup>;
+
+interface ForbiddenGroup { purpose: string; verbs: string[] }
 
 export const forbiddenGroups = {
   'docgen.write': {
@@ -96,7 +100,7 @@ export const forbiddenGroups = {
       'node -e',
     ],
   },
-};
+} satisfies Record<string, ForbiddenGroup>;
 
 // 席级组：键 = `seat:<slug>.extra`，本轮为空集（内容合法性由不变量 8 守，只允许副本内构造）。
 export const seatGroups = {};
@@ -106,10 +110,12 @@ const LAYER_CODE_ORDER = ['GroupLayerMissing', 'GroupLayerInvalid', 'GroupMixedL
 
 // 一组只装一个 layer：数组只有一种取值时视同该值，出现两个以上不同值才算混装。
 // 空数组 / null / 非字符串都是非法值（不当「混装」报，否则码面误导排查）。
-function normalizeLayer(raw) {
+type NormalizedLayer = { layer: string; mixed?: false } | { mixed: true; layer?: string }
+
+function normalizeLayer(raw: unknown): NormalizedLayer {
   if (Array.isArray(raw)) {
     const distinct = new Set(raw);
-    if (distinct.size === 1) return { layer: raw[0] };
+    if (distinct.size === 1) return { layer: raw[0] as string };
     if (distinct.size > 1) return { mixed: true };
     return { layer: '[]' };
   }
@@ -117,10 +123,16 @@ function normalizeLayer(raw) {
   return { layer: raw };
 }
 
+// 校验入参的最小面：`layer` 与 `verbs` 都可能被换成任意形态（校验器要能接住坏数据）
+interface CommandGroupInput {
+  layer?: unknown;
+  verbs?: string[];
+}
+
 // 纯函数、无 IO：校验命令组层标与组内 verb，命中即抛 `Error.code`（六码之一）。
-export function validateCommandLayers(groups) {
-  const found = [];
-  const seen = new Map();
+export function validateCommandLayers(groups: Record<string, CommandGroupInput> | null | undefined) {
+  const found: [string, string][] = [];
+  const seen = new Map<string, string>();
   for (const [name, g] of Object.entries(groups ?? {})) {
     const raw = g?.layer;
     if (raw === undefined) { found.push(['GroupLayerMissing', name]); continue; }
@@ -136,7 +148,7 @@ export function validateCommandLayers(groups) {
   if (found.length === 0) return;
   found.sort((a, b) => LAYER_CODE_ORDER.indexOf(a[0]) - LAYER_CODE_ORDER.indexOf(b[0]));
   const [code, detail] = found[0];
-  const e = new Error(`${code}: ${detail}`);
+  const e = new Error(`${code}: ${detail}`) as Error & { code: string };
   e.code = code;
   throw e;
 }

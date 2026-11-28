@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.mjs'
 import { commandGroupsOfModel, renderBoundary } from '../../../builders/agents/components/renderBoundary.mjs'
-import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.mjs'
+import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
 
 // 单源守卫（2026-11-13）：边界的「允许组」必须由模型 `permissions.command.allow` 反推，
 // 且与 `SEAT_POLICY.allowGroups` 一致——两处漂移时本测试先红，避免卡面声明与授权清单互相矛盾。

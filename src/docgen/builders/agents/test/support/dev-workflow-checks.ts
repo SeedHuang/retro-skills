@@ -7,11 +7,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..', '..');
-export const readRepo = (rel) => readFileSync(join(ROOT, rel), 'utf8');
+export const readRepo = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
 // 阶段 1（2026-11-05）：rule 全量退出 `rules/`，留底在 `docs/bak/rules/`。测试取「原文段」=
 // 状态头之后、`## 承接对照表` 之前的正文块（与 PRD stage-1 §5 V-9 的切片口径同源，逐字等于旧文件）。
-export function readBakRule(name) {
+export function readBakRule(name: string) {
   const text = readRepo(join('docs', 'bak', 'rules', name));
   const start = text.indexOf('\n') + 1;
   const end = text.indexOf('\n## 承接对照表');
@@ -24,21 +24,23 @@ export function readBakRule(name) {
 // 判据侧只许引用本常量；**禁止**改成「基线减当前定义层」动态派生 —— 期望值与实测值同源会豁免任何未批准的删除。
 export const Q8_REMOVED_PATHS = Object.freeze(['lessons/', 'skills-lock.json', 'tools/docgen-spike/.tmp-test/']);
 
-const cellList = (line) => line.replace(/\*\*/g, '').split('|').slice(1, -1).map((x) => x.trim());
+const cellList = (line: string): string[] => line.replace(/\*\*/g, '').split('|').slice(1, -1).map((x) => x.trim());
+
+interface Table { header: string[]; rows: string[][]; index: number; lines: string[] }
 
 // 找「表头含 needle」的第一张表，返回表头、数据行与表头行号（行号 0 基）
-export function tableAt(text, needle) {
+export function tableAt(text: string, needle: string): Table {
   const lines = text.split(/\r?\n/).map((l) => l.trim());
   const index = lines.findIndex((l) => l.startsWith('|') && l.includes(needle));
   if (index < 0) return { header: [], rows: [], index: -1, lines };
   const header = cellList(lines[index]);
-  const rows = [];
+  const rows: string[][] = [];
   for (let k = index + 2; k < lines.length && lines[k].startsWith('|'); k += 1) rows.push(cellList(lines[k]));
   return { header, rows, index, lines };
 }
 
 // TC-A04 / E21：段表三列（出口判据 / 谁签 / 议会）逐格比对；名称与入口列不进比对
-export function diffStageCells(skillText, prdText) {
+export function diffStageCells(skillText: string, prdText: string) {
   const s = tableAt(skillText, '出口判据');
   const p = tableAt(prdText, '出口判据');
   const cols = ['出口判据', '谁签', '议会'];
@@ -54,7 +56,7 @@ export function diffStageCells(skillText, prdText) {
 }
 
 // TC-A04：段标记顺序 ①②②→③③④⑤（防把计划门挤到别的段之后）
-export function stageOrder(skillText) {
+export function stageOrder(skillText: string) {
   const t = tableAt(skillText, '出口判据');
   const idx = t.header.indexOf('段');
   const segs = t.rows.map((r) => r[idx] ?? '');
@@ -62,9 +64,9 @@ export function stageOrder(skillText) {
 }
 
 // TC-A11 / E28：每个段行必须同时含 references 指针、「已核清单」、「不得进入下一段」
-export function rowLoop(skillText) {
+export function rowLoop(skillText: string) {
   const t = tableAt(skillText, '出口判据');
-  const bad = [];
+  const bad: { row: number; refs: boolean; checklist: boolean; noEntry: boolean }[] = [];
   t.rows.forEach((r, i) => {
     const row = r.join(' | ');
     const refs = /references\/stage-[^ ，、|)]+\.md/.test(row);
@@ -76,7 +78,7 @@ export function rowLoop(skillText) {
 }
 
 // TC-A14 / E33：① 段行 ∪「过渡口径」段 内的三要素；S2 按全文判
-export function transitionReport(skillText) {
+export function transitionReport(skillText: string) {
   const t = tableAt(skillText, '出口判据');
   const firstRow = t.rows.find((r) => (r[0] ?? '').startsWith('①')) ?? [];
   let para = '';
@@ -104,7 +106,7 @@ export const REF_FILES = [
   'stage-3-implementation.md', 'stage-4-quality.md', 'stage-5-delivery.md', 'gate-record-template.md',
   'meta-working-principles.md', 'landing-sweep.md',
 ];
-export function refsReport(names) {
+export function refsReport(names: string[]) {
   return {
     count: names.length,
     missing: REF_FILES.filter((x) => !names.includes(x)),
@@ -114,10 +116,10 @@ export function refsReport(names) {
 }
 
 // TC-A05 / A08：段文档必备小节与三权口径
-export function missingSections(text, heads = ['入口', '出口', '谁签', '三权', '漏项']) {
+export function missingSections(text: string, heads: string[] = ['入口', '出口', '谁签', '三权', '漏项']) {
   return heads.filter((h) => !text.includes(h));
 }
-export function missingPowers(text) {
+export function missingPowers(text: string) {
   return ['申报', '定性', '核对'].filter((k) => !text.includes(k));
 }
 
@@ -131,7 +133,7 @@ export const LIVE_COMMANDS = [
 // TC-A09 / E24 / E26：计划门「判据 + 二选一证据」
 // R9②：通过条件由 `manual + preScript + commands ≥ 3` 改为 `live`；后三字段**保留、均不再是条件**
 // （删字段会让另一条断言 TypeError），`audit` / `criteria` / `evidence` / `signWithOutput` 四标志原判。
-export function planGateReport(text) {
+export function planGateReport(text: string) {
   return {
     checks: ['功能点全覆盖', '依赖无环', '一一映射'].map((w) => text.includes(w)),
     commands: (text.match(/\bnode\s+\S+/g) ?? []).length,
@@ -146,7 +148,7 @@ export function planGateReport(text) {
 }
 
 // TC-E01：出口判据格禁形容词 + 每格非空
-export function exitWordReport(skillText) {
+export function exitWordReport(skillText: string) {
   const t = tableAt(skillText, '出口判据');
   const idx = t.header.indexOf('出口判据');
   const cells = t.rows.map((r) => r[idx] ?? '');
@@ -155,7 +157,7 @@ export function exitWordReport(skillText) {
 }
 
 // 取「## 名称」到下一个 `## ` 之间的正文
-export function section(text, name) {
+export function section(text: string, name: string) {
   const i = text.indexOf(`## ${name}`);
   if (i < 0) return '';
   const j = text.indexOf('## ', i + 3);
@@ -163,7 +165,7 @@ export function section(text, name) {
 }
 
 // TC-A07 / E31：例外节非空 + 存量豁免 + 时点，且不写「以后 / 下次」
-export function ruleExceptionReport(ruleText) {
+export function ruleExceptionReport(ruleText: string) {
   const s = section(ruleText, '例外');
   return {
     exists: s.length > 0,
@@ -175,7 +177,7 @@ export function ruleExceptionReport(ruleText) {
 }
 
 // TC-A07：验证节两条可粘贴命令
-export function ruleVerifyReport(ruleText) {
+export function ruleVerifyReport(ruleText: string) {
   const i = ruleText.indexOf('## 验证');
   const s = i > -1 ? ruleText.slice(i) : '';
   return {
@@ -189,29 +191,29 @@ export function ruleVerifyReport(ruleText) {
 }
 
 // TC-E04：规则不得复制 PRD 判据正文（禁句零命中）+ 出处引用 ≥ 6
-export function ruleCopyReport(ruleText) {
+export function ruleCopyReport(ruleText: string) {
   const banned = ['功能点清单与流程图双向一一对应', 'spec + testcase 一件齐', '功能点全覆盖 / 依赖无环', '交付审计（含数字签字项）'];
   return { bannedHits: banned.filter((s) => ruleText.includes(s)), prdRefs: (ruleText.match(/PRD §/g) ?? []).length };
 }
 
-export function ruleHeadings(ruleText) {
+export function ruleHeadings(ruleText: string) {
   return ['适用范围', '冲突裁决', '例外', '触发时机', '验证'].map((h) => new RegExp(`^##\\s*${h}`, 'm').test(ruleText));
 }
-export function ruleItems(ruleText) {
+export function ruleItems(ruleText: string) {
   return [1, 2, 3, 4, 5, 6, 7].map((i) => new RegExp(`R${i}(?![0-9])`).test(ruleText));
 }
 
 // TC-A13：SKILL.md 不得内联五段骨架小节
-export function inlineHeadings(skillText) {
+export function inlineHeadings(skillText: string) {
   return skillText.match(/^## (入口条件|出口判据|谁签|三权归属|常见漏项)/gm) ?? [];
 }
 
 // TC-E25：裸名 reader（排除 evidence-reader / reviewer-reader）
-export function bareReaderRefs(text) {
+export function bareReaderRefs(text: string) {
   return [...text.matchAll(/(?<!evidence-)(?<!reviewer-)reader/g)].map((m) => m.index);
 }
 
-export function runCli(dir, args, env = {}) {
+export function runCli(dir: string, args: string[], env: Record<string, string> = {}) {
   const r = spawnSync(process.execPath, ['src/docgen/builders/agents/cli.mjs', ...args], {
     cwd: dir,
     encoding: 'utf8',
@@ -222,9 +224,9 @@ export function runCli(dir, args, env = {}) {
 
 // 子进程启动失败时 status/stdout/stderr 全为 null，调用方只会看到 'nullnull' 这类无信息断言差。
 // 统一在这里抛根因（带 cwd / args），并把 stdout/stderr 归一成空串，调用方无需逐个防御。
-function normalizeSpawn(r, dir, args) {
+function normalizeSpawn(r: ReturnType<typeof spawnSync>, dir: string, args: string[]) {
   if (r.error) {
-    const e = new Error(`子进程启动失败：${r.error.code ?? r.error.message}（cwd=${dir}, args=${JSON.stringify(args)}）`);
+    const e = new Error(`子进程启动失败：${(r.error as NodeJS.ErrnoException).code ?? r.error.message}（cwd=${dir}, args=${JSON.stringify(args)}）`);
     e.cause = r.error;
     throw e;
   }

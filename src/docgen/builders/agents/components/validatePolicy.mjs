@@ -4,21 +4,21 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as CAP from '../policy/definitions/capabilities.mjs';
+import * as CAP from '../policy/definitions/capabilities.ts';
 import { tierOfCapabilities } from '../policy/definitions/tiers.mjs';
-import * as CMD from '../policy/definitions/commands.mjs';
-import * as ART from '../policy/definitions/artifacts.mjs';
-import * as SEATS from '../policy/definitions/seats.mjs';
-import * as PTH from '../policy/definitions/paths.mjs';
-import { writeScopes } from '../policy/definitions/writeScopes.mjs';
-import { SEAT_POLICY } from '../policy/seat-policy.mjs';
+import * as CMD from '../policy/definitions/commands.ts';
+import * as ART from '../policy/definitions/artifacts.ts';
+import * as SEATS from '../policy/definitions/seats.ts';
+import * as PTH from '../policy/definitions/paths.ts';
+import { writeScopes } from '../policy/definitions/writeScopes.ts';
+import { SEAT_POLICY } from '../policy/seat-policy.ts';
 import { SLOTS, assertTemplatePure, slotValues } from './renderBoundary.mjs';
 import { toolsForSeat } from './patternRegistry.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // 报文路径一律仓内 POSIX 相对路径（spec:197）：首行会被贴进日志与账本，禁绝对路径 / 盘符 / file://
-const CFG_REL = 'src/docgen/builders/agents/policy/seat-policy.mjs';
-const CFG_PATH = join(HERE, '..', 'policy', 'seat-policy.mjs');
+const CFG_REL = 'src/docgen/builders/agents/policy/seat-policy.ts';
+const CFG_PATH = join(HERE, '..', 'policy', 'seat-policy.ts');
 const TPL_REL = 'src/docgen/builders/agents/templates/boundary.md.tpl';
 const TPL_PATH = join(HERE, '..', 'templates', 'boundary.md.tpl');
 const DEF_REL = 'src/docgen/builders/agents/policy/definitions';
@@ -26,6 +26,10 @@ const DEF_DIR = join(HERE, '..', 'policy', 'definitions');
 // 席 slug / 显示名允许出现的位置（spec §3.5 不变量 3）：`seats.mjs` 是显示名的唯一住处，故不扫；
 // 其余五个定义文件的例外只有两处 —— `artifacts.owner`（归属）与席级组键名 `seat:<slug>.extra`
 const DEF_FILES = ['capabilities.mjs', 'tiers.mjs', 'commands.mjs', 'paths.mjs', 'artifacts.mjs'];
+// 定义层里已转 .ts 的四个（capabilities / commands / paths / artifacts）；tiers.mjs 仍在原后缀。
+// DEF_FILES 保留原相对路径只因它同时用于判据报文与例外比较，读盘时按这张表换后缀 —— 报文口径不变。
+const DEF_TS = new Set(['capabilities.mjs', 'commands.mjs', 'paths.mjs', 'artifacts.mjs']);
+const defFilePath = (f) => join(DEF_DIR, DEF_TS.has(f) ? f.replace(/\.mjs$/, '.ts') : f);
 const CONFIG_KEYS = ['capabilities', 'allowGroups', 'artifacts'];
 const ID = /^[a-z][a-z0-9.:-]*$/;                    // = spec §3.4 归码谓词（与测试同一口径，不另造）
 const SEAT_GROUP = /^seat:([a-z][a-z0-9-]*)\.extra$/;
@@ -146,7 +150,7 @@ export function validatePolicy() {
     if (owner === 'host' && def.host !== true) fail('SeatNameInDefinition', `${DEF_REL}/artifacts.mjs`);
   }
   for (const f of DEF_FILES) {
-    const src = stripComments(readFileSync(join(DEF_DIR, f), 'utf8'));
+    const src = stripComments(readFileSync(defFilePath(f), 'utf8'));
     for (const slug of seatNames) {
       let i = src.indexOf(slug);
       while (i >= 0) {

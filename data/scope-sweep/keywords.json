@@ -139,7 +139,7 @@
         "skills/dev-workflow/references/stage-2b-plan-gate.md",
         "skills/dev-workflow/references/stage-2-tech-design.md",
         "skills/dev-workflow/references/stage-4-quality.md",
-        "src/docgen/builders/agents/test/support/dev-workflow-checks.mjs"
+        "src/docgen/builders/agents/test/support/dev-workflow-checks.ts"
       ]
     },
     {
@@ -152,7 +152,7 @@
         "skills/dev-workflow/references/stage-2b-plan-gate.md",
         "skills/dev-workflow/references/stage-2-tech-design.md",
         "skills/dev-workflow/references/stage-4-quality.md",
-        "src/docgen/builders/agents/test/support/dev-workflow-checks.mjs"
+        "src/docgen/builders/agents/test/support/dev-workflow-checks.ts"
       ]
     },
     {
@@ -165,7 +165,7 @@
         "skills/dev-workflow/references/stage-2b-plan-gate.md",
         "skills/dev-workflow/references/stage-2-tech-design.md",
         "skills/dev-workflow/references/stage-4-quality.md",
-        "src/docgen/builders/agents/test/support/dev-workflow-checks.mjs"
+        "src/docgen/builders/agents/test/support/dev-workflow-checks.ts"
       ]
     },
     {
@@ -305,7 +305,7 @@
         "counterProbes"
       ],
       "scope": [
-        "src/docgen/builders/agents/test/support/dev-workflow-checks.mjs"
+        "src/docgen/builders/agents/test/support/dev-workflow-checks.ts"
       ]
     },
     {

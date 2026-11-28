@@ -26,7 +26,7 @@ if (!src.listSeats().includes(name)) {
   console.error(`未登记：先把 ${name} 加入 source.mjs 的 SEAT_ORDER 与 seat-policy.mjs 的 SEAT_POLICY（建议在新分支上做）`)
   process.exit(1)
 }
-const policyPath = join(here, '..', '..', '..', 'builders', 'agents', 'policy', 'seat-policy.mjs')
+const policyPath = join(here, '..', '..', '..', 'builders', 'agents', 'policy', 'seat-policy.ts')
 const pol = await import(`${pathToFileURL(policyPath).href}?t=${stamp}`)
 if (!pol.SEAT_POLICY || !Object.hasOwn(pol.SEAT_POLICY, name)) {
   console.error(`未登记：SEAT_POLICY 缺 ${name}，不创建`)

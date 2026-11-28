@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diffSet } from '../components/compare.mjs';
+import { diffSet } from '../components/compare.ts';
 
 const NL = '\n';
 const buf = (rows) => Buffer.from(rows.join(NL) + NL, 'utf8');

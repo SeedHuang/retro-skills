@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { listSeats, modelPathOf } from '../../../src/docgen/models/agents/source.mjs'
-import { kinds } from '../../../src/docgen/builders/agents/components/outputFormats.mjs'
+import { kinds } from '../../../src/docgen/builders/agents/components/outputFormats.ts'
 import { collectDocs, OUT } from '../../../src/docgen/builders/agents/ledger.mjs'
 import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 

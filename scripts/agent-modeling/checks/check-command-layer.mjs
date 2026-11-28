@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { commandGroups } from '../../../src/docgen/builders/agents/policy/definitions/commands.mjs';
+import { commandGroups } from '../../../src/docgen/builders/agents/policy/definitions/commands.ts';
 import { agentsDir } from '../../../src/layout.mjs';
 import { REPO } from '../../common/lib/repo-root.mjs';
 

@@ -4,6 +4,8 @@
 // 检测盲区是**独立导出**、不进 `pathGroups`（故不进 ③ 段禁写清单）。
 // Q8（2026-11-03，PRD §3）：删本仓专属的 3 项（`lessons/` / `skills-lock.json` / `tools/docgen-spike/.tmp-test/`），
 // 使「通用角色卡」不含项目专属内容；`DETECTION_BLIND_SPOTS` 里的 `lessons/` 属「检测限度」段，保留不动。
+interface PathItem { id: string; text: string }
+
 export const pathGroups = {
   code: [
     { id: 'code.src', text: '代码' },
@@ -38,7 +40,7 @@ export const pathGroups = {
     { id: 'node-modules', text: 'node_modules/' },
     { id: 'other-reviews', text: '其他评审目录' },
   ],
-};
+} satisfies Record<string, PathItem[]>;
 
 // 卡面形态 = `spec / plan`；两种写法（有无空格）都要命中。
 export const FORBIDDEN_SPEC_PLAN = { pattern: /spec\s*\/\s*plan/ };
@@ -59,7 +61,8 @@ export const SIGNOFF_LEDGER = {
 // 不另写第二份字面；卡面同样由 WRITE_FORBID 槽渲染，使「data/」在卡面可见。
 export const DATA_ROOT = {
   id: 'dataRoot',
-  template: pathGroups.build.find((item) => item.id === 'data').text,
+  // `data` 项由上面的 `pathGroups.build` 静态定义，必命中
+  template: pathGroups.build.find((item) => item.id === 'data')!.text,
   label: '模型与词表数据源',
   reason: '只经 docgen 生成流程改，手改即与单一源漂移',
 };

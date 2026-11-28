@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkEnvironment } from '../components/compare.mjs';
+import { checkEnvironment } from '../components/compare.ts';
 
 // TC-027 单测落点：五个 violation 各一个只含单一违规的样本（顺序 = BOM → CR → INVALID_UTF8 → 尾换行）。
 const SAMPLES = [
