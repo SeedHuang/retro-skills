@@ -32,7 +32,7 @@
 | `src/` 现状 177 个 `.mjs` + 1 个 `.ts` | `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md:35`「`(Get-ChildItem src -Recurse -Filter *.mjs -File).Count` → `177`」 | `(Get-ChildItem src -Recurse -Filter *.mjs -File).Count` |
 | `src/` 下有 80 个 `.test.mjs`，**在转换范围内** | `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md:45`「`(Get-ChildItem src -Recurse -Filter *.test.mjs -File).Count` → `80`」 | `(Get-ChildItem src -Recurse -Filter *.test.mjs -File).Count` |
 | `scripts/` 有 17 行裸路径字面量 | `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md:46`「`rg -n "'src/[^']*\.mjs'" scripts` → 17 行」 | `rg -n "'src/[^']*\.mjs'" scripts` |
-| `skills` 8 处 / `data` 11 处 `src/…mjs` 引用 | `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md:47`「`rg -c "node src/[^\s\`]*\.mjs" skills` → 8；`rg -c "src/[^\"']*\.mjs" data` → 11」 | 同左两条 |
+| `skills` 8 处 / `data` 11 处 `src/…mjs` 引用 | `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md:47`「`rg -c "node src/\S*\.mjs" skills` → 8；`rg -c "src/[^\"']*\.mjs" data` → 11」 | 同左两条 |
 | 范围已扩到测试文件 / 双后缀 glob | `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md:72`「80 个 `.test.mjs` 随所在批次转 `.ts`，`scripts/check-all.mjs` ② 段的测试 glob 扩到双后缀」 | `Get-Content docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md` |
 | 范围已扩到 skills/data 的连带同步 | `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md:73`「`skills/**/*.md` 里 8 处 `node src/…mjs` 命令、`data/**` 里 11 处 `src/…mjs` 路径键」 | 同上 |
 | 范围已扩到 ④ 段 `SRC_EXT` 与 `markdown-generation` 遍历 | `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md:74`「④ 段 BOM 的 `SRC_EXT` 加 `ts`；`markdown-generation` 的遍历扩展名加 `.ts`」 | 同上 |
@@ -517,7 +517,7 @@ if ($stale.Count -ne 0) { exit 1 } else { exit 0 }
 - **步骤**：
 ```powershell
 # 1) skills 只判「node src/…mjs」命令（指向 scripts 的 .mjs 合法，不在此列）
-$skillsCmd = @(rg -n --no-heading "node src/[^\s\`]*\.mjs" skills)
+$skillsCmd = @(rg -n --no-heading "node src/\S*\.mjs" skills)
 $skillsCmd | ForEach-Object { Write-Output $_ }
 if ($skillsCmd.Count -ne 0) { exit 1 }
 # 2) data：命中集必须 ⊆ 白名单（4 条），且白名单本身必须存在且恰 4 条
@@ -923,7 +923,7 @@ if ($newTests -ne $delta) { Write-Output '测试文件数增量与本批新增 *
 | R1-13 | `verbatimModuleSyntax` 无 AC | **已解决** | spec:169「有 `verbatimModuleSyntax: true`」 |
 | R1-14 | AC-10 与 ignore 产物矛盾 | **已解决**：AC-10 加生成物复比 | spec:177「生成物 sha256 仍等于 …」 |
 | R1-15 | A-6 只有假设 | **已解决**：AC-14 | spec:181「键集 ⊆ `{@types/node, typescript}`」 |
-| R2-16 | AC-13 第一条命令不可满足 | **已解决**：改为只判 `node src/…mjs`（不扫 `scripts/`） | spec:180「`rg -n "node src/[^\s\`]*\.mjs" skills`」 |
+| R2-16 | AC-13 第一条命令不可满足 | **已解决**：改为只判 `node src/…mjs`（不扫 `scripts/`） | spec:180「`rg -n "node src/\S*\.mjs" skills`」 |
 | R2-17 | 基线载体 gitignored | **已解决**：改为 tracked + 三键 | spec:76「新建两个 tracked 载体：`data/ts-baseline.json`…」 |
 | R2-18 | 预算文件新建未进范围 | **已解决**：§2.1 第 10 条 | spec:76「…与 `data/ts-migration-budget.json`」 |
 | R2-19 | `scope-sweep` 基线缺落点/口径 | **已解决**：口径 = `counts` 求和，落 `sweepHits` | spec:180「`node scripts/dev-workflow/checks/scope-sweep.mjs --json` 的 `counts` 求和」 |
@@ -994,7 +994,7 @@ i. **待 spec 侧确认（非阻断）**：spec:207 写「按 §4 拆 **6 批**�
 | 修改 | TC-015 | PATH 桩改为「备份并把 `node_modules/typescript/bin/tsc` 替换成 `process.exit(0)` 的 JS 桩」 | #20 调用形态定死 |
 | 修改 | TC-018 | 判据从读 `tmp/ts-baseline.sha256` 改为读 `data/ts-baseline.json` 的 `outputSha256`（19 条） | #17 / #19 tracked 基线 |
 | 修改 | TC-019 | 从「hash 必须出现在 docs」改为「tracked + 未被 ignore + 三键齐全」 | #17 / #19 tracked 基线 |
-| 修改 | TC-025 | 第 1 段改用 AC-13 定死口径 `node src/[^\s\`]*\.mjs`；第 3 段基线改读 `data/ts-baseline.json` 的 `sweepHits` | #16 / #19 |
+| 修改 | TC-025 | 第 1 段改用 AC-13 定死口径 `node src/\S*\.mjs`；第 3 段基线改读 `data/ts-baseline.json` 的 `sweepHits` | #16 / #19 |
 | 修改 | TC-029 | 生成物复比改用 tracked 基线（AC-10 原文仍写 `tmp/*`，见 §5.2 观察 a） | #17 / #19 |
 | 修改 | TC-037 | 增第二段负例「删掉 budget 文件 → 也红」；前置改为「§2.1-10 待建产物」 | #20 删 budget 也红 |
 | 修改 | TC-002 / TC-004 / TC-021 | TC-002 注明与 AC-8 等值的差异；TC-004 前置改「§2.1-10 待建」；TC-021 引用改为 39 条 + 17 行 | #21 口径统一 / #18 |

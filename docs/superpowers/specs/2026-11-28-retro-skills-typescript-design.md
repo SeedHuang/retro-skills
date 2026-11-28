@@ -42,7 +42,7 @@
 | `markdown-generation` 只遍历 `.mjs`，且只有「0 文件」才红（扫面缩水不报） | `scripts/common/checks/check-markdown-generation.mjs:88`、`:134` |
 | `src/` 下有 80 个 `.test.mjs`（测试也在转的范围里） | 命令锚：`(Get-ChildItem src -Recurse -Filter *.test.mjs -File).Count` → `80` |
 | `scripts/` 有 17 行裸路径字面量 `'src/…mjs'`（AC-9 的 import 正则抓不到） | 命令锚：`rg -n "'src/[^']*\.mjs'" scripts` → 17 行；样例 `scripts/check-all.mjs:184` |
-| `skills/` 有 8 处、`data/` 有 11 处 `src/…mjs` 路径引用 | 命令锚：`rg -c "node src/[^\s\`]*\.mjs" skills` → 8；`rg -c "src/[^\"']*\.mjs" data` → 11 |
+| `skills/` 有 8 处、`data/` 有 11 处 `src/…mjs` 路径引用 | 命令锚：`rg -c "node src/\S*\.mjs" skills` → 8；`rg -c "src/[^\"']*\.mjs" data` → 11 |
 
 **结论**：`src/` 目前既不受语法检查、也不受类型检查；旧 PRD 的 P4-1 只完成了目录搬迁。
 
@@ -177,7 +177,7 @@
 | AC-10 | 每批可回滚 | 每批单独提交后 `git revert <该批>` + `npm run check` + `output/**` sha256 复比 | 末行 `check 全部通过`；生成物 sha256 仍等于 `data/ts-baseline.json` 的 `outputSha256`（`output/`、`dist/` 被 gitignore，revert 管不到它们，必须单独复比） |
 | AC-11 | 测试发现面不缩水 | `rg -c "test\.(mjs|ts)" scripts/check-all.mjs`；`(Get-ChildItem src -Recurse -Include *.test.mjs,*.test.ts -File).Count` | ② 段 glob 含双后缀；测试文件数 ≥ 80 |
 | AC-12 | 批次预算可判 | 读 `data/ts-migration-budget.json`（批次 → 允许剩余 `.mjs` 上限）；① 段守卫按当前批次判「本期 ≤ 上期」 | 故意把某批上限调小 1 → `npm run check` 红 |
-| AC-13 | skills / data 引用同步（**按清单判，不按总数判**） | `rg -n "node src/[^\s\`]*\.mjs" skills`；`rg -n "src/[^\"']*\.mjs" data` | skills 的 8 处命令 = 0 命中；`data` 的 11 处命中里，**7 处真路径键必须改**（逐条登记在批次记录），另 4 处是用例数据（2 处负数用例输入值、2 处答案键命令串）**不得改**；`scope-sweep` 命中数 ≥ `data/ts-baseline.json` 的 `sweepHits` |
+| AC-13 | skills / data 引用同步（**按清单判，不按总数判**） | `rg -n "node src/\S*\.mjs" skills`；`rg -n "src/[^\"']*\.mjs" data` | skills 的 8 处命令 = 0 命中；`data` 的 11 处命中里，**7 处真路径键必须改**（逐条登记在批次记录），另 4 处是用例数据（2 处负数用例输入值、2 处答案键命令串）**不得改**；`scope-sweep` 命中数 ≥ `data/ts-baseline.json` 的 `sweepHits` |
 | AC-14 | 未引入新工具链 | 读 `package.json` 的 `devDependencies` 键集 | 键集 ⊆ `{@types/node, typescript}` |
 | AC-15 | 逐个文件都被查到 | 该批新增的每个 `.ts` 都出现在 `tsc --noEmit --listFiles` 输出里；测试侧机制 = ② 段打印的「测试文件数」（T0 新增）在本批的增量 == 本批新增 `*.test.ts` 数 | 漏一个即红（按批次清单核） |
 
