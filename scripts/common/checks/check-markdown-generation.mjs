@@ -18,10 +18,11 @@ export const BLACKLIST = [
   { rule: 'bullet-splice', re: /`-\s*\$\{/ },
 ]
 
-// 文件级豁免（spec §12.1，九项逐字保留）：不得整文件豁免 A 类迁移文件；每项 reason 必填
+// 文件级豁免（spec §12.1，现八项）：不得整文件豁免 A 类迁移文件；每项 reason 必填
+// 2026-11-28：原九项里的 `src/docgen/render/index.mjs` 随 S7 删兼容层一并移除（实现已迁
+// `@seedhuang/retro-skills-utils/markdown`，仓内不再有该文件），死豁免条目留着只会误导排查。
 export const ALLOWLIST = [
   { file: 'src/review-ledger/scripts/run-pilot.mjs', reason: '诊断脚本；产物是一次性研究记录（M8）' },
-  { file: 'src/docgen/render/index.mjs', reason: 'View 层唯一实现；分隔行与表格语法在此产生（生成器本体）' },
   { file: 'scripts/common/checks/check-markdown-generation.mjs', reason: '扫描器自身；黑名单模式以字符串形式存在（自指）' },
   { file: 'src/docgen/models/agents/render/sections.mjs', reason: 'agent 卡输出受 baseline 逐字节锁定；迁移需同批更新 baseline（M12）' },
   { file: 'src/observation-check/render.mjs', reason: 'S2 遗留席位 README 渲染副本；删除/迁移属 S2 修订（M13）' },

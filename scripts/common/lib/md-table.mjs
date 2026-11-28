@@ -1,4 +1,4 @@
-// Markdown 表格渲染：委托 View 层（src/docgen/render/index.mjs），保持宽松分隔行与 IntakeError 约定。
+// Markdown 表格渲染：委托 View 层（@seedhuang/retro-skills-utils/markdown/table），保持宽松分隔行与 IntakeError 约定。
 // 目的：让议会问题卡 / 交付审计表等数据行由脚本生成，列数不一致与竖线未转义在生成阶段就被挡住。
 import { table, toLines } from '@seedhuang/retro-skills-utils/markdown/table'
 import { RenderError } from '@seedhuang/retro-skills-utils/markdown/errors'
