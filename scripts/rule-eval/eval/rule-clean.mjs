@@ -16,7 +16,7 @@ import { fail, isMainModule } from '../../common/lib/cli.mjs'
 import { readJson, writeJson } from '../../common/lib/json.mjs'
 import { ruleDataDir, evalRunPointer } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { ruleDocPath } from '../../../src/layout.mjs'
+import { ruleDocPath, rulesDir } from '../../../src/layout.mjs'
 
 const CACHE_DIRS = [
   'checklist-cache',
@@ -67,7 +67,8 @@ function countFiles(p) {
 }
 
 // ── rule hash 清空（spec §5）──
-const ruleFileOf = (root, rule) => join(root, 'output', 'rules', `${rule}.md`)
+// 规则正文位置只认 src/layout.mjs 一处（不写 'output' 字面，否则换布局时这里静默失配）
+const ruleFileOf = (root, rule) => join(rulesDir(root), `${rule}.md`)
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
 const markerPathOf = (dataRoot) => join(dataRoot, 'rule-hash.json')
 
