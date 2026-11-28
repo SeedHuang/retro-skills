@@ -9,17 +9,17 @@ import { execFileSync } from 'node:child_process'
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(here, '..', '..', '..', '..', '..')
 const args = process.argv.slice(2)
-const val = (f, d) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d }
+const val = (f: string, d: string): string => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d }
 const base = val('--base', 'restructure-base')
 const root = resolve(val('--root', REPO))
 const jsons = join(root, 'data', 'docgen', 'models', 'agents', 'jsons')
 
-const norm = (s) => s.replaceAll('"_shared-model.json"', '"_shared.json"').replace(/\r?\n$/, '')
-const blob = (p) => {
+const norm = (s: string) => s.replaceAll('"_shared-model.json"', '"_shared.json"').replace(/\r?\n$/, '')
+const blob = (p: string): string | null => {
   try { return execFileSync('git', ['-C', root, 'cat-file', 'blob', `${base}:${p}`]).toString('utf8') } catch { return null }
 }
-const diffs = []
-const cmp = (oldPath, newPath, label) => {
+const diffs: string[] = []
+const cmp = (oldPath: string, newPath: string, label: string) => {
   const old = blob(oldPath)
   if (old === null) { diffs.push(`${label}: 旧 blob 缺失 ${oldPath}`); return }
   if (!existsSync(newPath)) { diffs.push(`${label}: 新文件缺失 ${newPath}`); return }

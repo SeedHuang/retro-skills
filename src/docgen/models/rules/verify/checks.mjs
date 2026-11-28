@@ -1,7 +1,7 @@
 // rule 领域校验（spec §7.4 / §6.5）：testcase 结构/判定 + A9 单条结构/预算（registered only）
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { listIds, loadModel, readAux, dataRoot } from '../../../infra/load.mjs'
+import { listIds, loadModel, readAux, dataRoot } from '../../../infra/load.ts'
 import { renderModel } from '../../../infra/render.mjs'
 import { judge, checkTestcase, RULE_MIN_CHARS, RULE_MAX_CHARS } from '../types/schema.mjs'
 

@@ -1,7 +1,7 @@
 // infra/verify.mjs —— 类型 + baseline + checks 聚合（spec §4.4）
 // type=null 短路；finding 只补缺省 file；不跑 kindChecks（由 gate 调）。
-import { dataRoot, loadModel, loadShared, resolveEntry } from './load.mjs'
-import { detect, normalizeFindings } from './types.mjs'
+import { dataRoot, loadModel, loadShared, resolveEntry } from './load.ts'
+import { detect, normalizeFindings } from './types.ts'
 import { baselineCheck } from './baseline.mjs'
 import { publishedIds } from './artifacts.mjs'
 

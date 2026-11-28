@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { verify, anyError } from '../verify-models.mjs'
 import { kind as agentKind } from '../kind.mjs'
 import { baselineWrite, baselineCheck } from '../../../infra/baseline.mjs'
-import { readJson } from '../../../infra/load.mjs'
+import { readJson } from '../../../infra/load.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(here, '..', '..', '..', '..', '..')

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
-import { dataRoot, resolveEntry, listIds, loadShared, loadModel, readAux } from '../load.mjs'
+import { dataRoot, resolveEntry, listIds, loadShared, loadModel, readAux } from '../load.ts'
 
 const box = () => {
   const dir = mkdtempSync(join(tmpdir(), 'infra-load-'))

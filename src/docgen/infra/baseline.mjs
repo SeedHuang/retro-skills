@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs'
 import { writeFileAtomic } from '@seedhuang/retro-skills-utils/fs/atomic-write'
 import { join } from 'node:path'
-import { dataRoot, loadModel, readAux, readJson } from './load.mjs'
+import { dataRoot, loadModel, readAux, readJson } from './load.ts'
 import { renderModel } from './render.mjs'
 
 const json = (v) => JSON.stringify(v)

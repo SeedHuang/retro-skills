@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { tierOfCapabilities, TIERS } from '../../../builders/agents/policy/definitions/tiers.mjs'
+import { tierOfCapabilities, TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.mjs'
 import { expand, shared as defaultShared, skillsRoot } from './expand.mjs'

@@ -1,4 +1,4 @@
-import { TIERS } from '../../../builders/agents/policy/definitions/tiers.mjs'
+import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { SEATS } from '../../../builders/agents/policy/definitions/seats.ts'
 import { writeScopes } from '../../../builders/agents/policy/definitions/writeScopes.ts'
 import { renderAuthority, renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.mjs'

@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
-import { renderTemplate, collectDocs, renderAll, BLOCK_KEYS, OUT } from '../ledger.mjs'
+import { renderTemplate, collectDocs, renderAll, BLOCK_KEYS, OUT } from '../ledger.ts'
 
 const tpl = (blocks) => ({ file: 'x.md', blocks })
 

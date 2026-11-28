@@ -1,7 +1,7 @@
 // infra/artifacts.mjs —— 产物清单、逐字节比对、未登记扫描、原子写（spec §4.6）
 import { existsSync, readFileSync, readdirSync, writeFileSync, renameSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { dataRoot, listIds, readJson } from './load.mjs'
+import { dataRoot, listIds, readJson } from './load.ts'
 import { renderModel } from './render.mjs'
 
 function fail(code, message) {

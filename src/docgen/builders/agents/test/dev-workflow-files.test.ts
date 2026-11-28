@@ -268,7 +268,7 @@ test('TC-E28 某段行改成纯指针 → A11 判据点名该行缺两项', () =
 });
 
 test('TC-E29 删掉「三权总则」节或「取证调度」节 → 必红', () => {
-  const cut = (name) => {
+  const cut = (name: string) => {
     const i = skill.indexOf(`## ${name}`);
     const j = skill.indexOf('## ', i + 3);
     return skill.slice(0, i) + skill.slice(j < 0 ? skill.length : j);
@@ -316,7 +316,7 @@ test('P49 `live` 负例：删掉三条现行命令那一批行 → live 为 fals
 
 test('P50 `live` 是合取：只删其中一条命令也 false（两条构造）', () => {
   const doc = GATE_DOC();
-  const dropOne = (needle) => doc.split(/\r?\n/).filter((l) => !l.includes(needle)).join('\n');
+  const dropOne = (needle: string) => doc.split(/\r?\n/).filter((l) => !l.includes(needle)).join('\n');
   assert.equal(planGateReport(dropOne('coverage --plan <plan 文件>')).live, false, '只删 coverage');
   assert.equal(planGateReport(dropOne('node scripts/dev-workflow/checks/check-plan.mjs deps')).live, false, '只删 deps');
   assert.equal(planGateReport(GATE_DOC()).live, true, '原文档仍真（证明两条构造没连带毁掉别的）');

@@ -2,7 +2,7 @@
 // 每组用例 = 输入场景 → 期望判定方向；不比对文案字符串（文案一致性由 boundary-copy-consistency 负责）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decideWrite, decideCommand, visibility, escalationObligations, isEnvAssign, boundaryFacts } from '../policy/boundaryInterpreter.mjs';
+import { decideWrite, decideCommand, visibility, escalationObligations, isEnvAssign, boundaryFacts } from '../policy/boundaryInterpreter.ts';
 import { modelWithShared } from '../../../models/agents/source.mjs';
 
 const M = (seat) => modelWithShared(seat);

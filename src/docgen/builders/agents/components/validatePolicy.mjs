@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as CAP from '../policy/definitions/capabilities.ts';
-import { tierOfCapabilities } from '../policy/definitions/tiers.mjs';
+import { tierOfCapabilities } from '../policy/definitions/tiers.ts';
 import * as CMD from '../policy/definitions/commands.ts';
 import * as ART from '../policy/definitions/artifacts.ts';
 import * as SEATS from '../policy/definitions/seats.ts';
@@ -26,9 +26,9 @@ const DEF_DIR = join(HERE, '..', 'policy', 'definitions');
 // 席 slug / 显示名允许出现的位置（spec §3.5 不变量 3）：`seats.mjs` 是显示名的唯一住处，故不扫；
 // 其余五个定义文件的例外只有两处 —— `artifacts.owner`（归属）与席级组键名 `seat:<slug>.extra`
 const DEF_FILES = ['capabilities.mjs', 'tiers.mjs', 'commands.mjs', 'paths.mjs', 'artifacts.mjs'];
-// 定义层里已转 .ts 的四个（capabilities / commands / paths / artifacts）；tiers.mjs 仍在原后缀。
+// 定义层已全部转 .ts（capabilities / tiers / commands / paths / artifacts）。
 // DEF_FILES 保留原相对路径只因它同时用于判据报文与例外比较，读盘时按这张表换后缀 —— 报文口径不变。
-const DEF_TS = new Set(['capabilities.mjs', 'commands.mjs', 'paths.mjs', 'artifacts.mjs']);
+const DEF_TS = new Set(['capabilities.mjs', 'tiers.mjs', 'commands.mjs', 'paths.mjs', 'artifacts.mjs']);
 const defFilePath = (f) => join(DEF_DIR, DEF_TS.has(f) ? f.replace(/\.mjs$/, '.ts') : f);
 const CONFIG_KEYS = ['capabilities', 'allowGroups', 'artifacts'];
 const ID = /^[a-z][a-z0-9.:-]*$/;                    // = spec §3.4 归码谓词（与测试同一口径，不另造）

@@ -5,14 +5,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as CAP from '../policy/definitions/capabilities.ts';
-import { tierOfCapabilities } from '../policy/definitions/tiers.mjs';
+import { tierOfCapabilities } from '../policy/definitions/tiers.ts';
 import * as CMD from '../policy/definitions/commands.ts';
 import * as PTH from '../policy/definitions/paths.ts';
 import * as ART from '../policy/definitions/artifacts.ts';
 import * as SEATS from '../policy/definitions/seats.ts';
 import { writeScopes } from '../policy/definitions/writeScopes.ts';
 import { SEAT_POLICY } from '../policy/seat-policy.ts';
-import { boundaryFacts, commandGroupsOfModel } from '../policy/boundaryInterpreter.mjs';
+import { boundaryFacts, commandGroupsOfModel } from '../policy/boundaryInterpreter.ts';
 import { ignoredArtifacts } from './ignoredPaths.ts';
 
 const TPL_REL = 'src/docgen/builders/agents/templates/boundary.md.tpl';

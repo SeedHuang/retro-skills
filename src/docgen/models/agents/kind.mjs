@@ -6,7 +6,7 @@ import { makeHelpers, sections as rawSections } from './render/sections.mjs'
 import { TYPE_SECTIONS, BLOCK_SECTIONS } from './render/index.mjs'
 import { expandOwn } from './verify/expand.mjs'
 import { checks } from './verify/checks.mjs'
-import { loadShared, readJson } from '../../infra/load.mjs'
+import { loadShared, readJson } from '../../infra/load.ts'
 import { raw } from '@seedhuang/retro-skills-utils/markdown'
 
 const dir = dirname(fileURLToPath(import.meta.url))

@@ -1,7 +1,7 @@
 // infra/types.mjs 单测：显式/推断五分支 + 字符串 finding 归一化（spec §4.2 / TC-54）
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { detect, normalizeFindings } from '../types.mjs'
+import { detect, normalizeFindings } from '../types.ts'
 
 const TYPES = [
   { typeName: 'A', matches: (m) => ['a', 'ab'].includes(m.k) },

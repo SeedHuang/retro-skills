@@ -21,7 +21,7 @@ import { checkAgentFile } from '../src/execution-matrix/check-agent.mjs'
 // 名字集来源（A 组检查覆盖集）：与 baseline / gate / check-agents 同一份模型席列表
 import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.mjs'
 // 账本 kind 注册表与生成物清单：②.56 两条断言（assets 表头 == kind labels / 席位 kind 可解析）
-import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen/builders/agents/ledger.mjs'
+import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen/builders/agents/ledger.ts'
 import { kinds } from '../src/docgen/builders/agents/components/outputFormats.ts'
 import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check-shared-changes.mjs'
 import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.mjs'
@@ -267,7 +267,7 @@ if (g.error) {
 }
 
 // ②.55 议会账本模板：生成物漂移守卫（ledger.mjs 默认比对模式；手改 md 或改源未重生成 = 红）
-const ledgerRun = spawnSync(process.execPath, ['src/docgen/builders/agents/ledger.mjs'], { cwd: root, encoding: 'utf8', env: gateEnv })
+const ledgerRun = spawnSync(process.execPath, ['src/docgen/builders/agents/ledger.ts'], { cwd: root, encoding: 'utf8', env: gateEnv })
 if (ledgerRun.error) {
   failed = true
   console.error('[ledger] 进程启动失败：' + ledgerRun.error.message)

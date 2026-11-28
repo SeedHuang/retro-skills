@@ -10,12 +10,16 @@ export const TIERS = {
 };
 
 // 集合相等用的规范键：去重 + 排序后连接（顺序不参与相等）
-const setKey = (names) => [...new Set(names)].sort().join(',');
+const setKey = (names: string[]) => [...new Set(names)].sort().join(',');
+
+// 索引视图：两张表的键在数据侧是字面量，运行期按档名 / 能力名（字符串）取用
+const TIER_TABLE: Record<string, string[]> = TIERS;
+const CAPABILITY_TABLE: Record<string, string[]> = capabilities;
 
 // 「caps 按 capabilities.mjs 展开后的工具**集合** == TIERS[档]」的唯一样（spec:53「工具集」，故按集合比、不按序）；
 // 无匹配返回 undefined。
-export function tierOfCapabilities(caps) {
-  const tools = caps.flatMap((c) => capabilities[c]);
+export function tierOfCapabilities(caps: string[]): string | undefined {
+  const tools = caps.flatMap((c) => CAPABILITY_TABLE[c]);
   const key = setKey(tools);
-  return Object.keys(TIERS).find((t) => setKey(TIERS[t]) === key);
+  return Object.keys(TIERS).find((t) => setKey(TIER_TABLE[t]) === key);
 }

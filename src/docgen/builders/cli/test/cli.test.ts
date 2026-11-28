@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 
 const CLI = 'src/docgen/builders/cli.mjs'
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..')
-const run = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
+const run = (args: string[], env: Record<string, string> = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } })
 
 test('package.json：agent / rule 的通用子命令脚本镜像', () => {
   const s = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).scripts

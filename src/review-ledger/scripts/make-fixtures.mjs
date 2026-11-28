@@ -12,7 +12,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { modelWithShared } from '../../../src/docgen/models/agents/source.mjs'
-import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.mjs'
+import { collectDocs, renderTemplate } from '../../../src/docgen/builders/agents/ledger.ts'
 import { buildSkeleton, mergeText } from '../fill.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

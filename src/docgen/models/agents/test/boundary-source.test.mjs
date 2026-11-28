@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.mjs'
 import { renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.mjs'
 import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.mjs'
-import { TIERS } from '../../../builders/agents/policy/definitions/tiers.mjs'
+import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { splitSections } from '../../../../../src/execution-matrix/check-agent.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

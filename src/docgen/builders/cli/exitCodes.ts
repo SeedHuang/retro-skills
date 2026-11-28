@@ -1,6 +1,6 @@
 // 错误码 → 进程退出码的唯一映射（迁自 builders/agents/components/exitCodes.mjs）。
 // 新码必须先登记本表，否则 `exitCodeFor` 抛「未知错误码」——与旧行为一致。
-const EXIT = {
+const EXIT: Record<number, readonly string[]> = {
   0: [],
   1: ['MissingSlot', 'MissingPlaceholder', 'InvalidRuleType', 'TemplateSyntaxError',
     'TemplateHardcoded', 'ImpureRender', 'Mismatch', 'DuplicateAgentName', 'InvalidName',
@@ -24,7 +24,7 @@ const EXIT = {
   4: ['NotAuthorized', 'UnapprovedChange'],
 }
 
-export function exitCodeFor(code) {
+export function exitCodeFor(code: string) {
   for (const [exit, codes] of Object.entries(EXIT)) if (codes.includes(code)) return Number(exit)
   throw new Error(`未知错误码：${code}（须先落 §7 映射表）`)
 }

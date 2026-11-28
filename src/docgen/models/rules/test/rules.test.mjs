@@ -5,7 +5,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, rmSync, mkdtempSync
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { kind } from '../kind.mjs'
-import { listIds, loadModel } from '../../../infra/load.mjs'
+import { listIds, loadModel } from '../../../infra/load.ts'
 import { renderText } from '../../../infra/render.mjs'
 import { verifyModel } from '../../../infra/verify.mjs'
 import { casesOf } from '../verify/checks.mjs'

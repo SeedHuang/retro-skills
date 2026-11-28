@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { boundaryFacts, decideWrite, decideCommand, visibility, commandGroupsOfModel } from '../../../builders/agents/policy/boundaryInterpreter.mjs';
+import { boundaryFacts, decideWrite, decideCommand, visibility, commandGroupsOfModel } from '../../../builders/agents/policy/boundaryInterpreter.ts';
 import { boundaryRules } from '../../../builders/agents/policy/definitions/boundaryRules.ts';
 import * as PTH from '../../../builders/agents/policy/definitions/paths.ts';
 import * as CMD from '../../../builders/agents/policy/definitions/commands.ts';

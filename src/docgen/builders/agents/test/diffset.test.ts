@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import { diffSet } from '../components/compare.ts';
 
 const NL = '\n';
-const buf = (rows) => Buffer.from(rows.join(NL) + NL, 'utf8');
+const buf = (rows: string[]) => Buffer.from(rows.join(NL) + NL, 'utf8');
 const OLD = '> 来源：旧';
 const NEW = '> 来源：新';
 const IGN = [OLD, NEW];
 
 // 两个「缺陷实现」只在本测试内存在，不改产品代码：
 // index-skip = 把某个行号无条件当来源行跳过（不比较内容）；prefix-skip = 所有 `>` 开头行一律放行。
-const indexSkip = (a, b, ignorable, skipIdx) =>
-  diffSet(a, b, ignorable).raw.filter((d) => d.index !== skipIdx && !ignorable.includes(d.line));
-const prefixSkip = (a, b, ignorable) =>
-  diffSet(a, b, ignorable).raw.filter((d) => !ignorable.includes(d.line) && !(d.line ?? '').startsWith('>'));
+const indexSkip = (a: Buffer, b: Buffer, ignorable: string[], skipIdx: number) =>
+  diffSet(a, b, ignorable).raw.filter((d) => d.index !== skipIdx && !(d.line !== null && ignorable.includes(d.line)));
+const prefixSkip = (a: Buffer, b: Buffer, ignorable: string[]) =>
+  diffSet(a, b, ignorable).raw.filter((d) => !(d.line !== null && ignorable.includes(d.line)) && !(d.line ?? '').startsWith('>'));
 
 test('样本 A：正文在 index 8 → content-match 检出；index-skip 漏检', () => {
   const expected = ['---', 'name: x', 'description: d', 'tools: Read', '---', '', '# 角色：x', '', '正文 A', OLD, '尾'];

@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process'
 import { modelWithShared, MODELS_DIR } from '../../src/docgen/models/agents/source.mjs'
 import { makeHelpers } from '../../src/docgen/models/agents/render/sections.mjs'
 import { kinds } from '../../src/docgen/builders/agents/components/outputFormats.ts'
-import { collectDocs, renderTemplate } from '../../src/docgen/builders/agents/ledger.mjs'
+import { collectDocs, renderTemplate } from '../../src/docgen/builders/agents/ledger.ts'
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows'
 import { findTables, normalizeText, parseLedger } from './lib/parse.mjs'
 

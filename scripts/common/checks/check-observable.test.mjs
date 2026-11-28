@@ -528,10 +528,11 @@ test('OCR-S1-TC-F06 删日期注 → 必红', () => {
 // 新增规则模型 `definitions/boundaryRules.mjs` 与解释器 `boundaryInterpreter.mjs`（登记集 9 个）。
 // 2026-11-28 增量（TS 化 S2a）：policy 下 9 个定义文件转 `.ts`（capabilities / commands / paths / artifacts /
 // constraints / seats / writeScopes / boundaryRules / seat-policy）；`tiers.mjs` 未转但改了指向它们的说明符。
+// 2026-11-28 增量（TS 化 S2b）：`definitions/tiers` 与 `boundaryInterpreter` 也转 `.ts`，登记集路径随之改后缀。
 test('OCR-S1-TC-F07 src/docgen/builders/agents/policy/** 只许登记的 10 个文件（其余零改动）', () => {
   const ALLOWED = ['definitions/paths.ts', 'definitions/seats.ts', 'definitions/writeScopes.ts', 'definitions/commands.ts',
     'definitions/artifacts.ts', 'definitions/constraints.ts', 'seat-policy.ts',
-    'definitions/boundaryRules.ts', 'definitions/capabilities.ts', 'definitions/tiers.mjs', 'boundaryInterpreter.mjs']
+    'definitions/boundaryRules.ts', 'definitions/capabilities.ts', 'definitions/tiers.ts', 'boundaryInterpreter.ts']
   const DIR = 'src/docgen/builders/agents/policy'
   // 登记文件必须仍在（否则「只许改动」会漏掉删除：`git status` 的 D 行也落在允许集内）
   for (const f of ALLOWED) {
@@ -548,6 +549,9 @@ test('OCR-S1-TC-F07 src/docgen/builders/agents/policy/** 只许登记的 10 个�
   const changed = []
   for (const f of [...new Set(tracked)]) {
     const relFile = f.slice(DIR.length + 1)
+    // 改名当次索引里仍留着旧后缀的删除态条目：工作区已不存在 → 记成「改动」由 ALLOWED 判，
+    // 不能静默跳过（否则删掉非登记文件会被放过）。
+    if (!existsSync(join(REPO, f))) { changed.push(relFile); continue }
     let old
     for (const ref of [`HEAD:${f}`, `HEAD:${LEGACY_DIR}/${relFile}`]) {
       try {
