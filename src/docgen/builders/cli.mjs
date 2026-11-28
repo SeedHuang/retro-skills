@@ -17,11 +17,11 @@ import { exitCodeFor } from './cli/exitCodes.ts';
 import { parseArgs, VALUE, BOOL } from './cli/args.ts';
 import { dumpPolicy } from './agents/components/dumpPolicy.ts';
 import { writeFileAtomic } from '@seedhuang/retro-skills-utils/fs/atomic-write';
-import { kind as ruleKind } from '../models/rules/kind.mjs';
+import { kind as ruleKind } from '../models/rules/kind.ts';
 import { casesOf } from '../models/rules/verify/checks.ts';
 import { baselineWrite, baselineCheck } from '../infra/baseline.ts';
 import { listIds } from '../infra/load.ts';
-import { gate as runGate } from '../infra/gate.mjs';
+import { gate as runGate } from '../infra/gate.ts';
 import { publishedIds, writeArtifact } from '../infra/artifacts.ts';
 import { spawnSync } from 'node:child_process';
 

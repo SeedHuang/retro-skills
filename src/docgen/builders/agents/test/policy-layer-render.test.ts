@@ -5,8 +5,11 @@ import { allowGroups } from '../components/renderBoundary.ts'
 import { validateSeatLayers } from '../components/validatePolicy.ts'
 import { scanCards } from '../../../../../scripts/agent-modeling/checks/check-command-layer.mjs'
 
+// 带码错误的最小面（`validateSeatLayers` 抛的 `Error.code` / `message`，本例只读这两项）
+type CodedError = { code?: string; message?: string }
+
 test('F-01 卡面只渲染 run 组', () => {
-  const out = allowGroups(['git.read', 'tool.time'], 'reviewer-audit')
+  const out = allowGroups(['git.read', 'tool.time'])
   assert.match(out, /git\.read/)
   assert.match(out, /tool\.time/)
   assert.doesNotMatch(out, /repo\.check|docgen\.read/)
@@ -24,12 +27,12 @@ test('F-01 全是非 run 组时落到「无白名单命令」句，不拼空列�
 })
 
 test('配非 run 组 → validateSeatLayers 报 NonRunGroupGranted', () => {
-  assert.throws(() => validateSeatLayers({ x: { allowGroups: ['git.read', 'docgen.read'] } }), (e) =>
-    e.code === 'NonRunGroupGranted' && /x:docgen\.read/.test(e.message))
+  assert.throws(() => validateSeatLayers({ x: { capabilities: [], allowGroups: ['git.read', 'docgen.read'], artifacts: [] } }), (e) =>
+    (e as CodedError).code === 'NonRunGroupGranted' && /x:docgen\.read/.test((e as CodedError).message ?? ''))
 })
 
 test('配 dev 组同样报 NonRunGroupGranted', () => {
-  assert.throws(() => validateSeatLayers({ x: { allowGroups: ['repo.check'] } }), (e) => e.code === 'NonRunGroupGranted')
+  assert.throws(() => validateSeatLayers({ x: { capabilities: [], allowGroups: ['repo.check'], artifacts: [] } }), (e) => (e as CodedError).code === 'NonRunGroupGranted')
 })
 
 test('真实席位配置只配 run 组 → 不抛', () => {

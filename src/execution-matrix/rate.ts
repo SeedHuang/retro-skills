@@ -12,8 +12,8 @@ import { parsePatternTable, PATTERN_TABLE } from './check-pattern-table.ts';
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 // 场景 → { records, zero }（取数源 = 模式表）
-export function readScenarioRecords(text = readFileSync(PATTERN_TABLE, 'utf8')) {
-  const map = new Map();
+export function readScenarioRecords(text: string = readFileSync(PATTERN_TABLE, 'utf8')) {
+  const map = new Map<string, { records: number; zero: number }>();
   for (const row of parsePatternTable(text)) {
     if (!/^\d+$/.test(row.records) || !/^\d+$/.test(row.zero)) continue;
     map.set(row.scenario, { records: Number(row.records), zero: Number(row.zero) });
@@ -22,14 +22,14 @@ export function readScenarioRecords(text = readFileSync(PATTERN_TABLE, 'utf8')) 
 }
 
 // 单场景评级（现算，不持久化）
-export function rateScenario(scenario, text) {
+export function rateScenario(scenario: string, text: string) {
   const records = readScenarioRecords(text);
   const hit = records.get(scenario);
   if (!hit) return null;
   return { scenario, ...rateFromRecords(hit) };
 }
 
-export function main(argv) {
+export function main(argv: string[]) {
   const text = readFileSync(PATTERN_TABLE, 'utf8');
   const scenario = argv.filter((a) => !a.startsWith('-')).join(' ').trim();
   if (!scenario) {

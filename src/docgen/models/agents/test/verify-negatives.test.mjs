@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { verify, anyError } from '../verify-models.mjs'
+import { verify, anyError } from '../verify-models.ts'
 import { MODELS_DIR, listSeats } from '../source.mjs'
 
 const shared = JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8'))

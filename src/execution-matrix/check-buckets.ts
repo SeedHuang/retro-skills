@@ -53,6 +53,20 @@ const SKILL_MARKER_ITEM = {
   '⑤': ['判据可观察⑤', 'skill 独有'],
 };
 
+// 索引视图：两张表的键在数据侧是圈号字面量，运行期按正则捕获的字符串取用
+const RULE_MARKER_LOOKUP: Record<string, string[]> = RULE_MARKER_ITEM;
+const SKILL_MARKER_LOOKUP: Record<string, string[]> = SKILL_MARKER_ITEM;
+
+// ── 类型面：只描述载体文本入参与 finding 的形状；6 类判据与文案一字不动 ──
+/** 载体文本表：载体相对路径 → 正文（缺省读盘，单测可整表注入） */
+type CarrierTexts = Record<string, string>
+/** 判据正文里的检查项：项名 + 预期桶 + 来源载体（`from` = 判据正文载体相对路径） */
+interface CriteriaItem { item: string; bucket: string; from: string }
+/** 预期归属（映射表登记项）：项名 + 预期桶 + 声明所在载体（`file` = `CARRIER_FILES` 的取值） */
+interface OwnerEntry { item: string; bucket: string; file: string }
+/** finding：码 + 该条判据的取证字段（各条字段不同，故按可选声明） */
+interface BucketFinding { code: string; [key: string]: unknown }
+
 // 通用标记捕获：圈号 + 罗马数字，字符类 = shared-items.mjs 的 MARKER_CLASS（唯一实现，不在此重复定义）。
 // 为什么不写死枚举 `[①②③④⑤⑥⑦⑧]`：写死后判据正文新增第 9 项（`⑨`）会被正则静默跳过，
 // 归桶索引没更新也不报红 = 「无遗漏」对 rule/skill 侧失效（agent 侧 `([ABC]\d+`) 一直是通用的）。
@@ -65,35 +79,35 @@ const MARKER_SUFFIX_RE = new RegExp(`${MARKER_CLASS}$`);
 
 // 项 → 预期桶（判据正文里的检查项 → 归桶项 + 预期桶），供 BucketMismatch / MissingBucket 判定
 export const EXPECTED_OWNERSHIP = (() => {
-  const map = new Map();
+  const map = new Map<string, OwnerEntry>();
   for (const [marker, [item, bucket]] of Object.entries(RULE_MARKER_ITEM)) map.set(`${marker}|rule`, { item, bucket, file: CARRIER_FILES.rule });
   for (const [marker, [item, bucket]] of Object.entries(SKILL_MARKER_ITEM)) map.set(`${marker}|skill`, { item, bucket, file: CARRIER_FILES.skill });
   return map;
 })();
 
-function readCarrier(rel, carriers) {
+function readCarrier(rel: string, carriers: CarrierTexts): string {
   if (carriers && Object.prototype.hasOwnProperty.call(carriers, rel)) return carriers[rel];
   return readFileSync(join(ROOT, rel), 'utf8');
 }
 
 // 判据正文里出现的检查项 → 项名 + 预期桶（无遗漏判定的依据）
-export function itemsFromCriteria(carriers = {}) {
-  const found = new Map();
-  const add = (item, bucket, from) => {
+export function itemsFromCriteria(carriers: CarrierTexts = {}) {
+  const found = new Map<string, CriteriaItem>();
+  const add = (item: string, bucket: string, from: string) => {
     if (!found.has(item)) found.set(item, { item, bucket, from });
   };
   const agent = readCarrier(CARRIER_FILES.agent, carriers);
   for (const m of agent.matchAll(/^###\s+([ABC]\d+)\s/gm)) add(m[1], 'agent 独有', CARRIER_FILES.agent);
   const rule = readCarrier(CARRIER_FILES.rule, carriers);
   for (const m of rule.matchAll(RULE_MARKER_ROW_RE)) {
-    const hit = RULE_MARKER_ITEM[m[1]];
+    const hit = RULE_MARKER_LOOKUP[m[1]];
     if (hit) add(hit[0], hit[1], CARRIER_FILES.rule);   // 未知标记交给 unknownMarkers() 报红，不静默吞
   }
   for (const m of rule.matchAll(/^\|\s*(X[123])\s*\|/gm)) add(m[1], 'rule 独有', CARRIER_FILES.rule);
   if (/通用\s*17/.test(rule)) add('通用17', 'rule 独有', CARRIER_FILES.rule);
   const skill = readCarrier(CARRIER_FILES.skill, carriers);
   for (const m of skill.matchAll(SKILL_MARKER_HEADING_RE)) {
-    const hit = SKILL_MARKER_ITEM[m[1]];
+    const hit = SKILL_MARKER_LOOKUP[m[1]];
     if (hit) add(hit[0], hit[1], CARRIER_FILES.skill);
   }
   return found;
@@ -102,26 +116,26 @@ export function itemsFromCriteria(carriers = {}) {
 // 判据正文里出现、但映射表未登记的标记 → BucketMarkerUnknown
 // 为什么必须报红：判据正文新增了检查项却忘了更新 RULE/SKILL_MARKER_ITEM，
 // 若静默忽略则该检查项既不落桶、也不报错 = 「无遗漏」判据被绕过（本轮实测过的漏法）。
-export function unknownMarkers(carriers = {}) {
-  const out = [];
+export function unknownMarkers(carriers: CarrierTexts = {}) {
+  const out: BucketFinding[] = [];
   const rule = readCarrier(CARRIER_FILES.rule, carriers);
   for (const m of rule.matchAll(RULE_MARKER_ROW_RE)) {
-    if (!RULE_MARKER_ITEM[m[1]]) out.push({ code: 'BucketMarkerUnknown', marker: m[1], from: CARRIER_FILES.rule, reason: 'rule 判据正文新增了检查项，但 RULE_MARKER_ITEM 归桶索引未更新' });
+    if (!RULE_MARKER_LOOKUP[m[1]]) out.push({ code: 'BucketMarkerUnknown', marker: m[1], from: CARRIER_FILES.rule, reason: 'rule 判据正文新增了检查项，但 RULE_MARKER_ITEM 归桶索引未更新' });
   }
   const skill = readCarrier(CARRIER_FILES.skill, carriers);
   for (const m of skill.matchAll(SKILL_MARKER_HEADING_RE)) {
-    if (!SKILL_MARKER_ITEM[m[1]]) out.push({ code: 'BucketMarkerUnknown', marker: m[1], from: CARRIER_FILES.skill, reason: 'skill 判据正文新增了检查项，但 SKILL_MARKER_ITEM 归桶索引未更新' });
+    if (!SKILL_MARKER_LOOKUP[m[1]]) out.push({ code: 'BucketMarkerUnknown', marker: m[1], from: CARRIER_FILES.skill, reason: 'skill 判据正文新增了检查项，但 SKILL_MARKER_ITEM 归桶索引未更新' });
   }
   return out;
 }
 
 // 共享项定义处计数：权威定义行原文只允许出现在权威载体；引用方载体须「判据名 + 指向权威定义」
-export function checkSharedBodies(carriers = {}) {
-  const findings = [];
+export function checkSharedBodies(carriers: CarrierTexts = {}) {
+  const findings: BucketFinding[] = [];
   const defs = readSharedDefinitions();
   const carrierFiles = [CARRIER_FILES.rule, CARRIER_FILES.skill, CARRIER_FILES.agent];
   const texts = carrierFiles.map((rel) => [rel, readCarrier(rel, carriers)]);
-  const skillText = texts.find(([rel]) => rel === CARRIER_FILES.skill)[1];
+  const skillText = texts.find(([rel]) => rel === CARRIER_FILES.skill)![1];
   for (const [item, def] of defs) {
     const sites = texts.filter(([, text]) => text.includes(def)).map(([rel]) => rel);
     if (sites.length > 1) {
@@ -138,9 +152,9 @@ export function checkSharedBodies(carriers = {}) {
   return findings;
 }
 
-export function checkBuckets(buckets = BUCKETS, opts = {}) {
+export function checkBuckets(buckets = BUCKETS, opts: { carriers?: CarrierTexts } = {}) {
   const carriers = opts.carriers ?? {};
-  const findings = [];
+  const findings: BucketFinding[] = [];
 
   // 1) 桶名枚举
   for (const bucket of buckets) {
@@ -150,7 +164,7 @@ export function checkBuckets(buckets = BUCKETS, opts = {}) {
   }
 
   // 2) 跨桶重复
-  const seen = new Map();
+  const seen = new Map<string, string>();
   for (const bucket of buckets) {
     for (const item of bucket.items) {
       if (seen.has(item)) {

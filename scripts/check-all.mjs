@@ -16,14 +16,14 @@ import { judgeRuleQuestionsGate } from './rule-eval/checks/rule-questions-gate.m
 import { BASELINE_RULES, agentPaths } from '../src/docgen/builders/agents/components/baseline.mjs'
 // 执行力度矩阵：归桶守卫 + A 组检查 + 共享项变更硬闸门 + 模式表守卫
 // （判据单源在 src/execution-matrix/，本文件只调用不内联）
-import { checkBuckets } from '../src/execution-matrix/check-buckets.mjs'
+import { checkBuckets } from '../src/execution-matrix/check-buckets.ts'
 import { checkAgentFile } from '../src/execution-matrix/check-agent.mjs'
 // 名字集来源（A 组检查覆盖集）：与 baseline / gate / check-agents 同一份模型席列表
 import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.mjs'
 // 账本 kind 注册表与生成物清单：②.56 两条断言（assets 表头 == kind labels / 席位 kind 可解析）
 import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen/builders/agents/ledger.ts'
 import { kinds } from '../src/docgen/builders/agents/components/outputFormats.ts'
-import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check-shared-changes.mjs'
+import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check-shared-changes.ts'
 import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.ts'
 import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 // 生成物目录名单源（不要在本文件写 'output' 字面：布局一改，下面的生成前置门就会检查旧路径）

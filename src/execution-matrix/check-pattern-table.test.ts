@@ -8,13 +8,13 @@ import { checkPatternTable, parsePatternTable, parseSource, PATTERN_TABLE } from
 
 test('模式表种子 ≥5 行且全部检查通过', () => {
   const { ok, findings, rows } = checkPatternTable();
-  assert.ok(rows.length >= 5, `种子行数 ${rows.length} < 5`);
+  assert.ok(rows!.length >= 5, `种子行数 ${rows!.length} < 5`);
   assert.equal(ok, true, JSON.stringify(findings));
 });
 
 test('每行来源 = 文件:行号 形态，可解析', () => {
   const { rows } = checkPatternTable();
-  for (const row of rows) {
+  for (const row of rows!) {
     const src = parseSource(row.source);
     assert.ok(src, `来源不可解析：${row.source}`);
     assert.ok(src.file.length > 0);
@@ -25,9 +25,9 @@ test('每行来源 = 文件:行号 形态，可解析', () => {
 // —— 负例：守卫读盘，必须真写临时模式表才能触发对应 finding（构造卡不可只测解析器）——
 
 const REPO_COLON = '`src/execution-matrix/pattern-table.md:1`';
-const rowOf = (scenario, source) => `| ${scenario} | 好——${scenario} | 坏——${scenario} | ${source} | 3 | 3 |`;
+const rowOf = (scenario: string, source: string) => `| ${scenario} | 好——${scenario} | 坏——${scenario} | ${source} | 3 | 3 |`;
 
-function withTempTable(rows, fn) {
+function withTempTable(rows: string[], fn: (p: string) => void) {
   const dir = mkdtempSync(join(tmpdir(), 'pattern-table-'));
   try {
     const p = join(dir, 'pattern-table.md');
@@ -59,7 +59,7 @@ test('来源形态非法（冒号缺失）→ PatternSourceUnparsable', () => {
     rowOf('丁场景', REPO_COLON),
     rowOf('戊场景', REPO_COLON),
   ];
-  withTempTable(rows, (p) => {
+  withTempTable(rows, (p: string) => {
     const { findings } = checkPatternTable({ tablePath: p });
     const hit = findings.find((f) => f.code === 'PatternSourceUnparsable');
     assert.ok(hit, '来源不可解析必须报 PatternSourceUnparsable');
@@ -76,7 +76,7 @@ test('来源行号超出文件行数 → PatternSourceLineMissing', () => {
     rowOf('丁场景', REPO_COLON),
     rowOf('戊场景', REPO_COLON),
   ];
-  withTempTable(rows, (p) => {
+  withTempTable(rows, (p: string) => {
     const { findings } = checkPatternTable({ tablePath: p });
     const hit = findings.find((f) => f.code === 'PatternSourceLineMissing');
     assert.ok(hit, '来源行号越界必须报 PatternSourceLineMissing');
@@ -88,7 +88,7 @@ test('来源行号超出文件行数 → PatternSourceLineMissing', () => {
 
 test('种子不足 5 行 → PatternSeedTooFew；记录数非整数 → PatternBadCount', () => {
   const rows = [rowOf('甲场景', REPO_COLON), '| 乙场景 | 好——乙 | 坏——乙 | `src/execution-matrix/pattern-table.md:1` | x | 3 |'];
-  withTempTable(rows, (p) => {
+  withTempTable(rows, (p: string) => {
     const { findings } = checkPatternTable({ tablePath: p });
     assert.ok(findings.some((f) => f.code === 'PatternSeedTooFew' && f.rows === 2 && f.min === 5));
     assert.ok(findings.some((f) => f.code === 'PatternBadCount' && f.field === 'records' && f.value === 'x'));
@@ -102,7 +102,7 @@ test('判据正文（三个载体）不含模式表行内容', () => {
 
 test('负例：模式表行内容被复制进判据正文 → PatternCopiedIntoCriteria', () => {
   const { rows } = checkPatternTable();
-  const row = rows[0];
+  const row = rows![0];
   const carriers = { 'src/execution-matrix/criteria.md': `## 抄进来的模式表行\n\n${row.good}\n` };
   const { findings } = checkPatternTable({ carriers });
   const hit = findings.find((f) => f.code === 'PatternCopiedIntoCriteria');

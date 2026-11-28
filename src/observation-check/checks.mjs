@@ -1,6 +1,6 @@
 // 结构化产物校验 + 渲染：机器校验 JSON，markdown 只是视图
 import { splitRow, escapeCell, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows';
-import { MD_BANNER, MD_TITLE, MD_OPEN_SECTION, MD_NONE, MD_ITEMS_HEADER, MD_OPEN_HEADER } from './md-format.mjs';
+import { MD_BANNER, MD_TITLE, MD_OPEN_SECTION, MD_NONE, MD_ITEMS_HEADER, MD_OPEN_HEADER } from './md-format.ts';
 import { checkEvidence } from './evidence.mjs';
 import { tableLines } from '@seedhuang/retro-skills-utils/markdown';
 

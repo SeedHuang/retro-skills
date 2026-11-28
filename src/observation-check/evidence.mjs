@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { isAbsolute, resolve, sep } from 'node:path';
-import { MD_SKELETON } from './md-format.mjs';
+import { MD_SKELETON } from './md-format.ts';
 
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 const cpLen = (s) => [...s].length;                       // 字数按码点计（PRD §4.3-5）

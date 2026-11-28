@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rateFromRecords } from './rating.ts';
-import { readScenarioRecords, rateScenario } from './rate.mjs';
+import { readScenarioRecords, rateScenario } from './rate.ts';
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');

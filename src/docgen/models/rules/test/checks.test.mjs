@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { tmpdir } from 'node:os'
 import { kindChecks } from '../verify/checks.ts'
-import { kind } from '../kind.mjs'
+import { kind } from '../kind.ts'
 
 function box() {
   const dir = mkdtempSync(join(tmpdir(), 'rule-checks-'))

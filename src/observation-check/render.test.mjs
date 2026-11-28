@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { personalActions, renderCard, renderReadme } from './render.mjs';
-import { SEATS, SHARED_ACTIONS } from './data.mjs';
+import { SEATS, SHARED_ACTIONS } from './data.ts';
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
 
 const clone = () => structuredClone(SEATS[0]);

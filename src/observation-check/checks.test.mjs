@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateObservation, renderObservation, checkPrerequisites } from './checks.mjs';
-import { MD_BANNER, MD_TITLE, MD_OPEN_SECTION, MD_NONE, MD_ITEMS_HEADER, MD_OPEN_HEADER } from './md-format.mjs';
+import { MD_BANNER, MD_TITLE, MD_OPEN_SECTION, MD_NONE, MD_ITEMS_HEADER, MD_OPEN_HEADER } from './md-format.ts';
 import { IDS, docBase, evidenceLines, makeDir, rel } from './fixtures.mjs';
 
 const tmp = makeDir();

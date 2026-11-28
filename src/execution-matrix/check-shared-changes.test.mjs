@@ -1,7 +1,7 @@
 // check-shared-changes.test.mjs —— R7 硬闸门：共享项变更须「改前 + 改后 + 用户确认」留齐，且登记与落地一致
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSharedChanges, parseLedger } from './shared-changes/check-shared-changes.mjs';
+import { checkSharedChanges, parseLedger } from './shared-changes/check-shared-changes.ts';
 import { readSharedDefinitions } from './shared-items.ts';
 
 test('台账现状：三件套齐全 + 登记与权威载体当前定义一致 → 通过', () => {

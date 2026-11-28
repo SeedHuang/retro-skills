@@ -4,7 +4,7 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'nod
 import { basename, dirname } from 'node:path';
 import { validateArtifact, resolveWriteTarget, roundMismatch } from './artifact.mjs';
 import { validateObservation, renderObservation } from './checks.mjs';
-import { REGISTERED_IDS } from './registered-ids.mjs';
+import { REGISTERED_IDS } from './registered-ids.ts';
 
 const USAGE = [
   '用法：',

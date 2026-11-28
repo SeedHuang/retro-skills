@@ -9,7 +9,20 @@ import { renderBody } from './render/body.ts'
 import { checks, kindChecks } from './verify/checks.ts'
 
 const dir = dirname(fileURLToPath(import.meta.url))
-const sha = (b) => createHash('sha256').update(b).digest('hex').toUpperCase()
+
+// ── 类型面：只描述基线快照钩子的入参（由 infra/baseline 组好传下来）──
+/** testcase 用例视图：判定只读 `input` */
+interface CaseView { input?: Record<string, unknown> }
+/** 快照入参：与 `infra/baseline.ts` 的 `SnapshotContext` 同形 */
+interface SnapshotContext {
+  model: Record<string, unknown>
+  modelPath: string
+  testcase: { cases?: CaseView[] } | null
+  testcasePath: string | null
+  render: () => { type: string | null; text: string; lines: number }
+}
+
+const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex').toUpperCase()
 
 export const kind = {
   name: 'rule',
@@ -25,9 +38,9 @@ export const kind = {
   layout: () => ['body'],
   baseline: {
     fields: ['rule', 'testcase', 'projection'],
-    snapshot: ({ model, modelPath, testcase, testcasePath, render }) => {
-      const cases = testcase?.cases ?? []
-      const got = cases.map((c) => judge(model, c.input))
+    snapshot: ({ model, modelPath, testcase, testcasePath, render }: SnapshotContext) => {
+      const cases: CaseView[] = testcase?.cases ?? []
+      const got = cases.map((c) => judge(model, c.input!))
       return {
         rule: { sha256: sha(readFileSync(modelPath)) },
         testcase: {

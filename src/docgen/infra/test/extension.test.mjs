@@ -8,7 +8,7 @@ import { loadModel } from '../load.ts'
 import { renderModel } from '../render.ts'
 import { verifyModel, validateModel } from '../verify.ts'
 import { baselineCheck } from '../baseline.ts'
-import { gate } from '../gate.mjs'
+import { gate } from '../gate.ts'
 
 test('空插件夹具：五个函数全跑通', () => {
   assert.equal(loadModel(kind, 'demo').id, 'demo')

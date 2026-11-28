@@ -5,7 +5,10 @@ import { expand, expandOwn, shared } from './verify/expand.ts'
 
 export { expand, expandOwn, anyError }
 
-export function verify(name, opts = {}) {
+// `report` 的选项类型不另写第二份：直接取校验体的参数类型（形态随 `report` 走）
+type VerifyOptions = Parameters<typeof report>[1]
+
+export function verify(name: string, opts: VerifyOptions = {}) {
   return report(name, opts)
 }
 

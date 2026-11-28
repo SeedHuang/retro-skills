@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from './args.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
-import { expand, verify, anyError } from '../../../src/docgen/models/agents/verify-models.mjs'
+import { expand, verify, anyError } from '../../../src/docgen/models/agents/verify-models.ts'
 const ENGINE = join(REPO, 'data', 'docgen', 'models', 'agents')
 // 位置参数 = 模型文件；--ref <file> 追加等价比对；--shared <file> 覆盖共享层
 const { positional, flags } = parseArgs(process.argv.slice(2), ['ref', 'shared'])

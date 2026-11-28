@@ -1,6 +1,6 @@
 // renderedAssets —— 「渲染物」注册表：agent 卡与 rule 正文共用同一套「数据 → 渲染 → 逐字节比对」
 // M3 起 rule 侧统一走 infra + rule kind（nested 数据），本文件只保留调用面。
-import { kind as ruleKind } from '../../../models/rules/kind.mjs'
+import { kind as ruleKind } from '../../../models/rules/kind.ts'
 import { publishedIds, inventory, writeArtifact } from '../../../infra/artifacts.ts'
 import { renderText } from '../../../infra/render.ts'
 

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { REGISTERED_IDS } from './registered-ids.mjs';
+import { REGISTERED_IDS } from './registered-ids.ts';
 import { validateObservation } from './checks.mjs';
 import { docBase, evidenceLines, makeDir, IDS } from './fixtures.mjs';
 

@@ -3,7 +3,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { repoRoot } from './evidence.mjs';
-import { REGISTERED_IDS } from './registered-ids.mjs';
+import { REGISTERED_IDS } from './registered-ids.ts';
 
 export const IDS = REGISTERED_IDS;
 export const rel = (abs) => relative(repoRoot(), abs).split(sep).join('/');

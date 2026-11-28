@@ -7,7 +7,7 @@ import { kind } from '../kind.mjs'
 import { listSeats } from '../source.mjs'
 import { renderText } from '../../../infra/render.ts'
 import { verifyModel } from '../../../infra/verify.ts'
-import { verify } from '../verify-models.mjs'
+import { verify } from '../verify-models.ts'
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..', '..')
 

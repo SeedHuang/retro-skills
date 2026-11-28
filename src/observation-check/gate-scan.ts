@@ -24,9 +24,12 @@ export const STOCK_FILE_WHITELIST = new Set([
 
 export const ARTIFACT_RE = /^observation-r\d+(-[ab])?\.(json|md)$/;
 
+// 判定结论：码 + 文案（文案由本模块拼，口径与接线前一致）
+interface ScanFinding { code: string; message: string }
+
 // files = <次>/ 下的相对路径数组（如 ['progress.md', 'cards/card-01.md']）
-export function scanReviewDir(dirName, files) {
-  const codes = [];
+export function scanReviewDir(dirName: string, files: string[]): ScanFinding[] {
+  const codes: ScanFinding[] = [];
   const hasArtifact = files.some((f) => !f.includes('/') && ARTIFACT_RE.test(f));
   if (!hasArtifact && !STOCK_DIR_WHITELIST.has(dirName)) {
     codes.push({ code: 'ArtifactMissing', message: `${dirName} 无 observation 产物且不在存量白名单` });

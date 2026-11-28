@@ -36,6 +36,24 @@ interface PatternRow {
 /** 来源单元格解析结果：`文件:起-止` */
 interface SourceSpec { file: string; start: number; end: number }
 
+/** finding：码 + 该条判据的取证字段（六条判据字段各异，故按可选声明） */
+interface PatternFinding {
+  code: string
+  scenario?: string
+  source?: string
+  file?: string
+  text?: string
+  line?: number
+  total?: number
+  rows?: number
+  min?: number
+  field?: string
+  value?: string
+}
+
+/** 守卫结论：`ok` = 无 finding；`rows` = 解析出的数据行（表文件缺失时没有行） */
+interface CheckResult { ok: boolean; findings: PatternFinding[]; rows?: PatternRow[] }
+
 /** 入参：可注入表路径与判据正文（单测用），缺省读仓内单源 */
 interface CheckOptions {
   tablePath?: string
@@ -72,9 +90,9 @@ function lineCount(text: string) {
   return text.split(/\r?\n/).length;
 }
 
-export function checkPatternTable(opts: CheckOptions = {}) {
+export function checkPatternTable(opts: CheckOptions = {}): CheckResult {
   const tablePath = opts.tablePath ?? PATTERN_TABLE;
-  const findings = [];
+  const findings: PatternFinding[] = [];
   if (!existsSync(tablePath)) {
     return { ok: false, findings: [{ code: 'PatternTableMissing', file: tablePath }] };
   }

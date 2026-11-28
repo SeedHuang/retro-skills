@@ -6,7 +6,18 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { verifyModel, validateModel } from '../verify.ts'
 
-function fixture({ raw, types, checks, baseline = null } = {}) {
+// ── 类型面：只描述夹具入参（形态与 infra 各模块的 kind 声明一致）──
+/** 夹具里的 finding：字符串或 {code,message}（两种形态都要能接住） */
+type FixtureFinding = string | { code: string; message: string }
+
+interface FixtureOptions {
+  raw?: string
+  types?: { typeName: string; matches: () => boolean; validate?: () => FixtureFinding[] | null | undefined }[]
+  checks?: (() => FixtureFinding[])[]
+  baseline?: Record<string, unknown> | null
+}
+
+function fixture({ raw, types, checks, baseline = null }: FixtureOptions = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'infra-verify-'))
   mkdirSync(join(dir, 'jsons'), { recursive: true })
   if (raw !== undefined) writeFileSync(join(dir, 'jsons', 'bad.json'), raw)
@@ -15,6 +26,7 @@ function fixture({ raw, types, checks, baseline = null } = {}) {
   const kind = {
     name: 'demo',
     dir,
+    repoRoot: dir,
     dataDir: 'jsons',
     shared: null,
     types: types ?? [{ typeName: 'D', matches: () => true, validate: () => ['x'] }],
@@ -46,7 +58,7 @@ test('码序 = 类型 → baseline → checks；baseline 自带路径不被覆�
     assert.equal(r.type, 'D')
     assert.deepEqual(r.findings.map((x) => x.code), ['ModelInvalid', 'Mismatch', 'ModelChanged'])
     assert.equal(r.findings[0].file, 'out/a.md')
-    assert.match(r.findings[1].file, /jsons[\\/]a\._baseline\.json$/)
+    assert.match(r.findings[1].file!, /jsons[\\/]a\._baseline\.json$/)
     assert.equal(r.findings[2].file, 'out/a.md')
     assert.deepEqual(validateModel(f.kind, 'a'), r.findings)
   } finally { f.done() }

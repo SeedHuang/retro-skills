@@ -6,7 +6,7 @@
 // 2026-11-12：`title-not-stronger-than-criterion` 迁入 `skills/assertion-quality/references/`（建模场景专用），保留集仍 = 1 条
 // （PRD `docs/prd/20261105182104-rule-refactor/prd/stage-2-new-mode-pilot.md` §1 步骤 1–2）
 import { listSeats } from '../../../models/agents/source.mjs';
-import { kind as ruleKind } from '../../../models/rules/kind.mjs';
+import { kind as ruleKind } from '../../../models/rules/kind.ts';
 import { publishedIds } from '../../../infra/artifacts.ts';
 import { agentCardPath, ruleDocPath } from '../../../../layout.mjs';
 

@@ -6,7 +6,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderText } from '../../infra/render.ts'
 import { kind as agentKind } from './kind.mjs'
-import { expand, verify, anyError } from './verify-models.mjs'
+import { expand, verify, anyError } from './verify-models.ts'
 
 // 代码在 src/、模型数据在 data/docgen/（B2b-2）
 export const MODELS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../data/docgen/models/agents/jsons')

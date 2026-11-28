@@ -26,7 +26,7 @@ test('TC-030 仓外副本 → SKILLS_ROOT_UNRESOLVED（不伪装成 SKILL_MISSIN
     copyLib(dir)
     const env = { ...process.env }
     delete env.MODEL_SKILLS_ROOT
-    const r = spawnSync(process.execPath, [join(dir, 'src', 'docgen', 'models', 'agents', 'verify-models.mjs'), 'reviewer-actuary'], { encoding: 'utf8', env })
+    const r = spawnSync(process.execPath, [join(dir, 'src', 'docgen', 'models', 'agents', 'verify-models.ts'), 'reviewer-actuary'], { encoding: 'utf8', env })
     assert.equal(r.status, 1, r.stdout + r.stderr)
     assert.match(r.stderr, /SKILLS_ROOT_UNRESOLVED/)
     assert.doesNotMatch(r.stdout, /SKILL_MISSING/, '仓根缺失不得伪装成技能名配错')

@@ -15,18 +15,26 @@ export const LEDGER = join(ROOT, 'src', 'execution-matrix', 'shared-changes', 'c
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+// ── 类型面：只描述台账记录与 finding 的形状；三条判据与文案一字不动 ──
+/** 变更记录（表头：日期 | 共享项 | 改前版 | 改后版 | 用户确认 | 受影响引用方） */
+interface LedgerRecord { date: string; item: string; before: string; after: string; confirmed: string; affected: string }
+/** finding：码 + 该条判据的取证字段（各条字段不同，故按可选声明） */
+interface SharedChangeFinding { code: string; [key: string]: unknown }
+/** 入参：可注入台账路径 / 台账文本（单测用），缺省读仓内台账 */
+interface CheckSharedChangesOptions { ledgerPath?: string; ledgerText?: string }
+
 // 表格行切分 = markdown-rows.mjs 的共享单源（反引号跨度内的竖线是字面量，本文件不保留第二份实现）
 
 // 解析变更记录表（表头：日期 | 共享项 | 改前版 | 改后版 | 用户确认 | 受影响引用方）
-export function parseLedger(text) {
+export function parseLedger(text: string): LedgerRecord[] {
   return parseTableRows(text, { headerFirstCell: '日期', minCells: 6 }).map((c) => ({
     date: c[0], item: c[1], before: c[2], after: c[3], confirmed: c[4], affected: c[5],
   }));
 }
 
-export function checkSharedChanges(opts = {}) {
+export function checkSharedChanges(opts: CheckSharedChangesOptions = {}) {
   const ledgerPath = opts.ledgerPath ?? LEDGER;
-  const findings = [];
+  const findings: SharedChangeFinding[] = [];
   let text = opts.ledgerText;
   if (text === undefined) {
     if (!existsSync(ledgerPath)) {
@@ -39,7 +47,7 @@ export function checkSharedChanges(opts = {}) {
 
   // ① 三件套齐全 + 日期格式
   for (const rec of records) {
-    for (const field of ['before', 'after', 'confirmed']) {
+    for (const field of ['before', 'after', 'confirmed'] as const) {
       if (!rec[field]) {
         findings.push({ code: 'SharedChangeIncomplete', item: rec.item, date: rec.date, missing: field });
       }
@@ -51,7 +59,7 @@ export function checkSharedChanges(opts = {}) {
 
   // ② 日期最新那条的「改后版」= 权威载体当前定义（不按文件顺序——见文件头 ⚠）
   //    同日多条时后出现的优先（返回 -1/1 之外用 0 → 保留后出现者，与旧行为一致）。
-  const latest = new Map();
+  const latest = new Map<string, LedgerRecord>();
   for (const rec of records) {
     if (!rec.item) continue;
     const prev = latest.get(rec.item);
