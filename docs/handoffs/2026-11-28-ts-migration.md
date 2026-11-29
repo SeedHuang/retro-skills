@@ -29,7 +29,7 @@
 
 **过程中确定的偏离**：批次按「依赖闭包」重划为 12 批（plan 附录 B），原「子树 = 批」在 TS7016 下不可执行。
 
-**遗留（不影响门禁，供后续处理）**：`src/docgen/builders/agents/policy/definitions/commands.ts` 之外仍有若干**注释/产出文案**写着旧 `.mjs` 路径（`review-ledger/scripts/run-pilot.ts` 生成的报告正文、`rate.ts` 用法注释、`rule-report.mjs` 的指纹说明标签）；`data/…/eval/answers.json` 的 `numberCommand` 仍 `import('./src/…/source.mjs')`（属 AC-13 白名单，未改）。
+**遗留（不影响门禁，供后续处理）**：`src/docgen/builders/agents/policy/definitions/commands.ts` 之外仍有若干**注释/产出文案**写着旧 `.mjs` 路径（`review-ledger/scripts/run-pilot.ts` 生成的报告正文、`rate.ts` 用法注释、`rule-report.mjs` 的指纹说明标签）。`data/…/eval/answers.json` 的 W5 取数命令已于 `8f09ebe2` 改为 `source.ts`（实跑输出首行 18），该文件仍在 `dataMjsAllowlist` 内是因为正文保留 `scripts/check-all.mjs`（`scripts/` 不转）。
 
 
 ## 项目定位
