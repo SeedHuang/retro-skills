@@ -13,10 +13,7 @@ export { renderModel, renderText } from './docgen/infra/render.ts';
 export { collectDocs, kindOf, columnsOf, renderTemplate } from './docgen/builders/agents/ledger.ts';
 
 // 执行力度矩阵
-export { checkBuckets } from './execution-matrix/check-buckets.ts';
 export { checkAgentFile, checkAgentFromText } from './execution-matrix/check-agent.ts';
-export { checkPatternTable } from './execution-matrix/check-pattern-table.ts';
-export { checkSharedChanges } from './execution-matrix/shared-changes/check-shared-changes.ts';
 
 // 观察产物门禁
 export { runObservationGate, formatGateLine } from './observation-check/gate-run.ts';

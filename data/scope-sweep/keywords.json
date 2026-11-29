@@ -233,7 +233,6 @@
         "卡内任一含「必答/必问」列头的表格"
       ],
       "scope": [
-        "src/execution-matrix/criteria.md",
         "src/execution-matrix/check-agent.ts",
         "src/execution-matrix/check-agent.test.ts",
         "docs/superpowers/specs/2026-10-29-agent-card-s4-render-design.md"
@@ -249,45 +248,6 @@
         "docs/superpowers/specs/2026-11-01-s2-card-rewrite-design.md",
         "docs/superpowers/specs/2026-11-01-s2-card-rewrite-design-testcase.md",
         "docs/superpowers/plans/2026-11-01-s2-card-rewrite.md"
-      ]
-    },
-    {
-      "id": "I22",
-      "title": "计数口径：检查点总数 24→25、执行力度 8→9 项、组满分 5/5→6/6",
-      "words": [
-        "24 检查点",
-        "执行力度 8 项",
-        "5/5"
-      ],
-      "scope": [
-        "src/execution-matrix/carriers/rule-inspector-criteria.md"
-      ]
-    },
-    {
-      "id": "I23",
-      "title": "⑨ 判据可观察的判定口径：不用 evaluateText 的 verdict，改判「验证节内 ≥1 行命中 markers」",
-      "words": [
-        "evaluateText"
-      ],
-      "scope": [
-        "src/execution-matrix/carriers/rule-inspector-criteria.md"
-      ]
-    },
-    {
-      "id": "I25",
-      "title": "8 条 predicates 旧 label 合集（改后只许作为新 label 的核心语义前缀残留，不许另有独立出现）",
-      "words": [
-        "立场客观且按项目长远判断",
-        "结论附可复算证据（文件:行号 或 命令输出）",
-        "用非专业人员也能听懂的方式表达",
-        "无问题时显式声明「全过、无问题」",
-        "只提问题不给解法",
-        "越出职责自行处置",
-        "证据栏留空",
-        "代他人填写其本人应填的表"
-      ],
-      "scope": [
-        "src/execution-matrix/criteria.md"
       ]
     },
     {

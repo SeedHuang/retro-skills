@@ -14,17 +14,14 @@ import { listSkillDirs } from './common/checks/skill-dir.mjs'
 import { judgeRuleQuestionsGate } from './rule-eval/checks/rule-questions-gate.mjs'
 // docgen baseline 两清单（rule + agent）的共享常量——gate 的 baseline 断言从它派生，勿在本文件另写一份
 import { BASELINE_RULES, agentPaths } from '../src/docgen/builders/agents/components/baseline.ts'
-// 执行力度矩阵：归桶守卫 + A 组检查 + 共享项变更硬闸门 + 模式表守卫
+// 执行力度矩阵：A 组 + 十键检查
 // （判据单源在 src/execution-matrix/，本文件只调用不内联）
-import { checkBuckets } from '../src/execution-matrix/check-buckets.ts'
 import { checkAgentFile } from '../src/execution-matrix/check-agent.ts'
 // 名字集来源（A 组检查覆盖集）：与 baseline / gate / check-agents 同一份模型席列表
 import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.ts'
 // 账本 kind 注册表与生成物清单：②.56 两条断言（assets 表头 == kind labels / 席位 kind 可解析）
 import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen/builders/agents/ledger.ts'
 import { kinds } from '../src/docgen/builders/agents/components/outputFormats.ts'
-import { checkSharedChanges } from '../src/execution-matrix/shared-changes/check-shared-changes.ts'
-import { checkPatternTable } from '../src/execution-matrix/check-pattern-table.ts'
 import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 // 生成物目录名单源（不要在本文件写 'output' 字面：布局一改，下面的生成前置门就会检查旧路径）
 import { ARTIFACTS_DIR_NAME } from '../src/layout.ts'
@@ -303,14 +300,9 @@ if (ledgerRun.error) {
 // ②.56 账本 kind 绑定：assets 表头 == kind labels；席位 templates.kind 可解析（spec §3 同步改动）
 // 实现放在 ④ 之后：表头解析复用 ④ 段的 TABLE_ROW_RE / isDelim（同一口径，不另写一份）。
 
-// ②.6 执行力度矩阵：归桶守卫 + A 组检查 + 共享项变更硬闸门（R7）+ 模式表守卫
+// ②.6 执行力度矩阵：A 组 + 十键检查
 // （对齐既有 gate 模式：failed=true 统一出口）
-const bucketRes = checkBuckets()
-if (!bucketRes.ok) {
-  failed = true
-  console.error(`[execution-matrix] 归桶守卫失败：${JSON.stringify(bucketRes.findings)}`)
-}
-// A 组 + 十键检查覆盖每个模型席（覆盖集直接取 listSeats：18 席全量，不写死试点席）
+// 覆盖每个模型席（覆盖集直接取 listSeats：18 席全量，不写死试点席）
 const seats = listSeats().sort()
 if (seats.length === 0) {
   failed = true
@@ -323,16 +315,6 @@ for (const seat of seats) {
     failed = true
     console.error(`[execution-matrix] ${seat} A 组检查失败：${JSON.stringify(agentRes.findings)}`)
   }
-}
-const sharedRes = checkSharedChanges()
-if (!sharedRes.ok) {
-  failed = true
-  console.error(`[execution-matrix] 共享项变更硬闸门失败（R7）：${JSON.stringify(sharedRes.findings)}`)
-}
-const patternRes = checkPatternTable()
-if (!patternRes.ok) {
-  failed = true
-  console.error(`[execution-matrix] 模式表守卫失败：${JSON.stringify(patternRes.findings)}`)
 }
 
 // ②.7 S-C 卡面形状守卫（spec §11.2 #7 #8 / §11.3 / §11.5）：三态只在「本席清单」表头声明 + trigger.kind 四型。
