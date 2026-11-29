@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readSkillManifest } from '../scripts/common/lib/skill-manifest.mjs'
+import { readSkillManifest } from '../../scripts/common/lib/skill-manifest.mjs'
 // 「什么算技能目录」判据的唯一真相源（另两处消费方：check-all.mjs / skill-inspector check.mjs。勿在本文件另写一份）
-import { listSkillDirs } from '../scripts/common/checks/skill-dir.mjs'
+import { listSkillDirs } from '../../scripts/common/checks/skill-dir.mjs'
 
-const here = dirname(fileURLToPath(import.meta.url))
+// 清单目录 = 本文件所在 test/ 的上一级；下面所有读取都以它为基准（改布局只改这一行）
+const here = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 test('manifest.json：skills 列表与文件一一对应', () => {
   const m = JSON.parse(readFileSync(join(here, 'manifest.json'), 'utf8'))
