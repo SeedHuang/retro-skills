@@ -1,5 +1,7 @@
 # S-B 契约层实现计划（`issue-card` 三列证据 + 引句校验器 + 卡面策略指针）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `check-case-assert.ts`、`check-quotes.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **For agentic workers:** REQUIRED SUB-SKILL：用 `subagent-driven-development`（推荐，逐任务派新子代理）或 `executing-plans` 执行本计划。步骤用 `- [ ]` 勾选框跟踪。
 > **⚠️ 本仓特有前置**：动手前先读 `rules/` 的「开发工作流主干」与 `skills/dev-workflow/references/gate-record.md`；本段出口要补 `③@S-B` / `④@S-B` / `⑤@S-B` 行。
 > **本计划零设计决策**：每条做法都可指回 spec 的节号或用例 ID；发现 spec 未定义的东西 → **停下回流 ② 段**（`dev-workflow-mainline` R4），不得在本计划里补设计。

@@ -1,5 +1,7 @@
 # 测试用例：Docgen P2 · S2 试点 1 席（reviewer-audit 数据搬家）——修订版 4 配套
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 归属 spec：`docs/superpowers/specs/2026-10-19-docgen-agent-pilot-design.md`（修订版 3，split from `docs/prd/20261019093443-docgen-agent-generation.md` 2026-10-19）
 > 编写者：`senior-sdet`，实例标识 `sdet-2026-10-19-docgen-p2-s2-rev4`。
 > **独立性声明**：编写者 ≠ spec 作者（spec 由主持人在别的上下文修订），≠ 施工者（S2 施工 agent 未在本上下文出现）。本文件在全新上下文独立编写，**只依据修订版 3 spec、S1 能力 spec、PRD、黄金快照、当前实现代码与第 1/2/3 轮评审台账推导**，不从施工结果倒推判据。

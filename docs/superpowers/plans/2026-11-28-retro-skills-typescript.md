@@ -1,5 +1,7 @@
 # retro-skills TypeScript 化 · 实现计划
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `src/review-ledger/**`、`src/execution-matrix/` 整链（除 `check-agent`）、`check-case-assert.ts`、`check-quotes.ts`、`assert-pure-move.ts`、`scaffold-seat.ts`、`specTestCaseGate.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **Spec:** `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md`
 > **Testcase:** `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design-testcase.md`（40 条，TC-001…TC-040）
 > **Rounds:** 3（互审已收敛：SDET 结论「无阻断分歧」）

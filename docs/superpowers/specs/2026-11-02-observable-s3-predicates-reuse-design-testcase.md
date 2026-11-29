@@ -1,5 +1,7 @@
 # 测试用例：可观察判据与复用 S3（8 条 label 改写 + 判据表校验器 + substring 单实现 + 四处检查点 + 引用接线）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **归属 spec**：`docs/superpowers/specs/2026-11-02-observable-s3-predicates-reuse-design.md`（**v3**：第 1 轮 12 族 + 第 2 轮 5 席意见已并入；状态：待第 2 轮复核）
 > **上游 PRD**：`docs/prd/20261031202331-observable-criteria-rollout/index.md`（① 段已签 2026-10-31）
 > **编写者**：`senior-sdet`（独立实例，全新上下文）

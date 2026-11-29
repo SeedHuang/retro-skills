@@ -1,5 +1,7 @@
 # Docgen P2 · S1：能力与终态（CLI 基建 / 草稿箱 / 守卫迁移 / 终态验收）Implementation Plan
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `specTestCaseGate.ts`、`templates/rule.md.tpl`、`docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `subagent-driven-development`（推荐）或 `executing-plans` 逐任务执行。步骤用 `- [ ]` 勾选跟踪。
 >
 > **本计划不执行任何 git 写操作**：每个任务收尾把改动留在工作区，最终由用户决定提交方式。

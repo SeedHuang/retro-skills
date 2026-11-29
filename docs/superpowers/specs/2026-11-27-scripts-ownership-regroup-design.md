@@ -1,5 +1,7 @@
 # scripts/ 按归属重组（skill 级 > common 级）—— 设计
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `check-quotes.ts`、`scripts/common/tools/search.mjs` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 状态：草案（待 testcase 互审）
 > 日期：2026-11-27
 > 作者：主 agent（spec 作者，不写 testcase、不施工）

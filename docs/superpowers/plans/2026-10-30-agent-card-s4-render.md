@@ -1,5 +1,7 @@
 # agent-card S4 渲染层（一份数据 → 三投影 + 全席重生成，F-09～F-12、F-23）实施计划
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 >
 > 状态：**待过计划门（`②→③@S4-render` 未签）**——本文件落盘后由独立审计实例读 plan 并签行，签行原文进 `skills/dev-workflow/references/gate-record.md`（本文件不复抄，防两处维护漂移）。本门**不设议会**（`skills/dev-workflow/references/stage-2b-plan-gate.md:12-14`）。

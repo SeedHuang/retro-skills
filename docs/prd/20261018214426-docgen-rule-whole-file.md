@@ -1,5 +1,7 @@
 # P1：一条 rule 的整文件生成（Docgen 首个完整功能）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `specTestCaseGate.ts`、`templates/rule.md.tpl`、`docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 状态：**已定稿（五席三轮评审通过，2026-10-18）**｜依赖：`docgen-index.md`（共享决策 D1–D18）
 > 目标：用 `rules/spec-testcase-gate.md` 这条 rule，跑通「组件 → 模板 → 生成 → 守卫」的整文件链路；不做片段、不做 skill/agent、不做迁移。
 

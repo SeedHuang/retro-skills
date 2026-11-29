@@ -1,5 +1,7 @@
 # 测试用例：Docgen 写盘通路「迁移期 / 变更期」分派
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 归属 spec：`docs/superpowers/specs/2026-10-21-docgen-replace-intent-change-design.md`（**待评审（未定稿）**）
 > 版本：**第 2 版（对应 spec 议会第 1 轮修复后）**
 > 编写者（第 1 版）：`senior-sdet`（实例 `sdet-2026-10-21-docgen-intent-change`，全新上下文）

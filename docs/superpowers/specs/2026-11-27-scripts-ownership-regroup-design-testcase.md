@@ -1,5 +1,7 @@
 # scripts/ 按归属重组（skill 级 > common 级）测试用例
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `check-quotes.ts`、`scripts/common/tools/search.mjs` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 被测 spec：`docs/superpowers/specs/2026-11-27-scripts-ownership-regroup-design.md`（下称 spec，`spec:N` 指该文件第 N 行；**引用的是第 1 轮互审回写后的版本**）。
 > 上游 PRD：`docs/prd/20261127114835-scripts-ownership-regroup/index.md`（下称 PRD）；全量映射：`docs/prd/20261127114835-scripts-ownership-regroup/mapping.md`（下称 mapping）。
 > **编写者**：`senior-sdet`（实例标识 `senior-sdet/2026-11-27/scripts-ownership-regroup`）。

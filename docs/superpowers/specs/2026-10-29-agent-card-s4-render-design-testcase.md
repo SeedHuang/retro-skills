@@ -1,5 +1,7 @@
 # 测试用例：agent-card S4 渲染层（一份数据 → 三投影 + 全席重生成，F-09～F-12、F-23）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **归属 spec**：`docs/superpowers/specs/2026-10-29-agent-card-s4-render-design.md`（**v4，245 行**，内容已定稿、待议会 #2 签字）。
 > **上游权威**：`docs/prd/20261026205821-agent-card-contract.md` §3.7 `:219-241`（三投影 + 卡面契约 + 单源 `:239`）/ `:223`（零散文）/ `:225`（dump stdout-only）/ `:231`（`description` 只写触发条件）/ `:234`（`never` 只判 objects + criterion）/ `:236`（本席清单）/ `:280` / `:293`（subject 枚举）/ `:310`（`registeredIds`）/ `:321` / A-4 `:55` / A-5 `:56` / C-08 `:121` / §6 F-09～F-12 `:474-477`、F-23 `:488` / §8 S4 行 `:519` / D-05 `:500`、D-07 `:502` / §9.2 P-A、P-B `:576`。探索稿：`docs/after/20261026164718-agent-card-composition-exploration.md`（§12.6 `:419-428` / §12.9 `:459-475`）。
 > **编写者**：`senior-sdet`（独立子代理，**全新上下文**）。

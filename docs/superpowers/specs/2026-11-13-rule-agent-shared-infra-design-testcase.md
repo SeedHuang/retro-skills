@@ -1,5 +1,7 @@
 # rule / agent 共用基建 testcase（独立推导）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `templates/rule.md.tpl` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 - 对象 PRD：`docs/prd/20261113195604-rule-agent-shared-infra.md`（v0.4，6 轮评审闭环）
 - 唯一设计依据：`docs/superpowers/specs/2026-11-13-rule-agent-shared-infra-design.md`（v0.1）
 - 独立性声明（置顶）：**本文件由独立 senior-sdet 实例编写，作者不是 spec 作者**；编写过程**未修改** spec / PRD / 代码 / 测试，**未新建**本文件之外的任何文件；对实现只作观测，**不放宽任何判据**，不代他人签字，不裁决 spec 与 PRD 的分歧（分歧只登记在 §3）。

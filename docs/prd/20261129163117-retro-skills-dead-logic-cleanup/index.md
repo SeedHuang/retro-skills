@@ -1,5 +1,7 @@
 # retro-skills 过期逻辑清理（PRD）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `src/review-ledger/**`、`src/execution-matrix/` 整链（除 `check-agent`）、`src/observation-check/render.ts`、`check-case-assert.ts`、`check-quotes.ts`、`assert-pure-move.ts`、`scaffold-seat.ts`、`scripts/common/tools/search.mjs`、`policy/definitions/constraints.ts`、`specTestCaseGate.ts`、`templates/rule.md.tpl`、`docs/testRefFiles/spec-testcase-gate.md`、`models/agents/types/index.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **状态**：草案（待评审）
 > **创建**：2026-11-29 16:31:17
 > **来源**：本轮对话（用户与主 agent，2026-11-29）。起因是清理 `docs/bak/rules` 与 `bak_skill` 时发现：归档的 6 个文件里，3 个是测试快照（合理），另 3 个是没人读的孤儿，却被 `npm run check` 里的自我对账代码养着。用户据此提出：**先固化这条结论，再全仓排查同类「过期且没人用」的逻辑**。

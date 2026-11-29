@@ -1,5 +1,7 @@
 # 交付审计表：scripts/ 按归属重组（plan 对 spec / testcase 的承接审计）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `scripts/common/tools/search.mjs` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 声明：本审计表由审计专员本人实例（`reviewer-audit`）完成；主持人代填即违规；证据栏空 = 不通过，不是待补。
 >
 > **审计对象**：`docs/superpowers/plans/2026-11-27-scripts-ownership-regroup.md`（下称 plan）及其对 spec / testcase / PRD 的承接，**不是实现结果**——本轮未写实现代码、未跑实现步骤。

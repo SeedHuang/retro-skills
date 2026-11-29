@@ -2,6 +2,8 @@
 
 # 11 S-B 契约层：`issue-card` 三列证据 + 引句校验器 + 卡面策略指针
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `check-case-assert.ts`、`check-quotes.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 本 spec 只覆盖 PRD §8 的 **S-B 段**。D1–D17 / Q1–Q8 / V1–V12 的正文只活在 PRD，本文只引用编号（PRD §9 双份真相禁令）；引用一律写「PRD D14」这类编号，不抄原文。
 > 前置（硬）：S-A 五段闭环（`skills/dev-workflow/references/gate-record.md:81`–`:85`）且 `①@card-data-contract-and-proof` 门行在位（同文件 `:87`，按「判据换载体」登记）。缺任一条不得开工。
 > 本仓约定：正文引用 `.mjs` 一律只写**符号名或文件名**，不带行号（行号会漂，`managing-lessons-store` 的行号守卫会判红）。

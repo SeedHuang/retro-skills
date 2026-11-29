@@ -1,5 +1,7 @@
 # 测试用例：Docgen P2 · S3 senior-sdet 手写卡转录
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `specTestCaseGate.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 归属 spec：`docs/superpowers/specs/2026-10-19-docgen-agent-senior-sdet-design.md`（split from `docs/prd/20261019093443-docgen-agent-generation.md` 2026-10-19；本文件对应当前 spec **2026-10-20 修订 3**）
 > 编写者：`senior-sdet`｜**本次修订实例标识 `sdet-2026-10-20-docgen-p2-s3-revision6`**（初版 `sdet-2026-10-19-docgen-p2-s3`、修订 1 `sdet-2026-10-20-docgen-p2-s3-revision`、修订 2 `sdet-2026-10-20-docgen-p2-s3-revision2`、修订 3 `sdet-2026-10-20-docgen-p2-s3-revision3`、修订 4 `sdet-2026-10-20-docgen-p2-s3-revision4`、修订 5 `sdet-2026-10-20-docgen-p2-s3-revision5`）
 > **独立性声明**：编写者 ≠ spec 作者（议会答辩方），≠ 施工者；**本次修订（revision6）在全新上下文完成，仅依据 spec 全文、实现现状、评审批次记录自行核实**，不从施工结果倒推判据，也不采信任何转述结论当判据。

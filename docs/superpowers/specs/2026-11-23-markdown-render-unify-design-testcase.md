@@ -1,5 +1,7 @@
 # Markdown 生成层统一（函数化 View）测试用例
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `specTestCaseGate.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 被测 spec：`docs/superpowers/specs/2026-11-23-markdown-render-unify-design.md`（下称 spec，`spec:N` 指该文件第 N 行）。
 > 编写者：senior-sdet（独立上下文）。编写日期：2026-11-23。修订：第 1 轮互审（对齐 spec §12 D1–D7；TC-INL-02 转负例、TC-SCN-02/03/06 去 Assumption、TC-SCN-09 改 bak_skill 口径）；第 1 轮交付审计后同步（TC-M3-02/TC-M4-02/TC-M5-02 覆盖锚、TC-M6-01 独立 golden、TC-MDT-03 toLines、§7.2 补两行失败面）。
 > **独立性声明**：spec 编写者是主 agent，本文件编写者为 senior-sdet，二者不是同一实例；本文件不继承 spec 作者的判断，未改 spec、未改 `tools/`、未改 `scripts/`、未改 `skills/`、未动真实数据。

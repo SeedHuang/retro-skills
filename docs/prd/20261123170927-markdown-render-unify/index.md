@@ -1,5 +1,7 @@
 # Markdown 生成层统一（函数化 View）PRD
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `specTestCaseGate.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 状态：草案（待评审）｜日期：2026-11-23｜范围：`tools/docgen/render/`、`tools/docgen/builders/agents/ledger.mjs`、`tools/observation-check/checks.mjs`、`scripts/rule-report.mjs`、`scripts/rule-cross.mjs`、`scripts/rule-report-index.mjs`、`scripts/rule-questions.mjs`；**不动** 解析/校验侧与静态文档
 
 ## 1 背景与问题

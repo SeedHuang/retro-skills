@@ -1,5 +1,7 @@
 # scripts/ 按归属重组（skill 级 > common 级）Implementation Plan
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `check-quotes.ts`、`scripts/common/tools/search.mjs` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 把 `scripts/` 的一级分类从「技术形态」改为「归属」——skill 级优先、跨 skill 或仓库级才进 common；同步全部活引用，并加一道布局守卫防回潮。

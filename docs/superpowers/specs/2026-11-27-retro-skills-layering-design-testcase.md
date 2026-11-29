@@ -1,5 +1,7 @@
 # retro-skills 分层与共享库改造（Design Spec）测试用例
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `src/review-ledger/**` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 被测 spec：`docs/superpowers/specs/2026-11-27-retro-skills-layering-design.md`（下称 spec，`spec:N` 指该文件第 N 行）。
 > 上游 PRD：`docs/prd/20261127192522-retro-skills-layering/index.md`（下称 PRD）。
 > **编写者**：`senior-sdet`（实例标识 `senior-sdet/2026-11-27/retro-skills-layering`）。

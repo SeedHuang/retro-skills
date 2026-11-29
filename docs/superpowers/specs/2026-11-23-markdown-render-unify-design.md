@@ -1,5 +1,7 @@
 # Markdown 生成层统一（函数化 View）（spec）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `specTestCaseGate.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 状态：定稿（第 1 轮互审 + 交付审计后修订，见 §12）｜日期：2026-11-23｜需求来源：[Markdown 生成层统一 PRD](file:///d:/Seed/retro-skills/docs/prd/20261123170927-markdown-render-unify/index.md)｜范围：扩展 `tools/docgen/render/index.mjs`；迁移 `scripts/rule-report.mjs`、`scripts/rule-cross.mjs`、`scripts/rule-report-index.mjs`、`scripts/rule-questions.mjs`、`tools/observation-check/checks.mjs`、`tools/docgen/builders/agents/ledger.mjs`；新增 `scripts/check-markdown-generation.mjs`；**不动** 解析/校验侧、静态文档、测试夹具、已归档 `bak_skill/` 与外部仓 `scs`
 >
 > 修订记录：首版（依据 PRD §1–§10 与本轮二次扫描）；第 1 轮互审后补 §12 D1–D7；第 1 轮交付审计后补 §12.2 与 §12.3 D8–D11。

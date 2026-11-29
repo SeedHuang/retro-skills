@@ -1,5 +1,7 @@
 # 测试用例：可观察判据与卡面表达重构 · S1（清单与校验器）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **归属 spec**：`docs/superpowers/specs/2026-10-31-observable-criteria-rollout-design.md`（待议会 #2 评审，未签字）
 > **上游 PRD**：`docs/prd/20261031202331-observable-criteria-rollout/index.md`（已定稿、① 段已签）
 > **编写者**：senior-sdet（独立实例，全新上下文，未参与该 spec 写作与施工）

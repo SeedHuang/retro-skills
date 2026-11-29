@@ -1,5 +1,7 @@
 # 过期逻辑清理（设计 spec）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `src/review-ledger/**`、`src/execution-matrix/` 整链（除 `check-agent`）、`src/observation-check/render.ts`、`src/observation-check/data.ts`、`check-case-assert.ts`、`check-quotes.ts`、`assert-pure-move.ts`、`scaffold-seat.ts`、`scripts/common/tools/search.mjs`、`policy/definitions/constraints.ts`、`specTestCaseGate.ts`、`templates/rule.md.tpl`、`docs/testRefFiles/spec-testcase-gate.md`、`models/agents/types/index.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **状态**：草案（第 2 轮互审后修订，含 V-11/V-12；审计打回项 R-1…R-6 已修）
 > **创建**：2026-11-29
 > **上游需求**：`docs/prd/20261129163117-retro-skills-dead-logic-cleanup/index.md`（下称 PRD）

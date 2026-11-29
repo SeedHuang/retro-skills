@@ -1,5 +1,7 @@
 # docgen 模型目录与 JSON 归拢迁移计划
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `assert-pure-move.ts`、`scaffold-seat.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 依据：用户 2026-11-12 两项决策——① `tools/docgen/dsl` 改名 `models`，`tools/agent-model` 移入其 `agents/` 子目录；② 每席模型相关 JSON 归拢到 `jsons/<seat>/`，生成类文件用 `_` 前缀区分（`_baseline.json` / `_evidence.json`，共享块 `_shared.json`）。
 > 约束：D19（rule / skill 生成暂停）不解除——本计划只动 agent 侧；不写 `agents/*.md`；不修改任何 JSON 的语义内容（纯路径搬迁 + 引用同步）。
 > 提交粒度：**三个原子提交**（T1 / T2 / T3），每个提交后 `npm run check` 必须全绿；任一步失败可单独 revert，不牵连下一步。

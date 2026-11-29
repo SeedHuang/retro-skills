@@ -1,5 +1,7 @@
 # Session 交接：retro-skills → 路 B：修 docgen 写盘机制（有意变更通路）＋顺带修 senior-sdet 描述触发词（2026-10-21）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 ## 元信息
 
 | 键 | 值 |

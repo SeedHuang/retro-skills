@@ -1,5 +1,7 @@
 # Docgen P2 · S1：能力与终态（CLI 基建 / 草稿箱 / 守卫迁移 / 终态验收）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `specTestCaseGate.ts`、`templates/rule.md.tpl` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > split from `docs/prd/20261019093443-docgen-agent-generation.md` (2026-10-19)
 > 日期：2026-10-19｜状态：待评审（草稿，spec + testcase 一起送议会）｜PRD 状态：已定稿（五轮评审通过，SHA256 `8C010445...`）
 > 测试用例文件：`docs/superpowers/specs/2026-10-19-docgen-agent-capability-design-testcase.md`

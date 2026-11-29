@@ -1,5 +1,7 @@
 # 测试用例：S-B 契约层（`issue-card` 三列证据 + 引句校验器 + 卡面策略指针）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `check-case-assert.ts`、`check-quotes.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 归属 spec：`docs/superpowers/specs/2026-11-03-s-b-contract-layer-design.md`（split from `docs/prd/20261102212627-card-data-contract-and-proof/index.md` 2026-11-03）
 > 编写者：`senior-sdet`（实例标识 `senior-sdet@s-b-contract-layer-testcase-20261103-01`）
 > **独立性声明**：本文件由 `senior-sdet` 在**全新上下文**编写，编写者 ≠ spec 作者（`main-agent@20261103-s-b-spec`），≠ 后续施工者；编写者只读 spec / PRD / 既有实现，未参与 spec 撰写，也未参与本段施工。

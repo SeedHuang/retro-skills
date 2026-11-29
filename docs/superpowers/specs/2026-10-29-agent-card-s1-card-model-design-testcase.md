@@ -1,5 +1,7 @@
 # 测试用例：agent-card S1 定义层（卡面内容模型 + 校验器，F-01～F-08）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `src/execution-matrix/` 整链（除 `check-agent`）、`src/review-ledger/**`、`src/observation-check/render.ts`、`src/observation-check/data.ts`、`check-case-assert.ts`、`check-quotes.ts`、`assert-pure-move.ts`、`scaffold-seat.ts`、`scripts/common/tools/search.mjs`、`policy/definitions/constraints.ts`、`specTestCaseGate.ts`、`templates/rule.md.tpl`、`docs/testRefFiles/spec-testcase-gate.md`、`models/agents/types/index.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **归属 spec**：`docs/superpowers/specs/2026-10-29-agent-card-s1-card-model-design.md`（**v6.2，301 行**，内容已定稿并已签 `②@S1`；v6.2 = `2026-11-03` S-A T4 回扫）。
 > **上游权威**：`docs/prd/20261026205821-agent-card-contract.md` §3.8 `:243-284`（字段形状唯一权威）/ §3.4 `:194-204` / §3.5 `:205-212`（`subject` 枚举 `:293`）/ §3.6 `:213-218` / §4.4 B 表 S1 组 `:361`（36 个名字，含 `WeakReason`(manual)）/ A 表 `:346`（`MissingCriterionImpl`）/ §6 F-01～F-08 `:463-472` / §8 S1 行 `:516`。
 > **编写者**：`senior-sdet`（独立子代理，**全新上下文**）。

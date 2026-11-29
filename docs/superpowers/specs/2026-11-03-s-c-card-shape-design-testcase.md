@@ -1,5 +1,7 @@
 # 测试用例：S-C 卡面形状（三态承载 / 动作返回 / trigger 四型 / 长度约束 / 删人设 / `HOST_TERM`）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `check-case-assert.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 归属 spec：`docs/superpowers/specs/2026-11-03-s-c-card-shape-design.md`（split from `docs/prd/20261102212627-card-data-contract-and-proof/index.md`，2026-11-03）
 > 编写者：`senior-sdet`（实例标识 `senior-sdet@sc-card-shape-testcase-20261104-01`）
 > 修订者：`senior-sdet`（实例标识 `senior-sdet@sc-card-shape-testcase-20261104-02`）；`senior-sdet`（实例标识 `senior-sdet@sc-card-shape-testcase-20261104-03`）；`senior-sdet`（实例标识 `senior-sdet@sc-card-shape-testcase-20261104-04`）；`senior-sdet`（实例标识 `senior-sdet@sc-card-shape-testcase-20261104-05`）；`senior-sdet`（实例标识 `senior-sdet@sc-card-shape-testcase-20261104-06`）；`senior-sdet`（实例标识 `senior-sdet@sc-card-shape-testcase-20261104-07`）

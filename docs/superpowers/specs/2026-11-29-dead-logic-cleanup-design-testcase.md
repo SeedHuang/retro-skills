@@ -1,5 +1,7 @@
 # 过期逻辑清理 —— 测试设计（testcase）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `src/review-ledger/**`、`src/execution-matrix/` 整链（除 `check-agent`）、`src/observation-check/render.ts`、`src/observation-check/data.ts`、`check-case-assert.ts`、`check-quotes.ts`、`assert-pure-move.ts`、`scaffold-seat.ts`、`scripts/common/tools/search.mjs`、`policy/definitions/constraints.ts`、`specTestCaseGate.ts`、`templates/rule.md.tpl`、`docs/testRefFiles/spec-testcase-gate.md`、`models/agents/types/index.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > **编写者**：`senior-sdet`（测试设计席）｜**独立性声明**：本席未参与该 spec 的撰写，也未参与任何被删对象的实现；本文件只写判据与命令，不改 spec、不改实现。
 > **上游 spec**：`docs/superpowers/specs/2026-11-29-dead-logic-cleanup-design.md`（下称 spec）
 > **上游 PRD**：`docs/prd/20261129163117-retro-skills-dead-logic-cleanup/index.md`（下称 PRD）

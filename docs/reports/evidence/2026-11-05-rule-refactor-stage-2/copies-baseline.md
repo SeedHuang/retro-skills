@@ -1,5 +1,7 @@
 # 重复副本基线（V-19）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 判据出处：`docs/prd/20261105182104-rule-refactor/prd/stage-2-new-mode-pilot.md` §7 V-19 / V-2。
 > 登记片段：`tools/quality/observable-terms.json` 的 `sharedPhrases` = `["不因来源豁免"]`（唯一源）。
 

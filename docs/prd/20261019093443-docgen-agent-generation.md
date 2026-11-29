@@ -1,5 +1,7 @@
 # P2：agent 的整文件生成 + description / 触发表 + gen-agents 收编（Docgen 第二份）
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `specTestCaseGate.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 状态：草稿（待议会评审；第 1 轮修复中，2026-10-19）｜依赖：`docgen-index.md`（共享决策 D1–D18）｜前置：P1 验证通过（2026-10-18，13/13 PASS）
 > **生成章节已被替代（P5，2026-11-12）**：agent 卡改由 `tools/docgen/models/agents/jsons/<seat>/index.json` 模型 JSON 确定性渲染；本份的 `agentData` / `triggerTable` / `cardPipeline` / 草稿替换链已退场。现行依据 = `docs/prd/20261111145723-agent-model-pipeline.md`（P5）。
 > 目标：把「组件 → 模板 → 生成 → 守卫」扩到 **agent 一类**生成物：收编 14 个 agent（议会 13 席数据搬家 + senior-sdet 手写转录），落地 description / 触发表，`gen-agents` 全家退役。**本次不做 skill、不做 rule 六骨架**（分别立项 P4 / P3）。

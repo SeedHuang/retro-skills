@@ -1,3 +1,5 @@
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `templates/rule.md.tpl`、`docs/testRefFiles/spec-testcase-gate.md` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
  # 测试用例：docgen 规则单一来源化（F-24 / S6）
 
 > 归属 spec：`docs/superpowers/specs/2026-10-25-docgen-policy-single-source-design.md`（**v8 待议会复评版**）。

@@ -1,5 +1,7 @@
 # scripts/ 归属重组：全量迁移映射
 
+> **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `check-quotes.ts`、`scripts/common/tools/search.mjs` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
+
 > 父文档：`docs/prd/20261127114835-scripts-ownership-regroup/index.md`
 > 覆盖判据：本表逐文件列出 `scripts/**/*.mjs` 的旧路径与新路径；新路径为唯一落点。
 > 取数（cwd = 仓根）：`Get-ChildItem scripts -Recurse -File -Filter *.mjs | Group-Object { $_.DirectoryName.Replace((Get-Location).Path + '\','') } | ForEach-Object { "{0}`t{1}" -f $_.Count, $_.Name }`
