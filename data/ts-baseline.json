@@ -1,33 +1,5 @@
 {
-  "sampledAt": "2026-11-28T17:48:51+08:00",
+  "sampledAt": "2026-11-29T19:02:14+08:00",
   "tests": 1499,
-  "testFiles": 72,
-  "asAnyCount": 0,
-  "sweepHits": 297,
-  "outputSha256": {
-    "agents/detective-observer.md": "aebde0b4d42db21e46e73af39d482ca4b782979692aaa83c586e96e7b805aaeb",
-    "agents/evidence-reader.md": "0fa3596ebf4a9e42455408b076ae95b9a12e504116b1d229e8a4ef27c4c22ec7",
-    "agents/respondent-architect.md": "50bba27a9db4e28fdc4ca7d69ebc99619b1b5b3a3676fc5a236f1df937e87e4e",
-    "agents/respondent-dev.md": "b4cae98cc8075d88ad29685f08e710d9f0658df17f86e24a747435a1b47bb406",
-    "agents/reviewer-actuary.md": "43ba0d3b125ba73885f7d9ead45c253ca633f460f4348e5cde8740bbeb2d1d1b",
-    "agents/reviewer-ai.md": "7078580b54597d8eda6108ccec6eecc3d009fc48bd73e7d3dd7f37030007556d",
-    "agents/reviewer-audit.md": "f701d5262bf9a5ffe815d82b9845539eee36d1baee805fc1c565d2c85ca1db01",
-    "agents/reviewer-backend.md": "d1f51a01950a2df3a93f72bd1a86cfdbbd8f365e56d97543131c8540fbe5f256",
-    "agents/reviewer-frontend.md": "c02be14f1cb3b0a30d1c278cd0ea20ab9b29d72db3dbb14e1deaffde74d9f5c4",
-    "agents/reviewer-interaction.md": "ebde7c14f789328837b19679c8ec172c84cf007f94a1e111f81e9615c35a296d",
-    "agents/reviewer-ops.md": "b92e39071d503a21ac6b5800f1f734ae2865a2983e4f34d781d30d39887eec31",
-    "agents/reviewer-product.md": "5d355b49cc5fe0e68fd90b16a6973453469213088eaf37440b72e117b7213282",
-    "agents/reviewer-qa.md": "86cd1720963cc25a510badb0903b7597a0740c0078b4ad005e05108aa08d7109",
-    "agents/reviewer-reader.md": "aa2be9818ee7acf9266b60b6c7e73008452e7ee20b5ec82caf7dc62ccf2fec27",
-    "agents/reviewer-security.md": "e2a4c73b649cc57940586ae0245bebc30cb31ad7295b184efb126ad52012d346",
-    "agents/reviewer-ui.md": "fabfe4e9b34cfcddd581207548c7c02ffc268da376f23c493d383fe909cd60b5",
-    "agents/senior-sdet.md": "34ede72cd06a0463a95ad068df6ab15e56661898d2d56cd0183d95ee615c346c",
-    "agents/speaker.md": "5c00764d6c05891a244e0cd4d47233bc852310f48c1064af75455a4d988330ba",
-    "rules/evidence-before-conclusion.md": "c6a89826fc92e1872ce041c3680d6088454f4297a4e2926e14af7010b06c98e7"
-  },
-  "dataMjsAllowlist": [
-    "data/docgen/models/rules/jsons/evidence-before-conclusion/eval/answers.json",
-    "data/docgen/models/agents/jsons/respondent-architect/index.json",
-    "data/docgen/models/agents/jsons/respondent-architect/_baseline.json"
-  ]
+  "testFiles": 72
 }

@@ -1,6 +1,6 @@
 # 过期逻辑清理 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 按已裁定的清单删掉 `d:\Seed\retro-skills` 里「过期且没人用」的逻辑（PRD §2 整链 + §3.2 的 9 条），修好活技能里的 4 类过期指针，并让 `npm run check` 始终为绿。
 
@@ -66,7 +66,7 @@ docs/testRefFiles/
 - Consumes: 无
 - Produces: 后续各批对照用的 4 个基线数字（`# tests` / `# fail` / src 测试文件数 / `testFiles` 字段值）。
 
-- [ ] **Step 1: 确认工作树只有本次两份文档**
+- [x] **Step 1: 确认工作树只有本次两份文档**
 
 ```powershell
 cd d:\Seed\retro-skills
@@ -75,7 +75,7 @@ git status --porcelain
 
 Expected: 只有 `?? docs/superpowers/specs/2026-11-29-dead-logic-cleanup-design.md`、`?? …-design-testcase.md`、`?? docs/superpowers/plans/2026-11-29-dead-logic-cleanup.md` 三行（或含 `M docs/superpowers/plans/current.json`）。
 
-- [ ] **Step 2: 记录两条基线（条数 + 文件数）**
+- [x] **Step 2: 记录两条基线（条数 + 文件数）**
 
 ```powershell
 (Get-ChildItem -Recurse -File src -Include *.test.ts,*.test.mjs).Count
@@ -85,7 +85,7 @@ node -e "const j=require('./data/ts-baseline.json'); console.log(j.testFiles)"
 
 Expected: `80`；`# tests 1564` 与 `# fail 0`；`80`。若实测不是这三个值，把 §3.2 的分段数字整体平移后再继续（判据是「减少量 = 65」）。
 
-- [ ] **Step 3: 确认门禁本来就绿**
+- [x] **Step 3: 确认门禁本来就绿**
 
 ```powershell
 npm run check; "exit=$LASTEXITCODE"
@@ -106,7 +106,7 @@ Expected: `exit=0`，正文含 `check 全部通过`。若本来红，先停下�
 - Consumes: Task 0 的基线数字。
 - Produces: `src/execution-matrix/` 只剩 `check-agent.ts` + `check-agent.test.ts`；`testFiles` = 75；`# tests` = 1521。
 
-- [ ] **Step 1: 记录删除前状态（证明对象确实在）**
+- [x] **Step 1: 记录删除前状态（证明对象确实在）**
 
 ```powershell
 $del = @(
@@ -123,7 +123,7 @@ $del | ForEach-Object { "$_ => $(Test-Path $_)" }
 
 Expected: 19 行全部 `=> True`。
 
-- [ ] **Step 2: 删除 19 个文件**
+- [x] **Step 2: 删除 19 个文件**
 
 ```powershell
 $del = @(
@@ -141,7 +141,7 @@ Get-ChildItem -Recurse -File src/execution-matrix | ForEach-Object { $_.Name } |
 
 Expected: 只剩 `check-agent.test.ts` 与 `check-agent.ts` 两个名字。
 
-- [ ] **Step 3: 改门禁接线（`scripts/check-all.mjs`）**
+- [x] **Step 3: 改门禁接线（`scripts/check-all.mjs`）**
 
 删这三行 import（按内容匹配整行）：
 
@@ -173,7 +173,7 @@ if (!patternRes.ok) {
 
 最后把 `:17-18` 与 ②.6 段开头那句段注释里的「归桶守卫 + A 组检查 + 共享项变更硬闸门 + 模式表守卫」改成「A 组 + 十键检查」——注释与代码不符本身就是 F-9 同族问题。
 
-- [ ] **Step 4: 改导出面（`src/index.ts`）**
+- [x] **Step 4: 改导出面（`src/index.ts`）**
 
 删这三行：
 
@@ -185,7 +185,7 @@ export { checkSharedChanges } from './execution-matrix/shared-changes/check-shar
 
 保留 `export { checkAgentFile, checkAgentFromText } from './execution-matrix/check-agent.ts';`。
 
-- [ ] **Step 5: 改 scope 词表（`data/scope-sweep/keywords.json`）**
+- [x] **Step 5: 改 scope 词表（`data/scope-sweep/keywords.json`）**
 
 I20 的 `scope` 数组删掉 `"src/execution-matrix/criteria.md"` 这一项；整条删除 `I22`、`I23`、`I25`（它们的 scope 只剩被删文件）。
 
@@ -195,7 +195,7 @@ node -e "const j=require('./data/scope-sweep/keywords.json'); console.log(j.entr
 
 Expected: 输出里没有 `I22:`、`I23:`、`I25:`；`I20:3`。
 
-- [ ] **Step 6: 改快照 README 的目录指路（`docs/testRefFiles/README.md:18`）**
+- [x] **Step 6: 改快照 README 的目录指路（`docs/testRefFiles/README.md:18`）**
 
 把这一步原文：
 
@@ -209,13 +209,13 @@ Expected: 输出里没有 `I22:`、`I23:`、`I25:`；`I20:3`。
 - 不要把生产用的判据正文、门禁载体放进这里；它们的单源在对应的实现或技能正文里。
 ```
 
-- [ ] **Step 7: 下调测试发现面基线（`data/ts-baseline.json`）**
+- [x] **Step 7: 下调测试发现面基线（`data/ts-baseline.json`）**
 
 ```powershell
 node -e "const fs=require('fs');const p='data/ts-baseline.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.testFiles=75;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')"
 ```
 
-- [ ] **Step 8: 自检（类型 + 残留）**
+- [x] **Step 8: 自检（类型 + 残留）**
 
 ```powershell
 npx tsc --noEmit; "tsc exit=$LASTEXITCODE"
@@ -225,7 +225,7 @@ Test-Path src/execution-matrix/buckets.ts
 
 Expected: `tsc exit=0`；`0`；`False`。
 
-- [ ] **Step 9: 跑门禁，对分段数字**
+- [x] **Step 9: 跑门禁，对分段数字**
 
 ```powershell
 npm run check; "exit=$LASTEXITCODE"
@@ -233,7 +233,7 @@ npm run check; "exit=$LASTEXITCODE"
 
 Expected: `exit=0`；`check 全部通过`；`[测试] 测试文件数 75（src/**，基线 75）`；`# tests 1521`。
 
-- [ ] **Step 10: 提交**
+- [x] **Step 10: 提交**
 
 ```powershell
 git add -A src/execution-matrix scripts/check-all.mjs src/index.ts data/scope-sweep/keywords.json data/ts-baseline.json docs/testRefFiles/README.md
@@ -254,7 +254,7 @@ Expected: 提交成功，工作树干净。
 - Consumes: Task 1（`testFiles` = 75）。
 - Produces: 3 个零引用工具消失；测试面不变（75 / 1521）。
 
-- [ ] **Step 1: 删除前确认三个文件存在且零引用**
+- [x] **Step 1: 删除前确认三个文件存在且零引用**
 
 ```powershell
 'src/docgen/builders/agents/check-case-assert.ts','src/docgen/builders/agents/check-quotes.ts','src/docgen/models/agents/scripts/assert-pure-move.ts' | ForEach-Object { "$_ => $(Test-Path $_)" }
@@ -263,7 +263,7 @@ Expected: 提交成功，工作树干净。
 
 Expected: 3 行 `True`；计数只应命中这 3 个文件自身的注释行 + 本 plan/spec/testcase（它们不在 `src,scripts,skills` 内，故不命中）。若命中别的活文件，停下核查。
 
-- [ ] **Step 2: 删除并自检**
+- [x] **Step 2: 删除并自检**
 
 ```powershell
 'src/docgen/builders/agents/check-case-assert.ts','src/docgen/builders/agents/check-quotes.ts','src/docgen/models/agents/scripts/assert-pure-move.ts' | Remove-Item -Force
@@ -272,7 +272,7 @@ npx tsc --noEmit; "tsc exit=$LASTEXITCODE"
 
 Expected: `tsc exit=0`。
 
-- [ ] **Step 3: 跑门禁**
+- [x] **Step 3: 跑门禁**
 
 ```powershell
 npm run check; "exit=$LASTEXITCODE"
@@ -280,7 +280,7 @@ npm run check; "exit=$LASTEXITCODE"
 
 Expected: `exit=0`；`测试文件数 75（src/**，基线 75）`；`# tests 1521`。
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```powershell
 git add -A src/docgen
@@ -302,7 +302,7 @@ Expected: 提交成功，工作树干净。
 - Consumes: Task 2（`testFiles` = 75）。
 - Produces: `testFiles` = 73；`# tests` = 1504；`types.test.ts` 仍在且只剩 4 条。
 
-- [ ] **Step 1: 删前确认保留对象（反向）**
+- [x] **Step 1: 删前确认保留对象（反向）**
 
 ```powershell
 Test-Path src/docgen/models/rules/types/index.ts
@@ -311,13 +311,13 @@ Test-Path src/review-ledger/scripts/run-pilot.ts
 
 Expected: 两个都 `True`。
 
-- [ ] **Step 2: 删除 8 个文件**
+- [x] **Step 2: 删除 8 个文件**
 
 ```powershell
 'src/docgen/models/agents/scripts/scaffold-seat.ts','src/docgen/models/agents/scripts/test/scaffold-seat.test.ts','scripts/common/tools/search.mjs','scripts/common/tools/search.test.mjs','src/observation-check/render.ts','src/observation-check/render.test.ts','src/observation-check/data.ts','src/docgen/models/agents/types/index.ts' | Remove-Item -Force
 ```
 
-- [ ] **Step 3: 改混合测试文件（`types.test.ts`，保留文件）**
+- [x] **Step 3: 改混合测试文件（`types.test.ts`，保留文件）**
 
 删掉这一行 import：
 
@@ -344,7 +344,7 @@ test('types/index：零命中 / 多命中 / 唯一命中', () => {
 })
 ```
 
-- [ ] **Step 4: 改豁免清单（按内容匹配删 render 那条）**
+- [x] **Step 4: 改豁免清单（按内容匹配删 render 那条）**
 
 从 `scripts/common/checks/check-markdown-generation.mjs` 的 `ALLOWLIST` 里删掉这一行：
 
@@ -354,13 +354,13 @@ test('types/index：零命中 / 多命中 / 唯一命中', () => {
 
 保留 `run-pilot.ts` 与 `specTestCaseGate.ts` 两条（后者批 D 删）。
 
-- [ ] **Step 5: 下调基线**
+- [x] **Step 5: 下调基线**
 
 ```powershell
 node -e "const fs=require('fs');const p='data/ts-baseline.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.testFiles=73;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')"
 ```
 
-- [ ] **Step 6: 自检**
+- [x] **Step 6: 自检**
 
 ```powershell
 npx tsc --noEmit; "tsc exit=$LASTEXITCODE"
@@ -370,7 +370,7 @@ node --test --test-reporter=tap src/docgen/models/agents/test/types.test.ts 2>&1
 
 Expected: `tsc exit=0`；`0`；`# tests 4` 与 `# fail 0`。
 
-- [ ] **Step 7: 跑门禁**
+- [x] **Step 7: 跑门禁**
 
 ```powershell
 npm run check; "exit=$LASTEXITCODE"
@@ -378,7 +378,7 @@ npm run check; "exit=$LASTEXITCODE"
 
 Expected: `exit=0`；`测试文件数 73（src/**，基线 73）`；`# tests 1504`。
 
-- [ ] **Step 8: 提交**
+- [x] **Step 8: 提交**
 
 ```powershell
 git add -A src scripts/common data/ts-baseline.json
@@ -400,7 +400,7 @@ Expected: 提交成功，工作树干净。
 - Consumes: Task 3（`testFiles` = 73）。
 - Produces: `testFiles` = 72；`# tests` = 1499；`tests` 字段 = 1499。
 
-- [ ] **Step 1: 删前确认四件都在**
+- [x] **Step 1: 删前确认四件都在**
 
 ```powershell
 'src/docgen/builders/agents/components/specTestCaseGate.ts','src/docgen/builders/agents/templates/rule.md.tpl','src/docgen/builders/agents/test/migrate.test.ts','docs/testRefFiles/spec-testcase-gate.md' | ForEach-Object { "$_ => $(Test-Path $_)" }
@@ -408,13 +408,13 @@ Expected: 提交成功，工作树干净。
 
 Expected: 4 行 `True`。
 
-- [ ] **Step 2: 删除四件套**
+- [x] **Step 2: 删除四件套**
 
 ```powershell
 'src/docgen/builders/agents/components/specTestCaseGate.ts','src/docgen/builders/agents/templates/rule.md.tpl','src/docgen/builders/agents/test/migrate.test.ts','docs/testRefFiles/spec-testcase-gate.md' | Remove-Item -Force
 ```
 
-- [ ] **Step 3: 删 specTestCaseGate 的死豁免并改注释计数**
+- [x] **Step 3: 删 specTestCaseGate 的死豁免并改注释计数**
 
 从 `check-markdown-generation.mjs` 的 `ALLOWLIST` 删掉：
 
@@ -424,17 +424,17 @@ Expected: 4 行 `True`。
 
 把注释 `// 文件级豁免（spec §12.1，现八项）` 改成 `// 文件级豁免（spec §12.1，现三项）`。
 
-- [ ] **Step 4: 删快照 README 的清单行**
+- [x] **Step 4: 删快照 README 的清单行**
 
 删掉 `docs/testRefFiles/README.md` 里以 `` | `spec-testcase-gate.md` | `` 开头的那一行。
 
-- [ ] **Step 5: 改基线（testFiles + tests 字段）**
+- [x] **Step 5: 改基线（testFiles + tests 字段）**
 
 ```powershell
 node -e "const fs=require('fs');const p='data/ts-baseline.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.testFiles=72;j.tests=1499;fs.writeFileSync(p,JSON.stringify(j,null,2)+'\n')"
 ```
 
-- [ ] **Step 6: 自检（豁免与快照指针）**
+- [x] **Step 6: 自检（豁免与快照指针）**
 
 ```powershell
 $a = Get-Content scripts/common/checks/check-markdown-generation.mjs -Raw
@@ -445,7 +445,7 @@ $a = Get-Content scripts/common/checks/check-markdown-generation.mjs -Raw
 
 Expected: `豁免命中=3`；`0`；`0`。
 
-- [ ] **Step 7: 跑门禁**
+- [x] **Step 7: 跑门禁**
 
 ```powershell
 npm run check; "exit=$LASTEXITCODE"
@@ -453,7 +453,7 @@ npm run check; "exit=$LASTEXITCODE"
 
 Expected: `exit=0`；`测试文件数 72（src/**，基线 72）`；`# tests 1499`。
 
-- [ ] **Step 8: 提交**
+- [x] **Step 8: 提交**
 
 ```powershell
 git add -A src/docgen scripts/common docs/testRefFiles data/ts-baseline.json
@@ -475,7 +475,7 @@ Expected: 提交成功，工作树干净。
 - Consumes: Task 4（`testFiles` = 72，`# tests` = 1499）。
 - Produces: 登记集 11 → 10 条；测试面与条数不变。
 
-- [ ] **Step 1: 删文件**
+- [x] **Step 1: 删文件**
 
 ```powershell
 Remove-Item src/docgen/builders/agents/policy/definitions/constraints.ts -Force
@@ -484,7 +484,7 @@ Test-Path src/docgen/builders/agents/policy/definitions/constraints.ts
 
 Expected: `False`。
 
-- [ ] **Step 2: 改登记集（`check-observable.test.mjs:534`）**
+- [x] **Step 2: 改登记集（`check-observable.test.mjs:534`）**
 
 ```ts
 const POLICY_REGISTERED = ['definitions/paths.ts', 'definitions/seats.ts', 'definitions/writeScopes.ts', 'definitions/commands.ts',
@@ -494,7 +494,7 @@ const POLICY_REGISTERED = ['definitions/paths.ts', 'definitions/seats.ts', 'defi
 
 （即从原数组里去掉 `'definitions/constraints.ts',` 一项，其余顺序不动。）
 
-- [ ] **Step 3: 自检**
+- [x] **Step 3: 自检**
 
 ```powershell
 (Select-String -Path scripts/common/checks/check-observable.test.mjs -Pattern 'definitions/constraints\.ts').Count
@@ -503,7 +503,7 @@ node --test --test-reporter=tap scripts/common/checks/check-observable.test.mjs 
 
 Expected: `0`；`# fail 0` 且无「登记文件不得被删除」行。
 
-- [ ] **Step 4: 跑门禁**
+- [x] **Step 4: 跑门禁**
 
 ```powershell
 npm run check; "exit=$LASTEXITCODE"
@@ -511,7 +511,7 @@ npm run check; "exit=$LASTEXITCODE"
 
 Expected: `exit=0`；`测试文件数 72（src/**，基线 72）`；`# tests 1499`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```powershell
 git add -A src/docgen scripts/common
@@ -532,7 +532,7 @@ Expected: 提交成功，工作树干净。
 - Consumes: Task 5（门禁绿）。
 - Produces: AC-7 的两条集合判据都为 0 命中；`output/agents/*` 与 `src/…/derived.ts` 等目标可打开。
 
-- [ ] **Step 1: 改 P-1 的卡名与目录说明（11 个位置 = 10 个卡名行 + `doc-taxonomy.md:11` 的目录说明 1 处）**
+- [x] **Step 1: 改 P-1 的卡名与目录说明（11 个位置 = 10 个卡名行 + `doc-taxonomy.md:11` 的目录说明 1 处）**
 
 `doc-taxonomy.md` 的 `:11` 目录说明（只改「本仓 `agents/*.md`」，同格的 `.trae/agents/*.md` 保留），以及 `:20,24,28,32,36,40,44,48` 的 `agents/<席>.md`；`dev-workflow/SKILL.md:42`、`prd-to-specs/SKILL.md:55`。一律把路径前缀 `agents/` 换成 `output/agents/`。
 
@@ -542,7 +542,7 @@ Expected: 提交成功，工作树干净。
 
 Expected: 改完后为 `0`（负向断言排除 `output/` 与 `.trae/`，否则改完仍会命中 `output/agents/reviewer-…`）。
 
-- [ ] **Step 2: 改 P-1 的通配 / 占位形态（agents 侧 7 处）**
+- [x] **Step 2: 改 P-1 的通配 / 占位形态（agents 侧 7 处）**
 
 `parliament/SKILL.md:17`（`agents/<角色>.md`）、`parliament/SKILL.md:19`（一行 3 处：`禁止手改 agents/*.md`、`改前（现 agents/*.md）`、`git diff --no-index agents/<名>.md`）、`parliament/references/assembly-matrix.md:31`（`agents/*.md`）、`modeling-conventions/SKILL.md:16` 与 `references/modeling.md:7`（各 1 处 `agents/*.md`）——全部加 `output/` 前缀。
 
@@ -554,7 +554,7 @@ Expected: `0`。
 
 > `parliament/SKILL.md:16` 的「本仓 `agents/` 经 aas 同步」按 spec AS-6 不改；`doc-taxonomy.md:11` 的 `.trae/agents/*.md` 同属仓外花名册，保留。
 
-- [ ] **Step 2b: 改 P-1 的 rules 形态（5 处，4 个文件）**
+- [x] **Step 2b: 改 P-1 的 rules 形态（5 处，4 个文件）**
 
 `modeling-conventions/SKILL.md:16`、`references/modeling.md:7`、`rule-modeling/SKILL.md:12,16`、`carrier-conventions/references/rule-content.md:44`（示例命令 `Grep '^> 来源' rules/*.md`）——`rules/*.md` → `output/rules/*.md`。
 
@@ -564,7 +564,7 @@ Expected: `0`。
 
 Expected: `0`。
 
-- [ ] **Step 3: 改 P-2（3 处）**
+- [x] **Step 3: 改 P-2（3 处）**
 
 `debate-protocol.md:13`、`assets/escalation-report.md:3`、`assets/agent-template.md:27` 的 `src/docgen/builders/agents/card-model/vocab/predicates.mjs` → `src/docgen/models/agents/types/derived.ts`。
 
@@ -575,7 +575,7 @@ Expected: `0`。
 
 Expected: `0`；`3`。
 
-- [ ] **Step 4: 改 P-3（2 处）**
+- [x] **Step 4: 改 P-3（2 处）**
 
 `assertion-quality/references/manual.md:74` 的 `data/docgen/models/rules/no-unverified-number.json` → `data/docgen/models/rules/jsons/no-unverified-number/index.json`；`conventions.md:12` 的「Spec 索引 → `docs/superpowers/specs/README.md`」整行删除。
 
@@ -586,7 +586,7 @@ Test-Path data/docgen/models/rules/jsons/no-unverified-number/index.json
 
 Expected: `True`；`0`。
 
-- [ ] **Step 5: 改 P-4（`conventions.md:3` 的四个来源）**
+- [x] **Step 5: 改 P-4（`conventions.md:3` 的四个来源）**
 
 把那一句换成 3 个现存样本：
 
@@ -594,7 +594,7 @@ Expected: `True`；`0`。
 本文件是拆分产出的**唯一**写作标准。三个样本：PRD 见 `docs/prd/20261129163117-retro-skills-dead-logic-cleanup/index.md`；spec 见 `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md`；plan 见 `docs/superpowers/plans/2026-11-28-retro-skills-typescript.md`。
 ```
 
-- [ ] **Step 6: 逐条验证改后的目标可打开**
+- [x] **Step 6: 逐条验证改后的目标可打开**
 
 ```powershell
 npm run agents:generate; "gen exit=$LASTEXITCODE"
@@ -603,7 +603,7 @@ npm run agents:generate; "gen exit=$LASTEXITCODE"
 
 Expected: `gen exit=0`；7 行全 `True`。
 
-- [ ] **Step 7: 跑门禁**
+- [x] **Step 7: 跑门禁**
 
 ```powershell
 npm run check; "exit=$LASTEXITCODE"
@@ -611,7 +611,7 @@ npm run check; "exit=$LASTEXITCODE"
 
 Expected: `exit=0`，`check 全部通过`。
 
-- [ ] **Step 8: 提交**
+- [x] **Step 8: 提交**
 
 ```powershell
 git add -A skills
@@ -632,7 +632,7 @@ Expected: 提交成功，工作树干净。
 - Consumes: Task 1–6 全部完成。
 - Produces: 一份可交付的终验记录（数字与实际一致）。
 
-- [ ] **Step 1: 终局门禁 + 三条数字**
+- [x] **Step 1: 终局门禁 + 三条数字**
 
 ```powershell
 npm run check; "exit=$LASTEXITCODE"
@@ -642,7 +642,7 @@ node -e "const j=require('./data/ts-baseline.json'); console.log(j.testFiles+' /
 
 Expected: `exit=0`；`72`；`72 / 1499`。
 
-- [ ] **Step 2: 生成物与命名**
+- [x] **Step 2: 生成物与命名**
 
 ```powershell
 npm run agents:gate; "agents_gate exit=$LASTEXITCODE"
@@ -652,7 +652,7 @@ npm run doc:name; "docname exit=$LASTEXITCODE"
 
 Expected: 三个 `exit=0`；gate 打印 `baseline 19/19`；`doc:name` 末行「命名检查通过」。
 
-- [ ] **Step 3: 在 PRD 文末追加修订记录（不改附录 B 的签字结论）**
+- [x] **Step 3: 在 PRD 文末追加修订记录（不改附录 B 的签字结论）**
 
 附录 B 是审计席当时签的核对结论，改它的数字等于改写历史判定。改为在 `docs/prd/20261129163117-retro-skills-dead-logic-cleanup/index.md` 末尾追加：
 
@@ -663,7 +663,7 @@ Expected: 三个 `exit=0`；gate 打印 `baseline 19/19`；`doc:name` 末行「�
 - 与附录 B 的差异说明：附录 B 的「合计 26 条 / testFiles 80 → 76」只覆盖 §3.2 范围（不含 §2 整链），且 §2.1 的「约 1530」为估算；以本条实测为准，附录 B 原表作为当时的核对记录保留不动。
 ```
 
-- [ ] **Step 4: 提交回填**
+- [x] **Step 4: 提交回填**
 
 ```powershell
 git add docs/prd
