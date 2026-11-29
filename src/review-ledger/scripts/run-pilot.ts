@@ -63,8 +63,9 @@ for (const n of [1, 2, 3]) {
   const parsed = parseLedger(baseText)
   const base = verifyOf(baseText)
 
-  const now = new Date(`2026-11-13T14:00:0${n}+08:00`)
-  const filled = fillText({ model: MODEL, kind: KIND, text: template, commands: { 'audit.spot': CMD }, now })
+  // 回放 2026-11-13 试点当天的时刻，不取系统时间：重跑时 tmp/ 产物副本保持一致（秒位按轮次补零，n≥10 也不生成非法 ISO）
+  const pilotStamp = new Date(`2026-11-13T14:00:${String(n).padStart(2, '0')}+08:00`)
+  const filled = fillText({ model: MODEL, kind: KIND, text: template, commands: { 'audit.spot': CMD }, now: pilotStamp })
   const afterText = pendingToHit(filled.text)
   const after = verifyOf(afterText)
   const afterDir = join(PILOT, 'after', `round${n}`)
