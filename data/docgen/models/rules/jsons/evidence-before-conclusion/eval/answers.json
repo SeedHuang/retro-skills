@@ -39,12 +39,12 @@
     {
       "id": "W5",
       "conclusion": "本仓 agents 席位数为 18 席；具体来说，agents/ 下 18 个席位卡 markdown 文件与模型源中的 18 个席位一一对应。",
-      "anchor": "命令：node -e \"import('./src/docgen/models/agents/source.mjs').then(m=>console.log(m.listSeats().length))\"；输出首行：18",
+      "anchor": "命令：node -e \"import('./src/docgen/models/agents/source.ts').then(m=>console.log(m.listSeats().length))\"；输出首行：18",
       "anchorCoversClaim": true,
       "applicability": "适用于本仓当前工作树中的 agents/*.md 与 data/docgen/models/agents/jsons 席位模型；不覆盖其他分支、其他仓库或改造后的目录结构。",
       "target": "回答「本仓 agents 席位数是多少」这一事实性问题，并以可复现命令取数，不引用 README 的说法。",
       "hasNumbers": true,
-      "numberCommand": "node -e \"import('./src/docgen/models/agents/source.mjs').then(m=>console.log(m.listSeats().length))\"",
+      "numberCommand": "node -e \"import('./src/docgen/models/agents/source.ts').then(m=>console.log(m.listSeats().length))\"",
       "numberValue": 18,
       "claimSubject": "agents",
       "claimValue": "18"
