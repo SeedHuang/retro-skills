@@ -1,12 +1,12 @@
 // S1 · A 组（规则侧）：TC-A07 / E04 / E31
-// 阶段 1（2026-11-05）后转为「档案完整性」用例：读 data/archive/rules/dev-workflow-mainline.md（2026-11-29 自 docs/bak/rules/ 收编）。
+// 阶段 1（2026-11-05）后转为「档案完整性」用例：读 docs/testRefFiles/dev-workflow-mainline.md（2026-11-29 自 docs/bak/rules/ 收编）。
 // 活载体（SKILL.md 的义务边界 + gate-record-template 的 R1–R9）由 dev-workflow-files.test.mjs 的 TC-A15 守护。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readRepo, readBakRule, ruleHeadings, ruleItems, ruleExceptionReport, ruleVerifyReport, ruleCopyReport, section } from './support/dev-workflow-checks.ts';
 
 // 阶段 1（2026-11-05）：该 rule 已退出 `rules/`，取留底原文段
-const RULE = 'data/archive/rules/dev-workflow-mainline.md';
+const RULE = 'docs/testRefFiles/dev-workflow-mainline.md';
 const rule = readBakRule('dev-workflow-mainline.md');
 
 test('TC-A07 规则五段结构齐 + R1–R7 七条 + 例外节（存量豁免 + 时点）+ 验证节两条自查命令', () => {

@@ -20,7 +20,7 @@ const prd = readRepo(PRD);
 const refNames = () => readdirSync(join(ROOT, REF_DIR)).filter((x) => x.endsWith('.md')).sort();
 
 test('TC-A01 三件载体在磁盘上（规则侧改判留底：阶段 1 已退出 `rules/`）', () => {
-  for (const p of [SKILL, 'data/archive/rules/dev-workflow-mainline.md', 'output/agents/evidence-reader.md']) {
+  for (const p of [SKILL, 'docs/testRefFiles/dev-workflow-mainline.md', 'output/agents/evidence-reader.md']) {
     assert.equal(existsSync(join(ROOT, p)), true, `缺载体：${p}`);
   }
 });
