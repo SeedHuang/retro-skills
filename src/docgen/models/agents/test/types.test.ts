@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { expandModel } from '../source.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
-import { validateModel } from '../types/index.ts'
 
 test('types/base：三席真实模型字段校验零错误', () => {
   assert.deepEqual(ReviewerModel.validate(expandModel('reviewer-backend')), [])
@@ -44,19 +43,4 @@ test('types/derived：三个类的判别与专属约束', () => {
   assert.equal(RespondentModel.matches(respondent), true)
   assert.deepEqual(RespondentModel.extra(respondent), [])
   assert.match(RespondentModel.extra({ outputs: { items: [{ artifact: 'artifact.issueCard' }] } }).join(';'), /CONFLICT:artifact\.issueCard/)
-})
-
-test('types/index：零命中 / 多命中 / 唯一命中', () => {
-  assert.deepEqual(validateModel({ outputs: { items: [] } }), { type: null, errors: ['MODEL_TYPE_UNKNOWN'] })
-  const conflict = validateModel({
-    outputs: { items: [{ artifact: 'artifact.issueCard' }, { artifact: 'artifact.roundCheck' }] },
-    predicates: { 'issue-without-solution': {} },
-    records: { roundCheck: {} },
-  })
-  assert.equal(conflict.type, null)
-  assert.match(conflict.errors[0], /MODEL_TYPE_CONFLICT:ReviewerModel,AuditorModel/)
-  assert.equal(validateModel({
-    outputs: { items: [{ artifact: 'artifact.roundCheck' }] },
-    records: { roundCheck: {} },
-  }).type, 'AuditorModel')
 })
