@@ -1,4 +1,4 @@
-// 输出格式合同（spec §6 :157-173）：按 `outputKind` 共享的**结构化**数据，卡面第 7 段直接渲染它。
+// 输出格式合同（spec §6 :157-173）：账本模板的结构化数据源，由 `ledger.ts` 投影成 `skills/parliament-ledger/assets/*.md`。
 //
 // S4 Task 7 收口：旧模板与 `legacyOutputFormats` 已删除（原散文块留 git 历史），本文件只留结构化合同。
 // 本文件只有 `docs` 面被消费（ledger.ts 投影成账本模板）；列的唯一真相在下方 `kinds` 的 `columns`。
