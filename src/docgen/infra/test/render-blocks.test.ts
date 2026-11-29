@@ -1,10 +1,11 @@
+// 块级渲染契约：外部库 `@seedhuang/retro-skills-utils/markdown` 的 renderBlocks 形态 + 5 份 rule 投影逐字节
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { h1, h2, h3, para, notes, bullets, ordered, blank, raw, renderBlocks } from '@seedhuang/retro-skills-utils/markdown'
-import { kind as ruleKind } from '../models/rules/kind.ts'
-import { renderText } from '../infra/render.ts'
+import { kind as ruleKind } from '../../models/rules/kind.ts'
+import { renderText } from '../render.ts'
 
 test('块级渲染：标题/段落/引用/列表/空行/raw', () => {
   const text = renderBlocks([

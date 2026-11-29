@@ -1,3 +1,4 @@
+// View 层契约：钉住外部库 `@seedhuang/retro-skills-utils/markdown` 的表格/切行/行内/文档行为
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { table, tableLines, renderTableLines, toLines, RenderError } from '@seedhuang/retro-skills-utils/markdown'
