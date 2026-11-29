@@ -25,8 +25,8 @@ const EXEMPT_FILE = join(REPO, 'data', 'docgen', 'models', 'rules', 'vocab', 'ob
 const TC_FILE = join(REPO, 'docs', 'superpowers', 'specs', '2026-10-31-observable-criteria-rollout-design-testcase.md')
 const PRD = join(REPO, 'docs', 'prd', '20261031202331-observable-criteria-rollout', 'index.md')
 const TRIAGE = join(REPO, 'docs', 'reports', 'research', '2026-10-31-observable-s1-triage.md')
-// 阶段 1 起规则文档已退出 `rules/`：测试取原文改读留底（`docs/bak/rules/observable-criteria.md`）
-const RULE_DOC = join(REPO, 'docs', 'bak', 'rules', 'observable-criteria.md')
+// 阶段 1 起规则文档已退出 `rules/`：测试取原文改读留底（2026-11-29 自 `docs/bak/rules/` 收编到本目录 fixtures/）
+const RULE_DOC = join(REPO, 'scripts', 'common', 'checks', 'fixtures', 'observable-criteria.md')
 // bak 含状态头 + 承接对照表：取「原文段」= 状态头之后、`## 承接对照表` 之前的正文块
 // （与 PRD stage-1 §5 V-9 的切片口径同源，逐字等于退役前的 rule 文件）
 const ruleDocText = () => {

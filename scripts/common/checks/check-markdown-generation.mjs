@@ -27,9 +27,7 @@ export const ALLOWLIST = [
   { file: 'src/docgen/models/agents/render/sections.ts', reason: 'agent 卡输出受 baseline 逐字节锁定；迁移需同批更新 baseline（M12）' },
   { file: 'src/observation-check/render.ts', reason: 'S2 遗留席位 README 渲染副本；删除/迁移属 S2 修订（M13）' },
   { file: 'src/docgen/builders/agents/components/specTestCaseGate.ts', reason: '不同域模板数据渲染，待单独评估（PRD §5.2）' },
-  { file: 'bak_skill/rule-inspector/scripts/gen-rule-checklist.mjs', reason: '已归档复盘套件；取回运行时再迁（M9）' },
-  { file: 'bak_skill/managing-lessons-store/scripts/lessons.mjs', reason: '已归档复盘套件（M10）' },
-  { file: 'bak_skill/review-loop/scripts/review-init.mjs', reason: '已归档复盘套件（M11）' },
+  // 2026-11-29：原 bak_skill/{rule-inspector,managing-lessons-store,review-loop} 三条豁免随归档套件迁出仓库，条目一并删除
 
   // 以下按 spec §12.1 脚注追加，均收紧到「文件 + 命中规则」，不整文件放行。
   // 一、B 类误报：目录名后缀 / console 前缀 / 输出前缀 / 比较符，不是 Markdown 结构

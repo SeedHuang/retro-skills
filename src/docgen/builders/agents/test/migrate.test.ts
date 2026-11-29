@@ -11,7 +11,7 @@ const TEMPLATE = () => readFileSync(TEMPLATE_PATH, 'utf8');
 interface GateError { code?: string; violation?: string }
 
 test('V1 等价：buildData + 模板渲染 === target 逐字节（rule 侧）', () => {
-  // 阶段 1（2026-11-05）：生成规则已退役，target 取 `docs/bak/rules/` 的原文段（逐字 = 旧文件）
+  // 阶段 1（2026-11-05）：生成规则已退役，target 取 `data/archive/rules/` 的原文段（逐字 = 旧文件）
   const target = readBakRule('spec-testcase-gate.md');
   const data = buildData();
   assertTemplateClean(TEMPLATE());

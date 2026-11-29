@@ -13,10 +13,10 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const PATTERN_TABLE = join(ROOT, 'src', 'execution-matrix', 'pattern-table.md');
 
 // 判据正文载体（TC-040 的扫描范围）
-// 过渡态（阶段 1，2026-11-05）：skill 载体已随 rule 退役落 `docs/bak/`，阶段 3 承接进 skill 后收口
+// 2026-11-29：两份载体随归档技能迁回仓内 `src/execution-matrix/carriers/`（正文逐字未改）
 export const CRITERIA_CARRIERS = [
-  'bak_skill/rule-inspector/references/criteria.md',
-  'docs/bak/rules/skill-authoring-convention.md',
+  'src/execution-matrix/carriers/rule-inspector-criteria.md',
+  'src/execution-matrix/carriers/skill-authoring-convention.md',
   'src/execution-matrix/criteria.md',
 ];
 

@@ -9,10 +9,12 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..', '..');
 export const readRepo = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
-// 阶段 1（2026-11-05）：rule 全量退出 `rules/`，留底在 `docs/bak/rules/`。测试取「原文段」=
-// 状态头之后、`## 承接对照表` 之前的正文块（与 PRD stage-1 §5 V-9 的切片口径同源，逐字等于旧文件）。
+// 阶段 1（2026-11-05）：rule 全量退出 `rules/`，留底已移入 `data/archive/rules/`（2026-11-29 归档收编，
+// 原 `docs/bak/rules/`；不放 `src/docgen/` 下是因为该面被 SharedPhraseCopy 扫描，留底正文逐字含共享短语）。
+// 测试取「原文段」= 状态头之后、`## 承接对照表` 之前的正文块
+// （与 PRD stage-1 §5 V-9 的切片口径同源，逐字等于旧文件）。
 export function readBakRule(name: string) {
-  const text = readRepo(join('docs', 'bak', 'rules', name));
+  const text = readRepo(join('data', 'archive', 'rules', name));
   const start = text.indexOf('\n') + 1;
   const end = text.indexOf('\n## 承接对照表');
   return text.slice(start, end + 1);
