@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { relocateEvidence } from './relocate.ts';
+import { relocateEvidence } from '../relocate.ts';
 import { docBase, makeDir } from './fixtures.ts';
 
 /** 再锚定结果：`doc` 是「用于判定的副本」（items[] / open[] 的 evidence.line 可能被重写），断言只读这两条路径 */

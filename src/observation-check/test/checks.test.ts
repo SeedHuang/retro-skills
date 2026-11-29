@@ -1,8 +1,8 @@
 // 结构化产物：正反例 + 证据可解析（结构校验 / 读盘校验两种模式）
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateObservation, renderObservation, checkPrerequisites } from './checks.ts';
-import { MD_BANNER, MD_TITLE, MD_OPEN_SECTION, MD_NONE, MD_ITEMS_HEADER, MD_OPEN_HEADER } from './md-format.ts';
+import { validateObservation, renderObservation, checkPrerequisites } from '../checks.ts';
+import { MD_BANNER, MD_TITLE, MD_OPEN_SECTION, MD_NONE, MD_ITEMS_HEADER, MD_OPEN_HEADER } from '../md-format.ts';
 import { IDS, docBase, evidenceLines, makeDir, rel } from './fixtures.ts';
 
 const tmp = makeDir();

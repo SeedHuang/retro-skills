@@ -2,8 +2,8 @@
 // 纪律：一律 mkdtempSync 自建于仓库内 .session/reviews/ 下，不引用仓库既有文件作证据（PRD §4.3 仓外/自建口径）
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
-import { repoRoot } from './evidence.ts';
-import { REGISTERED_IDS } from './registered-ids.ts';
+import { repoRoot } from '../evidence.ts';
+import { REGISTERED_IDS } from '../registered-ids.ts';
 
 export const IDS = REGISTERED_IDS;
 export const rel = (abs: string) => relative(repoRoot(), abs).split(sep).join('/');

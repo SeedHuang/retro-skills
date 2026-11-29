@@ -7,13 +7,13 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateArtifact, writeObservation } from './artifact.ts';
-import { renderObservation, checkRendered } from './checks.ts';
-import { repoRoot } from './evidence.ts';
+import { validateArtifact, writeObservation } from '../artifact.ts';
+import { renderObservation, checkRendered } from '../checks.ts';
+import { repoRoot } from '../evidence.ts';
 import { docBase, evidenceLines, makeDir, IDS } from './fixtures.ts';
 
 const ROOT = repoRoot();
-const CLI = join(dirname(fileURLToPath(import.meta.url)), 'cli.ts');
+const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'cli.ts');
 const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
 // ── 类型面：只描述本测试读的错误字段（execFileSync 失败时带 status / stdout / stderr）──

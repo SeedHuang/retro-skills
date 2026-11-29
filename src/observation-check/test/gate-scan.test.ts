@@ -2,7 +2,7 @@
 // 编写者 / 独立性声明：senior-sdet 子代理，全新上下文；≠ spec 作者、≠ 施工者
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALLOWED_FILE_RE, STOCK_DIR_WHITELIST, STOCK_FILE_WHITELIST, scanReviewDir } from './gate-scan.ts';
+import { ALLOWED_FILE_RE, STOCK_DIR_WHITELIST, STOCK_FILE_WHITELIST, scanReviewDir } from '../gate-scan.ts';
 
 const codesOf = (dir: string, files: string[]) => scanReviewDir(dir, files).map((c) => c.code);
 

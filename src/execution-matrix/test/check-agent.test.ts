@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkAgent, checkAgentFile, checkAgentFromText, checkSemantic, judgeAnnotation, splitSections, SEMANTIC_KEYS } from './check-agent.ts';
+import { checkAgent, checkAgentFile, checkAgentFromText, checkSemantic, judgeAnnotation, splitSections, SEMANTIC_KEYS } from '../check-agent.ts';
 
 test('reviewer-audit 渲染卡：A 结构项 A3-A7 全过', () => {
   const { ok, findings } = checkAgent('reviewer-audit');

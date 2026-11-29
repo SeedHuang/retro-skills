@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { TYPES, checkQuestions, matrixIndex } from './question-check.ts'
+import { TYPES, checkQuestions, matrixIndex } from '../question-check.ts'
 
 // ── 类型面：只描述题库 / 矩阵 / 校验产物的形状（数据来自 JSON），造数与断言一字不动 ──
 /** 答案键签署：签署人 / 出题人 / 效度四项 */
@@ -78,7 +78,7 @@ interface RunOptions {
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const UNDERSTANDING = resolve(HERE, '../../../../../data/docgen/models/rules/jsons/evidence-before-conclusion/understanding')
+const UNDERSTANDING = resolve(HERE, '../../../../../../data/docgen/models/rules/jsons/evidence-before-conclusion/understanding')
 const load = (): { questions: Questions; matrix: Matrix } => ({
   questions: JSON.parse(readFileSync(join(UNDERSTANDING, 'questions.json'), 'utf8')),
   matrix: JSON.parse(readFileSync(join(UNDERSTANDING, 'matrix.json'), 'utf8')),

@@ -10,8 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import os from 'node:os';
-import { formatGateLine } from './gate-run.ts';
-import { renderObservation } from './checks.ts';
+import { formatGateLine } from '../gate-run.ts';
+import { renderObservation } from '../checks.ts';
 
 // ── 类型面：门禁结果与产物夹具的形状（断言与文案一字不动）──
 /** 门禁结果视图：与 `formatGateLine` 入参同形（`gate-run.ts` 不导出该类型，按参数取） */
@@ -33,7 +33,7 @@ interface FixtureDoc {
 // 静态红线（S2 baseline.test.mjs A05）：本目录测试文件不得出现角色卡目录字面量；
 // 仓库路径一律按段拼装，避免 path 字面量形态。
 const HERE = dirname(fileURLToPath(import.meta.url));
-const GATE_URL = pathToFileURL(join(HERE, 'gate-run.ts')).href;
+const GATE_URL = pathToFileURL(join(HERE, '..', 'gate-run.ts')).href;
 const DRIVER = `const { runObservationGate } = await import(${JSON.stringify(GATE_URL)});
 process.stdout.write(JSON.stringify(await runObservationGate()))`;
 const ARCHIVE_REL = ['docs', 'superpowers', 'reviews'].join('/');
@@ -583,7 +583,7 @@ test('H31 过程目录杂件 → 不出 UnclassifiedArtifact / ArtifactMissing',
 });
 
 test('H53 码字面封闭：gate-run.mjs 不自造码', () => {
-  const src = readFileSync(join(HERE, 'gate-run.ts'), 'utf8');
+  const src = readFileSync(join(HERE, '..', 'gate-run.ts'), 'utf8');
   const literals = [...new Set([...src.matchAll(/code:\s*'([A-Za-z]+)'/g)].map((m) => m[1]))];
   const allowed = new Set([
     'RepoRootUnresolved', 'ArtifactNamingOff', 'UntrackedArtifact', 'ArtifactDirty',
@@ -697,7 +697,7 @@ const collectProd = (dir: string, out: string[] = []) => {
 };
 
 test('H05 静态 + 集成：根无入参 / 不自建白名单 / 生产调用点唯一 / 文案不内联 / 子目录 cwd 仍扫仓根', () => {
-  const src = readFileSync(join(HERE, 'gate-run.ts'), 'utf8');
+  const src = readFileSync(join(HERE, '..', 'gate-run.ts'), 'utf8');
   // ① 无 root 形参（唯一入口无参）
   assert.ok(src.includes('export function runObservationGate()'), 'runObservationGate 必须无参');
   // ② 不自建允许类 / 白名单 / 产物正则（R4）
@@ -711,7 +711,7 @@ test('H05 静态 + 集成：根无入参 / 不自建白名单 / 生产调用点�
   assert.ok(/timeout:\s*30000/.test(src), 'git 命令必须带 timeout: 30000');
 
   // ④ 全仓生产调用点 = 1 且实参为空
-  const repoRootDir = join(HERE, '..', '..');
+  const repoRootDir = join(HERE, '..', '..', '..');
   const callSites = collectProd(join(repoRootDir, 'scripts'))
     .concat(collectProd(join(repoRootDir, 'src')))
     .filter((p) => !norm(p).endsWith('observation-check/gate-run.ts'))   // 模块自身是定义处，不是调用点

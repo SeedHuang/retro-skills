@@ -6,8 +6,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, unlinkSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkEvidence, repoRoot } from './evidence.ts';
-import { MD_SKELETON } from './md-format.ts';
+import { checkEvidence, repoRoot } from '../evidence.ts';
+import { MD_SKELETON } from '../md-format.ts';
 import { evidenceLines, makeDir, rel } from './fixtures.ts';
 
 const tmp = makeDir();
@@ -254,7 +254,7 @@ test('C02-c 软链指向根内 → 正常解析（不过度拒绝）', () => {
 // 注意：单靠 in-process 比对在「从仓根启动」时判不出 process.cwd() 兜底（两者恰好相等），
 // 故补一条与启动目录无关的判据：子进程 cwd = 仓内子目录（src/observation-check）→ 根仍须是仓根。
 const SELF_DIR = dirname(fileURLToPath(import.meta.url));
-const EVIDENCE_URL = pathToFileURL(join(SELF_DIR, 'evidence.ts')).href;
+const EVIDENCE_URL = pathToFileURL(join(SELF_DIR, '..', 'evidence.ts')).href;
 
 test('repoRoot 来源 = git rev-parse：常驻钉（不得以 process.cwd() 兜底）', () => {
   const fromGit = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();

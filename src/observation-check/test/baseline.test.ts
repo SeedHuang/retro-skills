@@ -5,10 +5,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { repoRoot } from './evidence.ts';
+import { repoRoot } from '../evidence.ts';
 
 const ROOT = repoRoot();
-const DIR = join(ROOT, 'src/observation-check');
+const DIR = join(ROOT, 'src/observation-check', 'test');
 const EXPLORATION = join(ROOT, 'docs/after/20261026164718-agent-card-composition-exploration.md');
 const SELF = basename(fileURLToPath(import.meta.url));
 

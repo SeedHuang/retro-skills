@@ -4,10 +4,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DOMAINS, UNRESOLVED_WORDS, buildLeavesDocument, extractLeaves } from './predicates.ts'
+import { DOMAINS, UNRESOLVED_WORDS, buildLeavesDocument, extractLeaves } from '../predicates.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const REPO = resolve(HERE, '../../../../..')
+const REPO = resolve(HERE, '../../../../../..')
 const MODEL = join(REPO, 'data/docgen/models/rules/jsons/evidence-before-conclusion/index.json')
 const model = JSON.parse(readFileSync(MODEL, 'utf8'))
 const doc = buildLeavesDocument(model, { sourceText: readFileSync(MODEL, 'utf8'), sourceFile: 'index.json' })

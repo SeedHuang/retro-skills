@@ -234,7 +234,7 @@
       ],
       "scope": [
         "src/execution-matrix/check-agent.ts",
-        "src/execution-matrix/check-agent.test.ts",
+        "src/execution-matrix/test/check-agent.test.ts",
         "docs/superpowers/specs/2026-10-29-agent-card-s4-render-design.md"
       ]
     },

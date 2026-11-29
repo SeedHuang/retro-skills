@@ -1,7 +1,7 @@
 // 零追问门测试（spec §3.5）：followupCount / 四问 / aiFilterCalibrated / 未决词
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { blockingDomains, checkGates } from './gate-check.ts'
+import { blockingDomains, checkGates } from '../gate-check.ts'
 
 const LEAVES = {
   unresolvedWords: [

@@ -5,9 +5,9 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { splitRow } from '@seedhuang/retro-skills-utils/markdown/rows';
-import { validateArtifact, writeObservation } from './artifact.ts';
-import { validateObservation, checkPrerequisites, renderObservation, checkRendered } from './checks.ts';
-import { checkEvidence } from './evidence.ts';
+import { validateArtifact, writeObservation } from '../artifact.ts';
+import { validateObservation, checkPrerequisites, renderObservation, checkRendered } from '../checks.ts';
+import { checkEvidence } from '../evidence.ts';
 import { IDS, docBase, evidenceLines, makeDir } from './fixtures.ts';
 
 const tmp = makeDir();

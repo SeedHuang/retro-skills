@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { validateArtifact, validateArtifactExitCode, writeObservation } from './artifact.ts';
-import { renderObservation } from './checks.ts';
+import { validateArtifact, validateArtifactExitCode, writeObservation } from '../artifact.ts';
+import { renderObservation } from '../checks.ts';
 import { IDS, docBase, evidenceLines, makeDir, rel } from './fixtures.ts';
 
 const tmpDirs: ReturnType<typeof makeDir>[] = [];

@@ -3,7 +3,7 @@
 // 判据来源 = S3 testcase 的 H41–H44。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from './card-exempt.ts';
+import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '../card-exempt.ts';
 
 // S2 静态红线（baseline.test.mjs A05）：本目录的测试文件不得出现角色卡目录的字面量。
 // 故路径按段拼装——拼出的值仍逐字等于判据要求的形态，断言语义不变。

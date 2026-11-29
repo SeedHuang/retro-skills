@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
-const SCRIPT = fileURLToPath(new URL('./reproduce.ts', import.meta.url))
+const SCRIPT = fileURLToPath(new URL('../reproduce.ts', import.meta.url))
 
 test('P2 四维评分链路可复现（baseline d678028 / archive fa67454）', () => {
   const r = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', timeout: 120000 })

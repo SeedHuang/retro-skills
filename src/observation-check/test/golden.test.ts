@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkRendered } from './checks.ts';
+import { checkRendered } from '../checks.ts';
 
 // 夹具读取面：渲染入参（`checkRendered` 的 doc）+ 本文件另读的判别力字段（items / open / coverage.skipped）
 type RenderDoc = Parameters<typeof checkRendered>[0];
