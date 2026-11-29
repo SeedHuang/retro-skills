@@ -6,7 +6,7 @@ const EXIT: Record<number, readonly string[]> = {
     'TemplateHardcoded', 'ImpureRender', 'Mismatch', 'DuplicateAgentName', 'InvalidName',
     'FrontmatterFieldMissing', 'ToolsViolation', 'WhenFormatViolation',
     'DescriptionDerivation', 'TriggerMissingRoute', 'TriggerConflict', 'DuplicateWhen',
-    'InvalidOutputKind', 'MissingWhen',
+    'MissingWhen',
     'TriggerFieldMisplaced',
     'DanglingSharedRef', 'EmptySharedValue', 'NestedSharedRef', 'CardKeySetMismatch',
     'DutyCategoryMisplaced',
