@@ -14,11 +14,13 @@
 | 编号 | 决定 | 备注 |
 |---|---|---|
 | U-1 | 判定标准 = **活对象原则**：一条检查必须对着「运行时真有人读」或「生成流程真会写」的对象；否则视为过期逻辑 | 用户原话：检查一个不是某生效 skill 一部分的文件，「检查了一个寂寞」 |
-| U-2 | 归档的 3 个测试快照收进 `docs/testRefFiles/`，视为 testcase 的一部分，保留 | 已于 `41c7975b` 落地，附 README 说明清单与纪律 |
+| U-2 | 归档的 3 个测试快照收进 `docs/testRefFiles/`，视为 testcase 的一部分，保留 | 已于 `41c7975b` 落地，附 README 说明清单与纪律。**2026-11-29 改口径**：只保留「仍被活测试读取」的快照；读者是退役代码的快照不保留 |
 | U-3 | `execution-matrix` 中「执行力度/归桶/模式表/评级/共享项台账」整条链判定为过期逻辑，**待删** | 见 §2 |
 | U-4 | `check-agent.ts` 保留：它检查的是 `output/agents/*.md`（AI 席真正在用的角色卡），属活产物 | 保留其 36 条测试 |
 | U-5 | 删除前必须有 **SDET + 审计** 两方确认「没找错」；结论落本 PRD 附录 | 用户要求 |
 | U-6 | 本 PRD 只记录与判定，不直接改行为；实施另出计划 | — |
+| U-7 | D-8 四件套（退役规则生成器 `specTestCaseGate.ts`、`templates/rule.md.tpl`、`migrate.test.ts`、快照 `docs/testRefFiles/spec-testcase-gate.md`）**一起删** | 用户 2026-11-29 裁定；同时按 U-2 新口径改注 |
+| U-8 | D-6 职责约束登记表 `constraints.ts` **删表**，不改为真单源 | 用户 2026-11-29 裁定；须同批改 `check-observable.test.mjs:534/541` 的登记集 |
 
 ---
 
@@ -35,7 +37,7 @@
 | `src/execution-matrix/carriers/skill-authoring-convention.md` | 同上 | 孤儿，待删 |
 | `src/execution-matrix/carriers/no-git-write.md` | 仅 `pattern-table.md:9` 的 `文件:行号` 锚点 | 孤儿，待删 |
 
-> 与 §3.2 D-8 的张力：`docs/testRefFiles/spec-testcase-gate.md` 的唯一读者是 `migrate.test.ts`，而 `migrate.test.ts` 测的是已退役的生成器。**删生成器 → 快照失主；保留快照 → 生成器删不得**。二者只能留一个，需用户裁（§3.2 D-8 标「待裁」即此）。
+> 与 §3.2 D-8 的张力：`docs/testRefFiles/spec-testcase-gate.md` 的唯一读者是 `migrate.test.ts`，而 `migrate.test.ts` 测的是已退役的生成器。**已裁（U-7）**：四件一起删，本行「测试快照，保留」随 U-2 新口径失效。
 
 ### 1.2 被判为过期的链（证据）
 
@@ -110,9 +112,9 @@
 | D-3 | `src/docgen/models/agents/scripts/assert-pure-move.ts` | 非测试引用者 0；`:2` 自述「纯搬迁校验」，比对的是 `restructure-base` 这个历史 ref 的旧 blob | 一次性迁移校验器，迁移已收口 | 待删 | 无测试，不改 `# tests` |
 | D-4 | `src/docgen/models/agents/scripts/scaffold-seat.ts` | 唯一引用者 `src/docgen/models/agents/scripts/test/scaffold-seat.test.ts:10`；`skills/agent-modeling` 0 处提到 | 只被自身测试调用的 CLI | 待删（连带其测试；同批下调 `ts-baseline.json` 的 testFiles） | `# tests` −5（实测） |
 | D-5 | `scripts/common/tools/search.mjs` | 唯一引用者 `scripts/common/tools/search.test.mjs:11`；`check-legacy-paths.test.mjs:41` 只把它当夹具字符串 | 无人调用的工具 CLI | 待删（连带其测试；它在 `scripts/` 下，不计入 testFiles 基线） | `# tests` −7（实测） |
-| D-6 | `src/docgen/builders/agents/policy/definitions/constraints.ts` | 非测试 import 0；`:1-2` 自称「唯一存放『约束：』整句文本的地方」；实际卡面那句由 `src/docgen/models/agents/render/sections.ts:461` 的权限派生句生成（`约束：只${allow}，${forbids}。`），席模型 json 也没有 `constraints` 键 | 登记表被绕过：本表改与不改都不影响任何生成物 | 待裁：删表，或改为真单源（卡面改从本表派生）。**连带必改** `scripts/common/checks/check-observable.test.mjs:534`、`:541`（`POLICY_REGISTERED` 含它，且断言「登记文件不得被删除」） | 无测试，不改 `# tests`；但漏改上面那两条会让 check 红 |
+| D-6 | `src/docgen/builders/agents/policy/definitions/constraints.ts` | 非测试 import 0；`:1-2` 自称「唯一存放『约束：』整句文本的地方」；实际卡面那句由 `src/docgen/models/agents/render/sections.ts:461` 的权限派生句生成（`约束：只${allow}，${forbids}。`），席模型 json 也没有 `constraints` 键 | 登记表被绕过：本表改与不改都不影响任何生成物 | 待**删表**（U-8 已裁，不改为真单源）。**连带必改** `scripts/common/checks/check-observable.test.mjs:534`、`:541`（`POLICY_REGISTERED` 含它，且断言「登记文件不得被删除」） | 无测试，不改 `# tests`；但漏改上面那两条会让 check 红 |
 | D-7 | `src/observation-check/render.ts` | 唯一引用者 `src/observation-check/render.test.ts:5`；`check-markdown-generation.mjs:28` 豁免条自述「S2 遗留席位 README 渲染副本；删除/迁移属 S2 修订（M13）」 | 只被自身测试养着的遗留渲染副本 | 待删（连带 `render.test.ts`、同目录 `data.ts`、`:28` 那条豁免） | `# tests` −4（实测） |
-| D-8 | `src/docgen/builders/agents/components/specTestCaseGate.ts` + `src/docgen/builders/agents/templates/rule.md.tpl` + 唯一测试 `src/docgen/builders/agents/test/migrate.test.ts` + 快照 `docs/testRefFiles/spec-testcase-gate.md` | 非测试引用者 0（只出现在 `check-markdown-generation.mjs:29` 豁免条）；`migrate.test.ts:14` 自述「生成规则已退役」，测试做的就是「渲染结果 === 已归档快照」 | 退役生成器，只被自己的等价测试闭环养着 | **待裁**：删快照与 §0 的 U-2「测试快照保留」直接冲突，需先改 U-2 口径；若不删快照，则生成器删不得（会立刻 `DanglingBaselineEntry`/测试失主） | `# tests` −5（实测），另连带 `docs/testRefFiles/README.md:11` |
+| D-8 | `src/docgen/builders/agents/components/specTestCaseGate.ts` + `src/docgen/builders/agents/templates/rule.md.tpl` + 唯一测试 `src/docgen/builders/agents/test/migrate.test.ts` + 快照 `docs/testRefFiles/spec-testcase-gate.md` | 非测试引用者 0（只出现在 `check-markdown-generation.mjs:29` 豁免条）；`migrate.test.ts:14` 自述「生成规则已退役」，测试做的就是「渲染结果 === 已归档快照」 | 退役生成器，只被自己的等价测试闭环养着 | **待删四件套**（U-7 已裁：生成器 + 模板 + 测试 + 快照一起删；U-2 口径同步改为「只留被活测试读取的快照」）。连带 `check-markdown-generation.mjs:29` 豁免与 `docs/testRefFiles/README.md:11` | `# tests` −5（实测），另连带 `docs/testRefFiles/README.md:11` |
 | D-10 | `src/docgen/models/agents/types/index.ts` | 唯一引用者 `src/docgen/models/agents/test/types.test.ts:5`；同能力实际在 `verify-models.ts` 的 `verify`（`verify/` 目录下 `MODELS`/`detectAll`/`validateModel` 0 命中）；`derived.ts` 的真实消费方 `src/docgen/models/agents/render/index.ts:2` 与 `verify/checks.ts:7` 都直接 import | 并行的类型判定入口，无活消费 | 待删（连带其测试；**勿误删**同名活文件 `src/docgen/models/rules/types/index.ts`，它被 `models/rules/kind.ts:6` 使用） | `# tests` −5（实测） |
 
 > 已移出清单：`src/review-ledger/scripts/run-pilot.ts`（原 D-9）。推翻依据：`src/review-ledger/test/fixtures.test.ts:15,32` 用 spawn 调它、`src/review-ledger/scripts/measure-token-efficiency.ts:44-45` 在缺产物时调它（`package.json` 的 `measure:ledger` 两条 script 驱动）、`README.md:77` 对外给命令。属活对象，保留。
