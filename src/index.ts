@@ -19,6 +19,3 @@ export { checkAgentFile, checkAgentFromText } from './execution-matrix/check-age
 export { runObservationGate, formatGateLine } from './observation-check/gate-run.ts';
 export { validateObservation, renderObservation, checkPrerequisites, checkRendered } from './observation-check/checks.ts';
 export { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from './observation-check/card-exempt.ts';
-
-// 评审账本
-export { buildIndex, queryShow } from './review-ledger/query.ts';
