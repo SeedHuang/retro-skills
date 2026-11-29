@@ -214,3 +214,4 @@ SDET 额外发现：`skills/prd-to-specs/references/conventions.md:3` 的「四�
 
 - 实际删除：PRD §2 整链 + §3.2 的 9 条，合计删除测试 **65** 条（`# tests` 1564 → 1499）；`data/ts-baseline.json` 的 `testFiles` 80 → 72。
 - 与附录 B 的差异说明：附录 B 的「合计 26 条 / testFiles 80 → 76」只覆盖 §3.2 范围（不含 §2 整链），且 §2.1 的「约 1530」为估算；以本条实测为准，附录 B 原表作为当时的核对记录保留不动。
+- AS-6 已证伪并改判：`skills/parliament/SKILL.md:16` 的「本仓 `agents/` 经 aas 同步」改为「本仓 `output/agents/` 经 aas 同步」。推翻依据 = 仓外 `d:\Seed\agent-assets-sync\sync.config.json:32-40` 的 `linkTargets` 第 3 条：`srcDir` 为 `output/agents`、`dstDir` 为 `~/.trae-cn/agents`，即 aas 只把 `output/agents/` 链到 `~/.trae-cn/agents/`，不写仓内 `agents/`（该目录本就不存在）。
