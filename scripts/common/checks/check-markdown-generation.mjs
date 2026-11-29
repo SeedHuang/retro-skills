@@ -18,14 +18,13 @@ export const BLACKLIST = [
   { rule: 'bullet-splice', re: /`-\s*\$\{/ },
 ]
 
-// 文件级豁免（spec §12.1，现八项）：不得整文件豁免 A 类迁移文件；每项 reason 必填
+// 文件级豁免（spec §12.1，现三项）：不得整文件豁免 A 类迁移文件；每项 reason 必填
 // 2026-11-28：原九项里的 `src/docgen/render/index.mjs` 随 S7 删兼容层一并移除（实现已迁
 // `@seedhuang/retro-skills-utils/markdown`，仓内不再有该文件），死豁免条目留着只会误导排查。
 export const ALLOWLIST = [
   { file: 'src/review-ledger/scripts/run-pilot.ts', reason: '诊断脚本；产物是一次性研究记录（M8）' },
   { file: 'scripts/common/checks/check-markdown-generation.mjs', reason: '扫描器自身；黑名单模式以字符串形式存在（自指）' },
   { file: 'src/docgen/models/agents/render/sections.ts', reason: 'agent 卡输出受 baseline 逐字节锁定；迁移需同批更新 baseline（M12）' },
-  { file: 'src/docgen/builders/agents/components/specTestCaseGate.ts', reason: '不同域模板数据渲染，待单独评估（PRD §5.2）' },
   // 2026-11-29：原 bak_skill/{rule-inspector,managing-lessons-store,review-loop} 三条豁免随归档套件迁出仓库，条目一并删除
 
   // 以下按 spec §12.1 脚注追加，均收紧到「文件 + 命中规则」，不整文件放行。

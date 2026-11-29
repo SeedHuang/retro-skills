@@ -8,7 +8,6 @@
 | 文件 | 消费者 | 为什么必须是文件（不能内联） |
 |---|---|---|
 | `dev-workflow-mainline.md` | `src/docgen/builders/agents/test/dev-workflow-rule.test.ts`、`dev-workflow-files.test.ts` | 「档案完整性」用例要按 `## 承接对照表` 切片取原文段，逐字比对 R1–R7 与五段结构 |
-| `spec-testcase-gate.md` | `src/docgen/builders/agents/test/migrate.test.ts` | 生成器 `buildData() + 模板` 的输出必须与它**逐字节相等**（黄金基线） |
 | `observable-criteria.md` | `scripts/common/checks/check-observable.test.mjs` | 用例要取「原文段」抽行做可观察判据的正负例，需保持退役时的原貌 |
 
 ## 纪律
