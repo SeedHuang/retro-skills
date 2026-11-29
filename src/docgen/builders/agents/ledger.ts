@@ -36,8 +36,8 @@ interface LedgerDoc { file: string; kind: string; blocks?: LedgerBlock[] }
 // 输入侧宽松视图：缺 file / 缺 kind / 表块自带 columns 的坏数据由 `collectDocs` 统一判红
 interface LedgerDraft { file?: string; kind?: string; blocks?: LedgerBlock[] }
 
-// 输出格式条目：只有 `docs` 是本模块消费的面（`fields` 留在类型面里，以便与无 docs 的条目同形）
-interface FormatEntry { docs?: LedgerDraft[]; fields?: string[] }
+// 输出格式条目：只有 `docs` 是本模块消费的面（本文件不读条目的其它字段）
+interface FormatEntry { docs?: LedgerDraft[] }
 
 // kind 注册表的索引视图：注册表键在数据侧是字面量 union，运行期按字符串取用
 interface KindDef { columns: { id: string; label: string }[] }

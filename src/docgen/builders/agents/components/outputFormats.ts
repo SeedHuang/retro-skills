@@ -1,40 +1,10 @@
 // 输出格式合同（spec §6 :157-173）：按 `outputKind` 共享的**结构化**数据，卡面第 7 段直接渲染它。
 //
 // S4 Task 7 收口：旧模板与 `legacyOutputFormats` 已删除（原散文块留 git 历史），本文件只留结构化合同。
-
-// `evidence` 契约先落成独立对象：`issue-card` 的证据三位从它**展开派生**（S-B spec §11.2.1 R1）。
-// 抄一份字面就是第二份真相——改 `evidence.fields` 时 `issue-card` 会静默不跟随，且没有判据能发现
-// （判别力由 `SB-TC-02` / `SB-TC-23` 把住）。
-const evidence = {
-  fields: ['原文摘句', '文件 + 行号', '用途'],
-}
-
-// `issue-card` 的 9 列 = 原 7 列在证据位（第 5 位）展开成三列，其余列与顺序不动
-const ISSUE_HEAD = ['编号（Q-轮-序）', '提出角色', '归属维度', '问题描述']
-const ISSUE_TAIL = ['严重级别', '建议解法']
+// 本文件只有 `docs` 面被消费（ledger.ts 投影成账本模板）；列的唯一真相在下方 `kinds` 的 `columns`。
 
 export const outputFormats = {
   audit: {
-    fields: [
-      '核对项',
-      '核对内容',
-      '结果',
-      '证据',
-      'A 节 过程闭环',
-      'A1 终态对账',
-      'A2 P0P1 清零',
-      'A3 落点抽查 ≥3',
-      'A4 P2 三态齐',
-      'A5 数字一致',
-      'A6 升级项终裁',
-      'B 节 按完成判据逐交付物核对',
-      'B 列 交付物',
-      'B 列 完成判据核对',
-      'B 列 结果',
-      'B 列 证据',
-      '结论',
-      '打回清单',
-    ],
     docs: [
       {
         file: 'round-check.md',
@@ -80,7 +50,6 @@ export const outputFormats = {
     ],
   },
   'issue-card': {
-    fields: [...ISSUE_HEAD, ...evidence.fields, ...ISSUE_TAIL],
     docs: [
       {
         file: 'issue-card.md',
@@ -96,36 +65,6 @@ export const outputFormats = {
           { table: { kind: 'detective' } },
         ],
       },
-    ],
-  },
-  observation: {
-    fields: ['卡号', '对象', '行为类型', '判定依据', '处置建议'],
-  },
-  evidence,
-  testcase: {
-    fields: ['覆盖', '前置', '步骤', '预期', '判据'],
-  },
-  // S3-A：议长程序账与答辩记录的共享合同（结构见 spec §8；逐字文案不设字面量断言）
-  proceeding: {
-    fields: [
-      '轮次号',
-      '起止（HH:MM:SS）',
-      '席位',
-      '收卡数',
-      '丢卡与压卡及理由',
-      '点名',
-      '判结束依据',
-      '落盘路径',
-    ],
-  },
-  defense: {
-    fields: [
-      '卡号',
-      '核实结论（确认存在｜确认不存在）',
-      '证据（原文摘句 + 文件 + 行号）',
-      '立场（承认｜带依据反驳｜部分承认）',
-      '修法落点',
-      '署名席',
     ],
   },
 }
