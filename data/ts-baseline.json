@@ -28,7 +28,6 @@
   "dataMjsAllowlist": [
     "data/docgen/models/rules/jsons/evidence-before-conclusion/eval/answers.json",
     "data/docgen/models/agents/jsons/respondent-architect/index.json",
-    "data/docgen/models/agents/jsons/respondent-architect/_baseline.json",
-    "data/docgen/models/rules/jsons/evidence-before-conclusion/eval/answers.json"
+    "data/docgen/models/agents/jsons/respondent-architect/_baseline.json"
   ]
 }

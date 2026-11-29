@@ -53,9 +53,9 @@ function blockKeyOf(b: LedgerBlock, file: string | undefined, i: number): string
 }
 
 /** 表块取 kind：表块自带的 kind 覆盖文档 kind（issue-card 的观察记录表属 detective） */
-export function kindOf(t: TableBlock, defaultKind: string | undefined): string {
-  // 两者皆缺时返回 `undefined`（`tableOf` 走「无 kind」分支），`as string` 只消可选性
-  return (t.kind ?? defaultKind) as string
+export function kindOf(t: TableBlock, defaultKind: string | undefined): string | undefined {
+  // 两者皆缺时返回 `undefined`：`tableOf` 走「无 kind」分支，`collectDocs` 判「表块 kind 未注册」
+  return t.kind ?? defaultKind
 }
 
 /** kind → 列；未注册即抛错（列的唯一真相在 kinds 注册表） */
@@ -109,7 +109,8 @@ export function collectDocs(formats: Record<string, FormatEntry> = outputFormats
       if ('columns' in b.table || 'rows' in b.table) {
         throw new Error(`${d.file} 表块不得自带 columns/rows（列取 kind，行由 checklist 生成）`)
       }
-      if (!KINDS[kindOf(b.table, d.kind)]) throw new Error(`${d.file} 表块 kind 未注册：${kindOf(b.table, d.kind)}`)
+      const tableKind = kindOf(b.table, d.kind)
+      if (!tableKind || !KINDS[tableKind]) throw new Error(`${d.file} 表块 kind 未注册：${tableKind}`)
     }
   }
   // 上方两轮校验已判红 `file` / `kind` 非空且合法，故返回侧按「已校验」视图收窄（`as` 只消可选性）

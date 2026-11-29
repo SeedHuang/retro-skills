@@ -154,7 +154,8 @@ if (budgetCfg) {
   } else if (srcMjsCount > limit) {
     failed = true
     console.error(`[预算] src/ 剩余 .mjs ${srcMjsCount} 个 > ${current} 上限 ${limit}（只减不增）`)
-  } else if (!failed) {
+  } else {
+    // 预算在限内也一律留痕：前面 ①b 判红时仍需看到当期上限与实值（否则审计拿不到「只减不增」的证据）
     console.log(`① 类型检查通过（src .ts ${tscSrcListed} 个全被 tsc 收录）；预算 ${current}：src .mjs ${srcMjsCount} ≤ ${limit}`)
   }
 }
@@ -223,12 +224,24 @@ if (t.error) {
 
 // ② 段续：测试发现面不得缩水（AC-11 / F-9）——只数 src/ 下的测试文件（与 data/ts-baseline.json 的
 // testFiles 同口径）；不数全仓 glob：scripts/ 侧的测试文件会让「本批新增 .test.ts 数 == 增量」恒偏。
-const SRC_TEST_BASELINE = 80
-const srcTestFiles = walkFiles(join(root, 'src'), { include: /\.test\.(mjs|ts)$/ }).length
-console.log(`[测试] 测试文件数 ${srcTestFiles}（src/**，基线 ${SRC_TEST_BASELINE}）`)
-if (srcTestFiles < SRC_TEST_BASELINE) {
+// 基线数从 data/ts-baseline.json 取（单一来源）：读不到 / 非整数 → 判红，不在本文件另写一份同值常量
+let srcTestBaseline = null
+try {
+  srcTestBaseline = JSON.parse(readFileSync(join(root, 'data', 'ts-baseline.json'), 'utf8')).testFiles
+} catch (e) {
   failed = true
-  console.error(`[测试] src/ 测试文件数 ${srcTestFiles} < 基线 ${SRC_TEST_BASELINE}（测试发现面缩水，glob 可能没匹配到新后缀）`)
+  console.error(`[测试] 无法读取 data/ts-baseline.json 的 testFiles：${e.message}`)
+}
+const srcTestFiles = walkFiles(join(root, 'src'), { include: /\.test\.(mjs|ts)$/ }).length
+if (!Number.isInteger(srcTestBaseline)) {
+  failed = true
+  console.error(`[测试] testFiles 基线缺失或非整数（当前值 ${JSON.stringify(srcTestBaseline)}）：测试发现面判据未生效`)
+} else {
+  console.log(`[测试] 测试文件数 ${srcTestFiles}（src/**，基线 ${srcTestBaseline}）`)
+  if (srcTestFiles < srcTestBaseline) {
+    failed = true
+    console.error(`[测试] src/ 测试文件数 ${srcTestFiles} < 基线 ${srcTestBaseline}（测试发现面缩水，glob 可能没匹配到新后缀）`)
+  }
 }
 
 // ② 段续：静默 skip / todo 守卫（R9）——只按用例名白名单核，不比较条数。

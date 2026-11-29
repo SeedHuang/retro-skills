@@ -529,10 +529,12 @@ test('OCR-S1-TC-F06 删日期注 → 必红', () => {
 // 2026-11-28 增量（TS 化 S2a）：policy 下 9 个定义文件转 `.ts`（capabilities / commands / paths / artifacts /
 // constraints / seats / writeScopes / boundaryRules / seat-policy）；`tiers.mjs` 未转但改了指向它们的说明符。
 // 2026-11-28 增量（TS 化 S2b）：`definitions/tiers` 与 `boundaryInterpreter` 也转 `.ts`，登记集路径随之改后缀。
-test('OCR-S1-TC-F07 src/docgen/builders/agents/policy/** 只许登记的 10 个文件（其余零改动）', () => {
-  const ALLOWED = ['definitions/paths.ts', 'definitions/seats.ts', 'definitions/writeScopes.ts', 'definitions/commands.ts',
-    'definitions/artifacts.ts', 'definitions/constraints.ts', 'seat-policy.ts',
-    'definitions/boundaryRules.ts', 'definitions/capabilities.ts', 'definitions/tiers.ts', 'boundaryInterpreter.ts']
+// 登记集放在用例外面：标题里的条数由它派生，避免标题与数组两条手工数字漂移。
+const POLICY_REGISTERED = ['definitions/paths.ts', 'definitions/seats.ts', 'definitions/writeScopes.ts', 'definitions/commands.ts',
+  'definitions/artifacts.ts', 'definitions/constraints.ts', 'seat-policy.ts',
+  'definitions/boundaryRules.ts', 'definitions/capabilities.ts', 'definitions/tiers.ts', 'boundaryInterpreter.ts']
+test(`OCR-S1-TC-F07 src/docgen/builders/agents/policy/** 只许登记的 ${POLICY_REGISTERED.length} 个文件（其余零改动）`, () => {
+  const ALLOWED = POLICY_REGISTERED
   const DIR = 'src/docgen/builders/agents/policy'
   // 登记文件必须仍在（否则「只许改动」会漏掉删除：`git status` 的 D 行也落在允许集内）
   for (const f of ALLOWED) {

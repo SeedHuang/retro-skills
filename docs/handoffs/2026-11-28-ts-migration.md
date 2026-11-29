@@ -22,7 +22,7 @@
 | 导出面 | `src/index.ts` 45 个导出（layout / docgen / 执行矩阵 / 观察门禁 / 评审账本） |
 | A-9 | `npm run build` exit 0；`dist/index.js` 相对说明符已重写为 `.js`（`rewriteRelativeImportExtensions` 生效） |
 | AC-9 | `scripts/` 内 `from '…../src/…mjs'` = 0；`'src/…mjs'` 裸路径 = 0（两条 `rg` 均 0 命中） |
-| AC-13 | `data/` 的 4 处白名单（answers.json 2 条答案键 + respondent-architect 2 处负数用例）未改 |
+| AC-13 | `data/` 的 4 处白名单：**2 处答案键命令串已改**为 `source.ts`（`8f09ebe2`，用户裁定，见下方遗留段）；2 处负数用例输入（`respondent-architect` 的 `index.json` / `_baseline.json`）未改。`dataMjsAllowlist` 随之去重为 3 条 |
 | 生成物 | 19 份 `output/**` sha256 与 `data/ts-baseline.json` 全一致（`files=19 bad=0`） |
 | 范围守卫 | `scope-sweep --json` hits = 297 = 基线 |
 | 门禁 | `npm run check` 末行 `check 全部通过`；`# tests 1584` / `# fail 0` |

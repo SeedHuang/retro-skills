@@ -110,7 +110,7 @@
 
 ### 3.3 两个 tracked 载体的 schema（定死，防两说）
 
-`data/ts-baseline.json` 必含键：`sampledAt`、`tests`（1584）、`testFiles`（80）、`asAnyCount`、`sweepHits`、`outputSha256`（对象，19 条：18 卡 + 1 规则，键为 `agents/<seat>.md` / `rules/<id>.md`）、**`dataMjsAllowlist`**（数组，恰 4 条 `data/**` 相对路径，AC-13 的白名单：2 处负数用例输入、2 处答案键命令串，这 4 处不得改）。
+`data/ts-baseline.json` 必含键：`sampledAt`、`tests`（1584）、`testFiles`（80）、`asAnyCount`、`sweepHits`、`outputSha256`（对象，19 条：18 卡 + 1 规则，键为 `agents/<seat>.md` / `rules/<id>.md`）、**`dataMjsAllowlist`**（数组，`data/**` 相对路径白名单，AC-13 用）。原始采样为 4 条（2 处负数用例输入 + 2 处答案键命令串）；**2026-11-28 偏离**：`answers.json` 的 2 处答案键命令串已改为 `source.ts`（`8f09ebe2`），白名单去重后为 **3 条**（`answers.json` 1 条 —— 其正文仍含 `scripts/check-all.mjs`，`scripts/` 不转；`respondent-architect` 2 处负数用例输入不变）。
 
 `data/ts-migration-budget.json` 必含键：`current`（当前状态名，如 `S1`）与 `batches`（对象，键为状态名、值为该期允许的剩余 `src/**/*.mjs` 上限；终态 `S8` 为 0）。
 
@@ -177,7 +177,7 @@
 | AC-10 | 每批可回滚 | 每批单独提交后 `git revert <该批>` + `npm run check` + `output/**` sha256 复比 | 末行 `check 全部通过`；生成物 sha256 仍等于 `data/ts-baseline.json` 的 `outputSha256`（`output/`、`dist/` 被 gitignore，revert 管不到它们，必须单独复比） |
 | AC-11 | 测试发现面不缩水 | `rg -c "test\.(mjs|ts)" scripts/check-all.mjs`；`(Get-ChildItem src -Recurse -Include *.test.mjs,*.test.ts -File).Count` | ② 段 glob 含双后缀；测试文件数 ≥ 80 |
 | AC-12 | 批次预算可判 | 读 `data/ts-migration-budget.json`（批次 → 允许剩余 `.mjs` 上限）；① 段守卫按当前批次判「本期 ≤ 上期」 | 故意把某批上限调小 1 → `npm run check` 红 |
-| AC-13 | skills / data 引用同步（**按清单判，不按总数判**） | `rg -n "node src/\S*\.mjs" skills`；`rg -n "src/[^\"']*\.mjs" data` | skills 的 8 处命令 = 0 命中；`data` 的 11 处命中里，**7 处真路径键必须改**（逐条登记在批次记录），另 4 处是用例数据（2 处负数用例输入值、2 处答案键命令串）**不得改**；`scope-sweep` 命中数 ≥ `data/ts-baseline.json` 的 `sweepHits` |
+| AC-13 | skills / data 引用同步（**按清单判，不按总数判**） | `rg -n "node src/\S*\.mjs" skills`；`rg -n "src/[^\"']*\.mjs" data` | skills 的 8 处命令 = 0 命中；`data` 的 11 处命中里，**7 处真路径键必须改**（逐条登记在批次记录），另 4 处是用例数据（2 处负数用例输入值、2 处答案键命令串）**不得改**；`scope-sweep` 命中数 ≥ `data/ts-baseline.json` 的 `sweepHits`。**2026-11-28 偏离（用户裁定）**：那 2 处答案键命令串已改为 `source.ts`（`8f09ebe2`，实跑输出首行仍 18）；2 处负数用例输入未改。`dataMjsAllowlist` 由 4 条去重为 3 条（见 §3.3） |
 | AC-14 | 未引入新工具链 | 读 `package.json` 的 `devDependencies` 键集 | 键集 ⊆ `{@types/node, typescript}` |
 | AC-15 | 逐个文件都被查到 | 该批新增的每个 `.ts` 都出现在 `tsc --noEmit --listFiles` 输出里；测试侧机制 = ② 段打印的「测试文件数」（T0 新增）在本批的增量 == 本批新增 `*.test.ts` 数 | 漏一个即红（按批次清单核） |
 
