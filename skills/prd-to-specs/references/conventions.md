@@ -1,6 +1,6 @@
 # 句式与结构规范（提取自 bilibili_favorite_manager 实践）
 
-本文件是拆分产出的**唯一**写作标准。四个来源：`docs/prds/规则与标签.md`（PRD）、`docs/superpowers/specs/README.md`（索引）、`specs/m4c-folder-rules.md`（milestone spec 最佳样本）、`plans/2026-09-14-M1-handshake.md`（plan 最佳样本）。
+本文件是拆分产出的**唯一**写作标准。三个样本：PRD 见 `docs/prd/20261129163117-retro-skills-dead-logic-cleanup/index.md`；spec 见 `docs/superpowers/specs/2026-11-28-retro-skills-typescript-design.md`；plan 见 `docs/superpowers/plans/2026-11-28-retro-skills-typescript.md`。
 
 ---
 
@@ -9,7 +9,6 @@
 | 文档 | 路径 | 命名 |
 |---|---|---|
 | PRD | `docs/prds/` | `<主题>.md`（中文主题名可用） |
-| Spec 索引 | `docs/superpowers/specs/README.md` | 固定名 |
 | Spec | `docs/superpowers/specs/` | `shared-<主题>.md` 或 `m{N}[a-z]*-<slug>.md` |
 | 实施计划 | `docs/superpowers/plans/` | `YYYY-MM-DD-<slug>.md` |
 
