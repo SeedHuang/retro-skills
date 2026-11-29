@@ -9,7 +9,7 @@
 | HEAD | `019b14cc900fa12a4fe68137e854f179361d4cb8`；工作树：`M docs/superpowers/plans/current.json`、`?? docs/superpowers/specs/2026-11-29-dead-logic-cleanup-design.md`、`?? docs/superpowers/specs/2026-11-29-dead-logic-cleanup-design-testcase.md`、`?? docs/superpowers/plans/2026-11-29-dead-logic-cleanup.md`、`?? docs/reports/review/2026-11-29-dead-logic-cleanup/`、`?? docs/handoffs/2026-11-29-dead-logic-cleanup-impl.md` |
 | 验证基线 | typecheck `npm run typecheck` 0 错误（17:25 实跑）；build 未跑（本轮只改文档，无编译产物变更）；unit `# tests 1564 / # pass 1562 / # fail 0 / # skipped 2`（17:24 实跑）；e2e 无独立套件，以 `npm run check` 代替 → 末行 `check 全部通过`、exit 0（17:24 实跑） |
 | 继任自 | 无（本 session 由上下文压缩摘要接续，无 handoff 文件；最近一份 `docs/handoffs/2026-11-28-ts-migration.md` 与本任务无关） |
-| 状态 | 可直开工（3 个开放问题中仅第 1 条影响第一步取向，见"开放问题"） |
+| 状态 | 已结清（3 个开放问题均于实现后结清，逐条见"开放问题"的「结清」行） |
 
 ## 项目定位
 
@@ -26,7 +26,7 @@
   - 登记：`docs/superpowers/plans/current.json` 新增 `dead-logic-cleanup` 条目（`M` 状态），`npm run check:plans` 输出 `map: missing 0 dangling 0（cases 63 / mapped 63）`、`deps: cycle 0 dangling 0`、`fail 0 => ok`（17:16 实跑）。
   - `npm run doc:name` 末行「命名检查通过（docs）」，exit 0（17:16 实跑）。
 - 验证证据：见元信息表『验证基线』（单源，勿在此重复填写）。
-- 提交状态：上述 4 份文档、本交接词与 `current.json` 的 `M` **未提交**，由下一 session 决定何时 commit（推荐 Task 0 跑完后立刻单独提交一次，见"开放问题"第 1 条）。
+- 提交状态：**已提交**——文档基线 `3cde4456`（4 份文档 + 本交接词 + `current.json` 的 `M`）；之后按批提交，实现批次与终验见 `git log`。
 - 工作树异常：无（`git status --porcelain` 只有上述 6 项，无其它改动）。
 
 ## 过程记录
@@ -58,8 +58,11 @@
 ## 开放问题
 
 1. **开工第一问：本轮的 4 份文档什么时候提交？** 推断：先跑 Task 0（TC-01 的期望集合恰好是这 4 份未跟踪文档 + `M current.json`），跑完立刻单独 commit 一次文档基线，再进 Task 1；依据是 testcase `:95-98` 的 TC-01 期望与 plan `:61-94` 的 Task 0 设计。请用户：确认，或改成"先提交文档、TC-01 按已知偏差记录"。
+   - 结清：按推断执行，文档基线单独提交为 `3cde4456`。TC-01 实测 6 行而非 ≤4 行（多出本交接词与 `docs/reports/review/2026-11-29-dead-logic-cleanup/`），按已知偏差记录，testcase 未回改。
 2. **`skills/parliament/SKILL.md:16` 的「本仓 `agents/` 经 aas 同步」要不要改？** 推断：不改——仓内 `Test-Path agents` 为 False（PRD `:126` 已取证），而 aas 是仓外同步机制、本席未核实其行为，spec 已把它写成 AS-6（`design.md:242`）。请用户：确认不改，或提供 aas 实际行为后改判。
+   - 结清：**改判为改**。aas 行为已核实：仓外 `d:\Seed\agent-assets-sync\sync.config.json:34-35` 的 `linkTargets` 第 3 条为 `"srcDir": "output/agents"` / `"dstDir": "~/.trae-cn/agents"`，即 aas 只把 `output/agents/` 链到 `~/.trae-cn/agents/`、不写仓内 `agents/`。原文已改为「本仓 `output/agents/` 经 aas 同步」，提交 `1cb07b0d`，PRD 修订记录同步留痕。
 3. **批 A 要不要拆小？** 推断：不拆——19 个文件是一条互相引用的链（`check-buckets.ts:15` 引 `buckets.ts`、`check-all.mjs:19,26,27` 引三者），拆开会让中间态 check 红；spec §4 `:145-166` 已把"批间禁止并行"写成纪律。请用户：确认，或指定只做批 B–E 而把批 A 单独排期。
+   - 结清：按推断执行，整批一次绿（提交 `3dd942f7`；段后 `# tests 1521`、测试文件 75）。
 
 ## 既定约束（不要重新讨论、不要重新选型）
 
