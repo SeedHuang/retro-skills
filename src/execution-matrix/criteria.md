@@ -1,7 +1,7 @@
 # agent 专属可执行性判据正文（A/B/C 三组 15 项）
 
 > **载体身份**：本文件是 A/B/C 三组 15 项 agent 判据的**唯一正文载体**（spec §7 交付物 2，依据 `docs/superpowers/specs/2026-10-20-execution-assurance-matrix-design.md` R5 逐字转写，名称/判定对象/判定方式不得另行改写）。
-> **单源约束**：判据正文只在本文件定义一次；`bak_skill/rule-inspector/references/criteria.md`（已归档）与 `carrier-conventions` 技能只加归桶索引指针，不复制判据。模式表正反例（spec R6）属 `src/execution-matrix/pattern-table.md`，**不写进本文件**。
+> **单源约束**：判据正文只在本文件定义一次；`src/execution-matrix/carriers/rule-inspector-criteria.md`（仓内载体）与 `carrier-conventions` 技能只加归桶索引指针，不复制判据。模式表正反例（spec R6）属 `src/execution-matrix/pattern-table.md`，**不写进本文件**。
 > **改版记录（2026-11-13）**：边界三段化（`docs/superpowers/specs/2026-11-13-agent-boundary-three-section-design.md`）取代上游 R5 中 A6 / B3 的对应句——A6 改判「两种形态恰好一种」，B3 改判「职责段 vs 权限 + 禁止事项 / 边界」。
 
 ## 0 适用范围与总则
