@@ -92,7 +92,7 @@ export const outputFormats = {
   'issue-card': {
     fields: [...ISSUE_HEAD, ...evidence.fields, ...ISSUE_TAIL],
     checks: [
-      '证据三列（原文摘句 / 文件 + 行号 / 用途）缺任一 = 废卡，三列须由 check-quotes 验真',
+      '证据三列（原文摘句 / 文件 + 行号 / 用途）缺任一 = 废卡',
       '建议解法栏空 = 废卡',
       'P0 需两处冲突证据；P1 需可复现触发序列',
     ],
