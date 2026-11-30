@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `subagent-driven-development`（推荐）或 `executing-plans` 按任务执行。步骤用 `- [ ]` 跟踪。
 > **本文件是 plan；本轮只写文档，不执行下方任务。**
+> **执行状态（收口）：Task 1–8 均已落地；八类故障注入与复原记录见 `docs/devworkflows/20261130120000-model-render-unification/gate-record.md`。复选框保持 `- [ ]` 原样，不作为进度依据。**
 
 **Goal:** 落地 M6：句式节点与连接词枚举、字段去散文、布局收口、基线重签与故障注入。
 

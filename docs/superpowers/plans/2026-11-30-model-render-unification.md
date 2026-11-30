@@ -2,6 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `subagent-driven-development`（推荐）或 `executing-plans` 按任务执行。步骤用 `- [ ]` 跟踪。
 > **本文件是 plan；本轮只写文档，不执行下方任务。执行阶段才按各任务末尾的 Commit 步骤提交；本轮不 commit、不 push、不建分支。**
+> **执行状态（收口）：Task 1–11 与 Rev.2 增补（1A / 1B / 4A / 6A / 7A / 8A / 10A）均已落地；完成依据见 `docs/devworkflows/20261130120000-model-render-unification/gate-record.md`。复选框保持 `- [ ]` 原样，不作为进度依据。Task 1B 按实测改为「内联 + 只拦根因码」，未建 `check-semantic.ts`（理由见 `src/docgen/builders/cli.ts` 的 `--check` 前置门注释）。**
 
 **Goal:** 把 M0–M5 的闭环落地：未知项硬失败、索引新鲜度、键与散文检查、定义四条门、技能脚本与内容最小闭环。
 
