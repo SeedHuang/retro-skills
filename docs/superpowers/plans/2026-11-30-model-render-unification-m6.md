@@ -27,6 +27,7 @@
 | 文件 | 职责 |
 |---|---|
 | `src/docgen/models/shared/clause.ts` | `CONNECTORS`、`ConnectorId`、`Clause`、`renderClause`、`validateClause` |
+| `src/docgen/models/shared/prose.ts` | 值形态单源：`isProseValue` |
 | `src/docgen/models/shared/test/clause.test.ts` | 渲染与校验单测 |
 | `src/docgen/models/rules/types/schema.ts` | `CondNode` 增 `clause`；校验接入 |
 | `src/docgen/models/rules/render/body.ts` | 义务行优先渲染 `clause` |
@@ -44,6 +45,8 @@
 ---
 
 ## Task 1: Clause 模块与渲染（输出不变）
+
+> 状态：Step 1–4 已完成（2026-11-30）；测试 5/5 通过，`npm run typecheck` exit 0；Step 5 未提交。
 
 **Files:**
 - Create: `src/docgen/models/shared/clause.ts`
@@ -108,6 +111,8 @@ git commit -m "feat: add clause rendering module"
 ---
 
 ## Task 2: Clause 校验（输出不变）
+
+> 状态：Step 1–4 已完成（2026-11-30）；并入同一测试文件，5/5 通过，`npm run typecheck` exit 0；`isProseValue` 落在 `shared/prose.ts` 作单源；Step 5 未提交。
 
 **Files:**
 - Modify: `src/docgen/models/shared/clause.ts`
