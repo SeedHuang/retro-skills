@@ -378,7 +378,8 @@ export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
     textMatches: (o) => cn(recLabel(o.ofRef), ' 出现评审结论词'),
     refExists: (o) => `${fieldLabel(o.ofRef, o.field)}存在`,
   }
-  const renderObs = (o: Observable): string => (OP[o.op] ? OP[o.op](o) : o.op)
+  // 未注册算子：渲染不抛错、也不把代号写进产物（代号泄漏由校验层的 UNKNOWN_OPERATOR 报）
+  const renderObs = (o: Observable): string => (OP[o.op] ? OP[o.op](o) : '')
 
   const ACTION: Record<string, string> = { verify: '核对', recount: '复算', spotCheck: '抽查', replay: '重放', compare: '比对' }
   const renderCriterion = (c: CriterionView): string => {

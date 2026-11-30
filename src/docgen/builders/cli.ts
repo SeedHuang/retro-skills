@@ -22,6 +22,7 @@ import { casesOf } from '../models/rules/verify/checks.ts';
 import { baselineWrite, baselineCheck } from '../infra/baseline.ts';
 import { listIds } from '../infra/load.ts';
 import { gate as runGate } from '../infra/gate.ts';
+import { verifyModel } from '../infra/verify.ts';
 import { publishedIds, writeArtifact } from '../infra/artifacts.ts';
 import { spawnSync } from 'node:child_process';
 
@@ -113,6 +114,26 @@ export function sha256Hex(buf: Buffer) { return createHash('sha256').update(buf)
 export function cmdGenerate(args: GenerateArgs) {
   // S3（spec §3.2）：所有会渲染或写盘的子命令先跑 validatePolicy，避免静默过滤后写盘
   validatePolicy();
+  // spec §5 / TC-11、TC-12：`--check` 只读比对也必须先过模型校验。
+  // 否则未知算子在渲染期抛 TypeError（exit 2），既丢掉 UNKNOWN_OPERATOR 码，也违反「业务失败 exit 1」。
+  // 只跑模型语义（skipBaseline）：产物比对仍由本子命令原有逻辑做，避免抢走 `Mismatch: <path>` 文案。
+  if (args.check === true) {
+    // 只拦根因码（未知算子 / 未登记键 / 整句）：其余领域检查（skillBad / policy 等）由 gate 负责，
+    // 且它们依赖仓库其余目录，副本仓场景下会误报，抢走本子命令原有的 `Mismatch: <path>` 文案。
+    const ROOT_CAUSES = new Set(['UNKNOWN_OPERATOR', 'UNKNOWN_KEY', 'PROSE_VALUE'])
+    const modelFindings: Finding[] = []
+    if (args.kind === 'rule' || args.kind === 'all' || args.kind === undefined) {
+      for (const id of listIds(ruleKind)) {
+        for (const f of verifyModel(ruleKind, id, { skipBaseline: true }).findings) {
+          if (ROOT_CAUSES.has(f.code)) modelFindings.push(f)
+        }
+      }
+    }
+    if (args.kind === 'agent' || args.kind === 'all' || args.kind === undefined) {
+      for (const f of collectModelFindings()) if (ROOT_CAUSES.has(f.code)) modelFindings.push(f)
+    }
+    if (modelFindings.length > 0) fail(modelFindings[0].code ?? 'ModelVerify', modelFindings[0])
+  }
   const kind = args.kind ?? 'all';
   const name = args.name;
   const preview = args.preview === true;
@@ -306,7 +327,8 @@ const scsAvailable = () => {
 
 function collectAgentFindings(): Finding[] {
   const out: Finding[] = [];
-  for (const f of collectModelFindings()) out.push({ code: 'ModelVerify', file: f.file, message: f.message });
+  // 保留 finding 自带的根因码（UNKNOWN_OPERATOR 等），不得统一压成泛化 ModelVerify
+  for (const f of collectModelFindings()) out.push({ code: f.code ?? 'ModelVerify', file: f.file, message: f.message });
   try { validatePolicy(); } catch (e) { const err = e as CodedError; out.push({ code: err.code ?? 'ModelVerify', path: err.path, message: err.message }); }
   out.push(...collectGate());
   return out;

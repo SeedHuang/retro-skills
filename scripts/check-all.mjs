@@ -752,6 +752,8 @@ runCheck('command-layer', 'agent-modeling/checks/check-command-layer.mjs', /^com
 runCheck('before-after', 'agent-modeling/checks/check-before-after.mjs', /^before-after ok/)
 runCheck('skill-dir', 'common/checks/check-skill-dir-single-source.mjs', /^skill-dir ok$/)
 runCheck('markdown-generation', 'common/checks/check-markdown-generation.mjs', /^markdown-generation ok/)
+// 基线变更说明门（spec §5「基线漂移无说明」）：baseline 相对 HEAD 有变更，就必须在 gate-record 写明该 id
+runCheck('baseline-note', 'common/checks/check-baseline-note.mjs', /^baseline-note ok/)
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 // 布局守卫（spec §6.2）：旧目录复活 / 跨 skill 私有 import / common 反向依赖 / 层级推根 一律红

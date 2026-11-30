@@ -35,5 +35,7 @@ test('富报告键集合不变（CLI / 测试取数面）', () => {
     'outputUnwritable', 'ownFail', 'pathBad', 'pathUndefined', 'permOrphan', 'permUnobservable',
     'policyDiff', 'policyFiles', 'pred', 'rec', 'skillBad', 'tier', 'tierBad', 'titleDrifts',
     'triggerBad', 'typeErr', 'unknownAction', 'writeScopeBad', 'writeTierBad',
+    // M6：未注册算子 / 未登记键（spec §5 码表，独立失败面）
+    'unknownOp', 'unknownKey',
   ].sort())
 })

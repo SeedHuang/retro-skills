@@ -78,7 +78,7 @@ test('exemptState 只能挂在查无记录义务上', () => {
 })
 
 test('顶层 definitions 不再允许（不重复建同领域模型）', () => {
-  assert.ok(codes({ ...model(), definitions: [] }).includes('Schema'))
+  assert.ok(codes({ ...model(), definitions: [] }).includes('UNKNOWN_KEY'))
 })
 
 test('术语文案由结构派生（scope 形态）', () => {

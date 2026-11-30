@@ -105,7 +105,9 @@ export function collectModelFindings() {
       if (INFO_FIELDS.has(k)) continue
       if (Array.isArray(v) ? v.length : Boolean(v)) {
         const detail = Array.isArray(v) ? v.join(';') : String(v)
-        findings.push({ file, code: 'ModelVerify', message: `${seat}: ${k}=${detail}` })
+        // 未注册算子 / 未登记键是独立失败面（spec §5 码表），不并进泛化 ModelVerify
+        const code = k === 'unknownOp' ? 'UNKNOWN_OPERATOR' : k === 'unknownKey' ? 'UNKNOWN_KEY' : 'ModelVerify'
+        findings.push({ file, code, message: `${seat}: ${k}=${detail}` })
       }
     }
   }

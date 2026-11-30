@@ -37,21 +37,27 @@ export function gate(kinds: KindDecl[] = []) {
   const drifts: GateFinding[] = []
   for (const kind of kinds) {
     const ids = listIds(kind)
+    const verifyFindings: GateFinding[] = []
     for (const id of ids) {
-      for (const f of verifyModel(kind, id).findings) drifts.push(f)
+      for (const f of verifyModel(kind, id).findings) verifyFindings.push(f)
     }
-    drifts.push(...compare(kind))
+    drifts.push(...verifyFindings)
+    // 模型校验已红 → 不再渲染比对（spec §4「先检测、再阻断」）：
+    // 未知算子会让渲染期 `PREDICATE[op]` 抛 TypeError，把 finding 埋成 exit 2，且报错失去 UNKNOWN_OPERATOR 码。
+    if (verifyFindings.length === 0) drifts.push(...compare(kind))
     drifts.push(...unregistered(kind))
-    for (const fn of kind.kindChecks ?? []) {
-      const ctx = {
-        kind,
-        ids,
-        publishedIds: publishedIds(kind),
-        modelOf: (id: string) => verifyModel(kind, id),
-        renderText: (id: string) => renderText(kind, id),
-        rel: (abs: string) => relative(kind.repoRoot ?? dataRoot(kind), abs).replace(/\\/g, '/'),
+    if (verifyFindings.length === 0) {
+      for (const fn of kind.kindChecks ?? []) {
+        const ctx = {
+          kind,
+          ids,
+          publishedIds: publishedIds(kind),
+          modelOf: (id: string) => verifyModel(kind, id),
+          renderText: (id: string) => renderText(kind, id),
+          rel: (abs: string) => relative(kind.repoRoot ?? dataRoot(kind), abs).replace(/\\/g, '/'),
+        }
+        for (const f of fn(ctx)) drifts.push(f)
       }
-      for (const f of fn(ctx)) drifts.push(f)
     }
   }
   return drifts

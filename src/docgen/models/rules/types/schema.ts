@@ -3,6 +3,7 @@
 // 判据与测试分离：rule json 只装判据，cases 在 <id>.testcase.json
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
 import { renderClause, validateClause, type Clause } from '../../shared/clause.ts'
+import { isProseValue } from '../../shared/prose.ts'
 
 export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing']
 export const RULE_MIN_CHARS = 100
@@ -322,7 +323,9 @@ function renderNode(node: CondNode): string {
     const { head, sep } = LOGIC_LABELS[type]
     return `${head}：${(node[type] as CondNode[]).map((x) => (isCombo(x) ? renderNode(x) : x.name ?? x.field)).join(sep)}`
   }
-  return `${node.field} ${OPS[node.op as string].label(node)}`
+  // 未注册算子：渲染不抛错、也不把算子代号写进产物（代号泄漏由校验层的 UNKNOWN_OPERATOR 报）
+  const spec = OPS[node.op as string]
+  return spec ? `${node.field} ${spec.label(node)}` : String(node.field ?? '')
 }
 
 /** 顶层义务行（含 `N. ` 前缀）；组合子项按 name → field 取名，嵌套组合不渲染 label */
@@ -334,7 +337,9 @@ export function renderObligation(node: CondNode, index: number): string {
   } else if (isCombo(node)) {
     line = `${label}（${renderComboBody(node)}）`
   } else {
-    line = `${label}：${renderProbeSegment(node.probe)}${PREDICATE[node.op as string](node)}`
+    // 未注册算子同上：渲染不抛错、不写代号，由校验层报 UNKNOWN_OPERATOR
+    const pred = PREDICATE[node.op as string]
+    line = `${label}：${renderProbeSegment(node.probe)}${pred ? pred(node) : ''}`
   }
   if (node.unless) line += `（例外：${node.unless.label ?? renderNode(node.unless)}）`
   let text = `${index + 1}. ${line}`
@@ -369,6 +374,11 @@ const FIX_TEXT = 'label 只许名词短语（≤12 字符、不含逻辑词/情�
 
 function checkLabel(label: string, where: string, out: Finding[]): void {
   const s = String(label).trim()
+  // 值形态先行（spec §5 / TC-21）：整句一律 PROSE_VALUE，不再落成泛化 LabelShape
+  if (isProseValue(s)) {
+    out.push({ code: 'PROSE_VALUE', message: `${where} label 是整句（${s.length} 字符）；label 只许短名词` })
+    return
+  }
   const logic = LABEL_LOGIC_WORDS.find((w) => s.includes(w))
   if (logic) {
     out.push({ code: 'LogicWordInLabel', message: `${where} label 含逻辑连接词「${logic}」` })
@@ -421,7 +431,7 @@ function walkCond(node: CondNode, where: string, depth: number, out: Finding[], 
   if (typeof node.field !== 'string' || node.field === '') out.push({ code: 'Schema', message: `${where} 缺字段 field` })
   else fields.add(node.field)
   if (!node.op || !OPS[node.op as string]) {
-    out.push({ code: 'Schema', message: `${where}.op 未注册 → ${JSON.stringify(node.op)}（算子表封闭，散文不允许）` })
+    out.push({ code: 'UNKNOWN_OPERATOR', message: `${where}.op 未注册 → ${JSON.stringify(node.op)}（算子表封闭，散文不允许）` })
   } else {
     if (VALUES_OPS.includes(node.op) && (!Array.isArray(node.values) || node.values.length === 0)) {
       out.push({ code: 'Schema', message: `${where}.values 不得为空` })
@@ -518,7 +528,7 @@ export function check(rule: Rule, file: string, out: Finding[]): void {
     return
   }
   for (const k of Object.keys(rule)) {
-    if (!ALLOWED_KEYS.includes(k)) out.push({ code: 'Schema', message: `未登记字段 ${k}（描述性字段不允许，判据只许写在 when/assert）` })
+    if (!ALLOWED_KEYS.includes(k)) out.push({ code: 'UNKNOWN_KEY', message: `未登记字段 ${k}（描述性字段不允许，判据只许写在 when/assert）` })
   }
   // scope / type 各有专属 code，不进泛化缺字段检查
   for (const k of ['id', 'impl', 'title', 'when', 'assert', 'residual', 'landing']) {

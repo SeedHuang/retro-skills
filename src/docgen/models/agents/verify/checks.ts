@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { tierOfCapabilities, TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
+import { BaseModel } from '../types/base.ts'
 import { expand, shared as defaultShared, skillsRoot } from './expand.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -270,6 +271,8 @@ export interface ReportView {
   skillBad: string[]
   triggerBad: string[]
   actionBad: string[]
+  unknownOp: string[]
+  unknownKey: string[]
   outputTextHandwritten: (string | undefined)[]
   writeScopeBad: string
   outputUnwritable: (string | undefined)[]
@@ -330,6 +333,14 @@ const ACTION_OPS: Record<string, string[]> = {
   compare: ['fieldsEq', 'quoteInLine', 'setSubset'],
 }
 
+// 观测算子全集（spec §5「未知算子 → UNKNOWN_OPERATOR」）：与 render/sections.ts 的 `OP` 表同域。
+// 新增算子必须在两处同时登记：渲染侧给文案，本表给校验放行；只登记一处即一侧红。
+export const KNOWN_OPS = new Set([
+  'fieldNonEmpty', 'fieldEmpty', 'fieldEnumIn', 'fieldsEq', 'eachCarries', 'allExist', 'coversAll',
+  'setSubset', 'lineExists', 'lineAbsent', 'quoteInLine', 'countGte', 'distinctGte', 'whenEq',
+  'whenEmpty', 'eachHas', 'fieldMissing', 'fieldNeq', 'fieldTrue', 'fieldNotIn', 'textMatches', 'refExists',
+])
+
 const TITLE_ASSERT: Record<string, string[]> = {
   可复算: ['quoteInLine', 'lineExists'],
   可理解: [],
@@ -359,6 +370,11 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
   const PGx = sh.permissionGroups || {}
   const PHx = sh.placeholders || {}
   const exp = expand(opts.modelPath || join(models, name, 'index.json'), sh) as ModelView
+  // 未知键（spec §5 / TC-07）：只认 BaseModel.fields 里登记过的顶层键。
+  // 读原始模型而非展开结果：展开会注入 shared 的顶层键（vocab / triggerPhrases 等），那是派生量不是作者键。
+  const knownKeys = new Set(Object.keys(BaseModel.fields))
+  const unknownKey = Object.keys(load<Record<string, unknown>>(opts.modelPath || join(models, name, 'index.json')))
+    .filter((k) => !knownKeys.has(k))
   // baseline:false = 草稿模型没有基线，跳过比对（比对对象退化为自身，恒等）
   const base: BaselineView = opts.baseline === false
     ? { must: exp.must, never: exp.never, predicates: exp.predicates, records: exp.records }
@@ -466,6 +482,20 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
     if (req.length && !(c.observable || []).some((o) => req.includes(o.op))) actionBad.push(k + ':' + c.action)
   }
 
+  // 未注册算子（spec §5 / TC-12）：观测点里的 op 必须在 KNOWN_OPS 里，否则渲染侧静默产出空串
+  const unknownOp: string[] = []
+  for (const [k, c] of Object.entries(exp.checkCriteria || {})) {
+    (c.observable || []).forEach((o, i) => {
+      if (o?.op && !KNOWN_OPS.has(String(o.op))) unknownOp.push(`checkCriteria.${k}.observable[${i}]:${o.op}`)
+    })
+  }
+  for (const [k, p] of Object.entries(exp.predicates || {})) {
+    (p.slots || []).forEach((o, i) => {
+      if (o?.op && !KNOWN_OPS.has(String(o.op))) unknownOp.push(`predicates.${k}.slots[${i}]:${o.op}`)
+    })
+    if (p.guard?.op && !KNOWN_OPS.has(String(p.guard.op))) unknownOp.push(`predicates.${k}.guard:${p.guard.op}`)
+  }
+
   const outputTextHandwritten = (exp.outputFormat?.checks || []).filter((c) => 'text' in c).map((c) => c.id)
 
   const writeAllow = exp.permissions?.write?.allow || []
@@ -506,7 +536,7 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
     ? `ESCALATION_TITLE_MISMATCH:${exp.escalation.title}`
     : ''
 
-  return { name, tier, tierBad, boundaryBad, escalationTitleBad, modelType, typeErr, landingBad, writeTierBad, must: exp.must.length, never: exp.never.length, pred: Object.keys(exp.predicates).length, rec: Object.keys(exp.records).length, errs, ownFail, policyDiff, modelFiles, policyFiles, pathUndefined, actionConflict, unknownAction, permOrphan, permUnobservable, titleDrifts, pathBad, skillBad, triggerBad, actionBad, outputTextHandwritten, writeScopeBad, outputUnwritable, cardRuleLeak }
+  return { name, tier, tierBad, boundaryBad, escalationTitleBad, modelType, typeErr, landingBad, writeTierBad, must: exp.must.length, never: exp.never.length, pred: Object.keys(exp.predicates).length, rec: Object.keys(exp.records).length, errs, ownFail, policyDiff, modelFiles, policyFiles, pathUndefined, actionConflict, unknownAction, permOrphan, permUnobservable, titleDrifts, pathBad, skillBad, triggerBad, actionBad, unknownOp, unknownKey, outputTextHandwritten, writeScopeBad, outputUnwritable, cardRuleLeak }
 }
 
 const INFO_FIELDS = new Set(['name', 'tier', 'must', 'never', 'pred', 'rec', 'modelType', 'modelFiles', 'policyFiles'])
@@ -515,6 +545,7 @@ export function anyError(r: ReportView) {
   return r.errs.length || r.ownFail.length || r.policyDiff || r.pathUndefined.length ||
     r.actionConflict.length || r.unknownAction.length || r.permOrphan.length || r.permUnobservable.length ||
     r.titleDrifts.length || r.pathBad.length || r.skillBad.length || r.triggerBad.length || r.actionBad.length ||
+    r.unknownOp.length || r.unknownKey.length ||
     r.outputTextHandwritten.length || r.typeErr || r.writeScopeBad || r.outputUnwritable.length || r.cardRuleLeak.length ||
     r.tierBad || r.boundaryBad || r.escalationTitleBad || r.landingBad || r.writeTierBad
 }
@@ -526,7 +557,9 @@ export function checks(ctx: VerifyContext) {
   for (const [k, v] of Object.entries(r)) {
     if (INFO_FIELDS.has(k) || k === 'errs') continue
     if (Array.isArray(v) ? v.length : Boolean(v)) {
-      out.push({ code: 'ModelVerify', message: `${ctx.id}: ${k}=${Array.isArray(v) ? v.join(';') : String(v)}` })
+      // 未注册算子 / 未登记键是独立失败面（spec §5 码表），不并进泛化 ModelVerify
+      const code = k === 'unknownOp' ? 'UNKNOWN_OPERATOR' : k === 'unknownKey' ? 'UNKNOWN_KEY' : 'ModelVerify'
+      out.push({ code, message: `${ctx.id}: ${k}=${Array.isArray(v) ? v.join(';') : String(v)}` })
     }
   }
   return out

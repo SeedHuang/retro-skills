@@ -53,7 +53,7 @@ interface VerifyResult { type: string | null; findings: Finding[] }
 
 const withFile = (f: Finding, file: string): Finding => (f.file ? f : { ...f, file })
 
-export function verifyModel(kind: KindDecl, id: string): VerifyResult {
+export function verifyModel(kind: KindDecl, id: string, opts: { skipBaseline?: boolean } = {}): VerifyResult {
   const file = `${kind.artifacts.dir}/${id}${kind.artifacts.ext}`
   let M: Record<string, unknown>
   try {
@@ -80,7 +80,8 @@ export function verifyModel(kind: KindDecl, id: string): VerifyResult {
 
   const t = kind.types?.find((x) => x.typeName === type)
   if (t?.validate) out.push(...normalizeFindings(t.validate(M, ctx)).map((f) => withFile(f, file)))
-  out.push(...baselineCheck(kind, id).map((f) => withFile(f, file)))
+  // skipBaseline：调用方要「只判模型语义」时跳过产物比对（`generate --check` 前置门用，产物比对由它自己做）
+  if (!opts.skipBaseline) out.push(...baselineCheck(kind, id).map((f) => withFile(f, file)))
   for (const check of kind.checks ?? []) out.push(...normalizeFindings(check(ctx)).map((f) => withFile(f, file)))
   return { type, findings: out }
 }

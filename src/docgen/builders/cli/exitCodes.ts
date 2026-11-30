@@ -16,7 +16,11 @@ const EXIT: Record<number, readonly string[]> = {
     'GroupLayerMissing', 'GroupLayerInvalid', 'GroupMixedLayer', 'GroupEmpty', 'VerbDuplicated',
     'NonRunGroupGranted',
     // S1 词表/输出校验码（渲染内核仍可能抛出）
-    'SubjectiveLabel', 'UnverifiableOutput'],
+    'SubjectiveLabel', 'UnverifiableOutput',
+    // spec §5 / §6.2：未注册算子与未注册键都是业务失败，固定 exit 1（不得落成 exit 2）
+    'UNKNOWN_OPERATOR', 'UNKNOWN_KEY', 'PROSE_VALUE',
+    // agent 侧模型校验的通用码（checks(ctx) 逐条产出）：门禁失败 = 业务失败
+    'ModelVerify'],
   2: ['UnregisteredHandwritten', 'InvalidBaseline', 'InvalidBaselinePath', 'DanglingBaselineEntry',
     'BaselineDrift', 'EnvironmentEOL', 'InvalidInputPath', 'InvalidOutputPath',
     'MissingComponentData', 'UnsupportedKind', 'InvalidKind', 'ScsUnavailable', 'InvalidArgs', 'DirtyWorkTree'],

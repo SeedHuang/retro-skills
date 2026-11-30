@@ -110,8 +110,12 @@ export class BaseModel {
     permissions: ['Permissions', true],
     escalation: ['Escalation|null', true],
     must: ['Rule[]', true],
+    // `never`：禁止项清单（speaker 等席使用），形态与 must 同（id + criterion + targets）
+    never: ['Rule[]', false],
     predicates: ['Map<Predicate>', true],
     outputFormat: ['object', false],
+    // 边界三型（policy / literal / default）：由 verify/checks.ts 的 boundaryBad 判语义，这里只登记键
+    boundary: ['object', false],
   }
 
   /** 子类实现：是否为该类型 */

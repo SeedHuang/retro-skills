@@ -28,7 +28,6 @@ test('rule clause：渲染用 clause 句子', () => {
 
 // ── refs 迁移测试（批 4：字符串 → { kind, target } 对象） ──
 import { renderBody } from '../render/body.ts'
-
 const baseModel = (refs: unknown[] = []): Record<string, unknown> => ({
   id: 'x',
   impl: 'script',
@@ -66,4 +65,16 @@ test('refs 对象数组渲染：取 target join 与旧字符串输出一致', ()
   const objLine = objBlocks.find((b) => b.text?.startsWith('另见：'))?.text
   const strLine = strBlocks.find((b) => b.text?.startsWith('另见：'))?.text
   assert.equal(objLine, strLine, `对象渲染应与字符串渲染同输出：${objLine} vs ${strLine}`)
+})
+
+// ── 未注册算子（spec §5 / TC-11）：必须报 UNKNOWN_OPERATOR，不得落成泛化 Schema ──
+test('rule 未注册算子报 UNKNOWN_OPERATOR 码并点名算子', () => {
+  const findings: { code: string; message: string }[] = []
+  check({
+    ...baseModel(),
+    assert: [{ label: 'L', field: 'a', op: 'ghost', probe: { kind: 'manual' } }],
+  } as never, 'x', findings)
+  const hit = findings.find((f) => f.code === 'UNKNOWN_OPERATOR')
+  assert.ok(hit, `应报 UNKNOWN_OPERATOR，实得：${findings.map((f) => `${f.code}:${f.message}`).join(' | ')}`)
+  assert.ok(hit?.message.includes('ghost'), `错误文案应点名算子，实得：${hit?.message}`)
 })
