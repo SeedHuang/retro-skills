@@ -655,7 +655,7 @@ git commit -m "test: record model-render unification fault injections"
 
 ## 不在本计划：M6
 
-M6（句式层、布局收口、agent 全量迁移、输出重签）另立 plan。原因：句式节点的 schema（主语 / 连接词 / 宾语、连接词枚举、clause 节点与现有 `assert` 的映射）尚未在 spec 中定义；先补一份句式 schema 的 spec，再写 M6 plan，避免在计划里发明设计。
+M6（句式层、布局收口、agent 全量迁移、输出重签）另立 plan。句式节点的 schema 已补到 spec §13（`Clause`、`ConnectorId`、渲染与校验口径）；第二份 plan 可据此编写，仍不在本计划执行。
 
 ## Self-Review
 

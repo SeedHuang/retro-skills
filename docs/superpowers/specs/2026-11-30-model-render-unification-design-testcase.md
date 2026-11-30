@@ -7,8 +7,8 @@
 > **适用范围**：仓库 `d:\Seed\retro-skills`；`data/docgen/models/{rules,agents}/jsons/**`、`data/docgen/{definitions,terms,registry}/**`、`src/docgen/**`、`scripts/**`、`skills/{modeling-conventions,rule-modeling,agent-modeling}/**`、`output/registry/index.json`、`docs/devworkflows/<任务>/baseline-hashes.json`、`npm run check` 及其子命令体系。分支以本轮 plan 为准（spec:274「每个里程碑一个分支」）。
 > **回答目标**：spec 的 16 个失败面（§5）、§5 的 18 行错误码表、4 条边界（§5）、A1–A10（§6）、M0–M6（§11），是否都有「可照抄命令 + 明确退出码或错误码」的用例；且每个新增检查在实现前能红、实现后能绿（A9）。
 > **不适用**：skill 作为第三类产物（spec:49）、角色字段合并（spec:50）、评分口径（spec:51）、P0 之外新算子（spec:52）、`docs/after/` 待办、`output/**` 的渲染实现本身——这些是非目标，本文件不为其设计用例。
-> **用例总数**：111 条（正例 41 / 负例 56 / 边界 14）。载体为 `### MRU-TC-NN` 标题，类型写在标题的【】内。
-> **版本**：第 3 版（2026-11-30 第 3 轮）。改动：按第 3 轮修订版全部重挂 `spec:行号`；新增 TC-111（退出码口径）；按 §3.4 改写 TC-17/30/34/40/64/65/73/107/108/110；§13 改为 R-1…R-9 闭合表；§14 问题项清零；§16 记互审结论。编号不复用；删一条即留空号。
+> **用例总数**：113 条（正例 42 / 负例 57 / 边界 14）。载体为 `### MRU-TC-NN` 标题，类型写在标题的【】内。
+> **版本**：第 4 版（2026-11-30）。改动：第 3 版重挂 spec 锚、新增 TC-111；第 4 版补 M6 句式 schema（spec §13）与 TC-112/113 类型契约，覆盖总表同步。编号不复用；删一条即留空号。
 
 ---
 
@@ -189,14 +189,16 @@
 | M4 出口 | spec:299 | TC-87 | 正 |
 | M5 出口 | spec:300 | TC-88 | 正 |
 | M6 出口（六类清单） | spec:301 | TC-89、105 | 正 |
+| §3.3 接口类型契约 | spec:79-108 | TC-112、TC-113 | 正 / 负 |
+| §13 句式节点与连接词枚举 | spec §13 | TC-25、TC-26、TC-112、TC-113 | 负 / 正 |
 
 ### 0.5 类型与计数（可机械复算）
 
-- 总数：`(Select-String -Path 'docs/superpowers/specs/2026-11-30-model-render-unification-design-testcase.md' -Pattern '^### MRU-TC-\d+').Count` → **111**
-- 正例：把上式 `-Pattern` 换成 `'^### MRU-TC-\d+【正例】'` → **41**
-- 负例：换成 `'^### MRU-TC-\d+【负例】'` → **56**
+- 总数：`(Select-String -Path 'docs/superpowers/specs/2026-11-30-model-render-unification-design-testcase.md' -Pattern '^### MRU-TC-\d+').Count` → **113**
+- 正例：把上式 `-Pattern` 换成 `'^### MRU-TC-\d+【正例】'` → **42**
+- 负例：换成 `'^### MRU-TC-\d+【负例】'` → **57**
 - 边界：换成 `'^### MRU-TC-\d+【边界】'` → **14**
-- 不等式：负例 + 边界 = 70 ≥ 正例 41（满足「负例与边界不少于正例」）。
+- 不等式：负例 + 边界 = 71 ≥ 正例 42（满足「负例与边界不少于正例」）。
 
 ### 0.6 单条用例的必填五要素
 
@@ -1059,6 +1061,22 @@
 - **预期**：① `exit=1` ③ `exit=2`（系统错误档）⑤ `exit=2`（未映射档）；三次均 `exit≠0`
 - **判据**：① 为 2 或 0 即红（业务码必须 1）；③ 为 1 即红（系统错误归 2）；⑤ 为 0 即红（不得吞成 0）；任一次为 0 一律红
 
+### MRU-TC-112【正例】类型契约：Operator / Input / Verdict / Clause 编译通过
+
+- **覆盖**：spec:79-108（§3.3 接口）；spec §13.1、§13.2
+- **前置**：类型文件存在；`git status --porcelain` 为空
+- **步骤**：① 在 `src/docgen/models/shared/test/contract.test.ts` 写 `satisfies` 断言：`Operator`、`Input`、`Verdict`、`Clause`、`ConnectorId` ② `npm run typecheck; "exit=$LASTEXITCODE"` ③ 记录输出
+- **预期**：② `exit=0`
+- **判据**：非 0 即红；任一类型缺字段、改名或联合少成员即红
+
+### MRU-TC-113【负例】类型漂移：改字段名或删连接词即 tsc 失败
+
+- **覆盖**：spec:79-108（§3.3 接口）；spec §13.1
+- **前置**：TC-112 通过；备份类型文件
+- **步骤**：① 在临时副本把 `Operator.params` 改名 `args`，或从 `ConnectorId` 删除 `unless` ② `npm run typecheck; "exit=$LASTEXITCODE"` ③ 复原 ④ 复跑
+- **预期**：② `exit=1`；④ `exit=0`
+- **判据**：② 为 0 即红（类型契约没抓住漂移）；④ 非 0 即红
+
 ---
 
 ## 13 给开发的建议（R-1…R-9 已闭合，余下为接线落点）
@@ -1079,7 +1097,7 @@
 
 ### 13.2 接线落点建议（不改判定，只提实现位置）
 
-1. 18 个新码必须先登记进 `src/docgen/builders/cli/exitCodes.ts`，否则 `exitCodeFor` 抛「未知错误码」并被入口兜底成 2（`src/docgen/builders/cli.ts:524`）——这与 spec:150「业务码 → 1」直接冲突，TC-07/11/12/111 会红在这里。
+1. 17 个新码必须先登记进 `src/docgen/builders/cli/exitCodes.ts`（`MissingComponentData` 沿用 exit 2）；否则 `exitCodeFor` 抛「未知错误码」并被入口兜底成 2（`src/docgen/builders/cli.ts:524`），与 spec:150「业务码 → 1（`MissingComponentData` 除外）」冲突，TC-07/11/12/111 会红在这里。
 2. `check:model` 与 `agents:check` / `rules:check` 必须共用同一校验器并共用入口（spec:153）；现状 `generate --check` 只比字节（`src/docgen/builders/cli.ts:194`）、语义校验只在 gate 前置（`:273`），TC-07/11/12 的「两边都红」需要把 `collectModelFindings` 接进 generate 路径。
 3. 嵌套未知键要单独挡：顶层已有白名单（`src/docgen/models/rules/types/schema.ts:504`），嵌套节点无；TC-09/TC-16 会红。
 4. `--preview` 应先校验后写盘：当前直接写 `tmp/preview/`（`src/docgen/builders/cli.ts:160-169`），TC-13 的「不留半成品」需要写入前校验。

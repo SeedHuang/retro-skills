@@ -311,3 +311,54 @@ interface IndexFamily {
 - 重签基线没有变更说明。
 - 技能里继续复制判据。
 - 未知项被静默放行。
+
+## 13 M6 句式节点与连接词枚举（补充）
+
+> 本节补齐 M6 的接口定义；M6 仍另立 plan，不在 M0–M5 执行。本节追加在文末，不改动前文行号。
+
+### 13.1 节点
+
+```ts
+type Node =
+  | { op: string; field?: string; value?: unknown }
+  | { anyOf: Node[] }
+  | { allOf: Node[] }
+  | { not: Node }
+
+const CONNECTORS = ['because', 'therefore', 'unless', 'if', 'and', 'or'] as const
+type ConnectorId = (typeof CONNECTORS)[number]
+
+interface Clause {
+  kind: 'clause'
+  subject: Node | { ref: string } | string
+  connector: ConnectorId
+  object?: Node | { ref: string } | string
+}
+```
+
+- `subject` / `object` 只能是节点、定义引用或纯名词；自由字符串不允许。
+- `connector` 只能是 `CONNECTORS` 的成员；中文文案由渲染器常量表给出，模型不存中文连接词。
+- 出现位置：`assert[i].clause` 与 `when.clause`（可选）；`label` / `name` 仍是短名词，不承担句子。
+
+### 13.2 连接词表
+
+| id | 中文 | 用途 |
+|---|---|---|
+| because | 因为 | 原因 |
+| therefore | 所以 | 结果 |
+| unless | 除非 | 例外 |
+| if | 如果 | 条件 |
+| and | 并且 | 并列 |
+| or | 或者 | 任选 |
+
+### 13.3 渲染与校验
+
+- `renderClause(c)`：主语 + 连接词 + 宾语；标点由渲染器常量表给出，模型不写。
+- 未知连接词：`UNKNOWN_NODE:<path>:connector:<id>`（沿用现有码，不新增）。
+- 主语或宾语为自由字符串：`PROSE_VALUE:<path>`。
+- 退役：`noteTemplate`、`description.template`、`literal`、整句模板在 M6 删除；旧值只允许去 git 历史查。
+
+### 13.4 验收
+
+- TC-25 与 TC-26 可执行；M6 输出变化与 baseline 重签、变更说明同批。
+- 类型契约：`Clause` 与 `ConnectorId` 纳入 §3.3 的类型契约用例（TC-112、TC-113）。
