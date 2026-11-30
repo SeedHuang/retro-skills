@@ -331,6 +331,47 @@ interface IndexFamily {
 
 注意：rule 的 `check` 已有未注册算子的 finding（`schema.ts:406-407`）；A2 补的是 `evalCond` 的静默 `false` 和渲染侧兜底。agent 侧是从零加。
 
+**接口与错误码。**
+
+| 位置 | 改动 | 错误码 |
+|---|---|---|
+| rule 校验 | `check()` 保留未注册 finding | `Schema: ...op 未注册` |
+| rule 判定 | `evalCond` 未知 op 抛错 | `UNKNOWN_OPERATOR:<op>` |
+| rule 渲染 | `renderNode` 先取 spec 再取 label | `UNKNOWN_OPERATOR:<op>` |
+| agent 校验 | `assertKnownOps` 遍历 observable、slots、guard、when | `UNKNOWN_OPERATOR:<path>:<op>` |
+| agent 渲染 | `renderObs` 删掉 `: o.op` 兜底 | `UNKNOWN_OPERATOR:<op>` |
+
+代码形状：
+
+```ts
+// src/docgen/models/shared/operators.ts
+export const RULE_OPS = { eq: { ... }, ... } as const satisfies Record<string, OpSpec>
+export type RuleOpId = keyof typeof RULE_OPS
+
+export const AGENT_OPS = { fieldNonEmpty: (o, ctx) => { ... }, ... } as const
+export type AgentOpId = keyof typeof AGENT_OPS
+```
+
+注意：agent 的 `OP` 依赖 `fieldLabel`、`recLabel`、`cn`，提出去时要加 `ctx` 参数，不能原样搬。
+
+测试：
+
+| 用例 | 文件 | 期望 |
+|---|---|---|
+| rule 未知算子 | `rules/test/operators.test.ts` | `check` 有 finding；`judge` 抛 `UNKNOWN_OPERATOR` |
+| agent 未知算子 | `agents/test/operators.test.ts` | `verify` 报 `UNKNOWN_OPERATOR`；`renderText` 抛 |
+| 负例先红 | 同文件 | 实现前失败，实现后通过 |
+
+命令：
+
+```powershell
+node --test src/docgen/models/rules/test/operators.test.ts
+node --test src/docgen/models/agents/test/operators.test.ts
+npm run rules:check
+npm run agents:check
+npm run check
+```
+
 #### 3.8.2 索引新鲜度
 
 目标：索引不是提交物，而是随时可生成、每次检查都重算的常驻能力。
@@ -349,6 +390,57 @@ interface IndexFamily {
 - 新鲜度比的是「重新生成的条目」，不是源文件 sha；只改注释不触发重写。
 - `source` 的 sha 可以存，但只作审计，不参与相等判断。
 - 顺序约束：A1 必须先做，B2 的算子适配器才 import 得到。
+
+**文件与格式。**
+
+```
+src/docgen/registry/manifest.ts   # 适配器清单
+scripts/registry/index.mjs        # 引擎：write / check
+scripts/registry/index.test.mjs   # 负例
+output/registry/index.json        # 产物，gitignore
+```
+
+索引形状：
+
+```json
+{
+  "schemaVersion": 1,
+  "families": {
+    "operator": {
+      "count": 18,
+      "entries": [
+        { "id": "eq", "mode": "executable", "family": "rule", "params": ["value"] }
+      ]
+    }
+  }
+}
+```
+
+命令：
+
+```powershell
+npm run index:write   # 生成或刷新
+npm run index:check   # 重新生成并比对；不一致 exit 1
+npm run check         # 总入口，包含 index:check
+```
+
+失败输出示例：
+
+```
+family=operator added=[between] removed=[] changed=[]
+INDEX_STALE
+run: npm run index:write
+```
+
+测试：
+
+| 注入 | 期望 |
+|---|---|
+| 删索引 | `INDEX_MISSING`，提示 `npm run index:write` |
+| 手改一条 | `INDEX_STALE`，报出改动 id |
+| 模型用了未登记算子 | `MISSING_IN_REGISTRY` |
+| 某个家族 0 条 | `INDEX_EMPTY_FAMILY` |
+| 连写两次 | 字节完全相同 |
 
 ### 3.9 技能沉淀与防漂移
 
@@ -513,6 +605,116 @@ Get-ChildItem data/docgen/models/agents/jsons -Directory | Where-Object Name -No
 - **不要先删重复驱动。** 技能脚本还在用它；先迁移脚本，再删驱动。
 - **字段去散文会改输出**，已确认接受，和基线重签同批。
 - **技能批 1 暂缓**，等技术评审；不要在评审前动技能正文。
+
+### 4.5 闭环状态：设计 vs 实现
+
+先说结论：**设计上大体闭环，实现上只到一半。** 判据是：每条规则都有检测、阻断、修法、复验；现在「检测器」缺得最多。
+
+#### 4.5.1 逐方案状态
+
+| 方案 | 检测器 | 现状 | 缺什么 |
+|---|---|---|---|
+| 类型家族、基类 | 未知 kind 与类型报错 | 未实现 | 注册契约收紧 + 负例 |
+| 键与散文 | 未知键 + 值形态 | 部分（rule 有未知键） | agent 未知键、值形态检查、负例 |
+| 定义 | 四条门 | 未实现 | 定义库 + 检索 + 四条门 |
+| 算子硬失败 | 注册表校验 | 设计完，未实现 | §3.8.1 的 A1–A5 |
+| 句式层 | 无整句、结构校验 | 未实现 | 句式节点 + 检查 |
+| 翻译协议 | 零追问 + 账完整性 | 只有模板 | 账完整性检查、零追问门 |
+| 索引 | index:check + 三方差集 | 未实现 | §3.8.2 的 B1–B6 |
+| 技能沉淀 | 复制检测、悬空指针、术语登记 | 未实现 | 三个检查器 |
+| 名词判据 | 黑名单 + 归属 | 未实现 | 登记表 + 检查 |
+
+#### 4.5.2 六条闭环判据
+
+| 判据 | 现状 |
+|---|---|
+| 每个判据都有检查 | 部分：rule 有未知键与算子；agent、定义、索引、名词都缺 |
+| 每个检查都有负例 | 少：新判据基本没有 |
+| 每个失败都有错误码 | 部分：`Schema`、`ModelVerify` 有；索引、定义没有 |
+| 每个错误码都有修法 | 部分：baseline 有命令；索引、定义没有 |
+| 每次修复都有复验 | 流程有（三件），但没有强制留痕 |
+| 每个豁免都有期限和 owner | 部分：卡片豁免有到期事件；通用豁免没有 |
+
+#### 4.5.3 三个设计缺口
+
+1. **基线变更说明**：重签接受了，但没有要求写「为什么变」。否则重签会变成放过漂移的后门。
+2. **通用豁免**：只有卡片豁免有到期机制；新加的豁免（如历史未知键）没有 owner / 期限模板。
+3. **翻译账完整性**：零追问门是流程规则，现在没有脚本检查「账是否齐、待澄清是否为 0」。
+
+#### 4.5.4 要补的四刀
+
+| 顺序 | 补什么 | 闭掉哪一段 |
+|---|---|---|
+| 1 | 算子硬失败、agent 未知键、值形态 | L1 / L2 的检测 |
+| 2 | 索引 + 三方差集 + 0 扫描 | L3 / L4 的完整性 |
+| 3 | 定义四条门 + 翻译账检查 | 定义与翻译 |
+| 4 | 复制检测、术语登记、通用豁免 | L5 / L6 的防漂移与责任 |
+
+一句话：**现在是「方案画完了，检查器还没长出来」。** 闭环不是写完文档就成立，要等这四刀落地，并且每刀都有负例。
+
+### 4.6 闭环实施计划（防白干）
+
+#### 4.6.1 四条护栏
+
+1. **垂直切片**：每个里程碑只闭一条完整的环（检测 → 阻断 → 修法 → 复验），不铺开做半层。
+2. **二元出口**：每个里程碑只有一个命令和一个预期输出；没有「差不多完成」。
+3. **棘轮**：已经进 `npm run check` 的检查不许拆、不许降级；豁免必须带 owner 和期限。
+4. **台账**：每个里程碑在 `docs/devworkflows/<任务>/gate-record.md` 留四样证据：检测、负例、修复、复验。
+
+#### 4.6.2 里程碑
+
+| 里程碑 | 范围 | 交付物 | 出口（可核） | 输出变化 |
+|---|---|---|---|---|
+| M0 | 决策与基线 | 决策记录更新；技能脚本 S0 哈希 | `npm run check` 绿；哈希留档 | 无 |
+| M1 | 算子未知即红 | 注册表模块级导出；rule `evalCond` 抛错；agent `assertKnownOps`；删 `: o.op` 兜底 | 未知算子模型让 `agents:check` 与 `rules:check` exit 1；干净树绿 | 无 |
+| M2 | 索引最小闭环 | `index:write` / `index:check`；只接算子一个家族 | 手改索引 exit 1；删索引 exit 1；0 条 exit 1；`npm run check` 覆盖 | 无 |
+| M3 | 键与散文 | agent 未知键拒绝；值形态检查 | `foo: "随便"` 红；整句红；干净模型绿 | 无 |
+| M4 | 定义四条门 | rule 文内定义加 id / 引用 / inline；悬空、孤儿、重复、过期 | 四个负例分别红；干净规则绿 | 无（只加 id） |
+| M5 | 技能最小闭环 | 共享 reference + 一个指针 + 复制检测 + 一个术语登记 | 复制一段判据到第二个技能 → 红；悬空指针 → 红；指针可解析 | 无 |
+| M6 | 全量迁移与演练 | 句式层、布局收口、agent 迁移、故障注入 | 三件全绿；六类故障注入全部红 | 有，需重签基线 |
+
+顺序约束：
+
+- M1 必须先于 M2：索引的算子适配器要 import 注册表。
+- M5 等技术评审后再做：技能批 1 的执行时机不变。
+- M6 的输出变化必须和基线重签、变更说明同批。
+
+#### 4.6.3 最终验收：故障注入演练
+
+这是防白干的硬证据：不是「检查写了」，是「故意搞坏，它真的红」。
+
+| # | 故意注入 | 必须发生 |
+|---|---|---|
+| 1 | 模型里写未注册算子 | `agents:check` 或 `rules:check` exit 1，报 `UNKNOWN_OPERATOR` |
+| 2 | agent 模型多写一个未知键 | 校验 exit 1，报未登记字段 |
+| 3 | 字段里写整句 | 值形态检查 exit 1 |
+| 4 | 引用不存在的定义 | 定义门 exit 1，报悬空引用 |
+| 5 | 手改索引一条 | `index:check` exit 1，报出改动的 id |
+| 6 | 把一段判据复制到第二个技能 | 复制检测 exit 1 |
+
+六条都红，再把注入撤掉回到全绿，才算闭环成立。
+
+#### 4.6.4 停止规则
+
+- 如果某个里程碑要先改输出才能过，停，先回到决策。
+- 如果实现需要新算子或新类型，记到 `docs/after/`，不在当前里程碑扩范围。
+- 如果一个检查写不出负例，说明检测器设计有问题，停，先改设计。
+- 如果一个里程碑超过一个分支的生命周期，拆小，不要长期挂分支。
+
+#### 4.6.5 台账模板
+
+每条里程碑记录五行：
+
+```
+milestone: M1
+detector: 算子注册表校验
+negative: 模型写 op: "notAnOp" → exit 1
+block: agents:check / rules:check
+fix: 补注册或删算子
+reverify: 三件全绿 + 注入撤销后恢复绿
+```
+
+台账进 `gate-record.md`；没有台账的里程碑不算完成。
 
 ## 五、拍板结果
 
