@@ -8,13 +8,18 @@
     "display": "议长",
     "triggers": [
       {
-        "id": "speaker-round"
+        "id": "speaker-round",
+        "kind": "dispatch"
       }
     ],
     "description": {
-      "template": "{triggers}",
       "joiner": "、",
-      "lastJoiner": "、"
+      "lastJoiner": "、",
+      "parts": [
+        {
+          "slot": "triggers"
+        }
+      ]
     },
     "artifacts": [
       "artifact.progress"
@@ -293,16 +298,7 @@
     "pl.progress": {
       "skill": "parliament-ledger",
       "label": "进度记录",
-      "columns": [
-        "round",
-        "span",
-        "seats",
-        "count",
-        "dropReason",
-        "lineup",
-        "endBasis",
-        "path"
-      ]
+      "kind": "progress"
     }
   },
   "outputs": {

@@ -17,9 +17,13 @@ test('W4：锚点席 description 形态（P5 后 = 模型 description 渲染直�
     assert.equal(onDisk, rendered, `${name} description 必须 = 模型渲染结果`);
     assert.equal(onDisk.includes('在议会评审中担任'), false, `${name} 不得再派生旧句式`);
   }
-  // senior-sdet 的「不用于」必须来自模型 template，而不是散落在卡面
+  // senior-sdet 的「不用于」必须来自模型 parts，而不是散落在卡面
   const sdet = modelWithShared('senior-sdet');
-  assert.ok(sdet.seat.description.template.includes('不用于：'), 'senior-sdet 模型 template 必须含「不用于」');
+  const desc = (sdet.seat as { description?: { parts?: unknown[] } }).description;
+  assert.ok(
+    (desc?.parts ?? []).some((p) => typeof p === 'string' && p.includes('不用于：')),
+    'senior-sdet 模型 parts 必须含「不用于」',
+  );
   assert.ok(descriptionOf('senior-sdet')!.endsWith('（那走 reviewer-qa）'), '卡面 description 必须保留结尾');
 });
 

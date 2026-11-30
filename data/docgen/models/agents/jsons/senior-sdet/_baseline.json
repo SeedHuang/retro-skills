@@ -8,13 +8,19 @@
     "display": "测试",
     "triggers": [
       {
-        "id": "testcase-design"
+        "id": "testcase-design",
+        "kind": "need"
       }
     ],
     "description": {
-      "template": "{triggers}",
       "joiner": "、",
-      "lastJoiner": "、"
+      "lastJoiner": "、",
+      "parts": [
+        {
+          "slot": "triggers"
+        },
+        "；不用于：修改业务代码、写实现方案、或只读的议会评审（那走 reviewer-qa）"
+      ]
     },
     "artifacts": [],
     "tier": "sdet"
@@ -28,7 +34,8 @@
       "scope": "",
       "objects": [
         "PRD",
-        "spec"
+        "spec",
+        "rule 理解度题"
       ],
       "emit": [
         "覆盖",
@@ -100,6 +107,12 @@
         "seatPrefix": "SDET 席卡",
         "category": "覆盖账核对",
         "criterion": "sdet.coverage"
+      },
+      {
+        "no": 10,
+        "seatPrefix": "SDET 席卡",
+        "category": "出题分支覆盖核对",
+        "criterion": "sdet.question-coverage"
       }
     ]
   },
@@ -370,6 +383,37 @@
         },
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
+      },
+      "residual": {
+        "who": "senior-sdet",
+        "sample": 3,
+        "fields": [
+          "roundCheck.verdict"
+        ],
+        "objective": {
+          "target": "machine",
+          "reason": "REQUIRES_HUMAN_JUDGMENT"
+        }
+      }
+    },
+    "sdet.question-coverage": {
+      "action": "verify",
+      "mode": "all",
+      "observable": [
+        {
+          "op": "fieldNonEmpty",
+          "ofRef": "testcaseRow",
+          "field": "coverage"
+        }
+      ],
+      "negative": {
+        "input": {
+          "testcaseRow": {
+            "coverage": ""
+          }
+        },
+        "expect": "fail",
+        "failsOn": "testcaseRow.coverage"
       },
       "residual": {
         "who": "senior-sdet",

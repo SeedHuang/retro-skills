@@ -31,7 +31,6 @@
     "reasonField": "reason",
     "applicabilityField": "applicability",
     "applicabilityPrompt": "为何不适用",
-    "noteTemplate": "判定取值：{enum}；{requireReason} 须写 {reasonField}，缺 {reasonField} = {onMissingReasonLabel}；{requireApplicability} 还须写明{applicabilityPrompt}",
     "onMissingReason": {
       "label": "废卡",
       "action": "requireFill",
@@ -45,6 +44,38 @@
       "blocksRound": false,
       "recheck": "next-round",
       "writeBack": "round-check.md"
+    },
+    "note": {
+      "parts": [
+        "判定取值：",
+        {
+          "slot": "enum"
+        },
+        "；",
+        {
+          "slot": "requireReason"
+        },
+        " 须写 ",
+        {
+          "slot": "reasonField"
+        },
+        "，缺 ",
+        {
+          "slot": "reasonField"
+        },
+        " = ",
+        {
+          "slot": "onMissingReasonLabel"
+        },
+        "；",
+        {
+          "slot": "requireApplicability"
+        },
+        " 还须写明",
+        {
+          "slot": "applicabilityPrompt"
+        }
+      ]
     }
   },
   "conflict": {

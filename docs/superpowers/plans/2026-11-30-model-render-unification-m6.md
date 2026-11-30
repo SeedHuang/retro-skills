@@ -35,8 +35,8 @@
 | `data/docgen/models/agents/jsons/_shared.json` | `noteTemplate` → `verdicts.note.parts` |
 | `data/docgen/models/agents/jsons/*/index.json` | `description.template` → `description.parts`；字段去散文 |
 | `src/docgen/models/agents/render/index.ts` | 删重复驱动后的段序常量（M5 已完成） |
-| `scripts/migrate/m6-agent-fields.mjs` | 字段迁移脚本：`--dry-run` / `--write` |
-| `scripts/migrate/m6-agent-fields.test.mjs` | 迁移脚本单测 |
+| `scripts/common/tools/m6-agent-fields.mjs` | 字段迁移脚本：`--dry-run` / `--write` |
+| `scripts/common/tools/m6-agent-fields.test.mjs` | 迁移脚本单测 |
 | `scripts/common/checks/check-baseline-note.mjs` | `BASELINE_NO_NOTE` 检查 |
 | `scripts/common/checks/check-markdown-generation.mjs` | 删整文件豁免 |
 | `src/observation-check/md-format.ts` | 观察表骨架常量保留；渲染改组件 |
@@ -212,12 +212,14 @@ git commit -m "feat: add clause support to rule body"
 
 ## Task 4: agent 描述与 note 去模板（输出不变）
 
+> 状态：Step 1–5 已完成（2026-11-30）；19 处模型迁移（shared + 18 席），输出与基线不变；迁移脚本因脚本目录归属规则改落 `scripts/common/tools/`；测试 2/2，全量 `check` exit 0；Step 6 未提交。
+
 **Files:**
 - Modify: `src/docgen/models/agents/render/sections.ts`
 - Modify: `data/docgen/models/agents/jsons/_shared.json`
 - Modify: `data/docgen/models/agents/jsons/*/index.json`
-- Create: `scripts/migrate/m6-agent-fields.mjs`
-- Create: `scripts/migrate/m6-agent-fields.test.mjs`
+- Create: `scripts/common/tools/m6-agent-fields.mjs`
+- Create: `scripts/common/tools/m6-agent-fields.test.mjs`
 
 - [ ] **Step 1: 写迁移脚本失败测试**
 
@@ -233,7 +235,7 @@ test('template 拆成 parts', () => {
 
 - [ ] **Step 2: 跑测试确认失败**
 
-Run: `node --test scripts/migrate/m6-agent-fields.test.mjs`
+Run: `node --test scripts/common/tools/m6-agent-fields.test.mjs`
 Expected: FAIL，模块不存在。
 
 - [ ] **Step 3: 最小实现**
@@ -244,7 +246,7 @@ Expected: FAIL，模块不存在。
 
 Run:
 ```powershell
-node scripts/migrate/m6-agent-fields.mjs --dry-run
+node scripts/common/tools/m6-agent-fields.mjs --dry-run
 npm run agents:check
 ```
 Expected: diff 只含 `template` → `parts`；`agents:check` exit 0；输出不变。
@@ -253,7 +255,7 @@ Expected: diff 只含 `template` → `parts`；`agents:check` exit 0；输出不
 
 Run:
 ```powershell
-node scripts/migrate/m6-agent-fields.mjs --write
+node scripts/common/tools/m6-agent-fields.mjs --write
 npm run agents:check
 npm run agents:gate
 ```
@@ -269,6 +271,8 @@ git commit -m "refactor: replace agent sentence templates with parts"
 ---
 
 ## Task 5: 字段去散文（分批，输出会变）
+
+> 状态：批 1–3 已完成（2026-11-30）。批 1：`residual.objectivePath` → `objective = { kind: 'manual', target: who }`，9 处。批 2：`landing` 字符串 → `{ kind, target }`，9 处，正文仍只打印 `target`。批 3：`scope` 字符串 → `{ kind, name? }`，9 处；`check-skill-criteria` 过渡期兼容对象与旧字符串。三批投影均不变，rule baseline 各重签 5 条；批 4–6 未执行。
 
 **Files:**
 - Modify: `data/docgen/models/rules/jsons/*/index.json`

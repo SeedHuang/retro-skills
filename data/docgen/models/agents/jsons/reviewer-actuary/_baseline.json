@@ -11,13 +11,24 @@
         "objects": [
           "any-document"
         ],
-        "perspective": "cost-benefit"
+        "perspective": "cost-benefit",
+        "kind": "dispatch"
       }
     ],
     "description": {
-      "template": "当议长调度对{objects}做{perspective}评审",
       "joiner": "、",
-      "lastJoiner": "、"
+      "lastJoiner": "、",
+      "parts": [
+        "当议长调度对",
+        {
+          "slot": "objects"
+        },
+        "做",
+        {
+          "slot": "perspective"
+        },
+        "评审"
+      ]
     },
     "artifacts": [
       "artifact.issueCard"
@@ -371,17 +382,7 @@
     "pl.issue-card": {
       "skill": "parliament-ledger",
       "label": "问题卡",
-      "columns": [
-        "cardNo",
-        "proposer",
-        "dimension",
-        "description",
-        "quote",
-        "location",
-        "purpose",
-        "severity",
-        "suggestion"
-      ]
+      "kind": "issue-card"
     }
   },
   "outputs": {

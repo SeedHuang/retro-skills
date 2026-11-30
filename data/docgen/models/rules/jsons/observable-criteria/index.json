@@ -2,20 +2,43 @@
   "id": "observable-criteria",
   "impl": "script",
   "type": "持续适用",
-  "scope": "global",
+  "scope": {
+    "kind": "global"
+  },
   "title": "判据正文不得留不可观察评价",
-  "when": { "always": true },
+  "when": {
+    "always": true
+  },
   "assert": [
     {
       "label": "可观察检查",
       "name": "check-observable 退出码",
-      "probe": { "kind": "command", "run": "scs check observable --check", "take": "exit" },
+      "probe": {
+        "kind": "command",
+        "run": "scs check observable --check",
+        "take": "exit"
+      },
       "field": "checkObservableExit",
       "op": "eq",
       "value": 0
     }
   ],
-  "residual": { "who": "reviewer-audit", "sample": 3, "fields": ["checkObservableExit"], "objectivePath": "已是脚本判定，无残余；词表扩充由 data/docgen/models/rules/vocab/observable-terms.json 单一维护" },
-  "refs": ["skills/carrier-conventions/references/observable.md"],
-  "landing": "check-observable 输出"
+  "residual": {
+    "who": "reviewer-audit",
+    "sample": 3,
+    "fields": [
+      "checkObservableExit"
+    ],
+    "objective": {
+      "kind": "manual",
+      "target": "reviewer-audit"
+    }
+  },
+  "refs": [
+    { "kind": "ref", "target": "skills/carrier-conventions/references/observable.md" }
+  ],
+  "landing": {
+    "kind": "command",
+    "target": "check-observable 输出"
+  }
 }

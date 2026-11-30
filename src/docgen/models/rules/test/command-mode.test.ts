@@ -28,12 +28,12 @@ interface RuleView {
   id: string
   impl: string
   type: string
-  scope: string
+  scope: { kind: 'global' } | { kind: 'project' | 'skill'; name: string }
   title: string
   when: NodeView
   assert: NodeView[]
-  residual: { [key: string]: unknown; who: string; sample: number; fields: string[]; objectivePath: string }
-  landing: string
+  residual: { [key: string]: unknown; who: string; sample: number; fields: string[]; objective: { kind: 'manual' | 'command' | 'file'; target: string } }
+  landing: { kind: 'artifact' | 'file' | 'ledger' | 'command' | 'section'; target: string }
 }
 
 const node = (over: NodeView): NodeView => ({ label: '命令', field: 'command', op: 'notForbiddenCommand', probe: { kind: 'manual' }, ...over })
@@ -43,12 +43,12 @@ const ruleOf = (assertNode: NodeView): RuleView => ({
   id: 'probe-rule',
   impl: 'script',
   type: '持续适用',
-  scope: 'global',
+  scope: { kind: 'global' },
   title: '探针规则',
   when: { field: 'go', op: 'eq', value: true, label: '触发' },
   assert: [assertNode],
-  residual: { who: 'reviewer-audit', sample: 1, fields: ['go'], objectivePath: 'x' },
-  landing: '答案',
+  residual: { who: 'reviewer-audit', sample: 1, fields: ['go'], objective: { kind: 'manual', target: 'reviewer-audit' } },
+  landing: { kind: 'artifact', target: '答案' },
 })
 const codes = (assertNode: NodeView) => {
   const out: { code: string; message: string }[] = []

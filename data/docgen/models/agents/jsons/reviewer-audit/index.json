@@ -20,9 +20,14 @@
       }
     ],
     "description": {
-      "template": "当议会评审需要{triggers}",
       "joiner": "、",
-      "lastJoiner": "或"
+      "lastJoiner": "或",
+      "parts": [
+        "当议会评审需要",
+        {
+          "slot": "triggers"
+        }
+      ]
     },
     "artifacts": [
       "artifact.roundCheck",

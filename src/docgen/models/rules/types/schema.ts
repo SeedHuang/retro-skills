@@ -77,8 +77,16 @@ interface Probe {
   path?: string
 }
 
-/** 残余（residual）：谁、抽几例、指向哪份目标文件、指向哪些字段 */
-interface Residual { who?: string; sample?: number; objectivePath?: string; fields?: string[] }
+type ResidualObjectiveKind = 'manual' | 'command' | 'file'
+interface ResidualObjective { kind: ResidualObjectiveKind; target: string }
+
+type LandingKind = 'artifact' | 'file' | 'ledger' | 'command' | 'section'
+interface Landing { kind: LandingKind; target: string }
+
+type Scope = { kind: 'global' } | { kind: 'project'; name: string } | { kind: 'skill'; name: string }
+
+/** 残余（residual）：谁、抽几例、残余判定方式与目标、指向哪些字段 */
+interface Residual { who?: string; sample?: number; objective?: ResidualObjective; fields?: string[] }
 
 /** testcase 的最小面：rule 指向 + 正反例 */
 interface Testcase { rule: string; cases?: { expect?: string; input?: unknown }[] }
@@ -89,13 +97,13 @@ interface Rule {
   id?: string
   impl?: string
   type?: string
-  scope?: string
+  scope?: Scope
   title?: string
   when?: CondNode
   assert?: CondNode[]
   residual?: Residual
   refs?: unknown[]
-  landing?: unknown
+  landing?: Landing
 }
 
 /** 算子：`label` 只服务触发条件的紧凑渲染，`fn` 是判定语义（唯一实现；`input` 供算子按需取整份输入） */
@@ -353,7 +361,7 @@ export function renderObligation(node: CondNode, index: number): string {
 
 // ---------- 校验 ----------
 
-const SCOPE_RE = /^(project|skill):[a-z0-9][a-z0-9-]*$/
+const SCOPE_NAME_RE = /^[a-z0-9][a-z0-9-]*$/
 const LABEL_LOGIC_WORDS = ['或', '且', '任一', '全部', '至少', '恰好', '之一']
 const LABEL_MODAL_WORDS = ['必须', '须', '应当', '需要', '不得', '不许', '请', '给出', '写出', '附上', '贴出', '执行', '跑', '确认']
 const LABEL_PUNCT = /[，。；：、！？,.;:!?/]/
@@ -516,17 +524,49 @@ export function check(rule: Rule, file: string, out: Finding[]): void {
   for (const k of ['id', 'impl', 'title', 'when', 'assert', 'residual', 'landing']) {
     if (rule[k] === undefined) out.push({ code: 'Schema', message: `缺字段 ${k}` })
   }
+  const landing = rule.landing
+  if (typeof landing !== 'object' || landing === null) {
+    out.push({ code: 'LandingInvalid', message: 'landing 必须是 { kind, target }' })
+  } else {
+    if (!['artifact', 'file', 'ledger', 'command', 'section'].includes(landing.kind)) out.push({ code: 'LandingInvalid', message: `landing.kind 非法：${String(landing.kind)}` })
+    if (typeof landing.target !== 'string' || landing.target.trim() === '') out.push({ code: 'LandingInvalid', message: 'landing.target 不得为空' })
+  }
   if (rule.id !== undefined && (typeof rule.id !== 'string' || rule.id.trim() === '')) out.push({ code: 'Schema', message: '缺字段 id' })
   if (rule.impl !== undefined && rule.impl !== 'script') out.push({ code: 'Schema', message: '本执行器只接受 impl=script' })
   if (typeof rule.title === 'string' && rule.title.includes('——')) out.push({ code: 'Schema', message: 'title 不得含「——」（不许把判据复述进标题）' })
-  if (rule.refs !== undefined && (!Array.isArray(rule.refs) || rule.refs.some((x) => typeof x !== 'string'))) {
-    out.push({ code: 'Schema', message: 'refs 必须是字符串数组' })
+  const refs = rule.refs
+  if (refs !== undefined) {
+    if (!Array.isArray(refs)) {
+      out.push({ code: 'Schema', message: 'refs 必须是数组' })
+    } else {
+      for (let i = 0; i < refs.length; i++) {
+        const r = refs[i] as Record<string, unknown>
+        if (typeof r === 'string') {
+          // 过渡期兼容：旧字符串形态仍允许（批 4 迁移脚本跑完后删掉）
+          continue
+        }
+        if (typeof r !== 'object' || r === null || Array.isArray(r)) {
+          out.push({ code: 'Schema', message: `refs[${i}] 必须是字符串或 { kind, target } 对象` })
+        } else if (r.kind !== 'ref') {
+          out.push({ code: 'Schema', message: `refs[${i}].kind 非法：${String(r.kind)}（只许 ref）` })
+        } else if (typeof r.target !== 'string' || r.target.trim() === '') {
+          out.push({ code: 'Schema', message: `refs[${i}].target 不得为空` })
+        }
+      }
+    }
   }
   if (rule.type === undefined) out.push({ code: 'TypeMissing', message: `缺字段 type（只许 ${CRITERION_TYPES.join(' / ')}）` })
   else if (!CRITERION_TYPES.includes(rule.type)) out.push({ code: 'TypeInvalid', message: `type 非法枚举 → ${JSON.stringify(rule.type)}（只许 ${CRITERION_TYPES.join(' / ')}）` })
 
-  if (rule.scope === undefined) out.push({ code: 'ScopeMissing', message: '缺字段 scope（只许 global / project:<name> / skill:<name>）' })
-  else if (rule.scope !== 'global' && !SCOPE_RE.test(rule.scope)) out.push({ code: 'ScopeInvalid', message: `scope 非法 → ${JSON.stringify(rule.scope)}（只许 global / project:<name> / skill:<name>，name 匹配 ^[a-z0-9][a-z0-9-]*$）` })
+  if (rule.scope === undefined) {
+    out.push({ code: 'ScopeMissing', message: '缺字段 scope（{ kind: global } / { kind: project, name } / { kind: skill, name }）' })
+  } else if (typeof rule.scope !== 'object' || rule.scope === null) {
+    out.push({ code: 'ScopeInvalid', message: `scope 必须是对象 → ${JSON.stringify(rule.scope)}` })
+  } else if (!['global', 'project', 'skill'].includes(rule.scope.kind)) {
+    out.push({ code: 'ScopeInvalid', message: `scope.kind 非法 → ${JSON.stringify(rule.scope.kind)}` })
+  } else if (rule.scope.kind !== 'global' && !SCOPE_NAME_RE.test(rule.scope.name)) {
+    out.push({ code: 'ScopeInvalid', message: `scope.name 非法 → ${JSON.stringify(rule.scope.name)}（须匹配 ^[a-z0-9][a-z0-9-]*$）` })
+  }
 
   const fields = new Set<string>()
   if (rule.when !== undefined) {
@@ -583,7 +623,13 @@ export function check(rule: Rule, file: string, out: Finding[]): void {
   } else {
     if (typeof res.who !== 'string' || res.who.trim() === '') out.push({ code: 'ResidualWhoMissing', message: 'residual.who 不得为空' })
     if (!Number.isInteger(res.sample) || (res.sample as number) <= 0) out.push({ code: 'ResidualSampleInvalid', message: 'residual.sample 必须是正整数' })
-    if (typeof res.objectivePath !== 'string' || res.objectivePath.trim() === '') out.push({ code: 'ResidualObjectivePathMissing', message: 'residual.objectivePath 不得为空' })
+    const objective = res.objective
+    if (typeof objective !== 'object' || objective === null) {
+      out.push({ code: 'ResidualObjectiveMissing', message: 'residual.objective 不得为空' })
+    } else {
+      if (!['manual', 'command', 'file'].includes(objective.kind)) out.push({ code: 'ResidualObjectiveInvalid', message: `residual.objective.kind 非法：${String(objective.kind)}` })
+      if (typeof objective.target !== 'string' || objective.target.trim() === '') out.push({ code: 'ResidualObjectiveInvalid', message: 'residual.objective.target 不得为空' })
+    }
     for (const f of res.fields ?? []) {
       if (!fields.has(f)) out.push({ code: 'FieldLabelMissing', message: `residual.fields 指向未知字段 ${f}（残余必须指向 when/assert 里出现过的字段）` })
     }

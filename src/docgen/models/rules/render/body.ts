@@ -16,13 +16,21 @@ interface Obligation {
   gloss?: Gloss[]
 }
 
+/** 另见条目（批 4：字符串 → { kind, target } 对象；过渡期兼容两者） */
+interface RefView { [key: string]: unknown; kind?: string; target?: string }
+function refTarget(r: unknown): string {
+  if (typeof r === 'string') return r
+  const obj = r as RefView
+  return obj?.target ?? ''
+}
+
 /** 规则模型：本模块只读标题 / 义务 / 另见 / 落点 / 是否渲染另见与落点 */
 interface RuleView {
   [key: string]: unknown
   title: string
   assert: Obligation[]
-  refs?: string[]
-  landing?: unknown
+  refs?: unknown[]
+  landing?: { kind: 'artifact' | 'file' | 'ledger' | 'command' | 'section'; target: string }
   renderMeta?: boolean
 }
 
@@ -42,7 +50,7 @@ export function renderBody(M: Record<string, unknown>): Block[] {
       : []),
     ...(rule.renderMeta === false
       ? []
-      : [blank(), ...(rule.refs?.length ? [para(`另见：${rule.refs.join('、')}`)] : []), para(`落点：${rule.landing}`)]),
+      : [blank(), ...(rule.refs?.length ? [para(`另见：${rule.refs.map(refTarget).join('、')}`)] : []), para(`落点：${rule.landing?.target ?? ''}`)]),
     blank(),
   ]
   return blocks

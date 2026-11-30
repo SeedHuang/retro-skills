@@ -27,12 +27,12 @@ interface RuleView {
   id: string
   impl: string
   type: string
-  scope: string
+  scope: { kind: 'global' } | { kind: 'project' | 'skill'; name: string }
   title: string
   when: NodeView
   assert: NodeView[]
-  residual: { [key: string]: unknown; who: string; sample: number; fields: string[]; objectivePath: string }
-  landing: string
+  residual: { [key: string]: unknown; who: string; sample: number; fields: string[]; objective: { kind: 'manual' | 'command' | 'file'; target: string } }
+  landing: { kind: 'artifact' | 'file' | 'ledger' | 'command' | 'section'; target: string }
 }
 
 const claim = (over: NodeView = {}): NodeView => ({ name: '拒绝类主体取条件短语', field: 'claimSubject', op: 'eq', value: '未授权不查', ...over })
@@ -41,12 +41,12 @@ const ruleOf = (assertNode: NodeView): RuleView => ({
   id: 'fact-claim',
   impl: 'script',
   type: '持续适用',
-  scope: 'global',
+  scope: { kind: 'global' },
   title: '事实字段探针',
   when: { field: 'go', op: 'eq', value: true, label: '触发' },
   assert: [assertNode],
-  residual: { who: 'reviewer-audit', sample: 1, fields: [], objectivePath: 'x' },
-  landing: '答案',
+  residual: { who: 'reviewer-audit', sample: 1, fields: [], objective: { kind: 'manual', target: 'reviewer-audit' } },
+  landing: { kind: 'artifact', target: '答案' },
 })
 
 const findings = (assertNode: NodeView) => {

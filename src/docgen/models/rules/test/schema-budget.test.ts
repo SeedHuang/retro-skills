@@ -28,7 +28,7 @@ interface RuleView {
   when: NodeView
   assert: NodeView[]
   residual: { [key: string]: unknown }
-  landing: string
+  landing: { kind: 'artifact' | 'file' | 'ledger' | 'command' | 'section'; target: string }
 }
 
 const model = (gloss?: GlossInput[]): RuleView => ({
@@ -45,7 +45,7 @@ const model = (gloss?: GlossInput[]): RuleView => ({
     ...(gloss === undefined ? {} : { gloss }),
   }],
   residual: {},
-  landing: '答案',
+  landing: { kind: 'artifact', target: '答案' },
 })
 
 const exempt = (examples: string[]): GlossInput[] => [{ term: '长义', kind: 'exempt', examples }]

@@ -50,7 +50,7 @@ test('S4S5-TC-01 两份文件在位，容器结构成立，检查器全绿', () 
   const doc = json(join(SRC, 'docs-placement.json'))
   assert.equal(doc.skill, 'docs-placement')
   assert.ok(Array.isArray(doc.criteria) && doc.criteria.length > 0)
-  assert.deepEqual([...new Set(doc.criteria.map((c) => c.scope))], ['skill:docs-placement'])
+  for (const c of doc.criteria) assert.deepEqual(c.scope, { kind: 'skill', name: 'docs-placement' })
   assert.equal(new Set(doc.criteria.map((c) => c.id)).size, doc.criteria.length)
   const r = run()
   assert.equal(r.status, 0, r.stdout + r.stderr)
@@ -86,7 +86,7 @@ test('S4S5-TC-04 任一 scope ≠ skill:<文件名> → CriterionScopeMismatch',
   const t = tempSkills()
   try {
     const d = t.data()
-    d.criteria[0].scope = 'skill:docs-placed'
+    d.criteria[0].scope = { kind: 'skill', name: 'docs-placed' }
     t.saveData(d)
     assertRed(run(t.dir), 'CriterionScopeMismatch')
   } finally {
@@ -245,27 +245,27 @@ test('S4S5-TC-12 非 .json 与孤立 testcase 不参与容器扫描', () => {
 
 test('S4S5-TC-13/17 skill scope 正例，global / project 不回归', () => {
   const base = json(join(SRC, 'docs-placement.json')).criteria[0]
-  for (const scope of ['skill:docs-placement', 'global', 'project:retro-skills']) {
+  for (const scope of [{ kind: 'skill', name: 'docs-placement' }, { kind: 'global' }, { kind: 'project', name: 'retro-skills' }]) {
     const c = { ...clone(base), scope }
     const out = []
     check(c, 'probe.json', out)
-    assert.deepEqual(out.filter((x) => /^Scope/.test(x.code)), [], `${scope}: ${JSON.stringify(out)}`)
+    assert.deepEqual(out.filter((x) => /^Scope/.test(x.code)), [], `${JSON.stringify(scope)}: ${JSON.stringify(out)}`)
   }
 })
 
 test('S4S5-TC-14/16 skill name 非法 / 缺 scope', () => {
   const base = json(join(SRC, 'docs-placement.json')).criteria[0]
   const bad = clone(base)
-  bad.scope = 'skill:Bad_Name'
+  bad.scope = { kind: 'skill', name: 'Bad_Name' }
   const e1 = []
   check(bad, 'probe.json', e1)
   assert.ok(e1.some((x) => x.code === 'ScopeInvalid'))
-  for (const scope of ['GLOBAL', 'project:Bad_Name']) {
+  for (const scope of [{ kind: 'GLOBAL' }, { kind: 'project', name: 'Bad_Name' }]) {
     const badScope = clone(base)
     badScope.scope = scope
     const e = []
     check(badScope, 'probe.json', e)
-    assert.ok(e.some((x) => x.code === 'ScopeInvalid'), `${scope}: ${JSON.stringify(e)}`)
+    assert.ok(e.some((x) => x.code === 'ScopeInvalid'), `${JSON.stringify(scope)}: ${JSON.stringify(e)}`)
   }
   const missing = clone(base)
   delete missing.scope
@@ -274,15 +274,15 @@ test('S4S5-TC-14/16 skill name 非法 / 缺 scope', () => {
   const hit = e2.find((x) => x.code === 'ScopeMissing')
   assert.ok(hit)
   assert.match(hit.message, /global/)
-  assert.match(hit.message, /project:<name>/)
-  assert.match(hit.message, /skill:<name>/)
+  assert.match(hit.message, /project, name/)
+  assert.match(hit.message, /skill, name/)
 })
 
 test('S4S5-TC-15 project scope 用在 skill 容器 → CriterionScopeMismatch', () => {
   const t = tempSkills()
   try {
     const d = t.data()
-    d.criteria[0].scope = 'project:docs-placement'
+    d.criteria[0].scope = { kind: 'project', name: 'docs-placement' }
     t.saveData(d)
     assertRed(run(t.dir), 'CriterionScopeMismatch')
   } finally {
@@ -300,7 +300,7 @@ test('S4S5-TC-18～28 docs-placement 四组判据的 pass/fail 与 residual', ()
     assert.equal(judge(criterion, c.input), c.expect, `${c.criterion} ${JSON.stringify(c.input)}`)
   }
   for (const c of doc.criteria) {
-    for (const k of ['who', 'sample', 'fields', 'objectivePath']) assert.ok(c.residual?.[k] !== undefined, `${c.id} 缺 residual.${k}`)
+    for (const k of ['who', 'sample', 'fields', 'objective']) assert.ok(c.residual?.[k] !== undefined, `${c.id} 缺 residual.${k}`)
     assert.equal(typeof c.residual.who, 'string')
     assert.ok(Number.isInteger(c.residual.sample) && c.residual.sample > 0)
     assert.ok(Array.isArray(c.residual.fields) && c.residual.fields.length > 0)
@@ -319,7 +319,7 @@ test('S4S5-TC-29/30/31 输出契约与计数自洽', () => {
   const t = tempSkills()
   try {
     const d = t.data()
-    d.criteria[0].scope = 'skill:docs-placed'
+    d.criteria[0].scope = { kind: 'skill', name: 'docs-placed' }
     t.saveData(d)
     const bad = run(t.dir)
     assert.equal(bad.status, 1, bad.stdout + bad.stderr)

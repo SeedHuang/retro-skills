@@ -3,7 +3,7 @@ import { SEATS } from '../../../builders/agents/policy/definitions/seats.ts'
 import { writeScopes } from '../../../builders/agents/policy/definitions/writeScopes.ts'
 import { renderAuthority, renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
-import { h1, h2, para, notes, bullets, blank, raw } from '@seedhuang/retro-skills-utils/markdown'
+import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
 
 // ── 类型面：只描述 agent 模型 / 共享层的形状（数据来自 jsons/*.json 与 _shared.json），渲染文案一字不动 ──
 /** 观测点（observable / slot / guard）：`op` 决定读哪些参数；`op` + `ofRef` 由基础模型强制齐备 */
@@ -120,9 +120,11 @@ interface TriggerView {
 }
 
 /** 席描述模板（`seat.description`）：`{triggers}` 由触发声明填入 */
+type DescriptionPart = string | { slot: string }
+
 interface DescriptionView {
   [key: string]: unknown
-  template: string
+  parts: DescriptionPart[]
   joiner?: string
   lastJoiner?: string
 }
@@ -187,6 +189,7 @@ interface VerdictsView {
   reasonField: string
   applicabilityPrompt: string
   onMissingReason: { label: string }
+  note: { parts: DescriptionPart[] }
 }
 
 /** 本席清单条目（`checklist.items[*]`） */
@@ -331,6 +334,9 @@ const TIER_TABLE: Record<string, string[]> = TIERS
 
 const cn = (a: string, b: string) => (/[A-Za-z0-9)]$/.test(a) ? a + ' ' + b : a + b)
 
+const renderParts = (parts: DescriptionPart[], fill: Record<string, string>) =>
+  parts.map((p) => (typeof p === 'string' ? p : (fill[p.slot] ?? ''))).join('')
+
 // 落点单源：artifact（有 defaultLanding）/ file（真写盘但无 artifact id）/ ledger（只记入账本）
 function landingOf(M: ModelView, h: Helpers, subject = '判定') {
   if (M.defaultLanding) return { kind: 'artifact', text: h.F[M.defaultLanding].text }
@@ -415,13 +421,11 @@ export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
           : '',
         schedule: shared.schedules?.[one.schedule as string] || one.schedule || '',
       }
-      let s = M.seat.description.template
-      for (const [k, v] of Object.entries(fill)) s = s.replaceAll('{' + k + '}', v)
-      return s
+      return renderParts(M.seat.description.parts, fill)
     }
     const parts = ts.map((x) => x.text || shared.triggerPhrases?.[x.id] || x.id)
     const joined = parts.length > 1 ? parts.slice(0, -1).join(M.seat.description.joiner) + M.seat.description.lastJoiner + parts.at(-1) : parts[0]
-    return M.seat.description.template.replace('{triggers}', joined)
+    return renderParts(M.seat.description.parts, { triggers: joined })
   })()
 
   const tools = TIER_TABLE[M.seat.tier] || []
@@ -512,25 +516,30 @@ export const sections = {
     const enumText = v.enum.map((x) => `${x.id}（${x.label}）`).join('、')
     const requireReason = v.enum.filter((x) => x.requireReason).map((x) => x.id).join(' 与 ')
     const requireApp = v.enum.filter((x) => x.requireApplicability).map((x) => x.id).join(' 与 ')
-    const note = `判定取值：${enumText}；${requireReason} 须写 ${v.reasonField}，缺 ${v.reasonField} = ${v.onMissingReason.label}；${requireApp} 还须写明${v.applicabilityPrompt}`
-    const out = ['## 本席清单', `| # | 条目 | 判据（${note}） | 判定方 |`, '|---|---|---|---|']
-    for (const it of M.checklist.items) {
+    const note = renderParts(v.note.parts, {
+      enum: enumText,
+      requireReason,
+      reasonField: v.reasonField,
+      onMissingReasonLabel: v.onMissingReason.label,
+      requireApplicability: requireApp,
+      applicabilityPrompt: v.applicabilityPrompt,
+    })
+    const headers = ['#', '条目', `判据（${note}）`, '判定方']
+    const rows = M.checklist.items.map((it) => {
       const c = M.checkCriteria[it.criterion]
-      out.push(`| ${it.no} | ${it.seatPrefix}：${it.category} | ${h.renderCriterion(c)} | ${h.judgeOf(c)} |`)
-    }
-    out.push('')
-    return out
+      return [String(it.no), `${it.seatPrefix}：${it.category}`, h.renderCriterion(c), h.judgeOf(c)]
+    })
+    return ['## 本席清单', ...tableLines({ headers, rows }), '']
   },
 
   outputFormat(M: ModelView, shared: SharedView, h: Helpers) {
     const o = M.outputFormat
     if (!o) return []
-    const out = [`## ${o.title}`, '必填字段：', '', '| # | 字段 |', '|---|---|']
-    o.requiredFields.forEach((f, i) => out.push(`| ${i + 1} | ${f.label} |`))
-    out.push('', '校验：', '')
-    for (const c of o.checks || []) out.push(`- ${h.renderObs(c.observable)}`)
-    out.push('')
-    return out
+    const fieldHeaders = ['#', '字段']
+    const fieldRows = o.requiredFields.map((f, i) => [String(i + 1), f.label])
+    const fieldLines = tableLines({ headers: fieldHeaders, rows: fieldRows })
+    const checkLines = (o.checks || []).map((c) => `- ${h.renderObs(c.observable)}`)
+    return [`## ${o.title}`, '必填字段：', '', ...fieldLines, '', '校验：', '', ...checkLines, '']
   },
   outputs(M: ModelView, shared: SharedView, h: Helpers) {
     if (!M.outputs.items.length) return []

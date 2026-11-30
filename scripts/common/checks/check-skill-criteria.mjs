@@ -111,8 +111,11 @@ for (const fileName of containers) {
       red += 1
       continue
     }
-    if (criterion.scope !== `skill:${skill}`) {
-      add(fileName, 'CriterionScopeMismatch', `${where} scope=${criterion.scope}，应为 skill:${skill}`)
+    const scopeOk = criterion.scope && typeof criterion.scope === 'object'
+      ? criterion.scope.kind === 'skill' && criterion.scope.name === skill
+      : criterion.scope === `skill:${skill}`
+    if (!scopeOk) {
+      add(fileName, 'CriterionScopeMismatch', `${where} scope=${JSON.stringify(criterion.scope)}，应为 { kind: 'skill', name: '${skill}' }`)
       red += 1
       continue
     }

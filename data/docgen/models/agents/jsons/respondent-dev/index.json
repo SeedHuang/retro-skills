@@ -17,9 +17,21 @@
       }
     ],
     "description": {
-      "template": "当答辩需要{scope}{action}{objects}并给出核实结论",
       "joiner": "、",
-      "lastJoiner": "、"
+      "lastJoiner": "、",
+      "parts": [
+        "当答辩需要",
+        {
+          "slot": "scope"
+        },
+        {
+          "slot": "action"
+        },
+        {
+          "slot": "objects"
+        },
+        "并给出核实结论"
+      ]
     },
     "artifacts": [
       "artifact.defenseRecord"

@@ -16,9 +16,15 @@
       }
     ],
     "description": {
-      "template": "当需要通读长文并交出可核对的原文与行号（{triggers}）",
       "joiner": "、",
-      "lastJoiner": "、"
+      "lastJoiner": "、",
+      "parts": [
+        "当需要通读长文并交出可核对的原文与行号（",
+        {
+          "slot": "triggers"
+        },
+        "）"
+      ]
     },
     "artifacts": [
       "artifact.factSummary"

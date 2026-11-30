@@ -13,9 +13,13 @@
       }
     ],
     "description": {
-      "template": "{triggers}",
       "joiner": "、",
-      "lastJoiner": "、"
+      "lastJoiner": "、",
+      "parts": [
+        {
+          "slot": "triggers"
+        }
+      ]
     },
     "artifacts": [
       "artifact.progress"

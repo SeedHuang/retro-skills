@@ -12,13 +12,26 @@
           "issue-card"
         ],
         "scope": "按项目技术栈",
-        "action": "verify"
+        "action": "verify",
+        "kind": "need"
       }
     ],
     "description": {
-      "template": "当答辩需要{scope}{action}{objects}并汇总统一口径",
       "joiner": "、",
-      "lastJoiner": "、"
+      "lastJoiner": "、",
+      "parts": [
+        "当答辩需要",
+        {
+          "slot": "scope"
+        },
+        {
+          "slot": "action"
+        },
+        {
+          "slot": "objects"
+        },
+        "并汇总统一口径"
+      ]
     },
     "artifacts": [
       "artifact.defenseRecord"
@@ -353,14 +366,7 @@
     "pl.defense-record": {
       "skill": "parliament-ledger",
       "label": "答辩记录",
-      "columns": [
-        "cardNo",
-        "verdict",
-        "evidence",
-        "stance",
-        "fixLanding",
-        "signer"
-      ]
+      "kind": "defense-record"
     }
   },
   "outputs": {

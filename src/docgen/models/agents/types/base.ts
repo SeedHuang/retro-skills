@@ -30,7 +30,7 @@ export const VALUE_CHECKS: Record<string, ShapeChecker> = {
     return el || 'id' in o ? [] : [`MISSING:${p}.(element|id)`]
   },
   Timing: (o, p) => req(o, ['scene', 'moment', 'repeat'], p),
-  Description: (o, p) => req(o, ['template', 'joiner', 'lastJoiner'], p),
+  Description: (o, p) => req(o, ['parts', 'joiner', 'lastJoiner'], p),
   Duty: (o, p) => req(o, ['trigger', 'action'], p).concat(
     o.action && 'landingMode' in o.action && o.action.landingMode !== 'file' ? [`LANDINGMODE_UNKNOWN:${p}.action`] : [],
     o.action && o.action.landingMode === 'file' && !o.action.landingLabel ? [`MISSING:${p}.action.landingLabel`] : [],

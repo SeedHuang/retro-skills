@@ -19,9 +19,21 @@
       }
     ],
     "description": {
-      "template": "{timing}由{schedule}调度做{action}",
       "joiner": "、",
-      "lastJoiner": "、"
+      "lastJoiner": "、",
+      "parts": [
+        {
+          "slot": "timing"
+        },
+        "由",
+        {
+          "slot": "schedule"
+        },
+        "调度做",
+        {
+          "slot": "action"
+        }
+      ]
     },
     "artifacts": [
       "artifact.detective"
