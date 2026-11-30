@@ -14,9 +14,9 @@ test('已登记的类型与节点不误报', () => {
   assert.deepEqual(assertKnownModel(ruleKind, { when: { field: 'x', op: 'nonEmpty' }, assert: [{ allOf: [{ field: 'y', op: 'empty' }], label: '空' }] }), [])
 })
 
-test('布局指向未注册段 → MissingComponentData', () => {
+test('布局指向未注册段 → UNKNOWN_SECTION', () => {
   const stub = { name: 'stub', types: [{ typeName: 'T' }], sections: { body: () => [] }, layout: () => ['body', 'ghost'] }
-  assert.ok(assertKnownModel(stub, { modelType: 'T' }).some((e) => e.startsWith('MissingComponentData:ghost')))
+  assert.ok(assertKnownModel(stub, { modelType: 'T' }).some((e) => e.startsWith('UNKNOWN_SECTION:ghost')))
   assert.deepEqual(assertKnownModel(stub, {}), [])
 })
 

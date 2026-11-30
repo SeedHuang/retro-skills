@@ -130,10 +130,8 @@ export class BaseModel {
 
   static validate(obj: ModelNode): string[] {
     const errs = []
-    // 未知键（spec §5 / TC-07）：顶层键必须在 fields 里登记过，否则不得静默忽略
-    for (const k of Object.keys(obj)) {
-      if (!(k in this.fields)) errs.push(`UNKNOWN_KEY:${k}`)
-    }
+    // 顶层未知键（spec §5 / TC-07）的唯一生产判据在 `verify/checks.ts` 的 `report()`：
+    // 本类不经 infra 的 `t.validate` 调用，此处不再复写一份白名单，避免两处口径漂移。
     for (const [k, [type, required]] of Object.entries(this.fields)) {
       if (!(k in obj)) {
         if (required) errs.push(`MISSING:${k}`)

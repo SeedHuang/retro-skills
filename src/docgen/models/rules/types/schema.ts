@@ -341,6 +341,12 @@ function walkCond(node: CondNode, where: string, depth: number, out: Finding[], 
   }
   if (node.clause !== undefined) {
     for (const message of validateClause(node.clause, `${where}.clause`)) out.push({ code: 'Schema', message })
+    // 纯句式节点（只有 clause、没有 field/op）：`renderObligation` 把 clause 当一等分支渲染，
+    // 这里不得再按叶子校验——否则必然报「缺字段 field」+「UNKNOWN_OPERATOR: undefined」。
+    if (node.field === undefined && node.op === undefined) {
+      if (node.unless) walkCond(node.unless, `${where}.unless`, depth, out, fields)
+      return
+    }
   }
   if (node.always === true) return
   const keys = comboKeysOf(node)

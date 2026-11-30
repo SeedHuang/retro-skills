@@ -20,7 +20,7 @@ const EXIT: Record<number, readonly string[]> = {
     // spec §5 / §6.2：未注册算子与未注册键都是业务失败，固定 exit 1（不得落成 exit 2）
     'UNKNOWN_OPERATOR', 'UNKNOWN_KEY', 'PROSE_VALUE',
     // spec §5 模型契约的其余失败面：未知类型/节点/布局、定义四条门、索引、产物差集、技能与术语、基线说明
-    'UNKNOWN_TYPE', 'UNKNOWN_NODE',
+    'UNKNOWN_TYPE', 'UNKNOWN_NODE', 'UNKNOWN_SECTION',
     'DEF_DANGLING', 'DEF_ORPHAN', 'DEF_DUPLICATE', 'DEF_INDEX_STALE',
     'INDEX_MISSING', 'INDEX_STALE', 'INDEX_EMPTY_FAMILY',
     'OUTPUT_MISMATCH',

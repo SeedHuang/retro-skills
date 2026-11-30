@@ -1,9 +1,10 @@
 // check-baseline-note.mjs —— 基线变更说明门（spec §5 失败面「基线漂移无说明」）
 //
-// 判据：`_baseline.json` 相对 git HEAD 有变更，但 `docs/devworkflows/**/gate-record.md`
+// 判据：`_baseline.json` 相对「比对基准」有变更，但 `docs/devworkflows/**/gate-record.md`
 // 里没有一处完整提到该 id → 报 `BASELINE_NO_NOTE:<id>`。
 // 为什么要有它：重签基线会把「输出变了」洗成「正常」，没有说明就无法区分「预期迁移」与「悄悄改判据」。
 // 判据只看「有没有写」，不判说明写得对不对（那是审计 / 议会的事）。
+// 比对基准：缺省 HEAD（只管工作区未提交的变更）；要覆盖已提交的变更（CI）须显式传 `--base origin/HEAD`。
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -32,9 +33,9 @@ export function scanBaselines({ files, read, gitShow, notes }) {
   const findings = []
   let changed = 0
   for (const f of files) {
-    const head = gitShow(f.rel)
-    // HEAD 里没有该文件（新增 baseline）同样按变更处理：新建的锁定同样需要说明
-    const isChanged = head === null || head !== read(f.rel)
+    const base = gitShow(f.rel)
+    // 基准里没有该文件（新增 baseline）同样按变更处理：新建的锁定同样需要说明
+    const isChanged = base === null || base !== read(f.rel)
     if (isChanged) changed += 1
     const note = isChanged && mentionsId(String(notes ?? ''), f.id) ? 'mentioned' : ''
     findings.push(...scanBaselineNote({ id: f.id, changed: isChanged, note }))
@@ -81,38 +82,73 @@ function isGitRepo(root) {
   return r.status === 0 && String(r.stdout).trim() === 'true'
 }
 
-function gitShowHead(root, rel) {
-  const r = spawnSync('git', ['show', `HEAD:${rel}`], { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })
+/** `git show <ref>:<path>`：路径在基准里不存在（新增文件）返回 null，由装配侧按「变更」处理 */
+function gitShowAt(root, ref, rel) {
+  const r = spawnSync('git', ['show', `${ref}:${rel}`], { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })
   if (r.status !== 0) return null
   return r.stdout
 }
 
-function main() {
+/** 比对基准：显式 `--base` 优先；缺省 HEAD（只判工作区未提交的变更）。不可解析时返回 null */
+function resolveBase(root, explicit) {
+  const ref = explicit ?? 'HEAD'
+  const r = spawnSync('git', ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { cwd: root, encoding: 'utf8' })
+  return r.status === 0 ? ref : null
+}
+
+function parseArgs(argv) {
+  const out = { base: null }
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i]
+    if (a === '--base') {
+      const v = argv[++i]
+      if (!v) throw new Error('--base 需要 ref')
+      out.base = v
+    } else {
+      throw new Error(`未知参数：${a}`)
+    }
+  }
+  return out
+}
+
+function main(argv) {
+  let args
+  try {
+    args = parseArgs(argv)
+  } catch (e) {
+    console.error(`baseline-note 用法错：${e.message}`)
+    return 2
+  }
   const files = collectBaselineFiles(REPO)
   if (files.length === 0) {
     console.error('baseline-note 扫描 0 份 baseline（判据失能：路径或目录名变了？）')
     return 1
   }
-  // 非 git 环境无 HEAD 可比：显式标注跳过原因，不伪装成「全部一致」
+  // 非 git 环境无可比基准：显式标注跳过原因，不伪装成「全部一致」
   if (!isGitRepo(REPO)) {
-    console.log(`baseline-note ok（${files.length} 份 baseline / 非 git 环境无 HEAD 可比，跳过变更检测）`)
+    console.log(`baseline-note ok（${files.length} 份 baseline / 非 git 环境无可比基准，跳过变更检测）`)
     return 0
+  }
+  const base = resolveBase(REPO, args.base)
+  if (base === null) {
+    console.error(`baseline-note 未通过：比对基准 ${args.base ?? 'HEAD'} 不可解析（传 --base <ref> 指定可用的 ref）`)
+    return 2
   }
   const r = scanBaselines({
     files,
     read: (rel) => readFileSync(join(REPO, rel), 'utf8'),
-    gitShow: (rel) => gitShowHead(REPO, rel),
+    gitShow: (rel) => gitShowAt(REPO, base, rel),
     notes: collectNotes(REPO),
   })
   if (r.findings.length > 0) {
     for (const f of r.findings) console.error(f)
-    console.error(`baseline-note 未通过：${r.findings.length} 份 baseline 有变更但无说明（变更 ${r.changed}/${r.checked} 份；在 docs/devworkflows/<任务>/gate-record.md 写明该 id）`)
+    console.error(`baseline-note 未通过：${r.findings.length} 份 baseline 相对 ${base} 有变更但无说明（变更 ${r.changed}/${r.checked} 份；在 docs/devworkflows/<任务>/gate-record.md 写明该 id）`)
     return 1
   }
-  console.log(`baseline-note ok（${r.checked} 份 baseline / ${r.changed} 份有变更且均有说明）`)
+  console.log(`baseline-note ok（${r.checked} 份 baseline / 相对 ${base} 变更 ${r.changed} 份且均有说明）`)
   return 0
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = main()
+  process.exitCode = main(process.argv.slice(2))
 }

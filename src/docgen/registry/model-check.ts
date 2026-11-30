@@ -1,6 +1,6 @@
 // 注册表单向核对（spec §5）：未知类型 / 未知节点 / 未知布局。
 // 只读 kind 声明与模型的结构键，不判算子语义与值形态（那是各校验体的活）。
-// 三个码都是业务失败（exit 1，见 cli/exitCodes.ts）；扫描顺序固定，输出可复现。
+// 三个码（UNKNOWN_TYPE / UNKNOWN_NODE / UNKNOWN_SECTION）都是业务失败（exit 1，见 cli/exitCodes.ts）；扫描顺序固定，输出可复现。
 
 /** kind 声明的最小面：本模块只读类型表、段表与布局 */
 interface KindType { typeName: string }
@@ -43,14 +43,14 @@ function checkLayout(kind: KindLike, type: string, out: string[]): void {
   // 类型本身未注册时由 UNKNOWN_TYPE 报，这里不重复报一遍布局
   try { sections = kind.layout(type) } catch { return }
   for (const s of sections) {
-    if (!kind.sections || !(s in kind.sections)) out.push(`MissingComponentData:${s}`)
+    if (!kind.sections || !(s in kind.sections)) out.push(`UNKNOWN_SECTION:${s}`)
   }
 }
 
 /**
  * 未知项核对：显式 `modelType` 不在类型表 → `UNKNOWN_TYPE:<type>`；
- * rule 条件节点出现未登记键 → `UNKNOWN_NODE:<path>:<key>`；布局指向未注册段 → `MissingComponentData:<section>`。
- * agent 的顶层键由 `UNKNOWN_KEY` 管（types/base.ts 的 fields 白名单），这里不重复判。
+ * rule 条件节点出现未登记键 → `UNKNOWN_NODE:<path>:<key>`；布局指向未注册段 → `UNKNOWN_SECTION:<section>`。
+ * agent 的顶层键由 `UNKNOWN_KEY` 管（verify/checks.ts 的 fields 白名单），这里不重复判。
  */
 export function assertKnownModel(kind: KindLike, model: Record<string, unknown>): string[] {
   const out: string[] = []

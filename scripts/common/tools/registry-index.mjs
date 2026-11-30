@@ -35,19 +35,17 @@ export function emptyFamilies(idx) {
 }
 
 /**
- * 三方差集（spec §3）：`used`（实际用到）/ `discovered`（源表扫出）/ `registered`（索引文件）。
- * - used 有、registered 无 → MISSING_IN_REGISTRY（用了未登记）
- * - registered 有、discovered 无 → MISSING_IN_DISCOVERY（索引里有源表没有的）
+ * 双方差集（spec §3）：`used`（实际用到）/ `discovered`（源表扫出的索引条目）。
+ * - used 有、discovered 无 → MISSING_IN_REGISTRY（用了未登记）
  * - discovered 有、used 无 → UNUSED（警告，不红）
+ * 索引与源表不一致（含「索引里有源表没有的」）已由 `INDEX_STALE` 在比对阶段拦下，这里不再重复判。
  * 只在 operator 家族上做（其余家族的 id 与算子不同域）。
  */
-export function reconcile({ discovered, registered, used }) {
+export function reconcile({ discovered, used }) {
   const errs = []
   const warns = []
-  const reg = new Set(registered)
   const disc = new Set(discovered)
-  for (const id of used) if (!reg.has(id)) errs.push(`MISSING_IN_REGISTRY:${id}`)
-  for (const id of reg) if (!disc.has(id)) errs.push(`MISSING_IN_DISCOVERY:${id}`)
+  for (const id of used) if (!disc.has(id)) errs.push(`MISSING_IN_REGISTRY:${id}`)
   for (const id of disc) if (!used.includes(id)) warns.push(`UNUSED:${id}`)
   return { errs, warns }
 }
@@ -120,7 +118,7 @@ function main(argv) {
   }
   if (empty.length > 0) return 1
 
-  // 三方差集：只在给了 --used 时比（生产默认 = 自洽，不引入后门）
+  // 双方差集：只在给了 --used 时比（生产默认 = 自洽，不引入后门）
   if (args.used) {
     let usedIds
     try {
@@ -131,8 +129,7 @@ function main(argv) {
       return 2
     }
     const discovered = idx.families.operator.entries.map((e) => e.id)
-    const registered = JSON.parse(actual).families.operator.entries.map((e) => e.id)
-    const { errs, warns } = reconcile({ discovered, registered, used: usedIds })
+    const { errs, warns } = reconcile({ discovered, used: usedIds })
     for (const w of warns) console.error(w)
     if (errs.length > 0) {
       for (const e of errs) console.error(e)

@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { loadDefinitions, validateDefinitions } from '../../../src/docgen/models/shared/definitions.ts'
+import { isProseSentence } from '../../../src/docgen/models/shared/prose.ts'
 import { kind as ruleKind } from '../../../src/docgen/models/rules/kind.ts'
 import { kind as agentKind } from '../../../src/docgen/models/agents/kind.ts'
 import { assertKnownModel } from '../../../src/docgen/registry/model-check.ts'
@@ -13,8 +14,7 @@ import { reconcile } from '../tools/output-reconcile.mjs'
 import { loadWaivers, applyWaivers } from './check-waivers.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
-const SENTENCE_END = /[。！？]/
-const PREDICATE = /不算|只许|除非|已满足|已查到|任一|全部满足|必须|不得|应当|可以|如果|需要|要求|禁止|不合格|不得|符合/
+// 整句判据的唯一实现在 `shared/prose.ts`（脚本与校验层不各写一套检测器）
 
 /** 单值扫描：返回全部 `PROSE_VALUE:<path>`（不读文件系统） */
 export function scanValue(value, path = '$') {
@@ -25,7 +25,7 @@ export function scanValue(value, path = '$') {
 
 function walk(v, p, out) {
   if (typeof v === 'string') {
-    if (SENTENCE_END.test(v) && PREDICATE.test(v)) out.push(`PROSE_VALUE:${p}`)
+    if (isProseSentence(v)) out.push(`PROSE_VALUE:${p}`)
     return
   }
   if (Array.isArray(v)) {
