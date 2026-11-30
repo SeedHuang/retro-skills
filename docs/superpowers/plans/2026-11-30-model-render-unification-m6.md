@@ -154,6 +154,8 @@ git commit -m "feat: validate clause connectors and prose"
 
 ## Task 3: rule 接入 clause（试点，输出可改）
 
+> 状态：Step 1–3、5 已完成（2026-11-30）；试点改为测试夹具，未改生产规则（避免为试点降低正文质量），输出不变；测试 2/2，`rules:check` / `rules:gate` / 全量 `check` exit 0；Step 4 未执行、Step 6 未提交。
+
 **Files:**
 - Modify: `src/docgen/models/rules/types/schema.ts`
 - Modify: `src/docgen/models/rules/render/body.ts`

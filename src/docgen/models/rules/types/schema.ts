@@ -2,6 +2,8 @@
 // 这是数据的唯一语义（基类）：判定实现只有这一份，任何解释器只消费、不定义判据
 // 判据与测试分离：rule json 只装判据，cases 在 <id>.testcase.json
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
+import { renderClause, validateClause, type Clause } from '../../shared/clause.ts'
+
 export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing']
 export const RULE_MIN_CHARS = 100
 export const RULE_MAX_CHARS = 700
@@ -50,6 +52,7 @@ interface CondNode {
   precedence?: string
   probe?: Probe
   gloss?: Gloss[]
+  clause?: Clause
 }
 
 /** 术语解释（gloss）：文案由结构派生，义务编号由所在位置给出 */
@@ -304,6 +307,7 @@ export function renderTrigger(rule: Rule): string {
 }
 
 function renderNode(node: CondNode): string {
+  if (node.clause) return renderClause(node.clause, { renderNode: (n) => renderNode(n as unknown as CondNode) })
   if (isCombo(node)) {
     if (node.not !== undefined) return `不得（${isCombo(node.not) ? renderNode(node.not) : renderNode(node.not)}）`
     const type = comboTypeOf(node)
@@ -317,7 +321,9 @@ function renderNode(node: CondNode): string {
 export function renderObligation(node: CondNode, index: number): string {
   const label = node.label ?? ''
   let line: string
-  if (isCombo(node)) {
+  if (node.clause) {
+    line = `${label}：${renderClause(node.clause, { renderNode: (n) => renderNode(n as unknown as CondNode) })}`
+  } else if (isCombo(node)) {
     line = `${label}（${renderComboBody(node)}）`
   } else {
     line = `${label}：${renderProbeSegment(node.probe)}${PREDICATE[node.op as string](node)}`
@@ -371,6 +377,9 @@ function walkCond(node: CondNode, where: string, depth: number, out: Finding[], 
   if (typeof node !== 'object' || node === null || Array.isArray(node)) {
     out.push({ code: 'Schema', message: `${where} 必须是对象` })
     return
+  }
+  if (node.clause !== undefined) {
+    for (const message of validateClause(node.clause, `${where}.clause`)) out.push({ code: 'Schema', message })
   }
   if (node.always === true) return
   const keys = comboKeysOf(node)
