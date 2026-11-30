@@ -4,24 +4,10 @@ import { writeScopes } from '../../../builders/agents/policy/definitions/writeSc
 import { renderAuthority, renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
+import { AGENT_OPS, type Observable, type AgentOpCtx } from '../../shared/operators.ts'
 
 // ── 类型面：只描述 agent 模型 / 共享层的形状（数据来自 jsons/*.json 与 _shared.json），渲染文案一字不动 ──
-/** 观测点（observable / slot / guard）：`op` 决定读哪些参数；`op` + `ofRef` 由基础模型强制齐备 */
-interface Observable {
-  [key: string]: unknown
-  op: string
-  ofRef: string
-  field?: string
-  left?: string
-  right?: string
-  value?: number | string
-  by?: string
-  byLabel?: string
-  carries?: string
-  hint?: string
-  pattern?: string
-  then?: Observable
-}
+/** 观测点（observable / slot / guard）：接口定义已迁 `shared/operators.ts`（与算子表同源） */
 
 /** 记录形态字段（`records[*].shape`） */
 interface ShapeField {
@@ -324,7 +310,6 @@ interface Helpers {
   timingText: string
   seatDesc: string
   tools: string[]
-  OP: Record<string, (o: Observable) => string>
 }
 
 // 索引视图：三张表的键在数据侧是字面量，运行期按席 slug / 档名 / scope 名（字符串）取用
@@ -354,32 +339,10 @@ export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
   }
   const recLabel = (id: string) => R[id]?.label || id
 
-  const OP: Record<string, (o: Observable) => string> = {
-    fieldNonEmpty: (o) => `${fieldLabel(o.ofRef, o.field)}非空`,
-    fieldEmpty: (o) => `${fieldLabel(o.ofRef, o.field)}为空`,
-    fieldEnumIn: (o) => `${fieldLabel(o.ofRef, o.field)}取值`,
-    fieldsEq: (o) => `${fieldLabel(o.ofRef, o.left)} = ${fieldLabel(o.ofRef, o.right)}`,
-    eachCarries: (o) => cn(recLabel(o.ofRef), `各带${fieldLabel(o.ofRef, o.carries)}`),
-    allExist: (o) => `${o.field ? fieldLabel(o.ofRef, o.field) : recLabel(o.ofRef)}全在`,
-    coversAll: (o) => `${fieldLabel(o.ofRef, o.field)}覆盖必填`,
-    setSubset: (o) => `${fieldLabel(o.ofRef, o.field)}全部在本轮清单`,
-    lineExists: (o) => (o.ofRef === 'allPass' ? '该行必须存在' : cn(recLabel(o.ofRef), '行存在')),
-    lineAbsent: (o) => cn(recLabel(o.ofRef), '无声明行'),
-    quoteInLine: (o) => cn(recLabel(o.ofRef), '摘句行号'),
-    countGte: (o) => cn(recLabel(o.ofRef), ` 计数 ≥ ${o.value}`),
-    distinctGte: (o) => cn(recLabel(o.ofRef), ` 来自 ≥ ${o.value} 个不同${o.byLabel || o.by}`),
-    whenEq: (o) => `${fieldLabel(o.ofRef, o.field)} = ${o.value} 时${o.then ? `，${renderObs(o.then)}` : ''}`,
-    whenEmpty: (o) => cn(recLabel(o.ofRef), `为空时，${o.then ? renderObs(o.then) : ''}`),
-    eachHas: (o) => `${fieldLabel(o.ofRef, o.field)}每项含 ${o.hint || o.pattern}`,
-    fieldMissing: (o) => `${fieldLabel(o.ofRef, o.field)}缺项`,
-    fieldNeq: (o) => `${fieldLabel(o.ofRef, o.left)} ≠ ${fieldLabel(o.ofRef, o.right)}`,
-    fieldTrue: (o) => `${fieldLabel(o.ofRef, o.field)}为真`,
-    fieldNotIn: (o) => `${fieldLabel(o.ofRef, o.field)}取值越界`,
-    textMatches: (o) => cn(recLabel(o.ofRef), ' 出现评审结论词'),
-    refExists: (o) => `${fieldLabel(o.ofRef, o.field)}存在`,
-  }
-  // 未注册算子：渲染不抛错、也不把代号写进产物（代号泄漏由校验层的 UNKNOWN_OPERATOR 报）
-  const renderObs = (o: Observable): string => (OP[o.op] ? OP[o.op](o) : '')
+  // 观测点渲染算子已迁 `shared/operators.ts`（唯一登记处）；这里只提供上下文（字段名解析 + 递归渲染）。
+  // 未注册算子：渲染不抛错、也不把代号写进产物（代号泄漏由校验层的 UNKNOWN_OPERATOR 报）。
+  const ctx: AgentOpCtx = { fieldLabel, recLabel, renderObs: (o) => renderObs(o) }
+  const renderObs = (o: Observable): string => (AGENT_OPS[o.op] ? AGENT_OPS[o.op](o, ctx) : '')
 
   const ACTION: Record<string, string> = { verify: '核对', recount: '复算', spotCheck: '抽查', replay: '重放', compare: '比对' }
   const renderCriterion = (c: CriterionView): string => {
@@ -431,7 +394,7 @@ export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
 
   const tools = TIER_TABLE[M.seat.tier] || []
 
-  return { R, F, fieldLabel, recLabel, cn, renderObs, renderCriterion, judgeOf, renderRule, timingText, seatDesc, tools, OP }
+  return { R, F, fieldLabel, recLabel, cn, renderObs, renderCriterion, judgeOf, renderRule, timingText, seatDesc, tools }
 }
 
 export const sections = {

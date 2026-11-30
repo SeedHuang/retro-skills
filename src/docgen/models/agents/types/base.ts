@@ -130,6 +130,10 @@ export class BaseModel {
 
   static validate(obj: ModelNode): string[] {
     const errs = []
+    // 未知键（spec §5 / TC-07）：顶层键必须在 fields 里登记过，否则不得静默忽略
+    for (const k of Object.keys(obj)) {
+      if (!(k in this.fields)) errs.push(`UNKNOWN_KEY:${k}`)
+    }
     for (const [k, [type, required]] of Object.entries(this.fields)) {
       if (!(k in obj)) {
         if (required) errs.push(`MISSING:${k}`)

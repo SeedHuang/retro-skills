@@ -1,0 +1,136 @@
+// 值形态检查（spec §5「值里有整句」→ PROSE_VALUE）：只认形态，不按键名放行。
+// 判据：字符串叶子含句末标点（。！？）且含谓语/情态词 → 整句。
+// 单独一个句号（如「停手。」）不判：那是短语，不是把判据复述成句。
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
+import { loadDefinitions, validateDefinitions } from '../../../src/docgen/models/shared/definitions.ts'
+import { kind as ruleKind } from '../../../src/docgen/models/rules/kind.ts'
+import { kind as agentKind } from '../../../src/docgen/models/agents/kind.ts'
+import { assertKnownModel } from '../../../src/docgen/registry/model-check.ts'
+import { publishedIds } from '../../../src/docgen/infra/artifacts.ts'
+import { reconcile } from '../tools/output-reconcile.mjs'
+import { loadWaivers, applyWaivers } from './check-waivers.mjs'
+import { REPO } from '../lib/repo-root.mjs'
+
+const SENTENCE_END = /[。！？]/
+const PREDICATE = /不算|只许|除非|已满足|已查到|任一|全部满足|必须|不得|应当|可以|如果|需要|要求|禁止|不合格|不得|符合/
+
+/** 单值扫描：返回全部 `PROSE_VALUE:<path>`（不读文件系统） */
+export function scanValue(value, path = '$') {
+  const out = []
+  walk(value, path, out)
+  return out
+}
+
+function walk(v, p, out) {
+  if (typeof v === 'string') {
+    if (SENTENCE_END.test(v) && PREDICATE.test(v)) out.push(`PROSE_VALUE:${p}`)
+    return
+  }
+  if (Array.isArray(v)) {
+    v.forEach((x, i) => walk(x, `${p}[${i}]`, out))
+    return
+  }
+  if (v && typeof v === 'object') {
+    for (const [k, x] of Object.entries(v)) {
+      // pattern 是正则字面量（可含句末标点字符），不是散文
+      if (k === 'pattern') continue
+      walk(x, `${p}.${k}`, out)
+    }
+  }
+}
+
+const MODEL_ROOTS = ['data/docgen/models/rules/jsons', 'data/docgen/models/agents/jsons']
+
+/** 模型根 → kind 声明：未知类型/节点/布局的核对要用它 */
+const MODEL_KINDS = { 'data/docgen/models/rules/jsons': ruleKind, 'data/docgen/models/agents/jsons': agentKind }
+
+/** 扫全部模型文件（nested `jsons/<id>/index.json`）：值形态 + 未知类型/节点/布局 */
+export function scanModels(root = REPO) {
+  const findings = []
+  let scanned = 0
+  for (const rel of MODEL_ROOTS) {
+    const dir = join(root, rel)
+    if (!existsSync(dir)) continue
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue
+      const file = join(dir, e.name, 'index.json')
+      if (!existsSync(file)) continue
+      scanned += 1
+      const model = JSON.parse(readFileSync(file, 'utf8'))
+      const where = file.replace(root, '').replace(/\\/g, '/')
+      for (const f of scanValue(model, `$${e.name}`)) findings.push(`${where}: ${f}`)
+      for (const f of assertKnownModel(MODEL_KINDS[rel], model)) findings.push(`${where}: ${f}`)
+    }
+  }
+  return { findings, scanned }
+}
+
+/** 产物差集（spec §5 模型与产物不一致）：注册模型清单 vs 盘上产物，双向比对 */
+export function scanOutputs(root = REPO) {
+  const findings = []
+  let scanned = 0
+  for (const k of [ruleKind, agentKind]) {
+    const ids = publishedIds(k)
+    const dir = join(root, k.artifacts.dir)
+    const files = existsSync(dir)
+      ? readdirSync(dir).filter((n) => n.endsWith(k.artifacts.ext)).map((n) => basename(n, k.artifacts.ext))
+      : []
+    scanned += files.length
+    findings.push(...reconcile(ids, files))
+  }
+  return { findings, scanned }
+}
+
+/** 被引用的定义 id：扫 rule 模型里 `assert[*].gloss[*].ref`（gloss 也可用 `id` 形式） */
+export function collectDefinitionRefs(root = REPO) {
+  const refs = []
+  for (const rel of MODEL_ROOTS) {
+    const dir = join(root, rel)
+    if (!existsSync(dir)) continue
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue
+      const file = join(dir, e.name, 'index.json')
+      if (!existsSync(file)) continue
+      const model = JSON.parse(readFileSync(file, 'utf8'))
+      for (const a of Array.isArray(model.assert) ? model.assert : []) {
+        for (const g of Array.isArray(a?.gloss) ? a.gloss : []) {
+          if (typeof g?.ref === 'string' && g.ref.trim() !== '') refs.push(g.ref)
+        }
+      }
+    }
+  }
+  return refs
+}
+
+function main() {
+  const r = scanModels(REPO)
+  if (r.scanned === 0) {
+    console.error('check-model-values 扫描 0 个模型（判据失能）')
+    return 1
+  }
+
+  // 定义四条门（spec §5）：悬空 / 孤儿 / 重复 / 过期。数据为空时自然全过，不误报。
+  const { defs, fingerprints } = loadDefinitions(REPO)
+  const defFindings = validateDefinitions(defs, collectDefinitionRefs(REPO), fingerprints)
+
+  // 产物差集（spec §5）：注册模型与盘上产物不一致即红
+  const out = scanOutputs(REPO)
+
+  // 豁免（spec §5）：只有「三要素齐且未过期」的登记能摘掉 finding；过期条目由 check-waivers 负责报红
+  const raw = [...r.findings, ...defFindings, ...out.findings]
+  const all = applyWaivers(raw, loadWaivers(REPO) ?? [])
+
+  if (all.length > 0) {
+    for (const f of all) console.error(f)
+    console.error(`check-model-values 未通过：${all.length} 处（值形态与未知项 ${r.findings.length} / 定义门 ${defFindings.length} / 产物差集 ${out.findings.length} / 已豁免 ${raw.length - all.length}）`)
+    return 1
+  }
+  console.log(`check-model-values ok（${r.scanned} 个模型 / 定义 ${defs.length} 条 / 产物 ${out.scanned} 件）`)
+  return 0
+}
+
+if (isMainModule(import.meta.url)) {
+  process.exitCode = main()
+}

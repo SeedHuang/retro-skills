@@ -1,6 +1,6 @@
 // infra/render.mjs —— 段装配 → Block[] → 文本（spec §4.3）
 // 不补尾换行（D5）；段返回非数组直接 InvalidArgs，未知类型直接失败（不兜底）。
-import { loadModel, loadShared } from './load.ts'
+import { loadModel, loadShared, readJson, expandModel } from './load.ts'
 import { detect } from './types.ts'
 import { renderBlocks, type Block } from '@seedhuang/retro-skills-utils/markdown'
 
@@ -27,14 +27,16 @@ function fail(code: string, message: string | undefined, exitCode: number): Rend
   return e
 }
 
-export function renderModel<MV extends Record<string, unknown>, SV extends Record<string, unknown>, HV>(kind: KindDecl<MV, SV, HV>, id: string) {
-  // 盘上 json / 共享层即本 kind 的两面视图：形状由领域侧的段函数与辅助声明，本模块不读其内部
-  const M = loadModel(kind, id) as MV
+/** 单条装配路径：模型 / 共享层已就位，这里只判类型、按 layout 跑段、收 Block[] */
+function assemble<MV extends Record<string, unknown>, SV extends Record<string, unknown>, HV>(
+  kind: KindDecl<MV, SV, HV>,
+  M: MV,
+  shared: SV,
+) {
   const { type, findings } = detect(kind, M)
   if (type === null) throw fail(findings[0].code, findings[0].message, 1)
 
   const names = kind.layout(type)
-  const shared = loadShared(kind) as SV
   // 无 makeHelpers 的 kind 其段函数不读辅助（运行期仍原样传 `{}`，与改造前同形）
   const h = kind.makeHelpers ? kind.makeHelpers(M, shared) : ({} as HV)
   const blocks: Block[] = []
@@ -47,6 +49,28 @@ export function renderModel<MV extends Record<string, unknown>, SV extends Recor
   }
   const text = renderBlocks(blocks)
   return { type, text, lines: text.split('\n').length }
+}
+
+export function renderModel<MV extends Record<string, unknown>, SV extends Record<string, unknown>, HV>(kind: KindDecl<MV, SV, HV>, id: string) {
+  // 盘上 json / 共享层即本 kind 的两面视图：形状由领域侧的段函数与辅助声明，本模块不读其内部
+  const M = loadModel(kind, id) as MV
+  const shared = loadShared(kind) as SV
+  return assemble(kind, M, shared)
+}
+
+/**
+ * 按模型文件路径渲染（技能脚本入口）：模型可不在本 kind 的数据根下，`shared` 可覆盖共享层。
+ * 与 `renderModel(kind, id)` 共用同一条装配路径，两条入口对同一模型必须同字节。
+ */
+export function renderModelFrom<MV extends Record<string, unknown>, SV extends Record<string, unknown>, HV>(
+  kind: KindDecl<MV, SV, HV>,
+  { modelPath, shared }: { modelPath: string; shared?: Record<string, unknown> },
+) {
+  const own = readJson(modelPath)
+  const s = (shared ?? loadShared(kind)) as SV
+  // 展开走 `load.expandModel`（与 `loadModel` 同一缺省），领域侧收窄的入参在那里收口
+  const M = expandModel(kind as never, own, s as Record<string, unknown>) as MV
+  return assemble(kind, M, s)
 }
 
 export function renderText<MV extends Record<string, unknown>, SV extends Record<string, unknown>, HV>(kind: KindDecl<MV, SV, HV>, id: string) {

@@ -5,11 +5,23 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { BASELINE_RULES, agentPaths } from '../components/baseline.ts';
+import { pickReportedFinding } from '../../cli.ts';
 
 const CLI = 'src/docgen/builders/agents/cli.ts';
 // gate 打印的 baseline N/N 从两清单派生：正则由常量拼，只改字面量的写法下次加席必红
 const N = BASELINE_RULES.length + agentPaths().length;
 const run = (args: string[], env: Record<string, string> = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+
+// gate 只打一条 finding：根因码（未知算子 / 未登记键 / 整句）优先，泛化 ModelVerify 让位
+test('gate 报码：根因码优先于泛化 ModelVerify', () => {
+  const findings = [
+    { code: 'ModelVerify', message: 'senior-sdet: actionBad=sdet.input-space:verify' },
+    { code: 'UNKNOWN_OPERATOR', message: 'senior-sdet: unknownOp=checkCriteria.x.observable[0]:notAnOp' },
+  ];
+  assert.equal(pickReportedFinding(findings)?.code, 'UNKNOWN_OPERATOR');
+  assert.equal(pickReportedFinding([{ code: 'ModelVerify', message: 'x' }])?.code, 'ModelVerify');
+  assert.equal(pickReportedFinding([]), undefined);
+});
 
 // 共享库是 file: 依赖，副本仓也要能解析 render 兼容层。
 // 另带 `src/layout.ts`（产物目录单源，根由自身位置推导）：它在 cli.mjs 的 import 闭包里。

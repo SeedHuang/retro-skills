@@ -42,10 +42,12 @@ export const ALLOWLIST = [
   { file: 'scripts/rule-eval/eval/rule-report.mjs', rule: 'table-row-splice', reason: '数据行拼接；表头/分隔行在 report-template.md（静态模板）' },
 
   // sections.ts 的行级豁免：表格已由 tableLines 组件替换，以下为 bullet 列表与标题模板
-  { file: 'src/docgen/models/agents/render/sections.ts', line: 509, rule: 'bullet-splice', reason: '冲突 case bullet 项，非表格（表格已迁 tableLines）' },
-  { file: 'src/docgen/models/agents/render/sections.ts', line: 542, rule: 'bullet-splice', reason: 'outputFormat 校验 bullet 项，非表格' },
-  { file: 'src/docgen/models/agents/render/sections.ts', line: 543, rule: 'heading-splice', reason: 'outputFormat 标题模板，非表格' },
-  { file: 'src/docgen/models/agents/render/sections.ts', line: 550, rule: 'bullet-splice', reason: '产出列表 bullet 项，非表格' },
+  { file: 'src/docgen/models/agents/render/sections.ts', line: 472, rule: 'bullet-splice', reason: '冲突 case bullet 项，非表格（表格已迁 tableLines）' },
+  { file: 'src/docgen/models/agents/render/sections.ts', line: 505, rule: 'bullet-splice', reason: 'outputFormat 校验 bullet 项，非表格' },
+  { file: 'src/docgen/models/agents/render/sections.ts', line: 506, rule: 'heading-splice', reason: 'outputFormat 标题模板，非表格' },
+  { file: 'src/docgen/models/agents/render/sections.ts', line: 513, rule: 'bullet-splice', reason: '产出列表 bullet 项，非表格' },
+  // operators.ts：`gt` / `gte` 的渲染标签是比较符（`>` / `>=`），非 Markdown 引用
+  { file: 'src/docgen/models/shared/operators.ts', rule: 'quote-splice', reason: '判据标签里的比较符（`>` / `>=`），非 Markdown 引用' },
 ]
 
 // dist 是 tsc 产物（gitignored）：`.d.ts` 也会落在这里，扫进来只会拿生成物判红

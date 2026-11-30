@@ -1,0 +1,116 @@
+[
+    {
+        "kind":  "agent",
+        "id":  "detective-observer",
+        "sha256":  "2658C7A40CA5501172AC54EFF44A74B31F605DCEB10EDCB3B039F0E461903D77",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "evidence-reader",
+        "sha256":  "C9C2589A1FE2EA24487B0ABC6AA194336D38D790BD932454BBFB098913B7740C",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "respondent-architect",
+        "sha256":  "50BBA27A9DB4E28FDC4CA7D69EBC99619B1B5B3A3676FC5A236F1DF937E87E4E",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "respondent-dev",
+        "sha256":  "B4CAE98CC8075D88AD29685F08E710D9F0658DF17F86E24A747435A1B47BB406",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-actuary",
+        "sha256":  "43BA0D3B125BA73885F7D9EAD45C253CA633F460F4348E5CDE8740BBEB2D1D1B",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-ai",
+        "sha256":  "7078580B54597D8EDA6108CCEC6EECC3D009FC48BD73E7D3DD7F37030007556D",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-audit",
+        "sha256":  "CB8D4312905007D17ED912B870B878847DFFCE895867DBD9BF0BF0869D640D24",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-backend",
+        "sha256":  "D1F51A01950A2DF3A93F72BD1A86CFDBBD8F365E56D97543131C8540FBE5F256",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-frontend",
+        "sha256":  "C02BE14F1CB3B0A30D1C278CD0EA20AB9B29D72DB3DBB14E1DEAFFDE74D9F5C4",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-interaction",
+        "sha256":  "EBDE7C14F789328837B19679C8EC172C84CF007F94A1E111F81E9615C35A296D",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-ops",
+        "sha256":  "B92E39071D503A21AC6B5800F1F734AE2865A2983E4F34D781D30D39887EEC31",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-product",
+        "sha256":  "5D355B49CC5FE0E68FD90B16A6973453469213088EAF37440B72E117B7213282",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-qa",
+        "sha256":  "86CD1720963CC25A510BADB0903B7597A0740C0078B4AD005E05108AA08D7109",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-reader",
+        "sha256":  "AA2BE9818EE7ACF9266B60B6C7E73008452E7EE20B5EC82CAF7DC62CCF2FEC27",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-security",
+        "sha256":  "E2A4C73B649CC57940586AE0245BEBC30CB31AD7295B184EFB126AD52012D346",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "reviewer-ui",
+        "sha256":  "FABFE4E9B34CFCDDD581207548C7C02FFC268DA376F23C493D383FE909CD60B5",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "senior-sdet",
+        "sha256":  "34EDE72CD06A0463A95AD068DF6AB15E56661898D2D56CD0183D95EE615C346C",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "agent",
+        "id":  "speaker",
+        "sha256":  "5C00764D6C05891A244E0CD4D47233BC852310F48C1064AF75455A4D988330BA",
+        "command":  "npm run agents:baseline:check"
+    },
+    {
+        "kind":  "rule",
+        "id":  "evidence-before-conclusion",
+        "sha256":  "C6A89826FC92E1872CE041C3680D6088454F4297A4E2926E14AF7010B06C98E7",
+        "command":  "npm run rules:baseline:check"
+    }
+]

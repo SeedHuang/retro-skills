@@ -6,6 +6,7 @@ import { tierOfCapabilities, TIERS } from '../../../builders/agents/policy/defin
 import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
 import { BaseModel } from '../types/base.ts'
+import { assertKnownOps } from './operators.ts'
 import { expand, shared as defaultShared, skillsRoot } from './expand.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -333,13 +334,7 @@ const ACTION_OPS: Record<string, string[]> = {
   compare: ['fieldsEq', 'quoteInLine', 'setSubset'],
 }
 
-// 观测算子全集（spec §5「未知算子 → UNKNOWN_OPERATOR」）：与 render/sections.ts 的 `OP` 表同域。
-// 新增算子必须在两处同时登记：渲染侧给文案，本表给校验放行；只登记一处即一侧红。
-export const KNOWN_OPS = new Set([
-  'fieldNonEmpty', 'fieldEmpty', 'fieldEnumIn', 'fieldsEq', 'eachCarries', 'allExist', 'coversAll',
-  'setSubset', 'lineExists', 'lineAbsent', 'quoteInLine', 'countGte', 'distinctGte', 'whenEq',
-  'whenEmpty', 'eachHas', 'fieldMissing', 'fieldNeq', 'fieldTrue', 'fieldNotIn', 'textMatches', 'refExists',
-])
+// 观测算子全集已由 `shared/operators.ts` 的 `AGENT_OPS` 承载（渲染与登记同源，不再另存一份 id 列表）。
 
 const TITLE_ASSERT: Record<string, string[]> = {
   可复算: ['quoteInLine', 'lineExists'],
@@ -482,19 +477,9 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
     if (req.length && !(c.observable || []).some((o) => req.includes(o.op))) actionBad.push(k + ':' + c.action)
   }
 
-  // 未注册算子（spec §5 / TC-12）：观测点里的 op 必须在 KNOWN_OPS 里，否则渲染侧静默产出空串
-  const unknownOp: string[] = []
-  for (const [k, c] of Object.entries(exp.checkCriteria || {})) {
-    (c.observable || []).forEach((o, i) => {
-      if (o?.op && !KNOWN_OPS.has(String(o.op))) unknownOp.push(`checkCriteria.${k}.observable[${i}]:${o.op}`)
-    })
-  }
-  for (const [k, p] of Object.entries(exp.predicates || {})) {
-    (p.slots || []).forEach((o, i) => {
-      if (o?.op && !KNOWN_OPS.has(String(o.op))) unknownOp.push(`predicates.${k}.slots[${i}]:${o.op}`)
-    })
-    if (p.guard?.op && !KNOWN_OPS.has(String(p.guard.op))) unknownOp.push(`predicates.${k}.guard:${p.guard.op}`)
-  }
+  // 未注册算子（spec §5 / TC-12）：登记检查的唯一实现在 `verify/operators.ts`，这里只并入报告。
+  // 去掉码前缀：报告层已按字段名 `unknownOp` 映射成 `UNKNOWN_OPERATOR` 码，消息里只留路径:算子
+  const unknownOp = assertKnownOps(exp as unknown as Record<string, unknown>).map((s) => s.replace(/^UNKNOWN_OPERATOR:/, ''))
 
   const outputTextHandwritten = (exp.outputFormat?.checks || []).filter((c) => 'text' in c).map((c) => c.id)
 

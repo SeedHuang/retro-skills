@@ -288,6 +288,13 @@ export function collectGate(): Finding[] {
 const BASELINE_CLASS = new Set(['BaselineDrift', 'UnregisteredHandwritten', 'DanglingBaselineEntry', 'EnvironmentEOL', 'InvalidBaseline', 'InvalidBaselinePath']);
 const PRIORITY = (d: Finding) => (BASELINE_CLASS.has(d.code) ? 0 : 1);
 
+// 报告用：根因码优先。未知算子 / 未登记键 / 整句是根因，泛化 ModelVerify（如 actionBad）常是它的连带结果；
+// gate 只打一条 finding，先给根因才让人知道该改哪。
+const ROOT_CAUSE_CODES = new Set(['UNKNOWN_OPERATOR', 'UNKNOWN_KEY', 'PROSE_VALUE']);
+export function pickReportedFinding(findings: Finding[]): Finding | undefined {
+  return findings.find((f) => ROOT_CAUSE_CODES.has(f.code ?? '')) ?? findings[0];
+}
+
 export function gateChecks() {
   // 模型语义校验（P5 新基线）：18 席逐一过 verify（与 `verify-models.mjs` 同一判据），失败即停；
   // 不再读旧 `PREDICATES` / `validatePredicates`（随 card-model 退场）。
@@ -366,7 +373,8 @@ export function cmdGate(args: GateArgs = {}) {
     return exit;
   }
   if (exit !== 0) {
-    const first = findings[0];
+    const first = pickReportedFinding(findings);
+    if (!first) return exit;
     const code = first.code ?? 'Mismatch';
     const msg = first.message && first.message !== code ? first.message : (first.path ?? '产物漂移');
     process.stderr.write(`${code}: ${msg}\n`);

@@ -1,0 +1,82 @@
+// 豁免登记检查（spec §3.2 / §5）：`data/docgen/registry/waivers.json`。
+// 判据：六字段齐（id、rule、file、reason、owner、expiresAt）；过期即红（spec §5「豁免必须带 reason、owner、期限；过期即红」）。
+// applyWaivers 只让「三要素齐且未过期」的条目生效：过期/缺件的豁免不得吞掉 finding。
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
+import { REPO } from '../lib/repo-root.mjs'
+
+/** 豁免登记路径（相对仓库根） */
+export const WAIVERS_PATH = 'data/docgen/registry/waivers.json'
+
+/** 生效三要素：三缺一或过期都不生效 */
+const LIVE_FIELDS = ['owner', 'reason', 'expiresAt']
+
+/** 登记完整性六字段（spec §3.2） */
+const ALL_FIELDS = ['id', 'rule', 'file', 'reason', 'owner', 'expiresAt']
+
+const filled = (v) => typeof v === 'string' && v.trim() !== ''
+
+/** 日期是否已过（只比到天；非法日期视为缺失） */
+function expired(expiresAt) {
+  if (!filled(expiresAt)) return false
+  const t = Date.parse(expiresAt)
+  if (Number.isNaN(t)) return false
+  return t < Date.now()
+}
+
+/**
+ * 登记侧核对：返回 `WAIVER_INCOMPLETE:<id>` / `WAIVER_EXPIRED:<id>`（不读文件系统）。
+ * 空清单 → []（豁免本来就是例外通道，没有条目是常态）。
+ */
+export function scanWaivers(waivers) {
+  const out = []
+  for (const [i, w] of (Array.isArray(waivers) ? waivers : []).entries()) {
+    const id = filled(w?.id) ? w.id : '#' + i
+    const missing = ALL_FIELDS.filter((k) => !filled(w?.[k]))
+    if (!filled(w?.expiresAt) || Number.isNaN(Date.parse(w?.expiresAt ?? ''))) missing.push('expiresAt')
+    if (missing.length > 0) out.push(`WAIVER_INCOMPLETE:${id}（缺 ${[...new Set(missing)].join('、')}）`)
+    if (expired(w?.expiresAt)) out.push(`WAIVER_EXPIRED:${id}（${w.expiresAt}）`)
+  }
+  return out
+}
+
+/** 生效判定：三要素齐且未过期 */
+const live = (w) => LIVE_FIELDS.every((k) => filled(w?.[k])) && !Number.isNaN(Date.parse(w.expiresAt)) && !expired(w.expiresAt)
+
+/**
+ * 过滤 finding：命中的生效豁免被移除。
+ * 命中 = 字符串相等，或 finding 以 `<id>:` 开头（`UNKNOWN_KEY:a` 可豁免 `UNKNOWN_KEY:a:<detail>`）。
+ */
+export function applyWaivers(findings, waivers) {
+  const ids = (Array.isArray(waivers) ? waivers : []).filter(live).map((w) => w.id)
+  return findings.filter((f) => !ids.some((id) => f === id || String(f).startsWith(`${id}:`)))
+}
+
+/** 读登记文件：顶层可为数组或 `{ waivers: [] }`；缺文件返回 null（由 main 判红） */
+export function loadWaivers(root = REPO) {
+  const p = join(root, WAIVERS_PATH)
+  if (!existsSync(p)) return null
+  const json = JSON.parse(readFileSync(p, 'utf8'))
+  return Array.isArray(json) ? json : (json?.waivers ?? [])
+}
+
+function main() {
+  const waivers = loadWaivers(REPO)
+  if (waivers === null) {
+    console.error(`check-waivers fail：缺 ${WAIVERS_PATH}（豁免通道必须有登记文件，不许静默缺省）`)
+    return 1
+  }
+  const findings = scanWaivers(waivers)
+  if (findings.length > 0) {
+    for (const f of findings) console.error(f)
+    console.error(`check-waivers 未通过：${findings.length} 处（${waivers.length} 条豁免）`)
+    return 1
+  }
+  console.log(`check-waivers ok（${waivers.length} 条豁免 / 0 过期）`)
+  return 0
+}
+
+if (isMainModule(import.meta.url)) {
+  process.exitCode = main()
+}

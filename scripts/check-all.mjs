@@ -43,6 +43,7 @@ let failed = false
   const missing = [
     [`${ARTIFACTS_DIR_NAME}/agents`, 'npm run agents:generate'],
     [`${ARTIFACTS_DIR_NAME}/rules`, 'npm run rules:generate'],
+    [`${ARTIFACTS_DIR_NAME}/registry`, 'npm run index:write'],
   ].filter(([rel]) => !existsSync(join(root, rel)))
   if (missing.length > 0) {
     for (const [rel, cmd] of missing) {
@@ -754,6 +755,14 @@ runCheck('skill-dir', 'common/checks/check-skill-dir-single-source.mjs', /^skill
 runCheck('markdown-generation', 'common/checks/check-markdown-generation.mjs', /^markdown-generation ok/)
 // 基线变更说明门（spec §5「基线漂移无说明」）：baseline 相对 HEAD 有变更，就必须在 gate-record 写明该 id
 runCheck('baseline-note', 'common/checks/check-baseline-note.mjs', /^baseline-note ok/)
+// 索引新鲜度（spec §3 / §4）：索引与源表不一致 / 缺文件 / 空家族都红
+runCheck('registry-index', 'common/tools/registry-index.mjs', /^index ok/, ['--check'])
+// 值形态（spec §5 整句散文）+ 未知类型/节点/布局 + 产物差集：模型契约的静态面
+runCheck('model-values', 'common/checks/check-model-values.mjs', /^check-model-values ok/)
+// 豁免登记（spec §3.2 / §5）：六字段齐 + 未过期，缺件或过期即红
+runCheck('waivers', 'common/checks/check-waivers.mjs', /^check-waivers ok/)
+// 技能单一来源（spec §5）：跨技能复制判据 / 悬空指针 / 术语未登记
+runCheck('skill-single-source', 'common/checks/check-skill-single-source.mjs', /^check-skill-single-source ok/)
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 // 布局守卫（spec §6.2）：旧目录复活 / 跨 skill 私有 import / common 反向依赖 / 层级推根 一律红

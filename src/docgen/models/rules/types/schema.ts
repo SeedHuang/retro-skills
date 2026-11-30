@@ -4,6 +4,7 @@
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
 import { renderClause, validateClause, type Clause } from '../../shared/clause.ts'
 import { isProseValue } from '../../shared/prose.ts'
+import { RULE_OPS, type OpSpec } from '../../shared/operators.ts'
 
 export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing']
 export const RULE_MIN_CHARS = 100
@@ -107,12 +108,6 @@ interface Rule {
   landing?: Landing
 }
 
-/** 算子：`label` 只服务触发条件的紧凑渲染，`fn` 是判定语义（唯一实现；`input` 供算子按需取整份输入） */
-interface OpSpec {
-  label: (a: CondNode) => string
-  fn: (v: unknown, a: CondNode, input?: Record<string, unknown>) => boolean
-}
-
 /** probe 种类：必填键 + take 取值域（manual 无 take） */
 interface ProbeKind { required: string[]; takes: string[] | null }
 
@@ -136,67 +131,8 @@ export function renderGloss(g: Gloss, obligationNo?: number): string {
 }
 
 const nonEmptyStrArr = (x: unknown): boolean => Array.isArray(x) && x.length > 0 && x.every((v) => typeof v === 'string' && v.trim() !== '')
-const norm = (x: unknown): string => String(x ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
-
-
-const num = (v: unknown): number => {
-  if (v === null || v === undefined) return NaN
-  if (typeof v === 'string' && v.trim() === '') return NaN
-  const n = Number(v)
-  return Number.isFinite(n) ? n : NaN
-}
-const cmp = (v: unknown, a: CondNode, ok: (n: number, x: number) => boolean): boolean => Number.isFinite(num(v)) && ok(num(v), a.value as number)
-
-// 18 个算子：fn 是判定语义（唯一实现），label 只服务触发条件的紧凑渲染
-export const OPS: Record<string, OpSpec> = {
-  eq: { label: (a) => `等于 ${JSON.stringify(a.value)}`, fn: (v, a) => v === a.value },
-  nonEmpty: { label: () => '非空', fn: (v) => String(v ?? '').trim() !== '' },
-  empty: { label: () => '为空', fn: (v) => String(v ?? '').trim() === '' },
-  containsAny: { label: (a) => `包含任一：${a.values!.join(' / ')}`, fn: (v, a) => a.values!.some((x) => String(v ?? '').includes(x)) },
-  notContains: { label: (a) => `不含任一：${a.values!.join(' / ')}`, fn: (v, a) => !a.values!.some((x) => String(v ?? '').includes(x)) },
-  startsWithAny: {
-    label: (a) => `以任一开头：${a.values!.join(' / ')}`,
-    fn: (v, a) => {
-      const s = norm(v)
-      return a.values!.some((x) => s.startsWith(norm(x)))
-    },
-  },
-  matches: { label: (a) => `匹配 ${a.pattern}`, fn: (v, a) => new RegExp(a.pattern!).test(String(v ?? '')) },
-  notMatches: { label: (a) => `不匹配 ${a.pattern}`, fn: (v, a) => !new RegExp(a.pattern!).test(String(v ?? '')) },
-  gt: { label: (a) => `> ${a.value}`, fn: (v, a) => cmp(v, a, (n, x) => n > x) },
-  gte: { label: (a) => `>= ${a.value}`, fn: (v, a) => cmp(v, a, (n, x) => n >= x) },
-  lt: { label: (a) => `< ${a.value}`, fn: (v, a) => cmp(v, a, (n, x) => n < x) },
-  lte: { label: (a) => `<= ${a.value}`, fn: (v, a) => cmp(v, a, (n, x) => n <= x) },
-  countEq: { label: (a) => `计数等于 ${a.value}`, fn: (v, a) => cmp(v, a, (n, x) => n === x) },
-  countLte: { label: (a) => `计数 <= ${a.value}`, fn: (v, a) => cmp(v, a, (n, x) => n <= x) },
-  countGte: { label: (a) => `计数 >= ${a.value}`, fn: (v, a) => cmp(v, a, (n, x) => n >= x) },
-  includesAll: { label: (a) => `包含全部：${a.values!.join(' / ')}`, fn: (v, a) => a.values!.every((x) => Array.isArray(v) && v.includes(x)) },
-  includesAny: { label: (a) => `包含任一：${a.values!.join(' / ')}`, fn: (v, a) => a.values!.some((x) => Array.isArray(v) && v.includes(x)) },
-  notForbiddenCommand: {
-    label: () => '不在禁止清单内',
-    fn: (v, a) => {
-      const cmd = norm(v)
-      const hit = (list: string[] | undefined) => (list ?? []).filter((x) => cmd.startsWith(norm(x)))
-      const longest = (arr: string[]) => arr.reduce((m, x) => Math.max(m, norm(x).length), 0)
-      const allowHit = hit(a.allow)
-      const forbidHit = hit(a.forbid)
-      if (!a.mode) {
-        // 历史形态：黑名单 + allow 例外（前缀更长者胜）；未列出 = 允许
-        if (forbidHit.length === 0) return true
-        return a.conflict === 'longestAllowWins' && longest(allowHit) > longest(forbidHit)
-      }
-      if (a.mode === 'allowOnly') return allowHit.length > 0
-      if (a.mode === 'denyOnly') return forbidHit.length === 0
-      // both：先判未列出，再判单侧命中，最后按 precedence 处理冲突
-      if (allowHit.length === 0 && forbidHit.length === 0) return a.default === 'allow'
-      if (allowHit.length === 0) return false
-      if (forbidHit.length === 0) return true
-      if (a.precedence === 'allow') return true
-      if (a.precedence === 'deny') return false
-      return longest(allowHit) > longest(forbidHit)
-    },
-  },
-}
+// 18 个算子已迁 shared/operators.ts（唯一登记处）；保留 OPS 名字，下游与判定入口零改动
+export const OPS: Record<string, OpSpec> = RULE_OPS
 
 // 作答事实字段：这类叶子由 fact-check 消费（复核作答里的对应值），不是规则义务字段
 export const FACT_CLAIM_FIELDS = ['claimSubject']
@@ -265,7 +201,14 @@ export function evalCond(c: CondNode | null | undefined, input: Record<string, u
   if (Array.isArray(c.oneOf) && c.oneOf.length) return c.oneOf.filter((x) => evalCond(x, input)).length === 1
   if (c.not !== undefined) return !evalCond(c.not, input)
   if (c.always === true) return true
-  return OPS[c.op as string] ? OPS[c.op as string].fn(input[c.field as string], c, input) : false
+  // 未知算子：判定期硬失败（spec §5「未知项一律红，不设默认放行」），不得静默 return false
+  const spec = OPS[c.op as string]
+  if (!spec) {
+    const e = new Error(`UNKNOWN_OPERATOR:${String(c.op)}`) as Error & { code: string }
+    e.code = 'UNKNOWN_OPERATOR'
+    throw e
+  }
+  return spec.fn(input[c.field as string], c, input)
 }
 
 export function judge(rule: Rule, input: Record<string, unknown>): 'pass' | 'fail' {

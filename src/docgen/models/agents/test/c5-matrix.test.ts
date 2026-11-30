@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os'
 import { VALUE_CHECKS } from '../types/base.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
 import { sections, makeHelpers } from '../render/sections.ts'
-import { renderModel } from '../render/index.ts'
+import { renderModelFrom } from '../../../infra/render.ts'
+import { AGENT_OPS } from '../../shared/operators.ts'
+import { kind as agentKind } from '../kind.ts'
 import { verify } from '../verify-models.ts'
 import { MODELS_DIR, modelWithShared } from '../source.ts'
 
@@ -85,7 +87,7 @@ test('C5 render/sections：renderObs 全部 op 输出非空', () => {
     ofRef: rec, field, left: field, right: field, value: 2, by: 'x', byLabel: 'X',
     pattern: 'x', hint: 'x', then: { op: 'fieldNonEmpty', ofRef: rec, field },
   }
-  for (const op of Object.keys(h.OP)) {
+  for (const op of Object.keys(AGENT_OPS)) {
     const s = h.renderObs({ ...arg, op })
     assert.equal(typeof s, 'string', `${op} 必须返回字符串`)
     assert.ok(s.length > 0, `${op} 输出不得为空`)
@@ -125,7 +127,7 @@ test('C5 render/sections：9+ 段函数均返回数组且必填段按 kind 非�
 })
 
 test('C5 render/index：段装配顺序', () => {
-  const text = renderModel(join(MODELS_DIR, 'reviewer-audit', 'index.json'), shared).text
+  const text = (renderModelFrom(agentKind as never, { modelPath: join(MODELS_DIR, 'reviewer-audit', 'index.json'), shared }) as unknown as { text: string }).text
   const order = ['## 职责', '## 一定会', '## 禁止', '## 冲突裁决', '## 本席清单', '## 权限', '## 禁止事项', '## 越界处置']
   const idx = order.map((x) => text.indexOf(x))
   assert.ok(idx.every((i) => i >= 0), `缺段：${order.filter((x, i) => idx[i] < 0).join(',')}`)

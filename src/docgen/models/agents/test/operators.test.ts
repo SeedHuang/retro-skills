@@ -1,0 +1,24 @@
+// agent 未知算子：判据结构里的每个 observable / slot / guard 都要在注册表里
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { assertKnownOps } from '../verify/operators.ts'
+
+test('agent 未知算子被报出（码 + 路径 + 算子）', () => {
+  const errs = assertKnownOps({ checkCriteria: { c: { observable: [{ op: 'notAnOp', ofRef: 'r' }] } } })
+  assert.deepEqual(errs, ['UNKNOWN_OPERATOR:checkCriteria.c.observable[0]:notAnOp'])
+})
+
+test('agent 已注册算子不报；predicates.slots 与 guard 同样覆盖', () => {
+  assert.deepEqual(assertKnownOps({ checkCriteria: { c: { observable: [{ op: 'fieldNonEmpty', ofRef: 'r' }] } } }), [])
+  assert.deepEqual(
+    assertKnownOps({ predicates: { p: { slots: [{ op: 'ghostSlot', ofRef: 'r' }], guard: { op: 'ghostGuard', ofRef: 'r' } } } }),
+    ['UNKNOWN_OPERATOR:predicates.p.slots[0]:ghostSlot', 'UNKNOWN_OPERATOR:predicates.p.guard:ghostGuard'],
+  )
+})
+
+test('outputFormat.checks 的 observable 也纳入登记检查', () => {
+  assert.deepEqual(
+    assertKnownOps({ outputFormat: { checks: [{ observable: { op: 'ghostOut', ofRef: 'r' } }] } }),
+    ['UNKNOWN_OPERATOR:outputFormat.checks[0].observable:ghostOut'],
+  )
+})

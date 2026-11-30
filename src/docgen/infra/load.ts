@@ -103,11 +103,14 @@ export function loadShared(kind: KindDecl): Record<string, unknown> {
   return readJson(p)
 }
 
+/** 领域侧共享层展开的唯一调用点：`kind.expand` 缺省为 `{ ...shared, ...own }` */
+export function expandModel(kind: KindDecl, own: Record<string, unknown>, shared: Record<string, unknown>): Record<string, unknown> {
+  return kind.expand ? kind.expand(own, shared) : { ...shared, ...own }
+}
+
 export function loadModel(kind: KindDecl, id: string): Record<string, unknown> {
   const entry = resolveEntry(kind, id)
-  const own = readJson(entry.modelPath)
-  const shared = loadShared(kind)
-  return kind.expand ? kind.expand(own, shared) : { ...shared, ...own }
+  return expandModel(kind, readJson(entry.modelPath), loadShared(kind))
 }
 
 export function readAux(kind: KindDecl, id: string, name: string): Record<string, unknown> | null {

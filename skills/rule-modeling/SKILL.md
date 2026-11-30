@@ -11,6 +11,8 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 
 输入是 rule 需求文档（PRD / 问题单 / 口述记录都算），不是现成规则文件。新增与修改都走同一条链路：只改模型与判例，`output/rules/*.md` 由引擎渲染，不手写。
 
+算子 / 定义 / 索引 / 值形态的契约见 `modeling-conventions` 的 `references/model-contract.md`；本技能不复制这几类清单。
+
 ## 适用边界
 
 - 输入是需求文档（PRD / 问题单 / 口述），不是现成 `output/rules/*.md`；新增与修改同一条链路。
