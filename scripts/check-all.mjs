@@ -768,6 +768,8 @@ runCheck('waivers', 'common/checks/check-waivers.mjs', /^check-waivers ok/)
 runCheck('skill-single-source', 'common/checks/check-skill-single-source.mjs', /^check-skill-single-source ok/)
 // 结构化门（spec §7.4 / §8.1）：形态 / 登记 / 参数 / 裸串 / 覆盖 / 双源 / 正交
 runCheck('doc-nodes', 'common/checks/check-doc-nodes.mjs', /^check-doc-nodes ok/)
+// 表达能力覆盖门 L1 / L2（spec §7.1 / §7.2）：产物结构无布局可表达 / 算子无判定理由 → 计数可见；report 模式不阻断
+runCheck('expressiveness', 'common/checks/check-expressiveness.mjs', /^expressiveness ok/)
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 // 布局守卫（spec §6.2）：旧目录复活 / 跨 skill 私有 import / common 反向依赖 / 层级推根 一律红
