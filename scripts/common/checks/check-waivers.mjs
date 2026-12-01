@@ -52,13 +52,20 @@ const live = (w) => LIVE_FIELDS.every((k) => filled(w?.[k])) && !Number.isNaN(Da
 const FULL_FINDING_RE = /^[A-Z][A-Z0-9_]*:\S/
 const isFullFinding = (id) => typeof id === 'string' && FULL_FINDING_RE.test(id)
 
+/** 路径归一：统一 `/` 分隔、去首尾空白；缺值返回空串（空串不参与匹配 → 失败关，不误吞） */
+const normPath = (p) => (typeof p === 'string' ? p.trim().replace(/\\/g, '/').replace(/^\.\//, '') : '')
+
 /**
  * 过滤 finding：命中的生效豁免被移除。
- * 命中 = 字符串相等，或 finding 以 `<id>:` 开头（`UNKNOWN_KEY:a` 可豁免 `UNKNOWN_KEY:a:<detail>`）。
- * 裸码前缀不生效：豁免必须写到具体 finding 为止。
+ * 命中需同时满足三件：`id` 相等或以 `<id>:` 开头、`file` 与当前模型文件一致、条目有效（未过期）。
+ * - `id` 必须是完整 finding（`CODE:detail`），裸码前缀不生效；
+ * - `file` 参与匹配：同一条 finding 出现在别的文件里不会被这条豁免吞掉（2026-12-01 R1 收口，方案 A）。
  */
-export function applyWaivers(findings, waivers) {
-  const ids = (Array.isArray(waivers) ? waivers : []).filter((w) => live(w) && isFullFinding(w.id)).map((w) => w.id)
+export function applyWaivers(findings, waivers, { file } = {}) {
+  const key = normPath(file)
+  const ids = (Array.isArray(waivers) ? waivers : [])
+    .filter((w) => live(w) && isFullFinding(w.id) && key !== '' && normPath(w.file) === key)
+    .map((w) => w.id)
   return findings.filter((f) => !ids.some((id) => f === id || String(f).startsWith(`${id}:`)))
 }
 

@@ -89,7 +89,7 @@ export function summarize(models, only = null) {
   return `check-doc-nodes ok（${head} ${counts}）`
 }
 
-/** 模型枚举：agent + rule 两侧（与 spec §10「23 个模型」一致） */
+/** 模型枚举：agent + rule 两侧（与 spec §10「23 个模型」一致）；`file` 是仓库相对路径，供豁免按文件匹配 */
 function modelsOf(root) {
   const out = []
   for (const rel of ['data/docgen/models/agents/jsons', 'data/docgen/models/rules/jsons']) {
@@ -98,7 +98,7 @@ function modelsOf(root) {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       if (!e.isDirectory()) continue
       const p = join(dir, e.name, 'index.json')
-      if (existsSync(p)) out.push({ id: e.name, model: JSON.parse(readFileSync(p, 'utf8')) })
+      if (existsSync(p)) out.push({ id: e.name, file: `${rel}/${e.name}/index.json`, model: JSON.parse(readFileSync(p, 'utf8')) })
     }
   }
   return out
@@ -113,7 +113,7 @@ export function run(root = REPO, only = null) {
   const waivers = loadWaivers(root) ?? []
   const models = modelsOf(root)
     .filter((m) => !only || m.id === only)
-    .map((m) => ({ name: m.id, findings: applyWaivers(scanDocNodes(m.model, shared), waivers) }))
+    .map((m) => ({ name: m.id, findings: applyWaivers(scanDocNodes(m.model, shared), waivers, { file: m.file }) }))
   return { models, text: summarize(models, only) }
 }
 

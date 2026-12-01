@@ -157,7 +157,7 @@
 
 | 风险 | 修法 | 复验 |
 |---|---|---|
-| R1 豁免裸码前缀可整类吞 | `check-waivers.mjs`：`FULL_FINDING_RE = /^[A-Z][A-Z0-9_]*:\S/`，`applyWaivers` 只让完整 id 生效，`scanWaivers` 对裸码前缀报 `WAIVER_INVALID_ID`；补两条用例（裸码不生效 / 完整 id 只吞自己） | `node --test scripts/common/checks/check-waivers.test.mjs` → `pass 5`；`node scripts/common/checks/check-waivers.mjs` → `check-waivers ok（0 条豁免 / 0 过期）` |
+| R1 豁免裸码前缀可整类吞 | `check-waivers.mjs`：`FULL_FINDING_RE = /^[A-Z][A-Z0-9_]*:\S/`，`applyWaivers` 只让完整 id 生效，`scanWaivers` 对裸码前缀报 `WAIVER_INVALID_ID`；补两条用例（裸码不生效 / 完整 id 只吞自己） | `node --test scripts/common/checks/check-waivers.test.mjs` → `pass 6`；`node scripts/common/checks/check-waivers.mjs` → `check-waivers ok（0 条豁免 / 0 过期）` |
 | R3 A-6 窗口近似 | 改为**白名单前置短语**（`J1 夹具层` / `J1 夹具层的判据` / `J1 夹具`），要求同一分句内紧接在触发词前；删掉 12 字窗口与子串匹配 | `node --test scripts/common/checks/check-a6-wording.test.mjs` → `pass 5`（含 `按 J1 夹具口径产品层已可判` 判红）；`node scripts/common/checks/check-a6-wording.mjs` → `a6-wording ok（127 个文件）` |
 | R2 / R4 | ~~未收~~ **已于第二轮后收口（2026-12-01）** | 见下两条 |
 
@@ -179,4 +179,4 @@ sdet 确认轮（第三轮）又指出两处，已在同批补强：
 - **误红**：白名单硬编码半角空格，`J1夹具层已可判` / 全角空格版 / `J1 夹具层上的判据已可判` 会被误判 → 比较前归一化空白（`norm`），白名单加「上的判据」变体。
 - **残留绕过**：`产品层不限于 J1 夹具已可判` 因片段以「J1 夹具」结尾而放行 → 增范围/否定词黑名单（`RANGE_MARKERS`：不限于 / 不止 / 除了 / 之外 / 以外 / 超出 / 突破 / 超过 / 不再局限），命中即判红。
 - 复验：`check-a6-wording.test.mjs` → `pass 7`（新增空格式与范围词两组用例）；`a6-wording ok（127 个文件）`。
-- **R1 残留（接受）**：豁免只按 `id` 匹配，`file` / `rule` 仅登记用，完整 id 仍跨文件生效；当前豁免清单为空，`file` 绑定留待豁免门引入「按文件生效」时再做。
+- **R1 残留 → 已收口（方案 A，2026-12-01 第三批）**：豁免改为「按文件命中」——`applyWaivers(findings, waivers, { file })` 要求 `w.file` 归一化后等于当前模型文件的仓库相对路径才生效，缺 `file` 或路径不符一律不吞（失败关）；`check-doc-nodes.mjs` 的 `modelsOf` 为每个模型带上 `file`（`data/docgen/models/<区>/jsons/<id>/index.json`）并在过滤时传入。用例 6 条：同 id 跨文件不生效 / 反斜杠与正斜杠等价 / 缺 file 不生效。spec §9.1、`model-contract.md` 同步写明 `file` 参与命中。
