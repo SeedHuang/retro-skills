@@ -2,7 +2,7 @@
 
 > 实例路径：`docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md`；格式源 `skills/dev-workflow/references/gate-record-template.md`（六列口径与上限以 `scripts/dev-workflow/checks/check-gate-record.mjs` 为准）。
 > spec = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md`；testcase = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design-testcase.md`；plan = `docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md`。
-> 状态：执行轮已收口（P3 出口；P4 延期见 §4），① 已签，②～⑤ 未启动；本表不预填结论。
+> 状态：P4 按段迁移与 `schemaVersion=1` 分支退场已完成（§4），Task 14 技能资产同步已完成（§4 末条）；① 已签，②～⑤ 未启动；本表不预填结论。
 
 ## 出口签字表
 
@@ -69,3 +69,19 @@
 - 已完成（2026-12-01）：**席描述段（16 席）**迁到节点树。`seat.description` 由 `parts` 模板改为 `layout: sentence` + 5 条新 text 算子（`triggerPhrases` / `respondentBrief` / `readingBrief` / `occasionBrief` / `sdetBrief`），`dispatchReview` 增 `doGap`（「做」前空格逐席不同，由数据选值）与 perspective 中英混排补空格；18 席产物逐字节不变（`baseline 19/19`），基线按 §2.2 重签。
 - 已完成（2026-12-01）：**删 `schemaVersion=1` 分支（TC-88）**。`descriptionOf` 只走 `walk`，非 2 一律 `UNKNOWN_VERSION`（含缺省按 1）；`check-doc-nodes` 同口径（席模型缺 `schemaVersion` 即红）；`v1Description` 函数删除。
 - 判「不适用」（2026-12-01）：**skill 判据/流程/触发段不迁**。docgen 只有 agent / rule 两个 kind（`src/docgen/models/` 下无 skills 目录；`builders/cli.ts:132` 只渲染 agent/rule），skill 正文无渲染入口、无产物、无逐字节门；且 PRD 已裁定 skill 正文生成不立项（`docs/prd/20261112134234-rule-skill-generation-pause/index.md:13`「skill 生成器从未实现…属判据检查，不是生成」）。故 P4 阶段判据按「agent / rule 全部可迁段 + 18 席描述」收口。
+
+### 4.1 Task 14 技能资产同步
+
+| 动作 | 改了什么 | 复验 |
+|---|---|---|
+| 算子 / 布局清单回填 | `modeling-conventions/references/model-contract.md`：`OPERATORS` 45 条 → **60 条**（rule 14 + agent 22 + 试点 5 + 段级 14 + 席描述 5）；新增 `LAYOUTS` 15 条一行；`seat.description` 双引擎节改为单引擎（`schemaVersion` 只许 2，`parts` 已退场）+ `sections.<段名>` 段树说明 | `node -e "…OPERATORS…"` 输出 `OPERATORS 60` / `LAYOUTS 15` |
+| 模型键表回填 | `agent-modeling/references/model-schema.md`：顶层键 18 → **20**（补 `schemaVersion` / `sections` 两行）；`seat.description` 注明节点树；渲染顺序节补「段树存在即走 `walk`，两条路径同字节」 | `npm run agents:check` 末行 `baseline 19/19` |
+| rule 侧白名单 | `rule-modeling/SKILL.md`：字段白名单补 `sections`（只装呈现结构，判据仍只许 `when` / `assert`）；正文渲染指针补「带 `sections.body` 走节点树」 | `npm run rules:check` 末行 `baseline 19/19` |
+| agent 侧硬约束 | `agent-modeling/SKILL.md`：新增第 4 条「描述与段结构走节点树」（`schemaVersion: 2`、`sections.<段名>`、模型不放裸字符串）；`modeling-conventions/SKILL.md` 第 2 条补「呈现结构交给布局节点」 | `npm run check:skills` → `check-skill-single-source ok（55 个技能文件）` |
+| A-6 措辞扫描 | 计划命令按字面量要求 0 命中，实测 **10 处命中 / 5 个文件**（spec 2、PRD 2、delivery-audit 3、testcase 2、plan 1），逐条为「规则本身 / 反面警示 / 审计引用 / 命令原文」，**宣称「产品已可判」的表述 = 0**；故 A-6 按「宣称数 = 0」判定，不改这 10 处（改规则原文会让 A-6 判据自相矛盾） | `Grep 产品已可判`：5 文件 10 处，逐条归类见本行；`npm run check:model` 绿 |
+
+| 门 | 结果 |
+|---|---|
+| `npm run check:skills` | `check-skill-single-source ok（55 个技能文件）` |
+| `npm run check:skill-criteria` | `skill-criteria 4 条 / 绿 4 / 红 0` |
+| `npm run check` | 末行 `check 全部通过` |

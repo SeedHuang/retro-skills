@@ -1,14 +1,15 @@
 # 模型键与展开规则
 
-## 单席模型顶层键（18）
+## 单席模型顶层键（20）
 
-`version` / `id` / `extends` / `seat` / `duty` / `timing` / `defaultLanding` / `checklist` / `checkCriteria` / `outputFormat` / `templates` / `outputs` / `forms` / `predicates` / `records` / `escalation` / `permissions` / `boundary`
+`version` / `schemaVersion` / `id` / `extends` / `seat` / `duty` / `timing` / `defaultLanding` / `checklist` / `checkCriteria` / `outputFormat` / `templates` / `outputs` / `forms` / `predicates` / `records` / `escalation` / `permissions` / `boundary` / `sections`
 
 | 键 | 作用 | 必填 |
 |---|---|---|
 | `version` / `id` | 模型版本与席名 | 是 |
+| `schemaVersion` | 席描述引擎版本：只许 `2`（`seat.description` 为节点树）；缺省按 1 报 `UNKNOWN_VERSION` | 是 |
 | `extends` | 共享层文件名（现行统一 `_shared.json`） | 是 |
-| `seat` | `id` / `display` / `triggers[]` / `description` / `artifacts[]` / `tier` | 是 |
+| `seat` | `id` / `display` / `triggers[]` / `description`（节点树）/ `artifacts[]` / `tier` | 是 |
 | `duty` | 触发来源、动作三元组（verb / scope / objects / emit）、落点 | 是 |
 | `timing` | 场景 / 时刻 / 频度（覆盖共享默认） | 否 |
 | `defaultLanding` | 默认写回 `forms` 的哪个 artifact | 是 |
@@ -23,6 +24,7 @@
 | `escalation` | 越界处置：`steps[]`（halt / report / voidRound）+ 上报字段 | 否 |
 | `permissions` | action / write / command 三维，见 `permissions.md` | 是 |
 | `boundary` | `kind` 三选一：`policy` / `literal` / `default`；选择规则见下节，写错不报错但语义不可核 | 是 |
+| `sections` | 段节点树：键 = 段名（`frontmatter` / `checklist` / `never` / `outputFormat` / `outputs` / `escalation`），存在即走 `walk`，缺省走旧段函数 | 否 |
 
 ## 共享层键（20）
 
@@ -61,6 +63,8 @@
 
 空段由段函数返回 `[]` 跳过，**不留空标题**。
 
+段内结构：带 `sections.<段名>` 的模型由该段节点树渲染（布局管 Markdown 形式、算子管取值与出句），没有则走旧段函数；两条路径对同一模型必须同字节（`npm run agents:check` 的 `baseline 19/19`）。布局与算子的登记表见 `modeling-conventions` 的 `references/model-contract.md`。
+
 ## 写新模型的顺序
 
-按上表 18 键逐个填，产出完整键表；`seat.tier` 与 `permissions` 必须同源于 `src/docgen/builders/agents/policy/`（见 `permissions.md`），不另写数组。
+按上表 20 键逐个填，产出完整键表；`seat.tier` 与 `permissions` 必须同源于 `src/docgen/builders/agents/policy/`（见 `permissions.md`），不另写数组。

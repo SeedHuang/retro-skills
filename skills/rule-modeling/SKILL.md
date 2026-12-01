@@ -31,7 +31,7 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 
 1. **共用建模约束**：按 `modeling-conventions` 的六条执行（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件），缺一条不合格；本技能不复述正文。
 2. **label 只许名词短语**：≤12 字符，不含标点、逻辑词（或 / 且 / 任一 / 全部…）、情态词（必须 / 不得 / 确认…）；谓词由算子产出。
-3. **字段白名单**：只许 `id` / `impl` / `type` / `scope` / `title` / `when` / `assert` / `renderMeta` / `residual` / `refs` / `landing`；术语解释写在 `assert[].gloss`，不再建顶层 `definitions`。
+3. **字段白名单**：只许 `id` / `impl` / `type` / `scope` / `title` / `when` / `assert` / `renderMeta` / `residual` / `refs` / `landing` / `sections`；术语解释写在 `assert[].gloss`，不再建顶层 `definitions`。`sections` 只装呈现结构（`sections.body` 节点树），判据仍只许写在 `when` / `assert`。
 4. **规则特有**：每条 `assert` 必须带 `probe`；判不了的用 `kind: manual` 交人工。
 
 ## 做完核对
@@ -45,7 +45,7 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 ## 字段与判据去哪读
 
 - 字段白名单、算子语义、label 形状：`src/docgen/models/rules/types/schema.ts`
-- 正文渲染：`src/docgen/models/rules/render/body.ts`
+- 正文渲染：`src/docgen/models/rules/render/body.ts`（带 `sections.body` 的模型走节点树，布局与算子登记表见 `modeling-conventions` 的 `references/model-contract.md`）
 - 预算与题库口径：`src/docgen/models/rules/verify/schema-notes.md`
 - 命令全集：`package.json` 的 `rules:*`
 

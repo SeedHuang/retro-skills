@@ -14,7 +14,8 @@
 
 ## 算子注册表
 
-- 单一表 `OPERATORS` 45 条：rule 14 + agent 22 + 试点 5（3 条 `kind:'text'`、2 条 `kind:'judge'`）+ 段级 4（`fieldValue` / `seatDescription` / `toolsList` / `checklistTable`）；`eq` 标 `family: 'both'`
+- 单一表 `OPERATORS` 60 条：rule 14 + agent 22 + 试点 5（3 条 `kind:'text'`、2 条 `kind:'judge'`）+ 段级 14（frontmatter 3 / 表格 1 / 列表 3 / escalation 2 / rule 卡面 5）+ 席描述 5（`triggerPhrases` / `respondentBrief` / `readingBrief` / `occasionBrief` / `sdetBrief`）；`eq` 标 `family: 'both'`
+- 布局注册表 `LAYOUTS` 15 条（`src/docgen/models/shared/layouts.ts`）：`doc` / `section` / `title` / `quote` / `para` / `list` / `bullets` / `steps` / `table` / `row` / `cell` / `frontmatter` / `term` / `sentence` / `not-for`；Markdown 前缀（`# ` / `> ` / `- ` / `N. ` / 表格竖线）只由布局产出
 - 派生视图 `RULE_OPS`（14）与 `AGENT_OPS`（22）是同一批对象的子集，不另存 id
 - 每条登记 `kind`（judge/text）/ `domain` / `form` / `context` / `args`（参数 schema）/ `judge` 或 `textReason`；重复由 `assertOrthogonal` 判（`OP_DUPLICATE` / `BAD_ARG:*.form` / `BAD_ARG:*.equivalentTo`）
 - 未登记即红：rule 报 `UNKNOWN_OPERATOR`（exit 1）；agent 报 `UNKNOWN_OPERATOR:<path>:<op>`
@@ -38,11 +39,12 @@
 - 节点树里只许登记过的布局与算子：裸字符串（节点外写字面串）→ `PROSE_VALUE`；越界子节点 → `UNKNOWN_NODE`
 - 短名词（`label` / `name` / `term`）≤ 12 字符；超限视为复合概念，必须定义或改名
 
-## 席描述（`seat.description`）双引擎
+## 席描述（`seat.description`）与段树（`sections`）
 
-- `schemaVersion`：缺省 1 = `parts` 模板（`{slot}` 填槽）；2 = 节点树（`layout` / `children` / `op`）
+- 单一引擎：`schemaVersion` 一律 `2`，`description` 是节点树（`layout` / `props` / `children` / `op` / `args`）；`1` 的 `parts` 模板已随 P4 收口删除，缺该键（按 1 处理）即 `UNKNOWN_VERSION`
 - 分流点唯一：`src/docgen/infra/render.ts` 的 `descriptionOf`；其余模块不得按版本选渲染路径
-- 同席同时有 `parts` 与节点树 → `DUAL_SOURCE`；席模型缺 `schemaVersion` 或不为 `2` → `UNKNOWN_VERSION`（都 exit 1；`schemaVersion=1` 的 `parts` 分支已在 P4 收口时删除）
+- 同席同时有 `parts` 与节点树 → `DUAL_SOURCE`；席模型缺 `schemaVersion` 或不为 `2` → `UNKNOWN_VERSION`（都 exit 1）
+- 段树 `sections.<段名>`：agent 为 `frontmatter` / `checklist` / `never` / `outputFormat` / `outputs` / `escalation`，rule 为 `body`；**存在即走 `walk`**（布局 + 算子），缺省走旧段函数——分流只看段键有无，不看版本
 
 ## 未知项、产物差集与豁免
 
