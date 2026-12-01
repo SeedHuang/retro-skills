@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "respondent-architect",
   "extends": "_shared.json",
   "seat": {
@@ -17,20 +18,17 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
-        "当答辩需要",
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "scope"
-        },
-        {
-          "slot": "action"
-        },
-        {
-          "slot": "objects"
-        },
-        "并汇总统一口径"
+          "op": "respondentBrief",
+          "args": {
+            "scope": "trigger.scope",
+            "action": "shared.actions.verify",
+            "objects": "trigger.objects",
+            "verb": "汇总"
+          }
+        }
       ]
     },
     "artifacts": [
@@ -134,6 +132,17 @@
         "expect": "fail",
         "failsOn": "issueCardFull.verdict"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "verdict": "确认存在"
+          },
+          "evidenceTriple": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "respondent-architect",
         "sample": 3,
@@ -176,6 +185,15 @@
         "expect": "fail",
         "failsOn": "stance.concede"
       },
+      "positive": {
+        "input": {
+          "stance": {
+            "value": "承认",
+            "concede": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "respondent-architect",
         "sample": 3,
@@ -212,6 +230,15 @@
         },
         "expect": "fail",
         "failsOn": "fix.owner"
+      },
+      "positive": {
+        "input": {
+          "fix": {
+            "landing": "证据行",
+            "owner": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "respondent-architect",
@@ -258,6 +285,18 @@
         },
         "expect": "fail",
         "failsOn": "signature.signer"
+      },
+      "positive": {
+        "input": {
+          "signature": [
+            {
+              "recordRef": "Q-1-1",
+              "signer": "respondent-architect"
+            }
+          ],
+          "Q-1-1": {}
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "respondent-architect",
@@ -1133,6 +1172,131 @@
   },
   "boundary": {
     "kind": "policy"
+  },
+  "sections": {
+    "frontmatter": {
+      "layout": "frontmatter",
+      "props": {
+        "fields": [
+          {
+            "key": "name"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "tools"
+          }
+        ]
+      },
+      "children": [
+        {
+          "op": "fieldValue",
+          "args": {
+            "path": "seat.id"
+          }
+        },
+        {
+          "op": "seatDescription"
+        },
+        {
+          "op": "toolsList"
+        }
+      ]
+    },
+    "checklist": {
+      "layout": "section",
+      "props": {
+        "title": "本席清单",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "checklistTable"
+            }
+          ]
+        }
+      ]
+    },
+    "never": {
+      "layout": "section",
+      "props": {
+        "title": "禁止",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "neverItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputs": {
+      "layout": "section",
+      "props": {
+        "title": "产出",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "outputsItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputFormat": {
+      "layout": "section",
+      "props": {
+        "title": "输出格式",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "outputFormatBody"
+            }
+          ]
+        }
+      ]
+    },
+    "escalation": {
+      "layout": "section",
+      "props": {
+        "title": "越界处置",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "steps",
+          "children": [
+            {
+              "op": "escalationSteps"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "escalationAftermath"
+            }
+          ]
+        }
+      ]
+    }
   },
   "never": [],
   "predicates": {

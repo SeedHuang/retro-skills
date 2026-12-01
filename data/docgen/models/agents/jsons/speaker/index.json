@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "speaker",
   "extends": "_shared.json",
   "modelType": "ReviewerModel",
@@ -13,11 +14,14 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "triggers"
+          "op": "triggerPhrases",
+          "args": {
+            "path": "seat.triggers",
+            "joiner": "、"
+          }
         }
       ]
     },

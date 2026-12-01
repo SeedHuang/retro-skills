@@ -42,7 +42,7 @@
 
 - `schemaVersion`：缺省 1 = `parts` 模板（`{slot}` 填槽）；2 = 节点树（`layout` / `children` / `op`）
 - 分流点唯一：`src/docgen/infra/render.ts` 的 `descriptionOf`；其余模块不得按版本选渲染路径
-- 同席同时有 `parts` 与节点树 → `DUAL_SOURCE`；版本不是 1/2 → `UNKNOWN_VERSION`（都 exit 1）
+- 同席同时有 `parts` 与节点树 → `DUAL_SOURCE`；席模型缺 `schemaVersion` 或不为 `2` → `UNKNOWN_VERSION`（都 exit 1；`schemaVersion=1` 的 `parts` 分支已在 P4 收口时删除）
 
 ## 未知项、产物差集与豁免
 

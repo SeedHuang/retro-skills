@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "reviewer-actuary",
   "extends": "_shared.json",
   "seat": {
@@ -16,18 +17,16 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
-        "当议长调度对",
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "objects"
-        },
-        "做",
-        {
-          "slot": "perspective"
-        },
-        "评审"
+          "op": "dispatchReview",
+          "args": {
+            "by": "shared.schedules.speaker",
+            "objects": "trigger.objects",
+            "perspective": "trigger.perspective"
+          }
+        }
       ]
     },
     "artifacts": [
@@ -120,6 +119,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-actuary",
         "sample": 3,
@@ -150,6 +157,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.command"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "command": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-actuary",
@@ -182,6 +197,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.cost"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "cost": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-actuary",
         "sample": 3,
@@ -212,6 +235,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.rootCause"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "rootCause": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-actuary",
@@ -244,6 +275,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.benefit"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "benefit": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-actuary",
         "sample": 3,
@@ -266,7 +305,15 @@
           "field": "suggestion",
           "hint": "触发序列（path:line）"
         }
-      ]
+      ],
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "suggestion": "触发序列（path:line）src/docgen/builders/cli.ts:1"
+          }
+        },
+        "expect": "pass"
+      }
     }
   },
   "outputFormat": {
@@ -1267,6 +1314,131 @@
   },
   "boundary": {
     "kind": "policy"
+  },
+  "sections": {
+    "frontmatter": {
+      "layout": "frontmatter",
+      "props": {
+        "fields": [
+          {
+            "key": "name"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "tools"
+          }
+        ]
+      },
+      "children": [
+        {
+          "op": "fieldValue",
+          "args": {
+            "path": "seat.id"
+          }
+        },
+        {
+          "op": "seatDescription"
+        },
+        {
+          "op": "toolsList"
+        }
+      ]
+    },
+    "checklist": {
+      "layout": "section",
+      "props": {
+        "title": "本席清单",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "checklistTable"
+            }
+          ]
+        }
+      ]
+    },
+    "never": {
+      "layout": "section",
+      "props": {
+        "title": "禁止",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "neverItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputs": {
+      "layout": "section",
+      "props": {
+        "title": "产出",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "outputsItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputFormat": {
+      "layout": "section",
+      "props": {
+        "title": "输出格式",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "outputFormatBody"
+            }
+          ]
+        }
+      ]
+    },
+    "escalation": {
+      "layout": "section",
+      "props": {
+        "title": "越界处置",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "steps",
+          "children": [
+            {
+              "op": "escalationSteps"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "escalationAftermath"
+            }
+          ]
+        }
+      ]
+    }
   },
   "must": [
     {

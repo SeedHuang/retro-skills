@@ -41,7 +41,9 @@ export function refsOf(model, shared) {
 
 export function scanDocNodes(model, shared = {}) {
   const out = []
-  if (model.schemaVersion !== undefined && ![1, 2].includes(model.schemaVersion)) out.push(`UNKNOWN_VERSION:${model.schemaVersion}`)
+  // v1 分支已删（P4 收口）：席模型必须显式 `schemaVersion: 2`，缺省按 1 报（与渲染侧同口径）
+  const ver = model.schemaVersion ?? (model.seat ? 1 : undefined)
+  if (ver !== undefined && ver !== 2) out.push(`UNKNOWN_VERSION:${ver}`)
   const desc = model.seat?.description
   const isDual = !!desc && typeof desc === 'object' && Array.isArray(desc.parts) && ('layout' in desc || 'children' in desc)
   if (isDual) out.push('DUAL_SOURCE:seat.description')

@@ -361,6 +361,8 @@ interface PilotCtx {
   resolve: (p: string) => unknown
   vocab: (t: string, k: string) => string
   label: (kind: string, id: string) => string
+  /** 整份模型（只读）：句子位算子取 `duty.*` 这类不在路径白名内的字段时用 */
+  model?: () => Record<string, unknown>
   /** 席描述全文（`descriptionOf` 的产出）；缺省时返回空串 */
   seatDescription?: () => string
   /** 本席档位的工具清单；缺省时为空数组 */
@@ -427,13 +429,16 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       by: { type: 'ref', namespace: 'shared', required: true },
       objects: { type: 'path', required: true }, // trigger.objects
       perspective: { type: 'path', required: true }, // trigger.perspective
+      // 旧文案里「做」前的空格逐席不同（三席留了空格），由数据选值而不是写死
+      doGap: { type: 'enum', of: ['none', 'space'] },
     },
     textReason: 'formatting-only',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const objs = (ctx.resolve(String(o.objects)) as string[]).map((x) => ctx.label('objectKinds', x)).join('、')
-      const pre = /^[A-Za-z0-9]/.test(objs) ? ' ' : ''
-      return `当${ctx.label('schedules', String(o.by))}调度对${pre}${objs}做${ctx.label('perspectives', String(ctx.resolve(String(o.perspective))))}评审`
+      const pre = (s: string) => (/^[A-Za-z0-9]/.test(s) ? ' ' : '') + s
+      const gap = o.doGap === 'space' ? ' ' : ''
+      return `当${ctx.label('schedules', String(o.by))}调度对${pre(objs)}${gap}做${pre(ctx.label('perspectives', String(ctx.resolve(String(o.perspective)))))}评审`
     },
   },
   workKind: {
@@ -516,6 +521,93 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: {},
     textReason: 'formatting-only',
     render: (_o, c) => (c as PilotCtx).escalationAftermath?.() ?? '',
+  },
+  // ── 席描述（P4 收尾段）：把 16 席的 `parts` 模板迁到节点树，句框在算子、填槽取模型字段 ──
+  // 具名式触发的短语表：`trigger.id` → `shared.triggerPhrases`（缺表项时退回 id）
+  triggerPhrases: {
+    id: 'triggerPhrases', kind: 'text', domain: 'record', form: 'triggerPhrases', context: 'record',
+    family: 'agent',
+    args: {
+      path: { type: 'path', required: true },
+      joiner: { type: 'string', required: true },
+      lastJoiner: { type: 'string' },
+    },
+    textReason: 'formatting-only',
+    render: (o, c) => {
+      const ctx = c as PilotCtx
+      const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
+      const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
+      const joiner = String(o.joiner)
+      return phrases.length > 1
+        ? phrases.slice(0, -1).join(joiner) + String(o.lastJoiner ?? joiner) + phrases.at(-1)
+        : String(phrases[0] ?? '')
+    },
+  },
+  // 答辩席：`当答辩需要{范围}{动作}{对象}并{汇总|给出}{首个产出}`
+  respondentBrief: {
+    id: 'respondentBrief', kind: 'text', domain: 'record', form: 'respondentBrief', context: 'record',
+    family: 'agent',
+    args: {
+      scope: { type: 'path', required: true },
+      action: { type: 'ref', namespace: 'shared', required: true },
+      objects: { type: 'path', required: true },
+      verb: { type: 'enum', of: ['汇总', '给出'], required: true },
+    },
+    textReason: 'formatting-only',
+    render: (o, c) => {
+      const ctx = c as PilotCtx
+      const objs = ((ctx.resolve(String(o.objects)) as string[] | undefined) ?? []).map((x) => ctx.label('objectKinds', x)).join('、')
+      const pre = /^[A-Za-z0-9]/.test(objs) ? ' ' : ''
+      const emit = (((ctx.model?.() as { duty?: { action?: { emit?: string[] } } })?.duty?.action?.emit) ?? [])[0] ?? ''
+      return `当答辩需要${String(ctx.resolve(String(o.scope)) ?? '')}${ctx.label('actions', String(o.action))}${pre}${objs}并${String(o.verb)}${emit}`
+    },
+  },
+  // 取证通读席：`当需要通读长文并交出可核对的原文与行号（{触发短语}）`
+  readingBrief: {
+    id: 'readingBrief', kind: 'text', domain: 'record', form: 'readingBrief', context: 'record',
+    family: 'agent',
+    args: { path: { type: 'path', required: true }, joiner: { type: 'string', required: true } },
+    textReason: 'formatting-only',
+    render: (o, c) => {
+      const ctx = c as PilotCtx
+      const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
+      const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
+      return `当需要通读长文并交出可核对的原文与行号（${phrases.join(String(o.joiner))}）`
+    },
+  },
+  // 评议席：`当议会评审需要{触发短语}`
+  occasionBrief: {
+    id: 'occasionBrief', kind: 'text', domain: 'record', form: 'occasionBrief', context: 'record',
+    family: 'agent',
+    args: {
+      path: { type: 'path', required: true },
+      joiner: { type: 'string', required: true },
+      lastJoiner: { type: 'string' },
+    },
+    textReason: 'formatting-only',
+    render: (o, c) => {
+      const ctx = c as PilotCtx
+      const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
+      const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
+      const joiner = String(o.joiner)
+      const joined = phrases.length > 1
+        ? phrases.slice(0, -1).join(joiner) + String(o.lastJoiner ?? joiner) + phrases.at(-1)
+        : String(phrases[0] ?? '')
+      return `当议会评审需要${joined}`
+    },
+  },
+  // 测试设计席：`{触发短语}；不用于：…（边界说明由算子给，触发短语仍取数据）`
+  sdetBrief: {
+    id: 'sdetBrief', kind: 'text', domain: 'record', form: 'sdetBrief', context: 'record',
+    family: 'agent',
+    args: { path: { type: 'path', required: true }, joiner: { type: 'string', required: true } },
+    textReason: 'formatting-only',
+    render: (o, c) => {
+      const ctx = c as PilotCtx
+      const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
+      const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
+      return `${phrases.join(String(o.joiner))}；不用于：修改业务代码、写实现方案、或只读的议会评审（那走 reviewer-qa）`
+    },
   },
   // ── rule 卡面（P4 rule 段）：标题 / 触发行 / 义务块 / 定义块 / 另见落点块 ──
   ruleTitle: {

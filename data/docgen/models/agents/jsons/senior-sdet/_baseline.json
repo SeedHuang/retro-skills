@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "senior-sdet",
   "extends": "_shared.json",
   "modelType": "ReviewerModel",
@@ -13,13 +14,15 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "triggers"
-        },
-        "；不用于：修改业务代码、写实现方案、或只读的议会评审（那走 reviewer-qa）"
+          "op": "sdetBrief",
+          "args": {
+            "path": "seat.triggers",
+            "joiner": "、"
+          }
+        }
       ]
     },
     "artifacts": [],
@@ -136,6 +139,14 @@
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
       },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "senior-sdet",
         "sample": 3,
@@ -166,6 +177,14 @@
         },
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
+      },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "senior-sdet",
@@ -198,6 +217,14 @@
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
       },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "senior-sdet",
         "sample": 3,
@@ -228,6 +255,14 @@
         },
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
+      },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "senior-sdet",
@@ -260,6 +295,14 @@
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
       },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "senior-sdet",
         "sample": 3,
@@ -290,6 +333,14 @@
         },
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
+      },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "senior-sdet",
@@ -322,6 +373,14 @@
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
       },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "senior-sdet",
         "sample": 3,
@@ -352,6 +411,14 @@
         },
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
+      },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "senior-sdet",
@@ -384,6 +451,14 @@
         "expect": "fail",
         "failsOn": "testcaseRow.quote"
       },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "senior-sdet",
         "sample": 3,
@@ -414,6 +489,14 @@
         },
         "expect": "fail",
         "failsOn": "testcaseRow.coverage"
+      },
+      "positive": {
+        "input": {
+          "testcaseRow": {
+            "coverage": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "senior-sdet",
@@ -1259,6 +1342,131 @@
   },
   "boundary": {
     "kind": "policy"
+  },
+  "sections": {
+    "frontmatter": {
+      "layout": "frontmatter",
+      "props": {
+        "fields": [
+          {
+            "key": "name"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "tools"
+          }
+        ]
+      },
+      "children": [
+        {
+          "op": "fieldValue",
+          "args": {
+            "path": "seat.id"
+          }
+        },
+        {
+          "op": "seatDescription"
+        },
+        {
+          "op": "toolsList"
+        }
+      ]
+    },
+    "checklist": {
+      "layout": "section",
+      "props": {
+        "title": "本席清单",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "checklistTable"
+            }
+          ]
+        }
+      ]
+    },
+    "never": {
+      "layout": "section",
+      "props": {
+        "title": "禁止",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "neverItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputs": {
+      "layout": "section",
+      "props": {
+        "title": "产出",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "outputsItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputFormat": {
+      "layout": "section",
+      "props": {
+        "title": "输出格式",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "outputFormatBody"
+            }
+          ]
+        }
+      ]
+    },
+    "escalation": {
+      "layout": "section",
+      "props": {
+        "title": "越界处置",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "steps",
+          "children": [
+            {
+              "op": "escalationSteps"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "escalationAftermath"
+            }
+          ]
+        }
+      ]
+    }
   },
   "must": [
     {

@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "evidence-reader",
   "extends": "_shared.json",
   "seat": {
@@ -16,14 +17,15 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
-        "当需要通读长文并交出可核对的原文与行号（",
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "triggers"
-        },
-        "）"
+          "op": "readingBrief",
+          "args": {
+            "path": "seat.triggers",
+            "joiner": "、"
+          }
+        }
       ]
     },
     "artifacts": [

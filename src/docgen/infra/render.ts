@@ -109,6 +109,7 @@ function opRenderOf(model: Json, shared: Json, extra: Record<string, unknown> = 
   const tier = (model.seat as { tier?: string } | undefined)?.tier
   const ctx = {
     resolve, vocab, label,
+    model: () => model,
     seatDescription: () => descriptionOf(model, shared),
     tools: () => (TIERS as Record<string, string[]>)[String(tier)] ?? [],
     ...extra,
@@ -126,50 +127,16 @@ function pathsOf(model: Json): Set<string> {
   return out
 }
 
-/** v1 席描述（原 `sections.ts` 的 seatDesc 逻辑，逐字搬入：元素式触发填槽，具名式拼触发短语） */
-function v1Description(model: Json, shared: Json): string {
-  const seat = (model.seat ?? {}) as { triggers?: Json[]; description?: Json }
-  const d = seat.description ?? {}
-  const ts = seat.triggers ?? []
-  const one = ts[0] ?? {}
-  const parts = (d.parts ?? []) as (string | { slot: string })[]
-  const renderParts = (fill: Record<string, string>) =>
-    parts.map((p) => (typeof p === 'string' ? p : (fill[String(p.slot)] ?? ''))).join('')
-  const isElement = ts.length === 1 && (one.objects || one.perspective || one.action || one.timing || one.schedule)
-  if (isElement) {
-    const pre = (s: string) => (/^[A-Za-z0-9]/.test(s) ? ' ' : '') + s
-    const timing = one.timing as { repeat: string; scene: string; moment: string } | undefined
-    return renderParts({
-      objects: pre(((one.objects as string[] | undefined) ?? []).map((o) => sharedTable(shared, 'objectKinds')[o] || o).join(String(d.joiner ?? '、'))),
-      perspective: pre(sharedTable(shared, 'perspectives')[String(one.perspective)] || String(one.perspective ?? '')),
-      scope: String(one.scope ?? ''),
-      action: sharedTable(shared, 'actions')[String(one.action)] || String(one.action ?? ''),
-      timing: timing
-        ? sharedTable(shared, 'repeat')[timing.repeat] + sharedTable(shared, 'scenes')[timing.scene] + sharedTable(shared, 'moment')[timing.moment] + '后'
-        : '',
-      schedule: sharedTable(shared, 'schedules')[String(one.schedule)] || String(one.schedule ?? ''),
-    })
-  }
-  const phrase = ts.map((x) => String(x.text || sharedTable(shared, 'triggerPhrases')[String(x.id)] || x.id))
-  const joined = phrase.length > 1
-    ? phrase.slice(0, -1).join(d.joiner as string) + String(d.lastJoiner) + phrase.at(-1)
-    : phrase[0]
-  return renderParts({ triggers: joined as string })
-}
-
 /**
  * 席描述（`seat.description`）的唯一入口：
- * v1 读 `parts` 模板；v2 走 `walk`（节点树 → 文本）；未知版本与双源都按码抛错（exit 1）。
+ * 只走 `walk`（节点树 → 文本）；v1 的 `parts` 模板已随 P4 收口退场（TC-88），
+ * 缺省版本按 1 报 `UNKNOWN_VERSION`；双源同样按码抛错（exit 1）。
  */
 export function descriptionOf(model: Json, shared: Json = {}): string {
   const v = (model.schemaVersion ?? 1) as number
-  if (v !== 1 && v !== 2) {
-    const e = fail('UNKNOWN_VERSION', `UNKNOWN_VERSION:${String(v)}`, 1)
-    throw e
-  }
+  if (v !== 2) throw fail('UNKNOWN_VERSION', `UNKNOWN_VERSION:${String(v)}`, 1)
   const d = ((model.seat as { description?: Json } | undefined)?.description ?? {}) as Json
   if (Array.isArray(d.parts) && ('layout' in d || 'children' in d)) throw fail('DUAL_SOURCE', 'DUAL_SOURCE:seat.description', 1)
-  if (v === 1) return v1Description(model, shared)
   return walk([d as never], {
     knownOp: (id) => !!OPERATORS[id],
     opSchema: (id) => OPERATORS[id]?.args,

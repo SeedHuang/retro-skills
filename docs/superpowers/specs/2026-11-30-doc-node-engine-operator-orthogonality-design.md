@@ -208,13 +208,13 @@ type RefNamespace = 'trigger' | 'seat' | 'duty' | 'shared' | 'record'
 
 | 值 | 含义 | 渲染路径 | 校验路径 |
 |---|---|---|---|
-| `1`（缺省） | 旧形态：`seat.description.parts` / 旧 `when` 树 | 现有段实现，一行不改 | 现有 `report()` / `check()` |
+| `1`（缺省） | 旧形态：`seat.description.parts` —— **P4 收口后已退场**（TC-88） | 无：一律 `UNKNOWN_VERSION:1` | 同左（exit 1） |
 | `2` | 新形态：`description` 为节点树 | `walk` | `check-doc-nodes` + `walk` 的 findings |
 | 其它 | 未知值 | 不兜底 | `UNKNOWN_VERSION:<值>`（exit 1，§6.2 已登记） |
 
 - 同一模型同时存在 `parts` 与节点树 → `DUAL_SOURCE`（判定式见 §4.3），exit 1，不猜优先级。
 - 两条路径共用同一个 `renderModel` 入口（`src/docgen/infra/render.ts:54-77` 的 `renderModel` / `renderModelFrom` 已收敛为一条装配路径）。**分流点唯一**：`descriptionOf(model)` 是唯一「以分流为目的」读 `schemaVersion` 的函数；其余模块（含门）只允许为「版本合法性判定」读该键，不得据此选渲染路径。
-- `schemaVersion` 只影响**该模型自身**；同一批次内允许新旧并存（P3 试点期间并存是常态）。
+- `schemaVersion` 只影响**该模型自身**；P3 试点期间允许新旧并存，P4 收口后全仓席模型一律 `2`。
 
 ### 5.2 迁移阶段（状态转移表）
 
@@ -225,7 +225,7 @@ type RefNamespace = 'trigger' | 'seat' | 'duty' | 'shared' | 'record'
 | P1b 算子正交（允许输出变更） | P1a 完成 | 合并为单一算子表；按 §8.4 删/并；`OP_DUPLICATE` 门与冻结回归 | 同义算子 0；`OP_DUPLICATE` 负例红、正例绿；文案变更批次单独重签基线并写说明 |
 | P2 引擎旁路 | P1b 完成 | 布局表 + walker + 参数 schema + 单测；**不接生产数据** | 夹具测试绿；旧路径 `npm run check` 绿；`git diff` 不含 `data/docgen/models/**` |
 | P3 双席试点 | P2 完成 | 迁移 `detective-observer`（A 族）与 `reviewer-qa`（B 族），`schemaVersion=2` | PRD D-1/D-5 逐字节一致；其余 16 席不受影响；`agents:check` ≤ 233 ms（PRD:527） |
-| P4 按段迁移 | P3 完成 | frontmatter → 表格段 → 列表段 → escalation → rule → skill 可判段落 | 每段逐字节比对通过；必须改文案的批次单独重签基线；`schemaVersion=1` 分支仍可用 |
+| P4 按段迁移 | P3 完成 | frontmatter → 表格段 → 列表段 → escalation → rule → 16 席 `seat.description`；skill 可判段落判「不适用」（docgen 无 skill kind，PRD 20261112134234 明示不立项 skill 正文生成） | 每段逐字节比对通过；必须改文案的批次单独重签基线；全部迁完后删 `schemaVersion=1` 分支（`Select-String -Path src/docgen -Pattern 'schemaVersion\s*===\s*1'` 0 命中） |
 
 阶段顺序的理由（引用 PRD §8「顺序理由」）：补 `judge` 与参数 schema 是纯增量，是「可判」的最短路径；删算子必然改文案，不能与零变化批次同批；引擎后置，避免把同义算子搬进新架构。
 

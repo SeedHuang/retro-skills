@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "respondent-architect",
   "extends": "_shared.json",
   "seat": {
@@ -17,20 +18,17 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
-        "当答辩需要",
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "scope"
-        },
-        {
-          "slot": "action"
-        },
-        {
-          "slot": "objects"
-        },
-        "并汇总统一口径"
+          "op": "respondentBrief",
+          "args": {
+            "scope": "trigger.scope",
+            "action": "shared.actions.verify",
+            "objects": "trigger.objects",
+            "verb": "汇总"
+          }
+        }
       ]
     },
     "artifacts": [

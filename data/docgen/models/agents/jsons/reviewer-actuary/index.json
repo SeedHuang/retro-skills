@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "reviewer-actuary",
   "extends": "_shared.json",
   "seat": {
@@ -16,18 +17,16 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
-        "当议长调度对",
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "objects"
-        },
-        "做",
-        {
-          "slot": "perspective"
-        },
-        "评审"
+          "op": "dispatchReview",
+          "args": {
+            "by": "shared.schedules.speaker",
+            "objects": "trigger.objects",
+            "perspective": "trigger.perspective"
+          }
+        }
       ]
     },
     "artifacts": [

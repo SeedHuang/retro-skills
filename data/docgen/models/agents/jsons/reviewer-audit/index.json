@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "audit-seat",
   "extends": "_shared.json",
   "seat": {
@@ -20,12 +21,15 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "或",
-      "parts": [
-        "当议会评审需要",
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "triggers"
+          "op": "occasionBrief",
+          "args": {
+            "path": "seat.triggers",
+            "joiner": "、",
+            "lastJoiner": "或"
+          }
         }
       ]
     },

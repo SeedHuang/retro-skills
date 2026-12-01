@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "reviewer-interaction",
   "extends": "_shared.json",
   "modelType": "ReviewerModel",
@@ -19,18 +20,17 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
-        "当议长调度对",
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "objects"
-        },
-        " 做",
-        {
-          "slot": "perspective"
-        },
-        "评审"
+          "op": "dispatchReview",
+          "args": {
+            "by": "shared.schedules.speaker",
+            "objects": "trigger.objects",
+            "perspective": "trigger.perspective",
+            "doGap": "space"
+          }
+        }
       ]
     },
     "artifacts": [],
@@ -126,6 +126,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-interaction",
         "sample": 3,
@@ -156,6 +164,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-interaction",
@@ -188,6 +204,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-interaction",
         "sample": 3,
@@ -218,6 +242,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-interaction",
@@ -250,6 +282,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-interaction",
         "sample": 3,
@@ -281,6 +321,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-interaction",
         "sample": 3,
@@ -311,6 +359,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-interaction",
@@ -1288,6 +1344,131 @@
   },
   "boundary": {
     "kind": "default"
+  },
+  "sections": {
+    "frontmatter": {
+      "layout": "frontmatter",
+      "props": {
+        "fields": [
+          {
+            "key": "name"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "tools"
+          }
+        ]
+      },
+      "children": [
+        {
+          "op": "fieldValue",
+          "args": {
+            "path": "seat.id"
+          }
+        },
+        {
+          "op": "seatDescription"
+        },
+        {
+          "op": "toolsList"
+        }
+      ]
+    },
+    "checklist": {
+      "layout": "section",
+      "props": {
+        "title": "本席清单",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "checklistTable"
+            }
+          ]
+        }
+      ]
+    },
+    "never": {
+      "layout": "section",
+      "props": {
+        "title": "禁止",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "neverItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputs": {
+      "layout": "section",
+      "props": {
+        "title": "产出",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "outputsItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputFormat": {
+      "layout": "section",
+      "props": {
+        "title": "输出格式",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "outputFormatBody"
+            }
+          ]
+        }
+      ]
+    },
+    "escalation": {
+      "layout": "section",
+      "props": {
+        "title": "越界处置",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "steps",
+          "children": [
+            {
+              "op": "escalationSteps"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "escalationAftermath"
+            }
+          ]
+        }
+      ]
+    }
   },
   "must": [
     {

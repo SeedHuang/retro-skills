@@ -48,6 +48,7 @@
 |---|---|---|---|
 | P3 试点（无重签） | detective-observer / reviewer-qa | 只换 `schemaVersion` 与 `seat.description` 写法，产物逐字节不变，故不重签 | `npm run agents:baseline:check`（`18 席一致`） |
 | P4 rule 段 | evidence-before-conclusion / import-guard / no-git-write / no-unverified-number / observable-criteria | 模型新增 `sections.body`（只装呈现结构，判据仍在 `when`/`assert`），模型文件哈希变化而 `projection` 逐字节不变；按基线口径重签 | `npm run rules:baseline:check`（`rules baseline 一致（5 条）`） |
+| P4 席描述段（16 席） | evidence-reader / respondent-architect / respondent-dev / reviewer-actuary / reviewer-ai / reviewer-audit / reviewer-backend / reviewer-frontend / reviewer-interaction / reviewer-ops / reviewer-product / reviewer-reader / reviewer-security / reviewer-ui / senior-sdet / speaker | 16 席 `seat.description` 由 `parts` 模板改为节点树（`schemaVersion: 2`），模型文件哈希变化而 18 席产物逐字节不变；按基线口径重签 | `npm run agents:baseline:check`（`update-baseline: 18 席一致`）、`npm run agents:check`（`baseline 19/19`） |
 
 ## 3 回滚演练
 
@@ -65,4 +66,6 @@
 - 已完成（2026-12-01）：**列表类段（禁止 / 校验 / 产出）**迁到节点树。18 席 `sections.never` / `.outputFormat` / `.outputs` = `layout: section` + `bullets` 布局（新增第 12 条布局，`- ` 前缀仍由布局给，条目由 `neverItems` / `outputsItems` 逐行给）或 `para` + `outputFormatBody`；`vocab.sectionTitles` 增 `禁止` / `产出` / `输出格式`；`baseline 19/19`。
 - 已完成（2026-12-01）：**escalation 段**迁到节点树。18 席 `sections.escalation` = `layout: section`（`gap:'none'`）+ 新增 `steps` 布局（有序序号由布局给）+ `escalationSteps` / `escalationAftermath`；`section` 布局改为丢弃空子节点（无步骤的 policy 席不产生多余空行）；`vocab.sectionTitles` 增 `越界处置`；`baseline 19/19`。
 - 已完成（2026-12-01）：**rule 段（正文）**迁到节点树。5 条 rule 的 `sections.body` = `layout: doc` + 新增 `title`（`# `）/ `quote`（`> `）布局 + 段级算子 `ruleTitle` / `ruleTriggerLine` / `ruleObligationsBlock` / `ruleGlossBlock` / `ruleMetaBlock`；义务编号、术语定义、另见/落点文案仍由 `renderObligation` / `renderGloss` 派生，布局只给块形态；产物逐字节不变（`baseline 19/19`），模型文件哈希因新增 `sections` 变化，按 §2.2 口径重签 5 条 rule 基线。
-- 未开始：skill 判据/流程/触发段，以及最后删 `schemaVersion=1` 分支。按段提交、每段以逐字节门收口。
+- 已完成（2026-12-01）：**席描述段（16 席）**迁到节点树。`seat.description` 由 `parts` 模板改为 `layout: sentence` + 5 条新 text 算子（`triggerPhrases` / `respondentBrief` / `readingBrief` / `occasionBrief` / `sdetBrief`），`dispatchReview` 增 `doGap`（「做」前空格逐席不同，由数据选值）与 perspective 中英混排补空格；18 席产物逐字节不变（`baseline 19/19`），基线按 §2.2 重签。
+- 已完成（2026-12-01）：**删 `schemaVersion=1` 分支（TC-88）**。`descriptionOf` 只走 `walk`，非 2 一律 `UNKNOWN_VERSION`（含缺省按 1）；`check-doc-nodes` 同口径（席模型缺 `schemaVersion` 即红）；`v1Description` 函数删除。
+- 判「不适用」（2026-12-01）：**skill 判据/流程/触发段不迁**。docgen 只有 agent / rule 两个 kind（`src/docgen/models/` 下无 skills 目录；`builders/cli.ts:132` 只渲染 agent/rule），skill 正文无渲染入口、无产物、无逐字节门；且 PRD 已裁定 skill 正文生成不立项（`docs/prd/20261112134234-rule-skill-generation-pause/index.md:13`「skill 生成器从未实现…属判据检查，不是生成」）。故 P4 阶段判据按「agent / rule 全部可迁段 + 18 席描述」收口。

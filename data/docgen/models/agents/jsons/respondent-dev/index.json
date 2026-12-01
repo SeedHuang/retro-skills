@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "respondent-dev",
   "extends": "_shared.json",
   "seat": {
@@ -17,20 +18,17 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
-        "当答辩需要",
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "scope"
-        },
-        {
-          "slot": "action"
-        },
-        {
-          "slot": "objects"
-        },
-        "并给出核实结论"
+          "op": "respondentBrief",
+          "args": {
+            "scope": "trigger.scope",
+            "action": "shared.actions.recheck",
+            "objects": "trigger.objects",
+            "verb": "给出"
+          }
+        }
       ]
     },
     "artifacts": [
