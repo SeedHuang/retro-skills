@@ -2,7 +2,7 @@
 import type { ArgSchema } from './args.ts'
 
 export type LayoutId = 'doc' | 'section' | 'title' | 'quote' | 'para' | 'list' | 'bullets' | 'steps' | 'table' | 'row'
-  | 'cell' | 'frontmatter' | 'term' | 'sentence' | 'not-for'
+  | 'cell' | 'frontmatter' | 'term' | 'sentence' | 'not-for' | 'bold'
 export type DocNode = LayoutNode | OpNode
 export interface LayoutNode { layout: LayoutId; props?: Record<string, unknown>; children?: DocNode[] }
 export interface OpNode { op: string; args?: Record<string, unknown>; children?: OpNode[] }
@@ -13,7 +13,7 @@ export interface LayoutSpec {
   render: (children: string[], props: Record<string, unknown>, ctx: { vocab: (t: string, k: string) => string }) => string
 }
 
-const INLINE: readonly LayoutId[] = ['term', 'sentence']
+const INLINE: readonly LayoutId[] = ['term', 'sentence', 'bold']
 const BLOCK: readonly LayoutId[] = ['section', 'title', 'quote', 'para', 'list', 'bullets', 'steps', 'table', 'frontmatter', 'not-for']
 export const CHILD_RULES = { INLINE, BLOCK }
 
@@ -67,5 +67,7 @@ export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
     render: (_c, p, ctx) => ctx.vocab(String(p.table ?? 'vocab'), String(p.id)),
   },
   sentence: { id: 'sentence', props: {}, children: 'inline', render: (c) => c.join('') },
+  // 行内加粗：`**` 由布局给，文字由内联子节点给（L1 结构对账里 `**` 映射到本条）
+  bold: { id: 'bold', props: {}, children: 'inline', render: (c) => `**${c.join('')}**` },
   'not-for': { id: 'not-for', props: {}, children: 'inline', render: (c) => `；不用于：${c.join('、')}` },
 }

@@ -6,9 +6,16 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { scanStructure, scanOperators, crossCheck } from './check-expressiveness.mjs'
+import { LAYOUTS } from '../../../src/docgen/models/shared/layouts.ts'
 
-test('产物含加粗整行 → UNMAPPED_STRUCTURE', () => {
-  assert.deepEqual(scanStructure([{ file: 'x.md', text: '**整行加粗**' }]), ['UNMAPPED_STRUCTURE:x.md:1'])
+test('加粗映射到已登记的 bold 布局 → 不报', () => {
+  assert.deepEqual(scanStructure([{ file: 'x.md', text: '**整行加粗**' }]), [])
+})
+
+test('布局表缺 bold → 加粗即表外，报结构名', () => {
+  const noBold = { ...LAYOUTS }
+  delete noBold.bold
+  assert.deepEqual(scanStructure([{ file: 'x.md', text: '**整行加粗**' }], noBold), ['UNMAPPED_STRUCTURE:x.md:1:bold'])
 })
 
 test('六类已映射特征不报', () => {
@@ -16,8 +23,10 @@ test('六类已映射特征不报', () => {
   assert.deepEqual(scanStructure([{ file: 'y.md', text: t }]), [])
 })
 
-test('行内加粗也算表外特征（行号从 1 起）', () => {
-  assert.deepEqual(scanStructure([{ file: 'z.md', text: '# 标题\n这一行有**加粗**片段\n' }]), ['UNMAPPED_STRUCTURE:z.md:2'])
+test('行内加粗同样按结构判（行号从 1 起）', () => {
+  const noBold = { ...LAYOUTS }
+  delete noBold.bold
+  assert.deepEqual(scanStructure([{ file: 'z.md', text: '# 标题\n这一行有**加粗**片段\n' }], noBold), ['UNMAPPED_STRUCTURE:z.md:2:bold'])
 })
 
 test('kind=judge 无 judge → OPERATOR_UNJUDGED', () => {

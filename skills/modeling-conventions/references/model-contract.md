@@ -15,7 +15,7 @@
 ## 算子注册表
 
 - 单一表 `OPERATORS` 60 条：rule 14 + agent 22 + 试点 5（3 条 `kind:'text'`、2 条 `kind:'judge'`）+ 段级 14（frontmatter 3 / 表格 1 / 列表 3 / escalation 2 / rule 卡面 5）+ 席描述 5（`triggerPhrases` / `respondentBrief` / `readingBrief` / `occasionBrief` / `sdetBrief`）；`eq` 标 `family: 'both'`
-- 布局注册表 `LAYOUTS` 15 条（`src/docgen/models/shared/layouts.ts`）：`doc` / `section` / `title` / `quote` / `para` / `list` / `bullets` / `steps` / `table` / `row` / `cell` / `frontmatter` / `term` / `sentence` / `not-for`；Markdown 前缀（`# ` / `> ` / `- ` / `N. ` / 表格竖线）只由布局产出
+- 布局注册表 `LAYOUTS` 16 条（`src/docgen/models/shared/layouts.ts`）：`doc` / `section` / `title` / `quote` / `para` / `list` / `bullets` / `steps` / `table` / `row` / `cell` / `frontmatter` / `term` / `sentence` / `bold` / `not-for`；Markdown 前缀（`# ` / `> ` / `- ` / `N. ` / 表格竖线 / `**` 加粗）只由布局产出
 - 派生视图 `RULE_OPS`（14）与 `AGENT_OPS`（22）是同一批对象的子集，不另存 id
 - 每条登记 `kind`（judge/text）/ `domain` / `form` / `context` / `args`（参数 schema）/ `judge` 或 `textReason`；重复由 `assertOrthogonal` 判（`OP_DUPLICATE` / `BAD_ARG:*.form` / `BAD_ARG:*.equivalentTo`）
 - 未登记即红：rule 报 `UNKNOWN_OPERATOR`（exit 1）；agent 报 `UNKNOWN_OPERATOR:<path>:<op>`

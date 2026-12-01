@@ -1,51 +1,45 @@
-// 归属表生成器（spec §7.3）：逐节点渲染 → 每句带 origin，供 L3 覆盖门做「产物逐句反向归属」。
+// 归属表生成器（spec §7.3）：逐段渲染 → 每句带 origin，供 L3 覆盖门做「产物逐句反向归属」。
 // 只产出归属表，不碰产物；产物由 `agents:generate` / `rules:generate` 负责。
-// 归属粒度 = 节点（`seat.description` / `sections.<段名>`）；更细的算子级归属随数据迁移逐批下沉。
-import { mkdirSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
+// 归属粒度 = 段（`sections.<段名>`）：走与产物同一条段函数（`kind.sections`）+ 同一 `renderBlocks`，
+// 不再自建第二套渲染——自建会把「段函数传入的 helpers（清单表、条目列表等）」漏掉，
+// 使产物 80% 的句子被判「未归属」，缺口清单失真。
+// 更细的算子级归属随数据迁移逐批下沉。
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { listSeats, modelWithShared } from '../../../src/docgen/models/agents/source.ts'
-import { sectionOf, descriptionOf } from '../../../src/docgen/infra/render.ts'
-import { loadModel } from '../../../src/docgen/infra/load.ts'
+import { renderBlocks } from '@seedhuang/retro-skills-utils/markdown'
+import { kind as agentKind } from '../../../src/docgen/models/agents/kind.ts'
 import { kind as ruleKind } from '../../../src/docgen/models/rules/kind.ts'
-import { renderTrigger, renderObligation } from '../../../src/docgen/models/rules/types/schema.ts'
+import { listIds, loadModel, loadShared } from '../../../src/docgen/infra/load.ts'
+import { detect } from '../../../src/docgen/infra/types.ts'
+import { listSeats } from '../../../src/docgen/models/agents/source.ts'
 import { ARTIFACTS_DIR_NAME } from '../../../src/layout.ts'
 import { REPO } from '../lib/repo-root.mjs'
 import { splitSentences } from '../checks/check-expressiveness.mjs'
 
-/** rule 侧 model id：`data/docgen/models/rules/jsons/<id>/index.json` 的目录名 */
-const ruleIds = () => {
-  const dir = join(REPO, 'data/docgen/models/rules/jsons')
-  if (!existsSync(dir)) return []
-  return readdirSync(dir).filter((id) => existsSync(join(dir, id, 'index.json')))
-}
-
 /** 归属表：`{ "<产物相对路径>": [{ sentence, origin }] }` */
 export function buildAttribution() {
   const table = {}
-  for (const seat of listSeats()) {
-    const m = modelWithShared(seat)
-    const file = `${ARTIFACTS_DIR_NAME}/agents/${seat}.md`
-    const rows = []
-    const push = (text, origin) => {
-      if (typeof text !== 'string') return
-      for (const s of splitSentences(text)) rows.push({ sentence: s, origin })
-    }
-    push(descriptionOf(m, m), 'seat.description')
-    for (const [name, tree] of Object.entries(m.sections ?? {})) {
-      push(sectionOf(m, m, tree), `sections.${name}`)
-    }
-    table[file] = rows
+  const push = (rows, text, origin) => {
+    if (typeof text !== 'string') return
+    for (const s of splitSentences(text)) rows.push({ sentence: s, origin })
   }
-  for (const id of ruleIds()) {
-    const rule = loadModel(ruleKind, id)
+  for (const seat of listSeats()) {
+    const M = loadModel(agentKind, seat)
+    const shared = loadShared(agentKind)
+    const h = agentKind.makeHelpers(M, shared)
+    const { type } = detect(agentKind, M)
     const rows = []
-    const push = (text, origin) => {
-      if (typeof text !== 'string') return
-      for (const s of splitSentences(text)) rows.push({ sentence: s, origin })
+    for (const name of agentKind.layout(type)) {
+      push(rows, renderBlocks(agentKind.sections[name](M, shared, h)), `sections.${name}`)
     }
-    push(`触发：${renderTrigger(rule)}`, 'rule.trigger')
-    const assert = (rule.assert ?? [])
-    assert.forEach((a, i) => push(renderObligation(a, i), `rule.obligation[${i}]`))
+    table[`${ARTIFACTS_DIR_NAME}/agents/${seat}.md`] = rows
+  }
+  for (const id of listIds(ruleKind)) {
+    const M = loadModel(ruleKind, id)
+    const rows = []
+    for (const name of ruleKind.layout('RuleModel')) {
+      push(rows, renderBlocks(ruleKind.sections[name](M)), `sections.${name}`)
+    }
     table[`${ARTIFACTS_DIR_NAME}/rules/${id}.md`] = rows
   }
   return table

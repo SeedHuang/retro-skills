@@ -10,12 +10,26 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS, assertOrthogonal } from '../../../src/docgen/models/shared/operators.ts'
+import { LAYOUTS } from '../../../src/docgen/models/shared/layouts.ts'
 import { loadCases } from '../../../src/docgen/models/shared/operator-cases.ts'
 import { ARTIFACTS_DIR_NAME } from '../../../src/layout.ts'
 import { REPO } from '../lib/repo-root.mjs'
 
-/** L1 表外特征：整行或行内加粗。布局表里没有「加粗」这种结构（spec §7.1 六类特征不含它） */
-const BOLD = /(?:\*\*|__)/
+/**
+ * L1 结构 → 布局映射表（spec §7.1）：产物里出现的每种结构特征都映射到一个布局 id，
+ * 映射到的布局没在 `LAYOUTS` 登记 → 该结构即「表外」，报 `UNMAPPED_STRUCTURE`。
+ * 判据是「映射表无空格」，不是「每处出现都校验来源」；后者要逐节点 origin，属算子级归属范畴。
+ */
+export const STRUCTURES = [
+  { id: 'title', layout: 'title', test: (line) => /^#{1,6} /.test(line) },
+  { id: 'quote', layout: 'quote', test: (line) => /^> /.test(line) },
+  { id: 'list', layout: 'list', test: (line) => /^- /.test(line) },
+  { id: 'steps', layout: 'steps', test: (line) => /^\d+\. /.test(line) },
+  { id: 'table', layout: 'table', test: (line) => /^\|/.test(line) },
+  { id: 'frontmatter', layout: 'frontmatter', test: (line) => /^---$/.test(line) },
+  { id: 'bold', layout: 'bold', test: (line) => /(?:\*\*|__)/.test(line) },
+]
+
 
 /** 断句：句末标点与换行都算边界；空串与单字不算一句（避免把序号、表头碎片当句子） */
 export function splitSentences(text) {
@@ -39,12 +53,14 @@ export function listProducts(root) {
   return out
 }
 
-/** L1：逐行找表外特征，返回 `UNMAPPED_STRUCTURE:<file>:<line>`（行号从 1 起） */
-export function scanStructure(products) {
+/** L1：逐行找结构特征，映射到的布局未登记 → `UNMAPPED_STRUCTURE:<file>:<line>:<结构>`（行号从 1 起） */
+export function scanStructure(products, layouts = LAYOUTS) {
   const out = []
   for (const { file, text } of products) {
     text.split(/\r?\n/).forEach((line, i) => {
-      if (BOLD.test(line)) out.push(`UNMAPPED_STRUCTURE:${file}:${i + 1}`)
+      for (const s of STRUCTURES) {
+        if (s.test(line) && !(s.layout in layouts)) out.push(`UNMAPPED_STRUCTURE:${file}:${i + 1}:${s.id}`)
+      }
     })
   }
   return out

@@ -21,9 +21,9 @@ const fixed = (text: string) => ({
 })
 const TX = { op: 'fieldValue', args: { path: 'x' } }
 
-test('15 条布局都在位且字段齐', () => {
+test('16 条布局都在位且字段齐', () => {
   assert.deepEqual(Object.keys(LAYOUTS).sort(),
-    ['bullets', 'cell', 'doc', 'frontmatter', 'list', 'not-for', 'para', 'quote', 'row', 'section', 'sentence', 'steps', 'table', 'term', 'title'])
+    ['bold', 'bullets', 'cell', 'doc', 'frontmatter', 'list', 'not-for', 'para', 'quote', 'row', 'section', 'sentence', 'steps', 'table', 'term', 'title'])
   for (const L of Object.values(LAYOUTS)) assert.ok(L.props && L.children && typeof L.render === 'function', L.id)
 })
 
