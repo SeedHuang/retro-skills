@@ -56,7 +56,7 @@ d:\Seed\retro-skills —— rule / agent / skill 三域模型 JSON + 确定性�
 - 零输出变化只属于 P1a 与 P2；P1b 与 P4 的改文案批次必须重签基线并在 `gate-record.md` 写说明 —— spec §5.2、plan「Global Constraints」
 - `notContains` 不随 P1b 删除，单列改文案批次 —— spec §13.1 C-1
 - 5 个试点算子（`timingPhrase`/`dispatch`/`dispatchReview`/`workKind`/`reviewKind`）走 Task 11A，登记后 `OPERATORS` = 41，P1a 仍 40、P1b 仍 36 —— spec §13.1 C-2
-- 门输出固定 7 个计数键（`NODE_TEXT_LEAK` 等），扫描 0 个模型必须 exit 1 —— spec §10
+- 门输出固定 8 个计数键（`NODE_TEXT_LEAK` 等，含 `UNKNOWN_VERSION`），扫描 0 个模型必须 exit 1 —— spec §10
 - 豁免只按席登记六字段，过期即红，不接受目录或通配 —— spec §6.4
 - 不新增第三方依赖（不引 mdast/unified/JSON-Schema 库） —— spec §2 非目标 1
 - 性能阈值 = 基线 × 1.5；plan 写的是 147 ms → 221 ms，本次实测 159 ms，差异 8.2%（<20% 容差）→ 仍用 221 ms，不重定阈值 —— plan Task 0 Step 2 的容差规则

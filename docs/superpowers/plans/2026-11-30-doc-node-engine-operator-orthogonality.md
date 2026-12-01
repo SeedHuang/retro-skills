@@ -21,7 +21,7 @@
 
 - 退出码：业务失败 exit 1，环境/配置失败 exit 2；未映射码会被 `cli.ts` 兜底成 2（`src/docgen/builders/cli.ts:552-555`），所以**先登记错误码再写门**。
 - 新增码（`UNKNOWN_LAYOUT` / `BAD_ARG` / `DUAL_SOURCE` / `UNKNOWN_VERSION` / `OP_DUPLICATE`）必须落在 `src/docgen/builders/cli/exitCodes.ts` 的 exit 1 组。
-- 门输出格式固定：`check-doc-nodes ok（<n> 个模型 / NODE_TEXT_LEAK=<n1> UNKNOWN_LAYOUT=<n2> UNKNOWN_NODE=<n3> UNKNOWN_OPERATOR=<n4> BAD_ARG=<n5> DUAL_SOURCE=<n6> OP_DUPLICATE=<n7>）`；**每个计数都是实际统计值，不得写死 0**。
+- 门输出格式固定：`check-doc-nodes ok（<n> 个模型 / NODE_TEXT_LEAK=<n1> UNKNOWN_LAYOUT=<n2> UNKNOWN_NODE=<n3> UNKNOWN_OPERATOR=<n4> BAD_ARG=<n5> DUAL_SOURCE=<n6> OP_DUPLICATE=<n7> UNKNOWN_VERSION=<n8>）`；**每个计数都是实际统计值，不得写死 0**。
 - 扫描 0 个模型必须 exit 1（判据失能）。
 - 未知项一律红，不设默认放行；「找不到」不得退化成「跳过」。
 - 零裸串：`args` / `props` 里不得出现字面自然语言；唯一文本节点是 `term`（词表 id）；裸串统一报 `PROSE_VALUE`。
@@ -1458,7 +1458,7 @@ import { walk } from '../../../src/docgen/models/shared/walk.ts'
 
 test('ok 行含全部计数键且逐项为 0（干净模型）', () => {
   const out = summarize([{ name: 'probe', findings: [] }])
-  assert.match(out, /^check-doc-nodes ok（1 个模型 \/ NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0）$/)
+  assert.match(out, /^check-doc-nodes ok（1 个模型 \/ NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0 UNKNOWN_VERSION=0）$/)
 })
 
 test('裸字符串 → PROSE_VALUE，且计数键随之变 1', () => {
@@ -1571,7 +1571,8 @@ export function summarize(models, only = null) {
   const all = models.flatMap((m) => m.findings)
   const n = (k) => all.filter((f) => f.startsWith(`${k}:`)).length
   const counts = `NODE_TEXT_LEAK=${n('PROSE_VALUE')} UNKNOWN_LAYOUT=${n('UNKNOWN_LAYOUT')} UNKNOWN_NODE=${n('UNKNOWN_NODE')} `
-    + `UNKNOWN_OPERATOR=${n('UNKNOWN_OPERATOR')} BAD_ARG=${n('BAD_ARG')} DUAL_SOURCE=${n('DUAL_SOURCE')} OP_DUPLICATE=${n('OP_DUPLICATE')}`
+    + `UNKNOWN_OPERATOR=${n('UNKNOWN_OPERATOR')} BAD_ARG=${n('BAD_ARG')} DUAL_SOURCE=${n('DUAL_SOURCE')} OP_DUPLICATE=${n('OP_DUPLICATE')} `
+    + `UNKNOWN_VERSION=${n('UNKNOWN_VERSION')}`
   const head = only ? `1 个模型 / model=${only}` : `${models.length} 个模型 /`
   return `check-doc-nodes ok（${head} ${counts}）`
 }

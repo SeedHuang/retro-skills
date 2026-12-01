@@ -620,3 +620,8 @@
 
 - P0 = 0、P1 = 0 不变；P2 未处置 = 0（P2-N9 已闭环）。
 - 本文件此后只作历史快照；执行期证据与 ①～⑤ 签字见 `docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md`。
+
+### 15.4 ok 行计数键 7 → 8（2026-12-01）
+
+- 处置 R4：check-doc-nodes 的 KEYS 增 UNKNOWN_VERSION，ok 行末段变为 UNKNOWN_VERSION=<n>；原先「7 个计数键全 0 ≠ 零 finding」的口径缺口关闭。
+- 同步点：spec §10 两处样例、testcase D-13 / D-14 / TC-11 / TC-12 / TC-18、plan:24 / plan:1461 / plan:1573、handoff:59；本文件 §2 的 B6 行是 Rev.7 时点陈述（当时 7 键），保留原样。

@@ -10,7 +10,7 @@ import { walk } from '../../../src/docgen/models/shared/walk.ts'
 
 test('ok 行含全部计数键且逐项为 0（干净模型）', () => {
   const out = summarize([{ name: 'probe', findings: [] }])
-  assert.match(out, /^check-doc-nodes ok（1 个模型 \/ NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0）$/)
+  assert.match(out, /^check-doc-nodes ok（1 个模型 \/ NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0 UNKNOWN_VERSION=0）$/)
 })
 
 test('裸字符串 → PROSE_VALUE，且计数键随之变 1', () => {
@@ -65,6 +65,39 @@ test('CLI 端到端：夹具根上注入未登记布局 → exit 1 且 stderr �
     const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 1, r.stdout + r.stderr)
     assert.match(r.stderr, /UNKNOWN_LAYOUT:ghost/)
+    assert.equal(/^check-doc-nodes ok/m.test(r.stdout), false, '红行不得同时打印 ok 行')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// R2 收口：模型级各码走同一条 CLI 链（operator 表级两码由 assertOrthogonal 单测覆盖）
+const FIXTURES = {
+  ghost: { schemaVersion: 2, seat: { description: { layout: 'ghost' } } },
+  both: { schemaVersion: 2, seat: { description: { layout: 'sentence', op: 'dispatch', args: { by: 'shared.schedules.speaker', do: 'shared.actions.verify' } } } },
+  badarg: { schemaVersion: 2, seat: { description: { layout: 'sentence', children: [{ op: 'dispatch', args: { by: 123, do: 'shared.actions.verify' } }] } } },
+  badref: { schemaVersion: 2, seat: { description: { layout: 'sentence', children: [{ op: 'dispatch', args: { by: 'shared.nope', do: 'shared.actions.verify' } }] } } },
+  prose: { schemaVersion: 2, seat: { description: { layout: 'sentence', children: ['由'] } } },
+  dual: { schemaVersion: 2, seat: { description: { layout: 'sentence', parts: [], children: [] } } },
+  unknownop: { schemaVersion: 2, seat: { description: { layout: 'sentence', children: [] } }, records: { r: { shape: [{ when: { op: 'ghostOp' } }] } } },
+  v1: { schemaVersion: 1, seat: { description: { parts: [] } } },
+}
+
+test('CLI 端到端：七类模型级失败面同批注入 → stderr 逐条命中、exit 1、无 ok 行', () => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-nodes-'))
+  try {
+    const jsons = join(root, 'data/docgen/models/agents/jsons')
+    mkdirSync(jsons, { recursive: true })
+    writeFileSync(join(jsons, '_shared.json'), '{}')
+    for (const [id, model] of Object.entries(FIXTURES)) {
+      mkdirSync(join(jsons, id), { recursive: true })
+      writeFileSync(join(jsons, id, 'index.json'), JSON.stringify(model))
+    }
+    const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    for (const re of [/UNKNOWN_LAYOUT:ghost/, /UNKNOWN_NODE:/, /BAD_ARG:/, /PROSE_VALUE:/, /DUAL_SOURCE:seat\.description/, /UNKNOWN_OPERATOR:records\.r\.shape\[0\]\.when:ghostOp/, /UNKNOWN_VERSION:1/]) {
+      assert.match(r.stderr, re)
+    }
     assert.equal(/^check-doc-nodes ok/m.test(r.stdout), false, '红行不得同时打印 ok 行')
   } finally {
     rmSync(root, { recursive: true, force: true })

@@ -487,13 +487,13 @@ type RefNamespace = 'trigger' | 'seat' | 'duty' | 'shared' | 'record'
 **聚合方式（可观察）**：`npm run check:model` 的 scripts 值改为串行两条命令——`node scripts/common/checks/check-model-values.mjs && node scripts/common/checks/check-doc-nodes.mjs`。新门在 `ok` 行输出机器可读计数，格式固定为
 
 ```
-check-doc-nodes ok（23 个模型 / NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0）
+check-doc-nodes ok（23 个模型 / NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0 UNKNOWN_VERSION=0）
 ```
 
 逐席子集固定为同一行格式，模型数记 1，并带 `model=<id>`：
 
 ```
-check-doc-nodes ok（1 个模型 / model=detective-observer NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0）
+check-doc-nodes ok（1 个模型 / model=detective-observer NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0 UNKNOWN_VERSION=0）
 ```
 
 失败时逐行输出 `<码>:<path>`，并以 exit 1 结束；**扫描 0 个模型**时输出「check-doc-nodes 扫描 0 个模型（判据失能）」并 exit 1（F-13）。

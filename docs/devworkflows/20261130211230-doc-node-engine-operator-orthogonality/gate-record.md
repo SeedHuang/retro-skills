@@ -143,9 +143,9 @@
 | # | 风险 | 影响 | 现在靠什么兜 |
 |---|---|---|---|
 | R1 | ~~`applyWaivers` 只做前缀匹配，一条 `id=UNKNOWN_NODE` 可吞全部同类~~ **已收口（2026-12-01）** | 同左 | 豁免 id 必须写完整 finding（`CODE:detail`）：`applyWaivers` 只让完整 id 生效，登记侧对裸码前缀报 `WAIVER_INVALID_ID`（`check-waivers.mjs:44-61`）；负例见 `check-waivers.test.mjs`「裸码前缀豁免不生效」 |
-| R2 | 十类注入中 9 类仍是内存级（只验 `walk` / `scanDocNodes`，不验 CLI） | CLI 侧回归只有 `ghost` 一条 | 新增 CLI 端到端负例 + exit code 兜底 |
+| R2 | ~~十类注入中 9 类仍是内存级（只验 `walk` / `scanDocNodes`，不验 CLI）~~ **已收口（2026-12-01）** | 同左 | 模型级 7 类失败面各造一个夹具模型，同批注入临时根后跑 CLI：stderr 逐条命中、exit 1、无 ok 行（`check-doc-nodes.test.mjs` 新用例，pass 9）；operator 表级两码（`OP_DUPLICATE` / 冻结集 `BAD_ARG`）由 `assertOrthogonal` 单测覆盖 |
 | R3 | ~~A-6 判据是「同分句 + 12 字窗口」近似~~ **已收口（2026-12-01）** | 同左 | 改为白名单前置短语：触发词前同一分句内须以 `J1 夹具层` / `J1 夹具层的判据` / `J1 夹具` 结尾；`按 J1 夹具口径产品层已可判` 现判红（`check-a6-wording.mjs:16-38`，负例见其单测第 3 组） |
-| R4 | ok 行只统计 7 个计数键，`UNKNOWN_VERSION` 等其余码不在计数里 | 「7 计数全 0」不等于零 finding | 红由 exit code 与 stderr findings 兜底；验收以 `exit 0` 为准 |
+| R4 | ~~ok 行只统计 7 个计数键，`UNKNOWN_VERSION` 等其余码不在计数里~~ **已收口（2026-12-01）** | 同左 | `KEYS` 增 `UNKNOWN_VERSION`（8 键），ok 行格式同步 spec §10 / D-13 / D-14 / TC-11 / TC-12 / TC-18 / plan:24 / handoff:59；单测按 8 键断言 |
 
 ### 5.4 确认轮（2026-12-01）
 
@@ -159,7 +159,19 @@
 |---|---|---|
 | R1 豁免裸码前缀可整类吞 | `check-waivers.mjs`：`FULL_FINDING_RE = /^[A-Z][A-Z0-9_]*:\S/`，`applyWaivers` 只让完整 id 生效，`scanWaivers` 对裸码前缀报 `WAIVER_INVALID_ID`；补两条用例（裸码不生效 / 完整 id 只吞自己） | `node --test scripts/common/checks/check-waivers.test.mjs` → `pass 5`；`node scripts/common/checks/check-waivers.mjs` → `check-waivers ok（0 条豁免 / 0 过期）` |
 | R3 A-6 窗口近似 | 改为**白名单前置短语**（`J1 夹具层` / `J1 夹具层的判据` / `J1 夹具`），要求同一分句内紧接在触发词前；删掉 12 字窗口与子串匹配 | `node --test scripts/common/checks/check-a6-wording.test.mjs` → `pass 5`（含 `按 J1 夹具口径产品层已可判` 判红）；`node scripts/common/checks/check-a6-wording.mjs` → `a6-wording ok（127 个文件）` |
-| R2 / R4 | 未收（本次只按用户指定顺序修 R1、R3） | 留 §5.3 |
+| R2 / R4 | ~~未收~~ **已于第二轮后收口（2026-12-01）** | 见下两条 |
+
+#### R2 收口（CLI 端到端）
+
+- 模型级 7 类失败面各造一个夹具模型（`ghost` / `both` / `badarg` / `badref` / `prose` / `dual` / `unknownop` / `v1`），写到临时根后跑 `check-doc-nodes.mjs --root <tmp>`：断言 exit 1、stderr 逐条命中 `UNKNOWN_LAYOUT:ghost`、`UNKNOWN_NODE:`、`BAD_ARG:`、`PROSE_VALUE:`、`DUAL_SOURCE:seat.description`、`UNKNOWN_OPERATOR:records.r.shape[0].when:ghostOp`、`UNKNOWN_VERSION:1`，且 stdout 无 ok 行。
+- operator 表级两码（`OP_DUPLICATE`、冻结集 `BAD_ARG:notContains.equivalentTo`）不是模型数据能造的，仍由 `assertOrthogonal` 单测覆盖。
+- 复验：`node --test scripts/common/checks/check-doc-nodes.test.mjs` → `pass 9`。
+
+#### R4 收口（ok 行补 `UNKNOWN_VERSION`）
+
+- `KEYS` 增 `UNKNOWN_VERSION`（7 → 8 键），`summarize` 输出同步；实际 ok 行末段为 `UNKNOWN_VERSION=0`。
+- 格式口径同步：spec §10 两处样例、testcase D-13 / D-14 / TC-11 正则 / TC-12（8 键、断言组 3～9）/ TC-18 正则与「8 个捕获组」、plan:24 / plan:1461 / plan:1573、handoff:59。
+- 复验：`node --test scripts/common/checks/check-doc-nodes.test.mjs` → `pass 9`；`node scripts/common/checks/check-doc-nodes.mjs` → `… OP_DUPLICATE=0 UNKNOWN_VERSION=0）`。
 
 sdet 确认轮（第三轮）又指出两处，已在同批补强：
 
