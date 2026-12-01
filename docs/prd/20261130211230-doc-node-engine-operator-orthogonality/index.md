@@ -1,7 +1,7 @@
 # 文档节点引擎与算子正交（Layout + Logic）PRD
 
-> 状态：草案（待评审）｜日期：2026-11-30｜范围：`data/docgen/models/agents/jsons/`、`data/docgen/models/rules/jsons/`、`src/docgen/models/shared/operators.ts`、`src/docgen/models/agents/render/`、`src/docgen/registry/`。
-> 出口：§11 的 Q-1 至 Q-7 全部有结论，且用户在本行签字后转「已定稿」；未签字前不得据此开写生产代码。
+> 状态：已定稿｜日期：2026-11-30｜签字：2026-12-01（用户）｜范围：`data/docgen/models/agents/jsons/`、`data/docgen/models/rules/jsons/`、`src/docgen/models/shared/operators.ts`、`src/docgen/models/agents/render/`、`src/docgen/registry/`。
+> 出口：§11 的 Q-1 至 Q-7 全部有结论，且用户在本行签字后转「已定稿」；未签字前不得据此开写生产代码。**已于 2026-12-01 由用户签字，状态转「已定稿」，可据此开写生产代码。**
 > **不动** Markdown 序列化层（块函数与转义，见 `docs/prd/20261123170927-markdown-render-unify/index.md`），不动校验门禁的既有错误码语义。
 
 ## 0 设计动因：可判是核心

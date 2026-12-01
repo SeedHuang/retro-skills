@@ -557,7 +557,7 @@ check-doc-nodes ok（1 个模型 / model=detective-observer NODE_TEXT_LEAK=0 UNK
 | 门输出格式被改坏导致验收不可观察 | 中 | §10 固定 `ok` 行格式；TC-11/12/18 以其为判据；改格式须同步 testcase |
 | 性能回退 | 低 | P3 出口设 1.5 × 本机基线（现 147 ms → ≤ 221 ms，PRD:519-527） |
 
-## 13 显式假设（未签字前不是结论；C-1 / C-2 已写成结论，仍待 M0 签字生效）
+## 13 显式假设（未签字前不是结论；C-1 / C-2 已写成结论，M0 已于 2026-12-01 签字，故生效）
 
 | # | 假设 | 来源 | 若被否决的影响 |
 |---|---|---|---|
@@ -616,7 +616,7 @@ check-doc-nodes ok（1 个模型 / model=detective-observer NODE_TEXT_LEAK=0 UNK
 
 | 里程碑 | 交付物 | 完成判据 |
 |---|---|---|
-| M0（P0） | 本 spec + testcase + plan + 审计 | 审计 P0/P1 清零；用户签字 |
+| M0（P0） | 本 spec + testcase + plan + 审计 | 审计 P0/P1 清零；用户签字（2026-12-01 已签） |
 | M1（P1a） | 算子字段与 `judge`、`positive` 数据、冻结集 | §9.3 P1a-E1～E3 |
 | M2（P1b） | 单一算子表、正交门、别名表 | §9.3 P1b-E1～E2 |
 | M3（P2） | 布局表 + walker + 单测 | §9.3 P2-E1～E2 |
