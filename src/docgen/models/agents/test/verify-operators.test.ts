@@ -8,12 +8,13 @@ test('records[*].shape[*].when 也被扫', () => {
   assert.ok(f.some((x) => x.startsWith('UNKNOWN_OPERATOR:') && x.includes('shape') && x.endsWith(':ghostOp')), f.join(';'))
 })
 
-test('覆盖表七行（6 条已扫 + 1 条不要求）：spec §7.4 六项 + records.*.verify + seat.description 节点树', () => {
-  assert.equal(COVERED_PATHS.length, 7)
-  assert.equal(COVERED_PATHS.filter((p) => p.scanned).length, 6)
+test('覆盖表八行（7 条已扫 + 1 条不要求）：spec §7.4 六项 + records.*.verify + seat.description + sections', () => {
+  assert.equal(COVERED_PATHS.length, 8)
+  assert.equal(COVERED_PATHS.filter((p) => p.scanned).length, 7)
   assert.deepEqual([...COVERED_PATHS].map((p) => p.path), [
     'checkCriteria.*.observable', 'predicates.*.{slots,guard}', 'outputFormat.checks.*.observable',
-    'records.*.shape.*.when', 'records.*.verify', 'seat.description.{parts|children}', 'must/never/outputs/forms',
+    'records.*.shape.*.when', 'records.*.verify', 'seat.description.{parts|children}', 'sections.*',
+    'must/never/outputs/forms',
   ])
 })
 

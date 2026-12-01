@@ -36,10 +36,11 @@ export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
   row: { id: 'row', props: {}, children: { only: ['cell'] }, render: (c) => `| ${c.join(' | ')} |` },
   cell: { id: 'cell', props: {}, children: 'inline', render: (c) => c.join('') },
   frontmatter: {
-    id: 'frontmatter', props: { fields: { type: 'fields', required: true } }, children: 'none',
-    render: (_c, p) => {
+    // 字段行 = `key: <第 i 个子节点文本>`：键序由 props 定，值由逻辑节点算（spec §7.2）
+    id: 'frontmatter', props: { fields: { type: 'fields', required: true } }, children: 'inline',
+    render: (c, p) => {
       const fields = p.fields as { key: string }[]
-      return ['---', ...fields.map((f) => `${f.key}: `), '---'].join('\n')
+      return ['---', ...fields.map((f, i) => `${f.key}: ${c[i] ?? ''}`), '---'].join('\n')
     },
   },
   term: {

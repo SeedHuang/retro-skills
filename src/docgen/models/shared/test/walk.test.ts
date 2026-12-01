@@ -36,6 +36,16 @@ test('term 只接受词表 key；未知键是 UNKNOWN_KEY', () => {
   assert.match(walk([{ layout: 'term', props: { text: '由' } }], ctx).findings[0], /^UNKNOWN_KEY:/)
 })
 
+test('frontmatter：字段行按 props 键序配对子节点文本（P4 第一段）', () => {
+  const r = walk([{
+    layout: 'frontmatter',
+    props: { fields: [{ key: 'name' }, { key: 'note' }] },
+    children: [{ op: 'nonEmpty' }, { op: 'nonEmpty' }],
+  }], { ...ctx, opRender: { nonEmpty: () => '值' } })
+  assert.deepEqual(r.findings, [])
+  assert.equal(r.text, '---\nname: 值\nnote: 值\n---')
+})
+
 test('D1：逻辑节点 children 只许逻辑节点', () => {
   assert.match(walk([{ op: 'nonEmpty', children: [{ layout: 'para' }] } as never], ctx).findings[0], /^UNKNOWN_NODE:.*children@nonEmpty/)
 })

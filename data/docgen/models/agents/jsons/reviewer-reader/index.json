@@ -637,5 +637,37 @@
   },
   "boundary": {
     "kind": "default"
+  },
+  "sections": {
+    "frontmatter": {
+      "layout": "frontmatter",
+      "props": {
+        "fields": [
+          {
+            "key": "name"
+          },
+          {
+            "key": "description"
+          },
+          {
+            "key": "tools"
+          }
+        ]
+      },
+      "children": [
+        {
+          "op": "fieldValue",
+          "args": {
+            "path": "seat.id"
+          }
+        },
+        {
+          "op": "seatDescription"
+        },
+        {
+          "op": "toolsList"
+        }
+      ]
+    }
   }
 }

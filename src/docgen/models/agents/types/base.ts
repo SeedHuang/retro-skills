@@ -118,6 +118,8 @@ export class BaseModel {
     outputFormat: ['object', false],
     // 边界三型（policy / literal / default）：由 verify/checks.ts 的 boundaryBad 判语义，这里只登记键
     boundary: ['object', false],
+    // P4 段节点树（spec §5.2）：键 = 段名，存在即走 walk；未登记的段仍走旧段函数
+    sections: ['object', false],
   }
 
   /** 子类实现：是否为该类型 */

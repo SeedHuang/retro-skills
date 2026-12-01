@@ -6,6 +6,7 @@ import { renderBlocks, type Block } from '@seedhuang/retro-skills-utils/markdown
 import { walk } from '../models/shared/walk.ts'
 import { OPERATORS } from '../models/shared/operators.ts'
 import { SEATS } from '../builders/agents/policy/definitions/seats.ts'
+import { TIERS } from '../builders/agents/policy/definitions/tiers.ts'
 
 // kind 声明的最小面（本模块只读这几项；`name` / `dir` / `dataDir` 供 load 侧定位数据根）
 // 模型 / 共享层 / 辅助三面的具体形状由各领域给出：本模块只把三者原样转发给段函数，
@@ -105,9 +106,22 @@ function opRenderOf(model: Json, shared: Json) {
     if (kind === 'seat' || segs[0] === 'seat') return (SEATS as Record<string, { display?: string }>)[key]?.display ?? key
     return sharedTable(shared, kind)[key] ?? key
   }
-  const ctx = { resolve, vocab, label }
+  const tier = (model.seat as { tier?: string } | undefined)?.tier
+  const ctx = {
+    resolve, vocab, label,
+    seatDescription: () => descriptionOf(model, shared),
+    tools: () => (TIERS as Record<string, string[]>)[String(tier)] ?? [],
+  }
   const out: Record<string, (args: Record<string, unknown>, children: string[]) => string> = {}
   for (const [id, o] of Object.entries(OPERATORS)) out[id] = (args) => o.render(args as never, ctx as never)
+  return out
+}
+
+/** 模型字段路径白名单：`seat.*` + 首个触发的键（`path` 类型参数用） */
+function pathsOf(model: Json): Set<string> {
+  const out = new Set<string>()
+  for (const k of Object.keys((model.seat as Json | undefined) ?? {})) out.add(`seat.${k}`)
+  for (const k of Object.keys((((model.seat as { triggers?: Json[] } | undefined)?.triggers ?? [])[0]) ?? {})) out.add(`trigger.${k}`)
   return out
 }
 
@@ -160,6 +174,17 @@ export function descriptionOf(model: Json, shared: Json = {}): string {
     opSchema: (id) => OPERATORS[id]?.args,
     opRender: opRenderOf(model, shared),
     vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
-    refs: { paths: new Set(Object.keys(((model.seat as { triggers?: Json[] } | undefined)?.triggers ?? [])[0] ?? {}).map((k) => `trigger.${k}`)) },
+    refs: { paths: pathsOf(model) },
+  }).text
+}
+
+/** 段节点树 → 文本（P4 按段迁移用）：与席描述共用同一个 walk 与算子出句适配 */
+export function sectionOf(model: Json, shared: Json, tree: Json): string {
+  return walk([tree as never], {
+    knownOp: (id) => !!OPERATORS[id],
+    opSchema: (id) => OPERATORS[id]?.args,
+    opRender: opRenderOf(model, shared),
+    vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
+    refs: { paths: pathsOf(model) },
   }).text
 }

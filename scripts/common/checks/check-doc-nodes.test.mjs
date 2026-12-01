@@ -43,3 +43,10 @@ test('逐席子集行带 model=<id>', () => {
 test('扫描 0 个模型 → 抛错（CLI 判 exit 1）', () => {
   assert.throws(() => summarize([]), /扫描 0 个模型/)
 })
+
+test('sections 段节点树也走同一套校验（P4 按段迁移）', () => {
+  const layout = scanDocNodes({ sections: { frontmatter: { layout: 'ghost' } } })
+  assert.ok(layout.some((x) => x.startsWith('UNKNOWN_LAYOUT:ghost')), layout.join(';'))
+  const prose = scanDocNodes({ sections: { frontmatter: { layout: 'sentence', children: ['由'] } } })
+  assert.ok(prose.some((x) => x.startsWith('PROSE_VALUE:')), prose.join(';'))
+})

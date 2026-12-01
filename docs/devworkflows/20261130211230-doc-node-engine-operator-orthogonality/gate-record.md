@@ -55,6 +55,9 @@
 | 批次回滚 | `git revert --no-edit df29bbbc` → `npm run check` | 回滚后 `check 全部通过`（exit 0）；`git revert --no-edit HEAD` 复原后 `baseline 19/19` |
 | 产物回收 | `Remove-Item output/agents/*.md; node src/docgen/builders/cli.ts generate --kind agent --force` | 清空后 0 份 → 重生成 18 席；`npm run agents:check` 末行 `baseline 19/19` |
 
-## 4 P4（Task 13）延期说明
+## 4 P4（Task 13）进度
 
-按用户裁定（2026-12-01）：停在 P3，先收口。原因：引擎目前只把 `seat.description` 接进 `walk`；`frontmatter` / `table` / `list` / `escalation` / rule 可判段 / skill 判据段都还没有对应的节点树、布局与算子，迁移等于逐段设计节点模型并新增组件，属独立改造。已达成的前置：布局表 11 条、`args` 校验、单一算子表 41 条、正交门与冻结集、`check-doc-nodes` 接入 `check:model` 与 `check-all`、`descriptionOf` 唯一分流点、两席 v2 试点逐字节一致。延期项：Task 13 全部（P4 按段迁移与 v1 分支退场）。
+按用户裁定（2026-12-01）分两段推进：
+
+- 已完成（2026-12-01）：**frontmatter 段**迁到节点树。18 席 `sections.frontmatter` = `layout: frontmatter` + 3 个取值算子（`fieldValue` / `seatDescription` / `toolsList`）；段实现按「模型是否带 `sections.<段>`」分流（不读 `schemaVersion`，保持 §5.1 的唯一版本分流点）；`npm run agents:check` 末行 `baseline 19/19`（19 件产物逐字节不变），性能 147–159 ms（阈值 221 ms）。
+- 未开始：表格类段（本席清单）、列表类段（禁止/校验/产出）、escalation、rule 可判段、skill 判据/流程/触发段，以及最后删 `schemaVersion=1` 分支。原因：这些段目前由各段函数从类型化字段即时拼装，迁到节点树等于逐段设计节点模型并新增组件，属独立改造；按段提交、每段以逐字节门收口。

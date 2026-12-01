@@ -5,7 +5,7 @@ import { renderAuthority, renderBan, renderAftermath } from '../../../builders/a
 import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
 import { AGENT_OPS, type Observable, type AgentOpCtx } from '../../shared/operators.ts'
-import { descriptionOf } from '../../../infra/render.ts'
+import { descriptionOf, sectionOf } from '../../../infra/render.ts'
 
 // ── 类型面：只描述 agent 模型 / 共享层的形状（数据来自 jsons/*.json 与 _shared.json），渲染文案一字不动 ──
 /** 观测点（observable / slot / guard）：接口定义已迁 `shared/operators.ts`（与算子表同源） */
@@ -295,6 +295,8 @@ interface ModelView {
   boundary?: BoundaryView | null
   escalation?: EscalationView | null
   defaultLanding?: string | null
+  /** P4 段节点树：键 = 段名（`frontmatter` …）；存在即走 walk，缺省走旧段函数 */
+  sections?: Record<string, unknown>
 }
 
 /** 渲染辅助（`makeHelpers` 的产出）：段函数与模板共用同一份派生文案 */
@@ -380,6 +382,12 @@ export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
 
 export const sections = {
   frontmatter(M: ModelView, shared: SharedView, h: Helpers) {
+    // P4 第一段：模型带 `sections.frontmatter` 节点树时走 walk（按存在性分流，不读 schemaVersion）
+    const tree = M.sections?.frontmatter
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never)
+      return [raw(text.split('\n')), blank(), h1(`角色卡：${M.seat.id}`), blank()]
+    }
     return [
       raw(['---']),
       para(`name: ${M.seat.id}`),

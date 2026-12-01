@@ -16,6 +16,8 @@ const TABLES = ['vocab', 'actions', 'schedules', 'objectKinds', 'perspectives']
 /** 模型的实体/词表上下文：ref 与 term 校验都靠它（缺了会把合法 ref 判红） */
 export function refsOf(model, shared) {
   const paths = new Set()
+  // `seat.*` 也属模型字段路径（frontmatter 段的 `fieldValue` 用 `seat.id` 这类路径）
+  for (const k of Object.keys(model.seat ?? {})) paths.add(`seat.${k}`)
   for (const k of Object.keys((model.seat?.triggers ?? [])[0] ?? {})) paths.add(`trigger.${k}`)
   const sharedIdx = new Map()
   const vocab = new Set()
@@ -49,6 +51,15 @@ export function scanDocNodes(model, shared = {}) {
         refs: refsOf(model, shared),
       }).findings)
     }
+  }
+  // P4 段节点树：每个段树各自走一次 walk（存在性分流，与渲染侧同一套 ctx）
+  for (const [name, tree] of Object.entries(model.sections ?? {})) {
+    out.push(...walk([tree], {
+      knownOp: (id) => !!OPERATORS[id],
+      opSchema: (id) => OPERATORS[id]?.args,
+      vocab: (t, k) => (shared[t] ?? {})[k] ?? k,
+      refs: refsOf(model, shared),
+    }).findings)
   }
   out.push(...assertKnownOps(model, { strictCoverage: true }))
   out.push(...assertObsOnlyJudge(model))

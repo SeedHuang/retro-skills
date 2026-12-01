@@ -13,6 +13,8 @@ export const COVERED_PATHS: readonly CoveredPath[] = [
   { path: 'records.*.verify', scanned: true },
   // v2 席描述的节点树由 `walk` 扫（`check-doc-nodes` 的 seat.description 分支），v1 `parts` 不含算子
   { path: 'seat.description.{parts|children}', scanned: true },
+  // P4 段节点树（`sections.<段名>`）：同样由 `walk` 扫
+  { path: 'sections.*', scanned: true },
   { path: 'must/never/outputs/forms', scanned: false },    // 否：这些段本来就不含算子
 ] as const
 
@@ -24,6 +26,7 @@ const SCANNED_RES: readonly RegExp[] = [
   /^records\..*\.shape\[\d+\]\.when$/,
   /^records\..*\.verify$/,
   /^seat\.description\./,
+  /^sections\./,
   // rule 侧不在本表（由 rules/types/schema.ts 的 check 管），但不得报 coverage 误红
   /^when(\.|$)/,
   /^assert\[\d+\]/,

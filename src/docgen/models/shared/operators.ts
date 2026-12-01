@@ -357,7 +357,15 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
 // ── P3 试点算子（spec §7.3 / Task 11A）：布局/句子位的 text 与两条标量 judge ──
 
 /** 试点算子的出句上下文：由 `infra/render.ts` 的 `opRenderOf` 注入 */
-interface PilotCtx { resolve: (p: string) => unknown; vocab: (t: string, k: string) => string; label: (kind: string, id: string) => string }
+interface PilotCtx {
+  resolve: (p: string) => unknown
+  vocab: (t: string, k: string) => string
+  label: (kind: string, id: string) => string
+  /** 席描述全文（`descriptionOf` 的产出）；缺省时返回空串 */
+  seatDescription?: () => string
+  /** 本席档位的工具清单；缺省时为空数组 */
+  tools?: () => string[]
+}
 
 /** 句子位算子：无判定（`textReason` 必填），只负责把模型字段拼成一句中文 */
 export interface TextOpSpec {
@@ -425,6 +433,28 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: {}, // 只判「是否只读评审」，不带比较值
     judge: (v) => v === 'readonly',
     render: () => '只读评审',
+  },
+  // ── frontmatter 段（P4 第一段）：三个取值算子，值全部来自模型字段或已有派生 ──
+  fieldValue: {
+    id: 'fieldValue', kind: 'text', domain: 'record', form: 'fieldValue', context: 'record',
+    family: 'agent',
+    args: { path: { type: 'path', required: true } },
+    textReason: 'formatting-only',
+    render: (o, c) => String((c as PilotCtx).resolve(String(o.path)) ?? ''),
+  },
+  seatDescription: {
+    id: 'seatDescription', kind: 'text', domain: 'record', form: 'seatDescription', context: 'record',
+    family: 'agent',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).seatDescription?.() ?? '',
+  },
+  toolsList: {
+    id: 'toolsList', kind: 'text', domain: 'record', form: 'toolsList', context: 'record',
+    family: 'agent',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => ((c as PilotCtx).tools?.() ?? []).join(', '),
   },
 }
 

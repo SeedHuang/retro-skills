@@ -13,8 +13,15 @@ test('试点算子 5 条已登记且不破坏正交', () => {
   for (const id of ['timingPhrase', 'dispatch', 'dispatchReview', 'workKind', 'reviewKind']) {
     assert.ok(OPERATORS[id], id)
   }
-  assert.equal(Object.keys(OPERATORS).length, 41)
+  assert.equal(Object.keys(OPERATORS).length, 44)
   assert.deepEqual(assertOrthogonal(OPERATORS, CASES), [])
+})
+
+test('frontmatter 段取值算子已登记（P4 第一段）', () => {
+  for (const id of ['fieldValue', 'seatDescription', 'toolsList']) {
+    assert.ok(OPERATORS[id], id)
+    assert.equal(OPERATORS[id].kind, 'text')
+  }
 })
 
 test('text 三条有枚举理由；judge 两条可判且判定体不同', () => {
