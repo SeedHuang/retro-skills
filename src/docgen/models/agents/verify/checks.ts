@@ -8,6 +8,7 @@ import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.t
 import { BaseModel } from '../types/base.ts'
 import { assertKnownOps } from './operators.ts'
 import { expand, shared as defaultShared, skillsRoot } from './expand.ts'
+import { AGENT_OPS } from '../../shared/operators.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 // 代码在 src/、模型数据在 data/docgen/（B2b-2）
@@ -52,6 +53,8 @@ interface SharedView {
   perspectives?: Record<string, string>
   schedules?: Record<string, string>
   triggerPhrases?: Record<string, string>
+  /** 枚举表：`valuesRef` 指向这里，供 `fieldEnumIn` 取合法取值 */
+  enums?: Record<string, { values?: string[] }>
 }
 
 /** 观测点（observable）：`op` 决定读哪些参数 */
@@ -97,11 +100,20 @@ interface TemplateEntry {
   skill?: string
 }
 
-/** 校验判据（`checkCriteria[*]`）：判定动作 + 观测点 */
+/** J1 案例（`positive` / `positives`）：输入夹具 + 期望 */
+interface CaseEntry {
+  [key: string]: unknown
+  input?: Record<string, unknown>
+  expect?: string
+}
+
+/** 校验判据（`checkCriteria[*]`）：判定动作 + 观测点 + 正反例 */
 interface CriterionEntry {
   [key: string]: unknown
   action: string
   observable?: Observable[]
+  positive?: CaseEntry
+  positives?: CaseEntry[]
 }
 
 /** 产物条目（`outputs.items[*]`）：落点 artifact id */
@@ -274,6 +286,7 @@ export interface ReportView {
   actionBad: string[]
   unknownOp: string[]
   unknownKey: string[]
+  noCase: string[]
   outputTextHandwritten: (string | undefined)[]
   writeScopeBad: string
   outputUnwritable: (string | undefined)[]
@@ -521,7 +534,38 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
     ? `ESCALATION_TITLE_MISMATCH:${exp.escalation.title}`
     : ''
 
-  return { name, tier, tierBad, boundaryBad, escalationTitleBad, modelType, typeErr, landingBad, writeTierBad, must: exp.must.length, never: exp.never.length, pred: Object.keys(exp.predicates).length, rec: Object.keys(exp.records).length, errs, ownFail, policyDiff, modelFiles, policyFiles, pathUndefined, actionConflict, unknownAction, permOrphan, permUnobservable, titleDrifts, pathBad, skillBad, triggerBad, actionBad, unknownOp, unknownKey, outputTextHandwritten, writeScopeBad, outputUnwritable, cardRuleLeak }
+  // J1 夹具（spec §8.2）：每条 criterion 的每个 observable 都必须被至少一条 positive 实算通过。
+  // 判定语义全在 `AGENT_OPS[*].judge`；本处只做两件机械事：按字段取值、把模型侧键名归一成 args 名。
+  const noCase: string[] = []
+  for (const [k, c] of Object.entries(exp.checkCriteria || {})) {
+    const cases = [...(c.positive ? [c.positive] : []), ...(c.positives ?? [])]
+      .filter((p) => p.expect === 'pass').map((p) => p.input ?? {})
+    for (const o of (c.observable ?? []) as Record<string, unknown>[]) {
+      const spec = AGENT_OPS[String(o.op)]
+      if (!spec?.judge) { noCase.push(`${k}:${String(o.op)}:no-judge`); continue }
+      const ok = cases.some((input) => {
+        const args = { ...o }
+        // 模型数据写作 `values` / `valuesRef`，judge 的 args 名为 `of`
+        const ref = o.valuesRef
+        if (typeof ref === 'string') args.of = sh.enums?.[ref]?.values ?? []
+        else if (Array.isArray(o.values)) args.of = o.values
+        // `setSubset` 在模型里用 `within` / `withinField` 指向允许集合
+        if (typeof o.within === 'string') {
+          const pool = (input[o.within] as Record<string, unknown>[]) ?? []
+          args.allowed = pool.map((x) => x[String(o.withinField)])
+        }
+        // 观测值：有 field 取字段；记录是数组（如 signature[*]）时逐项映射，由 judge 判每项
+        const rec = input[String(o.ofRef)]
+        const v = !o.field ? rec
+          : Array.isArray(rec) ? rec.map((x) => (x as Record<string, unknown>)[String(o.field)])
+          : (rec as Record<string, unknown> | undefined)?.[String(o.field)]
+        return Boolean(spec.judge!(v, args, input))
+      })
+      if (!ok) noCase.push(`${k}:${String(o.op)}:no-case`)
+    }
+  }
+
+  return { name, tier, tierBad, boundaryBad, escalationTitleBad, modelType, typeErr, landingBad, writeTierBad, must: exp.must.length, never: exp.never.length, pred: Object.keys(exp.predicates).length, rec: Object.keys(exp.records).length, errs, ownFail, policyDiff, modelFiles, policyFiles, pathUndefined, actionConflict, unknownAction, permOrphan, permUnobservable, titleDrifts, pathBad, skillBad, triggerBad, actionBad, unknownOp, unknownKey, noCase, outputTextHandwritten, writeScopeBad, outputUnwritable, cardRuleLeak }
 }
 
 const INFO_FIELDS = new Set(['name', 'tier', 'must', 'never', 'pred', 'rec', 'modelType', 'modelFiles', 'policyFiles'])
@@ -530,7 +574,7 @@ export function anyError(r: ReportView) {
   return r.errs.length || r.ownFail.length || r.policyDiff || r.pathUndefined.length ||
     r.actionConflict.length || r.unknownAction.length || r.permOrphan.length || r.permUnobservable.length ||
     r.titleDrifts.length || r.pathBad.length || r.skillBad.length || r.triggerBad.length || r.actionBad.length ||
-    r.unknownOp.length || r.unknownKey.length ||
+    r.unknownOp.length || r.unknownKey.length || r.noCase.length ||
     r.outputTextHandwritten.length || r.typeErr || r.writeScopeBad || r.outputUnwritable.length || r.cardRuleLeak.length ||
     r.tierBad || r.boundaryBad || r.escalationTitleBad || r.landingBad || r.writeTierBad
 }

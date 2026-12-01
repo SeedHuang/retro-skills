@@ -163,6 +163,44 @@
         "expect": "fail",
         "failsOn": "issueCard.quote"
       },
+      "positive": {
+        "input": {
+          "cardField": [
+            {
+              "id": "cardNo"
+            },
+            {
+              "id": "proposer"
+            },
+            {
+              "id": "dimension"
+            },
+            {
+              "id": "description"
+            },
+            {
+              "id": "quote"
+            },
+            {
+              "id": "location"
+            },
+            {
+              "id": "purpose"
+            },
+            {
+              "id": "severity"
+            },
+            {
+              "id": "suggestion"
+            }
+          ],
+          "issueCard": {
+            "suggestion": "证据行",
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-audit",
         "sample": 3,
@@ -204,6 +242,22 @@
         "expect": "fail",
         "failsOn": "levelProof.triggerSeq"
       },
+      "positive": {
+        "input": {
+          "conflictEvidence": [
+            {
+              "source": "a.md:1"
+            },
+            {
+              "source": "a.md:2"
+            }
+          ],
+          "levelProof": {
+            "triggerSeq": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-audit",
         "sample": 3,
@@ -241,6 +295,15 @@
         "expect": "fail",
         "failsOn": "defense.fixLanding"
       },
+      "positive": {
+        "input": {
+          "defense": {
+            "verdict": "证据行",
+            "fixLanding": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-audit",
         "sample": 3,
@@ -273,6 +336,15 @@
         },
         "expect": "fail",
         "failsOn": "directionCount.sum"
+      },
+      "positive": {
+        "input": {
+          "directionCount": {
+            "sum": 3,
+            "cards": 3
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-audit",
@@ -314,6 +386,21 @@
         "expect": "fail",
         "failsOn": "promise.text"
       },
+      "positive": {
+        "input": {
+          "promise": [
+            {
+              "text": "修复 X"
+            }
+          ],
+          "roundCheck": [
+            {
+              "item": "修复 X"
+            }
+          ]
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-audit",
         "sample": 3,
@@ -346,6 +433,12 @@
         },
         "expect": "fail",
         "failsOn": "spotCheck.line"
+      },
+      "positive": {
+        "input": {
+          "spotCheck": "a.md:3 原文摘句"
+        },
+        "expect": "pass"
       },
       "objective": {
         "target": "machine",
@@ -385,6 +478,15 @@
         "expect": "fail",
         "failsOn": "evidenceLine.expectedFirstLine"
       },
+      "positive": {
+        "input": {
+          "evidenceLine": {
+            "expectedFirstLine": 3,
+            "actualFirstLine": 3
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-audit",
         "sample": 3,
@@ -419,6 +521,16 @@
         },
         "expect": "fail",
         "failsOn": "gateRecord.quote"
+      },
+      "positive": {
+        "input": {
+          "gateRecord": {
+            "path": "a.md",
+            "line": 3,
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-audit",

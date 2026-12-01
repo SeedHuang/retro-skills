@@ -115,6 +115,16 @@
         "expect": "fail",
         "failsOn": "evidenceTriple.quote"
       },
+      "positive": {
+        "input": {
+          "evidenceTriple": {
+            "path": "a.md",
+            "line": 3,
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "evidence-reader",
         "sample": 3,
@@ -152,6 +162,15 @@
         "expect": "fail",
         "failsOn": "evidenceTriple.quote"
       },
+      "positive": {
+        "input": {
+          "evidenceTriple": {
+            "paraphrase": "证据行",
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "evidence-reader",
         "sample": 3,
@@ -182,6 +201,14 @@
         },
         "expect": "fail",
         "failsOn": "notFound.reason"
+      },
+      "positive": {
+        "input": {
+          "notFound": {
+            "reason": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "evidence-reader",
@@ -224,6 +251,17 @@
         "expect": "fail",
         "failsOn": "evidenceTriple.purpose"
       },
+      "positive": {
+        "input": {
+          "evidenceTriple": {
+            "path": "a.md",
+            "line": 3,
+            "quote": "证据行",
+            "purpose": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "evidence-reader",
         "sample": 3,
@@ -255,6 +293,14 @@
         "expect": "fail",
         "failsOn": "truncation.marker"
       },
+      "positive": {
+        "input": {
+          "truncation": {
+            "marker": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "evidence-reader",
         "sample": 3,
@@ -285,6 +331,14 @@
         },
         "expect": "fail",
         "failsOn": "deliverableBody.opinion"
+      },
+      "positive": {
+        "input": {
+          "deliverableBody": {
+            "opinion": ""
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "evidence-reader",

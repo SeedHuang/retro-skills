@@ -141,6 +141,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-ai",
         "sample": 3,
@@ -171,6 +179,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.description"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "description": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-ai",
@@ -203,6 +219,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.suggestion"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "suggestion": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-ai",
         "sample": 3,
@@ -233,6 +257,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.cost"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "cost": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-ai",
@@ -265,6 +297,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.rootCause"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "rootCause": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-ai",
         "sample": 3,
@@ -295,6 +335,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.command"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "command": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-ai",
@@ -327,6 +375,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.purpose"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "purpose": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-ai",
         "sample": 3,
@@ -358,6 +414,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.benefit"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "benefit": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-ai",
         "sample": 3,
@@ -380,7 +444,15 @@
           "field": "suggestion",
           "hint": "触发序列（path:line）"
         }
-      ]
+      ],
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "suggestion": "触发序列（path:line）src/docgen/builders/cli.ts:1"
+          }
+        },
+        "expect": "pass"
+      }
     }
   },
   "outputFormat": {

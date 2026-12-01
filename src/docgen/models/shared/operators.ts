@@ -230,7 +230,11 @@ export const AGENT_OPS: Record<string, AgentOpSpec> = {
   fieldEnumIn: agentOp('fieldEnumIn', {
     kind: 'judge', domain: 'record', form: 'fieldEnumIn', context: 'record',
     args: withField({ of: { type: 'string[]', required: true } }),
-    judge: (v, a) => (a.of as string[]).includes(String(v)),
+    judge: (v, a) => {
+      const of = (a.of ?? a.values) as string[]
+      // 数组记录（如 `signature[*]`）的同一字段：逐项都必须在枚举内
+      return (Array.isArray(v) ? v : [v]).every((x) => of.includes(String(x)))
+    },
   }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}取值`),
   fieldsEq: agentOp('fieldsEq', {
     kind: 'judge', domain: 'record', form: 'fieldsEq', context: 'record',
@@ -298,7 +302,11 @@ export const AGENT_OPS: Record<string, AgentOpSpec> = {
   eachHas: agentOp('eachHas', {
     kind: 'judge', domain: 'array', form: 'eachHas', context: 'record',
     args: withField({ hint: { type: 'string' }, pattern: { type: 'string' } }),
-    judge: (v, a) => Array.isArray(v) && v.every((x) => new RegExp(String(a.pattern ?? a.hint ?? '.')).test(String(x))),
+    judge: (v, a) => {
+      // 单项字段（如 `issueCardFull.suggestion`）与数组字段同一判据：每项都要命中
+      const list = Array.isArray(v) ? v : [v]
+      return list.every((x) => new RegExp(String(a.pattern ?? a.hint ?? '.')).test(String(x)))
+    },
   }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}每项含 ${o.hint || o.pattern}`),
   fieldMissing: agentOp('fieldMissing', {
     kind: 'judge', domain: 'record', form: 'fieldMissing', context: 'record', args: withField(),

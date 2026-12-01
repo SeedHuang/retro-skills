@@ -145,6 +145,15 @@
         "expect": "fail",
         "failsOn": "observation.quote"
       },
+      "positive": {
+        "input": {
+          "observation": {
+            "cardNo": "证据行",
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "detective-observer",
         "sample": 3,
@@ -182,6 +191,15 @@
         "expect": "fail",
         "failsOn": "defense.concede"
       },
+      "positive": {
+        "input": {
+          "defense": {
+            "verdict": "证据行",
+            "concede": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "detective-observer",
         "sample": 3,
@@ -215,6 +233,15 @@
         "expect": "fail",
         "failsOn": "directionCount.sum"
       },
+      "positive": {
+        "input": {
+          "directionCount": {
+            "sum": 3,
+            "cards": 3
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "detective-observer",
         "sample": 3,
@@ -247,6 +274,15 @@
         },
         "expect": "fail",
         "failsOn": "snapshot.before"
+      },
+      "positive": {
+        "input": {
+          "snapshot": {
+            "before": 3,
+            "after": 3
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "detective-observer",

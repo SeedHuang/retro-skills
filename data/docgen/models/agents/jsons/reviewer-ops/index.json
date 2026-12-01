@@ -114,6 +114,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-ops",
         "sample": 3,
@@ -144,6 +152,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-ops",
@@ -176,6 +192,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-ops",
         "sample": 3,
@@ -207,6 +231,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-ops",
         "sample": 3,
@@ -237,6 +269,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-ops",

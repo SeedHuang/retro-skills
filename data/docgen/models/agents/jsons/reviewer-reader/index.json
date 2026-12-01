@@ -120,6 +120,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-reader",
         "sample": 3,
@@ -150,6 +158,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-reader",
@@ -182,6 +198,14 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-reader",
         "sample": 3,
@@ -212,6 +236,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-reader",
@@ -246,6 +278,16 @@
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
       },
+      "positive": {
+        "input": {
+          "evidenceTriple": {
+            "path": "a.md",
+            "line": 3,
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "reviewer-reader",
         "sample": 3,
@@ -276,6 +318,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.quote"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "reviewer-reader",

@@ -99,6 +99,14 @@
         "expect": "fail",
         "failsOn": "progressRow.lineup"
       },
+      "positive": {
+        "input": {
+          "progressRow": {
+            "lineup": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "speaker",
         "sample": 3,
@@ -132,6 +140,15 @@
         "expect": "fail",
         "failsOn": "progressRow.count"
       },
+      "positive": {
+        "input": {
+          "progressRow": {
+            "count": 3,
+            "cards": 3
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "speaker",
         "sample": 3,
@@ -163,6 +180,14 @@
         "expect": "fail",
         "failsOn": "progressRow.dropReason"
       },
+      "positive": {
+        "input": {
+          "progressRow": {
+            "dropReason": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "speaker",
         "sample": 3,
@@ -193,6 +218,14 @@
         },
         "expect": "fail",
         "failsOn": "progressRow.endBasis"
+      },
+      "positive": {
+        "input": {
+          "progressRow": {
+            "endBasis": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "speaker",

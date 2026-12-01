@@ -130,6 +130,17 @@
         "expect": "fail",
         "failsOn": "reproduce.steps"
       },
+      "positive": {
+        "input": {
+          "reproduce": {
+            "steps": "证据行"
+          },
+          "evidenceTriple": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "respondent-dev",
         "sample": 3,
@@ -167,6 +178,15 @@
         "expect": "fail",
         "failsOn": "commandOutput.exitCode"
       },
+      "positive": {
+        "input": {
+          "commandOutput": {
+            "firstLine": "证据行",
+            "exitCode": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "respondent-dev",
         "sample": 3,
@@ -201,6 +221,14 @@
         },
         "expect": "fail",
         "failsOn": "issueCardFull.verdict"
+      },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "verdict": "确认存在"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "respondent-dev",
@@ -247,6 +275,18 @@
         },
         "expect": "fail",
         "failsOn": "signature.signer"
+      },
+      "positive": {
+        "input": {
+          "signature": [
+            {
+              "recordRef": "Q-1-1",
+              "signer": "respondent-architect"
+            }
+          ],
+          "Q-1-1": {}
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "respondent-dev",

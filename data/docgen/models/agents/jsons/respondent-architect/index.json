@@ -134,6 +134,17 @@
         "expect": "fail",
         "failsOn": "issueCardFull.verdict"
       },
+      "positive": {
+        "input": {
+          "issueCardFull": {
+            "verdict": "确认存在"
+          },
+          "evidenceTriple": {
+            "quote": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "respondent-architect",
         "sample": 3,
@@ -176,6 +187,15 @@
         "expect": "fail",
         "failsOn": "stance.concede"
       },
+      "positive": {
+        "input": {
+          "stance": {
+            "value": "承认",
+            "concede": "证据行"
+          }
+        },
+        "expect": "pass"
+      },
       "residual": {
         "who": "respondent-architect",
         "sample": 3,
@@ -212,6 +232,15 @@
         },
         "expect": "fail",
         "failsOn": "fix.owner"
+      },
+      "positive": {
+        "input": {
+          "fix": {
+            "landing": "证据行",
+            "owner": "证据行"
+          }
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "respondent-architect",
@@ -258,6 +287,18 @@
         },
         "expect": "fail",
         "failsOn": "signature.signer"
+      },
+      "positive": {
+        "input": {
+          "signature": [
+            {
+              "recordRef": "Q-1-1",
+              "signer": "respondent-architect"
+            }
+          ],
+          "Q-1-1": {}
+        },
+        "expect": "pass"
       },
       "residual": {
         "who": "respondent-architect",
