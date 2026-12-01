@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { walk } from '../../../src/docgen/models/shared/walk.ts'
 import { OPERATORS, assertOrthogonal, assertObsOnlyJudge } from '../../../src/docgen/models/shared/operators.ts'
+import { sharedTable } from '../../../src/docgen/infra/render.ts'
 import { loadCases } from '../../../src/docgen/models/shared/operator-cases.ts'
 import { assertKnownOps } from '../../../src/docgen/models/agents/verify/operators.ts'
 import { SEATS } from '../../../src/docgen/builders/agents/policy/definitions/seats.ts'
@@ -53,7 +54,7 @@ export function scanDocNodes(model, shared = {}) {
       out.push(...walk([desc], {
         knownOp: (id) => !!OPERATORS[id],
         opSchema: (id) => OPERATORS[id]?.args,
-        vocab: (t, k) => (shared[t] ?? {})[k] ?? k,
+        vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
         refs: refsOf(model, shared),
       }).findings)
     }
@@ -63,15 +64,15 @@ export function scanDocNodes(model, shared = {}) {
     out.push(...walk([tree], {
       knownOp: (id) => !!OPERATORS[id],
       opSchema: (id) => OPERATORS[id]?.args,
-      vocab: (t, k) => (shared[t] ?? {})[k] ?? k,
+      vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
       refs: refsOf(model, shared),
     }).findings)
   }
   out.push(...assertKnownOps(model, { strictCoverage: true }))
   out.push(...assertObsOnlyJudge(model))
   out.push(...assertOrthogonal(OPERATORS, loadCases(REPO)))
-  // P2-N9 结论（审计 Rev.7）：门侧 walk 的 vocab 仍读顶层表，未复用 render 的 sharedTable——
-  // 不改。门只取 findings、不渲染文本；等门需要渲染时再统一，避免把渲染期依赖提前到门里。
+  // P2-N9 已处置（2026-12-01）：门侧 walk 的 vocab 改调 render 侧同一函数 `sharedTable`，
+  // 与渲染期的取表口径（`vocab.repeat/moment`、`timing.scenes` 的子表定位）保持同一份实现。
   return out
 }
 

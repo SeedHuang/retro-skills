@@ -86,7 +86,7 @@ export function renderText<MV extends Record<string, unknown>, SV extends Record
 type Json = Record<string, unknown>
 
 /** 共享层词表取表：repeat/moment 在 `shared.vocab`，scenes 在 `shared.timing.scenes`，其余为顶层表 */
-function sharedTable(shared: Json, t: string): Record<string, string> {
+export function sharedTable(shared: Json, t: string): Record<string, string> {
   if (t === 'repeat' || t === 'moment') return ((shared.vocab as Record<string, Record<string, string>> | undefined)?.[t]) ?? {}
   if (t === 'scenes') return ((shared.timing as Record<string, Record<string, string>> | undefined)?.scenes) ?? {}
   return (shared[t] ?? {}) as Record<string, string>
