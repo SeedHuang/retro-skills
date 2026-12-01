@@ -12,7 +12,7 @@
 | ② | 设计门：spec 已定稿（2026-12-01 签字）、testcase 89 条齐备、交付审计 Rev.7 P0 = 0 / P1 = 0、H-1～H-7 随 M0 生效 | `docs/reports/review/2026-11-30-doc-node-engine-operator-orthogonality/delivery-audit.md:582`（§14.5「通过」）；`docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md:12` | 主 agent | 审计（reviewer-audit 独立复核 2026-12-01） | 过 —— 三件定稿且审计清零 |
 | ②→③ | 计划门：17 个任务、99 步齐备；`deps` 有机器判据；`map` / `size` / `coverage` 因无附录 A / 无议会轮数 / 无 S# 阶段记 n/a | `node scripts/dev-workflow/checks/check-plan.mjs deps --plan docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md` 首行 `deps: cycle 0 dangling 0（nodes 16 / edges 13） => ok` | 主 agent | 审计（reviewer-audit 独立复核 2026-12-01） | 过 —— deps 真跑；三条 n/a 已声明 |
 | ③ | 实现门：`OPERATORS` 60 条、`LAYOUTS` 15 条、`schemaVersion=1` 分支已删；18 席与 5 条 rule 产物逐字节不变 | `npm run agents:gate` = `agents 18/18`；`npm run rules:gate` = `rules 5/5`；`npm run index:check` = `index ok（3 个家族 / 81 条）` | 主 agent | 审计（reviewer-audit 独立复核 2026-12-01） | 过 —— 三席门与索引全绿 |
-| ④ | 质量门：单测全绿；结构门 7 计数全 0；A-6 门收紧为「前置同分句限定」并补混合行负例；十类注入中 1 类走 CLI 端到端，余 9 类内存级（§5.3 R2） | `node --test scripts/common/checks/check-doc-nodes.test.mjs` → `pass 8`（含 CLI 端到端）；`node --test scripts/common/checks/check-a6-wording.test.mjs` → `pass 5` | 主 agent | sdet（senior-sdet 独立复核 2026-12-01） | 过（附残余风险 R1–R3，见 §5.3） |
+| ④ | 质量门：单测全绿（doc-nodes 9 / a6 7 / waivers 5）；结构门 8 计数全 0；A-6 为白名单前置限定；7 类模型级失败面走 CLI，表级两码由 `assertOrthogonal` 单测覆盖 | `node --test scripts/common/checks/check-doc-nodes.test.mjs` → `pass 9`；`node scripts/common/checks/check-doc-nodes.mjs` → ok 行末段 `OP_DUPLICATE=0 UNKNOWN_VERSION=0` | 主 agent | sdet（senior-sdet 独立复核 2026-12-01） | 过（R1–R4 已收口，见 §5.5） |
 | ⑤ | 验收门：`npm run check` 全绿；`agents:gate` / `rules:gate` / `index:check` 全过；工作树 clean；无遗留未写代码或文档 | `npm run check` 末行 `check 全部通过`；`git status --short` 无输出 | 主 agent | 用户 | 过 —— 交付验收通过 |
 
 ## 1 基线（执行前实测）
@@ -172,6 +172,7 @@
 - `KEYS` 增 `UNKNOWN_VERSION`（7 → 8 键），`summarize` 输出同步；实际 ok 行末段为 `UNKNOWN_VERSION=0`。
 - 格式口径同步：spec §10 两处样例、testcase D-13 / D-14 / TC-11 正则 / TC-12（8 键、断言组 3～9）/ TC-18 正则与「8 个捕获组」、plan:24 / plan:1461 / plan:1573、handoff:59。
 - 复验：`node --test scripts/common/checks/check-doc-nodes.test.mjs` → `pass 9`；`node scripts/common/checks/check-doc-nodes.mjs` → `… OP_DUPLICATE=0 UNKNOWN_VERSION=0）`。
+- sdet 第四轮确认：R2 / R4 均已收（表级两码归 `assertOrthogonal` 单测属可接受分工），④ 维持「过」；本条即其指出的 ④ 签字行口径同步（8 键 / pass 9 / R1–R4）。
 
 sdet 确认轮（第三轮）又指出两处，已在同批补强：
 
