@@ -46,7 +46,8 @@ function checkRef(v: unknown, a: ArgSpec, path: string, ctx: RefCtx): string[] {
   if (parts[0] !== a.namespace) return [`BAD_ARG:${path}`]
   if (a.namespace === 'shared') {
     if (parts.length !== 3) return [`BAD_ARG:${path}`]
-    return ctx.shared?.has(`${parts[1]}.${parts[2]}`) ? [] : [`BAD_ARG:${path}`]
+    // 上下文没给 shared 表时只判形状（3 段）：实体存在性由提供该表的调用方负责
+    return !ctx.shared || ctx.shared.has(`${parts[1]}.${parts[2]}`) ? [] : [`BAD_ARG:${path}`]
   }
   if (parts.length !== 2) return [`BAD_ARG:${path}`]
   const table = ctx[a.namespace as 'seat' | 'trigger' | 'duty' | 'record']

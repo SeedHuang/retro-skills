@@ -133,7 +133,7 @@ export function pilotCtxOf(model: Json, shared: Json, extra: Record<string, unkn
 }
 
 /** 模型字段路径白名单：`seat.*` + 首个触发的键（`path` 类型参数用） */
-function pathsOf(model: Json): Set<string> {
+export function pathsOf(model: Json): Set<string> {
   const out = new Set<string>()
   for (const k of Object.keys((model.seat as Json | undefined) ?? {})) out.add(`seat.${k}`)
   for (const k of Object.keys((((model.seat as { triggers?: Json[] } | undefined)?.triggers ?? [])[0]) ?? {})) out.add(`trigger.${k}`)

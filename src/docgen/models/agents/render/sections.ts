@@ -4,7 +4,8 @@ import { writeScopes } from '../../../builders/agents/policy/definitions/writeSc
 import { renderAuthority, renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
-import { AGENT_OPS, type Observable, type AgentOpCtx } from '../../shared/operators.ts'
+import { OPERATORS, type Observable, type AgentOpCtx } from '../../shared/operators.ts'
+import { visit, type WalkCtx } from '../../shared/walk.ts'
 import { descriptionOf, sectionOf } from '../../../infra/render.ts'
 
 // ── 类型面：只描述 agent 模型 / 共享层的形状（数据来自 jsons/*.json 与 _shared.json），渲染文案一字不动 ──
@@ -345,7 +346,18 @@ export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
   // 观测点渲染算子已迁 `shared/operators.ts`（唯一登记处）；这里只提供上下文（字段名解析 + 递归渲染）。
   // 未注册算子：渲染不抛错、也不把代号写进产物（代号泄漏由校验层的 UNKNOWN_OPERATOR 报）。
   const ctx: AgentOpCtx = { fieldLabel, recLabel, renderObs: (o) => renderObs(o), vocab: (t, k) => ((shared.vocab as Record<string, Record<string, string>> | undefined)?.[t]?.[k] ?? k) }
-  const renderObs = (o: Observable): string => (AGENT_OPS[o.op] ? AGENT_OPS[o.op](o, ctx) : '')
+  // 观测点也走唯一遍历：旧数据把 args 平铺在 op 同级，这里拆成 `{op, args}` 交给 `visit`（不加 `op` 进 args）
+  const walkCtx: WalkCtx = {
+    knownOp: (id) => !!OPERATORS[id],
+    opSchema: (id) => OPERATORS[id]?.args,
+    vocab: ctx.vocab,
+    renderCtx: ctx as unknown as Record<string, unknown>,
+    refs: {},
+  }
+  const renderObs = (o: Observable): string => {
+    const { op, ...args } = o as unknown as Record<string, unknown>
+    return visit({ op, args } as never, walkCtx).text
+  }
 
   const ACTION: Record<string, string> = { verify: '核对', recount: '复算', spotCheck: '抽查', replay: '重放', compare: '比对' }
   const renderCriterion = (c: CriterionView): string => {
