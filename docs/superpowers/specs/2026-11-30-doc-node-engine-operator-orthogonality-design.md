@@ -1,6 +1,6 @@
 # 文档节点引擎与算子正交：设计（spec）
 
-> 状态：已定稿（2026-12-01 用户签字；执行轮范围与 P4 延期见 `docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md` ① 与 §4）。
+> 状态：已定稿（2026-12-01 用户签字）；P4 按段迁移与 `schemaVersion=1` 分支退场已收口，进度与签字见 `docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md` ① 与 §4。
 > 日期：2026-11-30
 > 需求来源：`docs/prd/20261130211230-doc-node-engine-operator-orthogonality/index.md`（下称 PRD）
 > 作者：主 agent（spec 作者）；testcase 由 `senior-sdet` 在独立上下文编写，署名见 testcase 文件头
