@@ -310,7 +310,7 @@ export const AGENT_OPS: Record<string, AgentOpSpec> = {
   }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}每项含 ${o.hint || o.pattern}`),
   fieldMissing: agentOp('fieldMissing', {
     kind: 'judge', domain: 'record', form: 'fieldMissing', context: 'record', args: withField(),
-    judge: (v) => v === undefined,
+    judge: (v) => v === undefined || v === null,
   }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}缺项`),
   fieldNeq: agentOp('fieldNeq', {
     kind: 'judge', domain: 'record', form: 'fieldNeq', context: 'record',

@@ -1,0 +1,1165 @@
+{
+  "eq": {
+    "fingerprint": "sha256:6fcedc47d1c14ef2",
+    "cases": [
+      {
+        "value": 0,
+        "args": {
+          "value": 0
+        },
+        "expect": true
+      },
+      {
+        "value": "0",
+        "args": {
+          "value": 0
+        },
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {
+          "value": 0
+        },
+        "expect": false
+      }
+    ]
+  },
+  "nonEmpty": {
+    "fingerprint": "sha256:93ad034f26cddd6b",
+    "cases": [
+      {
+        "value": "x",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "  ",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "empty": {
+    "fingerprint": "sha256:6b6d7528007f1689",
+    "cases": [
+      {
+        "value": "",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "x",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "  ",
+        "args": {},
+        "expect": true
+      }
+    ]
+  },
+  "containsAny": {
+    "fingerprint": "sha256:2bef9cf84e43c5ff",
+    "cases": [
+      {
+        "value": "xxa",
+        "args": {
+          "values": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "zz",
+        "args": {
+          "values": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {
+          "values": [
+            "a"
+          ]
+        },
+        "expect": false
+      }
+    ]
+  },
+  "notContains": {
+    "fingerprint": "sha256:b49cec2669f37e49",
+    "cases": [
+      {
+        "value": "zz",
+        "args": {
+          "values": [
+            "a"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "xa",
+        "args": {
+          "values": [
+            "a"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {
+          "values": [
+            "a"
+          ]
+        },
+        "expect": true
+      }
+    ]
+  },
+  "startsWithAny": {
+    "fingerprint": "sha256:d2b151a2001aeec3",
+    "cases": [
+      {
+        "value": "claude-3",
+        "args": {
+          "values": [
+            "Claude",
+            "GPT"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "gemini",
+        "args": {
+          "values": [
+            "Claude",
+            "GPT"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": " GPT-4 ",
+        "args": {
+          "values": [
+            "Claude",
+            "GPT"
+          ]
+        },
+        "expect": true
+      }
+    ]
+  },
+  "matches": {
+    "fingerprint": "sha256:d6abf93c5c0b3487",
+    "cases": [
+      {
+        "value": "aaa",
+        "args": {
+          "pattern": "^a+$"
+        },
+        "expect": true
+      },
+      {
+        "value": "b",
+        "args": {
+          "pattern": "^a+$"
+        },
+        "expect": false
+      },
+      {
+        "value": "A",
+        "args": {
+          "pattern": "^a+$"
+        },
+        "expect": false
+      }
+    ]
+  },
+  "notMatches": {
+    "fingerprint": "sha256:00c8d79964a4bdd0",
+    "cases": [
+      {
+        "value": "b",
+        "args": {
+          "pattern": "^a+$"
+        },
+        "expect": true
+      },
+      {
+        "value": "aaa",
+        "args": {
+          "pattern": "^a+$"
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {
+          "pattern": "^a+$"
+        },
+        "expect": true
+      }
+    ]
+  },
+  "gt": {
+    "fingerprint": "sha256:ac17b4d8cf675e72",
+    "cases": [
+      {
+        "value": 4,
+        "args": {
+          "value": 3
+        },
+        "expect": true
+      },
+      {
+        "value": 3,
+        "args": {
+          "value": 3
+        },
+        "expect": false
+      },
+      {
+        "value": "5",
+        "args": {
+          "value": 3
+        },
+        "expect": true
+      }
+    ]
+  },
+  "gte": {
+    "fingerprint": "sha256:21fd4e6234d6f743",
+    "cases": [
+      {
+        "value": 3,
+        "args": {
+          "value": 3
+        },
+        "expect": true
+      },
+      {
+        "value": 2,
+        "args": {
+          "value": 3
+        },
+        "expect": false
+      },
+      {
+        "value": "3",
+        "args": {
+          "value": 3
+        },
+        "expect": true
+      }
+    ]
+  },
+  "lt": {
+    "fingerprint": "sha256:5d88ce8221b5c1e4",
+    "cases": [
+      {
+        "value": 2,
+        "args": {
+          "value": 3
+        },
+        "expect": true
+      },
+      {
+        "value": 3,
+        "args": {
+          "value": 3
+        },
+        "expect": false
+      },
+      {
+        "value": "1",
+        "args": {
+          "value": 3
+        },
+        "expect": true
+      }
+    ]
+  },
+  "lte": {
+    "fingerprint": "sha256:7415b2a917984188",
+    "cases": [
+      {
+        "value": 3,
+        "args": {
+          "value": 3
+        },
+        "expect": true
+      },
+      {
+        "value": 4,
+        "args": {
+          "value": 3
+        },
+        "expect": false
+      },
+      {
+        "value": "3",
+        "args": {
+          "value": 3
+        },
+        "expect": true
+      }
+    ]
+  },
+  "countEq": {
+    "fingerprint": "sha256:cf99ec1c5bd8255c",
+    "cases": [
+      {
+        "value": 2,
+        "args": {
+          "value": 2
+        },
+        "expect": true
+      },
+      {
+        "value": 3,
+        "args": {
+          "value": 2
+        },
+        "expect": false
+      },
+      {
+        "value": "2",
+        "args": {
+          "value": 2
+        },
+        "expect": true
+      }
+    ]
+  },
+  "countLte": {
+    "fingerprint": "sha256:e77204f6da63e00b",
+    "cases": [
+      {
+        "value": 2,
+        "args": {
+          "value": 2
+        },
+        "expect": true
+      },
+      {
+        "value": 3,
+        "args": {
+          "value": 2
+        },
+        "expect": false
+      },
+      {
+        "value": 1,
+        "args": {
+          "value": 2
+        },
+        "expect": true
+      }
+    ]
+  },
+  "countGte": {
+    "fingerprint": "sha256:0d25a0af911e50fc",
+    "cases": [
+      {
+        "value": [
+          1,
+          2
+        ],
+        "args": {
+          "value": 2
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          1
+        ],
+        "args": {
+          "value": 2
+        },
+        "expect": false
+      },
+      {
+        "value": [],
+        "args": {
+          "value": 1
+        },
+        "expect": false
+      }
+    ]
+  },
+  "includesAll": {
+    "fingerprint": "sha256:4cbc54da6baf8699",
+    "cases": [
+      {
+        "value": [
+          "a",
+          "b"
+        ],
+        "args": {
+          "values": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          "a"
+        ],
+        "args": {
+          "values": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": [
+          "a",
+          "b",
+          "c"
+        ],
+        "args": {
+          "values": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": true
+      }
+    ]
+  },
+  "includesAny": {
+    "fingerprint": "sha256:56914a9aca9ac57a",
+    "cases": [
+      {
+        "value": [
+          "b"
+        ],
+        "args": {
+          "values": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          "c"
+        ],
+        "args": {
+          "values": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": [],
+        "args": {
+          "values": [
+            "a"
+          ]
+        },
+        "expect": false
+      }
+    ]
+  },
+  "notForbiddenCommand": {
+    "fingerprint": "sha256:24a45ce1df93c1ea",
+    "cases": [
+      {
+        "value": "git status",
+        "args": {
+          "allow": [
+            "git status"
+          ],
+          "forbid": [
+            "git push"
+          ],
+          "conflict": "longestAllowWins"
+        },
+        "expect": true
+      },
+      {
+        "value": "git push origin",
+        "args": {
+          "allow": [
+            "git status"
+          ],
+          "forbid": [
+            "git push"
+          ],
+          "conflict": "longestAllowWins"
+        },
+        "expect": false
+      },
+      {
+        "value": "ls",
+        "args": {
+          "allow": [
+            "git status"
+          ],
+          "forbid": [
+            "git push"
+          ],
+          "conflict": "longestAllowWins"
+        },
+        "expect": true
+      }
+    ]
+  },
+  "fieldNonEmpty": {
+    "fingerprint": "sha256:93ad034f26cddd6b",
+    "cases": [
+      {
+        "value": "x",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "  ",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "fieldEmpty": {
+    "fingerprint": "sha256:3353b721d0320fe0",
+    "cases": [
+      {
+        "value": "",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "x",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {},
+        "expect": true
+      }
+    ]
+  },
+  "fieldEnumIn": {
+    "fingerprint": "sha256:95fe148125c38d5b",
+    "cases": [
+      {
+        "value": "a",
+        "args": {
+          "of": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "c",
+        "args": {
+          "of": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": [
+          "a",
+          "b"
+        ],
+        "args": {
+          "of": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": true
+      }
+    ]
+  },
+  "fieldsEq": {
+    "fingerprint": "sha256:2244d58aec748c41",
+    "cases": [
+      {
+        "value": null,
+        "args": {
+          "ofRef": "r",
+          "left": "a",
+          "right": "b"
+        },
+        "input": {
+          "r": {
+            "a": 1,
+            "b": 1
+          }
+        },
+        "expect": true
+      },
+      {
+        "value": null,
+        "args": {
+          "ofRef": "r",
+          "left": "a",
+          "right": "b"
+        },
+        "input": {
+          "r": {
+            "a": 1,
+            "b": 2
+          }
+        },
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {
+          "ofRef": "ghost",
+          "left": "a",
+          "right": "b"
+        },
+        "expect": true
+      }
+    ]
+  },
+  "eachCarries": {
+    "fingerprint": "sha256:d6ba6d21ae1e7a20",
+    "cases": [
+      {
+        "value": [
+          {
+            "x": 1
+          }
+        ],
+        "args": {
+          "carries": "x"
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          {
+            "y": 1
+          }
+        ],
+        "args": {
+          "carries": "x"
+        },
+        "expect": false
+      },
+      {
+        "value": [],
+        "args": {
+          "carries": "x"
+        },
+        "expect": true
+      }
+    ]
+  },
+  "allExist": {
+    "fingerprint": "sha256:ea9597945b174fe0",
+    "cases": [
+      {
+        "value": [
+          "a"
+        ],
+        "args": {},
+        "input": {
+          "a": 1
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          "ghost"
+        ],
+        "args": {},
+        "input": {},
+        "expect": false
+      },
+      {
+        "value": [],
+        "args": {},
+        "input": {},
+        "expect": true
+      }
+    ]
+  },
+  "coversAll": {
+    "fingerprint": "sha256:a47072e64e329245",
+    "cases": [
+      {
+        "value": [
+          "a",
+          "b"
+        ],
+        "args": {
+          "required": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          "a"
+        ],
+        "args": {
+          "required": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": [
+          "a",
+          "b",
+          "c"
+        ],
+        "args": {
+          "required": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": true
+      }
+    ]
+  },
+  "setSubset": {
+    "fingerprint": "sha256:4eb2f8cf826e6cc2",
+    "cases": [
+      {
+        "value": [
+          "a"
+        ],
+        "args": {
+          "allowed": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          "a",
+          "z"
+        ],
+        "args": {
+          "allowed": [
+            "a",
+            "b"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": [],
+        "args": {
+          "allowed": [
+            "a"
+          ]
+        },
+        "expect": true
+      }
+    ]
+  },
+  "lineExists": {
+    "fingerprint": "sha256:ccfc48d2ebb002e9",
+    "cases": [
+      {
+        "value": "a.md:3 原文摘句",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "  ",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "lineAbsent": {
+    "fingerprint": "sha256:57eb4de12034d9e1",
+    "cases": [
+      {
+        "value": "",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "a.md:3",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {},
+        "expect": true
+      }
+    ]
+  },
+  "quoteInLine": {
+    "fingerprint": "sha256:0d5900caba43a128",
+    "cases": [
+      {
+        "value": {
+          "quote": "q",
+          "line": 3
+        },
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": {
+          "quote": "q",
+          "line": 0
+        },
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": {
+          "quote": "",
+          "line": 3
+        },
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "distinctGte": {
+    "fingerprint": "sha256:342df39ea8e95edb",
+    "cases": [
+      {
+        "value": [
+          {
+            "x": 1
+          },
+          {
+            "x": 2
+          }
+        ],
+        "args": {
+          "value": 2,
+          "by": "x"
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          {
+            "x": 1
+          },
+          {
+            "x": 1
+          }
+        ],
+        "args": {
+          "value": 2,
+          "by": "x"
+        },
+        "expect": false
+      },
+      {
+        "value": [
+          {
+            "x": 1
+          },
+          {
+            "x": 2
+          },
+          {
+            "x": 2
+          }
+        ],
+        "args": {
+          "value": 2,
+          "by": "x"
+        },
+        "expect": true
+      }
+    ]
+  },
+  "whenEq": {
+    "fingerprint": "sha256:1f2c0952aa46e159",
+    "cases": [
+      {
+        "value": "a",
+        "args": {
+          "value": "a"
+        },
+        "expect": true
+      },
+      {
+        "value": "b",
+        "args": {
+          "value": "a"
+        },
+        "expect": false
+      },
+      {
+        "value": "a",
+        "args": {
+          "value": "a",
+          "then": {
+            "op": "fieldNonEmpty",
+            "args": {
+              "ofRef": "r"
+            }
+          }
+        },
+        "input": {
+          "r": "x"
+        },
+        "expect": true
+      }
+    ]
+  },
+  "whenEmpty": {
+    "fingerprint": "sha256:3353b721d0320fe0",
+    "cases": [
+      {
+        "value": "",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "x",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {},
+        "expect": true
+      }
+    ]
+  },
+  "eachHas": {
+    "fingerprint": "sha256:58aeaae6320a801f",
+    "cases": [
+      {
+        "value": [
+          "ok"
+        ],
+        "args": {
+          "pattern": "^ok$"
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          "nope"
+        ],
+        "args": {
+          "pattern": "^ok$"
+        },
+        "expect": false
+      },
+      {
+        "value": "ok",
+        "args": {
+          "pattern": "^ok$"
+        },
+        "expect": true
+      }
+    ]
+  },
+  "fieldMissing": {
+    "fingerprint": "sha256:139566c6f54b1bc3",
+    "cases": [
+      {
+        "value": null,
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "x",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": 0,
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "fieldNeq": {
+    "fingerprint": "sha256:0412a7f43b6442eb",
+    "cases": [
+      {
+        "value": null,
+        "args": {
+          "ofRef": "r",
+          "left": "a",
+          "right": "b"
+        },
+        "input": {
+          "r": {
+            "a": 1,
+            "b": 2
+          }
+        },
+        "expect": true
+      },
+      {
+        "value": null,
+        "args": {
+          "ofRef": "r",
+          "left": "a",
+          "right": "b"
+        },
+        "input": {
+          "r": {
+            "a": 1,
+            "b": 1
+          }
+        },
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {
+          "ofRef": "ghost",
+          "left": "a",
+          "right": "b"
+        },
+        "expect": false
+      }
+    ]
+  },
+  "fieldTrue": {
+    "fingerprint": "sha256:13880256a7df0267",
+    "cases": [
+      {
+        "value": true,
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": false,
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "true",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "fieldNotIn": {
+    "fingerprint": "sha256:788d622dbe46af8e",
+    "cases": [
+      {
+        "value": "b",
+        "args": {
+          "of": [
+            "a"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "a",
+        "args": {
+          "of": [
+            "a"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {
+          "of": [
+            "a"
+          ]
+        },
+        "expect": true
+      }
+    ]
+  },
+  "textMatches": {
+    "fingerprint": "sha256:ee9720b84810fb6c",
+    "cases": [
+      {
+        "value": "结论：通过",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "没有结论词",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "有条件通过",
+        "args": {},
+        "expect": true
+      }
+    ]
+  },
+  "refExists": {
+    "fingerprint": "sha256:67b3dd262533c63d",
+    "cases": [
+      {
+        "value": "Q-1-1",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "  ",
+        "args": {},
+        "expect": false
+      }
+    ]
+  }
+}

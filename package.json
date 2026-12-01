@@ -43,6 +43,7 @@
     "rules:clean:apply": "node scripts/rule-eval/eval/rule-clean.mjs --rule evidence-before-conclusion --all --cache --yes",
     "baseline:check": "node src/docgen/models/agents/scripts/update-baseline.ts --check --all",
     "baseline:update": "node src/docgen/models/agents/scripts/update-baseline.ts --all",
+    "ops:freeze": "node scripts/common/tools/ops-freeze.mjs",
     "reproduce:agent-model-four-dim": "node src/eval-repro/agent-model-four-dim/reproduce.ts"
   },
   "dependencies": {
