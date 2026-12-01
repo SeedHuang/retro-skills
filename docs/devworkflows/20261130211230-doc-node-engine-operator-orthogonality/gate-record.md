@@ -2,7 +2,7 @@
 
 > 实例路径：`docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md`；格式源 `skills/dev-workflow/references/gate-record-template.md`（六列口径与上限以 `scripts/dev-workflow/checks/check-gate-record.mjs` 为准）。
 > spec = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md`；testcase = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design-testcase.md`；plan = `docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md`。
-> 状态：P4 按段迁移与 `schemaVersion=1` 分支退场已完成（§4），Task 14 技能资产同步已完成（§4 末条）；① 已签，②～⑤ 未启动；本表不预填结论。
+> 状态：P4 按段迁移与 `schemaVersion=1` 分支退场已完成（§4），Task 14 技能资产同步（§4.1）与 Task 15 M0 收口（§4.2）已完成；① 已签，②～⑤ 未启动；本表不预填结论。
 
 ## 出口签字表
 
@@ -29,18 +29,20 @@
 
 > 注入方式：按 spec §6.4 在内存里构造模型/算子表，调门与正交门的同一函数（`scanDocNodes` / `assertOrthogonal`）；CLI 侧的红由 `scripts/common/checks/check-doc-nodes.mjs` 的 findings → exit 1 兜底。
 
-| 类 | 注入点（文件 + 键） | 注入前（红） | 修复后（绿） |
+| 类 | 注入点（文件 + 键） | 注入前（红，实测首行） | 修复后（绿，实测） |
 |---|---|---|---|
 | 未登记布局 | `seat.description.layout = 'ghost'` | `UNKNOWN_LAYOUT:ghost` | 真实 23 模型 `findings=0` |
 | 越界子节点 | `table` 下挂 `sentence` | `UNKNOWN_NODE:$[0].children@table` | 同上 |
-| 节点形态非法 | 同节点写 `layout` + `op` | `UNKNOWN_NODE:$[0].children@sentence` | 同上 |
+| 节点形态非法 | 同节点写 `layout` + `op` | `UNKNOWN_NODE:$[0]:both` | 同上 |
 | 参数类型错 | `dispatch.by: 123` | `BAD_ARG:$[0].children[0].args.by` | 同上 |
 | ref 越界 | `dispatch.by: 'shared.nope'` | `BAD_ARG:$[0].children[0].args.by` | 同上 |
-| 裸字符串 | 节点外写 `'由'` | `PROSE_VALUE:$[0].children[0]` | 同上 |
+| 裸字符串 | 节点外写 `'由'` | `PROSE_VALUE:$[0].children[1]` | 同上 |
 | 重复算子 | 注入 `gte2`（三维同 `gte`） | `OP_DUPLICATE:gte,gte2` | `assertOrthogonal` 返回 0 条 |
 | 双源 | `description` 同含 `parts` 与 `layout` | `DUAL_SOURCE:seat.description` | 真实 23 模型 `findings=0` |
-| 未扫路径 | `records.shape.when` 用 `ghostOp` | `UNKNOWN_OPERATOR:records.r.shape[0].when:ghostOp` | 同上 |
+| 未扫路径 | `records.issueCardFull.shape[0].when` 用 `ghostOp` | `UNKNOWN_OPERATOR:records.issueCardFull.shape[0].when:ghostOp` | 同上 |
 | 冻结集缺失 | 删 `notContains` 案例 | `BAD_ARG:notContains.equivalentTo` | `assertOrthogonal` 返回 0 条 |
+
+复跑（2026-12-01，Task 15 Step 1）：注入侧逐类调 `walk` / `scanDocNodes` / `assertOrthogonal`，取 findings 首行（上表第三列）；绿侧实测「真实模型 23 个 `findings = 0`」「正交门（`OPERATORS` 60 条）`= 0 条`」。
 
 ### 2.2 基线变更说明
 
@@ -54,8 +56,9 @@
 
 | 场景 | 命令 | 结果 |
 |---|---|---|
-| 批次回滚 | `git revert --no-edit df29bbbc` → `npm run check` | 回滚后 `check 全部通过`（exit 0）；`git revert --no-edit HEAD` 复原后 `baseline 19/19` |
-| 产物回收 | `Remove-Item output/agents/*.md; node src/docgen/builders/cli.ts generate --kind agent --force` | 清空后 0 份 → 重生成 18 席；`npm run agents:check` 末行 `baseline 19/19` |
+| 批次回滚（2026-12-01 复跑） | `git revert --no-edit 7eb98b10` → `npm run check` → `git revert --no-edit HEAD` | 第一次 revert 后 `git status --short` 为空、`check 全部通过`；第二次 revert 复原（`a6aa113d`），`git status --short` 为空 |
+| 批次回滚（首轮） | `git revert --no-edit df29bbbc` → `npm run check` | 回滚后 `check 全部通过`（exit 0）；`git revert --no-edit HEAD` 复原后 `baseline 19/19` |
+| 产物回收（2026-12-01 复跑） | `Remove-Item output/agents/*.md; npm run agents:generate; git status --short output/` | 清空后 0 份 → `agents 已写入：18 席（预览已清）`、`baseline 19/19`；`git status --short output/` 无输出 |
 
 ## 4 P4（Task 13）进度
 
@@ -86,3 +89,11 @@
 | `npm run check:skills` | `check-skill-single-source ok（55 个技能文件）` |
 | `npm run check:skill-criteria` | `skill-criteria 4 条 / 绿 4 / 红 0` |
 | `npm run check` | 末行 `check 全部通过` |
+
+### 4.2 Task 15 M0 收口
+
+| 步骤 | 做了什么 | 实测 |
+|---|---|---|
+| Step 1 十类注入 | 逐类在内存里注入，取 `walk` / `scanDocNodes` / `assertOrthogonal` 的 findings 首行；撤销后跑真实模型与全表正交门 | 十类红行见 §2.1（10/10 命中）；绿侧「真实模型 23 个 `findings = 0`」「正交门（60 条）`= 0 条`」 |
+| Step 2 回滚演练 | `git revert --no-edit 7eb98b10` → `npm run check` → `git revert --no-edit HEAD`；产物清空后重生成 | 见 §3：回滚后 `check 全部通过` 且工作区空；`agents 已写入：18 席`、`baseline 19/19` |
+| Step 3 全量验收 | `npm run check; npm run agents:gate; npm run rules:gate; npm run index:check` | `check 全部通过`；`agents 18/18`（`baseline 19/19`）；`rules 5/5`；`index ok（3 个家族 / 81 条）` |
