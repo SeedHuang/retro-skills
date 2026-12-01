@@ -6,7 +6,8 @@ import { renderClause, validateClause, type Clause } from '../../shared/clause.t
 import { isProseValue } from '../../shared/prose.ts'
 import { RULE_OPS, type OpSpec } from '../../shared/operators.ts'
 
-export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing']
+// `sections`：P4 段节点树（只装 Markdown 呈现结构，不装判据；判据仍只许写在 when/assert）
+export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing', 'sections']
 export const RULE_MIN_CHARS = 100
 export const RULE_MAX_CHARS = 700
 export const DEFINITION_MAX_CHARS = 100

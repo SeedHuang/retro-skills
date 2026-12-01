@@ -269,11 +269,61 @@
     }
   },
   "refs": [
-    { "kind": "ref", "target": "assertion-quality" }
+    {
+      "kind": "ref",
+      "target": "assertion-quality"
+    }
   ],
   "landing": {
     "kind": "artifact",
     "target": "答案"
   },
-  "renderMeta": false
+  "renderMeta": false,
+  "sections": {
+    "body": {
+      "layout": "doc",
+      "children": [
+        {
+          "layout": "title",
+          "children": [
+            {
+              "op": "ruleTitle"
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "ruleTriggerLine"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "ruleObligationsBlock"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "ruleGlossBlock"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "ruleMetaBlock"
+            }
+          ]
+        }
+      ]
+    }
+  }
 }

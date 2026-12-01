@@ -47,6 +47,7 @@ export const ALLOWLIST = [
   // layouts.ts：布局注册表就是 Markdown 结构的唯一生成处（spec §7.2「怎么摆」），
   // 标题/列表/表格行由布局节点的 render 产出，不再散落在各段函数里
   { file: 'src/docgen/models/shared/layouts.ts', rule: 'heading-splice', reason: '布局注册表：section 布局产标题行（spec §7.2）' },
+  { file: 'src/docgen/models/shared/layouts.ts', rule: 'quote-splice', reason: '布局注册表：quote 布局产引用行（spec §7.2）' },
   { file: 'src/docgen/models/shared/layouts.ts', rule: 'bullet-splice', reason: '布局注册表：list 布局产列表项（spec §7.2）' },
   { file: 'src/docgen/models/shared/layouts.ts', rule: 'table-row-splice', reason: '布局注册表：table / row 布局产表头与数据行（spec §7.2）' },
 ]

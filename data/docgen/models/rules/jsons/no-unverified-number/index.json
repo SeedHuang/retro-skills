@@ -50,5 +50,52 @@
   "landing": {
     "kind": "artifact",
     "target": "answer"
+  },
+  "sections": {
+    "body": {
+      "layout": "doc",
+      "children": [
+        {
+          "layout": "title",
+          "children": [
+            {
+              "op": "ruleTitle"
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "ruleTriggerLine"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "ruleObligationsBlock"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "ruleGlossBlock"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "ruleMetaBlock"
+            }
+          ]
+        }
+      ]
+    }
   }
 }

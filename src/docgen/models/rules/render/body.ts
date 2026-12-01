@@ -1,6 +1,7 @@
 // rule 正文装配（spec §7.3）：返回 Block[]；尾换行由末尾 blank() 承载（D5 / I4）
-import { h1, blank, para, notes, bullets, type Block } from '@seedhuang/retro-skills-utils/markdown'
+import { h1, blank, para, notes, bullets, raw, renderBlocks, type Block } from '@seedhuang/retro-skills-utils/markdown'
 import { renderTrigger, renderObligation, renderGloss } from '../types/schema.ts'
+import { sectionOf } from '../../../infra/render.ts'
 
 // ── 类型面：只描述 rule 模型的形状（数据来自 index.json），渲染文案一字不动 ──
 /** 术语解释（`assert[*].gloss`）：文案由 `renderGloss` 按结构派生 */
@@ -37,6 +38,28 @@ interface RuleView {
 // infra 侧按 kind 声明的最小面调段函数（M 为 `Record<string, unknown>`）；渲染只读 rule 模型的几个键
 export function renderBody(M: Record<string, unknown>): Block[] {
   const rule = M as RuleView
+  // P4 rule 段：模型带 `sections.body` 节点树时走 walk（标题/引用/各块由布局与段级算子给）
+  const tree = (M.sections as Record<string, unknown> | undefined)?.body
+  if (tree) {
+    const text = sectionOf(M as never, {}, tree as never, {
+      ruleTitle: () => rule.title,
+      ruleTriggerLine: () => `触发：${renderTrigger(rule as never)}`,
+      ruleObligationsBlock: () => ['义务（全部成立才合规；缺一件 = 不合格）：', ...rule.assert.map((a, i) => renderObligation(a as never, i))].join('\n'),
+      ruleGlossBlock: () => {
+        const glosses = rule.assert.flatMap((a, i) => (a.gloss ?? []).map((g) => ({ g, no: i + 1 })))
+        if (!glosses.length) return ''
+        return ['定义（读判据前先看）：', renderBlocks([bullets(glosses.map(({ g, no }) => `${g.term}：${renderGloss(g as never, no)}`))])].join('\n')
+      },
+      ruleMetaBlock: () => {
+        if (rule.renderMeta === false) return ''
+        const lines: string[] = []
+        if (rule.refs?.length) lines.push(`另见：${rule.refs.map(refTarget).join('、')}`)
+        lines.push(`落点：${rule.landing?.target ?? ''}`)
+        return lines.join('\n')
+      },
+    })
+    return [raw(text.split('\n')), blank()]
+  }
   const glosses = rule.assert.flatMap((a, i) => (a.gloss ?? []).map((g) => ({ g, no: i + 1 })))
   const blocks = [
     h1(rule.title),

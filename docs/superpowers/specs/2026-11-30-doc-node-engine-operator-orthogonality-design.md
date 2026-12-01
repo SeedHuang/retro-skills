@@ -318,6 +318,8 @@ type RefNamespace = 'trigger' | 'seat' | 'duty' | 'shared' | 'record'
 |---|---|---|---|---|
 | `doc` | 块序列（块间空行） | `block` | — | 全文根 |
 | `section` | 二级标题 + 子块 | `block` | `title`（term id） | 12 段 |
+| `title` | 一级标题，`# ` 由实现给 | `inline` | — | rule 卡面标题（P4 rule 段引入） |
+| `quote` | 引用块，`> ` 由实现给 | `inline` | — | rule 触发行（P4 rule 段引入） |
 | `para` | 行内拼接成一段 | `inline` | — | 段内句子 |
 | `list` | 无序列表，前缀 `- ` 由实现给 | `each`（每个子节点一项） | — | 禁止项、校验项、产出 |
 | `bullets` | 无序列表，前缀 `- ` 由实现给；子节点给多行文本，逐行成项 | `inline` | — | 动态条数的列表（条目来自派生数据，数据侧无法枚举逐项节点；P4 列表类段引入） |

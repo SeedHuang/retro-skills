@@ -375,6 +375,12 @@ interface PilotCtx {
   /** 越界处置：有序步骤（每行一步，序号由 `steps` 布局给）与边界后处理正文 */
   escalationSteps?: () => string[]
   escalationAftermath?: () => string
+  /** rule 卡面（`sections.body`）：标题 / 触发行 / 义务块 / 定义块 / 另见落点块 */
+  ruleTitle?: () => string
+  ruleTriggerLine?: () => string
+  ruleObligationsBlock?: () => string
+  ruleGlossBlock?: () => string
+  ruleMetaBlock?: () => string
 }
 
 /** 句子位算子：无判定（`textReason` 必填），只负责把模型字段拼成一句中文 */
@@ -510,6 +516,42 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: {},
     textReason: 'formatting-only',
     render: (_o, c) => (c as PilotCtx).escalationAftermath?.() ?? '',
+  },
+  // ── rule 卡面（P4 rule 段）：标题 / 触发行 / 义务块 / 定义块 / 另见落点块 ──
+  ruleTitle: {
+    id: 'ruleTitle', kind: 'text', domain: 'record', form: 'ruleTitle', context: 'record',
+    family: 'rule',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).ruleTitle?.() ?? '',
+  },
+  ruleTriggerLine: {
+    id: 'ruleTriggerLine', kind: 'text', domain: 'record', form: 'ruleTriggerLine', context: 'record',
+    family: 'rule',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).ruleTriggerLine?.() ?? '',
+  },
+  ruleObligationsBlock: {
+    id: 'ruleObligationsBlock', kind: 'text', domain: 'array', form: 'ruleObligationsBlock', context: 'record',
+    family: 'rule',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).ruleObligationsBlock?.() ?? '',
+  },
+  ruleGlossBlock: {
+    id: 'ruleGlossBlock', kind: 'text', domain: 'array', form: 'ruleGlossBlock', context: 'record',
+    family: 'rule',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).ruleGlossBlock?.() ?? '',
+  },
+  ruleMetaBlock: {
+    id: 'ruleMetaBlock', kind: 'text', domain: 'record', form: 'ruleMetaBlock', context: 'record',
+    family: 'rule',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).ruleMetaBlock?.() ?? '',
   },
 }
 

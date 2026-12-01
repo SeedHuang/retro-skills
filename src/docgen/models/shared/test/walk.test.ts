@@ -6,9 +6,9 @@ import { walk } from '../walk.ts'
 
 const ctx = { knownOp: (id: string) => id === 'nonEmpty', vocab: (_t: string, k: string) => k, refs: { vocab: new Set(['甲', '乙']) } }
 
-test('13 条布局都在位且字段齐', () => {
+test('15 条布局都在位且字段齐', () => {
   assert.deepEqual(Object.keys(LAYOUTS).sort(),
-    ['bullets', 'cell', 'doc', 'frontmatter', 'list', 'not-for', 'para', 'row', 'section', 'sentence', 'steps', 'table', 'term'])
+    ['bullets', 'cell', 'doc', 'frontmatter', 'list', 'not-for', 'para', 'quote', 'row', 'section', 'sentence', 'steps', 'table', 'term', 'title'])
   for (const L of Object.values(LAYOUTS)) assert.ok(L.props && L.children && typeof L.render === 'function', L.id)
 })
 
@@ -47,6 +47,22 @@ test('steps：有序列表，序号由布局给', () => {
     { ...ctx, opRender: { nonEmpty: () => '甲\n乙' } })
   assert.deepEqual(r.findings, [])
   assert.equal(r.text, '1. 甲\n2. 乙')
+})
+
+test('title / quote：一级标题与引用块的前缀由布局给', () => {
+  const r = walk([
+    { layout: 'title', children: [{ op: 'nonEmpty' }] },
+    { layout: 'quote', children: [{ op: 'nonEmpty' }] },
+  ], { ...ctx, opRender: { nonEmpty: () => '文字' } })
+  assert.deepEqual(r.findings, [])
+  assert.equal(r.text, '# 文字> 文字')
+})
+
+test('doc 丢弃空子块（条件性子块缺失时不多出空行）', () => {
+  const r = walk([
+    { layout: 'doc', children: [{ layout: 'para', children: [{ op: 'nonEmpty' }] }, { layout: 'para', props: {}, children: [] }] },
+  ], { ...ctx, opRender: { nonEmpty: () => '甲' } })
+  assert.equal(r.text, '甲')
 })
 
 test('frontmatter：字段行按 props 键序配对子节点文本（P4 第一段）', () => {

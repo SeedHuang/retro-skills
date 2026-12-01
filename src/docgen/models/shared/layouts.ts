@@ -1,7 +1,7 @@
 // spec §7.2：11 条布局的登记（子节点白名单 + render）。布局只负责「怎么摆」，判定在 judge。
 import type { ArgSchema } from './args.ts'
 
-export type LayoutId = 'doc' | 'section' | 'para' | 'list' | 'bullets' | 'steps' | 'table' | 'row'
+export type LayoutId = 'doc' | 'section' | 'title' | 'quote' | 'para' | 'list' | 'bullets' | 'steps' | 'table' | 'row'
   | 'cell' | 'frontmatter' | 'term' | 'sentence' | 'not-for'
 export type DocNode = LayoutNode | OpNode
 export interface LayoutNode { layout: LayoutId; props?: Record<string, unknown>; children?: DocNode[] }
@@ -14,11 +14,16 @@ export interface LayoutSpec {
 }
 
 const INLINE: readonly LayoutId[] = ['term', 'sentence']
-const BLOCK: readonly LayoutId[] = ['section', 'para', 'list', 'bullets', 'steps', 'table', 'frontmatter', 'not-for']
+const BLOCK: readonly LayoutId[] = ['section', 'title', 'quote', 'para', 'list', 'bullets', 'steps', 'table', 'frontmatter', 'not-for']
 export const CHILD_RULES = { INLINE, BLOCK }
 
 export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
-  doc: { id: 'doc', props: {}, children: 'block', render: (c) => c.join('\n\n') },
+  // 空子块不参与拼接：条件性子块缺失时不产生多余空行
+  doc: { id: 'doc', props: {}, children: 'block', render: (c) => c.filter((x) => x !== '').join('\n\n') },
+  // 一级标题（rule 卡面）：标题文字由内联子节点给（`term` 或算子），布局只给 `# ` 形式
+  title: { id: 'title', props: {}, children: 'inline', render: (c) => `# ${c.join('')}` },
+  // 引用块（rule 触发行）：`> ` 由布局给
+  quote: { id: 'quote', props: {}, children: 'inline', render: (c) => `> ${c.join('')}` },
   section: {
     id: 'section', props: { title: { type: 'term', required: true }, gap: { type: 'enum', of: ['blank', 'none'] } },
     children: 'block',
