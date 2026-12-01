@@ -33,6 +33,8 @@
 | `TRIGGER_UNKNOWN <id>:<x>` | 触发里的 `objects` / `perspective` / `schedule` 或触发短语未登记 | 用共享词表里的 id，或在 `triggerPhrases` 登记 |
 | `ACTION_MISMATCH <key>:<action>` | `checkCriteria[k].action` 与 `observable` 的 op 类不匹配 | 换 action 或换 op（`verify`/`recount`/`spotCheck`/`replay`/`compare` 各有允许集） |
 | `OUTPUT_TEXT_HANDWRITTEN <id>` | `outputFormat.checks[]` 出现 `text` 键 | 删 `text`，改用 `observable` 派生 |
+| `noCase=<criterion>:<op>:no-case`（`ModelVerify`） | 该 criterion 的某个 `observable` 没有被任何 `positive`（`expect: 'pass'`）实算通过 | 补 `positive`；同 criterion 多算子覆盖不了时用 `positives` 数组 |
+| `noCase=<criterion>:<op>:no-judge`（`ModelVerify`） | 观测点用了无 `judge` 的算子（`kind:'text'`） | 观测位置只许 `kind:'judge'` 算子（`BAD_ARG:<path>:text-op`） |
 | `ISSUE_RULE_ON_NON_ISSUER <rule>` | 规则目标是问题卡某栏，但本席不出问题卡 | 给规则加 `appliesWhen` 排除本席，或本席补 `artifact.issueCard` |
 
 ## 边界类

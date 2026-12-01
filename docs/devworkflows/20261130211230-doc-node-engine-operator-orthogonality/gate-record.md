@@ -27,19 +27,34 @@
 
 ### 2.1 十类注入
 
+> 注入方式：按 spec §6.4 在内存里构造模型/算子表，调门与正交门的同一函数（`scanDocNodes` / `assertOrthogonal`）；CLI 侧的红由 `scripts/common/checks/check-doc-nodes.mjs` 的 findings → exit 1 兜底。
+
 | 类 | 注入点（文件 + 键） | 注入前（红） | 修复后（绿） |
 |---|---|---|---|
-| 未登记布局 | 待填 | 待填 | 待填 |
+| 未登记布局 | `seat.description.layout = 'ghost'` | `UNKNOWN_LAYOUT:ghost` | 真实 23 模型 `findings=0` |
+| 越界子节点 | `table` 下挂 `sentence` | `UNKNOWN_NODE:$[0].children@table` | 同上 |
+| 节点形态非法 | 同节点写 `layout` + `op` | `UNKNOWN_NODE:$[0].children@sentence` | 同上 |
+| 参数类型错 | `dispatch.by: 123` | `BAD_ARG:$[0].children[0].args.by` | 同上 |
+| ref 越界 | `dispatch.by: 'shared.nope'` | `BAD_ARG:$[0].children[0].args.by` | 同上 |
+| 裸字符串 | 节点外写 `'由'` | `PROSE_VALUE:$[0].children[0]` | 同上 |
+| 重复算子 | 注入 `gte2`（三维同 `gte`） | `OP_DUPLICATE:gte,gte2` | `assertOrthogonal` 返回 0 条 |
+| 双源 | `description` 同含 `parts` 与 `layout` | `DUAL_SOURCE:seat.description` | 真实 23 模型 `findings=0` |
+| 未扫路径 | `records.shape.when` 用 `ghostOp` | `UNKNOWN_OPERATOR:records.r.shape[0].when:ghostOp` | 同上 |
+| 冻结集缺失 | 删 `notContains` 案例 | `BAD_ARG:notContains.equivalentTo` | `assertOrthogonal` 返回 0 条 |
 
 ### 2.2 基线变更说明
 
 | 批次 | 模型 id | 重签理由 | 复验命令 |
 |---|---|---|---|
-| 待填 | 待填 | 待填 | 待填 |
+| P3 试点（无重签） | detective-observer / reviewer-qa | 只换 `schemaVersion` 与 `seat.description` 写法，产物逐字节不变，故不重签 | `npm run agents:baseline:check`（`18 席一致`） |
 
 ## 3 回滚演练
 
 | 场景 | 命令 | 结果 |
 |---|---|---|
-| 批次回滚 | `git revert --no-edit <sha>` | 待填 |
-| 产物回收 | `npm run agents:generate` | 待填 |
+| 批次回滚 | `git revert --no-edit df29bbbc` → `npm run check` | 回滚后 `check 全部通过`（exit 0）；`git revert --no-edit HEAD` 复原后 `baseline 19/19` |
+| 产物回收 | `Remove-Item output/agents/*.md; node src/docgen/builders/cli.ts generate --kind agent --force` | 清空后 0 份 → 重生成 18 席；`npm run agents:check` 末行 `baseline 19/19` |
+
+## 4 P4（Task 13）延期说明
+
+按用户裁定（2026-12-01）：停在 P3，先收口。原因：引擎目前只把 `seat.description` 接进 `walk`；`frontmatter` / `table` / `list` / `escalation` / rule 可判段 / skill 判据段都还没有对应的节点树、布局与算子，迁移等于逐段设计节点模型并新增组件，属独立改造。已达成的前置：布局表 11 条、`args` 校验、单一算子表 41 条、正交门与冻结集、`check-doc-nodes` 接入 `check:model` 与 `check-all`、`descriptionOf` 唯一分流点、两席 v2 试点逐字节一致。延期项：Task 13 全部（P4 按段迁移与 v1 分支退场）。

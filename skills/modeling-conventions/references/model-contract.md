@@ -7,17 +7,18 @@
 
 | 家族 | id 形态 | 条目键 |
 |---|---|---|
-| operator | 算子名（`eq` / `fieldNonEmpty`） | `id` `params` `mode` `family` |
+| operator | 算子名（`eq` / `fieldNonEmpty`） | `id` `args` `kind` `domain` `form` `context` `family` |
 | model | 类型名（`RuleModel` / `ReviewerModel`） | `id` `fields` `family` |
 | cli | 命令名（`rule-exec`） | `id` `group` `family` |
 | skill | 未启用（`enabled = false`，不计入空家族） | — |
 
 ## 算子注册表
 
-- rule 18 个：`RULE_OPS`（判定 `fn` + 紧凑渲染 `label`）
-- agent 22 个：`AGENT_OPS`（渲染函数，吃 `ctx.fieldLabel` / `ctx.recLabel` / `ctx.renderObs`）
+- 单一表 `OPERATORS` 41 条：rule 14 + agent 22 + P3 试点 5（3 条 `kind:'text'`、2 条 `kind:'judge'`）；`eq` 标 `family: 'both'`
+- 派生视图 `RULE_OPS`（14）与 `AGENT_OPS`（22）是同一批对象的子集，不另存 id
+- 每条登记 `kind`（judge/text）/ `domain` / `form` / `context` / `args`（参数 schema）/ `judge` 或 `textReason`；重复由 `assertOrthogonal` 判（`OP_DUPLICATE` / `BAD_ARG:*.form` / `BAD_ARG:*.equivalentTo`）
 - 未登记即红：rule 报 `UNKNOWN_OPERATOR`（exit 1）；agent 报 `UNKNOWN_OPERATOR:<path>:<op>`
-- 新增算子只改 `operators.ts` 一处，然后跑 `npm run index:write`
+- 新增算子只改 `operators.ts` 一处，补 `data/docgen/registry/operator-cases.json` 的冻结集，然后跑 `npm run ops:freeze; npm run index:write`
 
 ## 定义
 
@@ -34,7 +35,14 @@
 ## 值形态
 
 - 字符串叶子含「句末标点 + 谓语 / 情态词」= 整句 → `PROSE_VALUE`
+- 节点树里只许登记过的布局与算子：裸字符串（节点外写字面串）→ `PROSE_VALUE`；越界子节点 → `UNKNOWN_NODE`
 - 短名词（`label` / `name` / `term`）≤ 12 字符；超限视为复合概念，必须定义或改名
+
+## 席描述（`seat.description`）双引擎
+
+- `schemaVersion`：缺省 1 = `parts` 模板（`{slot}` 填槽）；2 = 节点树（`layout` / `children` / `op`）
+- 分流点唯一：`src/docgen/infra/render.ts` 的 `descriptionOf`；其余模块不得按版本选渲染路径
+- 同席同时有 `parts` 与节点树 → `DUAL_SOURCE`；版本不是 1/2 → `UNKNOWN_VERSION`（都 exit 1）
 
 ## 未知项、产物差集与豁免
 
