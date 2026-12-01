@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "schemaVersion": 2,
   "id": "detective-observer",
   "extends": "_shared.json",
   "seat": {
@@ -19,19 +20,20 @@
       }
     ],
     "description": {
-      "joiner": "、",
-      "lastJoiner": "、",
-      "parts": [
+      "layout": "sentence",
+      "children": [
         {
-          "slot": "timing"
+          "op": "timingPhrase",
+          "args": {
+            "timing": "trigger.timing"
+          }
         },
-        "由",
         {
-          "slot": "schedule"
-        },
-        "调度做",
-        {
-          "slot": "action"
+          "op": "dispatch",
+          "args": {
+            "by": "shared.schedules.speaker",
+            "do": "shared.actions.behavior-check"
+          }
         }
       ]
     },

@@ -11,7 +11,8 @@ export const COVERED_PATHS: readonly CoveredPath[] = [
   { path: 'records.*.shape.*.when', scanned: true },
   // spec §7.4 未列：4 席的记录级校验（`records.evidenceTriple.verify` 等）也是算子容器
   { path: 'records.*.verify', scanned: true },
-  { path: 'seat.description.parts', scanned: false },      // 否：v2 后走 walk，不是算子扫描面
+  // v2 席描述的节点树由 `walk` 扫（`check-doc-nodes` 的 seat.description 分支），v1 `parts` 不含算子
+  { path: 'seat.description.{parts|children}', scanned: true },
   { path: 'must/never/outputs/forms', scanned: false },    // 否：这些段本来就不含算子
 ] as const
 
@@ -22,6 +23,7 @@ const SCANNED_RES: readonly RegExp[] = [
   /^outputFormat\.checks\[\d+\]\.observable$/,
   /^records\..*\.shape\[\d+\]\.when$/,
   /^records\..*\.verify$/,
+  /^seat\.description\./,
   // rule 侧不在本表（由 rules/types/schema.ts 的 check 管），但不得报 coverage 误红
   /^when(\.|$)/,
   /^assert\[\d+\]/,

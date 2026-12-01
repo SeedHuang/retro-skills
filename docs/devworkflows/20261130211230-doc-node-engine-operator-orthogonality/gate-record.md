@@ -18,6 +18,10 @@
 | `npm run typecheck` | exit 0（`tsc --noEmit` 无输出） | 2026-12-01 |
 | `node --test --test-reporter=tap "**/*.test.mjs" "**/*.test.ts"` | `# tests 1525` / `# pass 1523` / `# fail 0` / `# skipped 2` | 2026-12-01 |
 | `npm run check` | 末行 `check 全部通过`（修完 delivery-audit 21 处表格列数后复跑） | 2026-12-01 |
+| `output/agents/detective-observer.md` 试点前哈希 | `2658C7A40CA5501172AC54EFF44A74B31F605DCEB10EDCB3B039F0E461903D77` | 2026-12-01 |
+| `output/agents/reviewer-qa.md` 试点前哈希 | `86CD1720963CC25A510BADB0903B7597A0740C0078B4AD005E05108AA08D7109` | 2026-12-01 |
+| 试点后同两席哈希 | 与上两行逐字节相同（`Get-FileHash` 复跑） | 2026-12-01 |
+| 试点后 `generate --kind agent --check` | 142–154 ms（三次实测，阈值 221 ms） | 2026-12-01 |
 
 ## 2 十类注入（先红后绿）与基线变更说明
 

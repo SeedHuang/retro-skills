@@ -94,6 +94,8 @@ export class BaseModel {
 
   static fields: Record<string, FieldSpec> = {
     version: ['number', true],
+  // 迁移期双引擎（spec §5.1）：1 = parts 模板，2 = 节点树；缺省按 1
+  schemaVersion: ['number', false],
     id: ['string', true],
     extends: ['string', true],
     modelType: ['string', false],
