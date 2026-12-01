@@ -1,0 +1,51 @@
+// spec §7.2：11 条布局的登记（子节点白名单 + render）。布局只负责「怎么摆」，判定在 judge。
+import type { ArgSchema } from './args.ts'
+
+export type LayoutId = 'doc' | 'section' | 'para' | 'list' | 'table' | 'row'
+  | 'cell' | 'frontmatter' | 'term' | 'sentence' | 'not-for'
+export type DocNode = LayoutNode | OpNode
+export interface LayoutNode { layout: LayoutId; props?: Record<string, unknown>; children?: DocNode[] }
+export interface OpNode { op: string; args?: Record<string, unknown>; children?: OpNode[] }
+export interface LayoutSpec {
+  id: LayoutId
+  props: ArgSchema
+  children: 'none' | 'inline' | 'each' | 'block' | { only: LayoutId[] }
+  render: (children: string[], props: Record<string, unknown>, ctx: { vocab: (t: string, k: string) => string }) => string
+}
+
+const INLINE: readonly LayoutId[] = ['term', 'sentence']
+const BLOCK: readonly LayoutId[] = ['section', 'para', 'list', 'table', 'frontmatter', 'not-for']
+export const CHILD_RULES = { INLINE, BLOCK }
+
+export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
+  doc: { id: 'doc', props: {}, children: 'block', render: (c) => c.join('\n\n') },
+  section: {
+    id: 'section', props: { title: { type: 'term', required: true } }, children: 'block',
+    render: (c, p, ctx) => [`## ${ctx.vocab('sectionTitles', String(p.title))}`, ...c].join('\n\n'),
+  },
+  para: { id: 'para', props: {}, children: 'inline', render: (c) => c.join('') },
+  list: { id: 'list', props: {}, children: 'each', render: (c) => c.map((x) => `- ${x}`).join('\n') },
+  table: {
+    id: 'table', props: { headers: { type: 'term[]', required: true } }, children: { only: ['row'] },
+    render: (rows, p) => {
+      const h = (p.headers as string[]).join(' | ')
+      const sep = (p.headers as string[]).map(() => '---').join(' | ')
+      return [`| ${h} |`, `| ${sep} |`, ...rows].join('\n')
+    },
+  },
+  row: { id: 'row', props: {}, children: { only: ['cell'] }, render: (c) => `| ${c.join(' | ')} |` },
+  cell: { id: 'cell', props: {}, children: 'inline', render: (c) => c.join('') },
+  frontmatter: {
+    id: 'frontmatter', props: { fields: { type: 'fields', required: true } }, children: 'none',
+    render: (_c, p) => {
+      const fields = p.fields as { key: string }[]
+      return ['---', ...fields.map((f) => `${f.key}: `), '---'].join('\n')
+    },
+  },
+  term: {
+    id: 'term', props: { id: { type: 'term', required: true }, table: { type: 'string' } }, children: 'none',
+    render: (_c, p, ctx) => ctx.vocab(String(p.table ?? 'vocab'), String(p.id)),
+  },
+  sentence: { id: 'sentence', props: {}, children: 'inline', render: (c) => c.join('') },
+  'not-for': { id: 'not-for', props: {}, children: 'inline', render: (c) => `；不用于：${c.join('、')}` },
+}
