@@ -8,10 +8,10 @@ interface Case { v: unknown; args: Record<string, unknown>; input?: Record<strin
 const CASES: Record<string, { bad: Case; good: Case }> = {
   fieldNonEmpty: { bad: { v: '', args: {} }, good: { v: 'x', args: {} } },
   fieldEmpty: { bad: { v: 'x', args: {} }, good: { v: '', args: {} } },
-  fieldEnumIn: { bad: { v: 'z', args: { of: ['a'] } }, good: { v: 'a', args: { of: ['a'] } } },
+  fieldEnumIn: { bad: { v: 'z', args: { values: ['a'] } }, good: { v: 'a', args: { values: ['a'] } } },
   fieldsEq: {
-    bad: { v: undefined, args: { ofRef: 'r', left: 'a', right: 'b' }, input: { r: { a: 1, b: 2 } } },
-    good: { v: undefined, args: { ofRef: 'r', left: 'a', right: 'b' }, input: { r: { a: 1, b: 1 } } },
+    bad: { v: undefined, args: { of: 'record.r', left: 'a', right: 'b' }, input: { r: { a: 1, b: 2 } } },
+    good: { v: undefined, args: { of: 'record.r', left: 'a', right: 'b' }, input: { r: { a: 1, b: 1 } } },
   },
   eachCarries: { bad: { v: [{}], args: { carries: 'x' } }, good: { v: [{ x: 1 }], args: { carries: 'x' } } },
   allExist: { bad: { v: ['ghost'], args: {} }, good: { v: ['a'], args: {}, input: { a: 1 } } },
@@ -27,11 +27,11 @@ const CASES: Record<string, { bad: Case; good: Case }> = {
   eachHas: { bad: { v: ['nope'], args: { pattern: '^ok$' } }, good: { v: ['ok'], args: { pattern: '^ok$' } } },
   fieldMissing: { bad: { v: 'present', args: {} }, good: { v: undefined, args: {} } },
   fieldNeq: {
-    bad: { v: undefined, args: { ofRef: 'r', left: 'a', right: 'b' }, input: { r: { a: 1, b: 1 } } },
-    good: { v: undefined, args: { ofRef: 'r', left: 'a', right: 'b' }, input: { r: { a: 1, b: 2 } } },
+    bad: { v: undefined, args: { of: 'record.r', left: 'a', right: 'b' }, input: { r: { a: 1, b: 1 } } },
+    good: { v: undefined, args: { of: 'record.r', left: 'a', right: 'b' }, input: { r: { a: 1, b: 2 } } },
   },
   fieldTrue: { bad: { v: false, args: {} }, good: { v: true, args: {} } },
-  fieldNotIn: { bad: { v: 'a', args: { of: ['a'] } }, good: { v: 'b', args: { of: ['a'] } } },
+  fieldNotIn: { bad: { v: 'a', args: { values: ['a'] } }, good: { v: 'b', args: { values: ['a'] } } },
   textMatches: { bad: { v: '没有结论词', args: {} }, good: { v: '结论：通过', args: {} } },
   refExists: { bad: { v: '', args: {} }, good: { v: 'a', args: {} } },
 }

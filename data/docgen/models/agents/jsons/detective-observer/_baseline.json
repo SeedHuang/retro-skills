@@ -155,13 +155,11 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "observation",
-          "field": "cardNo"
+          "of": "record.observation.cardNo"
         },
         {
           "op": "fieldNonEmpty",
-          "ofRef": "observation",
-          "field": "quote"
+          "of": "record.observation.quote"
         }
       ],
       "negative": {
@@ -201,13 +199,11 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "defense",
-          "field": "verdict"
+          "of": "record.defense.verdict"
         },
         {
           "op": "fieldNonEmpty",
-          "ofRef": "defense",
-          "field": "concede"
+          "of": "record.defense.concede"
         }
       ],
       "negative": {
@@ -247,9 +243,9 @@
       "observable": [
         {
           "op": "fieldsEq",
-          "ofRef": "directionCount",
           "left": "sum",
-          "right": "cards"
+          "right": "cards",
+          "of": "record.directionCount"
         }
       ],
       "negative": {
@@ -289,9 +285,9 @@
       "observable": [
         {
           "op": "fieldsEq",
-          "ofRef": "snapshot",
           "left": "before",
-          "right": "after"
+          "right": "after",
+          "of": "record.snapshot"
         }
       ],
       "negative": {
@@ -365,18 +361,17 @@
         "id": "card-exists",
         "observable": {
           "op": "refExists",
-          "ofRef": "observation",
-          "field": "cardNo"
+          "of": "record.observation.cardNo"
         }
       },
       {
         "id": "basis-quoted",
         "observable": {
           "op": "quoteInLine",
-          "ofRef": "observation",
           "path": "path",
           "line": "line",
-          "quote": "quote"
+          "quote": "quote",
+          "of": "record.observation"
         }
       }
     ]
@@ -1407,15 +1402,15 @@
       "slots": [
         {
           "op": "countGte",
-          "ofRef": "anchor",
-          "value": 2
+          "value": 2,
+          "of": "record.anchor"
         },
         {
           "op": "distinctGte",
-          "ofRef": "anchor",
           "by": "path",
           "byLabel": "文件",
-          "value": 2
+          "value": 2,
+          "of": "record.anchor"
         }
       ]
     },
@@ -1425,9 +1420,9 @@
       "slots": [
         {
           "op": "eachCarries",
-          "ofRef": "conclusionLine",
           "carries": "anchor",
-          "count": 1
+          "count": 1,
+          "of": "record.conclusionLine"
         }
       ]
     },
@@ -1437,8 +1432,7 @@
       "slots": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "term",
-          "field": "explanation"
+          "of": "record.term.explanation"
         }
       ]
     },
@@ -1448,12 +1442,11 @@
       "slots": [
         {
           "op": "whenEmpty",
-          "ofRef": "finding",
           "then": {
             "op": "lineExists",
-            "ofRef": "allPass",
-            "field": "text"
-          }
+            "of": "record.allPass.text"
+          },
+          "of": "record.finding"
         }
       ]
     },
@@ -1463,8 +1456,7 @@
       "slots": [
         {
           "op": "fieldEmpty",
-          "ofRef": "issueCard",
-          "field": "suggestion"
+          "of": "record.issueCard.suggestion"
         }
       ]
     },
@@ -1474,10 +1466,9 @@
       "slots": [
         {
           "op": "eachHas",
-          "ofRef": "issueCard",
-          "field": "suggestion",
           "pattern": "\\S+:\\d+",
-          "hint": "path:line"
+          "hint": "path:line",
+          "of": "record.issueCard.suggestion"
         }
       ]
     },
@@ -1487,15 +1478,14 @@
       "slots": [
         {
           "op": "countGte",
-          "ofRef": "exceedAction",
-          "value": 1
+          "value": 1,
+          "of": "record.exceedAction"
         }
       ],
       "guard": {
         "op": "lineAbsent",
-        "ofRef": "deliverableText",
-        "field": "text",
-        "pattern": "^\\s*声明[:：]"
+        "pattern": "^\\s*声明[:：]",
+        "of": "record.deliverableText.text"
       }
     },
     "blank-evidence": {
@@ -1504,12 +1494,11 @@
       "slots": [
         {
           "op": "fieldMissing",
-          "ofRef": "conclusionLine",
-          "field": "evidence",
           "values": [
             "pathLine",
             "commandFirstLine"
-          ]
+          ],
+          "of": "record.conclusionLine.evidence"
         }
       ]
     },
@@ -1519,9 +1508,9 @@
       "slots": [
         {
           "op": "fieldNeq",
-          "ofRef": "signature",
           "left": "name",
-          "right": "instance"
+          "right": "instance",
+          "of": "record.signature"
         }
       ]
     }

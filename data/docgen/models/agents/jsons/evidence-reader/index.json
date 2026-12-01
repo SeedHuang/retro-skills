@@ -100,10 +100,10 @@
       "observable": [
         {
           "op": "quoteInLine",
-          "ofRef": "evidenceTriple",
           "path": "path",
           "line": "line",
-          "quote": "quote"
+          "quote": "quote",
+          "of": "record.evidenceTriple"
         }
       ],
       "negative": {
@@ -145,13 +145,11 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "evidenceTriple",
-          "field": "paraphrase"
+          "of": "record.evidenceTriple.paraphrase"
         },
         {
           "op": "fieldNonEmpty",
-          "ofRef": "evidenceTriple",
-          "field": "quote"
+          "of": "record.evidenceTriple.quote"
         }
       ],
       "negative": {
@@ -191,8 +189,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "notFound",
-          "field": "reason"
+          "of": "record.notFound.reason"
         }
       ],
       "negative": {
@@ -230,15 +227,14 @@
       "observable": [
         {
           "op": "quoteInLine",
-          "ofRef": "evidenceTriple",
           "path": "path",
           "line": "line",
-          "quote": "quote"
+          "quote": "quote",
+          "of": "record.evidenceTriple"
         },
         {
           "op": "fieldNonEmpty",
-          "ofRef": "evidenceTriple",
-          "field": "purpose"
+          "of": "record.evidenceTriple.purpose"
         }
       ],
       "negative": {
@@ -282,8 +278,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "truncation",
-          "field": "marker"
+          "of": "record.truncation.marker"
         }
       ],
       "negative": {
@@ -321,8 +316,7 @@
       "observable": [
         {
           "op": "fieldEmpty",
-          "ofRef": "deliverableBody",
-          "field": "opinion"
+          "of": "record.deliverableBody.opinion"
         }
       ],
       "negative": {
@@ -382,17 +376,17 @@
         "id": "quote-verifiable",
         "observable": {
           "op": "quoteInLine",
-          "ofRef": "evidenceTriple",
           "path": "path",
           "line": "line",
-          "quote": "quote"
+          "quote": "quote",
+          "of": "record.evidenceTriple"
         }
       },
       {
         "id": "notfound-explained",
         "observable": {
           "op": "allExist",
-          "ofRef": "notFound"
+          "of": "record.notFound"
         }
       }
     ]

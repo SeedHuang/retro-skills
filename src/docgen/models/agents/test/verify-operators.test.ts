@@ -25,5 +25,5 @@ test('rule 侧顶层 when / assert 不重复判（由 rules/types/schema.ts 管�
 test('节点形态的 args 按 schema 校验；旧平铺形态只判登记', () => {
   const node = assertKnownOps({ sections: { s: [{ op: 'allOf', args: { of: [] }, extra: 1 }] } })
   assert.ok(node.some((x) => x.startsWith('BAD_OP_NODE:')), node.join(';'))
-  assert.deepEqual(assertKnownOps({ checkCriteria: { c: { observable: [{ op: 'countGte', ofRef: 'r', value: 1 }] } } }), [])
+  assert.deepEqual(assertKnownOps({ checkCriteria: { c: { observable: [{ op: 'countGte', of: 'record.r', value: 1 }] } } }), [])
 })

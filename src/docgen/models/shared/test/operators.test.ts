@@ -24,6 +24,6 @@ test('agent 算子：22 个全部在位，渲染吃 ctx 的 recLabel / fieldLabe
     renderObs: () => 'X',
     vocab: (_t: string, k: string) => k,
   }
-  assert.equal(AGENT_OPS.fieldEmpty({ op: 'fieldEmpty', ofRef: 'r', field: 'suggestion' }, ctx), 'suggestion为空')
-  assert.equal(AGENT_OPS.lineExists({ op: 'lineExists', ofRef: 'allPass' }, ctx), '该行必须存在')
+  assert.equal(AGENT_OPS.fieldEmpty({ op: 'fieldEmpty', of: 'record.r.suggestion' }, ctx), 'suggestion为空')
+  assert.equal(AGENT_OPS.lineExists({ op: 'lineExists', of: 'record.allPass' }, ctx), '该行必须存在')
 })

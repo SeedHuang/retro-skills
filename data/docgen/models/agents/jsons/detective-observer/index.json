@@ -128,13 +128,11 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "observation",
-          "field": "cardNo"
+          "of": "record.observation.cardNo"
         },
         {
           "op": "fieldNonEmpty",
-          "ofRef": "observation",
-          "field": "quote"
+          "of": "record.observation.quote"
         }
       ],
       "negative": {
@@ -174,13 +172,11 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "defense",
-          "field": "verdict"
+          "of": "record.defense.verdict"
         },
         {
           "op": "fieldNonEmpty",
-          "ofRef": "defense",
-          "field": "concede"
+          "of": "record.defense.concede"
         }
       ],
       "negative": {
@@ -220,9 +216,9 @@
       "observable": [
         {
           "op": "fieldsEq",
-          "ofRef": "directionCount",
           "left": "sum",
-          "right": "cards"
+          "right": "cards",
+          "of": "record.directionCount"
         }
       ],
       "negative": {
@@ -262,9 +258,9 @@
       "observable": [
         {
           "op": "fieldsEq",
-          "ofRef": "snapshot",
           "left": "before",
-          "right": "after"
+          "right": "after",
+          "of": "record.snapshot"
         }
       ],
       "negative": {
@@ -338,18 +334,17 @@
         "id": "card-exists",
         "observable": {
           "op": "refExists",
-          "ofRef": "observation",
-          "field": "cardNo"
+          "of": "record.observation.cardNo"
         }
       },
       {
         "id": "basis-quoted",
         "observable": {
           "op": "quoteInLine",
-          "ofRef": "observation",
           "path": "path",
           "line": "line",
-          "quote": "quote"
+          "quote": "quote",
+          "of": "record.observation"
         }
       }
     ]

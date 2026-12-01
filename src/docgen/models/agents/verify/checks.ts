@@ -61,8 +61,8 @@ interface SharedView {
 interface Observable {
   [key: string]: unknown
   op: string
-  ofRef?: string
-  field?: string
+  /** 取值引用：`record.<id>` / `record.<id>.<field>` */
+  of?: string
 }
 
 /** 谓词（`predicates[*]`）：正反短语 + 槽 + 例外 */
@@ -545,20 +545,23 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
       if (!spec?.judge) { noCase.push(`${k}:${String(o.op)}:no-judge`); continue }
       const ok = cases.some((input) => {
         const args = { ...o }
-        // 模型数据写作 `values` / `valuesRef`，judge 的 args 名为 `of`
+        // 模型数据把枚举写作 `values` / `valuesRef`，judge 的 args 名同样是 `values`（`of` 只留取值引用）
         const ref = o.valuesRef
-        if (typeof ref === 'string') args.of = sh.enums?.[ref]?.values ?? []
-        else if (Array.isArray(o.values)) args.of = o.values
-        // `setSubset` 在模型里用 `within` / `withinField` 指向允许集合
+        if (typeof ref === 'string') args.values = sh.enums?.[ref]?.values ?? []
+        else if (Array.isArray(o.values)) args.values = o.values
+        // `setSubset` 在模型里用 `within` / `withinField` 指向允许集合：`within` 是 `record.<id>` 引用
         if (typeof o.within === 'string') {
-          const pool = (input[o.within] as Record<string, unknown>[]) ?? []
+          const within = o.within.split('.')
+          const pool = (input[within[1] ?? ''] as Record<string, unknown>[]) ?? []
           args.allowed = pool.map((x) => x[String(o.withinField)])
         }
-        // 观测值：有 field 取字段；记录是数组（如 signature[*]）时逐项映射，由 judge 判每项
-        const rec = input[String(o.ofRef)]
-        const v = !o.field ? rec
-          : Array.isArray(rec) ? rec.map((x) => (x as Record<string, unknown>)[String(o.field)])
-          : (rec as Record<string, unknown> | undefined)?.[String(o.field)]
+        // 观测值：`of` 三段取字段；记录是数组（如 signature[*]）时逐项映射，由 judge 判每项
+        const of = typeof o.of === 'string' ? o.of.split('.') : []
+        const rec = input[of[1] ?? '']
+        const field = of[2] ?? ''
+        const v = field === '' ? rec
+          : Array.isArray(rec) ? rec.map((x) => (x as Record<string, unknown>)[field])
+          : (rec as Record<string, unknown> | undefined)?.[field]
         return Boolean(spec.judge!(v, args, input))
       })
       if (!ok) noCase.push(`${k}:${String(o.op)}:no-case`)

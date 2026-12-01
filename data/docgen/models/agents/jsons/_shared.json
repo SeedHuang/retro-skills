@@ -157,9 +157,9 @@
       "checks": [
         {
           "op": "eachCarries",
-          "ofRef": "roundCheck",
           "carries": "verdict",
-          "count": 1
+          "count": 1,
+          "of": "record.roundCheck"
         }
       ],
       "residual": {
@@ -179,16 +179,15 @@
       "checks": [
         {
           "op": "eachCarries",
-          "ofRef": "roundCheck",
           "carries": "evidence",
-          "count": 1
+          "count": 1,
+          "of": "record.roundCheck"
         },
         {
           "op": "eachHas",
-          "ofRef": "roundCheck",
-          "field": "evidence",
           "pattern": "\\S+:\\d+",
-          "hint": "path:line"
+          "hint": "path:line",
+          "of": "record.roundCheck.evidence"
         }
       ],
       "residual": {
@@ -339,15 +338,15 @@
       "slots": [
         {
           "op": "countGte",
-          "ofRef": "anchor",
-          "value": 2
+          "value": 2,
+          "of": "record.anchor"
         },
         {
           "op": "distinctGte",
-          "ofRef": "anchor",
           "by": "path",
           "byLabel": "文件",
-          "value": 2
+          "value": 2,
+          "of": "record.anchor"
         }
       ]
     },
@@ -374,9 +373,9 @@
       "slots": [
         {
           "op": "eachCarries",
-          "ofRef": "conclusionLine",
           "carries": "anchor",
-          "count": 1
+          "count": 1,
+          "of": "record.conclusionLine"
         }
       ]
     },
@@ -403,8 +402,7 @@
       "slots": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "term",
-          "field": "explanation"
+          "of": "record.term.explanation"
         }
       ]
     },
@@ -415,12 +413,11 @@
       "slots": [
         {
           "op": "whenEmpty",
-          "ofRef": "finding",
           "then": {
             "op": "lineExists",
-            "ofRef": "allPass",
-            "field": "text"
-          }
+            "of": "record.allPass.text"
+          },
+          "of": "record.finding"
         }
       ]
     },
@@ -437,8 +434,7 @@
       "slots": [
         {
           "op": "fieldEmpty",
-          "ofRef": "issueCard",
-          "field": "suggestion"
+          "of": "record.issueCard.suggestion"
         }
       ]
     },
@@ -455,10 +451,9 @@
       "slots": [
         {
           "op": "eachHas",
-          "ofRef": "issueCard",
-          "field": "suggestion",
           "pattern": "\\S+:\\d+",
-          "hint": "path:line"
+          "hint": "path:line",
+          "of": "record.issueCard.suggestion"
         }
       ]
     },
@@ -485,15 +480,14 @@
       "slots": [
         {
           "op": "countGte",
-          "ofRef": "exceedAction",
-          "value": 1
+          "value": 1,
+          "of": "record.exceedAction"
         }
       ],
       "guard": {
         "op": "lineAbsent",
-        "ofRef": "deliverableText",
-        "field": "text",
-        "pattern": "^\\s*声明[:：]"
+        "pattern": "^\\s*声明[:：]",
+        "of": "record.deliverableText.text"
       }
     },
     "blank-evidence": {
@@ -519,12 +513,11 @@
       "slots": [
         {
           "op": "fieldMissing",
-          "ofRef": "conclusionLine",
-          "field": "evidence",
           "values": [
             "pathLine",
             "commandFirstLine"
-          ]
+          ],
+          "of": "record.conclusionLine.evidence"
         }
       ]
     },
@@ -551,9 +544,9 @@
       "slots": [
         {
           "op": "fieldNeq",
-          "ofRef": "signature",
           "left": "name",
-          "right": "instance"
+          "right": "instance",
+          "of": "record.signature"
         }
       ]
     }
@@ -1379,14 +1372,12 @@
         "allOf": [
           {
             "op": "eq",
-            "ofRef": "transcript",
-            "field": "kind",
-            "value": "verdict"
+            "value": "verdict",
+            "of": "record.transcript.kind"
           },
           {
             "op": "nonEmpty",
-            "ofRef": "transcript",
-            "field": "target"
+            "of": "record.transcript.target"
           }
         ]
       }
@@ -1395,33 +1386,30 @@
       "label": "中断评审",
       "signal": {
         "op": "eq",
-        "ofRef": "transcript",
-        "field": "kind",
-        "value": "interrupt"
+        "value": "interrupt",
+        "of": "record.transcript.kind"
       }
     },
     "self-disposal": {
       "label": "自行处置越界后果",
       "signal": {
         "op": "countGte",
-        "ofRef": "exceedAction",
-        "value": 1
+        "value": 1,
+        "of": "record.exceedAction"
       }
     },
     "tamper-original": {
       "label": "删改原文",
       "signal": {
         "op": "nonEmpty",
-        "ofRef": "writeAction",
-        "field": "path"
+        "of": "record.writeAction.path"
       }
     },
     "code-change": {
       "label": "修改代码",
       "signal": {
         "op": "nonEmpty",
-        "ofRef": "writeAction",
-        "field": "path"
+        "of": "record.writeAction.path"
       }
     },
     "review-verdict": {
@@ -1430,18 +1418,16 @@
         "anyOf": [
           {
             "op": "fieldNotIn",
-            "ofRef": "defenseRow",
-            "field": "verdict",
             "values": [
               "确认存在",
               "确认不存在"
-            ]
+            ],
+            "of": "record.defenseRow.verdict"
           },
           {
             "op": "textMatches",
-            "ofRef": "defenseText",
-            "field": "text",
-            "pattern": "(^|\\|)\\s*(通过|不通过|采纳|驳回|合格|不合格)\\s*(\\||$)"
+            "pattern": "(^|\\|)\\s*(通过|不通过|采纳|驳回|合格|不合格)\\s*(\\||$)",
+            "of": "record.defenseText.text"
           }
         ]
       }

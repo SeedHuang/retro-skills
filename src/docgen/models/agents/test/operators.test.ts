@@ -6,21 +6,21 @@ import { join } from 'node:path'
 import { assertKnownOps } from '../verify/operators.ts'
 
 test('agent 未知算子被报出（码 + 路径 + 算子）', () => {
-  const errs = assertKnownOps({ checkCriteria: { c: { observable: [{ op: 'notAnOp', ofRef: 'r' }] } } })
+  const errs = assertKnownOps({ checkCriteria: { c: { observable: [{ op: 'notAnOp', of: 'record.r' }] } } })
   assert.deepEqual(errs, ['UNKNOWN_OPERATOR:checkCriteria.c.observable[0]:notAnOp'])
 })
 
 test('agent 已注册算子不报；predicates.slots 与 guard 同样覆盖', () => {
-  assert.deepEqual(assertKnownOps({ checkCriteria: { c: { observable: [{ op: 'fieldNonEmpty', ofRef: 'r' }] } } }), [])
+  assert.deepEqual(assertKnownOps({ checkCriteria: { c: { observable: [{ op: 'fieldNonEmpty', of: 'record.r' }] } } }), [])
   assert.deepEqual(
-    assertKnownOps({ predicates: { p: { slots: [{ op: 'ghostSlot', ofRef: 'r' }], guard: { op: 'ghostGuard', ofRef: 'r' } } } }),
+    assertKnownOps({ predicates: { p: { slots: [{ op: 'ghostSlot', of: 'record.r' }], guard: { op: 'ghostGuard', of: 'record.r' } } } }),
     ['UNKNOWN_OPERATOR:predicates.p.slots[0]:ghostSlot', 'UNKNOWN_OPERATOR:predicates.p.guard:ghostGuard'],
   )
 })
 
 test('outputFormat.checks 的 observable 也纳入登记检查', () => {
   assert.deepEqual(
-    assertKnownOps({ outputFormat: { checks: [{ observable: { op: 'ghostOut', ofRef: 'r' } }] } }),
+    assertKnownOps({ outputFormat: { checks: [{ observable: { op: 'ghostOut', of: 'record.r' } }] } }),
     ['UNKNOWN_OPERATOR:outputFormat.checks[0].observable:ghostOut'],
   )
 })

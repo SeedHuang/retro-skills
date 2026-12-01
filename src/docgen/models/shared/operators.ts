@@ -170,12 +170,12 @@ const RULE_TABLE: Record<string, OpSpec> = {
 
 // ── agent 侧：观测点渲染算子（判定见 Task 5 / spec §8.2 J1） ──
 
-/** 观测点（observable / slot / guard）：`op` 决定读哪些参数；`op` + `ofRef` 由基础模型强制齐备 */
+/** 观测点（observable / slot / guard）：`op` 决定读哪些参数；`op` + `of` 由基础模型强制齐备 */
 export interface Observable {
   [key: string]: unknown
   op: string
-  ofRef: string
-  field?: string
+  /** 取值引用：`record.<id>` / `record.<id>.<field>`（唯一一条 ref，字段已并入第 3 段） */
+  of: string
   left?: string
   right?: string
   value?: number | string
@@ -219,14 +219,31 @@ const cn = (a: string, b: string) => (/[A-Za-z0-9)]$/.test(a) ? a + ' ' + b : a 
 
 const EMPTY = (v: unknown) => String(v ?? '').trim() === ''
 
-const OF_REF: ArgSchema = { ofRef: { type: 'string', required: true } }
-const withField = (extra: ArgSchema = {}): ArgSchema => ({ ...OF_REF, field: { type: 'string' }, ...extra })
+const OF_REF: ArgSchema = { of: { type: 'ref', namespace: 'record', required: true } }
+const withField = (extra: ArgSchema = {}): ArgSchema => ({ ...OF_REF, ...extra })
+
+/** `of` 的段解析：`record.<id>` / `record.<id>.<field>` → 记录 id + 字段名（两段即整条记录，无字段名） */
+const ofParts = (of: unknown): { id: string; field?: string } => {
+  const parts = typeof of === 'string' ? of.split('.') : []
+  const id = parts[1] ?? ''
+  const field = parts[2] ?? ''
+  return field === '' ? { id } : { id, field }
+}
+/** `of` 指向的记录 id（`lineExists` 的 `allPass` 特判用） */
+const recId = (of: unknown): string => ofParts(of).id
+/** 记录标签：`of` 的记录 id → 中文名 */
+const recOf = (c: AgentOpCtx, of: unknown): string => c.recLabel(recId(of))
+/** 字段标签：显式字段子键（left / right / carries 这类）优先，否则取 `of` 的第 3 段 */
+const fieldOf = (c: AgentOpCtx, of: unknown, f?: string): string | undefined =>
+  c.fieldLabel(recId(of), f ?? ofParts(of).field)
 
 /** `then` 里的嵌套观测点按同表递归求值 */
 const evalNested = (then: unknown, input?: Record<string, unknown>): boolean => {
   const t = then as { op: string; args?: Record<string, unknown> }
   const a = t.args ?? {}
-  const v = a.field ? (input?.[String(a.ofRef)] as Record<string, unknown>)?.[String(a.field)] : input?.[String(a.ofRef)]
+  const { id, field } = ofParts(a.of)
+  const rec = input?.[id]
+  const v = field === undefined ? rec : (rec as Record<string, unknown> | undefined)?.[field]
   return AGENT_OPS[t.op].judge!(v, a, input)
 }
 
@@ -243,62 +260,67 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   fieldNonEmpty: agentOp('fieldNonEmpty', {
     kind: 'judge', domain: 'record', form: 'fieldNonEmpty', context: 'record', args: withField(),
     judge: (v) => !EMPTY(v),
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}非空`),
+  }, (o, c) => `${fieldOf(c, o.of)}非空`),
   fieldEmpty: agentOp('fieldEmpty', {
     kind: 'judge', domain: 'record', form: 'fieldEmpty', context: 'record', args: withField(),
     // 否定语义靠组合层 `not`（agent 侧暂无），保留一份实现 + 冻结集证据（spec §8.4 行 3）
     equivalentTo: { id: 'fieldNonEmpty', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldEmpty' },
     // 否定文案由组合层 `not` 调用（spec §4.5）；agent 侧暂无 not 组合的旧渲染入口
     judge: (v) => EMPTY(v),
-    renderNeg: (o, c) => `${c.fieldLabel(o.ofRef, o.field)}非空`,
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}为空`),
+    renderNeg: (o, c) => `${fieldOf(c, o.of)}非空`,
+  }, (o, c) => `${fieldOf(c, o.of)}为空`),
   fieldEnumIn: agentOp('fieldEnumIn', {
     kind: 'judge', domain: 'record', form: 'fieldEnumIn', context: 'record',
-    args: withField({ of: { type: 'string[]', required: true } }),
+    args: withField({ values: { type: 'string[]', required: true } }),
     judge: (v, a) => {
-      const of = (a.of ?? a.values) as string[]
+      const values = (a.values ?? []) as string[]
       // 数组记录（如 `signature[*]`）的同一字段：逐项都必须在枚举内
-      return (Array.isArray(v) ? v : [v]).every((x) => of.includes(String(x)))
+      return (Array.isArray(v) ? v : [v]).every((x) => values.includes(String(x)))
     },
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}取值`),
+  }, (o, c) => `${fieldOf(c, o.of)}取值`),
   fieldsEq: agentOp('fieldsEq', {
     kind: 'judge', domain: 'record', form: 'fieldsEq', context: 'record',
     args: { ...OF_REF, left: { type: 'string', required: true }, right: { type: 'string', required: true } },
     judge: (_v, a, input) => {
-      const rec = (input?.[String(a.ofRef)] ?? {}) as Record<string, unknown>
+      const rec = (input?.[recId(a.of)] ?? {}) as Record<string, unknown>
       return rec[String(a.left)] === rec[String(a.right)]
     },
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.left)} = ${c.fieldLabel(o.ofRef, o.right)}`),
+  }, (o, c) => `${fieldOf(c, o.of, o.left)} = ${fieldOf(c, o.of, o.right)}`),
   eachCarries: agentOp('eachCarries', {
     kind: 'judge', domain: 'array', form: 'eachCarries', context: 'record',
     args: { ...OF_REF, carries: { type: 'string', required: true }, count: { type: 'number' } },
     judge: (v, a) => Array.isArray(v) && v.every((x) => !!x && String(a.carries) in (x as object)),
-  }, (o, c) => cn(c.recLabel(o.ofRef), `各带${c.fieldLabel(o.ofRef, o.carries)}`)),
+  }, (o, c) => cn(recOf(c, o.of), `各带${fieldOf(c, o.of, o.carries)}`)),
   allExist: agentOp('allExist', {
     kind: 'judge', domain: 'array', form: 'allExist', context: 'record', args: withField(),
     judge: (v, _a, input) => Array.isArray(v) && v.every((x) => String(x) in (input ?? {})),
-  }, (o, c) => `${o.field ? c.fieldLabel(o.ofRef, o.field) : c.recLabel(o.ofRef)}全在`),
+  }, (o, c) => `${ofParts(o.of).field ? fieldOf(c, o.of) : recOf(c, o.of)}全在`),
   coversAll: agentOp('coversAll', {
     kind: 'judge', domain: 'array', form: 'coversAll', context: 'record',
     args: withField({ required: { type: 'string[]', required: true } }),
     judge: (v, a) => (a.required as string[]).every((x) => (v as string[]).includes(x)),
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}覆盖必填`),
+  }, (o, c) => `${fieldOf(c, o.of)}覆盖必填`),
   setSubset: agentOp('setSubset', {
     kind: 'judge', domain: 'array', form: 'setSubset', context: 'record',
-    args: withField({ allowed: { type: 'string[]', required: true } }),
+    args: withField({
+      allowed: { type: 'string[]', required: true },
+      // 允许集合来自另一条记录：`within` 是 `record.<id>` 引用，字段名仍由 `withinField` 给
+      within: { type: 'ref', namespace: 'record' },
+      withinField: { type: 'string' },
+    }),
     equivalentTo: { id: 'coversAll', reason: '方向可互换，保留一份', cases: 'setSubset' },
     judge: (v, a) => (v as string[]).every((x) => ((a.allowed as string[]) ?? []).includes(x)),
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}全部在本轮清单`),
+  }, (o, c) => `${fieldOf(c, o.of)}全部在本轮清单`),
   lineExists: agentOp('lineExists', {
     kind: 'judge', domain: 'record', form: 'lineExists', context: 'record', args: withField(),
     judge: (v) => typeof v === 'string' && v.trim() !== '',
-    renderNeg: (o, c) => (o.ofRef === 'allPass' ? '该行不得存在' : cn(c.recLabel(o.ofRef), '无声明行')),
-  }, (o, c) => (o.ofRef === 'allPass' ? '该行必须存在' : cn(c.recLabel(o.ofRef), '行存在'))),
+    renderNeg: (o, c) => (recId(o.of) === 'allPass' ? '该行不得存在' : cn(recOf(c, o.of), '无声明行')),
+  }, (o, c) => (recId(o.of) === 'allPass' ? '该行必须存在' : cn(recOf(c, o.of), '行存在'))),
   lineAbsent: agentOp('lineAbsent', {
     kind: 'judge', domain: 'record', form: 'lineAbsent', context: 'record', args: withField(),
     equivalentTo: { id: 'lineExists', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'lineAbsent' },
     judge: (v) => !(typeof v === 'string' && v.trim() !== ''),
-  }, (o, c) => cn(c.recLabel(o.ofRef), '无声明行')),
+  }, (o, c) => cn(recOf(c, o.of), '无声明行')),
   quoteInLine: agentOp('quoteInLine', {
     kind: 'judge', domain: 'record', form: 'quoteInLine', context: 'record',
     args: withField({ path: { type: 'string' }, line: { type: 'string' }, quote: { type: 'string' } }),
@@ -306,27 +328,27 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
       const o = (v ?? {}) as Record<string, unknown>
       return typeof o.quote === 'string' && o.quote.trim() !== '' && Number(o.line) > 0
     },
-  }, (o, c) => cn(c.recLabel(o.ofRef), '摘句行号')),
+  }, (o, c) => cn(recOf(c, o.of), '摘句行号')),
   countGte: agentOp('countGte', {
     kind: 'judge', domain: 'array', form: 'countGte', context: 'record',
     args: { ...OF_REF, value: { type: 'number', required: true } },
     judge: (v, a) => Array.isArray(v) && v.length >= Number(a.value),
-  }, (o, c) => cn(c.recLabel(o.ofRef), ` ${c.vocab('quantifier', 'items')} ≥ ${o.value}`)),
+  }, (o, c) => cn(recOf(c, o.of), ` ${c.vocab('quantifier', 'items')} ≥ ${o.value}`)),
   distinctGte: agentOp('distinctGte', {
     kind: 'judge', domain: 'array', form: 'distinctGte', context: 'record',
     args: { ...OF_REF, value: { type: 'number', required: true }, by: { type: 'string', required: true } },
     judge: (v, a) => new Set((v as Record<string, unknown>[]).map((x) => x[String(a.by)])).size >= Number(a.value),
-  }, (o, c) => cn(c.recLabel(o.ofRef), ` 来自 ≥ ${o.value} 个不同${c.vocab('quantifier', String(o.by))}`)),
+  }, (o, c) => cn(recOf(c, o.of), ` 来自 ≥ ${o.value} 个不同${c.vocab('quantifier', String(o.by))}`)),
   whenEq: agentOp('whenEq', {
     kind: 'judge', domain: 'record', form: 'whenEq', context: 'flow',
     args: withField({ value: { type: 'literal' }, then: { type: 'opNode' } }),
     judge: (v, a, input) => String(v) === String(a.value) && (a.then === undefined || evalNested(a.then, input)),
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)} = ${o.value} 时${o.then ? `，${c.renderObs(o.then)}` : ''}`),
+  }, (o, c) => `${fieldOf(c, o.of)} = ${o.value} 时${o.then ? `，${c.renderObs(o.then)}` : ''}`),
   whenEmpty: agentOp('whenEmpty', {
     kind: 'judge', domain: 'record', form: 'whenEmpty', context: 'flow',
     args: { ...OF_REF, then: { type: 'opNode' } },
     judge: (v, a, input) => EMPTY(v) && (a.then === undefined || evalNested(a.then, input)),
-  }, (o, c) => cn(c.recLabel(o.ofRef), `为空时，${o.then ? c.renderObs(o.then) : ''}`)),
+  }, (o, c) => cn(recOf(c, o.of), `为空时，${o.then ? c.renderObs(o.then) : ''}`)),
   eachHas: agentOp('eachHas', {
     kind: 'judge', domain: 'array', form: 'eachHas', context: 'record',
     args: withField({ hint: { type: 'string' }, pattern: { type: 'string' } }),
@@ -335,40 +357,40 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
       const list = Array.isArray(v) ? v : [v]
       return list.every((x) => new RegExp(String(a.pattern ?? a.hint ?? '.')).test(String(x)))
     },
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}每项含 ${o.hint || o.pattern}`),
+  }, (o, c) => `${fieldOf(c, o.of)}每项含 ${o.hint || o.pattern}`),
   fieldMissing: agentOp('fieldMissing', {
     kind: 'judge', domain: 'record', form: 'fieldMissing', context: 'record', args: withField(),
     judge: (v) => v === undefined || v === null,
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}缺项`),
+  }, (o, c) => `${fieldOf(c, o.of)}缺项`),
   fieldNeq: agentOp('fieldNeq', {
     kind: 'judge', domain: 'record', form: 'fieldNeq', context: 'record',
     args: { ...OF_REF, left: { type: 'string', required: true }, right: { type: 'string', required: true } },
     equivalentTo: { id: 'fieldsEq', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldNeq' },
     judge: (_v, a, input) => {
-      const rec = (input?.[String(a.ofRef)] ?? {}) as Record<string, unknown>
+      const rec = (input?.[recId(a.of)] ?? {}) as Record<string, unknown>
       return rec[String(a.left)] !== rec[String(a.right)]
     },
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.left)} ≠ ${c.fieldLabel(o.ofRef, o.right)}`),
+  }, (o, c) => `${fieldOf(c, o.of, o.left)} ≠ ${fieldOf(c, o.of, o.right)}`),
   fieldTrue: agentOp('fieldTrue', {
     kind: 'judge', domain: 'record', form: 'fieldTrue', context: 'record', args: withField(),
     judge: (v) => v === true,
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}为真`),
+  }, (o, c) => `${fieldOf(c, o.of)}为真`),
   fieldNotIn: agentOp('fieldNotIn', {
     kind: 'judge', domain: 'record', form: 'fieldNotIn', context: 'record',
-    args: withField({ of: { type: 'string[]', required: true } }),
+    args: withField({ values: { type: 'string[]', required: true } }),
     equivalentTo: { id: 'fieldEnumIn', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldNotIn' },
-    judge: (v, a) => !(a.of as string[]).includes(String(v)),
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}取值越界`),
+    judge: (v, a) => !((a.values ?? []) as string[]).includes(String(v)),
+  }, (o, c) => `${fieldOf(c, o.of)}取值越界`),
   textMatches: agentOp('textMatches', {
     kind: 'judge', domain: 'scalar', form: 'textMatches', context: 'record', args: withField({ pattern: { type: 'string' } }),
     judge: (v) => /通过|不通过|有条件通过/.test(String(v ?? '')),
-  }, (o, c) => cn(c.recLabel(o.ofRef), ' 出现评审结论词')),
+  }, (o, c) => cn(recOf(c, o.of), ' 出现评审结论词')),
   refExists: agentOp('refExists', {
     kind: 'judge', domain: 'record', form: 'refExists', context: 'record', args: withField(),
     // 与 `lineExists` 判定实现逐字相同（spec §8.3 判据 6 命中）：保留渲染文案差异，声明等价
     equivalentTo: { id: 'lineExists', reason: '判定实现与 lineExists 相同，仅渲染文案不同', cases: 'refExists' },
     judge: (v) => typeof v === 'string' && v.trim() !== '',
-  }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}存在`),
+  }, (o, c) => `${fieldOf(c, o.of)}存在`),
 }
 
 // ── P3 试点算子（spec §7.3 / Task 11A）：布局/句子位的 text 与两条标量 judge ──

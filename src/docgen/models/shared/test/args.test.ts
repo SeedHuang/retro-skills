@@ -6,6 +6,7 @@ import { OPERATORS } from '../operators.ts'
 
 const refCtx = {
   seat: new Set(['speaker']),
+  record: new Set(['r']),
   shared: new Map([['actions.verify', true]] as [string, true][]),
   vocabSet: new Set(['标题', '字段']),
 }
@@ -24,7 +25,7 @@ test('必填缺失是 BAD_ARG:missing，未声明键是 UNKNOWN_KEY', () => {
   assert.match(checkArgs(s, { a: 'x', extra: 1 }, '$', refCtx)[0], /^UNKNOWN_KEY:\$\.extra/)
 })
 
-test('enum 越界、ref 段数与实体校验（shared 三段）', () => {
+test('enum 越界、ref 段数与实体校验（shared 三段 / record 二段或三段）', () => {
   const e = { a: { type: 'enum' as const, of: ['x', 'y'] } }
   assert.match(checkArgs(e, { a: 'z' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
   const r1 = { a: { type: 'ref' as const, namespace: 'seat' as const } }
@@ -34,6 +35,17 @@ test('enum 越界、ref 段数与实体校验（shared 三段）', () => {
   const r2 = { a: { type: 'ref' as const, namespace: 'shared' as const } }
   assert.deepEqual(checkArgs(r2, { a: 'shared.actions.verify' }, '$', refCtx), [])
   assert.match(checkArgs(r2, { a: 'shared.verify' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
+})
+
+test('ref（record）：二段 = 整条记录、三段 = 记录 + 字段；第 2 段必须在 record 集里', () => {
+  const r = { a: { type: 'ref' as const, namespace: 'record' as const } }
+  assert.deepEqual(checkArgs(r, { a: 'record.r' }, '$', refCtx), [])
+  assert.deepEqual(checkArgs(r, { a: 'record.r.verdict' }, '$', refCtx), [])
+  assert.match(checkArgs(r, { a: 'record.ghost' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
+  assert.match(checkArgs(r, { a: 'record.ghost.verdict' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
+  // 段数仍受限：一段 / 四段都不是合法引用
+  assert.match(checkArgs(r, { a: 'record' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
+  assert.match(checkArgs(r, { a: 'record.r.a.b' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
 })
 
 test('ref[]：逐项按同一 namespace 校验', () => {
@@ -76,9 +88,9 @@ test('opNode 顶层只许 op / args，op 未登记 → UNKNOWN_OPERATOR', () => 
 test('opNodeList 递归校验子算子 args，多余键 → UNKNOWN_KEY', () => {
   const c = {
     knownOp: (id: string) => id === 'countGte',
-    opSchema: () => ({ ofRef: { type: 'string' as const }, value: { type: 'number' as const } }),
+    opSchema: () => ({ of: { type: 'ref' as const, namespace: 'record' as const }, value: { type: 'number' as const } }),
   }
-  const out = checkArgs({ of: { type: 'opNodeList' as const } }, { of: [{ op: 'countGte', args: { ofRef: 'record.x', value: 1, extra: 2 } }] }, '$', c)
+  const out = checkArgs({ of: { type: 'opNodeList' as const } }, { of: [{ op: 'countGte', args: { of: 'record.x', value: 1, extra: 2 } }] }, '$', c)
   assert.ok(out.some((f) => f.startsWith('UNKNOWN_KEY:$.of[0].args.extra')), out.join('|'))
 })
 
@@ -127,10 +139,10 @@ test('33 层 → DEPTH_EXCEEDED；32 层通过（schema 侧）', () => {
     knownOp: (id: string) => id === 'allOf' || id === 'countGte',
     opSchema: (id: string): ArgSchema | undefined => (id === 'allOf'
       ? { of: { type: 'opNodeList' } }
-      : { ofRef: { type: 'string' }, value: { type: 'number' } }),
+      : { of: { type: 'ref', namespace: 'record' }, value: { type: 'number' } }),
   }
   const deep = (n: number): unknown => n === 1
-    ? { op: 'countGte', args: { ofRef: 'record.x', value: 1 } }
+    ? { op: 'countGte', args: { of: 'record.x', value: 1 } }
     : { op: 'allOf', args: { of: [deep(n - 1)] } }
   assert.equal(MAX_DEPTH, 32)
   assert.match(checkArgs({ of: { type: 'opNode' as const } }, { of: deep(33) }, '$', c).join('|'), /DEPTH_EXCEEDED/)

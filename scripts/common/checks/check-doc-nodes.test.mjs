@@ -86,7 +86,7 @@ test('CLI 端到端：opNode 位放非算子对象 → exit 1 且 stderr 带 BAD
     writeFileSync(join(jsons, '_shared.json'), '{}')
     writeFileSync(join(jsons, 'badnode/index.json'), JSON.stringify({
       schemaVersion: 2,
-      seat: { description: { layout: 'sentence', children: [{ op: 'whenEmpty', args: { ofRef: 'r', then: { foo: 1 } } }] } },
+      seat: { description: { layout: 'sentence', children: [{ op: 'whenEmpty', args: { of: 'record.r', then: { foo: 1 } } }] } },
     }))
     const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
     assert.equal(r.status, 1, r.stdout + r.stderr)

@@ -45,8 +45,8 @@ const P: Record<string, Fixture> = {
   Timing: { scene: 's', moment: 'end', repeat: 'per-round' },
   Duty: { trigger: 't', action: {} },
   Checklist: { items: [{ no: 1, seatPrefix: 'x', category: 'y', criterion: 'z' }] },
-  Criterion: { action: 'verify', mode: 'all', observable: [{ op: 'fieldNonEmpty', ofRef: 'r' }], negative: { input: {}, expect: 'fail', failsOn: 'x' }, residual: { who: 'x', sample: 1, fields: [], objective: { target: 'x', reason: 'y' } } },
-  Observable: { op: 'fieldNonEmpty', ofRef: 'r' },
+  Criterion: { action: 'verify', mode: 'all', observable: [{ op: 'fieldNonEmpty', of: 'record.r' }], negative: { input: {}, expect: 'fail', failsOn: 'x' }, residual: { who: 'x', sample: 1, fields: [], objective: { target: 'x', reason: 'y' } } },
+  Observable: { op: 'fieldNonEmpty', of: 'record.r' },
   Negative: { input: {}, expect: 'fail', failsOn: 'x' },
   Residual: { who: 'x', sample: 1, fields: [], objective: { target: 'x', reason: 'y' } },
   Objective: { target: 'x', reason: 'y' },
@@ -83,8 +83,8 @@ test('C5 render/sections：renderObs 全部 op 输出非空', () => {
   const rec = Object.keys(M.records)[0]
   const field = M.records[rec].shape[0].id
   const arg = {
-    ofRef: rec, field, left: field, right: field, value: 2, by: 'x', byLabel: 'X',
-    pattern: 'x', hint: 'x', then: { op: 'fieldNonEmpty', ofRef: rec, field },
+    of: `record.${rec}.${field}`, left: field, right: field, value: 2, by: 'x', byLabel: 'X',
+    pattern: 'x', hint: 'x', then: { op: 'fieldNonEmpty', of: `record.${rec}.${field}` },
   }
   for (const op of Object.keys(AGENT_OPS)) {
     const s = h.renderObs({ ...arg, op })
@@ -101,8 +101,8 @@ test('C5 render/sections：renderRule ok / bad / guard 三态', () => {
     predicates: {
       ...M.predicates,
       zz: {
-        ok: '要求X', bad: '不得Y', slots: [{ op: 'fieldNonEmpty', ofRef: rec, field }],
-        guard: { op: 'fieldNonEmpty', ofRef: rec, field },
+        ok: '要求X', bad: '不得Y', slots: [{ op: 'fieldNonEmpty', of: `record.${rec}.${field}` }],
+        guard: { op: 'fieldNonEmpty', of: `record.${rec}.${field}` },
       },
     },
   }

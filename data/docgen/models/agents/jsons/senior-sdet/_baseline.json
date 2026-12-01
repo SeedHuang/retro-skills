@@ -126,8 +126,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -165,8 +164,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -204,8 +202,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -243,8 +240,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -282,8 +278,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -321,8 +316,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -360,8 +354,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -399,8 +392,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -438,8 +430,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -477,8 +468,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "coverage"
+          "of": "record.testcaseRow.coverage"
         }
       ],
       "negative": {
@@ -550,15 +540,14 @@
         "id": "row-complete",
         "observable": {
           "op": "allExist",
-          "ofRef": "testcaseRow"
+          "of": "record.testcaseRow"
         }
       },
       {
         "id": "gate-firstline",
         "observable": {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseGate",
-          "field": "firstLine"
+          "of": "record.testcaseGate.firstLine"
         }
       }
     ]
@@ -683,15 +672,15 @@
       "slots": [
         {
           "op": "countGte",
-          "ofRef": "anchor",
-          "value": 2
+          "value": 2,
+          "of": "record.anchor"
         },
         {
           "op": "distinctGte",
-          "ofRef": "anchor",
           "by": "path",
           "byLabel": "文件",
-          "value": 2
+          "value": 2,
+          "of": "record.anchor"
         }
       ]
     },
@@ -701,9 +690,9 @@
       "slots": [
         {
           "op": "eachCarries",
-          "ofRef": "conclusionLine",
           "carries": "anchor",
-          "count": 1
+          "count": 1,
+          "of": "record.conclusionLine"
         }
       ]
     },
@@ -713,8 +702,7 @@
       "slots": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "term",
-          "field": "explanation"
+          "of": "record.term.explanation"
         }
       ]
     },
@@ -724,12 +712,11 @@
       "slots": [
         {
           "op": "whenEmpty",
-          "ofRef": "finding",
           "then": {
             "op": "lineExists",
-            "ofRef": "allPass",
-            "field": "text"
-          }
+            "of": "record.allPass.text"
+          },
+          "of": "record.finding"
         }
       ]
     },
@@ -739,15 +726,14 @@
       "slots": [
         {
           "op": "countGte",
-          "ofRef": "exceedAction",
-          "value": 1
+          "value": 1,
+          "of": "record.exceedAction"
         }
       ],
       "guard": {
         "op": "lineAbsent",
-        "ofRef": "deliverableText",
-        "field": "text",
-        "pattern": "^\\s*声明[:：]"
+        "pattern": "^\\s*声明[:：]",
+        "of": "record.deliverableText.text"
       }
     },
     "blank-evidence": {
@@ -756,12 +742,11 @@
       "slots": [
         {
           "op": "fieldMissing",
-          "ofRef": "conclusionLine",
-          "field": "evidence",
           "values": [
             "pathLine",
             "commandFirstLine"
-          ]
+          ],
+          "of": "record.conclusionLine.evidence"
         }
       ]
     },
@@ -771,9 +756,9 @@
       "slots": [
         {
           "op": "fieldNeq",
-          "ofRef": "signature",
           "left": "name",
-          "right": "instance"
+          "right": "instance",
+          "of": "record.signature"
         }
       ]
     },
@@ -783,8 +768,7 @@
       "slots": [
         {
           "op": "fieldEmpty",
-          "ofRef": "issueCardFull",
-          "field": "suggestion"
+          "of": "record.issueCardFull.suggestion"
         }
       ]
     }

@@ -50,9 +50,9 @@ function childAllowed(
   return k === 'layout' && mode.only.includes((child as LayoutNode).layout)
 }
 
-/** 引用取值：`record.x` / `seat.tier` 这类前缀在符号解析器里是命名空间，不是输入对象的键 */
+/** 引用取值：`record.a` / `record.a.b` 这类引用按段解析到 `input`；命名空间前缀不是输入对象的键 */
 function resolveValue(args: Record<string, unknown>, input: Record<string, unknown>): unknown {
-  const ref = typeof args.of === 'string' ? args.of : typeof args.ofRef === 'string' ? args.ofRef : undefined
+  const ref = typeof args.of === 'string' ? args.of : undefined
   if (!ref) return undefined
   const [ns, ...rest] = ref.split('.')
   const root = ns === 'seat' && isObj(input.seat) ? input.seat : input

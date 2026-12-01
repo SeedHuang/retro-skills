@@ -127,8 +127,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "quote"
+          "of": "record.issueCardFull.quote"
         }
       ],
       "negative": {
@@ -166,8 +165,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "description"
+          "of": "record.issueCardFull.description"
         }
       ],
       "negative": {
@@ -205,8 +203,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "suggestion"
+          "of": "record.issueCardFull.suggestion"
         }
       ],
       "negative": {
@@ -244,8 +241,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "cost"
+          "of": "record.issueCardFull.cost"
         }
       ],
       "negative": {
@@ -283,8 +279,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "rootCause"
+          "of": "record.issueCardFull.rootCause"
         }
       ],
       "negative": {
@@ -322,8 +317,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "command"
+          "of": "record.issueCardFull.command"
         }
       ],
       "negative": {
@@ -361,8 +355,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "purpose"
+          "of": "record.issueCardFull.purpose"
         }
       ],
       "negative": {
@@ -400,8 +393,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "benefit"
+          "of": "record.issueCardFull.benefit"
         }
       ],
       "negative": {
@@ -439,9 +431,8 @@
       "observable": [
         {
           "op": "eachHas",
-          "ofRef": "issueCardFull",
-          "field": "suggestion",
-          "hint": "触发序列（path:line）"
+          "hint": "触发序列（path:line）",
+          "of": "record.issueCardFull.suggestion"
         }
       ],
       "positive": {
@@ -521,44 +512,40 @@
         "id": "evidence-triple",
         "observable": {
           "op": "allExist",
-          "ofRef": "evidenceTriple"
+          "of": "record.evidenceTriple"
         }
       },
       {
         "id": "suggestion-filled",
         "observable": {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "suggestion"
+          "of": "record.issueCardFull.suggestion"
         }
       },
       {
         "id": "severity-evidence",
         "observable": {
           "op": "whenEq",
-          "ofRef": "issueCardFull",
-          "field": "severity",
           "value": "P0",
           "then": {
             "op": "countGte",
-            "ofRef": "conflictEvidence",
-            "value": 2
-          }
+            "value": 2,
+            "of": "record.conflictEvidence"
+          },
+          "of": "record.issueCardFull.severity"
         }
       },
       {
         "id": "p1-trigger",
         "observable": {
           "op": "whenEq",
-          "ofRef": "issueCardFull",
-          "field": "severity",
           "value": "P1",
           "then": {
             "op": "eachHas",
-            "ofRef": "issueCardFull",
-            "field": "suggestion",
-            "hint": "触发序列（path:line）"
-          }
+            "hint": "触发序列（path:line）",
+            "of": "record.issueCardFull.suggestion"
+          },
+          "of": "record.issueCardFull.severity"
         }
       }
     ]
@@ -596,8 +583,7 @@
       "slots": [
         {
           "op": "fieldEmpty",
-          "ofRef": "issueCardFull",
-          "field": "suggestion"
+          "of": "record.issueCardFull.suggestion"
         }
       ]
     },
@@ -607,10 +593,9 @@
       "slots": [
         {
           "op": "eachHas",
-          "ofRef": "issueCardFull",
-          "field": "suggestion",
           "pattern": "\\S+:\\d+",
-          "hint": "path:line"
+          "hint": "path:line",
+          "of": "record.issueCardFull.suggestion"
         }
       ]
     }

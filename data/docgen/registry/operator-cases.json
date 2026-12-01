@@ -469,12 +469,12 @@
     ]
   },
   "fieldEnumIn": {
-    "fingerprint": "sha256:95fe148125c38d5b",
+    "fingerprint": "sha256:04577c842dd1f459",
     "cases": [
       {
         "value": "a",
         "args": {
-          "of": [
+          "values": [
             "a",
             "b"
           ]
@@ -484,7 +484,7 @@
       {
         "value": "c",
         "args": {
-          "of": [
+          "values": [
             "a",
             "b"
           ]
@@ -497,7 +497,7 @@
           "b"
         ],
         "args": {
-          "of": [
+          "values": [
             "a",
             "b"
           ]
@@ -507,14 +507,14 @@
     ]
   },
   "fieldsEq": {
-    "fingerprint": "sha256:2244d58aec748c41",
+    "fingerprint": "sha256:669b7be7e60b36f7",
     "cases": [
       {
         "value": null,
         "args": {
-          "ofRef": "r",
           "left": "a",
-          "right": "b"
+          "right": "b",
+          "of": "record.r"
         },
         "input": {
           "r": {
@@ -527,9 +527,9 @@
       {
         "value": null,
         "args": {
-          "ofRef": "r",
           "left": "a",
-          "right": "b"
+          "right": "b",
+          "of": "record.r"
         },
         "input": {
           "r": {
@@ -542,9 +542,9 @@
       {
         "value": null,
         "args": {
-          "ofRef": "ghost",
           "left": "a",
-          "right": "b"
+          "right": "b",
+          "of": "record.ghost"
         },
         "expect": true
       }
@@ -850,7 +850,7 @@
     ]
   },
   "whenEq": {
-    "fingerprint": "sha256:1f2c0952aa46e159",
+    "fingerprint": "sha256:c2f002c43c7f51d7",
     "cases": [
       {
         "value": "a",
@@ -873,7 +873,7 @@
           "then": {
             "op": "fieldNonEmpty",
             "args": {
-              "ofRef": "r"
+              "of": "record.r"
             }
           }
         },
@@ -955,14 +955,14 @@
     ]
   },
   "fieldNeq": {
-    "fingerprint": "sha256:0412a7f43b6442eb",
+    "fingerprint": "sha256:1e98d677e7a08608",
     "cases": [
       {
         "value": null,
         "args": {
-          "ofRef": "r",
           "left": "a",
-          "right": "b"
+          "right": "b",
+          "of": "record.r"
         },
         "input": {
           "r": {
@@ -975,9 +975,9 @@
       {
         "value": null,
         "args": {
-          "ofRef": "r",
           "left": "a",
-          "right": "b"
+          "right": "b",
+          "of": "record.r"
         },
         "input": {
           "r": {
@@ -990,9 +990,9 @@
       {
         "value": null,
         "args": {
-          "ofRef": "ghost",
           "left": "a",
-          "right": "b"
+          "right": "b",
+          "of": "record.ghost"
         },
         "expect": false
       }
@@ -1019,12 +1019,12 @@
     ]
   },
   "fieldNotIn": {
-    "fingerprint": "sha256:788d622dbe46af8e",
+    "fingerprint": "sha256:96d80d6cf21e7733",
     "cases": [
       {
         "value": "b",
         "args": {
-          "of": [
+          "values": [
             "a"
           ]
         },
@@ -1033,7 +1033,7 @@
       {
         "value": "a",
         "args": {
-          "of": [
+          "values": [
             "a"
           ]
         },
@@ -1042,7 +1042,7 @@
       {
         "value": "",
         "args": {
-          "of": [
+          "values": [
             "a"
           ]
         },

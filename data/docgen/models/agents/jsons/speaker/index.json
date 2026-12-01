@@ -90,8 +90,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "progressRow",
-          "field": "lineup"
+          "of": "record.progressRow.lineup"
         }
       ],
       "negative": {
@@ -129,9 +128,9 @@
       "observable": [
         {
           "op": "fieldsEq",
-          "ofRef": "progressRow",
           "left": "count",
-          "right": "cards"
+          "right": "cards",
+          "of": "record.progressRow"
         }
       ],
       "negative": {
@@ -171,8 +170,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "progressRow",
-          "field": "dropReason"
+          "of": "record.progressRow.dropReason"
         }
       ],
       "negative": {
@@ -210,8 +208,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "progressRow",
-          "field": "endBasis"
+          "of": "record.progressRow.endBasis"
         }
       ],
       "negative": {
@@ -301,32 +298,30 @@
         "id": "row-complete",
         "observable": {
           "op": "allExist",
-          "ofRef": "progressRow"
+          "of": "record.progressRow"
         }
       },
       {
         "id": "drop-reason-filled",
         "observable": {
           "op": "fieldNonEmpty",
-          "ofRef": "progressRow",
-          "field": "dropReason"
+          "of": "record.progressRow.dropReason"
         }
       },
       {
         "id": "count-match",
         "observable": {
           "op": "fieldsEq",
-          "ofRef": "progressRow",
           "left": "count",
-          "right": "cards"
+          "right": "cards",
+          "of": "record.progressRow"
         }
       },
       {
         "id": "time-filled",
         "observable": {
           "op": "fieldNonEmpty",
-          "ofRef": "progressRow",
-          "field": "span"
+          "of": "record.progressRow.span"
         }
       }
     ]

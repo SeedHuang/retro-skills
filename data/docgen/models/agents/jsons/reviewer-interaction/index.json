@@ -113,8 +113,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "quote"
+          "of": "record.issueCardFull.quote"
         }
       ],
       "negative": {
@@ -152,8 +151,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "quote"
+          "of": "record.issueCardFull.quote"
         }
       ],
       "negative": {
@@ -191,8 +189,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "quote"
+          "of": "record.issueCardFull.quote"
         }
       ],
       "negative": {
@@ -230,8 +227,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "quote"
+          "of": "record.issueCardFull.quote"
         }
       ],
       "negative": {
@@ -269,8 +265,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "quote"
+          "of": "record.issueCardFull.quote"
         }
       ],
       "negative": {
@@ -308,8 +303,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "quote"
+          "of": "record.issueCardFull.quote"
         }
       ],
       "negative": {
@@ -347,8 +341,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "quote"
+          "of": "record.issueCardFull.quote"
         }
       ],
       "negative": {
@@ -448,44 +441,40 @@
         "id": "evidence-triple",
         "observable": {
           "op": "allExist",
-          "ofRef": "evidenceTriple"
+          "of": "record.evidenceTriple"
         }
       },
       {
         "id": "suggestion-filled",
         "observable": {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "suggestion"
+          "of": "record.issueCardFull.suggestion"
         }
       },
       {
         "id": "severity-evidence",
         "observable": {
           "op": "whenEq",
-          "ofRef": "issueCardFull",
-          "field": "severity",
           "value": "P0",
           "then": {
             "op": "countGte",
-            "ofRef": "conflictEvidence",
-            "value": 2
-          }
+            "value": 2,
+            "of": "record.conflictEvidence"
+          },
+          "of": "record.issueCardFull.severity"
         }
       },
       {
         "id": "p1-trigger",
         "observable": {
           "op": "whenEq",
-          "ofRef": "issueCardFull",
-          "field": "severity",
           "value": "P1",
           "then": {
             "op": "eachHas",
-            "ofRef": "issueCardFull",
-            "field": "suggestion",
-            "hint": "触发序列（path:line）"
-          }
+            "hint": "触发序列（path:line）",
+            "of": "record.issueCardFull.suggestion"
+          },
+          "of": "record.issueCardFull.severity"
         }
       }
     ]
@@ -502,8 +491,7 @@
       "slots": [
         {
           "op": "fieldEmpty",
-          "ofRef": "issueCardFull",
-          "field": "suggestion"
+          "of": "record.issueCardFull.suggestion"
         }
       ]
     }

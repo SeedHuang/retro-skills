@@ -59,7 +59,7 @@ test('verify：ACTION_MISMATCH / TITLE_DRIFT', () => {
   assert.equal(action.actionBad.length, 1)
 
   const title = run('reviewer-backend', (m) => {
-    m.predicates.zz = { ok: '可复算', bad: 'bad', slots: [{ op: 'fieldNonEmpty', ofRef: 'records.roundCheck' }] }
+    m.predicates.zz = { ok: '可复算', bad: 'bad', slots: [{ op: 'fieldNonEmpty', of: 'record.roundCheck' }] }
   })
   assert.ok(title.titleDrifts.some((x) => x.startsWith('zz.ok')), title.titleDrifts.join(';'))
 })

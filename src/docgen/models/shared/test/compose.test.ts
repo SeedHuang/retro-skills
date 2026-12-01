@@ -22,8 +22,8 @@ const demoA = {
   op: 'allOf',
   args: {
     of: [
-      { op: 'countGte', args: { ofRef: 'record.exceedAction', value: 1 } },
-      { op: 'not', args: { of: { op: 'lineExists', args: { ofRef: 'record.deliverableText' } } } },
+      { op: 'countGte', args: { of: 'record.exceedAction', value: 1 } },
+      { op: 'not', args: { of: { op: 'lineExists', args: { of: 'record.deliverableText' } } } },
     ],
   },
 }
@@ -47,7 +47,7 @@ test('子节点 verdict 为 undefined → JUDGE_MISSING，不按 false（B-4）'
 })
 
 test('not 的子算子无 renderNeg → NEG_UNSUPPORTED，且不出半句话（B-3）', () => {
-  const r = visit({ op: 'not', args: { of: { op: 'countGte', args: { ofRef: 'record.x', value: 1 } } } } as never, ctx(), '$')
+  const r = visit({ op: 'not', args: { of: { op: 'countGte', args: { of: 'record.x', value: 1 } } } } as never, ctx(), '$')
   assert.ok(r.findings.some((f) => f.startsWith('NEG_UNSUPPORTED')), r.findings.join('|'))
   assert.equal(r.text, '')
 })
@@ -56,7 +56,7 @@ test('renderNeg 返回纯空白 → 视为缺失（B-11）', () => {
   const saved = OPERATORS.lineExists.renderNeg
   OPERATORS.lineExists.renderNeg = () => '   '
   try {
-    const r = visit({ op: 'not', args: { of: { op: 'lineExists', args: { ofRef: 'record.x' } } } } as never, ctx(), '$')
+    const r = visit({ op: 'not', args: { of: { op: 'lineExists', args: { of: 'record.x' } } } } as never, ctx(), '$')
     assert.ok(r.findings.some((f) => f.startsWith('NEG_UNSUPPORTED')), r.findings.join('|'))
     assert.equal(r.text, '')
   } finally {
@@ -94,8 +94,8 @@ test('嵌套：oneOf 内嵌 not 与 allOf，真值按聚合语义逐层算', () 
     op: 'oneOf',
     args: {
       of: [
-        { op: 'not', args: { of: { op: 'lineExists', args: { ofRef: 'record.deliverableText' } } } },
-        { op: 'allOf', args: { of: [{ op: 'countGte', args: { ofRef: 'record.exceedAction', value: 3 } }] } },
+        { op: 'not', args: { of: { op: 'lineExists', args: { of: 'record.deliverableText' } } } },
+        { op: 'allOf', args: { of: [{ op: 'countGte', args: { of: 'record.exceedAction', value: 3 } }] } },
       ],
     },
   }

@@ -49,6 +49,13 @@ function checkRef(v: unknown, a: ArgSpec, path: string, ctx: RefCtx): string[] {
     // 上下文没给 shared 表时只判形状（3 段）：实体存在性由提供该表的调用方负责
     return !ctx.shared || ctx.shared.has(`${parts[1]}.${parts[2]}`) ? [] : [`BAD_ARG:${path}`]
   }
+  // `record` 允许 2 段（整条记录）或 3 段（记录 + 字段）：记录 id 必须在 `ctx.record` 里，字段名只要求非空
+  if (a.namespace === 'record') {
+    if (parts.length !== 2 && parts.length !== 3) return [`BAD_ARG:${path}`]
+    if (!ctx.record?.has(parts[1])) return [`BAD_ARG:${path}`]
+    if (parts.length === 3 && parts[2] === '') return [`BAD_ARG:${path}`]
+    return []
+  }
   if (parts.length !== 2) return [`BAD_ARG:${path}`]
   const table = ctx[a.namespace as 'seat' | 'trigger' | 'duty' | 'record']
   return table?.has(parts[1]) ? [] : [`BAD_ARG:${path}`]

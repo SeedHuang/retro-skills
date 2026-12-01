@@ -107,17 +107,15 @@
       "observable": [
         {
           "op": "fieldEnumIn",
-          "ofRef": "issueCardFull",
-          "field": "verdict",
           "values": [
             "确认存在",
             "确认不存在"
-          ]
+          ],
+          "of": "record.issueCardFull.verdict"
         },
         {
           "op": "fieldNonEmpty",
-          "ofRef": "evidenceTriple",
-          "field": "quote"
+          "of": "record.evidenceTriple.quote"
         }
       ],
       "negative": {
@@ -161,18 +159,16 @@
       "observable": [
         {
           "op": "fieldEnumIn",
-          "ofRef": "stance",
-          "field": "value",
           "values": [
             "承认",
             "带依据反驳",
             "部分承认"
-          ]
+          ],
+          "of": "record.stance.value"
         },
         {
           "op": "fieldNonEmpty",
-          "ofRef": "stance",
-          "field": "concede"
+          "of": "record.stance.concede"
         }
       ],
       "negative": {
@@ -212,13 +208,11 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "fix",
-          "field": "landing"
+          "of": "record.fix.landing"
         },
         {
           "op": "fieldNonEmpty",
-          "ofRef": "fix",
-          "field": "owner"
+          "of": "record.fix.owner"
         }
       ],
       "negative": {
@@ -258,20 +252,18 @@
       "observable": [
         {
           "op": "allExist",
-          "ofRef": "signature",
-          "field": "recordRef"
+          "of": "record.signature.recordRef"
         },
         {
           "op": "eachCarries",
-          "ofRef": "signature",
           "carries": "signer",
-          "count": 1
+          "count": 1,
+          "of": "record.signature"
         },
         {
           "op": "fieldEnumIn",
-          "ofRef": "signature",
-          "field": "signer",
-          "valuesRef": "respondentSeats"
+          "valuesRef": "respondentSeats",
+          "of": "record.signature.signer"
         }
       ],
       "negative": {
@@ -365,38 +357,34 @@
         "id": "verdict-filled",
         "observable": {
           "op": "fieldNonEmpty",
-          "ofRef": "issueCardFull",
-          "field": "verdict"
+          "of": "record.issueCardFull.verdict"
         }
       },
       {
         "id": "evidence-triple",
         "observable": {
           "op": "allExist",
-          "ofRef": "evidenceTriple"
+          "of": "record.evidenceTriple"
         }
       },
       {
         "id": "rebuttal-evidence",
         "observable": {
           "op": "whenEq",
-          "ofRef": "stance",
-          "field": "value",
           "value": "带依据反驳",
           "then": {
             "op": "fieldNonEmpty",
-            "ofRef": "stance",
-            "field": "evidence"
-          }
+            "of": "record.stance.evidence"
+          },
+          "of": "record.stance.value"
         }
       },
       {
         "id": "traceable-signer",
         "observable": {
           "op": "fieldEnumIn",
-          "ofRef": "signature",
-          "field": "signer",
-          "valuesRef": "respondentSeats"
+          "valuesRef": "respondentSeats",
+          "of": "record.signature.signer"
         }
       }
     ]

@@ -126,8 +126,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -165,8 +164,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -204,8 +202,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -243,8 +240,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -282,8 +278,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -321,8 +316,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -360,8 +354,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -399,8 +392,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -438,8 +430,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "quote"
+          "of": "record.testcaseRow.quote"
         }
       ],
       "negative": {
@@ -477,8 +468,7 @@
       "observable": [
         {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseRow",
-          "field": "coverage"
+          "of": "record.testcaseRow.coverage"
         }
       ],
       "negative": {
@@ -550,15 +540,14 @@
         "id": "row-complete",
         "observable": {
           "op": "allExist",
-          "ofRef": "testcaseRow"
+          "of": "record.testcaseRow"
         }
       },
       {
         "id": "gate-firstline",
         "observable": {
           "op": "fieldNonEmpty",
-          "ofRef": "testcaseGate",
-          "field": "firstLine"
+          "of": "record.testcaseGate.firstLine"
         }
       }
     ]
@@ -575,8 +564,7 @@
       "slots": [
         {
           "op": "fieldEmpty",
-          "ofRef": "issueCardFull",
-          "field": "suggestion"
+          "of": "record.issueCardFull.suggestion"
         }
       ]
     }
