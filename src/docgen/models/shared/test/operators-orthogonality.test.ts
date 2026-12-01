@@ -15,6 +15,7 @@ const CASES = Object.fromEntries(
 test('合并后 36 条，派生视图是同引用子集', () => {
   assert.equal(Object.keys(OPERATORS).length, 36)
   assert.equal(Object.keys(RULE_OPS).length, 14)
+  // agent 视图只含可渲染的 22 条；`eq`（family: 'both'）留在 rule 视图，agent 校验走 `OPERATORS`
   assert.equal(Object.keys(AGENT_OPS).length, 22)
   for (const k of Object.keys(RULE_OPS)) assert.equal(RULE_OPS[k], OPERATORS[k], k)
   for (const k of Object.keys(AGENT_OPS)) assert.equal(AGENT_OPS[k], OPERATORS[k], k)

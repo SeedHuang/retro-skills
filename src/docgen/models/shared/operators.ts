@@ -367,7 +367,7 @@ const pickOps = <T>(f: (o: OpEntry) => boolean): Record<string, T> =>
 
 /** rule 侧视图：同一批对象（`RULE_OPS[k] === OPERATORS[k]`），导出名与调用面不变 */
 export const RULE_OPS = pickOps<OpSpec>((o) => o.family !== 'agent')
-/** agent 侧视图：同一批对象且保持可调用（`AGENT_OPS[id](o, ctx)`） */
+/** agent 侧渲染视图：22 条 agent 算子，保持可调用（`AGENT_OPS[id](o, ctx)`）；`eq` 等 rule 算子不进渲染面 */
 export const AGENT_OPS = pickOps<AgentOpSpec>((o) => o.family === 'agent')
 
 /** 算子 id 的联合类型（新增算子后自动收进来） */
