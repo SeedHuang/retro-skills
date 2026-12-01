@@ -1,4 +1,4 @@
-// A-6 措辞门：范围内 0 命中；范围外的判据载体不计（口径见 gate-record §4.1）。
+// A-6 措辞门（方案 C：正向限定）：范围内每处「已可判」必须带 J1/夹具 限定。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -6,16 +6,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { filesOf, scanFiles, scanText } from './check-a6-wording.mjs'
 
-test('仓库范围内（docs/prd + docs/guide + skills + README*）0 命中', () => {
+test('仓库范围内（docs/prd + docs/guide + skills + README*）无未限定「已可判」', () => {
   const r = scanFiles()
   assert.ok(r.scanned > 0, '扫描范围为空 = 判据失能')
   assert.deepEqual(r.hits, [])
 })
 
-test('范围内出现该措辞 → 命中行号', () => {
+test('「已可判」无 J1 限定 → 命中行号；带 J1/夹具 → 放行', () => {
   assert.deepEqual(scanText('第一行\n这里宣称产品已可判。\n', 'x.md', 'docs/guide/x.md').map((h) => h.line), [2])
-  assert.deepEqual(scanText('只写到 J1 夹具层可判。', 'y.md', 'skills/y.md'), [])
-  assert.deepEqual(scanText('不得宣称产品层已可判。', 'z.md', 'docs/prd/z.md'), [])
+  assert.deepEqual(scanText('这里宣称产品层已可判。', 'x.md', 'docs/prd/x.md').map((h) => h.line), [1])
+  assert.deepEqual(scanText('到这里只有 J1 夹具层已可判。', 'y.md', 'skills/y.md'), [])
+  assert.deepEqual(scanText('只写到 J1 可判，未说产品层。', 'y.md', 'skills/y.md'), [])
 })
 
 test('filesOf 收 docs/prd 与对外表述，不收判据/审计/台账载体', () => {

@@ -1,16 +1,18 @@
-// A-6 措辞门（spec §9.1 A-6）：表述范围内不得出现「产品已可判」。
-// 2026-12-01 口径裁定（gate-record §4.1）：原判据「全 docs 字面 0 命中」不可满足——
-// 判据载体（docs/superpowers 的 spec/testcase/plan）、审计（docs/reports）与台账（docs/devworkflows）
-// 必须原样引用判据原句才能被复核，扫描它们等于让判据自指判红；PRD 属产品侧表述，**在范围内**
-// （其正文改用「产品层已可判」描述同一件事，不触发本门）。
-// 故扫描范围 = 对外表述（docs/guide、skills、仓根 README*）+ 产品需求（docs/prd）。
+// A-6 措辞门（spec §9.1 A-6，方案 C：正向限定）：范围内每处「已可判」必须带 J1 限定（`J1` 或 `夹具`）。
+// 为什么不查单个短语：只查「产品已可判」时，「产品层已可判」「系统已可判」这类同义变体会漏过去。
+// 2026-12-01 口径裁定（gate-record §4.1）：判据载体（docs/superpowers 的 spec/testcase/plan）、
+// 审计（docs/reports）与台账（docs/devworkflows）必须原样引用判据原句才能被复核，不计入扫描。
+// 扫描范围 = 产品需求与对外表述：docs/prd、docs/guide、skills、仓根 README*。
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, basename } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO } from '../lib/repo-root.mjs'
 
-/** 判据短语：出现即违规（A-6 要求「可判」边界显式为 J1，不得宣称产品层可判） */
-export const PHRASE = '产品已可判'
+/** 触发词：出现即要求同一处带 J1 限定（任何「已可判」式的宣称都算） */
+export const PHRASE = '已可判'
+
+/** 限定词：同一处（行）出现任一即视为边界显式 */
+export const LIMIT_WORDS = ['J1', '夹具']
 
 /** 扫描范围（相对仓库根）：产品需求与对外表述 */
 export const SCAN_DIRS = ['docs/prd', 'docs/guide', 'skills']
@@ -42,11 +44,13 @@ export function filesOf(root = REPO) {
   return out
 }
 
-/** 纯扫描：返回命中行（`{ file, line, text }`），供单测与 CLI 共用 */
+/** 纯扫描：返回无 J1 限定的「已可判」行（`{ file, line, text }`），供单测与 CLI 共用 */
 export function scanText(text, file, rel) {
   const hits = []
   for (const [i, line] of String(text ?? '').split(/\r?\n/).entries()) {
-    if (line.includes(PHRASE)) hits.push({ file: rel ?? basename(file), line: i + 1, text: line.trim().slice(0, 80) })
+    if (!line.includes(PHRASE)) continue
+    if (LIMIT_WORDS.some((w) => line.includes(w))) continue
+    hits.push({ file: rel ?? basename(file), line: i + 1, text: line.trim().slice(0, 80) })
   }
   return hits
 }
@@ -66,7 +70,7 @@ function main() {
   }
   for (const h of r.hits) console.error(`HIT ${h.file}:${h.line} ${h.text}`)
   if (!r.ok) {
-    console.error(`a6-wording 未通过：${r.hits.length} 处「${PHRASE}」表述（A-6 只允许 J1 夹具层可判，对外表述须写明边界）`)
+    console.error(`a6-wording 未通过：${r.hits.length} 处「${PHRASE}」没有 J1 限定（只许写「J1 夹具层可判」，不得宣称产品层/J2 可判）`)
     return 1
   }
   console.log(`a6-wording ok（${r.scanned} 个文件 / 范围 ${[...SCAN_DIRS, 'README*'].join(' ')}）`)

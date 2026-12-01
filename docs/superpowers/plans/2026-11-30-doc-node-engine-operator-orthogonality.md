@@ -2056,8 +2056,8 @@ git commit -m "refactor(docgen): 删除 schemaVersion=1 分支"
 - [ ] **Step 2: A-6 措辞扫描**
 
 Run: `node scripts/common/checks/check-a6-wording.mjs`
-Expected: `a6-wording ok（N 个文件 / 范围 docs/prd docs/guide skills README*）`；若命中，改为「J1 夹具层可判；J2 未实现」。
-（2026-12-01 口径修正：原命令 `Select-String -Path docs -Pattern '产品已可判' -Recurse` 在全 `docs` 下必然命中判据载体与审计行；现扫描 `docs/prd` + 对外表述，spec / testcase / plan、审计与台账不计，理由见 gate-record §4.1。）
+Expected: `a6-wording ok（N 个文件 / 范围 docs/prd docs/guide skills README*）`；判据 = 每处「已可判」必须带 J1 或 夹具 限定，未限定的按 A-6 要求改成「J1 夹具层可判；J2 未实现」。
+（2026-12-01 口径修正：原命令 `Select-String -Path docs -Pattern '产品已可判' -Recurse` 在全 `docs` 下必然命中判据载体与审计行，且漏掉「产品层已可判」这类同义变体；现改为正向限定检查，扫描 `docs/prd` + 对外表述，spec / testcase / plan、审计与台账不计，理由见 gate-record §4.1。）
 
 - [ ] **Step 3: 跑技能门与总入口**
 
