@@ -1135,5 +1135,197 @@
         "expect": false
       }
     ]
+  },
+  "allOf": {
+    "fingerprint": "sha256:a85e5650b74709cc",
+    "cases": [
+      {
+        "value": [],
+        "args": {
+          "of": []
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          true,
+          true
+        ],
+        "args": {
+          "of": [
+            {
+              "op": "nonEmpty",
+              "args": {}
+            },
+            {
+              "op": "nonEmpty",
+              "args": {}
+            }
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          true,
+          false
+        ],
+        "args": {
+          "of": [
+            {
+              "op": "nonEmpty",
+              "args": {}
+            },
+            {
+              "op": "lineExists",
+              "args": {}
+            }
+          ]
+        },
+        "expect": false
+      }
+    ]
+  },
+  "anyOf": {
+    "fingerprint": "sha256:8777ffa64964267e",
+    "cases": [
+      {
+        "value": [],
+        "args": {
+          "of": []
+        },
+        "expect": false
+      },
+      {
+        "value": [
+          false,
+          true
+        ],
+        "args": {
+          "of": [
+            {
+              "op": "lineExists",
+              "args": {}
+            },
+            {
+              "op": "nonEmpty",
+              "args": {}
+            }
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          false,
+          false
+        ],
+        "args": {
+          "of": [
+            {
+              "op": "lineExists",
+              "args": {}
+            },
+            {
+              "op": "lineExists",
+              "args": {}
+            }
+          ]
+        },
+        "expect": false
+      }
+    ]
+  },
+  "oneOf": {
+    "fingerprint": "sha256:0ea758c08c182ba9",
+    "cases": [
+      {
+        "value": [],
+        "args": {
+          "of": []
+        },
+        "expect": false
+      },
+      {
+        "value": [
+          true,
+          false
+        ],
+        "args": {
+          "of": [
+            {
+              "op": "nonEmpty",
+              "args": {}
+            },
+            {
+              "op": "lineExists",
+              "args": {}
+            }
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          true,
+          true
+        ],
+        "args": {
+          "of": [
+            {
+              "op": "nonEmpty",
+              "args": {}
+            },
+            {
+              "op": "nonEmpty",
+              "args": {}
+            }
+          ]
+        },
+        "expect": false
+      }
+    ]
+  },
+  "not": {
+    "fingerprint": "sha256:73680ac9963c9e0a",
+    "cases": [
+      {
+        "value": [
+          true
+        ],
+        "args": {
+          "of": {
+            "op": "nonEmpty",
+            "args": {}
+          }
+        },
+        "expect": false
+      },
+      {
+        "value": [
+          false
+        ],
+        "args": {
+          "of": {
+            "op": "lineExists",
+            "args": {}
+          }
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          false,
+          true
+        ],
+        "args": {
+          "of": {
+            "op": "nonEmpty",
+            "args": {}
+          }
+        },
+        "expect": true
+      }
+    ]
   }
 }

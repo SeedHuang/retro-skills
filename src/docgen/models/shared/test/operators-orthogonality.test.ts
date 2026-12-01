@@ -12,8 +12,8 @@ const CASES = Object.fromEntries(
     .map((o) => [o.equivalentTo!.cases, { fingerprint: fingerprintOf([]), cases: [] }]),
 )
 
-test('合并后 60 条（36 + 试点 5 + 段级 14 + 席描述 5），派生视图是同引用子集', () => {
-  assert.equal(Object.keys(OPERATORS).length, 60)
+test('合并后 64 条（36 + 试点 5 + 段级 14 + 席描述 5 + 组合 4），派生视图是同引用子集', () => {
+  assert.equal(Object.keys(OPERATORS).length, 64)
   assert.equal(Object.keys(RULE_OPS).length, 14)
   // agent 视图只含可渲染的 22 条；`eq`（family: 'both'）留在 rule 视图，agent 校验走 `OPERATORS`
   assert.equal(Object.keys(AGENT_OPS).length, 22)

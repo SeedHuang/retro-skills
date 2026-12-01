@@ -1,20 +1,35 @@
-// spec §4.3 / §6.1：唯一遍历——渲染与收 findings 共用一次遍历。
+// spec §4.3 / §4.6 / §6.1：唯一遍历——渲染与收 findings 共用一次遍历，同一次产出文本与真值。
 // 子节点文本用数组传（`parts`），不用分隔符拼串：否则 0 个子节点会切出 1 个空串（幽灵项）。
-import { checkArgs, type RefCtx, type ArgSchema } from './args.ts'
+// 算子文本只有一个出口：`visit` 直查 `OPERATORS[op].render`，不存在 `ctx.opRender` 注入，也不存在第二套调用路径。
+import { checkArgs, MAX_DEPTH, type RefCtx, type ArgSchema } from './args.ts'
+import { OPERATORS } from './operators.ts'
 import { LAYOUTS, CHILD_RULES, type DocNode, type LayoutNode, type LayoutSpec } from './layouts.ts'
+
+/** 单节点遍历结果：文本 + 真值（无 judge 的叶子为 undefined）+ 归属 + 该子树 findings */
+export interface VisitResult {
+  text: string
+  verdict?: boolean
+  origin: string
+  findings: string[]
+}
 
 export interface WalkCtx {
   knownOp: (id: string) => boolean
   /** 取算子 args schema（op 节点的参数校验用） */
   opSchema?: (id: string) => ArgSchema | undefined
-  opRender?: Record<string, (args: Record<string, unknown>, children: string[]) => string>
   vocab: (table: string, key: string) => string
   refs?: RefCtx
   /** 测试注入用；生产不传，取 LAYOUTS */
   layouts?: Partial<Record<string, LayoutSpec | undefined>>
+  /** 算子出句上下文（试点算子的 resolve / vocab / label / model…）；`visit` 会附加 `kids` 后传给 render */
+  renderCtx?: Record<string, unknown>
+  /** 判定输入：agent / rule 算子的 judge 取 `record.*` 这类引用值 */
+  input?: Record<string, unknown>
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const isOpNode = (v: unknown): v is { op: string; args?: Record<string, unknown> } =>
+  isObj(v) && typeof v.op === 'string' && v.op !== ''
 const refsOf = (ctx: WalkCtx): RefCtx => ({ ...(ctx.refs ?? {}), knownOp: ctx.knownOp, opSchema: ctx.opSchema })
 const kindOf = (n: DocNode): 'layout' | 'op' | 'both' | 'none' => {
   const hasL = isObj(n) && 'layout' in n
@@ -35,17 +50,26 @@ function childAllowed(
   return k === 'layout' && mode.only.includes((child as LayoutNode).layout)
 }
 
-/** 单节点：返回 { text, findings }；越界/未登记节点不产出文本 */
-function visit(node: DocNode, ctx: WalkCtx, path: string): { text: string; findings: string[] } {
+/** 引用取值：`record.x` / `seat.tier` 这类前缀在符号解析器里是命名空间，不是输入对象的键 */
+function resolveValue(args: Record<string, unknown>, input: Record<string, unknown>): unknown {
+  const ref = typeof args.of === 'string' ? args.of : typeof args.ofRef === 'string' ? args.ofRef : undefined
+  if (!ref) return undefined
+  const [ns, ...rest] = ref.split('.')
+  const root = ns === 'seat' && isObj(input.seat) ? input.seat : input
+  return rest.reduce<unknown>((o, k) => (isObj(o) ? o[k] : undefined), root)
+}
+
+/** 单节点遍历。`depth` 是该算子节点自身层级（根 = 1，布局节点不计层） */
+export function visit(node: DocNode, ctx: WalkCtx, path = '$', depth = 1): VisitResult {
   const findings: string[] = []
   const k = kindOf(node)
-  if (k === 'both') return { text: '', findings: [`UNKNOWN_NODE:${path}:both`] }
-  if (k === 'none') return { text: '', findings: [`UNKNOWN_NODE:${path}:none`] }
+  if (k === 'both') return { text: '', origin: path, findings: [`UNKNOWN_NODE:${path}:both`] }
+  if (k === 'none') return { text: '', origin: path, findings: [`UNKNOWN_NODE:${path}:none`] }
 
   if (k === 'layout') {
     const L = (ctx.layouts ?? LAYOUTS)[(node as LayoutNode).layout]
-    if (!L) return { text: '', findings: [`UNKNOWN_LAYOUT:${(node as LayoutNode).layout}`] }
-    if (typeof L.render !== 'function') return { text: '', findings: [`MissingComponentData:${L.id}`] }
+    if (!L) return { text: '', origin: path, findings: [`UNKNOWN_LAYOUT:${(node as LayoutNode).layout}`] }
+    if (typeof L.render !== 'function') return { text: '', origin: `layout:${L.id}`, findings: [`MissingComponentData:${L.id}`] }
     findings.push(...checkArgs(L.props, (node as LayoutNode).props ?? {}, `${path}.props`, refsOf(ctx)))
     const kids = (node as LayoutNode).children ?? []
     const rendered: string[] = []
@@ -55,7 +79,7 @@ function visit(node: DocNode, ctx: WalkCtx, path: string): { text: string; findi
         findings.push(`UNKNOWN_NODE:${path}.children@${L.id}`)
         return
       }
-      const r = visit(kid, ctx, `${path}.children[${i}]`)
+      const r = visit(kid, ctx, `${path}.children[${i}]`, depth)
       findings.push(...r.findings)
       rendered.push(r.text)
     })
@@ -65,23 +89,58 @@ function visit(node: DocNode, ctx: WalkCtx, path: string): { text: string; findi
       else throw e
       text = ''
     }
-    return { text, findings }
+    return { text, origin: `layout:${L.id}`, findings }
   }
 
-  const op = (node as { op: string }).op
-  if (!ctx.knownOp(op)) return { text: '', findings: [`UNKNOWN_OPERATOR:${op}`] }
+  const opNode = node as { op: string; args?: Record<string, unknown>; children?: DocNode[] }
+  const op = opNode.op
+  if (depth > MAX_DEPTH) return { text: '', origin: path, findings: [`DEPTH_EXCEEDED:${path}`] }
+  if (!ctx.knownOp(op)) return { text: '', origin: path, findings: [`UNKNOWN_OPERATOR:${op}`] }
+  const args = opNode.args ?? {}
   // 参数校验（spec §4.3 判据 4「参数同上」）：schema 取自算子登记，缺 schema 视为无参数
-  findings.push(...checkArgs(ctx.opSchema?.(op) ?? {}, (node as { args?: Record<string, unknown> }).args ?? {}, `${path}.args`, refsOf(ctx)))
-  const kids = (node as { children?: DocNode[] }).children ?? []
-  const rendered: string[] = []
-  kids.forEach((kid, i) => {
+  findings.push(...checkArgs(ctx.opSchema?.(op) ?? {}, args, `${path}.args`, refsOf(ctx), depth))
+
+  // 子节点：`args` 里的 opNode / opNodeList 与旧式 `children` 走同一条递归，各带自己的 origin
+  const kids: VisitResult[] = []
+  for (const [key, v] of Object.entries(args)) {
+    if (isOpNode(v)) kids.push(visit(v as DocNode, ctx, `${path}.args.${key}`, depth + 1))
+    else if (Array.isArray(v)) {
+      v.forEach((x, i) => { if (isOpNode(x)) kids.push(visit(x as DocNode, ctx, `${path}.args.${key}[${i}]`, depth + 1)) })
+    }
+  }
+  ;(opNode.children ?? []).forEach((kid, i) => {
     if (typeof kid === 'string') { findings.push(`PROSE_VALUE:${path}.children[${i}]`); return }
     if (kindOf(kid) !== 'op') { findings.push(`UNKNOWN_NODE:${path}.children@${op}`); return }
-    const r = visit(kid, ctx, `${path}.children[${i}]`)
-    findings.push(...r.findings)
-    rendered.push(r.text)
+    kids.push(visit(kid, ctx, `${path}.children[${i}]`, depth + 1))
   })
-  return { text: ctx.opRender?.[op]?.((node as { args?: Record<string, unknown> }).args ?? {}, rendered) ?? '', findings }
+  for (const kid of kids) findings.push(...kid.findings)
+
+  const spec = OPERATORS[op]
+  // 登记表是算子文本的唯一来源：`knownOp` 只是上下文缓存，二者不一致时以登记表为准
+  if (!spec) return { text: '', origin: path, findings: [...findings, `UNKNOWN_OPERATOR:${op}`] }
+  let text = ''
+  try {
+    const out = spec.render(args as never, { ...(ctx.renderCtx ?? {}), kids } as never)
+    text = typeof out === 'string' ? out : ''
+  } catch (e) {
+    if ((e as { code?: string }).code === 'BAD_ARG') findings.push((e as Error).message)
+    else throw e
+  }
+  // `not` 的文本来自子算子的 `renderNeg`；缺失或纯空白 = 不会说这句话（B-11），不渲染半句
+  if (spec.compose === 'not' && text.trim() === '') {
+    findings.push(`NEG_UNSUPPORTED:${path}`)
+    text = ''
+  }
+
+  let verdict: boolean | undefined
+  if (spec.compose) {
+    const vs = kids.map((x) => x.verdict)
+    if (vs.some((x) => x === undefined)) findings.push(`JUDGE_MISSING:${path}`)
+    else verdict = (spec.judge as (ks: boolean[], a: Record<string, unknown>) => boolean)(vs as boolean[], args)
+  } else if (typeof spec.judge === 'function' && ctx.input) {
+    verdict = spec.judge(resolveValue(args, ctx.input), args as never, ctx.input)
+  }
+  return { text, verdict, origin: path, findings }
 }
 
 export function walk(

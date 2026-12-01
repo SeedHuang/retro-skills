@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { walk } from '../../../src/docgen/models/shared/walk.ts'
 import { OPERATORS, assertOrthogonal, assertObsOnlyJudge } from '../../../src/docgen/models/shared/operators.ts'
-import { sharedTable } from '../../../src/docgen/infra/render.ts'
+import { sharedTable, pilotCtxOf } from '../../../src/docgen/infra/render.ts'
 import { loadCases } from '../../../src/docgen/models/shared/operator-cases.ts'
 import { assertKnownOps } from '../../../src/docgen/models/agents/verify/operators.ts'
 import { SEATS } from '../../../src/docgen/builders/agents/policy/definitions/seats.ts'
@@ -55,6 +55,7 @@ export function scanDocNodes(model, shared = {}, paramMode = 'legacy') {
       out.push(...walk([desc], {
         knownOp: (id) => !!OPERATORS[id],
         opSchema: (id) => OPERATORS[id]?.args,
+        renderCtx: pilotCtxOf(model, shared),
         vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
         refs: refsOf(model, shared, paramMode),
       }).findings)
@@ -65,6 +66,7 @@ export function scanDocNodes(model, shared = {}, paramMode = 'legacy') {
     out.push(...walk([tree], {
       knownOp: (id) => !!OPERATORS[id],
       opSchema: (id) => OPERATORS[id]?.args,
+      renderCtx: pilotCtxOf(model, shared),
       vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
       refs: refsOf(model, shared, paramMode),
     }).findings)

@@ -3,7 +3,7 @@
 import { loadModel, loadShared, readJson, expandModel } from './load.ts'
 import { detect } from './types.ts'
 import { renderBlocks, type Block } from '@seedhuang/retro-skills-utils/markdown'
-import { walk } from '../models/shared/walk.ts'
+import { walk, visit } from '../models/shared/walk.ts'
 import { OPERATORS } from '../models/shared/operators.ts'
 import { SEATS } from '../builders/agents/policy/definitions/seats.ts'
 import { TIERS } from '../builders/agents/policy/definitions/tiers.ts'
@@ -92,8 +92,8 @@ export function sharedTable(shared: Json, t: string): Record<string, string> {
   return (shared[t] ?? {}) as Record<string, string>
 }
 
-/** 算子出句适配：把登记的 render 包成 walk 需要的 `(args, children) => string` */
-function opRenderOf(model: Json, shared: Json, extra: Record<string, unknown> = {}) {
+/** 算子出句上下文：`visit` 会把 `kids` 附加到这个对象上再交给 `render`（不再做 `(args, children) => string` 的二次包装） */
+export function pilotCtxOf(model: Json, shared: Json, extra: Record<string, unknown> = {}) {
   const resolve = (p: string): unknown => {
     const [ns, ...rest] = p.split('.')
     const root = ns === 'trigger' ? ((model.seat as { triggers?: unknown[] } | undefined)?.triggers ?? [])[0] : ns === 'seat' ? model.seat : model
@@ -107,16 +107,29 @@ function opRenderOf(model: Json, shared: Json, extra: Record<string, unknown> = 
     return sharedTable(shared, kind)[key] ?? key
   }
   const tier = (model.seat as { tier?: string } | undefined)?.tier
-  const ctx = {
+  const records = (model.records ?? {}) as Record<string, { label?: string; shape?: { id: string; label?: string }[] }>
+  const ctx: Record<string, unknown> = {
     resolve, vocab, label,
+    // 观测点算子的字段/记录标签：与 sections.ts 的 helpers 同口径（同一份模型），供 visit 里 agent 算子出句
+    fieldLabel: (rec: string, f?: string) => records[rec]?.shape?.find((x) => x.id === f)?.label ?? f,
+    recLabel: (id: string) => records[id]?.label ?? id,
     model: () => model,
     seatDescription: () => descriptionOf(model, shared),
     tools: () => (TIERS as Record<string, string[]>)[String(tier)] ?? [],
     ...extra,
   }
-  const out: Record<string, (args: Record<string, unknown>, children: string[]) => string> = {}
-  for (const [id, o] of Object.entries(OPERATORS)) out[id] = (args) => o.render(args as never, ctx as never)
-  return out
+  // 嵌套观测点（`whenEq.then` / `whenEmpty.then`）仍走同一个 `visit`：不自建第二条渲染路径
+  ctx.renderObs = (o: { op: string }) => {
+    const { op, ...args } = o
+    return visit({ op, args } as never, {
+      knownOp: (id: string) => !!OPERATORS[id],
+      opSchema: (id: string) => OPERATORS[id]?.args,
+      vocab,
+      renderCtx: ctx,
+      refs: { paths: pathsOf(model) },
+    }).text
+  }
+  return ctx
 }
 
 /** 模型字段路径白名单：`seat.*` + 首个触发的键（`path` 类型参数用） */
@@ -140,7 +153,7 @@ export function descriptionOf(model: Json, shared: Json = {}): string {
   return walk([d as never], {
     knownOp: (id) => !!OPERATORS[id],
     opSchema: (id) => OPERATORS[id]?.args,
-    opRender: opRenderOf(model, shared),
+    renderCtx: pilotCtxOf(model, shared),
     vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
     refs: { paths: pathsOf(model) },
   }).text
@@ -151,7 +164,7 @@ export function sectionOf(model: Json, shared: Json, tree: Json, extra: Record<s
   return walk([tree as never], {
     knownOp: (id) => !!OPERATORS[id],
     opSchema: (id) => OPERATORS[id]?.args,
-    opRender: opRenderOf(model, shared, extra),
+    renderCtx: pilotCtxOf(model, shared, extra),
     vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
     refs: { paths: pathsOf(model) },
   }).text

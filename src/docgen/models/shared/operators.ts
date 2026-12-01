@@ -45,6 +45,9 @@ export interface OpArg {
   precedence?: string
 }
 
+/** 组合种类（spec §4.5）：四个组合算子靠它声明「聚合语义」，`visit` 据此收 `kids` 并判 `JUDGE_MISSING` */
+export type ComposeKind = 'all' | 'any' | 'one' | 'not'
+
 /** rule 算子：`label` 只服务触发条件的紧凑渲染，`fn` 是判定语义（唯一实现） */
 export interface OpSpec {
   id: string
@@ -56,10 +59,13 @@ export interface OpSpec {
   args: ArgSchema
   family: OpFamily
   equivalentTo?: OpEquivalence
+  compose?: ComposeKind
   label: (a: OpArg) => string
   fn: RuleJudge
   judge: RuleJudge
-  render: (a: OpArg) => string
+  render: (a: OpArg, ctx?: unknown) => string
+  /** 否定文案（spec §4.5）：`not` 组合时由子算子给出；缺省 = 该算子不可否定 */
+  renderNeg?: (a: OpArg, ctx?: unknown) => string
   textReason?: TextReason
 }
 
@@ -76,13 +82,17 @@ const cmp = (v: unknown, a: OpArg, ok: (n: number, x: number) => boolean): boole
   Number.isFinite(num(v)) && ok(num(v), a.value as number)
 
 type RuleMeta = Pick<OpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args'>
-  & { family?: OpFamily; equivalentTo?: OpEquivalence }
+  & { family?: OpFamily; equivalentTo?: OpEquivalence; renderNeg?: (a: OpArg, ctx?: unknown) => string }
 const ruleOp = (id: string, meta: RuleMeta, label: (a: OpArg) => string, fn: RuleJudge): OpSpec =>
   ({ id, family: 'rule', ...meta, label, fn, judge: fn, render: label })
 
 const RULE_TABLE: Record<string, OpSpec> = {
   // 两族共用同一实现（spec §8.4 行 4）：agent 侧若引用，登记为 `both`
-  eq: ruleOp('eq', { kind: 'judge', domain: 'scalar', form: 'eq', context: 'value', family: 'both', args: { value: { type: 'literal', required: true } } },
+  eq: ruleOp('eq', {
+    kind: 'judge', domain: 'scalar', form: 'eq', context: 'value', family: 'both',
+    args: { value: { type: 'literal', required: true } },
+    renderNeg: (a) => `≠ ${JSON.stringify(a.value)}`,
+  },
     (a) => `等于 ${JSON.stringify(a.value)}`, (v, a) => v === a.value),
   nonEmpty: ruleOp('nonEmpty', { kind: 'judge', domain: 'scalar', form: 'nonEmpty', context: 'value', args: {} },
     () => '非空', (v) => String(v ?? '').trim() !== ''),
@@ -196,8 +206,10 @@ export interface AgentOpSpec {
   args: ArgSchema
   family: OpFamily
   equivalentTo?: OpEquivalence
+  compose?: ComposeKind
   judge?: AgentJudge
   render: (o: Observable, ctx: AgentOpCtx) => string
+  renderNeg?: (o: Observable, ctx: AgentOpCtx) => string
   textReason?: TextReason
 }
 
@@ -221,6 +233,7 @@ type AgentMeta = Pick<AgentOpSpec, 'kind' | 'domain' | 'form' | 'context' | 'arg
   judge: AgentJudge
   textReason?: TextReason
   equivalentTo?: OpEquivalence
+  renderNeg?: (o: Observable, ctx: AgentOpCtx) => string
 }
 const agentOp = (id: string, meta: AgentMeta, render: (o: Observable, ctx: AgentOpCtx) => string): AgentOpSpec =>
   Object.assign(render, { id, family: 'agent', render, ...meta }) as unknown as AgentOpSpec
@@ -234,7 +247,9 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     kind: 'judge', domain: 'record', form: 'fieldEmpty', context: 'record', args: withField(),
     // 否定语义靠组合层 `not`（agent 侧暂无），保留一份实现 + 冻结集证据（spec §8.4 行 3）
     equivalentTo: { id: 'fieldNonEmpty', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldEmpty' },
+    // 否定文案由组合层 `not` 调用（spec §4.5）；agent 侧暂无 not 组合的旧渲染入口
     judge: (v) => EMPTY(v),
+    renderNeg: (o, c) => `${c.fieldLabel(o.ofRef, o.field)}非空`,
   }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}为空`),
   fieldEnumIn: agentOp('fieldEnumIn', {
     kind: 'judge', domain: 'record', form: 'fieldEnumIn', context: 'record',
@@ -276,6 +291,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   lineExists: agentOp('lineExists', {
     kind: 'judge', domain: 'record', form: 'lineExists', context: 'record', args: withField(),
     judge: (v) => typeof v === 'string' && v.trim() !== '',
+    renderNeg: (o, c) => (o.ofRef === 'allPass' ? '该行不得存在' : cn(c.recLabel(o.ofRef), '无声明行')),
   }, (o, c) => (o.ofRef === 'allPass' ? '该行必须存在' : cn(c.recLabel(o.ofRef), '行存在'))),
   lineAbsent: agentOp('lineAbsent', {
     kind: 'judge', domain: 'record', form: 'lineAbsent', context: 'record', args: withField(),
@@ -395,8 +411,10 @@ export interface TextOpSpec {
   args: ArgSchema
   family: OpFamily
   equivalentTo?: OpEquivalence
+  compose?: ComposeKind
   judge?: AgentJudge
   render: (a: Record<string, unknown>, ctx: unknown) => string
+  renderNeg?: (a: Record<string, unknown>, ctx: unknown) => string
   textReason?: TextReason
 }
 
@@ -647,19 +665,64 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   },
 }
 
+// ── 组合算子（spec §4.5 / PRD §3.3 R1–R4）：只聚合真值、只出连接词，可任意嵌套 ──
+
+interface Kid { text: string; verdict?: boolean }
+
+const kidsOf = (ctx: unknown): Kid[] => ((ctx as { kids?: Kid[] } | undefined)?.kids ?? [])
+const kidTexts = (ctx: unknown): string[] => kidsOf(ctx).map((k) => k.text).filter((t) => t !== '')
+/** 子文本按连接词相连；空子文本不参与（避免「且 且」这类幽灵连接） */
+const joinKids = (ctx: unknown, sep: string): string => kidTexts(ctx).join(sep)
+
+const composeOp = (
+  id: string,
+  compose: ComposeKind,
+  args: ArgSchema,
+  render: (a: OpArg, ctx?: unknown) => string,
+  judge: (kids: boolean[]) => boolean,
+): OpSpec => {
+  const aggregate = judge as unknown as RuleJudge
+  return {
+    id, kind: 'judge', domain: 'array', context: 'flow', form: id, args, family: 'both',
+    compose, label: () => '', fn: aggregate, judge: aggregate, render,
+  }
+}
+
+// 四个聚合实现各自独立：判据 6 用 `judge.toString()` 做指纹，共用一个闭包会被判成重复实现
+const allJudge = (kids: boolean[]): boolean => kids.every(Boolean)
+const anyJudge = (kids: boolean[]): boolean => kids.some(Boolean)
+const oneJudge = (kids: boolean[]): boolean => kids.filter(Boolean).length === 1
+const notJudge = (kids: boolean[]): boolean => !kids[0]
+
+const COMPOSE_TABLE: Record<string, OpSpec> = {
+  allOf: composeOp('allOf', 'all', { of: { type: 'opNodeList', required: true } }, (_a, ctx) => joinKids(ctx, '且'), allJudge),
+  anyOf: composeOp('anyOf', 'any', { of: { type: 'opNodeList', required: true } }, (_a, ctx) => joinKids(ctx, '或'), anyJudge),
+  oneOf: composeOp('oneOf', 'one', { of: { type: 'opNodeList', required: true } }, (_a, ctx) => {
+    const ts = kidTexts(ctx)
+    return ts.length ? `只能其一：${ts.join('、')}` : ''
+  }, oneJudge),
+  // 子算子的否定文案由它自己给（`renderNeg`）；自身不产生字面量否定词
+  not: composeOp('not', 'not', { of: { type: 'opNode', required: true } }, (a, ctx) => {
+    const kid = a.of as { op?: string; args?: Record<string, unknown> } | undefined
+    const spec = kid?.op ? (OPERATORS[kid.op] as { renderNeg?: (x: never, c?: unknown) => string } | undefined) : undefined
+    const neg = spec?.renderNeg?.(kid?.args as never, ctx)
+    return typeof neg === 'string' ? neg : ''
+  }, notJudge),
+}
+
 // ── 单表与派生视图（spec §8.3 / §9.3 P1b-E1） ──
 
 /** 两侧条目的联合面：门只读两侧共有的登记字段 */
 export type OpEntry = OpSpec | AgentOpSpec | TextOpSpec
 
 /** 唯一算子表：`eq` 标 `both`，其余各归一族 */
-export const OPERATORS: Record<string, OpEntry> = { ...RULE_TABLE, ...AGENT_TABLE, ...PILOT_TABLE }
+export const OPERATORS: Record<string, OpEntry> = { ...RULE_TABLE, ...AGENT_TABLE, ...PILOT_TABLE, ...COMPOSE_TABLE }
 
 const pickOps = <T>(f: (o: OpEntry) => boolean): Record<string, T> =>
   Object.fromEntries(Object.entries(OPERATORS).filter(([, o]) => f(o))) as Record<string, T>
 
-/** rule 侧视图：同一批对象（`RULE_OPS[k] === OPERATORS[k]`），导出名与调用面不变 */
-export const RULE_OPS = pickOps<OpSpec>((o) => o.family !== 'agent' && o.kind === 'judge')
+/** rule 侧视图：同一批对象（`RULE_OPS[k] === OPERATORS[k]`），导出名与调用面不变；组合算子不进 rule 求值面 */
+export const RULE_OPS = pickOps<OpSpec>((o) => o.family !== 'agent' && o.kind === 'judge' && !o.compose)
 /** agent 侧渲染视图：22 条 agent 算子，保持可调用（`AGENT_OPS[id](o, ctx)`）；试点 text 不进渲染面 */
 export const AGENT_OPS = pickOps<AgentOpSpec>((o) => o.family === 'agent' && o.kind === 'judge' && typeof o === 'function')
 
