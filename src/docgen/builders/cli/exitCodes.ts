@@ -29,7 +29,12 @@ const EXIT: Record<number, readonly string[]> = {
     // agent 侧模型校验的通用码（checks(ctx) 逐条产出）：门禁失败 = 业务失败
     'ModelVerify',
     // 节点引擎的 5 个新码（spec §6.2）：布局/参数/双源/版本/算子重复都是业务失败
-    'UNKNOWN_LAYOUT', 'BAD_ARG', 'DUAL_SOURCE', 'UNKNOWN_VERSION', 'OP_DUPLICATE'],
+    'UNKNOWN_LAYOUT', 'BAD_ARG', 'DUAL_SOURCE', 'UNKNOWN_VERSION', 'OP_DUPLICATE',
+    // 算子组合与参数契约的 10 个失败面（spec §6.1）：参数类型/节点形状/否定/真值/深度/
+    // 结构与算子覆盖/归属表缺失与失配，全部是业务失败，固定 exit 1
+    'DEPRECATED_ARG_TYPE', 'BAD_OP_NODE', 'NEG_UNSUPPORTED', 'JUDGE_MISSING',
+    'DEPTH_EXCEEDED', 'UNMAPPED_STRUCTURE', 'OPERATOR_UNJUDGED',
+    'ATTRIBUTION_MISSING', 'STALE_ATTRIBUTION', 'UNATTRIBUTED_SENTENCE'],
   2: ['UnregisteredHandwritten', 'InvalidBaseline', 'InvalidBaselinePath', 'DanglingBaselineEntry',
     'BaselineDrift', 'EnvironmentEOL', 'InvalidInputPath', 'InvalidOutputPath',
     'MissingComponentData', 'UnsupportedKind', 'InvalidKind', 'ScsUnavailable', 'InvalidArgs', 'DirtyWorkTree'],
