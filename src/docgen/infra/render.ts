@@ -3,6 +3,9 @@
 import { loadModel, loadShared, readJson, expandModel } from './load.ts'
 import { detect } from './types.ts'
 import { renderBlocks, type Block } from '@seedhuang/retro-skills-utils/markdown'
+import { walk } from '../models/shared/walk.ts'
+import { OPERATORS } from '../models/shared/operators.ts'
+import { SEATS } from '../builders/agents/policy/definitions/seats.ts'
 
 // kind 声明的最小面（本模块只读这几项；`name` / `dir` / `dataDir` 供 load 侧定位数据根）
 // 模型 / 共享层 / 辅助三面的具体形状由各领域给出：本模块只把三者原样转发给段函数，
@@ -75,4 +78,88 @@ export function renderModelFrom<MV extends Record<string, unknown>, SV extends R
 
 export function renderText<MV extends Record<string, unknown>, SV extends Record<string, unknown>, HV>(kind: KindDecl<MV, SV, HV>, id: string) {
   return renderModel(kind, id).text
+}
+
+// ── 席描述分流（spec §5.1）：`descriptionOf` 是唯一「以分流为目的」读 `schemaVersion` 的函数 ──
+
+type Json = Record<string, unknown>
+
+/** 共享层词表取表：repeat/moment 在 `shared.vocab`，scenes 在 `shared.timing.scenes`，其余为顶层表 */
+function sharedTable(shared: Json, t: string): Record<string, string> {
+  if (t === 'repeat' || t === 'moment') return ((shared.vocab as Record<string, Record<string, string>> | undefined)?.[t]) ?? {}
+  if (t === 'scenes') return ((shared.timing as Record<string, Record<string, string>> | undefined)?.scenes) ?? {}
+  return (shared[t] ?? {}) as Record<string, string>
+}
+
+/** 算子出句适配：把登记的 render 包成 walk 需要的 `(args, children) => string` */
+function opRenderOf(model: Json, shared: Json) {
+  const resolve = (p: string): unknown => {
+    const [ns, ...rest] = p.split('.')
+    const root = ns === 'trigger' ? ((model.seat as { triggers?: unknown[] } | undefined)?.triggers ?? [])[0] : ns === 'seat' ? model.seat : model
+    return rest.reduce<unknown>((o, k) => (o as Json | undefined)?.[k], root)
+  }
+  const vocab = (t: string, k: string) => sharedTable(shared, t)[k] ?? k
+  const label = (kind: string, ref: string) => {
+    const segs = String(ref).split('.')
+    const key = segs[segs.length - 1]
+    if (kind === 'seat' || segs[0] === 'seat') return (SEATS as Record<string, { display?: string }>)[key]?.display ?? key
+    return sharedTable(shared, kind)[key] ?? key
+  }
+  const ctx = { resolve, vocab, label }
+  const out: Record<string, (args: Record<string, unknown>, children: string[]) => string> = {}
+  for (const [id, o] of Object.entries(OPERATORS)) out[id] = (args) => o.render(args as never, ctx as never)
+  return out
+}
+
+/** v1 席描述（原 `sections.ts` 的 seatDesc 逻辑，逐字搬入：元素式触发填槽，具名式拼触发短语） */
+function v1Description(model: Json, shared: Json): string {
+  const seat = (model.seat ?? {}) as { triggers?: Json[]; description?: Json }
+  const d = seat.description ?? {}
+  const ts = seat.triggers ?? []
+  const one = ts[0] ?? {}
+  const parts = (d.parts ?? []) as (string | { slot: string })[]
+  const renderParts = (fill: Record<string, string>) =>
+    parts.map((p) => (typeof p === 'string' ? p : (fill[String(p.slot)] ?? ''))).join('')
+  const isElement = ts.length === 1 && (one.objects || one.perspective || one.action || one.timing || one.schedule)
+  if (isElement) {
+    const pre = (s: string) => (/^[A-Za-z0-9]/.test(s) ? ' ' : '') + s
+    const timing = one.timing as { repeat: string; scene: string; moment: string } | undefined
+    return renderParts({
+      objects: pre(((one.objects as string[] | undefined) ?? []).map((o) => sharedTable(shared, 'objectKinds')[o] || o).join(String(d.joiner ?? '、'))),
+      perspective: pre(sharedTable(shared, 'perspectives')[String(one.perspective)] || String(one.perspective ?? '')),
+      scope: String(one.scope ?? ''),
+      action: sharedTable(shared, 'actions')[String(one.action)] || String(one.action ?? ''),
+      timing: timing
+        ? sharedTable(shared, 'repeat')[timing.repeat] + sharedTable(shared, 'scenes')[timing.scene] + sharedTable(shared, 'moment')[timing.moment] + '后'
+        : '',
+      schedule: sharedTable(shared, 'schedules')[String(one.schedule)] || String(one.schedule ?? ''),
+    })
+  }
+  const phrase = ts.map((x) => String(x.text || sharedTable(shared, 'triggerPhrases')[String(x.id)] || x.id))
+  const joined = phrase.length > 1
+    ? phrase.slice(0, -1).join(d.joiner as string) + String(d.lastJoiner) + phrase.at(-1)
+    : phrase[0]
+  return renderParts({ triggers: joined as string })
+}
+
+/**
+ * 席描述（`seat.description`）的唯一入口：
+ * v1 读 `parts` 模板；v2 走 `walk`（节点树 → 文本）；未知版本与双源都按码抛错（exit 1）。
+ */
+export function descriptionOf(model: Json, shared: Json = {}): string {
+  const v = (model.schemaVersion ?? 1) as number
+  if (v !== 1 && v !== 2) {
+    const e = fail('UNKNOWN_VERSION', `UNKNOWN_VERSION:${String(v)}`, 1)
+    throw e
+  }
+  const d = ((model.seat as { description?: Json } | undefined)?.description ?? {}) as Json
+  if (Array.isArray(d.parts) && ('layout' in d || 'children' in d)) throw fail('DUAL_SOURCE', 'DUAL_SOURCE:seat.description', 1)
+  if (v === 1) return v1Description(model, shared)
+  return walk([d as never], {
+    knownOp: (id) => !!OPERATORS[id],
+    opSchema: (id) => OPERATORS[id]?.args,
+    opRender: opRenderOf(model, shared),
+    vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
+    refs: { paths: new Set(Object.keys(((model.seat as { triggers?: Json[] } | undefined)?.triggers ?? [])[0] ?? {}).map((k) => `trigger.${k}`)) },
+  }).text
 }

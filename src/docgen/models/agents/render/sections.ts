@@ -5,6 +5,7 @@ import { renderAuthority, renderBan, renderAftermath } from '../../../builders/a
 import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
 import { AGENT_OPS, type Observable, type AgentOpCtx } from '../../shared/operators.ts'
+import { descriptionOf } from '../../../infra/render.ts'
 
 // ── 类型面：只描述 agent 模型 / 共享层的形状（数据来自 jsons/*.json 与 _shared.json），渲染文案一字不动 ──
 /** 观测点（observable / slot / guard）：接口定义已迁 `shared/operators.ts`（与算子表同源） */
@@ -369,28 +370,8 @@ export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
   const t = M.timing
   const timingText = `${M.vocab.repeat[t.repeat]}${M.vocab.moment[t.moment]}时，针对${shared.timing.scenes[t.scene] || t.scene}`
 
-  const seatDesc = (() => {
-    const ts = M.seat.triggers
-    const one = ts[0]
-    const isElement = ts.length === 1 && (one.objects || one.perspective || one.action || one.timing || one.schedule)
-    if (isElement) {
-      const pre = (s: string) => (/^[A-Za-z0-9]/.test(s) ? ' ' : '') + s
-      const fill = {
-        objects: pre((one.objects || []).map((o) => shared.objectKinds?.[o] || o).join(M.seat.description.joiner || '、')),
-        perspective: pre(shared.perspectives?.[one.perspective as string] || one.perspective || ''),
-        scope: one.scope || '',
-        action: shared.actions?.[one.action as string] || one.action || '',
-        timing: one.timing
-          ? shared.vocab.repeat[one.timing.repeat] + shared.timing.scenes[one.timing.scene] + shared.vocab.moment[one.timing.moment] + '后'
-          : '',
-        schedule: shared.schedules?.[one.schedule as string] || one.schedule || '',
-      }
-      return renderParts(M.seat.description.parts, fill)
-    }
-    const parts = ts.map((x) => x.text || shared.triggerPhrases?.[x.id] || x.id)
-    const joined = parts.length > 1 ? parts.slice(0, -1).join(M.seat.description.joiner) + M.seat.description.lastJoiner + parts.at(-1) : parts[0]
-    return renderParts(M.seat.description.parts, { triggers: joined })
-  })()
+  // 版本分流只发生在 `descriptionOf`（spec §5.1）：v1 读 parts，v2 走 walk
+  const seatDesc = descriptionOf(M as never, shared as never)
 
   const tools = TIER_TABLE[M.seat.tier] || []
 
