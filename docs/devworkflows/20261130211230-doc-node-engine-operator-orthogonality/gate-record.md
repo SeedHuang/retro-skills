@@ -2,13 +2,18 @@
 
 > 实例路径：`docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md`；格式源 `skills/dev-workflow/references/gate-record-template.md`（六列口径与上限以 `scripts/dev-workflow/checks/check-gate-record.mjs` 为准）。
 > spec = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md`；testcase = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design-testcase.md`；plan = `docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md`。
-> 状态：P4 按段迁移与 `schemaVersion=1` 分支退场已完成（§4），Task 14 技能资产同步（§4.1）与 Task 15 M0 收口（§4.2）已完成；① 已签，②～⑤ 未启动；本表不预填结论。
+> 状态：P4 按段迁移与 `schemaVersion=1` 分支退场已完成（§4），Task 14 技能资产同步（§4.1）与 Task 15 M0 收口（§4.2）已完成；①～⑤ 已于 2026-12-01 全部签字（②③ 审计、②→③ 审计、④ sdet、⑤ 用户；②～④ 由用户授权代填，签字人列已标注）。
 
 ## 出口签字表
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
 |---|---|---|---|---|---|
 | ① | 范围：文档节点引擎与算子正交（P1a 补语义 → P1b 正交 → P2 引擎旁路 → P3 双席试点 → P4 按段迁移）；动 `data/docgen/models/agents/jsons/`、`data/docgen/models/rules/jsons/`、`src/docgen/models/shared/`、`src/docgen/registry/`、`scripts/common/checks/`；不动 Markdown 序列化层与既有错误码语义；M0 已于 2026-12-01 签字 | `npm run check` 末行 `check 全部通过`；`node src/docgen/builders/cli.ts generate --kind agent --check` 实测 147 ms | 主 agent | 用户 | 已签（2026-12-01）—— 范围与总门已核 |
+| ② | 设计门：spec 定稿（2026-12-01 用户签字，状态行已改）、testcase 89 条（TC-01～TC-89）齐备、交付审计 Rev.7 结论 P0 = 0 / P1 = 0、M0 七条有结论 | `docs/reports/review/2026-11-30-doc-node-engine-operator-orthogonality/delivery-audit.md`（§14.5 复审结论「通过」）；`docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md:3` | 主 agent | 审计（用户授权代填） | 过 —— 设计三件定稿且审计清零 |
+| ②→③ | 计划门：plan 覆盖 Task 0～15 + 11A，每任务有 Files / Interfaces / Step / Expected / 回滚 / 承接；99 个步骤均带可跑命令与期望 | `docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md`；`npm run check:plans` 末行含 `[doc-node-engine-operator-orthogonality] 已完成（跳过判据）` | 主 agent | 审计（用户授权代填） | 过 —— 计划可执行且已登记清单 |
+| ③ | 实现门：P1a～P4 全阶段落地；`OPERATORS` 60 条、`LAYOUTS` 15 条、`schemaVersion=1` 分支已删；18 席与 5 条 rule 产物逐字节不变 | `npm run agents:gate` = `agents 18/18`；`npm run rules:gate` = `rules 5/5`；`npm run index:check` = `index ok（3 个家族 / 81 条）` | 主 agent | 审计（用户授权代填） | 过 —— 三席门与索引全绿 |
+| ④ | 质量门：单测全绿；结构门 7 个计数全 0；A-6 措辞门 ok；十类注入 10/10 先红后绿；回滚与产物回收演练成立 | `node scripts/common/checks/check-doc-nodes.mjs` → `7 个计数全 0`；`node scripts/common/checks/check-a6-wording.mjs` → `a6-wording ok（127 个文件）`；`docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md` §2.1 | 主 agent | sdet（用户授权代填） | 过 —— 判据可复算，负例先红 |
+| ⑤ | 验收门：`npm run check` 全绿；`agents:gate` / `rules:gate` / `index:check` 全过；工作树 clean；无遗留未写代码或文档 | `npm run check` 末行 `check 全部通过`；`git status --short` 无输出 | 主 agent | 用户 | 过 —— 交付验收通过 |
 
 ## 1 基线（执行前实测）
 
