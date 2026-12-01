@@ -1,4 +1,4 @@
-// A-6 措辞门（方案 C：正向限定）：范围内每处「已可判」必须带 J1/夹具 限定。
+// A-6 措辞门（方案 C：正向限定）：每处「已可判」须在触发词之前、同分句、近距带 J1 限定。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -12,11 +12,21 @@ test('仓库范围内（docs/prd + docs/guide + skills + README*）无未限定�
   assert.deepEqual(r.hits, [])
 })
 
-test('「已可判」无 J1 限定 → 命中行号；带 J1/夹具 → 放行', () => {
+test('无前置限定 → 命中行号；前置 J1/夹具 且同分句近距 → 放行', () => {
   assert.deepEqual(scanText('第一行\n这里宣称产品已可判。\n', 'x.md', 'docs/guide/x.md').map((h) => h.line), [2])
   assert.deepEqual(scanText('这里宣称产品层已可判。', 'x.md', 'docs/prd/x.md').map((h) => h.line), [1])
   assert.deepEqual(scanText('到这里只有 J1 夹具层已可判。', 'y.md', 'skills/y.md'), [])
   assert.deepEqual(scanText('只写到 J1 可判，未说产品层。', 'y.md', 'skills/y.md'), [])
+})
+
+test('先宣称后补限定（限定在触发词之后）→ 判红', () => {
+  assert.deepEqual(scanText('产品层已可判（J1 仅评审夹具，另行立项）', 'x.md', 'docs/prd/x.md').map((h) => h.line), [1])
+  assert.deepEqual(scanText('系统已可判，详见 J1 夹具说明。', 'x.md', 'docs/guide/x.md').map((h) => h.line), [1])
+})
+
+test('限定词跨分句 / 非词边界 J1 → 判红', () => {
+  assert.deepEqual(scanText('J1 之外，产品层已可判。', 'x.md', 'docs/prd/x.md').map((h) => h.line), [1])
+  assert.deepEqual(scanText('J10 层已可判。', 'x.md', 'docs/prd/x.md').map((h) => h.line), [1])
 })
 
 test('filesOf 收 docs/prd 与对外表述，不收判据/审计/台账载体', () => {

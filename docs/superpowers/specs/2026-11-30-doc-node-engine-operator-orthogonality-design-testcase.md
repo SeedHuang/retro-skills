@@ -4,7 +4,7 @@
 > 日期：2026-11-30
 > 被审对象 spec：`docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md`
 > 需求原文：`docs/prd/20261130211230-doc-node-engine-operator-orthogonality/index.md`
-> 状态：待评审（第 3 轮，最后一轮）。本文件只由 senior-sdet 署名；spec 与 PRD 作者的签字不由本席代填。
+> 状态：已定稿（随 M0 于 2026-12-01 签字；第 3 轮，最后一轮）。本文件只由 senior-sdet 署名；spec 与 PRD 作者的签字不由本席代填。
 > 本轮写作用域：仅本文件。未修改 spec / PRD / 业务代码 / `data/`；未执行任何命令（本席档位无命令授权），下文所有命令均为交执行者运行的观察口径。
 > 轮次记录：第 1 轮 16 条建议（S-01～S-16）→ 第 2 轮 7 条（S-17～S-23）→ 第 3 轮 2 条（R-1、R-2）。审计 Rev.2 后：**P2-08 已消**（R-1、R-2 经复核 spec 已改，状态改为「已闭环」，结论保留，见 §6.2）；**P2-02 已消**（性能容差统一 20%，见 §1 P-8 与 TC-29）；未决项 0 条（§6.3）。本版所有 `spec:行号` 已按 spec 最新版重核。
 

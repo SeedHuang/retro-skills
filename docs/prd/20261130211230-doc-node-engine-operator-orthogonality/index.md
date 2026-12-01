@@ -247,7 +247,7 @@ function walk(node: Node, ctx: Ctx): string {
 
 1. **P1a 只承诺 J1**。理由：J1 不依赖任何新子系统，且能把 22 个 agent 算子全部纳入单测；J2 需要 facts 抽取器，单独立项（见 §11 Q-6）。
 2. **正例必须补齐**：每个 criterion 增 `positive.input`（或在 `negative` 旁扩成 `cases: [{ input, expect }]`）。这是数据侧变更，不改渲染、不改产物，属 P1a 的「零输出变化」范围。
-3. **P1a 不接生产校验路径**：`verify/checks.ts` 的 `actionBad` 等既有逻辑保持不动，`judge` 先只作为单测与未来门的载体。把 observable 求值接进 gate 单列一项（P1c），触发条件是「J1 全覆盖 + 正例齐备」。**只写 `judge` 不接生产 = 只到测试层**，这一点必须在验收里写明，避免误以为产品层已可判（可判只到 J1 夹具层）。
+3. **P1a 不接生产校验路径**：`verify/checks.ts` 的 `actionBad` 等既有逻辑保持不动，`judge` 先只作为单测与未来门的载体。把 observable 求值接进 gate 单列一项（P1c），触发条件是「J1 全覆盖 + 正例齐备」。**只写 `judge` 不接生产 = 只到测试层**，这一点必须在验收里写明，避免误以为产品层能判（J1 夹具层才是当前上限）。
 4. PRD 其余章节凡出现「可判」，默认指 J1；若指 J2 必须显式标注。
 
 ### 5.6 词表与 ref 的约束（B-8、B-9）
@@ -492,7 +492,7 @@ walk({ layout: 'sentence', children: [
 | A-3 | 算子表无重复：同 `(domain, form, context)` 的算子必须已删、或声明差异并附理由与回归记录 | 新门：`OP_DUPLICATE` = 0（门只判理由与证据是否齐备，不声称证明语义等价） |
 | A-4 | rule / agent / skill 走同一个 walker | 代码层只有一个 `walk` 入口；`npm run check` 全绿 |
 | A-5 | 输出可控：迁移阶段除已声明的批次外逐字节不变 | `agents:gate` / `rules:gate` + 基线哈希 19/19 |
-| A-6 | 「可判」的范围有显式边界：J1 夹具层可判；J2 产品层未实现 | 每条 criterion 的 `positive` 齐备率 100%；文档与 §5.5 一致，凡出现「已可判」必须带 J1 夹具限定（`check-a6-wording` 按此判，`docs/prd` 与 `docs/guide` / `skills` / 仓根 `README*` 一并扫描） |
+| A-6 | 「可判」的范围有显式边界：J1 夹具层可判；J2 产品层未实现 | 每条 criterion 的 `positive` 齐备率 100%；文档与 §5.5 一致，凡写「可判」必须带 J1 夹具限定（`check-a6-wording` 按此判，`docs/prd` 与 `docs/guide` / `skills` / 仓根 `README*` 一并扫描） |
 
 ### 9.1 门的落点、负例与豁免（M-2、M-4、B-10）
 

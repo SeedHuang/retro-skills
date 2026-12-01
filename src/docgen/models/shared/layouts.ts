@@ -1,4 +1,4 @@
-// spec §7.2：11 条布局的登记（子节点白名单 + render）。布局只负责「怎么摆」，判定在 judge。
+// spec §7.2：布局注册表（子节点白名单 + render）。布局只负责「怎么摆」，判定在 judge。
 import type { ArgSchema } from './args.ts'
 
 export type LayoutId = 'doc' | 'section' | 'title' | 'quote' | 'para' | 'list' | 'bullets' | 'steps' | 'table' | 'row'

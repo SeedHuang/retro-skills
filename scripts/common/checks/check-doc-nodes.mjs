@@ -119,8 +119,12 @@ export function run(root = REPO, only = null) {
 if (isMainModule(import.meta.url)) {
   const argv = process.argv.slice(2)
   const i = argv.indexOf('--model')
+  const ri = argv.indexOf('--root')
+  // `--root` 供端到端负例（夹具根上注入未登记布局，验 finding → exit 1 这条链路）
+  const root = ri >= 0 ? argv[ri + 1] : REPO
   try {
-    const r = run(REPO, i >= 0 ? argv[i + 1] : null)
+    if (!root) throw new Error('--root 需要一个目录')
+    const r = run(root, i >= 0 ? argv[i + 1] : null)
     if (r.models.some((m) => m.findings.length)) {
       for (const m of r.models) for (const f of m.findings) console.error(`${f}（${m.name}）`)
       process.exitCode = 1

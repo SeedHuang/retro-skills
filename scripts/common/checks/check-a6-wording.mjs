@@ -1,5 +1,7 @@
-// A-6 措辞门（spec §9.1 A-6，方案 C：正向限定）：范围内每处「已可判」必须带 J1 限定（`J1` 或 `夹具`）。
-// 为什么不查单个短语：只查「产品已可判」时，「产品层已可判」「系统已可判」这类同义变体会漏过去。
+// A-6 措辞门（spec §9.1 A-6，方案 C：正向限定）：范围内每处「已可判」必须**前置**带 J1 限定。
+// 为什么要求「前置 + 同分句 + 近距」：只判整行是否含 J1 时，`产品层已可判（J1 夹具另议）` 这种
+// 「先宣称后补限定」会放行（sdet 复核 2026-12-01 指出）；把限定词限定在触发词之前的同一分句内，
+// 「J1 夹具层已可判」通过、「产品层已可判（J1 …）」判红。
 // 2026-12-01 口径裁定（gate-record §4.1）：判据载体（docs/superpowers 的 spec/testcase/plan）、
 // 审计（docs/reports）与台账（docs/devworkflows）必须原样引用判据原句才能被复核，不计入扫描。
 // 扫描范围 = 产品需求与对外表述：docs/prd、docs/guide、skills、仓根 README*。
@@ -8,11 +10,31 @@ import { join, relative, basename } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO } from '../lib/repo-root.mjs'
 
-/** 触发词：出现即要求同一处带 J1 限定（任何「已可判」式的宣称都算） */
+/** 触发词：出现即要求其**之前**带 J1 限定（任何「已可判」式的宣称都算） */
 export const PHRASE = '已可判'
 
-/** 限定词：同一处（行）出现任一即视为边界显式 */
+/** 限定词：须出现在触发词之前、同一分句内、且距触发词 ≤ `LIMIT_WINDOW` 字 */
 export const LIMIT_WORDS = ['J1', '夹具']
+
+/** 近距窗口（字）：`J1 夹具层已可判` 距离 6，「当前只有 J1 夹具层的判据已可判」距离 9，留余量取 12 */
+export const LIMIT_WINDOW = 12
+
+/** 分句分隔符：限定词跨句不能算（`J1 之外，产品层已可判` 必须判红） */
+const CLAUSE_BREAK = /[，。；！？：、（）()[\]\n]/
+
+/** `J1` 按词边界匹配：`J10` / `AJ1` 不算限定（避免子串误放行） */
+const J1_RE = /(^|[^0-9A-Za-z_])J1([^0-9A-Za-z_]|$)/
+
+/** 该触发位置之前是否有合格限定 */
+function hasLeadingLimit(line, at) {
+  const before = line.slice(0, at)
+  let start = 0
+  for (let i = before.length - 1; i >= 0; i -= 1) {
+    if (CLAUSE_BREAK.test(before[i])) { start = i + 1; break }
+  }
+  const tail = before.slice(Math.max(start, before.length - LIMIT_WINDOW))
+  return J1_RE.test(tail) || LIMIT_WORDS.slice(1).some((w) => tail.includes(w))
+}
 
 /** 扫描范围（相对仓库根）：产品需求与对外表述 */
 export const SCAN_DIRS = ['docs/prd', 'docs/guide', 'skills']
@@ -44,13 +66,17 @@ export function filesOf(root = REPO) {
   return out
 }
 
-/** 纯扫描：返回无 J1 限定的「已可判」行（`{ file, line, text }`），供单测与 CLI 共用 */
+/** 纯扫描：返回「已可判」缺前置限定的行（`{ file, line, text }`），供单测与 CLI 共用 */
 export function scanText(text, file, rel) {
   const hits = []
   for (const [i, line] of String(text ?? '').split(/\r?\n/).entries()) {
-    if (!line.includes(PHRASE)) continue
-    if (LIMIT_WORDS.some((w) => line.includes(w))) continue
-    hits.push({ file: rel ?? basename(file), line: i + 1, text: line.trim().slice(0, 80) })
+    let at = line.indexOf(PHRASE)
+    let bad = false
+    while (at >= 0) {
+      if (!hasLeadingLimit(line, at)) { bad = true; break }
+      at = line.indexOf(PHRASE, at + PHRASE.length)
+    }
+    if (bad) hits.push({ file: rel ?? basename(file), line: i + 1, text: line.trim().slice(0, 80) })
   }
   return hits
 }

@@ -1,6 +1,10 @@
 // 结构化门（spec §7.4 / §8.1）：形态 / 登记 / 参数 / 裸串 / 覆盖 / 双源 / 正交，一次遍历收 findings
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { scanDocNodes, summarize, refsOf } from './check-doc-nodes.mjs'
 import { walk } from '../../../src/docgen/models/shared/walk.ts'
 
@@ -49,4 +53,20 @@ test('sections 段节点树也走同一套校验（P4 按段迁移）', () => {
   assert.ok(layout.some((x) => x.startsWith('UNKNOWN_LAYOUT:ghost')), layout.join(';'))
   const prose = scanDocNodes({ sections: { frontmatter: { layout: 'sentence', children: ['由'] } } })
   assert.ok(prose.some((x) => x.startsWith('PROSE_VALUE:')), prose.join(';'))
+})
+
+test('CLI 端到端：夹具根上注入未登记布局 → exit 1 且 stderr 带 UNKNOWN_LAYOUT（finding→退出码这条链）', () => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-nodes-'))
+  try {
+    const jsons = join(root, 'data/docgen/models/agents/jsons')
+    mkdirSync(join(jsons, 'ghost'), { recursive: true })
+    writeFileSync(join(jsons, '_shared.json'), '{}')
+    writeFileSync(join(jsons, 'ghost/index.json'), JSON.stringify({ schemaVersion: 2, seat: { description: { layout: 'ghost' } } }))
+    const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stderr, /UNKNOWN_LAYOUT:ghost/)
+    assert.equal(/^check-doc-nodes ok/m.test(r.stdout), false, '红行不得同时打印 ok 行')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
