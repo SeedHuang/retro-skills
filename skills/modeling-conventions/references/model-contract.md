@@ -51,4 +51,4 @@
 - 未知类型 / 节点 / 布局 → `UNKNOWN_TYPE:<type>` / `UNKNOWN_NODE:<path>:<key>` / `MissingComponentData:<section>`
 - 模型与产物不一致（多一件 / 少一件都算）→ `OUTPUT_MISMATCH:<id>`
 - 观察命令统一为 `npm run check:model`
-- 豁免登记：`data/docgen/registry/waivers.json`，一条六字段（`id` `rule` `file` `reason` `owner` `expiresAt`）；`id` 必须是**完整 finding**（`CODE:detail`），裸码前缀（如 `UNKNOWN_NODE`）报 `WAIVER_INVALID_ID` 且不生效；`file` **参与命中**（写模型文件的仓库相对路径，如 `data/docgen/models/agents/jsons/reviewer-qa/index.json`），同一条 finding 在别的文件里不会被吞，缺 `file` 或路径不符一律不生效；过期 → `WAIVER_EXPIRED:<id>`，缺件 → `WAIVER_INCOMPLETE:<id>`，两者都不享有豁免效力
+- 豁免登记：`data/docgen/registry/waivers.json`，一条六字段（`id` `rule` `file` `reason` `owner` `expiresAt`）；`id` 必须是**完整 finding**（`CODE:detail`），裸码前缀（如 `UNKNOWN_NODE`）报 `WAIVER_INVALID_ID` 且不生效；`file` **参与命中**（写模型文件的仓库相对路径，如 `data/docgen/models/agents/jsons/reviewer-qa/index.json`），同一条 finding 在别的文件里不会被吞，缺 `file` 或路径不符一律不生效；定义门 / 产物差集的 finding 无模型文件身份，**不可豁免**；过期 → `WAIVER_EXPIRED:<id>`，缺件 → `WAIVER_INCOMPLETE:<id>`，两者都不享有豁免效力

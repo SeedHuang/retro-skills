@@ -300,7 +300,7 @@ type RefNamespace = 'trigger' | 'seat' | 'duty' | 'shared' | 'record'
 | 未扫路径 | 在 `records[*].shape[*].when` 用未登记算子 | `UNKNOWN_OPERATOR` exit 1 |
 | 冻结集缺失 | 删 `operator-cases.json` 中一条 | `BAD_ARG` exit 1 |
 
-豁免：上线初期未迁移席必然全红，用 `data/docgen/registry/waivers.json`（六字段 `id`/`rule`/`file`/`reason`/`owner`/`expiresAt`，过期即红，`check-waivers.mjs` 已实现）。**只许按席登记，不接受目录或通配**（PRD §9.1）；`id` 须是完整 finding（`CODE:detail`），`file` 须写该模型文件的仓库相对路径且参与命中（同 id 跨文件不生效，2026-12-01 收口）。
+豁免：上线初期未迁移席必然全红，用 `data/docgen/registry/waivers.json`（六字段 `id`/`rule`/`file`/`reason`/`owner`/`expiresAt`，过期即红，`check-waivers.mjs` 已实现）。**只许按席登记，不接受目录或通配**（PRD §9.1）；`id` 须是完整 finding（`CODE:detail`），`file` 须写该模型文件的仓库相对路径且参与命中（同 id 跨文件不生效，2026-12-01 收口）；定义门与产物差集的 finding 无模型文件身份，不可豁免。
 
 ## 7 组合许可与节点清单
 

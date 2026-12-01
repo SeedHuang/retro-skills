@@ -2,7 +2,7 @@
 // 判据：字符串叶子含句末标点（。！？）且含谓语/情态词 → 整句。
 // 单独一个句号（如「停手。」）不判：那是短语，不是把判据复述成句。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, join, relative } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { loadDefinitions, validateDefinitions } from '../../../src/docgen/models/shared/definitions.ts'
 import { isProseSentence } from '../../../src/docgen/models/shared/prose.ts'
@@ -46,7 +46,11 @@ const MODEL_ROOTS = ['data/docgen/models/rules/jsons', 'data/docgen/models/agent
 /** 模型根 → kind 声明：未知类型/节点/布局的核对要用它 */
 const MODEL_KINDS = { 'data/docgen/models/rules/jsons': ruleKind, 'data/docgen/models/agents/jsons': agentKind }
 
-/** 扫全部模型文件（nested `jsons/<id>/index.json`）：值形态 + 未知类型/节点/布局 */
+/**
+ * 模型 finding：`{ file, text }`。
+ * - `file`：仓库相对路径（`data/docgen/models/.../index.json`），供豁免按文件匹配；
+ * - `text`：仍是 `<CODE>:<path>`，报错行与豁免 `id` 都用它。
+ */
 export function scanModels(root = REPO) {
   const findings = []
   let scanned = 0
@@ -59,9 +63,9 @@ export function scanModels(root = REPO) {
       if (!existsSync(file)) continue
       scanned += 1
       const model = JSON.parse(readFileSync(file, 'utf8'))
-      const where = file.replace(root, '').replace(/\\/g, '/')
-      for (const f of scanValue(model, `$${e.name}`)) findings.push(`${where}: ${f}`)
-      for (const f of assertKnownModel(MODEL_KINDS[rel], model)) findings.push(`${where}: ${f}`)
+      const where = relative(root, file).replace(/\\/g, '/')
+      for (const f of scanValue(model, `$${e.name}`)) findings.push({ file: where, text: f })
+      for (const f of assertKnownModel(MODEL_KINDS[rel], model)) findings.push({ file: where, text: f })
     }
   }
   return { findings, scanned }
@@ -118,13 +122,16 @@ function main() {
   // 产物差集（spec §5）：注册模型与盘上产物不一致即红
   const out = scanOutputs(REPO)
 
-  // 豁免（spec §5）：只有「三要素齐且未过期」的登记能摘掉 finding；过期条目由 check-waivers 负责报红
-  const raw = [...r.findings, ...defFindings, ...out.findings]
-  const all = applyWaivers(raw, loadWaivers(REPO) ?? [])
+  // 豁免（spec §5）：按「文件 + 完整 finding」匹配——模型 finding 带 file，定义 / 产物 finding 无文件身份故不可豁免；
+  // 过期条目由 check-waivers 负责报红
+  const waivers = loadWaivers(REPO) ?? []
+  const modelKept = r.findings.filter(({ file, text }) => applyWaivers([text], waivers, { file }).length > 0)
+  const waived = r.findings.length - modelKept.length
+  const all = [...modelKept.map((f) => `${f.file}: ${f.text}`), ...defFindings, ...out.findings]
 
   if (all.length > 0) {
     for (const f of all) console.error(f)
-    console.error(`check-model-values 未通过：${all.length} 处（值形态与未知项 ${r.findings.length} / 定义门 ${defFindings.length} / 产物差集 ${out.findings.length} / 已豁免 ${raw.length - all.length}）`)
+    console.error(`check-model-values 未通过：${all.length} 处（值形态与未知项 ${modelKept.length} / 定义门 ${defFindings.length} / 产物差集 ${out.findings.length} / 已豁免 ${waived}）`)
     return 1
   }
   console.log(`check-model-values ok（${r.scanned} 个模型 / 定义 ${defs.length} 条 / 产物 ${out.scanned} 件）`)
