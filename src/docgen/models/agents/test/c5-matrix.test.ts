@@ -40,10 +40,9 @@ const SECTIONS: Record<string, SectionFn> = sections
 
 // VALUE_CHECKS 每个值类型一条正例 + 一条反例
 const P: Record<string, Fixture> = {
-  Seat: { id: 'x', display: 'X', triggers: [{ id: 't' }], description: { template: '{triggers}', joiner: '、', lastJoiner: '、' }, artifacts: [] },
+  Seat: { id: 'x', display: 'X', triggers: [{ id: 't' }], description: { layout: 'sentence', children: [] }, artifacts: [] },
   Trigger: { id: 't' },
   Timing: { scene: 's', moment: 'end', repeat: 'per-round' },
-  Description: { parts: ['x'], joiner: '、', lastJoiner: '、' },
   Duty: { trigger: 't', action: {} },
   Checklist: { items: [{ no: 1, seatPrefix: 'x', category: 'y', criterion: 'z' }] },
   Criterion: { action: 'verify', mode: 'all', observable: [{ op: 'fieldNonEmpty', ofRef: 'r' }], negative: { input: {}, expect: 'fail', failsOn: 'x' }, residual: { who: 'x', sample: 1, fields: [], objective: { target: 'x', reason: 'y' } } },
