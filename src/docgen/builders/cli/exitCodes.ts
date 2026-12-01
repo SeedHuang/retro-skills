@@ -27,7 +27,9 @@ const EXIT: Record<number, readonly string[]> = {
     'SKILL_COPY', 'SKILL_POINTER', 'TERM_UNREGISTERED',
     'BASELINE_NO_NOTE',
     // agent 侧模型校验的通用码（checks(ctx) 逐条产出）：门禁失败 = 业务失败
-    'ModelVerify'],
+    'ModelVerify',
+    // 节点引擎的 5 个新码（spec §6.2）：布局/参数/双源/版本/算子重复都是业务失败
+    'UNKNOWN_LAYOUT', 'BAD_ARG', 'DUAL_SOURCE', 'UNKNOWN_VERSION', 'OP_DUPLICATE'],
   2: ['UnregisteredHandwritten', 'InvalidBaseline', 'InvalidBaselinePath', 'DanglingBaselineEntry',
     'BaselineDrift', 'EnvironmentEOL', 'InvalidInputPath', 'InvalidOutputPath',
     'MissingComponentData', 'UnsupportedKind', 'InvalidKind', 'ScsUnavailable', 'InvalidArgs', 'DirtyWorkTree'],
