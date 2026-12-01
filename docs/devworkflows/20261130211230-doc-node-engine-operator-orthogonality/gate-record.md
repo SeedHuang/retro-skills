@@ -97,3 +97,13 @@
 | Step 1 十类注入 | 逐类在内存里注入，取 `walk` / `scanDocNodes` / `assertOrthogonal` 的 findings 首行；撤销后跑真实模型与全表正交门 | 十类红行见 §2.1（10/10 命中）；绿侧「真实模型 23 个 `findings = 0`」「正交门（60 条）`= 0 条`」 |
 | Step 2 回滚演练 | `git revert --no-edit 7eb98b10` → `npm run check` → `git revert --no-edit HEAD`；产物清空后重生成 | 见 §3：回滚后 `check 全部通过` 且工作区空；`agents 已写入：18 席`、`baseline 19/19` |
 | Step 3 全量验收 | `npm run check; npm run agents:gate; npm run rules:gate; npm run index:check` | `check 全部通过`；`agents 18/18`（`baseline 19/19`）；`rules 5/5`；`index ok（3 个家族 / 81 条）` |
+
+### 4.3 交付后收尾（2026-12-01）
+
+| 项 | 处置 | 复验 |
+|---|---|---|
+| P2-N9（审计 §14.4，状态原为「未做」） | **改**：`sharedTable` 由 `src/docgen/infra/render.ts` 导出，`check-doc-nodes.mjs` 两处 walk 的 `vocab` 改调同一函数（原「裁定不改」的备注已删，改为处置说明） | `node scripts/common/checks/check-doc-nodes.mjs` → `check-doc-nodes ok（23 个模型 / 7 个计数全 0）` |
+| plan 步骤勾选 | 99 条 `- [ ]` 全部回填 `- [x]`；plan 头部加 `> 状态：已完成（2026-12-01）` 与勾选依据（本台账 §1/§2/§3/§4/§4.1/§4.2），并注明 skill 段判「不适用」、条件性步骤按「已判断、条件未触发」回填 | `npm run check:plans`（本计划按「已完成」跳过判据） |
+| 计划清单登记 | `docs/superpowers/plans/current.json` 增 `doc-node-engine-operator-orthogonality`（status = 已完成），`updatedAt` 改 2026-12-01 | `npm run check:plans` → 详情含 `[doc-node-engine-operator-orthogonality] 已完成（跳过判据）` |
+| 交接件 | `docs/handoffs/2026-12-01-doc-node-engine-operator-orthogonality-impl.md` 状态行改「已执行完毕」，P2-N9 行改「已处置为改」，文末加「收尾（2026-12-01）」节（总门 / P4 / 算子布局 / Task 14-15 / 只差签字） | 文件内锚点可读；`npm run check` 末行 `check 全部通过` |
+| spec 假设句 | `spec:12` 去掉「标『待签字』…签字前不是结论」，改为「M0 已于 2026-12-01 签字，故假设生效」 | 与 §13 表头口径一致（`spec:564`） |

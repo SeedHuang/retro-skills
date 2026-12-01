@@ -9,7 +9,7 @@
 | HEAD | 4236597d；工作树：clean（`git status --short` 无输出） |
 | 验证基线 | typecheck 0 错误（src .ts 158 个全被 tsc 收录）+ 单测 1523/1525（2 skipped，74 文件，`# fail 0`）+ `npm run check` **失败**（21 处 markdown 表格列数不一致，全在 delivery-audit.md）（09:54–09:57 实跑）；性能 `node src/docgen/builders/cli.ts generate --kind agent --check` = 159 ms（09:57 实测） |
 | 继任自 | 无（前一份 handoff 为 docs/handoffs/2026-11-29-dead-logic-cleanup-impl.md，与本任务无继任关系） |
-| 状态 | 有 3 个开放问题（见「开放问题」节），其中第 1 条是开工第一问 |
+| 状态 | 已执行完毕（2026-12-01 收尾，见文末「收尾」节）；开工时的 3 个开放问题均已裁定 |
 
 ## 项目定位
 
@@ -63,7 +63,7 @@ d:\Seed\retro-skills —— rule / agent / skill 三域模型 JSON + 确定性�
 
 ## 遗留裁决与留观项
 
-- P2-N9（门侧 `walk` 的 vocab 未复用渲染的 `sharedTable`）：裁定不改，理由「门只取 findings、不渲染」—— 来源：`delivery-audit.md` §14.4；收敛时机：门需要渲染文本时
+- P2-N9（门侧 `walk` 的 vocab 未复用渲染的 `sharedTable`）：**已处置为「改」**（2026-12-01）——`sharedTable` 从 `render.ts` 导出，`check-doc-nodes.mjs` 两处 walk 的 `vocab` 改调同一函数；原「裁定不改」作废。来源：`delivery-audit.md` §14.4 与 `gate-record.md` §4.2
 - 其余 19 条 P2 已逐条处置，无需再议 —— 来源：`delivery-audit.md` §14.4
 - 留观：testcase TC-36 对覆盖表条目数的断言（6 条，含 2 条「否」）与 plan Task 9 的 `COVERED_PATHS`（6 条，4 scanned + 2 否）是否逐字一致 —— 来源：plan Task 9 Step 3 与 testcase TC-36；收敛时机：Task 9 执行时一并核对
 
@@ -78,3 +78,14 @@ d:\Seed\retro-skills —— rule / agent / skill 三域模型 JSON + 确定性�
 ## 开场话术
 
 读 docs/handoffs/2026-12-01-doc-node-engine-operator-orthogonality-impl.md，按交接词继续：执行文档节点引擎与算子正交的 plan（先落 M0 签字、修 audit 表格让 `npm run check` 转绿，再从 Task 1 开始实施）。
+
+## 收尾（2026-12-01，本节事实取代上文元信息表与「现状」节）
+
+- **状态**：plan Task 0～15 与 11A 全部执行完毕；99 个步骤已回填勾选（`docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md` 头部「状态：已完成」）。
+- **总门**：`npm run check` 末行 `check 全部通过`；`npm run build`（`tsc -p tsconfig.build.json`）无输出 exit 0；`agents:gate` = `agents 18/18`、`rules:gate` = `rules 5/5`、`index:check` = `index ok（3 个家族 / 81 条）`。
+- **P4 已完成**：agent 六段（frontmatter / checklist / never·outputs·outputFormat / escalation）与 rule 正文、16 席 `seat.description` 全部迁到节点树；`schemaVersion=1` 分支已删（非 2 即 `UNKNOWN_VERSION`）。skill 判据/流程/触发段按 PRD 20261112134234 判「不适用」。
+- **算子与布局**：`OPERATORS` 60 条、`LAYOUTS` 15 条（登记表见 `src/docgen/models/shared/{operators,layouts}.ts`）。
+- **Task 14 / 15 已收口**：技能资产与新 schema 对齐（`model-contract.md` / `model-schema.md` / 两份 SKILL.md / 两份 references）；A-6 措辞门 `check-a6-wording.mjs` 落地（方案 C：`已可判` 须带 J1）；十类注入与回滚演练实测见 `gate-record.md` §2.1 / §3 / §4.2。
+- **P2-N9**：已处置为「改」——`sharedTable` 导出并供门侧 walk 复用（见上文「遗留裁决与留观项」）。
+- **计划清单**：`docs/superpowers/plans/current.json` 已登记本计划（status = 已完成）。
+- **还差什么**：只剩签字——`gate-record.md` 只有 ① 已签，②～⑤ 需审计 / 用户签（我无权自签）；无其它待写代码或文档。

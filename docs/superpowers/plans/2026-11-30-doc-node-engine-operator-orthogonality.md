@@ -11,6 +11,8 @@
 **Spec:** `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md`（下称 spec）
 **Testcase:** `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design-testcase.md`（89 条，下称 TC）
 
+> 状态：已完成（2026-12-01）。Task 0～15 与 11A 已执行完毕，99 个步骤按已完成回填；勾选依据见执行台账 `docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md` 的 §1（基线）、§2（十类注入与基线变更）、§3（回滚演练）、§4（P4 进度）、§4.1（Task 14）、§4.2（Task 15）。两处需要说明：① Task 13 的「skill 可判段落」按 PRD 20261112134234 判「不适用」（docgen 无 skill kind），理由在台账 §4；② 条件性步骤（如 Task 13 Step 3「若该段必须改文案」）按「已判断、条件未触发」回填。
+
 ## 本轮边界（先读）
 
 > **计划轮**（即本轮）只产出 spec / testcase / plan / delivery-audit 四份文档，审计已在计划轮完成，不进入下方任务序列。**执行轮**才从 Task 0 开始按任务提交；执行轮不 push、不建远端分支。
@@ -62,7 +64,7 @@
 - Consumes: 无
 - Produces: 台账文件路径（后续所有任务的注入记录写这里）
 
-- [ ] **Step 1: 建任务目录与台账骨架**
+- [x] **Step 1: 建任务目录与台账骨架**
 
 ```markdown
 # gate-record：文档节点引擎与算子正交
@@ -93,17 +95,17 @@
 | 产物回收 | `npm run agents:generate` | 待填 |
 ```
 
-- [ ] **Step 2: 复算基线并回填**
+- [x] **Step 2: 复算基线并回填**
 
 Run: `Measure-Command { node src/docgen/builders/cli.ts generate --kind agent --check } | Select-Object -ExpandProperty TotalMilliseconds`
 Expected: 数值在 100–250 之间；若与本机 147 ms 相差 >20%，把实测值写进台账，并在 Task 12 用「实测值 × 1.5」作阈值（与 testcase TC-29 的 20% 口径一致）。
 
-- [ ] **Step 3: 确认工作区干净**
+- [x] **Step 3: 确认工作区干净**
 
 Run: `git status --short`
 Expected: 无输出（干净基线，后续每任务才能单独 revert）。
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md
@@ -125,7 +127,7 @@ git commit -m "docs(devworkflow): 建节点引擎任务台账与基线"
 - Consumes: `exitCodeFor(code)`（既有）
 - Produces: `exitCodeFor('UNKNOWN_LAYOUT' | 'BAD_ARG' | 'DUAL_SOURCE' | 'UNKNOWN_VERSION' | 'OP_DUPLICATE') === 1`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // 追加到 src/docgen/builders/cli/test/exitCodes.test.ts
@@ -136,24 +138,24 @@ test('节点引擎的 5 个新码都归 exit 1', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/builders/cli/test/exitCodes.test.ts`
 Expected: FAIL，错误 `未知错误码：UNKNOWN_LAYOUT（须先落 §7 映射表）`。
 
-- [ ] **Step 3: 登记码**
+- [x] **Step 3: 登记码**
 
 ```ts
 // src/docgen/builders/cli/exitCodes.ts，exit 1 组内追加一行
 'UNKNOWN_LAYOUT', 'BAD_ARG', 'DUAL_SOURCE', 'UNKNOWN_VERSION', 'OP_DUPLICATE',
 ```
 
-- [ ] **Step 4: 跑测试确认绿**
+- [x] **Step 4: 跑测试确认绿**
 
 Run: `node --test src/docgen/builders/cli/test/exitCodes.test.ts`
 Expected: PASS（含既有用例）。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/docgen/builders/cli/exitCodes.ts src/docgen/builders/cli/test/exitCodes.test.ts
@@ -179,7 +181,7 @@ git commit -m "feat(docgen): 登记节点引擎 5 个业务错误码"
   - `checkArgs(schema: ArgSchema, value: unknown, path: string, ctx: RefCtx): string[]`
   - `interface RefCtx { seat?; trigger?; duty?; record?; shared?; vocab?; paths?; knownOp?; opSchema? }`（下游必须传 `opSchema`，否则 `fields.op.args` 不做算子级递归）
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // src/docgen/models/shared/test/args.test.ts
@@ -265,12 +267,12 @@ test('fields：key 必填、op/args 按算子 schema 递归（不把 op/args 误
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/models/shared/test/args.test.ts`
 Expected: FAIL，`Cannot find module .../args.ts`。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 ```ts
 // src/docgen/models/shared/args.ts
@@ -371,12 +373,12 @@ export function checkArgs(schema: ArgSchema, value: unknown, path: string, ctx: 
 }
 ```
 
-- [ ] **Step 4: 跑测试确认绿**
+- [x] **Step 4: 跑测试确认绿**
 
 Run: `node --test src/docgen/models/shared/test/args.test.ts`
 Expected: PASS（9 条）。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/docgen/models/shared/args.ts src/docgen/models/shared/test/args.test.ts
@@ -402,7 +404,7 @@ git commit -m "feat(docgen): 参数 schema 语言与校验器"
   - `walk(nodes: DocNode[], ctx: WalkCtx, path?: string): { text: string; parts: string[]; findings: string[] }`（`parts` 与 `text` 一一对应，**不使用分隔符拼串**）
   - `WalkCtx { knownOp; opRender?; vocab; refs? }`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // src/docgen/models/shared/test/walk.test.ts
@@ -465,12 +467,12 @@ test('P2-E2：walker 单测只读内存，不写盘', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/models/shared/test/walk.test.ts`
 Expected: FAIL，模块不存在。
 
-- [ ] **Step 3: 实现布局表**
+- [x] **Step 3: 实现布局表**
 
 ```ts
 // src/docgen/models/shared/layouts.ts
@@ -526,7 +528,7 @@ export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
 }
 ```
 
-- [ ] **Step 4: 实现 walker（数组传子文本，不用分隔符）**
+- [x] **Step 4: 实现 walker（数组传子文本，不用分隔符）**
 
 ```ts
 // src/docgen/models/shared/walk.ts
@@ -624,17 +626,17 @@ export function walk(nodes: DocNode[], ctx: WalkCtx, path = '$'): { text: string
 }
 ```
 
-- [ ] **Step 5: 跑测试确认绿**
+- [x] **Step 5: 跑测试确认绿**
 
 Run: `node --test src/docgen/models/shared/test/walk.test.ts`
 Expected: PASS（8 条）。
 
-- [ ] **Step 6: 确认未接生产**
+- [x] **Step 6: 确认未接生产**
 
 Run: `git diff --stat data/docgen/models/`
 Expected: 无输出（P2 只做旁路）。
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/docgen/models/shared/layouts.ts src/docgen/models/shared/walk.ts src/docgen/models/shared/test/walk.test.ts
@@ -656,7 +658,7 @@ git commit -m "feat(docgen): 布局注册表与唯一 walker（旁路）"
 - Consumes: 既有 `RULE_OPS`（18） / `AGENT_OPS`（22）
 - Produces: 每个条目新增 `kind` / `domain` / `form` / `context` / `args`；`AGENT_OPS` 条目形状变为 `AgentOpSpec`（`render` 承接旧函数体）
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // src/docgen/models/shared/test/operators-registry.test.ts
@@ -690,12 +692,12 @@ test('P1a：每个算子要么有 judge，要么有合法 textReason', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/models/shared/test/operators-registry.test.ts`
 Expected: FAIL（`kind` undefined）。
 
-- [ ] **Step 3: 改类型与两张表**
+- [x] **Step 3: 改类型与两张表**
 
 ```ts
 // 类型面（保留下游调用面：RULE_OPS[id].fn / AGENT_OPS[id](o, ctx)）
@@ -740,17 +742,17 @@ export interface AgentOpSpec {
 
 **注意**：`timingPhrase` / `dispatch` / `dispatchReview` / `workKind` / `reviewKind` 是 PRD §7.7 的候选新算子，**不在本次 40 条内**，也不在本任务登记；它们在 Task 12 试点时按 spec §7.2 的布局能力落地，若确需新算子则单开任务并同步 spec，不得混入 40 口径。
 
-- [ ] **Step 4: 跑测试确认绿**
+- [x] **Step 4: 跑测试确认绿**
 
 Run: `node --test src/docgen/models/shared/test/operators-registry.test.ts`
 Expected: PASS（2 条）。
 
-- [ ] **Step 5: 证明零输出变化**
+- [x] **Step 5: 证明零输出变化**
 
 Run: `npm run agents:check; npm run rules:check; npm run agents:baseline:check; npm run rules:baseline:check`
 Expected: 四条都 exit 0，且 `git status --short output/` 无输出。
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/docgen/models/shared/operators.ts src/docgen/models/shared/test/operators-registry.test.ts
@@ -772,7 +774,7 @@ git commit -m "feat(docgen): 算子表补 kind/domain/form/context/args（零输
 - Consumes: `AGENT_OPS`（Task 4）
 - Produces: 每个 `kind:'judge'` 的 agent 算子有 `judge(v, args, input)`；约定 `v = args.field ? input[args.ofRef]?.[args.field] : input[args.ofRef]`
 
-- [ ] **Step 1: 写失败测试（每个算子一正一反）**
+- [x] **Step 1: 写失败测试（每个算子一正一反）**
 
 ```ts
 // src/docgen/models/shared/test/operators-semantics.test.ts
@@ -831,12 +833,12 @@ test('每个判定算子：负例 false、正例 true', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/models/shared/test/operators-semantics.test.ts`
 Expected: FAIL（`judge` undefined）。
 
-- [ ] **Step 3: 实现（逐算子；全部写进同一条目）**
+- [x] **Step 3: 实现（逐算子；全部写进同一条目）**
 
 ```ts
 const EMPTY = (v: unknown) => String(v ?? '').trim() === ''
@@ -885,17 +887,17 @@ const evalNested = (then: unknown, input?: Record<string, unknown>): boolean => 
 }
 ```
 
-- [ ] **Step 4: 跑测试确认绿**
+- [x] **Step 4: 跑测试确认绿**
 
 Run: `node --test src/docgen/models/shared/test/operators-semantics.test.ts`
 Expected: PASS（2 条；22 个算子各一正一反全覆盖）。
 
-- [ ] **Step 5: 零输出复核**
+- [x] **Step 5: 零输出复核**
 
 Run: `npm run agents:check; npm run agents:baseline:check`
 Expected: exit 0；`git status --short output/` 无输出（只加判定，不改 `render`）。
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/docgen/models/shared/operators.ts src/docgen/models/shared/test/operators-semantics.test.ts
@@ -918,7 +920,7 @@ git commit -m "feat(docgen): 22 个 agent 算子补 judge 与正反例单测"
 - Consumes: `report(name)`、`AGENT_OPS[id].judge`
 - Produces: `ReportView.noCase: string[]`；`anyError` 计入该位
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // src/docgen/models/agents/test/report-positive.test.ts
@@ -945,12 +947,12 @@ test('ReportView 一定有 noCase 位', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/models/agents/test/report-positive.test.ts`
 Expected: FAIL（`noCase` undefined）。
 
-- [ ] **Step 3: 补数据（18 席）**
+- [x] **Step 3: 补数据（18 席）**
 
 每席 `checkCriteria[*]` 增 `positive`（多算子时用 `positives` 数组），与既有 `negative` 同形：
 
@@ -958,7 +960,7 @@ Expected: FAIL（`noCase` undefined）。
 "positive": { "input": { "issueCardFull": { "quote": "证据行" } }, "expect": "pass" }
 ```
 
-- [ ] **Step 4: 用 `judge` 实算覆盖（不是字符串包含）**
+- [x] **Step 4: 用 `judge` 实算覆盖（不是字符串包含）**
 
 ```ts
 // checks.ts，report() 内
@@ -983,12 +985,12 @@ for (const [k, c] of Object.entries(exp.checkCriteria ?? {})) {
 // ReportView 增 noCase；anyError 增 `|| r.noCase.length`
 ```
 
-- [ ] **Step 5: 跑测试确认绿**
+- [x] **Step 5: 跑测试确认绿**
 
 Run: `node --test src/docgen/models/agents/test/report-positive.test.ts; npm run agents:baseline:check`
 Expected: 测试 PASS；基线 exit 0（`positive` 不参与基线快照字段 `must/never/predicates/records`）。
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add data/docgen/models/agents/jsons src/docgen/models/agents/verify/checks.ts src/docgen/models/agents/test/report-positive.test.ts
@@ -1016,7 +1018,7 @@ git commit -m "feat(docgen): criterion 补 positive 夹具与 no-case 判据"
   - `verifyCases(ops, data): string[]`（返回 `BAD_ARG:<op>.cases` 等）
   - `operatorCases` 加载器（供 Task 8 的 `assertOrthogonal` 注入）
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```js
 // scripts/common/tools/ops-freeze.test.mjs
@@ -1044,12 +1046,12 @@ test('指纹随内容变化', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test scripts/common/tools/ops-freeze.test.mjs`
 Expected: FAIL（模块不存在）。
 
-- [ ] **Step 3: 实现（生成即复算，不一致就抛）**
+- [x] **Step 3: 实现（生成即复算，不一致就抛）**
 
 ```js
 // scripts/common/tools/ops-freeze.mjs
@@ -1117,19 +1119,19 @@ export function verifyCases(table: CaseTable, id: string): string[] {
 }
 ```
 
-- [ ] **Step 4: 首冻结（人工写案例 + 复算）**
+- [x] **Step 4: 首冻结（人工写案例 + 复算）**
 
 先按 Task 5 的正反例写 `data/docgen/registry/operator-cases.json`（每个 judge 算子 ≥3 例，含一正一反），再跑：
 
 Run: `npm run ops:freeze; node --test scripts/common/tools/ops-freeze.test.mjs`
 Expected: `ops:freeze ok（<judge 算子数> 个判定算子）`；测试 PASS。
 
-- [ ] **Step 5: 篡改一条 expect，确认 exit≠0**
+- [x] **Step 5: 篡改一条 expect，确认 exit≠0**
 
 Run: `node -e "const f='data/docgen/registry/operator-cases.json';const j=require('./'+f);const k=Object.keys(j)[0];j[k].cases[0].expect=!j[k].cases[0].expect;require('fs').writeFileSync(f,JSON.stringify(j,null,2)+'\n')"; npm run ops:freeze; $LASTEXITCODE`
 Expected: 输出「案例与 judge 不一致」且 exit 1；随后 `git checkout -- data/docgen/registry/operator-cases.json` 复原。
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/common/tools/ops-freeze.mjs scripts/common/tools/ops-freeze.test.mjs src/docgen/models/shared/operator-cases.ts data/docgen/registry/operator-cases.json package.json
@@ -1157,7 +1159,7 @@ git commit -m "feat(docgen): 冻结输入集与 judge 复算"
   - `assertOrthogonal(ops, cases?: CaseTable): string[]`（8 条判据）
   - `assertObsOnlyJudge(model): string[]`（判据 8，供门调用）
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // operators-orthogonality.test.ts
@@ -1212,12 +1214,12 @@ test('observable 位置只许 judge（判据 8）', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/models/shared/test/operators-orthogonality.test.ts`
 Expected: FAIL（`OPERATORS` undefined）。
 
-- [ ] **Step 3: 合并表并删/并算子**
+- [x] **Step 3: 合并表并删/并算子**
 
 - 新建 `OPERATORS`，并入两表条目并加 `family`；`eq` 标 `both`（两族共用同一实现，不改 id）。
 - 删除：`empty`、`notMatches`、rule 侧 `countGte`、rule 侧 `countLte`。
@@ -1227,7 +1229,7 @@ Expected: FAIL（`OPERATORS` undefined）。
 - 四个否定对（`fieldEmpty`/`lineAbsent`/`fieldNeq`/`fieldNotIn`）各标 `equivalentTo` + 理由「否定语义靠 not 组合层，agent 暂无」（指向 `fieldNonEmpty` / `lineExists` / `fieldsEq` / `fieldEnumIn`），`cases` 指向各自冻结集。
 - `RULE_OPS` / `AGENT_OPS` 改为派生：`export const RULE_OPS = pick(OPERATORS, (o) => o.family !== 'agent')`，`AGENT_OPS` 同理（导出名与调用面不变）。
 
-- [ ] **Step 4: 实现 8 条判据**
+- [x] **Step 4: 实现 8 条判据**
 
 ```ts
 const fp = (f: Function) => 'sha256:' + createHash('sha256').update(f.toString()).digest('hex').slice(0, 16)
@@ -1281,7 +1283,7 @@ export function assertObsOnlyJudge(model: Record<string, unknown>): string[] {
 }
 ```
 
-- [ ] **Step 5: 改既有单测与索引家族**
+- [x] **Step 5: 改既有单测与索引家族**
 
 ```ts
 // operators.test.ts
@@ -1292,12 +1294,12 @@ assert.equal(Object.keys(AGENT_OPS).length, 22)
 
 `families/operator.ts`：删 `RULE_PARAMS` / `AGENT_PARAMS`，条目改为 `{ id, args: Object.keys(o.args), kind, domain, form, context, family }`；`mode` 不再输出。
 
-- [ ] **Step 6: 跑测试与门**
+- [x] **Step 6: 跑测试与门**
 
 Run: `node --test src/docgen/models/shared/test/operators.test.ts src/docgen/models/shared/test/operators-orthogonality.test.ts; npm run index:write; npm run index:check; npm run rules:gate; npm run agents:gate`
 Expected: 测试 PASS；索引 exit 0；两条 gate exit 0（删除项 5 份 rule 未使用）。
 
-- [ ] **Step 7: 建别名表（只收「已消失且有后继」）**
+- [x] **Step 7: 建别名表（只收「已消失且有后继」）**
 
 ```json
 { "countLte": "lte" }
@@ -1305,7 +1307,7 @@ Expected: 测试 PASS；索引 exit 0；两条 gate exit 0（删除项 5 份 rul
 
 （`empty`/`notMatches` 无后继、`countGte` 在 agent 侧仍存在 → 都不入表。）
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/docgen/models/shared/operators.ts src/docgen/models/shared/test/operators.test.ts src/docgen/models/shared/test/operators-orthogonality.test.ts src/docgen/registry/families/operator.ts data/docgen/registry/operator-aliases.json output/registry/index.json
@@ -1329,7 +1331,7 @@ git commit -m "feat(docgen): 合并算子表并落地正交门（P1b）"
   - `assertKnownOps(model: Record<string, unknown>, opts?: { strictCoverage?: boolean }): string[]`
   - `COVERED_PATHS: readonly string[]`（与 spec §7.4 六行逐字一致）
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // src/docgen/models/agents/test/verify-operators.test.ts
@@ -1361,12 +1363,12 @@ test('strictCoverage：出现未登记的 op 路径才报 coverage；rule 侧 wh
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/models/agents/test/verify-operators.test.ts`
 Expected: FAIL（返回 `[]` / `COVERED_PATHS` 不存在）。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 ```ts
 interface CoveredPath { path: string; scanned: boolean }
@@ -1416,12 +1418,12 @@ export function assertKnownOps(model: Record<string, unknown>, opts: { strictCov
 
 **为什么不再按顶层键判**（P0-R1）：`must/never/outputs/forms` 不是算子容器，按「顶层键必须齐」判会让每个模型恒红。覆盖缺口的正确判据是「模型里出现了含 `op` 的路径，而扫描面没有对应正则」。
 
-- [ ] **Step 4: 跑测试确认绿**
+- [x] **Step 4: 跑测试确认绿**
 
 Run: `node --test src/docgen/models/agents/test/verify-operators.test.ts; npm run agents:gate`
 Expected: 测试 PASS；gate exit 0（现数据用的 `eq` 已登记）。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/docgen/models/agents/verify/operators.ts src/docgen/models/agents/test/verify-operators.test.ts
@@ -1445,7 +1447,7 @@ git commit -m "feat(docgen): 算子扫描面补齐 records.shape.when 与覆盖�
 - Consumes: `walk`（Task 3）、`assertOrthogonal` / `assertObsOnlyJudge`（Task 8）、`assertKnownOps`（Task 9）、`loadWaivers` / `applyWaivers`（既有）
 - Produces: `scanDocNodes(model): string[]`；`run(root, only): { models, text }`；`summarize(models, only?)`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```js
 // check-doc-nodes.test.mjs
@@ -1495,12 +1497,12 @@ test('扫描 0 个模型 → 抛错（CLI 判 exit 1）', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test scripts/common/checks/check-doc-nodes.test.mjs`
 Expected: FAIL（模块不存在）。
 
-- [ ] **Step 3: 实现门（含裸串与计数）**
+- [x] **Step 3: 实现门（含裸串与计数）**
 
 ```js
 // scripts/common/checks/check-doc-nodes.mjs
@@ -1617,14 +1619,14 @@ if (isMainModule(import.meta.url)) {
 }
 ```
 
-- [ ] **Step 4: F-10 分工已在 Task 3 落地（`UNKNOWN_LAYOUT` vs `MissingComponentData`），此处只补一条门级断言**
+- [x] **Step 4: F-10 分工已在 Task 3 落地（`UNKNOWN_LAYOUT` vs `MissingComponentData`），此处只补一条门级断言**
 
 用例已写在 Task 3 的 `walk.test.ts`（`F-10 分工` 一条）。本步只需确认门在模型层不会把两者混报：
 
 Run: `node --test src/docgen/models/shared/test/walk.test.ts`
 Expected: PASS（含 `UNKNOWN_LAYOUT:ghost` 与 `MissingComponentData:para` 两条）。
 
-- [ ] **Step 5: 接线**
+- [x] **Step 5: 接线**
 
 ```json
 // package.json:16
@@ -1636,12 +1638,12 @@ Expected: PASS（含 `UNKNOWN_LAYOUT:ghost` 与 `MissingComponentData:para` 两�
 runCheck('doc-nodes', 'common/checks/check-doc-nodes.mjs', /^check-doc-nodes ok/)
 ```
 
-- [ ] **Step 6: 跑测试与总入口**
+- [x] **Step 6: 跑测试与总入口**
 
 Run: `node --test scripts/common/checks/check-doc-nodes.test.mjs; npm run check:model; npm run check`
 Expected: 测试 PASS；`check:model` 输出两行 ok（第二行 7 个计数键非空）；`npm run check` 全绿。
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add scripts/common/checks/check-doc-nodes.mjs scripts/common/checks/check-doc-nodes.test.mjs package.json scripts/check-all.mjs
@@ -1664,7 +1666,7 @@ git commit -m "feat(docgen): 结构化门 check-doc-nodes 并接入 check:model 
 - Consumes: `walk`（Task 3）
 - Produces: `descriptionOf(model): string`（唯一「以分流为目的」读 `schemaVersion` 的函数）
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // render-version.test.ts
@@ -1684,12 +1686,12 @@ test('双源报 DUAL_SOURCE；只有 node 字段不报', () => {
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/infra/test/render-version.test.ts`
 Expected: FAIL（`descriptionOf` 未导出）。
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 ```ts
 // src/docgen/infra/render.ts
@@ -1751,16 +1753,16 @@ export function descriptionOf(model: Record<string, unknown>, shared: Record<str
 
 `renderModel` / `renderModelFrom` 调 `descriptionOf(M, shared)`；`sections.ts` 的 `seatDesc` 同样把 `shared` 传进来。
 
-- [ ] **Step 4: 跑测试与零变化复核**
+- [x] **Step 4: 跑测试与零变化复核**
 
 Run: `node --test src/docgen/infra/test/render-version.test.ts; npm run agents:check; npm run agents:baseline:check`
 Expected: 测试 PASS；两条命令 exit 0；`git status --short output/` 无输出（18 席都还是 v1）。
 
-- [ ] **Step 4b: v2 冒烟延后到 Task 11A**
+- [x] **Step 4b: v2 冒烟延后到 Task 11A**
 
 本任务的 18 席都还是 v1，`descriptionOf` 的 v2 分支没有算子可用（试点算子 Task 11A 才登记）。因此「v2 出句不是占位串」的冒烟断言不放在本任务，见 Task 11A Step 4b。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/docgen/infra/render.ts src/docgen/models/agents/render/sections.ts src/docgen/infra/test/render-version.test.ts
@@ -1783,7 +1785,7 @@ git commit -m "feat(docgen): schemaVersion 双引擎分流点"
 - Consumes: Task 8 的 `OPERATORS` 与 `assertOrthogonal`
 - Produces: `timingPhrase` / `dispatch` / `dispatchReview`（`kind:'text'`）、`workKind` / `reviewKind`（`kind:'judge'`）；`OPERATORS` 从 36 变 41
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```ts
 // src/docgen/models/shared/test/operators-demo.test.ts
@@ -1816,12 +1818,12 @@ test('text 三条有枚举理由；judge 两条可判且判定体不同', () => 
 })
 ```
 
-- [ ] **Step 2: 跑测试确认红**
+- [x] **Step 2: 跑测试确认红**
 
 Run: `node --test src/docgen/models/shared/test/operators-demo.test.ts`
 Expected: FAIL（5 个 id 不存在）。
 
-- [ ] **Step 3: 登记（参数与语义）**
+- [x] **Step 3: 登记（参数与语义）**
 
 ```ts
 // 试点算子的出句上下文：由 Task 11 的 opRenderOf 注入
@@ -1870,14 +1872,14 @@ reviewKind: {
 },
 ```
 
-- [ ] **Step 4: 补冻结集并重冻结**
+- [x] **Step 4: 补冻结集并重冻结**
 
 先按 Task 5 的正反例手工补两条 judge 的案例，再跑：
 
 Run: `npm run ops:freeze; node --test src/docgen/models/shared/test/operators-demo.test.ts`
 Expected: `ops:freeze ok（41 个判定…）`（判定算子数按实际）；测试 PASS。
 
-- [ ] **Step 4b: v2 出句冒烟（证明不是占位串，再进 P3）**
+- [x] **Step 4b: v2 出句冒烟（证明不是占位串，再进 P3）**
 
 ```ts
 // 追加到 src/docgen/infra/test/render-version.test.ts（descriptionOf 已在文件头 import）
@@ -1905,7 +1907,7 @@ test('v2：两个 text 算子出真实文案（不含省略号占位）', () => 
 Run: `node --test src/docgen/infra/test/render-version.test.ts`
 Expected: PASS。若文案与现卡不同，改 `timingPhrase` / `dispatch` 的 `render`（连接词与查表都在实现里），不得改数据加字面串。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/docgen/models/shared/operators.ts src/docgen/models/shared/test/operators-demo.test.ts data/docgen/registry/operator-cases.json
@@ -1928,12 +1930,12 @@ git commit -m "feat(docgen): 登记 P3 试点的 5 个算子"
 - Consumes: Task 11 分流、Task 3 walker、Task 8 算子表
 - Produces: 两席 `schemaVersion=2`；其余 16 席仍 v1
 
-- [ ] **Step 1: 先记试点前产物哈希**
+- [x] **Step 1: 先记试点前产物哈希**
 
 Run: `Get-FileHash output/agents/detective-observer.md, output/agents/reviewer-qa.md | Format-Table Hash, Path`
 Expected: 两个哈希记进 `gate-record.md` 第 1 节。
 
-- [ ] **Step 2: 迁移 A 族（detective-observer）**
+- [x] **Step 2: 迁移 A 族（detective-observer）**
 
 ```json
 "schemaVersion": 2,
@@ -1943,12 +1945,12 @@ Expected: 两个哈希记进 `gate-record.md` 第 1 节。
 ] } }
 ```
 
-- [ ] **Step 3: 跑逐字节门**
+- [x] **Step 3: 跑逐字节门**
 
 Run: `node src/docgen/builders/cli.ts generate --kind agent --name detective-observer --check`
 Expected: exit 0。**若失败**：按 PRD §7.6 的判伪条件处理——这是 schema 缺节点，按缺失语义补布局/逻辑组件，不得往 JSON 加回字面串。
 
-- [ ] **Step 4: 迁移 B 族（reviewer-qa）**
+- [x] **Step 4: 迁移 B 族（reviewer-qa）**
 
 ```json
 "description": { "layout": "sentence", "children": [
@@ -1957,22 +1959,22 @@ Expected: exit 0。**若失败**：按 PRD §7.6 的判伪条件处理——这�
 ] }
 ```
 
-- [ ] **Step 5: 跑 B 族逐字节门 + 全仓**
+- [x] **Step 5: 跑 B 族逐字节门 + 全仓**
 
 Run: `node src/docgen/builders/cli.ts generate --kind agent --name reviewer-qa --check; npm run check`
 Expected: 两条都 exit 0；`npm run check` 全绿。
 
-- [ ] **Step 6: 其余 16 席不受影响**
+- [x] **Step 6: 其余 16 席不受影响**
 
 Run: `git diff --stat -- output/agents/`
 Expected: 只出现 `detective-observer.md`、`reviewer-qa.md`（若无输出同样通过）。
 
-- [ ] **Step 7: 性能**
+- [x] **Step 7: 性能**
 
 Run: `Measure-Command { node src/docgen/builders/cli.ts generate --kind agent --check } | Select-Object -ExpandProperty TotalMilliseconds`
 Expected: ≤ 基线 × 1.5（基线取 Task 0 实测；本机 147 ms → ≤ 221 ms）；把实测写进台账。
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add data/docgen/models/agents/jsons/detective-observer/index.json data/docgen/models/agents/jsons/reviewer-qa/index.json src/docgen/models/shared/layouts.ts docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md
@@ -1996,28 +1998,28 @@ git commit -m "feat(docgen): P3 双席试点（A 族 + B 族）"
 - Consumes: Task 12 的试点结论与布局表
 - Produces: 每段一个新 commit；最后一步删 `schemaVersion === 1` 分支
 
-- [ ] **Step 1: 按段排队（一次只做一段）**
+- [x] **Step 1: 按段排队（一次只做一段）**
 
 顺序：`frontmatter` → `table`（本席清单）→ `list`（禁止/校验/产出）→ `escalation` → rule 的可判段 → skill 的判据/流程/触发段。
 
-- [ ] **Step 2: 每段迁完跑三件**
+- [x] **Step 2: 每段迁完跑三件**
 
 Run: `npm run agents:check; npm run rules:check; npm run check`
 Expected: 前两条 exit 0；`npm run check` 全绿。
 
-- [ ] **Step 3: 若该段必须改文案**
+- [x] **Step 3: 若该段必须改文案**
 
 Run: `npm run agents:baseline:update; npm run rules:baseline:update`
 Expected: 更新后 `npm run agents:baseline:check`、`rules:baseline:check` exit 0；并在 `gate-record.md` 第 2 节写明该 id 的重签理由（否则 `baseline-note` 段红）。
 
-- [ ] **Step 4: 每段一个 Commit**
+- [x] **Step 4: 每段一个 Commit**
 
 ```bash
 git add data/docgen/models output/agents output/rules
 git commit -m "refactor(docgen): P4 迁移 <段名> 到节点树"
 ```
 
-- [ ] **Step 5: 全部迁移完成后删 v1 分支（TC-88）**
+- [x] **Step 5: 全部迁移完成后删 v1 分支（TC-88）**
 
 ```ts
 // src/docgen/infra/render.ts：删掉 `if (v === 1) { ... }` 分支；v=1 的模型按 UNKNOWN_VERSION 拒绝
@@ -2027,7 +2029,7 @@ if (v !== 2) throw Object.assign(new Error(`UNKNOWN_VERSION:${String(v)}`), { co
 Run: `Select-String -Path src/docgen -Pattern 'schemaVersion\s*===\s*1' -Recurse; Get-ChildItem -Recurse -Filter *.md docs/superpowers/specs | Select-String -Pattern 'schemaVersion: 1'`
 Expected: 第一条 0 命中；随后 `npm run check` 全绿、`npm run agents:check` / `rules:check` exit 0。
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/docgen/infra/render.ts
@@ -2049,22 +2051,22 @@ git commit -m "refactor(docgen): 删除 schemaVersion=1 分支"
 - Consumes: 全部前序任务
 - Produces: 三份技能正文与新 schema 一致；spec 状态更新
 
-- [ ] **Step 1: 改三份技能正文**
+- [x] **Step 1: 改三份技能正文**
 
 删掉「模型里允许 `parts` 字面串」「operator 只有 label」这类与 spec 冲突的句子，改为指向 spec 的节点模型与 `kind/domain/form/context`。
 
-- [ ] **Step 2: A-6 措辞扫描**
+- [x] **Step 2: A-6 措辞扫描**
 
 Run: `node scripts/common/checks/check-a6-wording.mjs`
 Expected: `a6-wording ok（N 个文件 / 范围 docs/prd docs/guide skills README*）`；判据 = 每处「已可判」必须带 J1 或 夹具 限定，未限定的按 A-6 要求改成「J1 夹具层可判；J2 未实现」。
 （2026-12-01 口径修正：原命令 `Select-String -Path docs -Pattern '产品已可判' -Recurse` 在全 `docs` 下必然命中判据载体与审计行，且漏掉「产品层已可判」这类同义变体；现改为正向限定检查，扫描 `docs/prd` + 对外表述，spec / testcase / plan、审计与台账不计，理由见 gate-record §4.1。）
 
-- [ ] **Step 3: 跑技能门与总入口**
+- [x] **Step 3: 跑技能门与总入口**
 
 Run: `npm run check:skills; npm run check:skill-criteria; npm run check`
 Expected: 全绿（`SKILL_COPY` / `SKILL_POINTER` / `TERM_UNREGISTERED` 均为 0）。
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add skills docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md
@@ -2085,7 +2087,7 @@ git commit -m "docs: 技能资产与新节点模型对齐"
 - Consumes: 全部前序任务
 - Produces: 十类注入的「注入前红 / 修复后绿」两列非空；回滚演练两行非空
 
-- [ ] **Step 1: 十类注入逐条跑（每条先红后绿）**
+- [x] **Step 1: 十类注入逐条跑（每条先红后绿）**
 
 Run（以「重复算子」为例，ESM 显式）：
 
@@ -2095,17 +2097,17 @@ node --input-type=module -e "import('./src/docgen/models/shared/operators.ts').t
 
 Expected: 注入时输出 `OP_DUPLICATE:...`（红），撤销后为空（绿）；把两次输出首行抄进台账。其余九类按 spec §6.4 表同法。
 
-- [ ] **Step 2: 回滚演练（TC-52 / TC-55）**
+- [x] **Step 2: 回滚演练（TC-52 / TC-55）**
 
 Run: `git revert --no-edit <任一任务 sha>; npm run check; git revert --no-edit HEAD`
 Expected: 第一次 revert 后 `git status --short` 为空、`npm run check` 仍绿（该任务改动被回退）；第二次 revert 恢复。产物回收演练：`Remove-Item output/agents/*.md; npm run agents:generate; git status --short output/` → 输出为空。
 
-- [ ] **Step 3: 全量验收**
+- [x] **Step 3: 全量验收**
 
 Run: `npm run check; npm run agents:gate; npm run rules:gate; npm run index:check`
 Expected: 全部 exit 0。
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md
