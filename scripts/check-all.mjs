@@ -763,6 +763,8 @@ runCheck('model-values', 'common/checks/check-model-values.mjs', /^check-model-v
 runCheck('waivers', 'common/checks/check-waivers.mjs', /^check-waivers ok/)
 // 技能单一来源（spec §5）：跨技能复制判据 / 悬空指针 / 术语未登记
 runCheck('skill-single-source', 'common/checks/check-skill-single-source.mjs', /^check-skill-single-source ok/)
+// 结构化门（spec §7.4 / §8.1）：形态 / 登记 / 参数 / 裸串 / 覆盖 / 双源 / 正交
+runCheck('doc-nodes', 'common/checks/check-doc-nodes.mjs', /^check-doc-nodes ok/)
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 // 布局守卫（spec §6.2）：旧目录复活 / 跨 skill 私有 import / common 反向依赖 / 层级推根 一律红

@@ -2,13 +2,15 @@
 // 判定与渲染各有一份时会漂移——这里把「登记」做成一次遍历，调用方只消费结果。
 import { OPERATORS } from '../../shared/operators.ts'
 
-/** 覆盖表（spec §7.4 六行）：`scanned` = 本模块真的会扫到这条路径 */
+/** 覆盖表（spec §7.4 + `records.*.verify`）：`scanned` = 本模块真的会扫到这条路径 */
 export interface CoveredPath { path: string; scanned: boolean }
 export const COVERED_PATHS: readonly CoveredPath[] = [
   { path: 'checkCriteria.*.observable', scanned: true },
   { path: 'predicates.*.{slots,guard}', scanned: true },
   { path: 'outputFormat.checks.*.observable', scanned: true },
   { path: 'records.*.shape.*.when', scanned: true },
+  // spec §7.4 未列：4 席的记录级校验（`records.evidenceTriple.verify` 等）也是算子容器
+  { path: 'records.*.verify', scanned: true },
   { path: 'seat.description.parts', scanned: false },      // 否：v2 后走 walk，不是算子扫描面
   { path: 'must/never/outputs/forms', scanned: false },    // 否：这些段本来就不含算子
 ] as const
@@ -19,6 +21,7 @@ const SCANNED_RES: readonly RegExp[] = [
   /^predicates\..*\.(slots\[\d+\]|guard)$/,
   /^outputFormat\.checks\[\d+\]\.observable$/,
   /^records\..*\.shape\[\d+\]\.when$/,
+  /^records\..*\.verify$/,
   // rule 侧不在本表（由 rules/types/schema.ts 的 check 管），但不得报 coverage 误红
   /^when(\.|$)/,
   /^assert\[\d+\]/,
@@ -68,8 +71,9 @@ export function assertKnownOps(model: Record<string, unknown>, opts: { strictCov
   const of = model.outputFormat as { checks?: { observable?: unknown }[] } | undefined
   ;(of?.checks ?? []).forEach((c, i) => checkOne(c?.observable, `outputFormat.checks[${i}].observable`, out))
 
-  const rc = model.records as Record<string, { shape?: { when?: unknown }[] }> | undefined
+  const rc = model.records as Record<string, { verify?: unknown; shape?: { when?: unknown }[] }> | undefined
   for (const [k, r] of Object.entries(rc ?? {})) {
+    if (r.verify !== undefined) checkOne(r.verify, `records.${k}.verify`, out)
     ;(r.shape ?? []).forEach((s, i) => { if (s.when !== undefined) checkOne(s.when, `records.${k}.shape[${i}].when`, out) })
   }
 

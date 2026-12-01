@@ -13,7 +13,7 @@
     "check:legacy-paths:shim": "node scripts/common/checks/check-legacy-paths.mjs --phase=shim",
     "index:write": "node scripts/common/tools/registry-index.mjs --write",
     "index:check": "node scripts/common/tools/registry-index.mjs --check",
-    "check:model": "node scripts/common/checks/check-model-values.mjs",
+    "check:model": "node scripts/common/checks/check-model-values.mjs && node scripts/common/checks/check-doc-nodes.mjs",
     "check:skills": "node scripts/common/checks/check-skill-single-source.mjs",
     "doc:name": "node scripts/docs-placement/doc/doc-name.mjs --check docs",
     "doc:rename": "node scripts/docs-placement/doc/doc-rename.mjs",

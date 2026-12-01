@@ -8,13 +8,18 @@ test('records[*].shape[*].when 也被扫', () => {
   assert.ok(f.some((x) => x.startsWith('UNKNOWN_OPERATOR:') && x.includes('shape') && x.endsWith(':ghostOp')), f.join(';'))
 })
 
-test('覆盖表六行（4 条已扫 + 2 条不要求），与 spec §7.4 一致', () => {
-  assert.equal(COVERED_PATHS.length, 6)
-  assert.equal(COVERED_PATHS.filter((p) => p.scanned).length, 4)
+test('覆盖表七行（5 条已扫 + 2 条不要求）：spec §7.4 六项 + records.*.verify', () => {
+  assert.equal(COVERED_PATHS.length, 7)
+  assert.equal(COVERED_PATHS.filter((p) => p.scanned).length, 5)
   assert.deepEqual([...COVERED_PATHS].map((p) => p.path), [
     'checkCriteria.*.observable', 'predicates.*.{slots,guard}', 'outputFormat.checks.*.observable',
-    'records.*.shape.*.when', 'seat.description.parts', 'must/never/outputs/forms',
+    'records.*.shape.*.when', 'records.*.verify', 'seat.description.parts', 'must/never/outputs/forms',
   ])
+})
+
+test('records[*].verify 也被扫', () => {
+  const f = assertKnownOps({ records: { a: { verify: { op: 'ghostOp' } } } })
+  assert.ok(f.some((x) => x.endsWith('records.a.verify:ghostOp')), f.join(';'))
 })
 
 test('strictCoverage：出现未登记的 op 路径才报 coverage；rule 侧 when/assert 不误报', () => {
