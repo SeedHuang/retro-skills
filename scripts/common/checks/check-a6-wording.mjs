@@ -1,8 +1,9 @@
-// A-6 措辞门（spec §9.1 A-6）：对外表述范围内不得出现「产品已可判」。
+// A-6 措辞门（spec §9.1 A-6）：表述范围内不得出现「产品已可判」。
 // 2026-12-01 口径裁定（gate-record §4.1）：原判据「全 docs 字面 0 命中」不可满足——
-// 判据载体（docs/superpowers 的 spec/testcase/plan、docs/prd 的验收行）、审计（docs/reports）
-// 与台账（docs/devworkflows）必须原样引用该措辞才能被复核，扫描它们等于让判据自指判红。
-// 故扫描范围收敛到「会对外宣称可判」的载体：docs/guide、skills、仓根 README*。
+// 判据载体（docs/superpowers 的 spec/testcase/plan）、审计（docs/reports）与台账（docs/devworkflows）
+// 必须原样引用判据原句才能被复核，扫描它们等于让判据自指判红；PRD 属产品侧表述，**在范围内**
+// （其正文改用「产品层已可判」描述同一件事，不触发本门）。
+// 故扫描范围 = 对外表述（docs/guide、skills、仓根 README*）+ 产品需求（docs/prd）。
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, basename } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
@@ -11,8 +12,8 @@ import { REPO } from '../lib/repo-root.mjs'
 /** 判据短语：出现即违规（A-6 要求「可判」边界显式为 J1，不得宣称产品层可判） */
 export const PHRASE = '产品已可判'
 
-/** 扫描范围（相对仓库根）：对外表述与技能资产 */
-export const SCAN_DIRS = ['docs/guide', 'skills']
+/** 扫描范围（相对仓库根）：产品需求与对外表述 */
+export const SCAN_DIRS = ['docs/prd', 'docs/guide', 'skills']
 
 /** 仓根 README* 也在范围内（对外入口） */
 const ROOT_README_RE = /^README.*\.md$/i

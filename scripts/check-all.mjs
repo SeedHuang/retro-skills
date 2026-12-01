@@ -753,8 +753,8 @@ runCheck('command-layer', 'agent-modeling/checks/check-command-layer.mjs', /^com
 runCheck('before-after', 'agent-modeling/checks/check-before-after.mjs', /^before-after ok/)
 runCheck('skill-dir', 'common/checks/check-skill-dir-single-source.mjs', /^skill-dir ok$/)
 runCheck('markdown-generation', 'common/checks/check-markdown-generation.mjs', /^markdown-generation ok/)
-// A-6 措辞（spec §9.1 A-6）：对外表述（docs/guide + skills + README*）不得宣称「产品已可判」；
-// 判据载体（spec/testcase/plan/PRD 验收行）、审计与台账必须引用原句，不计——口径见 gate-record §4.1
+// A-6 措辞（spec §9.1 A-6）：docs/prd + docs/guide + skills + README* 不得宣称「产品已可判」；
+// 判据载体（spec/testcase/plan）、审计与台账必须引用原句，不计——口径见 gate-record §4.1
 runCheck('a6-wording', 'common/checks/check-a6-wording.mjs', /^a6-wording ok/)
 // 基线变更说明门（spec §5「基线漂移无说明」）：baseline 相对 HEAD 有变更，就必须在 gate-record 写明该 id
 runCheck('baseline-note', 'common/checks/check-baseline-note.mjs', /^baseline-note ok/)

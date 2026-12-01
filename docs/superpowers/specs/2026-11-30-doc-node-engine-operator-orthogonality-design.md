@@ -446,7 +446,7 @@ type RefNamespace = 'trigger' | 'seat' | 'duty' | 'shared' | 'record'
 | A-3 | 同 `(domain, form, context)` 算子已删或已声明差异（附理由与冻结集） | `OP_DUPLICATE` 计数 | = 0 |
 | A-4 | rule / agent / skill 走同一个 `walk` | `Select-String -Path src/docgen -Pattern 'function walk\(' -Recurse` 命中数 | = 1 |
 | A-5 | 迁移期除已声明批次外产物逐字节不变 | `npm run agents:check`、`rules:check`、`agents:baseline:check`、`rules:baseline:check` | exit 0 |
-| A-6 | 「可判」边界显式：J1 齐、J2 未实现 | 每条 criterion 有 `positive`；对外表述（`docs/guide` / `skills` / 仓根 `README*`）无「产品已可判」表述（`npm run check` 的 `a6-wording` 段）；判据载体（本 spec / testcase / plan / PRD 验收行）、审计与台账须引用原句，不计入扫描（口径见 gate-record §4.1） | `a6-wording ok` |
+| A-6 | 「可判」边界显式：J1 齐、J2 未实现 | 每条 criterion 有 `positive`；`docs/prd` / `docs/guide` / `skills` / 仓根 `README*` 无「产品已可判」表述（`npm run check` 的 `a6-wording` 段）；判据载体（本 spec / testcase / plan）、审计与台账须引用原句，不计入扫描（口径见 gate-record §4.1） | `a6-wording ok` |
 
 ### 9.2 试点判据（PRD §7.6 D-1～D-5）
 
