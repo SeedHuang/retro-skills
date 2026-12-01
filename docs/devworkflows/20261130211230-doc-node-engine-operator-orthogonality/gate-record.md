@@ -2,17 +2,17 @@
 
 > 实例路径：`docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md`；格式源 `skills/dev-workflow/references/gate-record-template.md`（六列口径与上限以 `scripts/dev-workflow/checks/check-gate-record.mjs` 为准）。
 > spec = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md`；testcase = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design-testcase.md`；plan = `docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md`。
-> 状态：P4 按段迁移与 `schemaVersion=1` 分支退场已完成（§4），Task 14 技能资产同步（§4.1）与 Task 15 M0 收口（§4.2）已完成；①～⑤ 已于 2026-12-01 全部签字（②③ 审计、②→③ 审计、④ sdet、⑤ 用户；②～④ 由用户授权代填，签字人列已标注）。
+> 状态：P4 按段迁移与 `schemaVersion=1` 分支退场已完成（§4），Task 14 技能资产同步（§4.1）、Task 15 M0 收口（§4.2）、交付后收尾（§4.3）已完成；①～⑤ 于 2026-12-01 签字，其中 ②～④ 由 `reviewer-audit` / `senior-sdet` 独立复核后签署（发现与处置见 §5）。
 
 ## 出口签字表
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
 |---|---|---|---|---|---|
 | ① | 范围：文档节点引擎与算子正交（P1a 补语义 → P1b 正交 → P2 引擎旁路 → P3 双席试点 → P4 按段迁移）；动 `data/docgen/models/agents/jsons/`、`data/docgen/models/rules/jsons/`、`src/docgen/models/shared/`、`src/docgen/registry/`、`scripts/common/checks/`；不动 Markdown 序列化层与既有错误码语义；M0 已于 2026-12-01 签字 | `npm run check` 末行 `check 全部通过`；`node src/docgen/builders/cli.ts generate --kind agent --check` 实测 147 ms | 主 agent | 用户 | 已签（2026-12-01）—— 范围与总门已核 |
-| ② | 设计门：spec 定稿（2026-12-01 用户签字，状态行已改）、testcase 89 条（TC-01～TC-89）齐备、交付审计 Rev.7 结论 P0 = 0 / P1 = 0、M0 七条有结论 | `docs/reports/review/2026-11-30-doc-node-engine-operator-orthogonality/delivery-audit.md`（§14.5 复审结论「通过」）；`docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md:3` | 主 agent | 审计（用户授权代填） | 过 —— 设计三件定稿且审计清零 |
-| ②→③ | 计划门：plan 覆盖 Task 0～15 + 11A，每任务有 Files / Interfaces / Step / Expected / 回滚 / 承接；99 个步骤均带可跑命令与期望 | `docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md`；`npm run check:plans` 末行含 `[doc-node-engine-operator-orthogonality] 已完成（跳过判据）` | 主 agent | 审计（用户授权代填） | 过 —— 计划可执行且已登记清单 |
-| ③ | 实现门：P1a～P4 全阶段落地；`OPERATORS` 60 条、`LAYOUTS` 15 条、`schemaVersion=1` 分支已删；18 席与 5 条 rule 产物逐字节不变 | `npm run agents:gate` = `agents 18/18`；`npm run rules:gate` = `rules 5/5`；`npm run index:check` = `index ok（3 个家族 / 81 条）` | 主 agent | 审计（用户授权代填） | 过 —— 三席门与索引全绿 |
-| ④ | 质量门：单测全绿；结构门 7 个计数全 0；A-6 措辞门 ok；十类注入 10/10 先红后绿；回滚与产物回收演练成立 | `node scripts/common/checks/check-doc-nodes.mjs` → `7 个计数全 0`；`node scripts/common/checks/check-a6-wording.mjs` → `a6-wording ok（127 个文件）`；`docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md` §2.1 | 主 agent | sdet（用户授权代填） | 过 —— 判据可复算，负例先红 |
+| ② | 设计门：spec 已定稿（2026-12-01 签字）、testcase 89 条齐备、交付审计 Rev.7 P0 = 0 / P1 = 0、H-1～H-7 随 M0 生效 | `docs/reports/review/2026-11-30-doc-node-engine-operator-orthogonality/delivery-audit.md:582`（§14.5「通过」）；`docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md:12` | 主 agent | 审计（reviewer-audit 独立复核 2026-12-01） | 过 —— 三件定稿且审计清零 |
+| ②→③ | 计划门：17 个任务、99 步齐备；`deps` 有机器判据；`map` / `size` / `coverage` 因无附录 A / 无议会轮数 / 无 S# 阶段记 n/a | `node scripts/dev-workflow/checks/check-plan.mjs deps --plan docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md` 首行 `deps: cycle 0 dangling 0（nodes 16 / edges 13） => ok` | 主 agent | 审计（reviewer-audit 独立复核 2026-12-01） | 过 —— deps 真跑；三条 n/a 已声明 |
+| ③ | 实现门：`OPERATORS` 60 条、`LAYOUTS` 15 条、`schemaVersion=1` 分支已删；18 席与 5 条 rule 产物逐字节不变 | `npm run agents:gate` = `agents 18/18`；`npm run rules:gate` = `rules 5/5`；`npm run index:check` = `index ok（3 个家族 / 81 条）` | 主 agent | 审计（reviewer-audit 独立复核 2026-12-01） | 过 —— 三席门与索引全绿 |
+| ④ | 质量门：单测全绿；结构门 7 计数全 0；A-6 门收紧为「前置同分句限定」并补混合行负例；十类注入中 1 类走 CLI 端到端，余 9 类内存级（§5.3 R2） | `node --test scripts/common/checks/check-doc-nodes.test.mjs` → `pass 8`（含 CLI 端到端）；`node --test scripts/common/checks/check-a6-wording.test.mjs` → `pass 5` | 主 agent | sdet（senior-sdet 独立复核 2026-12-01） | 过（附残余风险 R1–R3，见 §5.3） |
 | ⑤ | 验收门：`npm run check` 全绿；`agents:gate` / `rules:gate` / `index:check` 全过；工作树 clean；无遗留未写代码或文档 | `npm run check` 末行 `check 全部通过`；`git status --short` 无输出 | 主 agent | 用户 | 过 —— 交付验收通过 |
 
 ## 1 基线（执行前实测）
@@ -112,3 +112,43 @@
 | 计划清单登记 | `docs/superpowers/plans/current.json` 增 `doc-node-engine-operator-orthogonality`（status = 已完成），`updatedAt` 改 2026-12-01 | `npm run check:plans` → 详情含 `[doc-node-engine-operator-orthogonality] 已完成（跳过判据）` |
 | 交接件 | `docs/handoffs/2026-12-01-doc-node-engine-operator-orthogonality-impl.md` 状态行改「已执行完毕」，P2-N9 行改「已处置为改」，文末加「收尾（2026-12-01）」节（总门 / P4 / 算子布局 / Task 14-15 / 只差签字） | 文件内锚点可读；`npm run check` 末行 `check 全部通过` |
 | spec 假设句 | `spec:12` 去掉「标『待签字』…签字前不是结论」，改为「M0 已于 2026-12-01 签字，故假设生效」 | 与 §13 表头口径一致（`spec:564`） |
+
+## 5 独立复核记录（2026-12-01）
+
+> 两个角色在独立上下文、只读条件下复核（`reviewer-audit` 与 `senior-sdet`），结论由主 agent 代录；本节只记「发现 → 处置」，不改 §1–§4 的实测。
+
+### 5.1 审计发现与处置
+
+| # | 发现 | 处置 |
+|---|---|---|
+| A1 | testcase 状态行仍写「待评审」（`docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design-testcase.md:7`） | 改「已定稿（随 M0 2026-12-01 签字）」 |
+| A2 | `layouts.ts:1` 自报「11 条布局」与实际 15 条漂移 | 删自报数字，改「布局注册表」 |
+| A3 | 审计报告被非本席改过（21 处表格列数）但无说明 | 追加 `delivery-audit.md` §15.1 格式修订说明（只补竖线、不改判定） |
+| A4 | P2-N9 仍记「未做」 | 处置为「改」；§14.4 加前向指针、§15.2 记终局 |
+| A5 | ② 行「M0 七条」无锚；②→③ 仅以「跳过判据」为证据 | ② 改锚 `design.md:12`；②→③ 直跑 `check-plan deps` 取首行（见签字表） |
+
+### 5.2 sdet 发现与处置
+
+| # | 发现 | 处置 |
+|---|---|---|
+| S1 | A-6 门行级判定可绕过：`产品层已可判（J1 夹具另议）` 会放行 | 收紧为「限定词须在触发词之前、同分句、≤12 字」，`J1` 按词边界；补 4 条负例（`check-a6-wording.test.mjs` pass 5） |
+| S2 | 十类注入无 CLI 端到端，「门整体失能」未覆盖 | `check-doc-nodes` 增 `--root`；新增 CLI 负例（夹具根注入 `layout:'ghost'` → exit 1、stderr 带 `UNKNOWN_LAYOUT:ghost`），`check-doc-nodes.test.mjs` pass 8 |
+| S3 | `current.json` 标「已完成」跳过四条计划判据 | 直跑 `check-plan deps`（ok）；`map` / `size` / `coverage` 结构不适用，已在签字表写明 |
+| S4 | ok 行只统计 7 个计数键，`UNKNOWN_VERSION` 不在内 | 不改口径：红由 exit code 与 stderr findings 兜底；验收以 exit 0 为准（残余风险 R4） |
+| S5 | 99 步一次性回填，条件性步骤口径与 §2.2（rule 5 条重签）矛盾 | plan 头部改为「条件成立已执行（Task 13 Step 3）/ 未触发的记『已判断、条件未触发』」 |
+| S6 | waiver 前缀匹配可吞 findings，且无负例 | 接受风险：`waivers.json` 为空、六字段与过期门常开；记入 R1 |
+
+### 5.3 残余风险（已知未消）
+
+| # | 风险 | 影响 | 现在靠什么兜 |
+|---|---|---|---|
+| R1 | `applyWaivers` 只做前缀匹配，一条 `id=UNKNOWN_NODE` 可吞全部同类 | 若有人登记，7 计数会假绿 | 清单为空 + `check-waivers` 六字段/过期门 + 审计抽查 |
+| R2 | 十类注入中 9 类仍是内存级（只验 `walk` / `scanDocNodes`，不验 CLI） | CLI 侧回归只有 `ghost` 一条 | 新增 CLI 端到端负例 + exit code 兜底 |
+| R3 | A-6 判据是「同分句 + 12 字窗口」近似 | 极近距的「先宣称后补限定」仍可能放行 | 4 条负例锁住已知写法；判据载体靠评审 |
+| R4 | ok 行只统计 7 个计数键，`UNKNOWN_VERSION` 等其余码不在计数里 | 「7 计数全 0」不等于零 finding | 红由 exit code 与 stderr findings 兜底；验收以 `exit 0` 为准 |
+
+### 5.4 确认轮（2026-12-01）
+
+- 审计：A1～A5 全部「满足」（复核锚 `testcase:7`、`layouts.ts:1`、`delivery-audit.md:605-622`、`render.ts:89`、`gate-record.md:12-13`）；② / ②→③ / ③ 最终结论均为 **过**，未满足 0 条。
+- sdet：S1～S6 全部「满足」；④ 最终结论 **过（附 R1–R3）**，残余风险接受。
+- 确认轮提出的两条非阻断建议：① PRD 判据措辞宽于实现（原写「凡写『可判』」，实现只认「已可判」连写）→ 已改 `docs/prd/20261130211230-doc-node-engine-operator-orthogonality/index.md:495` 为「凡写『已』+『可判』连写处」；② 给 R1 补「waiver id 不得是裸 finding 码前缀」负例 → **未做**，留在 R1 的风险描述里，等 daemon 化的豁免门再收。

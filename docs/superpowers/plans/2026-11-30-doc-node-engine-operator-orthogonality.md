@@ -11,7 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md`（下称 spec）
 **Testcase:** `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design-testcase.md`（89 条，下称 TC）
 
-> 状态：已完成（2026-12-01）。Task 0～15 与 11A 已执行完毕，99 个步骤按已完成回填；勾选依据见执行台账 `docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md` 的 §1（基线）、§2（十类注入与基线变更）、§3（回滚演练）、§4（P4 进度）、§4.1（Task 14）、§4.2（Task 15）。两处需要说明：① Task 13 的「skill 可判段落」按 PRD 20261112134234 判「不适用」（docgen 无 skill kind），理由在台账 §4；② 条件性步骤（如 Task 13 Step 3「若该段必须改文案」）按「已判断、条件未触发」回填。
+> 状态：已完成（2026-12-01）。Task 0～15 与 11A 已执行完毕，99 个步骤按已完成回填；勾选依据见执行台账 `docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md` 的 §1（基线）、§2（十类注入与基线变更）、§3（回滚演练）、§4（P4 进度）、§4.1（Task 14）、§4.2（Task 15）、§5（独立复核）。两处需要说明：① Task 13 的「skill 可判段落」按 PRD 20261112134234 判「不适用」（docgen 无 skill kind），理由在台账 §4；② 条件性步骤按实际结果回填——Task 13 Step 3 条件成立（5 条 rule 重签基线，见台账 §2.2），其余未触发的按「已判断、条件未触发」。
 
 ## 本轮边界（先读）
 

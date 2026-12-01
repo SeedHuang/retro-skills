@@ -575,7 +575,7 @@
 
 | # | 一句话 | 依据锚（原文子串） | 建议 / 影响 / 状态 |
 |---|---|---|---|
-| P2-N9 | 门侧 `scanDocNodes` 的 walk `vocab` 仍读顶层 `shared[t]`，未复用 `sharedTable` | plan:1552（`vocab: (t, k) => (shared[t] ?? {})[k] ?? k,`）、plan:1479（同类写法在测试夹具） | 建议：门侧也改调 `sharedTable`（该函数目前在 `render.ts`，需导出或移到 shared 层）；影响：门只取 findings 不渲染文本，当前无判据影响；状态：未做 |
+| P2-N9 | 门侧 `scanDocNodes` 的 walk `vocab` 仍读顶层 `shared[t]`，未复用 `sharedTable` | plan:1552（`vocab: (t, k) => (shared[t] ?? {})[k] ?? k,`）、plan:1479（同类写法在测试夹具） | 建议：门侧也改调 `sharedTable`（该函数目前在 `render.ts`，需导出或移到 shared 层）；影响：门只取 findings 不渲染文本，当前无判据影响；状态：未做（终局处置为「改」，见 §15.2） |
 
 ### 14.5 复审结论
 
@@ -601,3 +601,22 @@
 | 5 | 词表显示名 | `data/docgen/models/agents/jsons/_shared.json:1504`（`"tech-design": "技术方案",`）、`:1519`（`"qa": "测试视角",`）、`:1523`（`"speaker": "议长"`）、`:1362`（`"behavior-check": "行为核实"`） | `Select-String -Path data/docgen/models/agents/jsons/_shared.json -Pattern '"tech-design"\|"qa"\|"speaker"\|"behavior-check"'` |
 | 6 | detective 侧期望串 | plan:1891（`by: 'shared.schedules.speaker', do: 'shared.actions.behavior-check'`）、plan:1896（`assert.equal(text, '每轮答辩结束后由议长调度做行为核实', text)`） | `node --test src/docgen/infra/test/render-version.test.ts` |
 | 7 | testcase 未改（89 条） | testcase:131（`` \| TC-17 \| §9.2 D-1 \| ``）…testcase:135（`` \| TC-21 \| §9.2 D-5 \| ``） | 检索式 `^\| TC-\d\d \|` → 89 命中 |
+
+## 15 终局复核（2026-12-01）
+
+> 本节由审计角色实例（`reviewer-audit`，独立上下文、只读）复核后给出结论，主 agent 代录；不改 §1–§14 的历史判定。
+
+### 15.1 本文件的格式修订说明
+
+- 2026-12-01 开工首日，主 agent 为让 `npm run check` 转绿，修过本文件 21 处 markdown 表格列数（执行台账 §1 第 4 行有记）。只补竖线与单元格，未改任何 P0 / P1 / P2 的判定、锚点与结论。
+- 因此文件头「本席只写本文件、未修改 spec / PRD / 业务代码」是 Rev.7 时点的陈述；修订事实以本节为准。
+
+### 15.2 P2-N9 终局（已处置为「改」）
+
+- 处置：`sharedTable` 由 `src/docgen/infra/render.ts:89` 导出；`scripts/common/checks/check-doc-nodes.mjs:8` 引入，`:57` 与 `:67` 两处 walk 的 `vocab` 改调同一函数。
+- 结果：`check-doc-nodes ok（23 个模型 / 7 个计数全 0）`，findings 无变化。
+
+### 15.3 终局结论
+
+- P0 = 0、P1 = 0 不变；P2 未处置 = 0（P2-N9 已闭环）。
+- 本文件此后只作历史快照；执行期证据与 ①～⑤ 签字见 `docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md`。
