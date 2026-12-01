@@ -15,7 +15,7 @@ import { REPO } from '../lib/repo-root.mjs'
 const TABLES = ['vocab', 'actions', 'schedules', 'objectKinds', 'perspectives']
 
 /** 模型的实体/词表上下文：ref 与 term 校验都靠它（缺了会把合法 ref 判红） */
-export function refsOf(model, shared) {
+export function refsOf(model, shared, paramMode = 'legacy') {
   const paths = new Set()
   // `seat.*` 也属模型字段路径（frontmatter 段的 `fieldValue` 用 `seat.id` 这类路径）
   for (const k of Object.keys(model.seat ?? {})) paths.add(`seat.${k}`)
@@ -37,10 +37,11 @@ export function refsOf(model, shared) {
     record: new Set(Object.keys(model.records ?? {})),
     shared: sharedIdx,
     vocabSet: vocab,
+    paramMode,
   }
 }
 
-export function scanDocNodes(model, shared = {}) {
+export function scanDocNodes(model, shared = {}, paramMode = 'legacy') {
   const out = []
   // v1 分支已删（P4 收口）：席模型必须显式 `schemaVersion: 2`，缺省按 1 报（与渲染侧同口径）
   const ver = model.schemaVersion ?? (model.seat ? 1 : undefined)
@@ -55,17 +56,17 @@ export function scanDocNodes(model, shared = {}) {
         knownOp: (id) => !!OPERATORS[id],
         opSchema: (id) => OPERATORS[id]?.args,
         vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
-        refs: refsOf(model, shared),
+        refs: refsOf(model, shared, paramMode),
       }).findings)
     }
   }
   // P4 段节点树：每个段树各自走一次 walk（存在性分流，与渲染侧同一套 ctx）
-  for (const [name, tree] of Object.entries(model.sections ?? {})) {
+  for (const [, tree] of Object.entries(model.sections ?? {})) {
     out.push(...walk([tree], {
       knownOp: (id) => !!OPERATORS[id],
       opSchema: (id) => OPERATORS[id]?.args,
       vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
-      refs: refsOf(model, shared),
+      refs: refsOf(model, shared, paramMode),
     }).findings)
   }
   out.push(...assertKnownOps(model, { strictCoverage: true }))
@@ -107,14 +108,28 @@ function modelsOf(root) {
 const sharedOf = (root) =>
   JSON.parse(readFileSync(join(root, 'data', 'docgen', 'models', 'agents', 'jsons', '_shared.json'), 'utf8'))
 
+/**
+ * 参数模式（spec §5.1）：`data/docgen/schema/doc-node.json` 的 `paramMode` 必须存在且为 legacy / strict。
+ * 文件缺失、字段缺失、值非法一律红——不允许「字段名拼错就静默走旧模式」。
+ */
+export function paramModeOf(root) {
+  const p = join(root, 'data', 'docgen', 'schema', 'doc-node.json')
+  let cfg
+  try { cfg = JSON.parse(readFileSync(p, 'utf8')) } catch { throw new Error('BAD_ARG:doc-node.paramMode') }
+  const m = cfg?.paramMode
+  if (m !== 'legacy' && m !== 'strict') throw new Error('BAD_ARG:doc-node.paramMode')
+  return m
+}
+
 /** 跑全量或单席；豁免按席生效 */
 export function run(root = REPO, only = null) {
+  const paramMode = paramModeOf(root)
   const shared = sharedOf(root)
   const waivers = loadWaivers(root) ?? []
   const models = modelsOf(root)
     .filter((m) => !only || m.id === only)
-    .map((m) => ({ name: m.id, findings: applyWaivers(scanDocNodes(m.model, shared), waivers, { file: m.file }) }))
-  return { models, text: summarize(models, only) }
+    .map((m) => ({ name: m.id, findings: applyWaivers(scanDocNodes(m.model, shared, paramMode), waivers, { file: m.file }) }))
+  return { models, text: summarize(models, only), paramMode }
 }
 
 if (isMainModule(import.meta.url)) {

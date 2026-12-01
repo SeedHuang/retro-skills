@@ -8,6 +8,35 @@ import { join } from 'node:path'
 import { scanDocNodes, summarize, refsOf } from './check-doc-nodes.mjs'
 import { walk } from '../../../src/docgen/models/shared/walk.ts'
 
+/** 夹具根的参数模式档：缺它时门必红（`BAD_ARG:doc-node.paramMode`），故每个临时根都要写 */
+const writeSchema = (root, paramMode = 'legacy') => {
+  mkdirSync(join(root, 'data/docgen/schema'), { recursive: true })
+  writeFileSync(join(root, 'data/docgen/schema/doc-node.json'), JSON.stringify({ paramMode }))
+}
+
+test('doc-node.json 缺失 → exit 1 且 BAD_ARG:doc-node.paramMode', () => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-nodes-'))
+  try {
+    const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stderr, /BAD_ARG:doc-node\.paramMode/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('paramMode 非法值 → exit 1 且 BAD_ARG:doc-node.paramMode', () => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-nodes-'))
+  try {
+    writeSchema(root, 'loose')
+    const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stderr, /BAD_ARG:doc-node\.paramMode/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('ok 行含全部计数键且逐项为 0（干净模型）', () => {
   const out = summarize([{ name: 'probe', findings: [] }])
   assert.match(out, /^check-doc-nodes ok（1 个模型 \/ NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0 UNKNOWN_VERSION=0 BAD_OP_NODE=0 DEPTH_EXCEEDED=0）$/)
@@ -53,6 +82,7 @@ test('CLI 端到端：opNode 位放非算子对象 → exit 1 且 stderr 带 BAD
   try {
     const jsons = join(root, 'data/docgen/models/agents/jsons')
     mkdirSync(join(jsons, 'badnode'), { recursive: true })
+    writeSchema(root)
     writeFileSync(join(jsons, '_shared.json'), '{}')
     writeFileSync(join(jsons, 'badnode/index.json'), JSON.stringify({
       schemaVersion: 2,
@@ -71,6 +101,7 @@ test('CLI 端到端：干净夹具 → exit 0，ok 行含两个新计数键（�
   try {
     const jsons = join(root, 'data/docgen/models/agents/jsons')
     mkdirSync(join(jsons, 'clean'), { recursive: true })
+    writeSchema(root)
     writeFileSync(join(jsons, '_shared.json'), '{}')
     writeFileSync(join(jsons, 'clean/index.json'), JSON.stringify({ schemaVersion: 2, seat: { description: { layout: 'sentence', children: [] } } }))
     const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
@@ -93,6 +124,7 @@ test('CLI 端到端：夹具根上注入未登记布局 → exit 1 且 stderr �
   try {
     const jsons = join(root, 'data/docgen/models/agents/jsons')
     mkdirSync(join(jsons, 'ghost'), { recursive: true })
+    writeSchema(root)
     writeFileSync(join(jsons, '_shared.json'), '{}')
     writeFileSync(join(jsons, 'ghost/index.json'), JSON.stringify({ schemaVersion: 2, seat: { description: { layout: 'ghost' } } }))
     const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
@@ -121,6 +153,7 @@ test('CLI 端到端：七类模型级失败面同批注入 → stderr 逐条命�
   try {
     const jsons = join(root, 'data/docgen/models/agents/jsons')
     mkdirSync(jsons, { recursive: true })
+    writeSchema(root)
     writeFileSync(join(jsons, '_shared.json'), '{}')
     for (const [id, model] of Object.entries(FIXTURES)) {
       mkdirSync(join(jsons, id), { recursive: true })

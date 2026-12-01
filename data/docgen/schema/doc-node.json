@@ -1,0 +1,6 @@
+{
+  "paramMode": "legacy",
+  "nodeKinds": ["layout", "op"],
+  "paramClasses": ["literal", "ref", "term", "opNode"],
+  "note": "只描述形状，不含任何算子 id；算子清单由 output/registry/index.json 提供"
+}
