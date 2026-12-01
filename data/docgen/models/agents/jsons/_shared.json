@@ -280,6 +280,10 @@
     "moment": {
       "end": "结束"
     },
+    "quantifier": {
+      "items": "项",
+      "path": "文件"
+    },
     "repeat": {
       "per-round": "每轮"
     },

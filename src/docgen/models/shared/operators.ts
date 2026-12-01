@@ -126,7 +126,7 @@ const RULE_TABLE: Record<string, OpSpec> = {
   lte: ruleOp('lte', { kind: 'judge', domain: 'scalar', form: 'lte', context: 'value', args: { value: { type: 'number', required: true } } },
     (a) => `<= ${a.value}`, (v, a) => cmp(v, a, (n, x) => n <= x)),
   countEq: ruleOp('countEq', { kind: 'judge', domain: 'array', form: 'countEq', context: 'value', args: { value: { type: 'number', required: true } } },
-    (a) => `计数等于 ${a.value}`, (v, a) => cmp(v, a, (n, x) => n === x)),
+    (a) => `数量等于 ${a.value}`, (v, a) => cmp(v, a, (n, x) => n === x)),
   includesAll: ruleOp('includesAll', {
     kind: 'judge', domain: 'array', form: 'includesAll', context: 'value',
     args: { values: { type: 'string[]', required: true } },
@@ -180,7 +180,6 @@ export interface Observable {
   right?: string
   value?: number | string
   by?: string
-  byLabel?: string
   carries?: string
   hint?: string
   pattern?: string
@@ -193,6 +192,8 @@ export interface AgentOpCtx {
   fieldLabel: (rec: string, f?: string) => string | undefined
   recLabel: (id: string) => string
   renderObs: (o: Observable) => string
+  /** 展示词表（`vocab.quantifier` 等）：量词一律从这里取，不写死在算子源码里 */
+  vocab: (table: string, key: string) => string
 }
 
 /** agent 算子：既是渲染函数（`AGENT_OPS[id](o, ctx)` 调用面不变），又带登记字段 */
@@ -310,12 +311,12 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     kind: 'judge', domain: 'array', form: 'countGte', context: 'record',
     args: { ...OF_REF, value: { type: 'number', required: true } },
     judge: (v, a) => Array.isArray(v) && v.length >= Number(a.value),
-  }, (o, c) => cn(c.recLabel(o.ofRef), ` 计数 ≥ ${o.value}`)),
+  }, (o, c) => cn(c.recLabel(o.ofRef), ` ${c.vocab('quantifier', 'items')} ≥ ${o.value}`)),
   distinctGte: agentOp('distinctGte', {
     kind: 'judge', domain: 'array', form: 'distinctGte', context: 'record',
-    args: { ...OF_REF, value: { type: 'number', required: true }, by: { type: 'string', required: true }, byLabel: { type: 'string' } },
+    args: { ...OF_REF, value: { type: 'number', required: true }, by: { type: 'string', required: true } },
     judge: (v, a) => new Set((v as Record<string, unknown>[]).map((x) => x[String(a.by)])).size >= Number(a.value),
-  }, (o, c) => cn(c.recLabel(o.ofRef), ` 来自 ≥ ${o.value} 个不同${o.byLabel || o.by}`)),
+  }, (o, c) => cn(c.recLabel(o.ofRef), ` 来自 ≥ ${o.value} 个不同${c.vocab('quantifier', String(o.by))}`)),
   whenEq: agentOp('whenEq', {
     kind: 'judge', domain: 'record', form: 'whenEq', context: 'flow',
     args: withField({ value: { type: 'literal' }, then: { type: 'opNode' } }),
