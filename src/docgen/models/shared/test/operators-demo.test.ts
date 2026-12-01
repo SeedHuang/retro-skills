@@ -1,0 +1,28 @@
+// P3 试点算子（spec §7.3 / Task 11A）：3 条 text + 2 条 judge，登记后正交门仍绿
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { OPERATORS, assertOrthogonal } from '../operators.ts'
+import { fingerprintOf } from '../operator-cases.ts'
+
+const CASES = Object.fromEntries(
+  Object.values(OPERATORS).filter((o) => o.equivalentTo)
+    .map((o) => [o.equivalentTo!.cases, { fingerprint: fingerprintOf([]), cases: [] }]),
+)
+
+test('试点算子 5 条已登记且不破坏正交', () => {
+  for (const id of ['timingPhrase', 'dispatch', 'dispatchReview', 'workKind', 'reviewKind']) {
+    assert.ok(OPERATORS[id], id)
+  }
+  assert.equal(Object.keys(OPERATORS).length, 41)
+  assert.deepEqual(assertOrthogonal(OPERATORS, CASES), [])
+})
+
+test('text 三条有枚举理由；judge 两条可判且判定体不同', () => {
+  for (const id of ['timingPhrase', 'dispatch', 'dispatchReview']) {
+    assert.equal(OPERATORS[id].kind, 'text')
+    assert.ok(OPERATORS[id].textReason, id)
+  }
+  assert.equal(OPERATORS.workKind.judge!('code-edit', { kind: 'code-edit' }), true)
+  assert.equal(OPERATORS.reviewKind.judge!('readonly', {}), true)
+  assert.equal(OPERATORS.reviewKind.judge!('executable', {}), false)
+})

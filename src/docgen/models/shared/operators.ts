@@ -354,21 +354,95 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)}存在`),
 }
 
+// ── P3 试点算子（spec §7.3 / Task 11A）：布局/句子位的 text 与两条标量 judge ──
+
+/** 试点算子的出句上下文：由 `infra/render.ts` 的 `opRenderOf` 注入 */
+interface PilotCtx { resolve: (p: string) => unknown; vocab: (t: string, k: string) => string; label: (kind: string, id: string) => string }
+
+/** 句子位算子：无判定（`textReason` 必填），只负责把模型字段拼成一句中文 */
+export interface TextOpSpec {
+  id: string
+  kind: OpKind
+  domain: OpDomain
+  form: string
+  context: OpContext
+  args: ArgSchema
+  family: OpFamily
+  equivalentTo?: OpEquivalence
+  judge?: AgentJudge
+  render: (a: Record<string, unknown>, ctx: unknown) => string
+  textReason?: TextReason
+}
+
+const PILOT_TABLE: Record<string, TextOpSpec> = {
+  timingPhrase: {
+    id: 'timingPhrase', kind: 'text', domain: 'record', form: 'timing', context: 'record',
+    family: 'agent',
+    args: { timing: { type: 'path', required: true } }, // trigger.timing 这类模型字段路径
+    textReason: 'formatting-only',
+    render: (o, c) => {
+      const ctx = c as PilotCtx
+      const t = ctx.resolve(String(o.timing)) as { repeat: string; scene: string; moment: string }
+      return `${ctx.vocab('repeat', t.repeat)}${ctx.vocab('scenes', t.scene)}${ctx.vocab('moment', t.moment)}后`
+    },
+  },
+  dispatch: {
+    id: 'dispatch', kind: 'text', domain: 'record', form: 'dispatch', context: 'record',
+    family: 'agent',
+    args: { by: { type: 'ref', namespace: 'shared', required: true }, do: { type: 'ref', namespace: 'shared', required: true } },
+    textReason: 'formatting-only',
+    render: (o, c) => {
+      const ctx = c as PilotCtx
+      return `由${ctx.label('schedules', String(o.by))}调度做${ctx.label('actions', String(o.do))}`
+    },
+  },
+  dispatchReview: {
+    id: 'dispatchReview', kind: 'text', domain: 'record', form: 'dispatchReview', context: 'record',
+    family: 'agent',
+    args: {
+      by: { type: 'ref', namespace: 'shared', required: true },
+      objects: { type: 'path', required: true }, // trigger.objects
+      perspective: { type: 'path', required: true }, // trigger.perspective
+    },
+    textReason: 'formatting-only',
+    render: (o, c) => {
+      const ctx = c as PilotCtx
+      const objs = (ctx.resolve(String(o.objects)) as string[]).map((x) => ctx.label('objectKinds', x)).join('、')
+      const pre = /^[A-Za-z0-9]/.test(objs) ? ' ' : ''
+      return `当${ctx.label('schedules', String(o.by))}调度对${pre}${objs}做${ctx.label('perspectives', String(ctx.resolve(String(o.perspective))))}评审`
+    },
+  },
+  workKind: {
+    id: 'workKind', kind: 'judge', domain: 'scalar', form: 'workKind', context: 'value',
+    family: 'agent',
+    args: { kind: { type: 'enum', of: ['code-edit', 'write-spec', 'readonly'], required: true } },
+    judge: (v, a) => v === a.kind,
+    render: () => '工作类型',
+  },
+  reviewKind: {
+    id: 'reviewKind', kind: 'judge', domain: 'scalar', form: 'reviewKind', context: 'value',
+    family: 'agent',
+    args: {}, // 只判「是否只读评审」，不带比较值
+    judge: (v) => v === 'readonly',
+    render: () => '只读评审',
+  },
+}
+
 // ── 单表与派生视图（spec §8.3 / §9.3 P1b-E1） ──
 
 /** 两侧条目的联合面：门只读两侧共有的登记字段 */
-export type OpEntry = OpSpec | AgentOpSpec
+export type OpEntry = OpSpec | AgentOpSpec | TextOpSpec
 
 /** 唯一算子表：`eq` 标 `both`，其余各归一族 */
-export const OPERATORS: Record<string, OpEntry> = { ...RULE_TABLE, ...AGENT_TABLE }
+export const OPERATORS: Record<string, OpEntry> = { ...RULE_TABLE, ...AGENT_TABLE, ...PILOT_TABLE }
 
 const pickOps = <T>(f: (o: OpEntry) => boolean): Record<string, T> =>
   Object.fromEntries(Object.entries(OPERATORS).filter(([, o]) => f(o))) as Record<string, T>
 
 /** rule 侧视图：同一批对象（`RULE_OPS[k] === OPERATORS[k]`），导出名与调用面不变 */
-export const RULE_OPS = pickOps<OpSpec>((o) => o.family !== 'agent')
-/** agent 侧渲染视图：22 条 agent 算子，保持可调用（`AGENT_OPS[id](o, ctx)`）；`eq` 等 rule 算子不进渲染面 */
-export const AGENT_OPS = pickOps<AgentOpSpec>((o) => o.family === 'agent')
+export const RULE_OPS = pickOps<OpSpec>((o) => o.family !== 'agent' && o.kind === 'judge')
+/** agent 侧渲染视图：22 条 agent 算子，保持可调用（`AGENT_OPS[id](o, ctx)`）；试点 text 不进渲染面 */
+export const AGENT_OPS = pickOps<AgentOpSpec>((o) => o.family === 'agent' && o.kind === 'judge' && typeof o === 'function')
 
 /** 算子 id 的联合类型（新增算子后自动收进来） */
 export type RuleOpId = keyof typeof RULE_OPS

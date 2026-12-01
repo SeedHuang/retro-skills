@@ -1089,5 +1089,51 @@
         "expect": false
       }
     ]
+  },
+  "workKind": {
+    "fingerprint": "sha256:2d677cc6c703120a",
+    "cases": [
+      {
+        "value": "code-edit",
+        "args": {
+          "kind": "code-edit"
+        },
+        "expect": true
+      },
+      {
+        "value": "readonly",
+        "args": {
+          "kind": "code-edit"
+        },
+        "expect": false
+      },
+      {
+        "value": "write-spec",
+        "args": {
+          "kind": "write-spec"
+        },
+        "expect": true
+      }
+    ]
+  },
+  "reviewKind": {
+    "fingerprint": "sha256:6349bc927b8523c0",
+    "cases": [
+      {
+        "value": "readonly",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "executable",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "code-edit",
+        "args": {},
+        "expect": false
+      }
+    ]
   }
 }

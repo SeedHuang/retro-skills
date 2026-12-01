@@ -1,4 +1,4 @@
-// spec §8.3 P1b：单一算子表 36 条字段齐备、枚举合法、判定面可判
+// spec §8.3 P1b + Task 11A：单一算子表 41 条（36 + 试点 5）字段齐备、枚举合法、判定面可判
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { OPERATORS } from '../operators.ts'
@@ -8,9 +8,9 @@ const DOMAINS = ['scalar', 'array', 'record', 'command']
 const CONTEXTS = ['value', 'record', 'flow']
 const TEXT_REASONS = ['no-input', 'no-truth-source', 'formatting-only']
 
-test('P1b：36 个算子字段齐备且枚举合法', () => {
+test('P1b：41 个算子字段齐备且枚举合法', () => {
   const all = Object.values(OPERATORS)
-  assert.equal(all.length, 36)
+  assert.equal(all.length, 41)
   for (const o of all) {
     assert.ok(KINDS.includes(o.kind), o.id)
     assert.ok(DOMAINS.includes(o.domain), o.id)

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
-import { RULE_OPS, AGENT_OPS } from '../../../src/docgen/models/shared/operators.ts'
+import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
 import { REPO } from '../lib/repo-root.mjs'
 
 export const CASES_PATH = join(REPO, 'data', 'docgen', 'registry', 'operator-cases.json')
@@ -15,8 +15,8 @@ export const fingerprintOf = (cases) =>
 export function freezeAll() {
   const prev = JSON.parse(readFileSync(CASES_PATH, 'utf8'))
   const out = {}
-  // 合并顺序与门一致：同 id 时 agent 侧优先（`countGte`，Task 8 删 rule 侧）
-  const specs = { ...RULE_OPS, ...AGENT_OPS }
+  // 单一算子表：含试点 text / judge；未登记的 id 不会出现在这里
+  const specs = OPERATORS
   for (const [id, spec] of Object.entries(specs)) {
     if (spec.kind !== 'judge') continue
     const cases = prev[id]?.cases
