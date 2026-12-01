@@ -367,6 +367,11 @@ interface PilotCtx {
   tools?: () => string[]
   /** 本席清单整表（表头 + 分隔行 + 数据行）；由 `sections.ts` 的段实现注入 */
   checklistTable?: () => string
+  /** 禁止项 / 产出项（每行一项，`- ` 由 `bullets` 布局给） */
+  neverItems?: () => string[]
+  outputsItems?: () => string[]
+  /** 输出格式段的正文（必填字段表 + 校验列表） */
+  outputFormatBody?: () => string
 }
 
 /** 句子位算子：无判定（`textReason` 必填），只负责把模型字段拼成一句中文 */
@@ -465,6 +470,28 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: {},
     textReason: 'formatting-only',
     render: (_o, c) => (c as PilotCtx).checklistTable?.() ?? '',
+  },
+  // ── 列表类段（P4 第三段）：每行一项，前缀由 `bullets` 布局给 ──
+  neverItems: {
+    id: 'neverItems', kind: 'text', domain: 'array', form: 'neverItems', context: 'record',
+    family: 'agent',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => ((c as PilotCtx).neverItems?.() ?? []).join('\n'),
+  },
+  outputsItems: {
+    id: 'outputsItems', kind: 'text', domain: 'array', form: 'outputsItems', context: 'record',
+    family: 'agent',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => ((c as PilotCtx).outputsItems?.() ?? []).join('\n'),
+  },
+  outputFormatBody: {
+    id: 'outputFormatBody', kind: 'text', domain: 'record', form: 'outputFormatBody', context: 'record',
+    family: 'agent',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).outputFormatBody?.() ?? '',
   },
 }
 

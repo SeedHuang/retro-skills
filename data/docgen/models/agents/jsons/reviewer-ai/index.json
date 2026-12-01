@@ -842,6 +842,57 @@
           ]
         }
       ]
+    },
+    "never": {
+      "layout": "section",
+      "props": {
+        "title": "禁止",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "neverItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputs": {
+      "layout": "section",
+      "props": {
+        "title": "产出",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "outputsItems"
+            }
+          ]
+        }
+      ]
+    },
+    "outputFormat": {
+      "layout": "section",
+      "props": {
+        "title": "输出格式",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "outputFormatBody"
+            }
+          ]
+        }
+      ]
     }
   }
 }

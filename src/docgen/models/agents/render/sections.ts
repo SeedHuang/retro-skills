@@ -402,6 +402,43 @@ function checklistTableOf(M: ModelView, h: Helpers) {
   return { headers, rows }
 }
 
+/** 禁止项（每行一项，`- ` 由布局给） */
+function neverItemsOf(M: ModelView, h: Helpers): string[] {
+  const items: string[] = []
+  let n = 0
+  for (const rule of M.never ?? []) {
+    for (const target of rule.targets) {
+      n += 1
+      items.push(`${n}｜${h.renderRule({ ...rule, targets: [target] }, false)}（针对${M.vocab.object[target.object]}）；出现即违反。`)
+    }
+  }
+  return items
+}
+
+/** 产出项（每行一项，`- ` 由布局给） */
+function outputsItemsOf(M: ModelView, h: Helpers): string[] {
+  const out = M.outputs.items.map((o) => {
+    const tpl = M.templates[o.template]
+    return `${o.phase}：按 \`${tpl.skill}\` 技能的${tpl.label}${M.enums.action.labels[o.action]}，写回 \`${h.F[o.artifact].path}\``
+  })
+  out.push(`字段名只用 ${M.outputKeys.join(' / ')}；自造键不合规`)
+  return out
+}
+
+function outputFormatFieldLines(o: OutputFormatView): string[] {
+  return tableLines({ headers: ['#', '字段'], rows: o.requiredFields.map((f, i) => [String(i + 1), f.label]) })
+}
+
+function outputFormatCheckLines(M: ModelView, h: Helpers): string[] {
+  return (M.outputFormat?.checks || []).map((c) => `- ${h.renderObs(c.observable)}`)
+}
+
+/** 输出格式段正文（标题由 `section` 布局给） */
+function outputFormatBodyOf(M: ModelView, h: Helpers): string {
+  const o = M.outputFormat!
+  return ['必填字段：', '', ...outputFormatFieldLines(o), '', '校验：', '', ...outputFormatCheckLines(M, h)].join('\n')
+}
+
 export const sections = {
   frontmatter(M: ModelView, shared: SharedView, h: Helpers) {
     // P4 第一段：模型带 `sections.frontmatter` 节点树时走 walk（按存在性分流，不读 schemaVersion）
@@ -464,15 +501,13 @@ export const sections = {
 
   never(M: ModelView, shared: SharedView, h: Helpers) {
     if (!M.never?.length) return []
-    const items = []
-    let n = 0
-    for (const rule of M.never) {
-      for (const target of rule.targets) {
-        n += 1
-        items.push(`${n}｜${h.renderRule({ ...rule, targets: [target] }, false)}（针对${M.vocab.object[target.object]}）；出现即违反。`)
-      }
+    const tree = M.sections?.never
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never, { neverItems: () => neverItemsOf(M, h) })
+      // `never` 属 BLOCK_SECTIONS：必须返回 Block[]
+      return [raw(text.split('\n')), blank()]
     }
-    return [h2('禁止'), bullets(items), blank()]
+    return [h2('禁止'), bullets(neverItemsOf(M, h)), blank()]
   },
 
   conflict(M: ModelView, shared: SharedView, h: Helpers) {
@@ -502,20 +537,23 @@ export const sections = {
   outputFormat(M: ModelView, shared: SharedView, h: Helpers) {
     const o = M.outputFormat
     if (!o) return []
-    const fieldHeaders = ['#', '字段']
-    const fieldRows = o.requiredFields.map((f, i) => [String(i + 1), f.label])
-    const fieldLines = tableLines({ headers: fieldHeaders, rows: fieldRows })
-    const checkLines = (o.checks || []).map((c) => `- ${h.renderObs(c.observable)}`)
-    return [`## ${o.title}`, '必填字段：', '', ...fieldLines, '', '校验：', '', ...checkLines, '']
+    const tree = M.sections?.outputFormat
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never, { outputFormatBody: () => outputFormatBodyOf(M, h) })
+      return [...text.split('\n'), '']
+    }
+    return [`## ${o.title}`, '必填字段：', '', ...outputFormatFieldLines(o), '', '校验：', '', ...outputFormatCheckLines(M, h), '']
   },
   outputs(M: ModelView, shared: SharedView, h: Helpers) {
     if (!M.outputs.items.length) return []
-    const out = ['## 产出']
-    for (const o of M.outputs.items) {
-      const tpl = M.templates[o.template]
-      out.push(`- ${o.phase}：按 \`${tpl.skill}\` 技能的${tpl.label}${M.enums.action.labels[o.action]}，写回 \`${h.F[o.artifact].path}\``)
+    const tree = M.sections?.outputs
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never, { outputsItems: () => outputsItemsOf(M, h) })
+      return [...text.split('\n'), '']
     }
-    out.push(`- 字段名只用 ${M.outputKeys.join(' / ')}；自造键不合规`, '')
+    const out = ['## 产出']
+    for (const line of outputsItemsOf(M, h)) out.push(`- ${line}`)
+    out.push('')
     return out
   },
 

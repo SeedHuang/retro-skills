@@ -1,7 +1,7 @@
 // spec §7.2：11 条布局的登记（子节点白名单 + render）。布局只负责「怎么摆」，判定在 judge。
 import type { ArgSchema } from './args.ts'
 
-export type LayoutId = 'doc' | 'section' | 'para' | 'list' | 'table' | 'row'
+export type LayoutId = 'doc' | 'section' | 'para' | 'list' | 'bullets' | 'table' | 'row'
   | 'cell' | 'frontmatter' | 'term' | 'sentence' | 'not-for'
 export type DocNode = LayoutNode | OpNode
 export interface LayoutNode { layout: LayoutId; props?: Record<string, unknown>; children?: DocNode[] }
@@ -14,7 +14,7 @@ export interface LayoutSpec {
 }
 
 const INLINE: readonly LayoutId[] = ['term', 'sentence']
-const BLOCK: readonly LayoutId[] = ['section', 'para', 'list', 'table', 'frontmatter', 'not-for']
+const BLOCK: readonly LayoutId[] = ['section', 'para', 'list', 'bullets', 'table', 'frontmatter', 'not-for']
 export const CHILD_RULES = { INLINE, BLOCK }
 
 export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
@@ -27,6 +27,11 @@ export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
   },
   para: { id: 'para', props: {}, children: 'inline', render: (c) => c.join('') },
   list: { id: 'list', props: {}, children: 'each', render: (c) => c.map((x) => `- ${x}`).join('\n') },
+  // 动态条数的列表：子节点给一段「每行一项」的文本，前缀仍由布局给（`list` 需要逐项节点，数据无法枚举）
+  bullets: {
+    id: 'bullets', props: {}, children: 'inline',
+    render: (c) => c.join('').split('\n').filter((x) => x.trim() !== '').map((x) => `- ${x}`).join('\n'),
+  },
   table: {
     id: 'table', props: { headers: { type: 'term[]', required: true } }, children: { only: ['row'] },
     render: (rows, p) => {
