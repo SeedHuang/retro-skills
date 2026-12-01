@@ -2,13 +2,13 @@
 
 > 实例路径：`docs/devworkflows/20261130211230-doc-node-engine-operator-orthogonality/gate-record.md`；格式源 `skills/dev-workflow/references/gate-record-template.md`（六列口径与上限以 `scripts/dev-workflow/checks/check-gate-record.mjs` 为准）。
 > spec = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design.md`；testcase = `docs/superpowers/specs/2026-11-30-doc-node-engine-operator-orthogonality-design-testcase.md`；plan = `docs/superpowers/plans/2026-11-30-doc-node-engine-operator-orthogonality.md`。
-> 状态：执行轮开工，① 已建，②～⑤ 随任务收口补行；本表不预填结论。
+> 状态：执行轮已收口（P3 出口；P4 延期见 §4），① 已签，②～⑤ 未启动；本表不预填结论。
 
 ## 出口签字表
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
 |---|---|---|---|---|---|
-| ① | 范围：文档节点引擎与算子正交（P1a 补语义 → P1b 正交 → P2 引擎旁路 → P3 双席试点 → P4 按段迁移）；动 `data/docgen/models/agents/jsons/`、`data/docgen/models/rules/jsons/`、`src/docgen/models/shared/`、`src/docgen/registry/`、`scripts/common/checks/`；不动 Markdown 序列化层与既有错误码语义；M0 已于 2026-12-01 签字 | `npm run check` 末行 `check 全部通过`；`node src/docgen/builders/cli.ts generate --kind agent --check` 实测 147 ms | 主 agent | 用户 | 待签 —— 范围与总门已核，待用户确认 |
+| ① | 范围：文档节点引擎与算子正交（P1a 补语义 → P1b 正交 → P2 引擎旁路 → P3 双席试点 → P4 按段迁移）；动 `data/docgen/models/agents/jsons/`、`data/docgen/models/rules/jsons/`、`src/docgen/models/shared/`、`src/docgen/registry/`、`scripts/common/checks/`；不动 Markdown 序列化层与既有错误码语义；M0 已于 2026-12-01 签字 | `npm run check` 末行 `check 全部通过`；`node src/docgen/builders/cli.ts generate --kind agent --check` 实测 147 ms | 主 agent | 用户 | 已签（2026-12-01）—— 范围与总门已核 |
 
 ## 1 基线（执行前实测）
 
