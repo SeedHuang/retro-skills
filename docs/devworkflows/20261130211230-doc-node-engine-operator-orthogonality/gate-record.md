@@ -60,4 +60,5 @@
 按用户裁定（2026-12-01）分两段推进：
 
 - 已完成（2026-12-01）：**frontmatter 段**迁到节点树。18 席 `sections.frontmatter` = `layout: frontmatter` + 3 个取值算子（`fieldValue` / `seatDescription` / `toolsList`）；段实现按「模型是否带 `sections.<段>`」分流（不读 `schemaVersion`，保持 §5.1 的唯一版本分流点）；`npm run agents:check` 末行 `baseline 19/19`（19 件产物逐字节不变），性能 147–159 ms（阈值 221 ms）。
-- 未开始：表格类段（本席清单）、列表类段（禁止/校验/产出）、escalation、rule 可判段、skill 判据/流程/触发段，以及最后删 `schemaVersion=1` 分支。原因：这些段目前由各段函数从类型化字段即时拼装，迁到节点树等于逐段设计节点模型并新增组件，属独立改造；按段提交、每段以逐字节门收口。
+- 已完成（2026-12-01）：**表格类段（本席清单）**迁到节点树。18 席 `sections.checklist` = `layout: section`（`gap:'none'`）+ `para` + 段级算子 `checklistTable`；表头与行内容仍由 `checklist` / `checkCriteria` 派生，结构（标题、列头、空行策略）由数据与布局决定；`_shared.json` 增 `vocab.sectionTitles`；`baseline 19/19`、性能 145–149 ms。
+- 未开始：列表类段（禁止/校验/产出）、escalation、rule 可判段、skill 判据/流程/触发段，以及最后删 `schemaVersion=1` 分支。按段提交、每段以逐字节门收口。

@@ -24,6 +24,10 @@ export function refsOf(model, shared) {
   for (const t of TABLES) {
     for (const k of Object.keys(shared[t] ?? {})) { sharedIdx.set(`${t}.${k}`, true); vocab.add(k) }
   }
+  // `shared.vocab` 的子表（moment / repeat / sectionTitles…）的键也是合法词表 id（`term` 用）
+  for (const table of Object.values(shared.vocab ?? {})) {
+    for (const k of Object.keys(table ?? {})) vocab.add(k)
+  }
   return {
     paths,
     seat: new Set(Object.keys(SEATS)),

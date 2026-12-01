@@ -14,7 +14,7 @@
 
 ## 算子注册表
 
-- 单一表 `OPERATORS` 41 条：rule 14 + agent 22 + P3 试点 5（3 条 `kind:'text'`、2 条 `kind:'judge'`）；`eq` 标 `family: 'both'`
+- 单一表 `OPERATORS` 45 条：rule 14 + agent 22 + 试点 5（3 条 `kind:'text'`、2 条 `kind:'judge'`）+ 段级 4（`fieldValue` / `seatDescription` / `toolsList` / `checklistTable`）；`eq` 标 `family: 'both'`
 - 派生视图 `RULE_OPS`（14）与 `AGENT_OPS`（22）是同一批对象的子集，不另存 id
 - 每条登记 `kind`（judge/text）/ `domain` / `form` / `context` / `args`（参数 schema）/ `judge` 或 `textReason`；重复由 `assertOrthogonal` 判（`OP_DUPLICATE` / `BAD_ARG:*.form` / `BAD_ARG:*.equivalentTo`）
 - 未登记即红：rule 报 `UNKNOWN_OPERATOR`（exit 1）；agent 报 `UNKNOWN_OPERATOR:<path>:<op>`

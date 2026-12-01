@@ -589,6 +589,23 @@
           "op": "toolsList"
         }
       ]
+    },
+    "checklist": {
+      "layout": "section",
+      "props": {
+        "title": "本席清单",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "checklistTable"
+            }
+          ]
+        }
+      ]
     }
   }
 }

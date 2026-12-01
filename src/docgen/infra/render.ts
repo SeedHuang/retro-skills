@@ -93,7 +93,7 @@ function sharedTable(shared: Json, t: string): Record<string, string> {
 }
 
 /** 算子出句适配：把登记的 render 包成 walk 需要的 `(args, children) => string` */
-function opRenderOf(model: Json, shared: Json) {
+function opRenderOf(model: Json, shared: Json, extra: Record<string, unknown> = {}) {
   const resolve = (p: string): unknown => {
     const [ns, ...rest] = p.split('.')
     const root = ns === 'trigger' ? ((model.seat as { triggers?: unknown[] } | undefined)?.triggers ?? [])[0] : ns === 'seat' ? model.seat : model
@@ -111,6 +111,7 @@ function opRenderOf(model: Json, shared: Json) {
     resolve, vocab, label,
     seatDescription: () => descriptionOf(model, shared),
     tools: () => (TIERS as Record<string, string[]>)[String(tier)] ?? [],
+    ...extra,
   }
   const out: Record<string, (args: Record<string, unknown>, children: string[]) => string> = {}
   for (const [id, o] of Object.entries(OPERATORS)) out[id] = (args) => o.render(args as never, ctx as never)
@@ -179,11 +180,11 @@ export function descriptionOf(model: Json, shared: Json = {}): string {
 }
 
 /** 段节点树 → 文本（P4 按段迁移用）：与席描述共用同一个 walk 与算子出句适配 */
-export function sectionOf(model: Json, shared: Json, tree: Json): string {
+export function sectionOf(model: Json, shared: Json, tree: Json, extra: Record<string, unknown> = {}): string {
   return walk([tree as never], {
     knownOp: (id) => !!OPERATORS[id],
     opSchema: (id) => OPERATORS[id]?.args,
-    opRender: opRenderOf(model, shared),
+    opRender: opRenderOf(model, shared, extra),
     vocab: (t, k) => sharedTable(shared, t)[k] ?? k,
     refs: { paths: pathsOf(model) },
   }).text

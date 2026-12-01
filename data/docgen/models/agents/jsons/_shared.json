@@ -288,6 +288,9 @@
       "deliverable.evidence": "交付物证据",
       "deliverable.appendix": "交付物附录",
       "issue.card.suggestion": "问题卡「建议解法」栏"
+    },
+    "sectionTitles": {
+      "本席清单": "本席清单"
     }
   },
   "checklistColumns": [

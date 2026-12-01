@@ -365,6 +365,8 @@ interface PilotCtx {
   seatDescription?: () => string
   /** 本席档位的工具清单；缺省时为空数组 */
   tools?: () => string[]
+  /** 本席清单整表（表头 + 分隔行 + 数据行）；由 `sections.ts` 的段实现注入 */
+  checklistTable?: () => string
 }
 
 /** 句子位算子：无判定（`textReason` 必填），只负责把模型字段拼成一句中文 */
@@ -455,6 +457,14 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: {},
     textReason: 'formatting-only',
     render: (_o, c) => ((c as PilotCtx).tools?.() ?? []).join(', '),
+  },
+  // ── 表格类段（P4 第二段）：结构在数据（section + table 头），行内容仍从 checklist / checkCriteria 派生 ──
+  checklistTable: {
+    id: 'checklistTable', kind: 'text', domain: 'array', form: 'checklistTable', context: 'record',
+    family: 'agent',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).checklistTable?.() ?? '',
   },
 }
 

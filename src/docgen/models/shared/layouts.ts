@@ -20,8 +20,10 @@ export const CHILD_RULES = { INLINE, BLOCK }
 export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
   doc: { id: 'doc', props: {}, children: 'block', render: (c) => c.join('\n\n') },
   section: {
-    id: 'section', props: { title: { type: 'term', required: true } }, children: 'block',
-    render: (c, p, ctx) => [`## ${ctx.vocab('sectionTitles', String(p.title))}`, ...c].join('\n\n'),
+    id: 'section', props: { title: { type: 'term', required: true }, gap: { type: 'enum', of: ['blank', 'none'] } },
+    children: 'block',
+    // `gap:'none'` 供「标题紧跟表格」的旧排版逐字节对齐（默认空行，符合 Markdown 常规）
+    render: (c, p, ctx) => [`## ${ctx.vocab('sectionTitles', String(p.title))}`, ...c].join(p.gap === 'none' ? '\n' : '\n\n'),
   },
   para: { id: 'para', props: {}, children: 'inline', render: (c) => c.join('') },
   list: { id: 'list', props: {}, children: 'each', render: (c) => c.map((x) => `- ${x}`).join('\n') },

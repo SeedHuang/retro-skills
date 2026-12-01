@@ -380,6 +380,28 @@ export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
   return { R, F, fieldLabel, recLabel, cn, renderObs, renderCriterion, judgeOf, renderRule, timingText, seatDesc, tools }
 }
 
+/** 本席清单表的数据面（表头 + 数据行）：旧段与 P4 段级算子共用同一份派生 */
+function checklistTableOf(M: ModelView, h: Helpers) {
+  const v = M.verdicts
+  const enumText = v.enum.map((x) => `${x.id}（${x.label}）`).join('、')
+  const requireReason = v.enum.filter((x) => x.requireReason).map((x) => x.id).join(' 与 ')
+  const requireApp = v.enum.filter((x) => x.requireApplicability).map((x) => x.id).join(' 与 ')
+  const note = renderParts(v.note.parts, {
+    enum: enumText,
+    requireReason,
+    reasonField: v.reasonField,
+    onMissingReasonLabel: v.onMissingReason.label,
+    requireApplicability: requireApp,
+    applicabilityPrompt: v.applicabilityPrompt,
+  })
+  const headers = ['#', '条目', `判据（${note}）`, '判定方']
+  const rows = M.checklist.items.map((it) => {
+    const c = M.checkCriteria[it.criterion]
+    return [String(it.no), `${it.seatPrefix}：${it.category}`, h.renderCriterion(c), h.judgeOf(c)]
+  })
+  return { headers, rows }
+}
+
 export const sections = {
   frontmatter(M: ModelView, shared: SharedView, h: Helpers) {
     // P4 第一段：模型带 `sections.frontmatter` 节点树时走 walk（按存在性分流，不读 schemaVersion）
@@ -465,24 +487,16 @@ export const sections = {
   },
 
   checklist(M: ModelView, shared: SharedView, h: Helpers) {
-    const v = M.verdicts
-    const enumText = v.enum.map((x) => `${x.id}（${x.label}）`).join('、')
-    const requireReason = v.enum.filter((x) => x.requireReason).map((x) => x.id).join(' 与 ')
-    const requireApp = v.enum.filter((x) => x.requireApplicability).map((x) => x.id).join(' 与 ')
-    const note = renderParts(v.note.parts, {
-      enum: enumText,
-      requireReason,
-      reasonField: v.reasonField,
-      onMissingReasonLabel: v.onMissingReason.label,
-      requireApplicability: requireApp,
-      applicabilityPrompt: v.applicabilityPrompt,
-    })
-    const headers = ['#', '条目', `判据（${note}）`, '判定方']
-    const rows = M.checklist.items.map((it) => {
-      const c = M.checkCriteria[it.criterion]
-      return [String(it.no), `${it.seatPrefix}：${it.category}`, h.renderCriterion(c), h.judgeOf(c)]
-    })
-    return ['## 本席清单', ...tableLines({ headers, rows }), '']
+    // P4 第二段：结构（标题 + 表格头）在数据里，行内容仍由本段派生
+    const tree = M.sections?.checklist
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never, {
+        checklistTable: () => tableLines(checklistTableOf(M, h)).join('\n'),
+      })
+      // 段契约与旧段一致：返回行数组（raw 垫片），不混用 Block[]
+      return [...text.split('\n'), '']
+    }
+    return ['## 本席清单', ...tableLines(checklistTableOf(M, h)), '']
   },
 
   outputFormat(M: ModelView, shared: SharedView, h: Helpers) {
