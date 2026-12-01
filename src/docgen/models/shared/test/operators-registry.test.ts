@@ -8,9 +8,9 @@ const DOMAINS = ['scalar', 'array', 'record', 'command']
 const CONTEXTS = ['value', 'record', 'flow']
 const TEXT_REASONS = ['no-input', 'no-truth-source', 'formatting-only']
 
-test('P1b：48 个算子字段齐备且枚举合法', () => {
+test('P1b：50 个算子字段齐备且枚举合法', () => {
   const all = Object.values(OPERATORS)
-  assert.equal(all.length, 48)
+  assert.equal(all.length, 50)
   for (const o of all) {
     assert.ok(KINDS.includes(o.kind), o.id)
     assert.ok(DOMAINS.includes(o.domain), o.id)

@@ -6,9 +6,9 @@ import { walk } from '../walk.ts'
 
 const ctx = { knownOp: (id: string) => id === 'nonEmpty', vocab: (_t: string, k: string) => k, refs: { vocab: new Set(['甲', '乙']) } }
 
-test('12 条布局都在位且字段齐', () => {
+test('13 条布局都在位且字段齐', () => {
   assert.deepEqual(Object.keys(LAYOUTS).sort(),
-    ['bullets', 'cell', 'doc', 'frontmatter', 'list', 'not-for', 'para', 'row', 'section', 'sentence', 'table', 'term'])
+    ['bullets', 'cell', 'doc', 'frontmatter', 'list', 'not-for', 'para', 'row', 'section', 'sentence', 'steps', 'table', 'term'])
   for (const L of Object.values(LAYOUTS)) assert.ok(L.props && L.children && typeof L.render === 'function', L.id)
 })
 
@@ -42,6 +42,13 @@ test('bullets：动态条数的列表，前缀由布局给（空行剔除）', (
   assert.deepEqual(r.findings, [])
   assert.equal(r.text, '- 一\n- 二\n- 三')
 })
+test('steps：有序列表，序号由布局给', () => {
+  const r = walk([{ layout: 'steps', children: [{ op: 'nonEmpty' }] }],
+    { ...ctx, opRender: { nonEmpty: () => '甲\n乙' } })
+  assert.deepEqual(r.findings, [])
+  assert.equal(r.text, '1. 甲\n2. 乙')
+})
+
 test('frontmatter：字段行按 props 键序配对子节点文本（P4 第一段）', () => {
   const r = walk([{
     layout: 'frontmatter',

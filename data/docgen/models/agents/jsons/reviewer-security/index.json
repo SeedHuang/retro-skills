@@ -730,6 +730,31 @@
           ]
         }
       ]
+    },
+    "escalation": {
+      "layout": "section",
+      "props": {
+        "title": "越界处置",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "steps",
+          "children": [
+            {
+              "op": "escalationSteps"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "escalationAftermath"
+            }
+          ]
+        }
+      ]
     }
   }
 }

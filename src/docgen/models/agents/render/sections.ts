@@ -433,6 +433,19 @@ function outputFormatCheckLines(M: ModelView, h: Helpers): string[] {
   return (M.outputFormat?.checks || []).map((c) => `- ${h.renderObs(c.observable)}`)
 }
 
+/** 越界处置步骤（每行一步，序号由布局给；无 escalation 时为空） */
+function escalationStepsOf(M: ModelView, h: Helpers): string[] {
+  const esc = M.escalation
+  if (!esc) return []
+  const out: string[] = []
+  for (const s of esc.steps) {
+    if (s.kind === 'halt') out.push(s.text)
+    if (s.kind === 'report') out.push(`越权信息报${esc.recipients[s.to]}：${esc.report.fields.map((f) => h.R[esc.report.record].shape.find((x) => x.id === f)!.label).join('、')}。`)
+    if (s.kind === 'voidRound') out.push(`本轮结论作废，报${esc.recipients[s.to]}。`)
+  }
+  return out
+}
+
 /** 输出格式段正文（标题由 `section` 布局给） */
 function outputFormatBodyOf(M: ModelView, h: Helpers): string {
   const o = M.outputFormat!
@@ -586,15 +599,16 @@ export const sections = {
     // 三段化（2026-11-13）：policy 恒出「越界处置」= 模型步骤（有则加）+ 边界后处理正文
     if (M.boundary?.kind !== 'policy') return []
     const esc = M.escalation
-    const out = ['## 越界处置']
-    if (esc) {
-      for (const [i, s] of esc.steps.entries()) {
-        const n = i + 1
-        if (s.kind === 'halt') out.push(`${n}. ${s.text}`)
-        if (s.kind === 'report') out.push(`${n}. 越权信息报${esc.recipients[s.to]}：${esc.report.fields.map((f) => h.R[esc.report.record].shape.find((x) => x.id === f)!.label).join('、')}。`)
-        if (s.kind === 'voidRound') out.push(`${n}. 本轮结论作废，报${esc.recipients[s.to]}。`)
-      }
+    const tree = M.sections?.escalation
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never, {
+        escalationSteps: () => escalationStepsOf(M, h),
+        escalationAftermath: () => renderAftermath(M.seat.id, M),
+      })
+      return [...text.split('\n'), '']
     }
+    const out = ['## 越界处置']
+    for (const [i, line] of escalationStepsOf(M, h).entries()) out.push(`${i + 1}. ${line}`)
     out.push(renderAftermath(M.seat.id, M), '')
     return out
   },

@@ -372,6 +372,9 @@ interface PilotCtx {
   outputsItems?: () => string[]
   /** 输出格式段的正文（必填字段表 + 校验列表） */
   outputFormatBody?: () => string
+  /** 越界处置：有序步骤（每行一步，序号由 `steps` 布局给）与边界后处理正文 */
+  escalationSteps?: () => string[]
+  escalationAftermath?: () => string
 }
 
 /** 句子位算子：无判定（`textReason` 必填），只负责把模型字段拼成一句中文 */
@@ -492,6 +495,21 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: {},
     textReason: 'formatting-only',
     render: (_o, c) => (c as PilotCtx).outputFormatBody?.() ?? '',
+  },
+  // ── escalation 段（P4 第四段）：步骤与后处理正文，序号由 `steps` 布局给 ──
+  escalationSteps: {
+    id: 'escalationSteps', kind: 'text', domain: 'array', form: 'escalationSteps', context: 'record',
+    family: 'agent',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => ((c as PilotCtx).escalationSteps?.() ?? []).join('\n'),
+  },
+  escalationAftermath: {
+    id: 'escalationAftermath', kind: 'text', domain: 'record', form: 'escalationAftermath', context: 'record',
+    family: 'agent',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).escalationAftermath?.() ?? '',
   },
 }
 

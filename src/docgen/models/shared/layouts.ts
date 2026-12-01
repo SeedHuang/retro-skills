@@ -1,7 +1,7 @@
 // spec §7.2：11 条布局的登记（子节点白名单 + render）。布局只负责「怎么摆」，判定在 judge。
 import type { ArgSchema } from './args.ts'
 
-export type LayoutId = 'doc' | 'section' | 'para' | 'list' | 'bullets' | 'table' | 'row'
+export type LayoutId = 'doc' | 'section' | 'para' | 'list' | 'bullets' | 'steps' | 'table' | 'row'
   | 'cell' | 'frontmatter' | 'term' | 'sentence' | 'not-for'
 export type DocNode = LayoutNode | OpNode
 export interface LayoutNode { layout: LayoutId; props?: Record<string, unknown>; children?: DocNode[] }
@@ -14,7 +14,7 @@ export interface LayoutSpec {
 }
 
 const INLINE: readonly LayoutId[] = ['term', 'sentence']
-const BLOCK: readonly LayoutId[] = ['section', 'para', 'list', 'bullets', 'table', 'frontmatter', 'not-for']
+const BLOCK: readonly LayoutId[] = ['section', 'para', 'list', 'bullets', 'steps', 'table', 'frontmatter', 'not-for']
 export const CHILD_RULES = { INLINE, BLOCK }
 
 export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
@@ -22,8 +22,10 @@ export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
   section: {
     id: 'section', props: { title: { type: 'term', required: true }, gap: { type: 'enum', of: ['blank', 'none'] } },
     children: 'block',
-    // `gap:'none'` 供「标题紧跟表格」的旧排版逐字节对齐（默认空行，符合 Markdown 常规）
-    render: (c, p, ctx) => [`## ${ctx.vocab('sectionTitles', String(p.title))}`, ...c].join(p.gap === 'none' ? '\n' : '\n\n'),
+    // `gap:'none'` 供「标题紧跟表格」的旧排版逐字节对齐（默认空行，符合 Markdown 常规）；
+    // 空子节点（如无步骤的段）不参与拼接，避免多余空行
+    render: (c, p, ctx) => [`## ${ctx.vocab('sectionTitles', String(p.title))}`, ...c.filter((x) => x !== '')]
+      .join(p.gap === 'none' ? '\n' : '\n\n'),
   },
   para: { id: 'para', props: {}, children: 'inline', render: (c) => c.join('') },
   list: { id: 'list', props: {}, children: 'each', render: (c) => c.map((x) => `- ${x}`).join('\n') },
@@ -31,6 +33,11 @@ export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
   bullets: {
     id: 'bullets', props: {}, children: 'inline',
     render: (c) => c.join('').split('\n').filter((x) => x.trim() !== '').map((x) => `- ${x}`).join('\n'),
+  },
+  // 有序列号列表：与 bullets 同源，只是前缀为 `1. ` 递增
+  steps: {
+    id: 'steps', props: {}, children: 'inline',
+    render: (c) => c.join('').split('\n').filter((x) => x.trim() !== '').map((x, i) => `${i + 1}. ${x}`).join('\n'),
   },
   table: {
     id: 'table', props: { headers: { type: 'term[]', required: true } }, children: { only: ['row'] },

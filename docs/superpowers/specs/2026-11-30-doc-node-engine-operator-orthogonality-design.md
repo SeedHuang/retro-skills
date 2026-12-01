@@ -321,6 +321,7 @@ type RefNamespace = 'trigger' | 'seat' | 'duty' | 'shared' | 'record'
 | `para` | 行内拼接成一段 | `inline` | — | 段内句子 |
 | `list` | 无序列表，前缀 `- ` 由实现给 | `each`（每个子节点一项） | — | 禁止项、校验项、产出 |
 | `bullets` | 无序列表，前缀 `- ` 由实现给；子节点给多行文本，逐行成项 | `inline` | — | 动态条数的列表（条目来自派生数据，数据侧无法枚举逐项节点；P4 列表类段引入） |
+| `steps` | 有序列表，前缀 `N. ` 由实现给；子节点给多行文本，逐行成项 | `inline` | — | 越界处置步骤（P4 escalation 段引入） |
 | `table` | 表格（表头 + 行） | `{ only: ['row'] }` | `headers`（类型 `term[]`，逐项词表校验） | 本席清单 |
 | `row` | 表格行 | `{ only: ['cell'] }` | — | 表格行 |
 | `cell` | 行内 | `inline` | — | 单元格 |
