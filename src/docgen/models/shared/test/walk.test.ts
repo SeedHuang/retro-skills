@@ -10,7 +10,7 @@ const ctx = {
   opSchema: (id: string) => OPERATORS[id]?.args,
   vocab: (_t: string, k: string) => k,
   refs: { vocabSet: new Set(['甲', '乙']) },
-  renderCtx: { recLabel: (id: string) => String(id ?? ''), fieldLabel: (_r: string, f?: string) => String(f ?? '') },
+  renderCtx: { recLabel: (id: string) => String(id ?? ''), fieldLabel: (_r: string, f?: string) => String(f ?? ''), vocab: (_t: string, k: string) => k },
 }
 
 /** 让 `fieldValue` 出任意文本（含换行）：出句上下文经 `renderCtx` 注入，不再有 `opRender` 第二通道 */
