@@ -8,11 +8,11 @@ test('算子注册表导出稳定 id', () => {
   assert.ok(Object.keys(AGENT_OPS).includes('fieldNonEmpty'))
 })
 
-test('rule 算子：18 个全部在位，judge 语义可直取', () => {
-  assert.equal(Object.keys(RULE_OPS).length, 18)
+test('rule 算子：P1b 删后 14 个全部在位，judge 语义可直取', () => {
+  assert.equal(Object.keys(RULE_OPS).length, 14)
   assert.equal(RULE_OPS.eq.fn(0, { value: 0 }), true)
   assert.equal(RULE_OPS.eq.fn('0', { value: 0 }), false)
-  assert.equal(RULE_OPS.countGte.fn(3, { value: 3 }), true)
+  assert.equal(RULE_OPS.gte.fn(3, { value: 3 }), true)
   assert.equal(RULE_OPS.notContains.fn('abc', { values: ['z'] }), true)
 })
 

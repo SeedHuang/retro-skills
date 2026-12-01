@@ -40,19 +40,19 @@ test('索引：缺文件报 INDEX_MISSING（不是静默通过）', () => {
   }
 })
 
-test('索引：内容含 operator 家族且条目带四键', () => {
+test('索引：内容含 operator 家族且条目带登记键', () => {
   const dir = mkdtempSync(join(tmpdir(), 'idx-'))
   const out = join(dir, 'index.json')
   try {
     assert.equal(run(['--write'], out).status, 0)
     const idx = JSON.parse(readFileSync(out, 'utf8'))
     const entries = idx.families.operator.entries
-    assert.ok(entries.length >= 40, `operator 条目应 ≥ 40，实得 ${entries.length}`)
+    assert.ok(entries.length >= 36, `operator 条目应 ≥ 36，实得 ${entries.length}`)
     for (const e of entries) {
-      for (const k of ['id', 'params', 'mode', 'family']) assert.ok(k in e, `条目缺 ${k}：${JSON.stringify(e)}`)
+      for (const k of ['id', 'args', 'kind', 'domain', 'form', 'context', 'family']) assert.ok(k in e, `条目缺 ${k}：${JSON.stringify(e)}`)
     }
-    assert.ok(entries.some((e) => e.id === 'eq' && e.mode === 'judge' && e.family === 'rule'))
-    assert.ok(entries.some((e) => e.id === 'fieldNonEmpty' && e.mode === 'render' && e.family === 'agent'))
+    assert.ok(entries.some((e) => e.id === 'eq' && e.kind === 'judge' && e.family === 'both'))
+    assert.ok(entries.some((e) => e.id === 'fieldNonEmpty' && e.kind === 'judge' && e.family === 'agent'))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

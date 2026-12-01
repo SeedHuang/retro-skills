@@ -1,0 +1,57 @@
+// 正交门（spec §8.3）：单一算子表 + 8 条判据 + 观测位只许 judge
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { OPERATORS, RULE_OPS, AGENT_OPS, assertOrthogonal, assertObsOnlyJudge, type OpEntry } from '../operators.ts'
+import { fingerprintOf } from '../operator-cases.ts'
+
+// 证据表：为每个声明 equivalentTo 的算子造一条「指纹自洽」的空案例集
+// （真实案例由 operator-cases.json 提供；本单测只验门逻辑）
+const CASES = Object.fromEntries(
+  Object.values(OPERATORS)
+    .filter((o) => o.equivalentTo)
+    .map((o) => [o.equivalentTo!.cases, { fingerprint: fingerprintOf([]), cases: [] }]),
+)
+
+test('合并后 36 条，派生视图是同引用子集', () => {
+  assert.equal(Object.keys(OPERATORS).length, 36)
+  assert.equal(Object.keys(RULE_OPS).length, 14)
+  assert.equal(Object.keys(AGENT_OPS).length, 22)
+  for (const k of Object.keys(RULE_OPS)) assert.equal(RULE_OPS[k], OPERATORS[k], k)
+  for (const k of Object.keys(AGENT_OPS)) assert.equal(AGENT_OPS[k], OPERATORS[k], k)
+})
+
+test('无重复：三维、实现指纹、等价证据', () => {
+  assert.deepEqual(assertOrthogonal(OPERATORS, CASES), [])
+})
+
+test('注入同三维算子 → OP_DUPLICATE', () => {
+  const bad = { ...OPERATORS, gte2: { ...OPERATORS.gte, id: 'gte2' } } as Record<string, OpEntry>
+  assert.ok(assertOrthogonal(bad, CASES).some((x) => x.startsWith('OP_DUPLICATE:')))
+})
+
+test('注入同实现指纹算子 → OP_DUPLICATE', () => {
+  const clone = { ...OPERATORS, gteDup: { ...OPERATORS.gte, id: 'gteDup', form: 'other' } } as Record<string, OpEntry>
+  assert.ok(assertOrthogonal(clone, CASES).some((x) => x.startsWith('OP_DUPLICATE:')))
+})
+
+test('text 必须有枚举理由；form→render 一对一（判据 7）', () => {
+  const textOp = { id: 't2', kind: 'text', domain: 'scalar', form: 't2', context: 'value', args: {}, family: 'rule', render: () => 'x' }
+  const badText = { ...OPERATORS, t2: textOp } as unknown as Record<string, OpEntry>
+  assert.ok(assertOrthogonal(badText, CASES).some((x) => x.startsWith('BAD_ARG:t2.textReason')))
+  // 同 form 同 render → 重复
+  const dup = { ...OPERATORS, eq2: { ...OPERATORS.eq, id: 'eq2' } } as Record<string, OpEntry>
+  assert.ok(assertOrthogonal(dup, CASES).some((x) => x.startsWith('OP_DUPLICATE:')))
+  // 同 form 但 render 不同 → 登记错误（不是重复）
+  const badForm = {
+    ...OPERATORS,
+    eq3: { ...OPERATORS.eq, id: 'eq3', domain: 'record', render: () => 'x' },
+  } as unknown as Record<string, OpEntry>
+  assert.ok(assertOrthogonal(badForm, CASES).some((x) => x.startsWith('BAD_ARG:eq3.form')))
+})
+
+test('observable 位置只许 judge（判据 8）', () => {
+  const textOp = { id: 'timingPhrase', kind: 'text', domain: 'scalar', form: 'timingPhrase', context: 'value', args: {}, family: 'rule', render: () => 'x' }
+  const ops = { ...OPERATORS, timingPhrase: textOp } as unknown as Record<string, OpEntry>
+  const model = { checkCriteria: { a: { observable: [{ op: 'timingPhrase' }] } } }
+  assert.match(assertObsOnlyJudge(model, ops)[0], /^BAD_ARG:checkCriteria\.a\.observable\[0\]:text-op/)
+})

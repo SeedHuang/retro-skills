@@ -45,26 +45,6 @@
       }
     ]
   },
-  "empty": {
-    "fingerprint": "sha256:6b6d7528007f1689",
-    "cases": [
-      {
-        "value": "",
-        "args": {},
-        "expect": true
-      },
-      {
-        "value": "x",
-        "args": {},
-        "expect": false
-      },
-      {
-        "value": "  ",
-        "args": {},
-        "expect": true
-      }
-    ]
-  },
   "containsAny": {
     "fingerprint": "sha256:2bef9cf84e43c5ff",
     "cases": [
@@ -189,32 +169,6 @@
           "pattern": "^a+$"
         },
         "expect": false
-      }
-    ]
-  },
-  "notMatches": {
-    "fingerprint": "sha256:00c8d79964a4bdd0",
-    "cases": [
-      {
-        "value": "b",
-        "args": {
-          "pattern": "^a+$"
-        },
-        "expect": true
-      },
-      {
-        "value": "aaa",
-        "args": {
-          "pattern": "^a+$"
-        },
-        "expect": false
-      },
-      {
-        "value": "",
-        "args": {
-          "pattern": "^a+$"
-        },
-        "expect": true
       }
     ]
   },
@@ -345,63 +299,6 @@
           "value": 2
         },
         "expect": true
-      }
-    ]
-  },
-  "countLte": {
-    "fingerprint": "sha256:e77204f6da63e00b",
-    "cases": [
-      {
-        "value": 2,
-        "args": {
-          "value": 2
-        },
-        "expect": true
-      },
-      {
-        "value": 3,
-        "args": {
-          "value": 2
-        },
-        "expect": false
-      },
-      {
-        "value": 1,
-        "args": {
-          "value": 2
-        },
-        "expect": true
-      }
-    ]
-  },
-  "countGte": {
-    "fingerprint": "sha256:0d25a0af911e50fc",
-    "cases": [
-      {
-        "value": [
-          1,
-          2
-        ],
-        "args": {
-          "value": 2
-        },
-        "expect": true
-      },
-      {
-        "value": [
-          1
-        ],
-        "args": {
-          "value": 2
-        },
-        "expect": false
-      },
-      {
-        "value": [],
-        "args": {
-          "value": 1
-        },
-        "expect": false
       }
     ]
   },
@@ -864,6 +761,37 @@
           "line": 3
         },
         "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "countGte": {
+    "fingerprint": "sha256:0d25a0af911e50fc",
+    "cases": [
+      {
+        "value": [
+          1,
+          2
+        ],
+        "args": {
+          "value": 2
+        },
+        "expect": true
+      },
+      {
+        "value": [
+          1
+        ],
+        "args": {
+          "value": 2
+        },
+        "expect": false
+      },
+      {
+        "value": [],
+        "args": {
+          "value": 1
+        },
         "expect": false
       }
     ]

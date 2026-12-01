@@ -73,7 +73,7 @@ test('位置：assert 顶层与 allOf 链允许；not / anyOf / oneOf / when / u
 
 test('算子与期望值：数值算子报 FactClaimOp；eq 缺 value 报 FactClaimValue', () => {
   assert.ok(codes(claim({ op: 'gt', value: 1 })).includes('FactClaimOp'))
-  assert.ok(codes(claim({ op: 'countLte', value: 1 })).includes('FactClaimOp'))
+  assert.ok(codes(claim({ op: 'countEq', value: 1 })).includes('FactClaimOp'))
   const noValue = claim()
   delete noValue.value
   assert.ok(codes(noValue).includes('FactClaimValue'))
