@@ -78,7 +78,7 @@
 | 模型键表回填 | `agent-modeling/references/model-schema.md`：顶层键 18 → **20**（补 `schemaVersion` / `sections` 两行）；`seat.description` 注明节点树；渲染顺序节补「段树存在即走 `walk`，两条路径同字节」 | `npm run agents:check` 末行 `baseline 19/19` |
 | rule 侧白名单 | `rule-modeling/SKILL.md`：字段白名单补 `sections`（只装呈现结构，判据仍只许 `when` / `assert`）；正文渲染指针补「带 `sections.body` 走节点树」 | `npm run rules:check` 末行 `baseline 19/19` |
 | agent 侧硬约束 | `agent-modeling/SKILL.md`：新增第 4 条「描述与段结构走节点树」（`schemaVersion: 2`、`sections.<段名>`、模型不放裸字符串）；`modeling-conventions/SKILL.md` 第 2 条补「呈现结构交给布局节点」 | `npm run check:skills` → `check-skill-single-source ok（55 个技能文件）` |
-| A-6 措辞扫描 | 计划命令按字面量要求 0 命中，实测 **10 处命中 / 5 个文件**（spec 2、PRD 2、delivery-audit 3、testcase 2、plan 1），逐条为「规则本身 / 反面警示 / 审计引用 / 命令原文」，**宣称「产品已可判」的表述 = 0**；故 A-6 按「宣称数 = 0」判定，不改这 10 处（改规则原文会让 A-6 判据自相矛盾） | `Grep 产品已可判`：5 文件 10 处，逐条归类见本行；`npm run check:model` 绿 |
+| A-6 措辞门（口径裁定，2026-12-01） | 新增 `scripts/common/checks/check-a6-wording.mjs` + `check-a6-wording.test.mjs`，接入 `check-all` 的 `a6-wording` 段。**扫描范围收紧**为对外表述：`docs/guide` / `skills` / 仓根 `README*`；判据载体（spec / testcase / plan / PRD 验收行）、审计（`docs/reports`）与台账（`docs/devworkflows`）不计——它们必须原样引用判据原句，计入即判据自指判红。原判据「全 docs 字面 0 命中」实测 10 处（5 文件），逐条为规则原文 / 反面警示 / 审计引用 / 命令原文，宣称数 0 | `node scripts/common/checks/check-a6-wording.mjs` → `a6-wording ok（75 个文件 / 范围 docs/guide skills README*）`；`node --test scripts/common/checks/check-a6-wording.test.mjs` → `pass 3 / fail 0`；`npm run check` 末行 `check 全部通过` |
 
 | 门 | 结果 |
 |---|---|

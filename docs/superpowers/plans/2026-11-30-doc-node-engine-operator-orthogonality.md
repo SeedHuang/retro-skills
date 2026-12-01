@@ -2055,8 +2055,9 @@ git commit -m "refactor(docgen): 删除 schemaVersion=1 分支"
 
 - [ ] **Step 2: A-6 措辞扫描**
 
-Run: `Select-String -Path docs -Pattern '产品已可判' -Recurse`
-Expected: 0 命中；若命中，改为「J1 夹具层可判；J2 未实现」。
+Run: `node scripts/common/checks/check-a6-wording.mjs`
+Expected: `a6-wording ok（N 个文件 / 范围 docs/guide skills README*）`；若命中，改为「J1 夹具层可判；J2 未实现」。
+（2026-12-01 口径修正：原命令 `Select-String -Path docs -Pattern '产品已可判' -Recurse` 在全 `docs` 下必然命中判据载体与审计行，改为只扫对外表述范围；判据载体、审计与台账不计，理由见 gate-record §4.1。）
 
 - [ ] **Step 3: 跑技能门与总入口**
 

@@ -492,7 +492,7 @@ walk({ layout: 'sentence', children: [
 | A-3 | 算子表无重复：同 `(domain, form, context)` 的算子必须已删、或声明差异并附理由与回归记录 | 新门：`OP_DUPLICATE` = 0（门只判理由与证据是否齐备，不声称证明语义等价） |
 | A-4 | rule / agent / skill 走同一个 walker | 代码层只有一个 `walk` 入口；`npm run check` 全绿 |
 | A-5 | 输出可控：迁移阶段除已声明的批次外逐字节不变 | `agents:gate` / `rules:gate` + 基线哈希 19/19 |
-| A-6 | 「可判」的范围有显式边界：J1 夹具层可判；J2 产品层未实现 | 每条 criterion 的 `positive` 齐备率 100%；文档与 §5.5 一致，无「产品已可判」的表述 |
+| A-6 | 「可判」的范围有显式边界：J1 夹具层可判；J2 产品层未实现 | 每条 criterion 的 `positive` 齐备率 100%；文档与 §5.5 一致，对外表述（`docs/guide` / `skills` / 仓根 `README*`）无「产品已可判」的表述 |
 
 ### 9.1 门的落点、负例与豁免（M-2、M-4、B-10）
 
