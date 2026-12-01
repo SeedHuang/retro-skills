@@ -31,6 +31,17 @@ test('限定跨分句 / 非白名单搭配 / 非词边界 J1 → 判红（R3 收
   assert.deepEqual(scanText('按 J1 夹具口径产品层已可判。', 'x.md', 'docs/prd/x.md').map((h) => h.line), [1])
 })
 
+test('空格式差异不算绕过：无空格 / 全角空格 / 「上的判据」都放行', () => {
+  assert.deepEqual(scanText('J1夹具层已可判。', 'y.md', 'skills/y.md'), [])
+  assert.deepEqual(scanText('J1　夹具层已可判。', 'y.md', 'skills/y.md'), [])
+  assert.deepEqual(scanText('J1 夹具层上的判据已可判。', 'y.md', 'skills/y.md'), [])
+})
+
+test('范围词/否定词即便结尾命中白名单也判红', () => {
+  assert.deepEqual(scanText('产品层不限于 J1 夹具已可判。', 'x.md', 'docs/prd/x.md').map((h) => h.line), [1])
+  assert.deepEqual(scanText('系统超出 J1 夹具层已可判。', 'x.md', 'docs/prd/x.md').map((h) => h.line), [1])
+})
+
 test('filesOf 收 docs/prd 与对外表述，不收判据/审计/台账载体', () => {
   const root = mkdtempSync(join(tmpdir(), 'a6-wording-'))
   try {

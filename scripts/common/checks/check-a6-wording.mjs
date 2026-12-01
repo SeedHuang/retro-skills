@@ -13,20 +13,27 @@ import { REPO } from '../lib/repo-root.mjs'
 /** 触发词：出现即要求其**之前**紧接限定短语（任何「已可判」式的宣称都算） */
 export const PHRASE = '已可判'
 
-/** 允许的前置限定短语：触发词前必须**紧接**其一（白名单，不再用「窗口内出现过 J1」） */
-export const LEADING_LIMITS = ['J1 夹具层的判据', 'J1 夹具层', 'J1 夹具']
+/** 允许的前置限定短语（比较前先归一化空白：半角/全角空格、无空格都认） */
+export const LEADING_LIMITS = ['J1夹具层的判据', 'J1夹具层上的判据', 'J1夹具层', 'J1夹具']
+
+/** 范围词/否定词：出现即说明限定不是「只到 J1」，即便结尾命中白名单也判红（`产品层不限于 J1 夹具已可判`） */
+export const RANGE_MARKERS = ['不限于', '不止', '除了', '之外', '以外', '超出', '突破', '超过', '不再局限']
 
 /** 分句分隔符：限定词跨句不能算（`J1 之外，产品层已可判` 必须判红） */
 const CLAUSE_BREAK = /[，。；！？：、（）()[\]\n]/
 
-/** 该触发位置之前是否有合格前置限定：同一分句内、且以白名单短语结尾 */
+/** 空白归一：`J1 夹具层` / `J1　夹具层` / `J1夹具层` 视为同一短语 */
+const norm = (s) => String(s).replace(/\s+/g, '')
+
+/** 该触发位置之前是否有合格前置限定：同一分句内、以白名单短语结尾、且不带范围/否定词 */
 function hasLeadingLimit(line, at) {
   const before = line.slice(0, at)
   let start = 0
   for (let i = before.length - 1; i >= 0; i -= 1) {
     if (CLAUSE_BREAK.test(before[i])) { start = i + 1; break }
   }
-  const seg = before.slice(start).trimEnd()
+  const seg = norm(before.slice(start))
+  if (RANGE_MARKERS.some((m) => seg.includes(m))) return false
   return LEADING_LIMITS.some((p) => seg.endsWith(p))
 }
 
