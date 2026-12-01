@@ -56,7 +56,7 @@
 
 | 场景 | 命令 | 结果 |
 |---|---|---|
-| 批次回滚（2026-12-01 复跑） | `git revert --no-edit 7eb98b10` → `npm run check` → `git revert --no-edit HEAD` | 第一次 revert 后 `git status --short` 为空、`check 全部通过`；第二次 revert 复原（`a6aa113d`），`git status --short` 为空 |
+| 批次回滚（2026-12-01 复跑） | `git revert --no-edit 7eb98b10` → `npm run check` → `git revert --no-edit HEAD` | 第一次 revert 后 `git status --short` 为空、`check 全部通过`；第二次 revert 复原，`git status --short` 为空。演练产生的 revert / reapply 两提交已 `git rebase --onto 7eb98b10` 摘除（内容净效果不变，`git diff --stat 7eb98b10..HEAD` 只剩台账一处） |
 | 批次回滚（首轮） | `git revert --no-edit df29bbbc` → `npm run check` | 回滚后 `check 全部通过`（exit 0）；`git revert --no-edit HEAD` 复原后 `baseline 19/19` |
 | 产物回收（2026-12-01 复跑） | `Remove-Item output/agents/*.md; npm run agents:generate; git status --short output/` | 清空后 0 份 → `agents 已写入：18 席（预览已清）`、`baseline 19/19`；`git status --short output/` 无输出 |
 
