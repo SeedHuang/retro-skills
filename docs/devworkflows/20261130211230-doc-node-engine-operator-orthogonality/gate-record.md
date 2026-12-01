@@ -142,13 +142,21 @@
 
 | # | 风险 | 影响 | 现在靠什么兜 |
 |---|---|---|---|
-| R1 | `applyWaivers` 只做前缀匹配，一条 `id=UNKNOWN_NODE` 可吞全部同类 | 若有人登记，7 计数会假绿 | 清单为空 + `check-waivers` 六字段/过期门 + 审计抽查 |
+| R1 | ~~`applyWaivers` 只做前缀匹配，一条 `id=UNKNOWN_NODE` 可吞全部同类~~ **已收口（2026-12-01）** | 同左 | 豁免 id 必须写完整 finding（`CODE:detail`）：`applyWaivers` 只让完整 id 生效，登记侧对裸码前缀报 `WAIVER_INVALID_ID`（`check-waivers.mjs:44-61`）；负例见 `check-waivers.test.mjs`「裸码前缀豁免不生效」 |
 | R2 | 十类注入中 9 类仍是内存级（只验 `walk` / `scanDocNodes`，不验 CLI） | CLI 侧回归只有 `ghost` 一条 | 新增 CLI 端到端负例 + exit code 兜底 |
-| R3 | A-6 判据是「同分句 + 12 字窗口」近似 | 极近距的「先宣称后补限定」仍可能放行 | 4 条负例锁住已知写法；判据载体靠评审 |
+| R3 | ~~A-6 判据是「同分句 + 12 字窗口」近似~~ **已收口（2026-12-01）** | 同左 | 改为白名单前置短语：触发词前同一分句内须以 `J1 夹具层` / `J1 夹具层的判据` / `J1 夹具` 结尾；`按 J1 夹具口径产品层已可判` 现判红（`check-a6-wording.mjs:16-38`，负例见其单测第 3 组） |
 | R4 | ok 行只统计 7 个计数键，`UNKNOWN_VERSION` 等其余码不在计数里 | 「7 计数全 0」不等于零 finding | 红由 exit code 与 stderr findings 兜底；验收以 `exit 0` 为准 |
 
 ### 5.4 确认轮（2026-12-01）
 
 - 审计：A1～A5 全部「满足」（复核锚 `testcase:7`、`layouts.ts:1`、`delivery-audit.md:605-622`、`render.ts:89`、`gate-record.md:12-13`）；② / ②→③ / ③ 最终结论均为 **过**，未满足 0 条。
 - sdet：S1～S6 全部「满足」；④ 最终结论 **过（附 R1–R3）**，残余风险接受。
-- 确认轮提出的两条非阻断建议：① PRD 判据措辞宽于实现（原写「凡写『可判』」，实现只认「已可判」连写）→ 已改 `docs/prd/20261130211230-doc-node-engine-operator-orthogonality/index.md:495` 为「凡写『已』+『可判』连写处」；② 给 R1 补「waiver id 不得是裸 finding 码前缀」负例 → **未做**，留在 R1 的风险描述里，等 daemon 化的豁免门再收。
+- 确认轮提出的两条非阻断建议：① PRD 判据措辞宽于实现（原写「凡写『可判』」，实现只认「已可判」连写）→ 已改 `docs/prd/20261130211230-doc-node-engine-operator-orthogonality/index.md:495` 为「凡写『已』+『可判』连写处」；② 给 R1 补「waiver id 不得是裸 finding 码前缀」负例 → **已做**（见下条）。
+
+### 5.5 残余风险收口（2026-12-01，第二轮）
+
+| 风险 | 修法 | 复验 |
+|---|---|---|
+| R1 豁免裸码前缀可整类吞 | `check-waivers.mjs`：`FULL_FINDING_RE = /^[A-Z][A-Z0-9_]*:\S/`，`applyWaivers` 只让完整 id 生效，`scanWaivers` 对裸码前缀报 `WAIVER_INVALID_ID`；补两条用例（裸码不生效 / 完整 id 只吞自己） | `node --test scripts/common/checks/check-waivers.test.mjs` → `pass 5`；`node scripts/common/checks/check-waivers.mjs` → `check-waivers ok（0 条豁免 / 0 过期）` |
+| R3 A-6 窗口近似 | 改为**白名单前置短语**（`J1 夹具层` / `J1 夹具层的判据` / `J1 夹具`），要求同一分句内紧接在触发词前；删掉 12 字窗口与子串匹配 | `node --test scripts/common/checks/check-a6-wording.test.mjs` → `pass 5`（含 `按 J1 夹具口径产品层已可判` 判红）；`node scripts/common/checks/check-a6-wording.mjs` → `a6-wording ok（127 个文件）` |
+| R2 / R4 | 未收（本次只按用户指定顺序修 R1、R3） | 留 §5.3 |

@@ -1,7 +1,7 @@
-// A-6 措辞门（spec §9.1 A-6，方案 C：正向限定）：范围内每处「已可判」必须**前置**带 J1 限定。
-// 为什么要求「前置 + 同分句 + 近距」：只判整行是否含 J1 时，`产品层已可判（J1 夹具另议）` 这种
-// 「先宣称后补限定」会放行（sdet 复核 2026-12-01 指出）；把限定词限定在触发词之前的同一分句内，
-// 「J1 夹具层已可判」通过、「产品层已可判（J1 …）」判红。
+// A-6 措辞门（spec §9.1 A-6，方案 C：正向限定）：范围内每处「已可判」前必须**紧接**白名单限定短语。
+// 为什么用白名单而不是「窗口内出现 J1」：窗口写法下 `按 J1 夹具口径产品层已可判` 仍会放行
+// （sdet 复核与 R3 收口，2026-12-01）；改成「同一分句内以 `J1 夹具层` / `J1 夹具` 结尾」才只放行
+// 真正的前置限定。`J1 之外，产品层已可判`（跨分句）与 `产品层已可判（J1 另议）`（限定在后）都判红。
 // 2026-12-01 口径裁定（gate-record §4.1）：判据载体（docs/superpowers 的 spec/testcase/plan）、
 // 审计（docs/reports）与台账（docs/devworkflows）必须原样引用判据原句才能被复核，不计入扫描。
 // 扫描范围 = 产品需求与对外表述：docs/prd、docs/guide、skills、仓根 README*。
@@ -10,30 +10,24 @@ import { join, relative, basename } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO } from '../lib/repo-root.mjs'
 
-/** 触发词：出现即要求其**之前**带 J1 限定（任何「已可判」式的宣称都算） */
+/** 触发词：出现即要求其**之前**紧接限定短语（任何「已可判」式的宣称都算） */
 export const PHRASE = '已可判'
 
-/** 限定词：须出现在触发词之前、同一分句内、且距触发词 ≤ `LIMIT_WINDOW` 字 */
-export const LIMIT_WORDS = ['J1', '夹具']
-
-/** 近距窗口（字）：`J1 夹具层已可判` 距离 6，「当前只有 J1 夹具层的判据已可判」距离 9，留余量取 12 */
-export const LIMIT_WINDOW = 12
+/** 允许的前置限定短语：触发词前必须**紧接**其一（白名单，不再用「窗口内出现过 J1」） */
+export const LEADING_LIMITS = ['J1 夹具层的判据', 'J1 夹具层', 'J1 夹具']
 
 /** 分句分隔符：限定词跨句不能算（`J1 之外，产品层已可判` 必须判红） */
 const CLAUSE_BREAK = /[，。；！？：、（）()[\]\n]/
 
-/** `J1` 按词边界匹配：`J10` / `AJ1` 不算限定（避免子串误放行） */
-const J1_RE = /(^|[^0-9A-Za-z_])J1([^0-9A-Za-z_]|$)/
-
-/** 该触发位置之前是否有合格限定 */
+/** 该触发位置之前是否有合格前置限定：同一分句内、且以白名单短语结尾 */
 function hasLeadingLimit(line, at) {
   const before = line.slice(0, at)
   let start = 0
   for (let i = before.length - 1; i >= 0; i -= 1) {
     if (CLAUSE_BREAK.test(before[i])) { start = i + 1; break }
   }
-  const tail = before.slice(Math.max(start, before.length - LIMIT_WINDOW))
-  return J1_RE.test(tail) || LIMIT_WORDS.slice(1).some((w) => tail.includes(w))
+  const seg = before.slice(start).trimEnd()
+  return LEADING_LIMITS.some((p) => seg.endsWith(p))
 }
 
 /** 扫描范围（相对仓库根）：产品需求与对外表述 */

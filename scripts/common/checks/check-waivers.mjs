@@ -36,6 +36,7 @@ export function scanWaivers(waivers) {
     const missing = ALL_FIELDS.filter((k) => !filled(w?.[k]))
     if (!filled(w?.expiresAt) || Number.isNaN(Date.parse(w?.expiresAt ?? ''))) missing.push('expiresAt')
     if (missing.length > 0) out.push(`WAIVER_INCOMPLETE:${id}（缺 ${[...new Set(missing)].join('、')}）`)
+    if (filled(w?.id) && !isFullFinding(w.id)) out.push(`WAIVER_INVALID_ID:${id}（须写完整 finding「CODE:detail」，不许用裸码前缀整类豁免）`)
     if (expired(w?.expiresAt)) out.push(`WAIVER_EXPIRED:${id}（${w.expiresAt}）`)
   }
   return out
@@ -45,11 +46,19 @@ export function scanWaivers(waivers) {
 const live = (w) => LIVE_FIELDS.every((k) => filled(w?.[k])) && !Number.isNaN(Date.parse(w.expiresAt)) && !expired(w.expiresAt)
 
 /**
+ * 合法豁免 id：必须是完整 finding（`CODE:detail`）。
+ * 裸码前缀（如 `UNKNOWN_NODE`）会整类吞掉同类 finding，登记即判红且不生效（残余风险 R1 收口，2026-12-01）。
+ */
+const FULL_FINDING_RE = /^[A-Z][A-Z0-9_]*:\S/
+const isFullFinding = (id) => typeof id === 'string' && FULL_FINDING_RE.test(id)
+
+/**
  * 过滤 finding：命中的生效豁免被移除。
  * 命中 = 字符串相等，或 finding 以 `<id>:` 开头（`UNKNOWN_KEY:a` 可豁免 `UNKNOWN_KEY:a:<detail>`）。
+ * 裸码前缀不生效：豁免必须写到具体 finding 为止。
  */
 export function applyWaivers(findings, waivers) {
-  const ids = (Array.isArray(waivers) ? waivers : []).filter(live).map((w) => w.id)
+  const ids = (Array.isArray(waivers) ? waivers : []).filter((w) => live(w) && isFullFinding(w.id)).map((w) => w.id)
   return findings.filter((f) => !ids.some((id) => f === id || String(f).startsWith(`${id}:`)))
 }
 

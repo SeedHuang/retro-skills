@@ -21,3 +21,15 @@ test('空清单不误报；未命中的 finding 不被动', () => {
   const live = [{ id: 'UNKNOWN_KEY:a', owner: 'x', reason: 'r', expiresAt: '2999-01-01' }]
   assert.deepEqual(applyWaivers(['UNKNOWN_KEY:b'], live), ['UNKNOWN_KEY:b'])
 })
+
+// R1 收口：裸码前缀的豁免既不生效，也在登记侧判红（否则一条 `UNKNOWN_NODE` 能吞掉全部同类）
+test('裸码前缀豁免不生效 → WAIVER_INVALID_ID', () => {
+  const bare = [{ id: 'UNKNOWN_NODE', owner: 'x', reason: 'r', expiresAt: '2999-01-01' }]
+  assert.deepEqual(applyWaivers(['UNKNOWN_NODE:seat.description'], bare), ['UNKNOWN_NODE:seat.description'])
+  assert.ok(scanWaivers(bare).some((e) => e.startsWith('WAIVER_INVALID_ID:UNKNOWN_NODE')), scanWaivers(bare).join(';'))
+})
+
+test('完整 finding 的豁免只吞它自己', () => {
+  const w = [{ id: 'UNKNOWN_NODE:seat.description', owner: 'x', reason: 'r', expiresAt: '2999-01-01' }]
+  assert.deepEqual(applyWaivers(['UNKNOWN_NODE:seat.description', 'UNKNOWN_NODE:other'], w), ['UNKNOWN_NODE:other'])
+})
