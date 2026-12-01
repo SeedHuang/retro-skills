@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { scanStructure, scanOperators, crossCheck } from './check-expressiveness.mjs'
@@ -44,4 +44,63 @@ test('扫描 0 个产物 → exit 1（判据失能）', () => {
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+/** 夹具根：产物 + doc-node.json + 可选归属表；返回 CLI 的 { code, out } */
+const runGate = (opts, mode = '--check') => {
+  const root = mkdtempSync(join(tmpdir(), 'expr-'))
+  mkdirSync(join(root, 'data/docgen/schema'), { recursive: true })
+  copyFileSync('data/docgen/schema/doc-node.json', join(root, 'data/docgen/schema/doc-node.json'))
+  mkdirSync(join(root, 'data/docgen/registry'), { recursive: true })
+  copyFileSync('data/docgen/registry/operator-cases.json', join(root, 'data/docgen/registry/operator-cases.json'))
+  mkdirSync(join(root, 'output/agents'), { recursive: true })
+  for (const [f, text] of Object.entries(opts.products)) writeFileSync(join(root, 'output/agents', f), text)
+  if (opts.attribution !== null) {
+    mkdirSync(join(root, 'output/registry'), { recursive: true })
+    writeFileSync(join(root, 'output/registry/attribution.json'), JSON.stringify(opts.attribution))
+  }
+  const r = spawnSync(process.execPath, ['scripts/common/checks/check-expressiveness.mjs', mode, '--root', root], { encoding: 'utf8' })
+  rmSync(root, { recursive: true, force: true })
+  return { code: r.status, out: `${r.stdout}${r.stderr}` }
+}
+
+test('归属表缺失 → ATTRIBUTION_MISSING（两种模式都红）', () => {
+  const r = runGate({ attribution: null, products: { 'a.md': '一句。' } })
+  assert.equal(r.code, 1)
+  assert.match(r.out, /ATTRIBUTION_MISSING/)
+})
+
+test('产物多一句 → UNATTRIBUTED_SENTENCE', () => {
+  const r = runGate({
+    attribution: { 'output/agents/a.md': [{ sentence: '一句', origin: 'x' }] },
+    products: { 'a.md': '一句。多出来的一句。' },
+  })
+  assert.equal(r.code, 1)
+  assert.match(r.out, /UNATTRIBUTED_SENTENCE:.*多出来的一句/)
+})
+
+test('归属表多一条 → STALE_ATTRIBUTION', () => {
+  const r = runGate({
+    attribution: { 'output/agents/a.md': [{ sentence: '一句', origin: 'x' }, { sentence: '已删句', origin: 'y' }] },
+    products: { 'a.md': '一句。' },
+  })
+  assert.equal(r.code, 1)
+  assert.match(r.out, /STALE_ATTRIBUTION:.*已删句/)
+})
+
+test('扫描 0 句 → exit 1（判据失能）', () => {
+  const r = runGate({ attribution: { 'output/agents/a.md': [] }, products: { 'a.md': '' } })
+  assert.equal(r.code, 1)
+  assert.match(r.out, /扫描 0 句|ATTRIBUTION_MISSING/)
+})
+
+test('report 模式：缺口只记账不阻断；check 模式才阻断', () => {
+  const opts = {
+    attribution: { 'output/agents/a.md': [{ sentence: '一句', origin: 'x' }] },
+    products: { 'a.md': '一句。多出来的一句。' },
+  }
+  const rep = runGate(opts, '--report')
+  assert.equal(rep.code, 0, rep.out)
+  assert.match(rep.out, /UNATTRIBUTED_SENTENCE=1/)
+  assert.equal(runGate(opts, '--check').code, 1)
 })

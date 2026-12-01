@@ -12,6 +12,7 @@
     "check:legacy-paths": "node scripts/common/checks/check-legacy-paths.mjs --phase=live",
     "check:legacy-paths:shim": "node scripts/common/checks/check-legacy-paths.mjs --phase=shim",
     "index:write": "node scripts/common/tools/registry-index.mjs --write",
+    "attribution:write": "node scripts/common/tools/attribution.mjs",
     "index:check": "node scripts/common/tools/registry-index.mjs --check",
     "check:model": "node scripts/common/checks/check-model-values.mjs && node scripts/common/checks/check-doc-nodes.mjs",
     "check:skills": "node scripts/common/checks/check-skill-single-source.mjs",

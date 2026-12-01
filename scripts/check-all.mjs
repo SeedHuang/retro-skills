@@ -44,6 +44,7 @@ let failed = false
     [`${ARTIFACTS_DIR_NAME}/agents`, 'npm run agents:generate'],
     [`${ARTIFACTS_DIR_NAME}/rules`, 'npm run rules:generate'],
     [`${ARTIFACTS_DIR_NAME}/registry`, 'npm run index:write'],
+    [`${ARTIFACTS_DIR_NAME}/registry/attribution.json`, 'npm run attribution:write'],
   ].filter(([rel]) => !existsSync(join(root, rel)))
   if (missing.length > 0) {
     for (const [rel, cmd] of missing) {

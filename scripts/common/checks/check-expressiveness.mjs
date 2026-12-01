@@ -17,6 +17,14 @@ import { REPO } from '../lib/repo-root.mjs'
 /** L1 表外特征：整行或行内加粗。布局表里没有「加粗」这种结构（spec §7.1 六类特征不含它） */
 const BOLD = /(?:\*\*|__)/
 
+/** 断句：句末标点与换行都算边界；空串与单字不算一句（避免把序号、表头碎片当句子） */
+export function splitSentences(text) {
+  return String(text ?? '')
+    .split(/[。！？\n]/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 2)
+}
+
 /** 产物清单：`output/agents/*.md` + `output/rules/*.md`；`file` 是仓库相对路径（posix 分隔） */
 export function listProducts(root) {
   const out = []
@@ -60,20 +68,51 @@ export function crossCheck(unjudged, orthoFindings) {
   return [`OPERATOR_UNJUDGED:code-mismatch:${paramSide}`]
 }
 
-export function run(root = REPO) {
+/** L3：逐句反向归属——产物每个句子都要能在归属表里找到出处；归属表里多出来的句子算过期 */
+export function scanAttribution(products, table) {
+  if (!table) return { findings: ['ATTRIBUTION_MISSING:output/registry/attribution.json'], total: 0 }
+  const findings = []
+  let total = 0
+  for (const { file, text } of products) {
+    const rows = table[file]
+    if (!Array.isArray(rows)) { findings.push(`ATTRIBUTION_MISSING:${file}`); continue }
+    const attributed = new Set(rows.map((r) => r.sentence))
+    const sentences = splitSentences(text)
+    total += sentences.length
+    const actual = new Set(sentences)
+    for (const s of sentences) if (!attributed.has(s)) findings.push(`UNATTRIBUTED_SENTENCE:${file}:${s}`)
+    for (const s of attributed) if (!actual.has(s)) findings.push(`STALE_ATTRIBUTION:${file}:${s}`)
+  }
+  return { findings, total }
+}
+
+/** 归属表：`output/registry/attribution.json`；缺失返回 null（判据失能，不是缺口） */
+export function loadAttribution(root) {
+  const p = join(root, ARTIFACTS_DIR_NAME, 'registry', 'attribution.json')
+  if (!existsSync(p)) return null
+  try { return JSON.parse(readFileSync(p, 'utf8')) } catch { return null }
+}
+
+export function run(root = REPO, mode = 'report') {
   const products = listProducts(root)
   if (products.length === 0) throw new Error(`expressiveness: 扫描 0 个产物（判据失能，root=${root}）`)
   const struct = scanStructure(products)
   const unjudged = scanOperators()
   const ortho = assertOrthogonal(OPERATORS, loadCases(root))
-  const findings = [...struct, ...unjudged, ...crossCheck(unjudged, ortho)]
+  const l3 = scanAttribution(products, loadAttribution(root))
+  if (l3.total === 0 && !l3.findings.some((f) => f.startsWith('ATTRIBUTION_MISSING'))) {
+    throw new Error('expressiveness: 扫描 0 句（判据失能，归属表没有可核对对象）')
+  }
+  const findings = [...struct, ...unjudged, ...crossCheck(unjudged, ortho), ...l3.findings]
   const n = (k) => findings.filter((f) => f.startsWith(`${k}:`)).length
-  // report 模式：findings 逐条打到 stderr（便于看缺口），ok 行照打，退出码由调用方决定
+  // report 模式：findings 逐条打到 stderr（便于看缺口），ok 行照打；是否阻断由 main 决定
   for (const f of findings) console.error(f)
   return {
     products: products.length,
     findings,
-    text: `expressiveness ok（report）UNMAPPED_STRUCTURE=${n('UNMAPPED_STRUCTURE')} OPERATOR_UNJUDGED=${n('OPERATOR_UNJUDGED')}`,
+    mode,
+    text: `expressiveness ok（${mode}）UNMAPPED_STRUCTURE=${n('UNMAPPED_STRUCTURE')} OPERATOR_UNJUDGED=${n('OPERATOR_UNJUDGED')} `
+      + `UNATTRIBUTED_SENTENCE=${n('UNATTRIBUTED_SENTENCE')} STALE_ATTRIBUTION=${n('STALE_ATTRIBUTION')} ATTRIBUTION_MISSING=${n('ATTRIBUTION_MISSING')}`,
   }
 }
 
@@ -81,10 +120,14 @@ if (isMainModule(import.meta.url)) {
   const argv = process.argv.slice(2)
   const ri = argv.indexOf('--root')
   const root = ri >= 0 ? argv[ri + 1] : REPO
+  const mode = argv.includes('--check') ? 'check' : 'report'
   try {
     if (!root) throw new Error('--root 需要一个目录')
-    const r = run(root)
+    const r = run(root, mode)
     console.log(r.text)
+    // ATTRIBUTION_MISSING 两种模式都红（文件缺失 = 判据失能）；其余只在 --check 下阻断
+    const hard = r.findings.some((f) => f.startsWith('ATTRIBUTION_MISSING')) && r.findings.length > 0
+    if (hard || (mode === 'check' && r.findings.length > 0)) process.exitCode = 1
   } catch (e) {
     console.error(e.message)
     process.exitCode = 1
