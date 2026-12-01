@@ -10,7 +10,7 @@ import { walk } from '../../../src/docgen/models/shared/walk.ts'
 
 test('ok 行含全部计数键且逐项为 0（干净模型）', () => {
   const out = summarize([{ name: 'probe', findings: [] }])
-  assert.match(out, /^check-doc-nodes ok（1 个模型 \/ NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0 UNKNOWN_VERSION=0）$/)
+  assert.match(out, /^check-doc-nodes ok（1 个模型 \/ NODE_TEXT_LEAK=0 UNKNOWN_LAYOUT=0 UNKNOWN_NODE=0 UNKNOWN_OPERATOR=0 BAD_ARG=0 DUAL_SOURCE=0 OP_DUPLICATE=0 UNKNOWN_VERSION=0 BAD_OP_NODE=0 DEPTH_EXCEEDED=0）$/)
 })
 
 test('裸字符串 → PROSE_VALUE，且计数键随之变 1', () => {
@@ -46,6 +46,39 @@ test('逐席子集行带 model=<id>', () => {
 
 test('扫描 0 个模型 → 抛错（CLI 判 exit 1）', () => {
   assert.throws(() => summarize([]), /扫描 0 个模型/)
+})
+
+test('CLI 端到端：opNode 位放非算子对象 → exit 1 且 stderr 带 BAD_OP_NODE', () => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-nodes-'))
+  try {
+    const jsons = join(root, 'data/docgen/models/agents/jsons')
+    mkdirSync(join(jsons, 'badnode'), { recursive: true })
+    writeFileSync(join(jsons, '_shared.json'), '{}')
+    writeFileSync(join(jsons, 'badnode/index.json'), JSON.stringify({
+      schemaVersion: 2,
+      seat: { description: { layout: 'sentence', children: [{ op: 'whenEmpty', args: { ofRef: 'r', then: { foo: 1 } } }] } },
+    }))
+    const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stderr, /BAD_OP_NODE:/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI 端到端：干净夹具 → exit 0，ok 行含两个新计数键（证明键存在）', () => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-nodes-'))
+  try {
+    const jsons = join(root, 'data/docgen/models/agents/jsons')
+    mkdirSync(join(jsons, 'clean'), { recursive: true })
+    writeFileSync(join(jsons, '_shared.json'), '{}')
+    writeFileSync(join(jsons, 'clean/index.json'), JSON.stringify({ schemaVersion: 2, seat: { description: { layout: 'sentence', children: [] } } }))
+    const r = spawnSync(process.execPath, ['scripts/common/checks/check-doc-nodes.mjs', '--root', root], { encoding: 'utf8' })
+    assert.equal(r.status, 0, r.stdout + r.stderr)
+    assert.match(r.stdout, /BAD_OP_NODE=0 DEPTH_EXCEEDED=0/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('sections 段节点树也走同一套校验（P4 按段迁移）', () => {

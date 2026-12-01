@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { LAYOUTS } from '../layouts.ts'
 import { walk } from '../walk.ts'
 
-const ctx = { knownOp: (id: string) => id === 'nonEmpty', vocab: (_t: string, k: string) => k, refs: { vocab: new Set(['甲', '乙']) } }
+const ctx = { knownOp: (id: string) => id === 'nonEmpty', vocab: (_t: string, k: string) => k, refs: { vocabSet: new Set(['甲', '乙']) } }
 
 test('15 条布局都在位且字段齐', () => {
   assert.deepEqual(Object.keys(LAYOUTS).sort(),

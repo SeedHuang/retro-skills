@@ -82,7 +82,7 @@ const ruleOp = (id: string, meta: RuleMeta, label: (a: OpArg) => string, fn: Rul
 
 const RULE_TABLE: Record<string, OpSpec> = {
   // 两族共用同一实现（spec §8.4 行 4）：agent 侧若引用，登记为 `both`
-  eq: ruleOp('eq', { kind: 'judge', domain: 'scalar', form: 'eq', context: 'value', family: 'both', args: { value: { type: 'raw', required: true } } },
+  eq: ruleOp('eq', { kind: 'judge', domain: 'scalar', form: 'eq', context: 'value', family: 'both', args: { value: { type: 'literal', required: true } } },
     (a) => `等于 ${JSON.stringify(a.value)}`, (v, a) => v === a.value),
   nonEmpty: ruleOp('nonEmpty', { kind: 'judge', domain: 'scalar', form: 'nonEmpty', context: 'value', args: {} },
     () => '非空', (v) => String(v ?? '').trim() !== ''),
@@ -302,12 +302,12 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => cn(c.recLabel(o.ofRef), ` 来自 ≥ ${o.value} 个不同${o.byLabel || o.by}`)),
   whenEq: agentOp('whenEq', {
     kind: 'judge', domain: 'record', form: 'whenEq', context: 'flow',
-    args: withField({ value: { type: 'raw' }, then: { type: 'args' } }),
+    args: withField({ value: { type: 'literal' }, then: { type: 'opNode' } }),
     judge: (v, a, input) => String(v) === String(a.value) && (a.then === undefined || evalNested(a.then, input)),
   }, (o, c) => `${c.fieldLabel(o.ofRef, o.field)} = ${o.value} 时${o.then ? `，${c.renderObs(o.then)}` : ''}`),
   whenEmpty: agentOp('whenEmpty', {
     kind: 'judge', domain: 'record', form: 'whenEmpty', context: 'flow',
-    args: { ...OF_REF, then: { type: 'args' } },
+    args: { ...OF_REF, then: { type: 'opNode' } },
     judge: (v, a, input) => EMPTY(v) && (a.then === undefined || evalNested(a.then, input)),
   }, (o, c) => cn(c.recLabel(o.ofRef), `为空时，${o.then ? c.renderObs(o.then) : ''}`)),
   eachHas: agentOp('eachHas', {

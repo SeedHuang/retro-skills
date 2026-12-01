@@ -1,12 +1,13 @@
-// spec §4.4 参数 schema 语言：14 种 ArgType 的校验器
+// spec §4.4 参数 schema 语言：收敛后的参数类型 + opNode 递归 + 深度上限
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkArgs } from '../args.ts'
+import { checkArgs, checkOpNode, MAX_DEPTH, type ArgSchema } from '../args.ts'
+import { OPERATORS } from '../operators.ts'
 
 const refCtx = {
   seat: new Set(['speaker']),
   shared: new Map([['actions.verify', true]] as [string, true][]),
-  vocab: new Set(['标题', '字段']),
+  vocabSet: new Set(['标题', '字段']),
 }
 
 test('string / number 不做隐式转换', () => {
@@ -35,29 +36,64 @@ test('enum 越界、ref 段数与实体校验（shared 三段）', () => {
   assert.match(checkArgs(r2, { a: 'shared.verify' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
 })
 
-test('raw：任意 JSON 值都通过（eq 的比较值）', () => {
-  const r = { value: { type: 'raw' as const } }
-  assert.deepEqual(checkArgs(r, { value: 0 }, '$', refCtx), [])
-  assert.deepEqual(checkArgs(r, { value: { deep: [1] } }, '$', refCtx), [])
-  assert.deepEqual(checkArgs(r, {}, '$', refCtx), [])
+test('ref[]：逐项按同一 namespace 校验', () => {
+  const r = { a: { type: 'ref[]' as const, namespace: 'seat' as const } }
+  assert.deepEqual(checkArgs(r, { a: ['seat.speaker'] }, '$', refCtx), [])
+  assert.match(checkArgs(r, { a: ['seat.speaker', 'seat.ghost'] }, '$', refCtx)[0], /^BAD_ARG:\$\.a\[1\]/)
+  assert.match(checkArgs(r, { a: 'seat.speaker' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
 })
+
+test('literal：只收标量字面量，对象/数组/空值一律拒', () => {
+  const r = { value: { type: 'literal' as const, required: true } }
+  assert.deepEqual(checkArgs(r, { value: 0 }, '$', refCtx), [])
+  assert.deepEqual(checkArgs(r, { value: true }, '$', refCtx), [])
+  assert.deepEqual(checkArgs(r, { value: 'miss' }, '$', refCtx), [])
+  assert.deepEqual(checkArgs(r, {}, '$', refCtx), ['BAD_ARG:$.value:missing'])
+  assert.match(checkArgs(r, { value: { deep: [1] } }, '$', refCtx)[0], /^BAD_ARG:\$\.value/)
+  assert.match(checkArgs(r, { value: [1] }, '$', refCtx)[0], /^BAD_ARG:\$\.value/)
+  assert.match(checkArgs(r, { value: null }, '$', refCtx)[0], /^BAD_ARG:\$\.value/)
+})
+
 test('term / term[]：只接受词表 key', () => {
   assert.deepEqual(checkArgs({ h: { type: 'term[]' } }, { h: ['标题'] }, '$', refCtx), [])
   assert.match(checkArgs({ h: { type: 'term[]' } }, { h: ['裸中文'] }, '$', refCtx)[0], /^BAD_ARG:\$\.h\[0\]/)
   assert.match(checkArgs({ t: { type: 'term' } }, { t: '裸中文' }, '$', refCtx)[0], /^BAD_ARG:\$\.t/)
 })
 
-test('args：按 schema 递归；未给 schema 时只要求是对象', () => {
-  const nested = { a: { type: 'args' as const, schema: { b: { type: 'number' as const, required: true } } } }
-  assert.deepEqual(checkArgs(nested, { a: { b: 1 } }, '$', refCtx), [])
-  assert.match(checkArgs(nested, { a: { b: '1' } }, '$', refCtx)[0], /^BAD_ARG:\$\.a\.b/)
-  assert.deepEqual(checkArgs(nested, { a: [] }, '$', refCtx)[0] !== undefined, true)
+test('opNode 位放非算子对象 → BAD_OP_NODE', () => {
+  const out = checkArgs({ of: { type: 'opNode' as const } }, { of: { foo: 1 } }, '$', {} as never)
+  assert.deepEqual(out, ['BAD_OP_NODE:$.of'])
 })
 
-test('op 位未登记 → UNKNOWN_OPERATOR', () => {
-  const o = { a: { type: 'op' as const } }
-  const c = { ...refCtx, knownOp: (id: string) => id === 'eq' }
-  assert.match(checkArgs(o, { a: 'ghost' }, '$', c)[0], /^UNKNOWN_OPERATOR:\$\.a/)
+test('opNode 顶层只许 op / args，op 未登记 → UNKNOWN_OPERATOR', () => {
+  const c = { knownOp: (id: string) => id === 'nonEmpty', opSchema: () => ({}) }
+  assert.deepEqual(checkArgs({ of: { type: 'opNode' as const } }, { of: { op: 'nonEmpty' } }, '$', c), [])
+  assert.deepEqual(checkArgs({ of: { type: 'opNode' as const } }, { of: { op: 'nonEmpty', args: {} } }, '$', c), [])
+  assert.deepEqual(checkArgs({ of: { type: 'opNode' as const } }, { of: { op: 'nonEmpty', args: {}, extra: 1 } }, '$', c), ['BAD_OP_NODE:$.of.extra'])
+  assert.deepEqual(checkArgs({ of: { type: 'opNode' as const } }, { of: { op: 'ghost', args: {} } }, '$', c), ['UNKNOWN_OPERATOR:$.of:ghost'])
+})
+
+test('opNodeList 递归校验子算子 args，多余键 → UNKNOWN_KEY', () => {
+  const c = {
+    knownOp: (id: string) => id === 'countGte',
+    opSchema: () => ({ ofRef: { type: 'string' as const }, value: { type: 'number' as const } }),
+  }
+  const out = checkArgs({ of: { type: 'opNodeList' as const } }, { of: [{ op: 'countGte', args: { ofRef: 'record.x', value: 1, extra: 2 } }] }, '$', c)
+  assert.ok(out.some((f) => f.startsWith('UNKNOWN_KEY:$.of[0].args.extra')), out.join('|'))
+})
+
+test('legacy 模式遇到 raw → DEPRECATED_ARG_TYPE；strict 模式 → BAD_ARG', () => {
+  const leg = checkArgs({ x: { type: 'raw' as never } }, { x: 1 }, '$', { paramMode: 'legacy' })
+  assert.deepEqual(leg, ['DEPRECATED_ARG_TYPE:$.x'])
+  const str = checkArgs({ x: { type: 'args' as never } }, { x: 1 }, '$', { paramMode: 'strict' })
+  assert.deepEqual(str, ['BAD_ARG:$.x'])
+})
+
+test('fields：只收 {key} 键行，op 子递归已删（多余键 → UNKNOWN_KEY）', () => {
+  const f = { fields: { type: 'fields' as const } }
+  assert.deepEqual(checkArgs(f, { fields: [{ key: 'a' }] }, '$', refCtx), [])
+  assert.ok(checkArgs(f, { fields: [{ op: { op: 'eq' } }] }, '$', refCtx).includes('BAD_ARG:$.fields[0].key:missing'))
+  assert.ok(checkArgs(f, { fields: [{ key: 'a', op: { op: 'eq' } }] }, '$', refCtx).includes('UNKNOWN_KEY:$.fields[0].op'))
 })
 
 test('path：只接受模型内已存在的字段路径（trigger.timing 这类）', () => {
@@ -67,15 +103,37 @@ test('path：只接受模型内已存在的字段路径（trigger.timing 这类�
   assert.match(checkArgs(p, { a: 'trigger.nope' }, '$', c)[0], /^BAD_ARG:\$\.a/)
 })
 
-test('fields：key 必填、op/args 按算子 schema 递归（不把 op/args 误判为未知键）', () => {
-  const f = { fields: { type: 'fields' as const } }
-  const c = {
-    ...refCtx,
-    knownOp: (id: string) => id === 'eq',
-    opSchema: (id: string) => (id === 'eq' ? { value: { type: 'raw' as const } } : undefined),
+test('judge 子集两两组合：位置形状失败 = 0（S-06）', () => {
+  const fullCtx = {
+    knownOp: (id: string) => !!OPERATORS[id],
+    opSchema: (id: string) => OPERATORS[id]?.args,
+    record: new Set(['x', 'exceedAction', 'deliverableText']),
+    seat: new Set<string>(), trigger: new Set<string>(), duty: new Set<string>(),
+    shared: new Map<string, true>(), vocabSet: new Set<string>(),
+    paths: new Set<string>(), paramMode: 'strict' as const,
   }
-  assert.deepEqual(checkArgs(f, { fields: [{ key: 'a', op: { op: 'eq', args: { value: 1 } } }] }, '$', c), [])
-  assert.match(checkArgs(f, { fields: [{ op: { op: 'eq' } }] }, '$', c)[0], /^BAD_ARG:\$\.fields\[0\]\.key:missing$/)
-  assert.match(checkArgs(f, { fields: [{ key: 'a', op: { op: 'ghost' } }] }, '$', c)[0], /^UNKNOWN_OPERATOR:/)
-  assert.match(checkArgs(f, { fields: [{ key: 'a', op: { op: 'eq', args: { nope: 1 } } }] }, '$', c)[0], /^UNKNOWN_KEY:\$\.fields\[0\]\.op\.args\.nope/)
+  const ids = Object.keys(OPERATORS).filter((id) => OPERATORS[id].kind === 'judge')
+  const shapeFail = (out: string[]) => out.filter((f) =>
+    f.startsWith('BAD_OP_NODE') || /^BAD_ARG:\$\.of(\[\d+\])?$/.test(f))
+  for (const a of ids) for (const b of ids) {
+    const out = checkArgs({ of: { type: 'opNodeList' as const } }, { of: [{ op: a, args: {} }, { op: b, args: {} }] }, '$', fullCtx)
+    assert.deepEqual(shapeFail(out), [], `${a}+${b}`)
+  }
+})
+
+test('33 层 → DEPTH_EXCEEDED；32 层通过（schema 侧）', () => {
+  // 用测试内合成 schema：深度是结构性质，不依赖 Task 4 才注册的真实组合算子
+  const c = {
+    knownOp: (id: string) => id === 'allOf' || id === 'countGte',
+    opSchema: (id: string): ArgSchema | undefined => (id === 'allOf'
+      ? { of: { type: 'opNodeList' } }
+      : { ofRef: { type: 'string' }, value: { type: 'number' } }),
+  }
+  const deep = (n: number): unknown => n === 1
+    ? { op: 'countGte', args: { ofRef: 'record.x', value: 1 } }
+    : { op: 'allOf', args: { of: [deep(n - 1)] } }
+  assert.equal(MAX_DEPTH, 32)
+  assert.match(checkArgs({ of: { type: 'opNode' as const } }, { of: deep(33) }, '$', c).join('|'), /DEPTH_EXCEEDED/)
+  assert.equal(checkArgs({ of: { type: 'opNode' as const } }, { of: deep(32) }, '$', c).filter((f) => f.startsWith('DEPTH_EXCEEDED')).length, 0)
+  assert.match(checkOpNode(deep(33), '$', c, 1).join('|'), /DEPTH_EXCEEDED/)
 })

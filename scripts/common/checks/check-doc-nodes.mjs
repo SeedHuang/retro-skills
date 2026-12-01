@@ -36,7 +36,7 @@ export function refsOf(model, shared) {
     duty: new Set(Object.keys(model.duty ?? {})),
     record: new Set(Object.keys(model.records ?? {})),
     shared: sharedIdx,
-    vocab,
+    vocabSet: vocab,
   }
 }
 
@@ -76,7 +76,7 @@ export function scanDocNodes(model, shared = {}) {
   return out
 }
 
-const KEYS = ['PROSE_VALUE', 'UNKNOWN_LAYOUT', 'UNKNOWN_NODE', 'UNKNOWN_OPERATOR', 'BAD_ARG', 'DUAL_SOURCE', 'OP_DUPLICATE', 'UNKNOWN_VERSION']
+const KEYS = ['PROSE_VALUE', 'UNKNOWN_LAYOUT', 'UNKNOWN_NODE', 'UNKNOWN_OPERATOR', 'BAD_ARG', 'DUAL_SOURCE', 'OP_DUPLICATE', 'UNKNOWN_VERSION', 'BAD_OP_NODE', 'DEPTH_EXCEEDED']
 
 export function summarize(models, only = null) {
   if (models.length === 0) throw new Error('check-doc-nodes 扫描 0 个模型（判据失能）')
@@ -84,7 +84,7 @@ export function summarize(models, only = null) {
   const n = (k) => all.filter((f) => f.startsWith(`${k}:`)).length
   const counts = `NODE_TEXT_LEAK=${n('PROSE_VALUE')} UNKNOWN_LAYOUT=${n('UNKNOWN_LAYOUT')} UNKNOWN_NODE=${n('UNKNOWN_NODE')} `
     + `UNKNOWN_OPERATOR=${n('UNKNOWN_OPERATOR')} BAD_ARG=${n('BAD_ARG')} DUAL_SOURCE=${n('DUAL_SOURCE')} OP_DUPLICATE=${n('OP_DUPLICATE')} `
-    + `UNKNOWN_VERSION=${n('UNKNOWN_VERSION')}`
+    + `UNKNOWN_VERSION=${n('UNKNOWN_VERSION')} BAD_OP_NODE=${n('BAD_OP_NODE')} DEPTH_EXCEEDED=${n('DEPTH_EXCEEDED')}`
   const head = only ? `1 个模型 / model=${only}` : `${models.length} 个模型 /`
   return `check-doc-nodes ok（${head} ${counts}）`
 }
