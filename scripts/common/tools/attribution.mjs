@@ -13,39 +13,31 @@ import { detect } from '../../../src/docgen/infra/types.ts'
 import { listSeats } from '../../../src/docgen/models/agents/source.ts'
 import { collectOpTexts } from '../../../src/docgen/models/shared/walk.ts'
 import { ARTIFACTS_DIR_NAME } from '../../../src/layout.ts'
+import { sentencesWithSpan } from '../checks/check-expressiveness.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
 /**
- * 断句并给区间：断句口径与 `check-expressiveness.splitSentences` 相同（`[。！？\n]`，空串与单字不算），
- * `[start, end)` 是句子在整段文本中的区间（不含句末标点）。
+ * 在整段文本里按出现顺序定位算子文本；优先取 cursor 之后的出现。
+ * 找不到时只接受一种回退：命中位置**与已归属的区间重叠**——
+ * 那说明这层算子说的是同一句（如 `seatDescription` 外层再包 `seatRoleStatement`，
+ * 两者的文本是同一串），而不是把载体挪到别的句子上去。其余情况一律不产生 carrier。
  */
-export function sentencesWithSpan(text) {
-  const out = []
-  let offset = 0
-  for (const chunk of String(text ?? '').split(/(?<=[。！？\n])/)) {
-    const lead = chunk.length - chunk.trimStart().length
-    const sentence = chunk.trim().replace(/[。！？\n]+$/, '').trim()
-    if (sentence.length >= 2) {
-      const start = offset + lead
-      out.push({ sentence, start, end: start + sentence.length })
-    }
-    offset += chunk.length
-  }
-  return out
-}
-
-/** 在整段文本里按出现顺序定位算子文本；找不到的算子不产生 carrier（只记缺口，不猜区间） */
 export function carrierSpans(text, leaves) {
   const spans = []
   let cursor = 0
   for (const leaf of leaves) {
     const t = leaf.text
     if (!t) continue
-    let i = text.indexOf(t, cursor)
-    if (i < 0) i = text.indexOf(t)
-    if (i < 0) continue
-    spans.push({ op: leaf.op, span: [i, i + t.length] })
-    cursor = i + t.length
+    const i = text.indexOf(t, cursor)
+    if (i >= 0) {
+      spans.push({ op: leaf.op, span: [i, i + t.length] })
+      cursor = i + t.length
+      continue
+    }
+    const j = text.indexOf(t)
+    if (j >= 0 && spans.some((s) => s.span[0] < j + t.length && j < s.span[1])) {
+      spans.push({ op: leaf.op, span: [j, j + t.length] })
+    }
   }
   return spans
 }
@@ -59,15 +51,17 @@ export const isLayoutSentence = (s) => {
 
 /**
  * 单段 → 句子行：`{ sentence, origin, span, carriers }`；一句可有多个承载者（spec §1.2 T-2）。
- * `layout:true`（该段有节点树）时，没被任何算子覆盖的句子挂 `layout:text` 载体：
- * 标题 / 表头 / 分隔符属排版文本，按名词计（PRD I6），不是「无承载」。
- * 无节点树的 legacy 段只给**排版句**挂该载体，散文仍记无承载 —— 那正是 X4 要暴露的缺口。
+ * 排版句（标题 / 表头 / 分隔符 / 短标签）挂 `layout:text`，按名词计（PRD I6），不是「无承载」。
+ * `layout:true`（该段有节点树）时，其余未被算子覆盖的句子也补一个 `layout:text` 载体并标 `fallback`：
+ * 这是**段级兜底**，粒度过粗（会把越界步骤、清单条目这类散文一并记成排版），
+ * 故只做到计数可见（`sentence-audit` 的 `layoutFallback`），不计红；该拆的由后续批次补算子。
  */
 export function rowsOf(text, leaves, fallbackOrigin, { layout = false } = {}) {
   const spans = carrierSpans(text, leaves)
   return sentencesWithSpan(text).map(({ sentence, start, end }) => {
     const carriers = spans.filter((s) => s.span[1] > start && s.span[0] < end)
-    if (carriers.length === 0 && (layout || isLayoutSentence(sentence))) carriers.push({ op: 'layout:text', span: [start, end] })
+    if (carriers.length === 0 && isLayoutSentence(sentence)) carriers.push({ op: 'layout:text', span: [start, end] })
+    else if (carriers.length === 0 && layout) carriers.push({ op: 'layout:text', span: [start, end], fallback: true })
     return { sentence, origin: carriers[0]?.op ?? fallbackOrigin, span: [start, end], carriers }
   })
 }

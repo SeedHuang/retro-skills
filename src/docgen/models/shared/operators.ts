@@ -42,6 +42,12 @@ export interface OpSystemMeta {
   judgedBy?: string[]
   /** 陈述路径：该判定被说成话时所用的算子 id（门 5 用） */
   sayBy?: string
+  /**
+   * L3 陈述整句：`render` 直接吐回 `args.text`，`judge` 只能自校同一段文本（无模型取值面）。
+   * 按 PRD「L1 不得陈述整句」这类算子本不该以 judge 登记，但段内散文尚未拆成算子，
+   * 故先显式打标：自检表 `statement-passthrough` 计数可见（不阻断），勿在新算子沿用。
+   */
+  statement?: boolean
   /** 参数 > 3 时的拆分声明：子算子必须存在且自身参数 ≤ 3 */
   jobSplit?: { reason: string; subOps: string[] }
 }
@@ -572,7 +578,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   permissionTier: {
     id: 'permissionTier', kind: 'judge', domain: 'record', form: 'permissionTier', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope',
+    group: 'judge', primitive: 'scope', statement: true,
     args: {
       text: { type: 'string', required: true },
       tier: { type: 'string' },
@@ -586,36 +592,42 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'permissionWrite', kind: 'judge', domain: 'record', form: 'permissionWrite', context: 'value',
     family: 'agent',
     group: 'judge', primitive: 'scope',
+    // 句面由算子自己拼（不再收 `text`）：白名单 + 档位 + 落点三件结构化参数即够
     args: {
-      text: { type: 'string', required: true },
       allow: { type: 'string[]' },
       canWrite: { type: 'literal' },
       scope: { type: 'string' },
     },
-    // 四参数（句面 + 白名单 + 档位 + 落点）= 取数 + 判权限两段
-    jobSplit: { reason: '句面 + 白名单 + 档位 + 落点，四参数拆为取数与判权限两步', subOps: ['permissionTier', 'permissionCommand'] },
     // 判「该写落点是否被本席允许」：`canWrite=false` 时任何写都越权；`allow` 为空 = 只限本席作用域
     judge: (v, a) => a.canWrite !== false
       && (!((a.allow as string[]) ?? []).length || (a.allow as string[]).includes(String(v))),
-    render: (o) => String(o.text ?? ''),
+    render: (o) => {
+      const allow = (o.allow as string[]) ?? []
+      const scope = String(o.scope ?? '本轮账本目录')
+      if (allow.length) return `- 写文件：只许 ${allow.join('、')}（落点：${scope}）`
+      return o.canWrite === false ? '- 写文件：不得写任何文件' : `- 写文件：只限${scope}`
+    },
   },
   permissionCommand: {
     id: 'permissionCommand', kind: 'judge', domain: 'record', form: 'permissionCommand', context: 'value',
     family: 'agent',
     group: 'judge', primitive: 'scope',
+    // 句面由算子自己拼（不再收 `text`）：白名单是唯一输入
     args: {
-      text: { type: 'string', required: true },
       allow: { type: 'string[]' },
     },
     // 判「该命令是否在白名单内」：按前缀命中（命令清单本身就是前缀组）
     judge: (v, a) => ((a.allow as string[]) ?? []).some((x) => String(v).startsWith(String(x))),
-    render: (o) => String(o.text ?? ''),
+    render: (o) => {
+      const allow = (o.allow as string[]) ?? []
+      return allow.length ? `- 跑命令：只许跑\n${allow.map((x) => `  - ${x}`).join('\n')}` : '- 跑命令：不跑任何命令'
+    },
   },
   // ── X4 批 2：「禁止事项」段由判定算子出句（scope 类；render 逐字保持旧文案） ──
   banStatement: {
     id: 'banStatement', kind: 'judge', domain: 'record', form: 'banStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope',
+    group: 'judge', primitive: 'scope', statement: true,
     args: {
       text: { type: 'string', required: true },
       forbid: { type: 'string[]' },
@@ -644,7 +656,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   globalRuleStatement: {
     id: 'globalRuleStatement', kind: 'judge', domain: 'record', form: 'globalRuleStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope',
+    group: 'judge', primitive: 'scope', statement: true,
     args: {
       text: { type: 'string', required: true },
       // 子判定以 JSON 串存放：不让 walk 把它当 compose 的 `args.of` 递归渲染（
@@ -675,7 +687,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   escalationStatement: {
     id: 'escalationStatement', kind: 'judge', domain: 'record', form: 'escalationStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope',
+    group: 'judge', primitive: 'scope', statement: true,
     args: { text: { type: 'string', required: true }, modes: { type: 'string[]' } },
     // 判「越界后处理是否把各复原口径都声明了」：缺一条即不完整
     judge: (_v, a) => {
@@ -689,7 +701,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'ruleTriggerStatement', kind: 'judge', domain: 'record', form: 'ruleTriggerStatement', context: 'value',
     // 规则卡陈述算子不进 rule 求值面（RULE_OPS 仍 14）：family 标 agent 只表示「卡面句算子」
     family: 'agent',
-    group: 'judge', primitive: 'scope',
+    group: 'judge', primitive: 'scope', statement: true,
     args: { text: { type: 'string', required: true }, trigger: { type: 'string' } },
     // 判「该陈述是否落在本规则的触发面内」
     judge: (v, a) => {
@@ -702,7 +714,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'ruleObligationStatement', kind: 'judge', domain: 'record', form: 'ruleObligationStatement', context: 'value',
     // 同上：卡面句算子，不进 RULE_OPS
     family: 'agent',
-    group: 'judge', primitive: 'scope',
+    group: 'judge', primitive: 'scope', statement: true,
     args: { text: { type: 'string', required: true }, markers: { type: 'string[]' } },
     // 判「义务块是否声明了合规口径（全部成立 / 缺一件）」
     judge: (_v, a) => {
@@ -716,7 +728,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   sequenceStatement: {
     id: 'sequenceStatement', kind: 'judge', domain: 'record', form: 'sequenceStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'order',
+    group: 'judge', primitive: 'order', statement: true,
     args: {
       text: { type: 'string', required: true },
       steps: { type: 'string[]', required: true },
@@ -740,7 +752,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   seatRoleStatement: {
     id: 'seatRoleStatement', kind: 'judge', domain: 'record', form: 'seatRoleStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope',
+    group: 'judge', primitive: 'scope', statement: true,
     args: { text: { type: 'string', required: true }, markers: { type: 'string[]' } },
     // 判「职责陈述是否声明了触发面或排除面」：至少命中一个声明标记
     judge: (_v, a) => {

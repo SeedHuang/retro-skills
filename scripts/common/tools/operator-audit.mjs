@@ -4,16 +4,15 @@
 //
 // 用法：`node scripts/common/tools/operator-audit.mjs [--root <dir>] [--group <g>] [--primitive <p>] [--search <kw>]`
 // 产出：`<root>/output/registry/operator-audit.json`。
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
+import { loadWaivers } from '../checks/check-waivers.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
 /** 产出路径（相对仓库根） */
 export const AUDIT_OUT = 'output/registry/operator-audit.json'
-/** 豁免登记（六字段，唯一源；spec §6 门 1/3/7） */
-export const WAIVERS_PATH = 'data/docgen/registry/waivers.json'
 
 export const GROUPS = ['value', 'judge', 'compose', 'process', 'render']
 export const PRIMITIVES = ['compare', 'range', 'set', 'exist', 'count', 'enum', 'order', 'scope']
@@ -22,14 +21,6 @@ export const TEXT_GROUPS = ['value', 'process', 'render']
 /** 旧值：四值口径迁移前用过；出现即记 missing-meta（spec §4.1 枚举四值行） */
 const LEGACY_REASONS = ['formatting-only']
 
-/** 读豁免表：缺文件按空表（缺文件由 check-waivers 判红，本扫描器不替它判） */
-export function loadWaivers(root = REPO) {
-  const p = join(root, WAIVERS_PATH)
-  if (!existsSync(p)) return []
-  const json = JSON.parse(readFileSync(p, 'utf8'))
-  return Array.isArray(json) ? json : (json?.waivers ?? [])
-}
-
 const waiverIds = (waivers) => new Set((waivers ?? []).map((w) => String(w?.id ?? '')))
 
 /** 参数数：`args` 自有键数（嵌套不算第二个参数） */
@@ -37,10 +28,14 @@ export const argCount = (o) => Object.keys(o.args ?? {}).length
 const argNames = (o) => Object.keys(o.args ?? {}).sort()
 const requiredNames = (o) => Object.entries(o.args ?? {}).filter(([, v]) => v?.required).map(([k]) => k).sort()
 
-/** 拆分声明是否可核：子算子存在、自身参数 ≤ 3、且不是自己 */
+/**
+ * 拆分声明是否可核：子算子存在、自身参数 ≤ 3、且不是自己。
+ * 另拒「拿陈述算子冒充拆分」：`subOps` 全是 `statement`（L3 陈述整句）时，拆分没有分解判定职责。
+ */
 export function jobSplitBad(id, o, ops) {
   const sub = o.jobSplit?.subOps
   if (!Array.isArray(sub) || sub.length === 0) return true
+  if (sub.every((sid) => ops[sid]?.statement === true)) return true
   return sub.some((sid) => sid === id || !ops[sid] || argCount(ops[sid]) > 3)
 }
 
@@ -70,11 +65,12 @@ export function verdictOf(id, o, ops, waivers = []) {
 /**
  * 同类形状偏差（spec §6 门 3）：同类（primitive + domain + context）的必填参数名集合必须一致。
  * 以该类桶内出现最多的签名作基准（并列取先出现者），其余成员记 `primitive-shape-drift`。
+ * `statement`（L3 陈述整句）不参与比较：它们不是判定原语的形状，已由自检表 `statement-passthrough` 单列。
  */
 export function shapeDrift(rows) {
   const buckets = new Map()
   for (const r of rows) {
-    if (!r.primitive || r.group !== 'judge') continue
+    if (!r.primitive || r.group !== 'judge' || r.statement === true) continue
     const key = `${r.primitive}|${r.domain}|${r.context}`
     if (!buckets.has(key)) buckets.set(key, [])
     buckets.get(key).push(r)
@@ -110,6 +106,7 @@ export function auditOperators(ops = OPERATORS, { waivers = [] } = {}) {
     nounSource: o.nounSource ?? null,
     judgedBy: o.judgedBy ?? null,
     textReason: o.textReason ?? null,
+    statement: o.statement === true,
     verdict: verdictOf(id, o, ops, waivers),
     evidence: `args: { ${argNames(o).join(', ')} }`,
   }))

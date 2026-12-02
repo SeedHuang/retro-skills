@@ -7,12 +7,13 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
-import { auditOperators, PRIMITIVES } from '../tools/operator-audit.mjs'
+import { loadWaivers } from './check-waivers.mjs'
+import { auditOperators } from '../tools/operator-audit.mjs'
 import { auditSentences } from '../tools/sentence-audit.mjs'
 import { shapeTable } from '../tools/system-selfcheck.mjs'
+import { validateRow } from '../tools/semantic-map.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
-export const WAIVERS_PATH = 'data/docgen/registry/waivers.json'
 export const SEMANTIC_MAP_PATH = 'data/docgen/registry/semantic-map.json'
 export const COMPOSE_KINDS = ['allOf', 'anyOf', 'oneOf', 'not']
 /** 门 7 判定词：按完整词匹配；`若 / 当` 只认词边界（spec §6 门 7） */
@@ -21,14 +22,6 @@ const WEAK_WORDS = /(?<![\u4e00-\u9fa5])[若当](?![$\u4e00-\u9fa5])/
 
 const isL1 = (o) => !!o && o.kind === 'judge' && o.group === 'judge'
 const textOps = (ops) => Object.entries(ops).filter(([, o]) => o.kind === 'text')
-
-export function loadWaivers(root = REPO) {
-  const p = join(root, WAIVERS_PATH)
-  if (!existsSync(p)) return []
-  const json = JSON.parse(readFileSync(p, 'utf8'))
-  return Array.isArray(json) ? json : (json?.waivers ?? [])
-}
-const waivedIds = (waivers) => new Set((waivers ?? []).map((w) => String(w?.id ?? '')))
 
 const done = (name, red, denominator, extra = {}) => ({ name, red, denominator, ok: red === 0 && denominator > 0, ...extra })
 
@@ -40,10 +33,14 @@ export function gate1(ops = OPERATORS, waivers = []) {
   return done('PRIMITIVE_ENTRY', red, l1.length)
 }
 
-/** 门 2 PRIMITIVE_ONE_JOB:参数 > 3 且拆分声明不合格 = 0 */
+/**
+ * 门 2 PRIMITIVE_ONE_JOB:参数 > 3 且拆分声明不合格 = 0。
+ * 分母只取 L1（`judge`/`judge`）：`primitive-multi-job` 只在这一分支判得出，
+ * 把 text 行计入分母会让「永不判红的行」稀释比率（gate2 之前 6 行里有 2 行是 text）。
+ */
 export function gate2(ops = OPERATORS) {
   const out = auditOperators(ops, { waivers: [] })
-  const denom = out.rows.filter((r) => r.args.length > 3)
+  const denom = out.rows.filter((r) => r.kind === 'judge' && r.group === 'judge' && r.args.length > 3)
   return done('PRIMITIVE_ONE_JOB', denom.filter((r) => r.verdict === 'primitive-multi-job').length, denom.length)
 }
 
@@ -120,24 +117,16 @@ export function gate9(ops = OPERATORS) {
   return done('LOGIC_HAS_JUDGE', list.filter(bad).length, list.length)
 }
 
-const BEFORE_REF_RE = /^gen:([0-9a-f]{7,40}):([^:]+):(\d+)$/
-const ROW_KINDS = ['rewrite', 'delete', 'move']
-
-/** 门 10 SEMANTIC_MAP_COMPLETE：三类行齐、beforeRef 可解析且 sha = 该批 base；无行 = 判据失能 */
+/**
+ * 门 10 SEMANTIC_MAP_COMPLETE：逐行判据与 `--check` 同源（复用 `semantic-map.validateRow`：
+ * kind / batch / beforeRef 的 sha 与文件 / 三类行各自的必填字段）；无行 = 判据失能。
+ * 不在此重复一套更弱的校验——两份实现必然会漂移（门绿而 `--check` 红）。
+ */
 export function gate10(map) {
   const batches = Array.isArray(map?.batches) ? map.batches : []
   const rows = Array.isArray(map?.rows) ? map.rows : []
   if (rows.length === 0 || batches.length === 0) return done('SEMANTIC_MAP_COMPLETE', 1, 0)
-  const byId = new Map(batches.map((b) => [b.id, b]))
-  let red = 0
-  for (const r of rows) {
-    if (!ROW_KINDS.includes(r.kind)) { red += 1; continue }
-    const batch = byId.get(r.batch)
-    if (!batch) { red += 1; continue }
-    const m = BEFORE_REF_RE.exec(String(r.beforeRef ?? ''))
-    if (!m || m[1] !== batch.base || m[2] !== (r.kind === 'move' ? r.fromFile : r.file)) red += 1
-  }
-  return done('SEMANTIC_MAP_COMPLETE', red, rows.length)
+  return done('SEMANTIC_MAP_COMPLETE', rows.filter((r) => validateRow(r, batches) !== null).length, rows.length)
 }
 
 /** 门 11 LOGIC_NOT_BY_TEXT:unattributed + logic-by-text = 0（同一分母：产物句） */
@@ -154,7 +143,8 @@ export function gate12(ops = OPERATORS) {
 
 /** 全量：return `{ gates, green, text }`；门 12 红时门 6 不判绿（前提未绿） */
 export function runGates(root = REPO) {
-  const waivers = loadWaivers(root)
+  // 缺登记文件时按空表（缺文件由 `check-waivers` 单独判红，这里不替它判）
+  const waivers = loadWaivers(root) ?? []
   const audit = auditSentences(root)
   const mapPath = join(root, SEMANTIC_MAP_PATH)
   const map = existsSync(mapPath) ? JSON.parse(readFileSync(mapPath, 'utf8')) : null

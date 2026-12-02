@@ -771,16 +771,19 @@ runCheck('skill-single-source', 'common/checks/check-skill-single-source.mjs', /
 runCheck('doc-nodes', 'common/checks/check-doc-nodes.mjs', /^check-doc-nodes ok/)
 // 表达能力覆盖门 L1 / L2（spec §7.1 / §7.2）：产物结构无布局可表达 / 算子无判定理由 → 计数可见；report 模式不阻断
 runCheck('expressiveness', 'common/checks/check-expressiveness.mjs', /^expressiveness ok/)
-// 算子体系（spec §9 A-1 / A-3 / A-6）：元数据自证、四张自检表、语义映射校验。
+// 算子体系（spec §9 A-1 / A-3 / A-6）：元数据自证、自检表、语义映射校验。
 runCheck('operator-audit', 'common/tools/operator-audit.mjs', /^operators \d+\/\d+$/)
+runCheck('semantic-map', 'common/tools/semantic-map.mjs', /^rows \d+\/\d+$/, ['--check'])
+// 门 12/12 已全绿（X4 批 6 后）：接入十二门与产物句审计（spec §9 A-4 / A-5）
+runCheck('operator-system', 'common/checks/check-operator-system.mjs', /^ok\s+PRIMITIVE_ENTRY /)
+// 句审计必须先跑：`output/registry/sentence-audit.json` 是 type-coverage / statement-passthrough 的唯一输入
+runCheck('sentence-audit', 'common/tools/sentence-audit.mjs', /^sentences \d+\/\d+ files \d+\/\d+$/, ['--check'])
 runCheck('selfcheck-type-coverage', 'common/tools/system-selfcheck.mjs', /^type-coverage /, ['--table', 'type-coverage'])
 runCheck('selfcheck-shape', 'common/tools/system-selfcheck.mjs', /^shape /, ['--table', 'shape'])
 runCheck('selfcheck-orthogonal', 'common/tools/system-selfcheck.mjs', /^orthogonal /, ['--table', 'orthogonal'])
 runCheck('selfcheck-sayable', 'common/tools/system-selfcheck.mjs', /^sayable /, ['--table', 'sayable'])
-runCheck('semantic-map', 'common/tools/semantic-map.mjs', /^rows \d+\/\d+$/, ['--check'])
-// 门 12/12 已全绿（X4 批 6 后）：接入十二门与产物句审计（spec §9 A-4 / A-5）
-runCheck('operator-system', 'common/checks/check-operator-system.mjs', /^ok\s+PRIMITIVE_ENTRY /)
-runCheck('sentence-audit', 'common/tools/sentence-audit.mjs', /^sentences \d+\/\d+ files \d+\/\d+$/, ['--check'])
+// 报告项（不阻断）：judge 整句直通 args.text 的算子数 / 排版兜底掩盖的散文句数
+runCheck('selfcheck-statement', 'common/tools/system-selfcheck.mjs', /^statement-passthrough /, ['--table', 'statement-passthrough'])
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 // 布局守卫（spec §6.2）：旧目录复活 / 跨 skill 私有 import / common 反向依赖 / 层级推根 一律红

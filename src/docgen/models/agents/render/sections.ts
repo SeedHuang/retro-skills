@@ -633,16 +633,10 @@ export const sections = {
       }), '')
     }
     const writeLabels = pm.write.allow.map((id) => h.F[id].text)
-    const writeText = writeLabels.length
-      ? `- 写文件：只许 ${writeLabels.join('、')}（落点：${loc}）`
-      : canWrite ? `- 写文件：只限${loc}` : '- 写文件：不得写任何文件'
-    out.push(opText('permissionWrite', { text: writeText, allow: writeLabels, canWrite, scope: loc }))
+    out.push(opText('permissionWrite', { allow: writeLabels, canWrite, scope: loc }))
     // 「职责」句按 PRD §5「删重复优先」删除：内容已由本席清单 / 记录承载
     const cmdLabels = pm.command.allow.map((id) => h.F[id].text)
-    const cmdText = cmdLabels.length
-      ? `- 跑命令：只许跑\n${cmdLabels.map((x) => `  - ${x}`).join('\n')}`
-      : '- 跑命令：不跑任何命令'
-    out.push(opText('permissionCommand', { text: cmdText, allow: cmdLabels }))
+    out.push(opText('permissionCommand', { allow: cmdLabels }))
     out.push('')
     return ['## 权限', ...out]
   },

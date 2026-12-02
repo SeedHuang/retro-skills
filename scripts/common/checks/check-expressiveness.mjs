@@ -31,12 +31,22 @@ export const STRUCTURES = [
 ]
 
 
+/** 断句并给区间：`[start, end)` 是句子在整段文本中的区间（不含句末标点与首尾空白） */
+export function sentencesWithSpan(text) {
+  const out = []
+  let offset = 0
+  for (const chunk of String(text ?? '').split(/(?<=[。！？\n])/)) {
+    const lead = chunk.length - chunk.trimStart().length
+    const sentence = chunk.trim().replace(/[。！？\n]+$/, '').trim()
+    if (sentence.length >= 2) out.push({ sentence, start: offset + lead, end: offset + lead + sentence.length })
+    offset += chunk.length
+  }
+  return out
+}
+
 /** 断句：句末标点与换行都算边界；空串与单字不算一句（避免把序号、表头碎片当句子） */
 export function splitSentences(text) {
-  return String(text ?? '')
-    .split(/[。！？\n]/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 2)
+  return sentencesWithSpan(text).map((r) => r.sentence)
 }
 
 /** 产物清单：`output/agents/*.md` + `output/rules/*.md`；`file` 是仓库相对路径（posix 分隔） */

@@ -55,8 +55,9 @@ export function judgeRow(row, ops = OPERATORS) {
 }
 
 /**
- * 全量审计：`{ files, diskFiles, total, scanned, rows, missing }`。
+ * 全量审计：`{ files, diskFiles, total, scanned, rows, missing, layoutFallback }`。
  * `total` 由磁盘断句给出（自证分母），`scanned` 为实际判过的句数；缺归属的文件记入 `missing`。
+ * `layoutFallback` 是被归属表**段级 layout 兜底**掩盖的散文句数（报告项，不计红）。
  */
 export function auditSentences(root = REPO) {
   const diskFiles = listProductFiles(root)
@@ -73,13 +74,21 @@ export function auditSentences(root = REPO) {
     const src = table?.[file]
     if (!Array.isArray(src)) { missing.push(file); continue }
     found += 1
-    const bySentence = new Map(src.map((r) => [r.sentence, r]))
+    // 同一句可能出现多次（如 frontmatter 的 `---`）：按出现顺序排队取，不能以句子文本当唯一键
+    const pending = new Map()
+    for (const r of src) {
+      const q = pending.get(r.sentence)
+      if (q) q.push(r)
+      else pending.set(r.sentence, [r])
+    }
     for (const s of sentences) {
-      const base = bySentence.get(s) ?? { sentence: s, span: null, carriers: [] }
+      const q = pending.get(s)
+      const base = (q && q.shift()) ?? { sentence: s, span: null, carriers: [] }
       rows.push({ file, ...judgeRow(base) })
     }
   }
-  return { files: found, diskFiles: diskFiles.length, total, scanned: rows.length, rows, missing }
+  const layoutFallback = rows.filter((r) => (r.carriers ?? []).some((c) => c.fallback === true)).length
+  return { files: found, diskFiles: diskFiles.length, total, scanned: rows.length, rows, missing, layoutFallback }
 }
 
 const n = (rows, k) => rows.filter((r) => r.verdict === k).length
@@ -103,6 +112,8 @@ function main() {
   mkdirSync(dirname(p), { recursive: true })
   writeFileSync(p, `${JSON.stringify(out, null, 2)}\n`)
   console.log(`sentences ${out.scanned}/${out.total} files ${out.files}/${out.diskFiles}`)
+  // 报告项（不阻断）：段级 layout 兜底掩盖的散文句数，见 attribution.rowsOf 的 `fallback`
+  console.log(`layoutFallback=${out.layoutFallback}（报告项：段级兜底掩盖的散文句，待补算子）`)
   for (const r of out.rows) {
     if (r.verdict === 'unattributed') console.error(`unattributed:${r.file}: ${r.sentence}`)
   }

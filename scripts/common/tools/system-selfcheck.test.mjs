@@ -1,19 +1,45 @@
-// 四张自检表单测（spec §3.1 / §9 A-3 / §8 F-1）：逐表出数、空类判据失能、0 项报红。
+// 自检表单测（spec §3.1 / §9 A-3 / §8 F-1）：逐表出数、空类判据失能、0 项报红。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
 import { runTable, typeCoverage, shapeTable, orthogonalTable, sayableTable, TABLES } from './system-selfcheck.mjs'
 
-test('四张表都在册且各出一行计数', () => {
-  assert.deepEqual(TABLES, ['type-coverage', 'shape', 'orthogonal', 'sayable'])
+/** 最小可用 root：有产物目录 + 有审计行（type-coverage / statement-passthrough 的输入） */
+function rootWithAudit() {
+  const root = mkdtempSync(join(tmpdir(), 'selfcheck-tables-'))
+  mkdirSync(join(root, 'output/agents'), { recursive: true })
+  mkdirSync(join(root, 'output/registry'), { recursive: true })
+  writeFileSync(join(root, 'output/registry/sentence-audit.json'), JSON.stringify({
+    rows: [{ primitiveResolved: ['compare'] }, { primitiveResolved: ['compare'] }],
+    layoutFallback: 0,
+  }))
+  return root
+}
+
+test('五张表都在册且各出一行计数', () => {
+  assert.deepEqual(TABLES, ['type-coverage', 'shape', 'orthogonal', 'sayable', 'statement-passthrough'])
+  const root = rootWithAudit()
   for (const t of TABLES) {
-    const out = runTable(t)
+    const out = runTable(t, root)
     assert.ok(out.line.startsWith(`${t} `), out.line)
     assert.match(out.line, /\d/)
   }
+})
+
+test('type-coverage：缺审计行 → 判据失能（不再 0 缺口报绿）', () => {
+  const root = mkdtempSync(join(tmpdir(), 'selfcheck-noaudit-'))
+  mkdirSync(join(root, 'output/agents'), { recursive: true })
+  assert.throws(() => runTable('type-coverage', root), /判据失能/)
+})
+
+test('statement-passthrough：计 judge 整句直通 args.text 的算子数（报告项）', () => {
+  const r = runTable('statement-passthrough', rootWithAudit()).result
+  assert.ok(r.statement >= 1)
+  assert.equal(r.rows.length, r.statement)
+  assert.ok(r.denominator >= r.statement)
 })
 
 test('type-coverage：八类分母 + 有语义无算子 = 0（现网）', () => {

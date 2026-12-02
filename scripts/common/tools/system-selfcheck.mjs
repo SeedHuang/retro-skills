@@ -1,28 +1,23 @@
-// 体系四张自检表（spec §3.1 / §9 A-3）：type-coverage / shape / orthogonal / sayable。
+// 体系自检表（spec §3.1 / §9 A-3）：type-coverage / shape / orthogonal / sayable / statement-passthrough。
 // 每张表输出**一行计数**；任一表扫描 0 项即判据失能（exit 1），不报绿（spec §3.1 末句、§8 F-1）。
+// `statement-passthrough` 是**报告项**（不阻断）：计「judge 却整句直通 args.text」的算子数与产物里
+// 被 layout 兜底掩盖的散文句数 —— 这两类缺口按 PRD 属待拆，先做到计数可见。
 // 落点：`output/registry/system-selfcheck.json`（逐表覆盖写）。
 //
-// 用法：`node scripts/common/tools/system-selfcheck.mjs --table <type-coverage|shape|orthogonal|sayable> [--root <dir>]`
+// 用法：`node scripts/common/tools/system-selfcheck.mjs --table <type-coverage|shape|orthogonal|sayable|statement-passthrough> [--root <dir>]`
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
+import { loadWaivers } from '../checks/check-waivers.mjs'
 import { PRIMITIVES } from './operator-audit.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
 export const SELFCHECK_OUT = 'output/registry/system-selfcheck.json'
-export const WAIVERS_PATH = 'data/docgen/registry/waivers.json'
-export const TABLES = ['type-coverage', 'shape', 'orthogonal', 'sayable']
+export const TABLES = ['type-coverage', 'shape', 'orthogonal', 'sayable', 'statement-passthrough']
 
 const isL1 = (o) => o.kind === 'judge' && o.group === 'judge'
 const required = (o) => Object.entries(o.args ?? {}).filter(([, v]) => v?.required).map(([k]) => k).sort().join(',')
-
-function loadWaivers(root) {
-  const p = join(root, WAIVERS_PATH)
-  if (!existsSync(p)) return []
-  const json = JSON.parse(readFileSync(p, 'utf8'))
-  return Array.isArray(json) ? json : (json?.waivers ?? [])
-}
 
 /** type-coverage：八类 × 算子数 × 该类语义句数；「有语义、无算子」= 0 */
 export function typeCoverage(ops = OPERATORS, rows = []) {
@@ -31,23 +26,29 @@ export function typeCoverage(ops = OPERATORS, rows = []) {
     const sentences = rows.filter((r) => Array.isArray(r.primitiveResolved) && r.primitiveResolved.includes(p)).length
     return { type: p, ops: opCount, sentences, gap: sentences > 0 && opCount === 0 }
   })
-  return { table: 'type-coverage', denominator: PRIMITIVES.length, gaps: table.filter((r) => r.gap).length, rows: table }
+  const scanned = table.reduce((a, r) => a + r.sentences, 0)
+  return { table: 'type-coverage', denominator: PRIMITIVES.length, gaps: table.filter((r) => r.gap).length, scanned, rows: table }
 }
 
-/** shape：有算子的类；同类（primitive + domain + context）必填参数名集合差异数；空类按判据失能记 red */
+/**
+ * shape：有算子的类；同类（primitive + domain + context）必填参数名集合差异数；空类按判据失能记 red。
+ * `statement`（L3 陈述整句）不进同类比较——它们已由 `statement-passthrough` 单列，
+ * 且句面是自拼还是直通 `text` 本来就该不同形。
+ */
 export function shapeTable(ops = OPERATORS, waivers = []) {
   const waived = new Set(waivers.map((w) => String(w?.id ?? '')))
   const rows = []
   let drift = 0
   let empty = 0
   for (const p of PRIMITIVES) {
-    const members = Object.entries(ops).filter(([, o]) => o.primitive === p)
-    if (members.length === 0) {
+    const all = Object.entries(ops).filter(([, o]) => o.primitive === p)
+    if (all.length === 0) {
       const ok = waived.has(`PRIMITIVE_SHAPE:${p}`)
       rows.push({ type: p, ops: 0, signature: '-', drift: ok ? 0 : 1, emptyClass: !ok })
       if (!ok) empty += 1
       continue
     }
+    const members = all.filter(([, o]) => o.statement !== true)
     const buckets = new Map()
     for (const [id, o] of members) {
       const key = `${o.domain}|${o.context}`
@@ -64,7 +65,7 @@ export function shapeTable(ops = OPERATORS, waivers = []) {
       for (const m of list) if (m.sig !== best) classDrift += 1
     }
     drift += classDrift
-    rows.push({ type: p, ops: members.length, signature: [...buckets.keys()].join(' / '), drift: classDrift })
+    rows.push({ type: p, ops: all.length, signature: [...buckets.keys()].join(' / ') || '-', drift: classDrift })
   }
   return { table: 'shape', denominator: PRIMITIVES.filter((p) => Object.values(ops).some((o) => o.primitive === p)).length, drift, empty, rows }
 }
@@ -94,23 +95,42 @@ export function sayableTable(ops = OPERATORS) {
   return { table: 'sayable', denominator: l1.length, silent: silent.length, rows: silent.map((id) => ({ op: id, render: false, sayBy: null })) }
 }
 
-function loadAuditRows(root) {
+/**
+ * statement-passthrough（报告项）：两处「逻辑仍由文字承载」的缺口计数。
+ * - `statement`：`kind:'judge'` 却整句直通 `args.text` 的算子（PRD L1 不得陈述整句，待拆）；
+ * - `layoutFallback`：产物里被归属表的 layout 兜底掩盖的散文句（`--check` 看不到的缺口）。
+ */
+export function statementPassthroughTable(ops = OPERATORS, audit = {}) {
+  const l1 = Object.entries(ops).filter(([, o]) => isL1(o))
+  const statement = l1.filter(([, o]) => o.statement === true).map(([id]) => id)
+  return {
+    table: 'statement-passthrough',
+    denominator: l1.length,
+    statement: statement.length,
+    layoutFallback: Number(audit?.layoutFallback ?? 0),
+    rows: statement.map((id) => ({ op: id, statement: true })),
+  }
+}
+
+function loadAudit(root) {
   const p = join(root, 'output/registry/sentence-audit.json')
-  if (!existsSync(p)) return []
-  return JSON.parse(readFileSync(p, 'utf8')).rows ?? []
+  if (!existsSync(p)) return {}
+  return JSON.parse(readFileSync(p, 'utf8'))
 }
 
 /** 单表执行：返回 `{ table, line, result }`；扫描 0 项抛判据失能 */
 export function runTable(table, root = REPO) {
   const ops = OPERATORS
-  const waivers = loadWaivers(root)
+  const waivers = loadWaivers(root) ?? []
   const hasOps = Object.keys(ops).length > 0
   const hasProducts = existsSync(join(root, 'output/agents')) || existsSync(join(root, 'output/rules'))
   if (!hasOps || !hasProducts) {
     throw new Error(`${table} 判据失能：root=${root} 无算子或产物（spec §3.1 末句）`)
   }
   if (table === 'type-coverage') {
-    const r = typeCoverage(ops, loadAuditRows(root))
+    const r = typeCoverage(ops, loadAudit(root).rows ?? [])
+    // 分母是「八类」，分子却来自审计行：审计行缺失/为空时该表什么都没核，必须报失能而不是 0 缺口
+    if (r.scanned === 0) throw new Error('type-coverage 判据失能：语义句为 0（sentence-audit 未跑或产物为空）')
     return { table, result: r, line: `${table} 类 ${r.denominator} / 有语义无算子 ${r.gaps}` }
   }
   if (table === 'shape') {
@@ -127,6 +147,11 @@ export function runTable(table, root = REPO) {
     const r = sayableTable(ops)
     if (r.denominator === 0) throw new Error('sayable 判据失能：L1 算子为 0')
     return { table, result: r, line: `${table} L1 ${r.denominator} / 无陈述路径 ${r.silent}` }
+  }
+  if (table === 'statement-passthrough') {
+    const r = statementPassthroughTable(ops, loadAudit(root))
+    if (r.denominator === 0) throw new Error('statement-passthrough 判据失能：L1 算子为 0')
+    return { table, result: r, line: `${table} L1 ${r.denominator} / 整句直通 ${r.statement} / 排版兜底 ${r.layoutFallback}` }
   }
   throw new Error(`UnsupportedTable：${table}（可用：${TABLES.join(' / ')}）`)
 }
