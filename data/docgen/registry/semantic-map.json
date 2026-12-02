@@ -1,0 +1,283 @@
+{
+  "batches": [
+    {
+      "id": "T0-boundary",
+      "date": "2026-12-02",
+      "gateRecord": "docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md",
+      "base": "80217e4e",
+      "tip": "fd8ca1f5"
+    }
+  ],
+  "rows": [
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-backend.md",
+      "before": "## 边界",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-backend.md:73",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-backend.md",
+      "before": "你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-backend.md:74",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-frontend.md",
+      "before": "## 边界",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-frontend.md:74",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-frontend.md",
+      "before": "你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-frontend.md:75",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-interaction.md",
+      "before": "## 边界",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-interaction.md:74",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-interaction.md",
+      "before": "你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-interaction.md:75",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-ops.md",
+      "before": "## 边界",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-ops.md:72",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-ops.md",
+      "before": "你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-ops.md:73",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-product.md",
+      "before": "## 边界",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-product.md:74",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-product.md",
+      "before": "你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-product.md:75",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-qa.md",
+      "before": "## 边界",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-qa.md:74",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-qa.md",
+      "before": "你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-qa.md:75",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-reader.md",
+      "before": "## 边界",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-reader.md:73",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-reader.md",
+      "before": "你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-reader.md:74",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-security.md",
+      "before": "## 边界",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-security.md:73",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-security.md",
+      "before": "你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-security.md:74",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-ui.md",
+      "before": "## 边界",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-ui.md:72",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-ui.md",
+      "before": "你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力",
+      "beforeRef": "gen:80217e4e:output/agents/reviewer-ui.md:73",
+      "after": null,
+      "afterAbsentReason": "PRD Q1 删段：边界段已删，只读边界由「权限」段承载",
+      "logic": [
+        "只读评审边界：不得创建、修改、删除任何文件"
+      ],
+      "carriers": [
+        "permission:readonly"
+      ],
+      "batch": "T0-boundary"
+    }
+  ]
+}

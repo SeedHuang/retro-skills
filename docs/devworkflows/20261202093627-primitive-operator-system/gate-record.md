@@ -5,6 +5,17 @@
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
 > 状态：Task 0 已完成（待签）；Task 1～7 待执行。
 
+## 0 体系必填项（spec §6.2；只对新增任务目录生效）
+
+| 项 | 值 |
+|---|---|
+| 批次号 | T0-boundary |
+| 子批 | 80217e4e..fd8ca1f5 |
+| 映射行数 | 18 |
+| 申报人 | 主 agent |
+| 语义签字人 | 审计 |
+| 拒签记录 | 无 |
+
 ## 出口签字表
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
@@ -16,6 +27,8 @@
 | ③@Task2 | Task 2：归属下沉到算子级；五计数与 consumed 不误红 | `node scripts/common/tools/sentence-audit.mjs` 首行 `sentences 1320/1320 files 19/19`；`check-expressiveness` 五计数全 0；`coverage-matrix` 仍 `legacy 段 81 格 / unconsumed 0` | 主 agent | 审计 | 待签 |
 | ③@Task3 | Task 3：四张自检表可出数且 0 项即失能 | `node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2`；另三表行见本文件 §4 | 主 agent | 审计 | 待签 |
 | ③@Task4 | Task 4：十二门可红；9 绿 3 红（红门见 §5.3，用户已裁定如实记账） | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 9/12`；`node --test scripts/common/checks/check-operator-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
+| ③@Task5 | Task 5：base 重建 + 三类行判据；门 10 转绿（真实 18 行 delete） | `node scripts/common/tools/semantic-map.mjs --check` 末行 `rows 18/18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 10/12` | 主 agent | 审计 | 待签 |
+| ③@Task6 | Task 6：新增任务目录五项必备项校验 + 拒签路径 | `node scripts/dev-workflow/checks/check-gate-record.mjs` 首行 `tasks 14 rows 78 bad 0`；`node --test scripts/dev-workflow/checks/check-gate-record-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -149,6 +162,42 @@
 | 11 | 5 个 legacy 段 598 句无算子承载；16 个逻辑文字算子 359 句 | X4 重写与段迁移完成后转绿；F-9 提示 `>200` 按段拆子批 |
 
 > 门 1 的豁免：`data/docgen/registry/waivers.json` 现 18 条（16 条 `PRIMITIVE_ENTRY:<op>` + 2 条空类 `PRIMITIVE_SHAPE:range` / `:order`），`check-waivers ok（18 条豁免 / 0 过期）`。
+
+## 6 Task 5：语义映射与 base 重建（对应 X2 前）
+
+### 6.1 批次（真实，非占位）
+
+| 键 | 值 |
+|---|---|
+| 批次号 | `T0-boundary` |
+| base | `80217e4e`（Task 0 之前的提交；产物含 9 席「边界」段） |
+| tip | `fd8ca1f5`（Task 0 提交；产物删段后） |
+| gate-record | `docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md` |
+| 映射行数 | 18（9 席 × 「`## 边界` 标题 + 默认句」，全部 `delete`） |
+
+### 6.2 取数与重建
+
+| 判据 | 实测 |
+|---|---|
+| base 重建（spec §5.1） | `git worktree add` + `node_modules` junction + `generate --kind agent --force` / `--kind rule --force` 两条命令均成功 |
+| 产物差 | `node scripts/common/tools/semantic-map.mjs --diff 80217e4e` → `diff changed=18 move=0 added=0 removed=18` |
+| 映射校验 | `semantic-map.mjs --check` → `rows 18/18`（`beforeRef` 的 sha = 该批 base = gate-record 同名子批） |
+| 门 10 | `check-operator-system.mjs` → `ok  SEMANTIC_MAP_COMPLETE 0/18`，末行 `gates 10/12` |
+| 三类行判据 | `rewrite` / `delete` / `move` 各有判据与单测（`semantic-map.test.mjs` → `pass 6 / fail 0`）；本次真实差只有 `delete` 一类，未构造假 `rewrite` / `move` |
+| 清理 | worktree 的 `node_modules` junction 先摘链再删目录（Windows 下 `git worktree remove` 遇 junction 会失败） |
+
+## 7 Task 6：台账必填项与拒签路径（对应 X5）
+
+| 判据 | 实现 / 实测 |
+|---|---|
+| 五项必备项 | `check-gate-record.mjs` 新增 `checkSystemItems`：批次号 / `base..tip` 链 / 映射行数 / 两署名 / 拒签记录 |
+| 只对新增目录生效 | 时间戳 `< 20261202093627` 的历史 13 份不追溯；`>=` 的新目录全量校验 |
+| 对账口径 | 批次号与映射行数都对 `semantic-map.json` 实算，不拿台账自报数当分母；子批首尾须等于该批 `base` / `tip` |
+| 拒签路径 | 有拒签记录时必写「第二审计」与「未终审」，否则红（spec §8 F-7） |
+| 单测 | `node --test scripts/dev-workflow/checks/check-gate-record-system.test.mjs` → `pass 8 / fail 0` |
+| 本账 | `npm run gate:record` 首行 `tasks 14 rows 78 bad 0`，末行 `gate-record ok` |
+
+
 
 
 
