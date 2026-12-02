@@ -322,8 +322,10 @@
 | 键 | 值 |
 |---|---|
 | 批次号 | `X4-permissions` |
-| 变更 | 3 句 `delete`（「职责：…」已由清单/记录承载） |
-| 台账声明 | 本文件 §0 仍以 `T0-boundary` 为主批次；`X4-permissions` 行数与 `semantic-map.json` 实算一致 |
+| 子批 | `ea6cadcf..8639f402` |
+| 映射行数 | 3（实算 `changed=3 added=0`，全部 `delete`） |
+| 变更 | 3 句「职责：…」删除（已由清单/记录承载） |
+| 台账声明 | 本文件 §0 仍以 `T0-boundary` 为主批次；`X4-permissions` 行数与 `semantic-map.json` 实算一致（校验 `rows 21/21`） |
 
 ### 11.4 剩余 X4 计划（未完成，不判交付）
 

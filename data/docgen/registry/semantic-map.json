@@ -6,6 +6,13 @@
       "gateRecord": "docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md",
       "base": "80217e4e",
       "tip": "fd8ca1f5"
+    },
+    {
+      "id": "X4-permissions",
+      "date": "2026-12-02",
+      "gateRecord": "docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md",
+      "base": "ea6cadcf",
+      "tip": "8639f402"
     }
   ],
   "rows": [
@@ -278,6 +285,51 @@
         "permission:readonly"
       ],
       "batch": "T0-boundary"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/detective-observer.md",
+      "before": "- 职责：轮初 / 轮末快照原文、观察记录、比对结论；本席不核签",
+      "beforeRef": "gen:ea6cadcf:output/agents/detective-observer.md:70",
+      "after": null,
+      "afterAbsentReason": "PRD §5 删重复优先：「职责」句已由本席清单与记录承载",
+      "logic": [
+        "职责边界：本席只核什么"
+      ],
+      "carriers": [
+        "permission:clause"
+      ],
+      "batch": "X4-permissions"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/reviewer-audit.md",
+      "before": "- 职责：你在 `round-check.md` 核转录是否逐字一致",
+      "beforeRef": "gen:ea6cadcf:output/agents/reviewer-audit.md:90",
+      "after": null,
+      "afterAbsentReason": "PRD §5 删重复优先：「职责」句已由本席清单与记录承载",
+      "logic": [
+        "职责边界：本席只核什么"
+      ],
+      "carriers": [
+        "permission:clause"
+      ],
+      "batch": "X4-permissions"
+    },
+    {
+      "kind": "delete",
+      "file": "output/agents/senior-sdet.md",
+      "before": "- 职责：不改别人的判定：spec 或实现有问题，写进「给开发的建议」，不代改、不参与议会裁决",
+      "beforeRef": "gen:ea6cadcf:output/agents/senior-sdet.md:72",
+      "after": null,
+      "afterAbsentReason": "PRD §5 删重复优先：「职责」句已由本席清单与记录承载",
+      "logic": [
+        "职责边界：本席只核什么"
+      ],
+      "carriers": [
+        "permission:clause"
+      ],
+      "batch": "X4-permissions"
     }
   ]
 }
