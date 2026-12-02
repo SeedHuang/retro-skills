@@ -11,7 +11,7 @@
 **Tech Stack:** Node 24（直跑 `.ts` / `.mjs`）、`node:test`、TypeScript、PowerShell 5、docgen CLI、`scripts/check-all.mjs`。
 
 **Spec:** `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-**Testcase:** `docs/superpowers/specs/2026-12-02-primitive-operator-system-design-testcase.md`（38 条）
+**Testcase:** `docs/superpowers/specs/2026-12-02-primitive-operator-system-design-testcase.md`（39 条）
 **PRD:** `docs/prd/20261202093627-logic-vs-noun/index.md`
 
 ## Global Constraints
@@ -37,7 +37,7 @@ Consumes: 无
 - Modify: `src/docgen/builders/agents/components/patternRegistry.ts`（删 `DEFAULT_BOUNDARY` 与 `boundaryBySeat` 的回落引用）
 - Modify: `src/docgen/models/agents/test/boundary-source.test.ts`（删/改与「边界」段相关的三条断言）
 - Modify: `src/docgen/models/agents/test/c5-matrix.test.ts`（`SECTIONS.boundary` 断言随处理器一起删）
-- Modify: `src/execution-matrix/check-agent.ts`（只读形态判定改为只认「权限」，不再要求「边界」，否则 A6 必红）
+- Modify: `src/execution-matrix/check-agent.ts`（只读形态判定改为只认「权限」，不再要求「边界」，否则 A6 必红；保留「无禁止事项 / 越界处置」互斥，删掉会让 A6 反例变绿）
 - Modify: `data/docgen/models/agents/jsons/reviewer-{backend,frontend,interaction,ops,product,qa,reader,security,ui}/index.json`（删 `sections.boundary`）
 - Modify: `data/docgen/models/agents/jsons/_shared.json`（删 `sectionTitles.边界`）
 - Modify: `src/docgen/models/shared/test/operators-{registry,orthogonality,demo}.test.ts`（65 → 64）
@@ -188,5 +188,5 @@ Task 0 → Task 1 → Task 2 → Task 3 → Task 4 → Task 5 → Task 6 → Tas
 
 ## 测试用例承接说明
 
-- testcase 38 条（TC-001～TC-038）按 A-n / F-n / 门编号回指本 plan 的 Task；Task 0 不设 TC，由 Task 0 Step 3 的哈希比对自证（审计 P2-6 已接受此处置）。
+- testcase 39 条（TC-001～TC-039）按 A-n / F-n / 门编号回指本 plan 的 Task；Task 0 不设 TC，由 Task 0 Step 3 的哈希比对自证（审计 P2-6 已接受此处置）。
 - 负例夹具统一用 `--root tmp/neg-*`，四个脚本（`operator-audit` / `sentence-audit` / `system-selfcheck` / `semantic-map`）都必须支持 `--root`。

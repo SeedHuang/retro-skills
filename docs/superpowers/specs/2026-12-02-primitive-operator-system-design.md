@@ -101,7 +101,7 @@ interface OperatorMeta {
 | `kind==='judge' && group==='compose'` | `primitive` 必须为空 |
 | `kind==='text'` | `group ∈ {value, process, render}`、`carries` + `carriesWhat` 必填 |
 | `carries==='logic'` | `judgedBy` 非空、`textReason==='logic-carrier'` |
-| 枚举四值 | `'no-input'` / `'no-truth-source'` 保留（历史值，门 8/9 不认，出现即记 `missing-meta`）；`'noun-only'` 供名词类；`'logic-carrier'` 供逻辑类；旧值 `'formatting-only'` 按上一行迁移 |
+| 枚举四值 | `'no-input'` / `'no-truth-source'` 保留（历史值，门 8/9 不认，出现即记 `missing-meta`）；`'noun-only'` 供名词类；`'logic-carrier'` 供逻辑类；旧值 `'formatting-only'` 按类迁移：名词类 → `'noun-only'`，逻辑类 → `'logic-carrier'` |
 | `carries==='noun'` | `nounSource` 非空、`textReason==='noun-only'` |
 | 参数数 > 3 | `jobSplit.subOps` 非空，且每个 id 存在于 `OPERATORS`、其自身参数 ≤ 3 |
 
@@ -204,7 +204,7 @@ tip 侧取当前磁盘产物。两侧逐文件 `splitSentences` 切句，以 `(f
 | 本任务批次号 | 与本批 `semantic-map.batches[].id` 相等 |
 | `base..tip` | 子批各一行，且 `子批[i].base === 子批[i-1].tip` |
 | 映射行数 | 等于该批被改句数（`(file, sentence)` 多重集差） |
-| 申报人 / 语义签字人 | 两人不同名，且都在册 |
+| 申报人 / 语义签字人 | 两人不同名，且都在册；语义签字人 = 既有第 5 列「签字人」，不新增列 |
 | 拒签记录 | 有拒签时写明第二审计与「未终审」结论 |
 
 新必填项只对**新增任务目录**生效；历史 13 份台账不追溯（grandfather），由 `check-gate-record` 按目录时间戳区分。
@@ -229,7 +229,7 @@ tip 侧取当前磁盘产物。两侧逐文件 `splitSentences` 切句，以 `(f
 | F-1 | 扫描枚举到 0 条 | exit 1，报「判据失能」，不得报绿 |
 | F-2 | 产物文件数 ≠ 磁盘份数 | exit 1，报缺哪份 |
 | F-3 | `primitiveUnresolved` 非空 | 门 6 红，指出 op 与 span |
-| F-4 | 一句的 carrier 为空 | 记 `unattributed`，由门 11 / V-9 判红（不适用「全 text」豁免） |
+| F-4 | 一句的 carrier 为空 | 记 `unattributed`，由门 11 / A-5 判红（不适用「全 text」豁免） |
 | F-5 | 搬运类句子（旧文件消失、新文件出现） | 记 `move`，按两句计；未登记则映射不全 |
 | F-6 | base 重建失败 | 该批判「未完成」，不得按空集或 0 句通过 |
 | F-7 | 审计拒签 / 缺席 | 议长指定第二审计；仍无人签 → 判「未终审」，不得判交付 |
@@ -265,7 +265,7 @@ tip 侧取当前磁盘产物。两侧逐文件 `splitSentences` 切句，以 `(f
 
 | 依赖 / 风险 | 影响 | 处置 |
 |---|---|---|
-| `walk.parts` 改结构 | 所有消费 `parts` 的调用方 | 全体改签名；`grep parts` 逐一核；回归 L3 与 matrix |
+| `walk.parts` 改结构 | 所有消费 `parts` 的调用方 | 全体改签名；`Select-String -Path src,scripts -Pattern '\.parts'` 逐一核；回归 L3 与 matrix |
 | worktree 重建依赖 `node_modules` | 重跑失败 | junction 复用；失败判「未完成」 |
 | 门 7 的判定词表 | 可能误伤模板句（「当…时」） | 词表外置为常量并按完整词匹配；误报统一登记 `waivers.json`（六字段，过期即红） |
 | `primitive` 赋值工作量 | 42 个判定算子逐个归位（38 补值 + 4 条 compose 置空） | X0 一次性赋值，扫描器产出后人工复核一次 |
