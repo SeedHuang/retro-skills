@@ -50,17 +50,24 @@ export function carrierSpans(text, leaves) {
   return spans
 }
 
+/** 排版类句子（PRD I6 按名词计）：表格行 / 分隔行 / 标题行 / 短标签 */
+export const isLayoutSentence = (s) => {
+  const t = String(s ?? '').trim()
+  if (/^(\||#{1,6}\s|-{3,})/.test(t)) return true
+  return /^[^。！？]{1,12}：$/.test(t) && !/[，、；]/.test(t)
+}
+
 /**
  * 单段 → 句子行：`{ sentence, origin, span, carriers }`；一句可有多个承载者（spec §1.2 T-2）。
  * `layout:true`（该段有节点树）时，没被任何算子覆盖的句子挂 `layout:text` 载体：
  * 标题 / 表头 / 分隔符属排版文本，按名词计（PRD I6），不是「无承载」。
- * 无节点树的 legacy 段不加该载体 —— 那正是 X4 要暴露的无承载。
+ * 无节点树的 legacy 段只给**排版句**挂该载体，散文仍记无承载 —— 那正是 X4 要暴露的缺口。
  */
 export function rowsOf(text, leaves, fallbackOrigin, { layout = false } = {}) {
   const spans = carrierSpans(text, leaves)
   return sentencesWithSpan(text).map(({ sentence, start, end }) => {
     const carriers = spans.filter((s) => s.span[1] > start && s.span[0] < end)
-    if (carriers.length === 0 && layout) carriers.push({ op: 'layout:text', span: [start, end] })
+    if (carriers.length === 0 && (layout || isLayoutSentence(sentence))) carriers.push({ op: 'layout:text', span: [start, end] })
     return { sentence, origin: carriers[0]?.op ?? fallbackOrigin, span: [start, end], carriers }
   })
 }

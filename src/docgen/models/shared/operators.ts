@@ -624,6 +624,53 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     judge: (v, a) => ((a.forbid as string[]) ?? []).some((x) => String(v).includes(String(x))),
     render: (o) => String(o.text ?? ''),
   },
+  // ── X4 批 3：「一定会」段（时机 / 全局规则 / 落点） ──
+  mustTiming: {
+    id: 'mustTiming', kind: 'text', domain: 'record', form: 'mustTiming', context: 'record',
+    family: 'agent',
+    group: 'value', carries: 'noun', carriesWhat: '本席时机标签', nounSource: 'trigger.timing',
+    args: { text: { type: 'string', required: true } },
+    textReason: 'noun-only',
+    render: (o) => String(o.text ?? ''),
+  },
+  landingNote: {
+    id: 'landingNote', kind: 'text', domain: 'record', form: 'landingNote', context: 'record',
+    family: 'agent',
+    group: 'value', carries: 'noun', carriesWhat: '判定落点标签', nounSource: 'duty.action.landingMode',
+    args: { text: { type: 'string', required: true } },
+    textReason: 'noun-only',
+    render: (o) => String(o.text ?? ''),
+  },
+  globalRuleStatement: {
+    id: 'globalRuleStatement', kind: 'judge', domain: 'record', form: 'globalRuleStatement', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {
+      text: { type: 'string', required: true },
+      // 子判定以 JSON 串存放：不让 walk 把它当 compose 的 `args.of` 递归渲染（
+      // 那些判定需要各自句境，由 judge 自己求值）
+      checksJson: { type: 'string' },
+    },
+    // 判「该条全局规则是否成立」：逐个子判定按 `of` 取值后求合取（规则本身就是它的 checks）
+    judge: (_v, a, input) => {
+      let checks: Record<string, unknown>[] = []
+      try { checks = JSON.parse(String(a.checksJson ?? '[]')) as Record<string, unknown>[] } catch { return false }
+      if (checks.length === 0) return false
+      return checks.every((c) => {
+        const { op, ...rest } = c
+        const spec = OPERATORS[String(op)]
+        if (!spec?.judge) return false
+        const of = typeof rest.of === 'string' ? rest.of : ''
+        const [ns, ...path] = of.split('.')
+        const root = ns === 'seat' && input && typeof input.seat === 'object'
+          ? (input.seat as Record<string, unknown>)
+          : (input ?? {})
+        const val = path.reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), root)
+        return Boolean((spec.judge as (v: unknown, x: Record<string, unknown>, i?: Record<string, unknown>) => boolean)(val, rest, input))
+      })
+    },
+    render: (o) => String(o.text ?? ''),
+  },
   // ── frontmatter 段（P4 第一段）：三个取值算子，值全部来自模型字段或已有派生 ──
   fieldValue: {
     id: 'fieldValue', kind: 'text', domain: 'record', form: 'fieldValue', context: 'record',

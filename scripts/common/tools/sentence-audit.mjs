@@ -11,6 +11,7 @@ import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
 import { ARTIFACTS_DIR_NAME } from '../../../src/layout.ts'
 import { REPO } from '../lib/repo-root.mjs'
 import { splitSentences } from '../checks/check-expressiveness.mjs'
+import { isLayoutSentence } from './attribution.mjs'
 
 export const AUDIT_OUT = 'output/registry/sentence-audit.json'
 export const ATTRIBUTION_PATH = 'output/registry/attribution.json'
@@ -29,12 +30,6 @@ export function listProductFiles(root = REPO) {
 const isTextOp = (op, ops) => ops[op]?.kind === 'text'
 const isJudgePrimitive = (op, ops) => ops[op]?.kind === 'judge' && ops[op]?.group === 'judge'
 const isLayout = (op) => String(op).startsWith('layout:')
-/** 排版类句子（PRD I6 按名词计）：表格行 / 分隔行 / 标题行 / 短标签 */
-export const isLayoutSentence = (s) => {
-  const t = String(s ?? '').trim()
-  if (/^(\||#{1,6}\s|-{3,})/.test(t)) return true
-  return /^[^。！？]{1,12}：$/.test(t) && !/[，、；]/.test(t)
-}
 
 /** 单句判定：carriers → carries / primitiveResolved / primitiveUnresolved / verdict（spec §4.3） */
 export function judgeRow(row, ops = OPERATORS) {

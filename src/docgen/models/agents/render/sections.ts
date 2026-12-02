@@ -526,12 +526,17 @@ export const sections = {
       return [raw(text.split('\n')), blank()]
     }
     if (!M.must?.length) return []
-    const blocks = [h2('一定会'), notes(`时机：${h.timingText}。`)]
-    for (const g of M.globalRules) blocks.push(notes(g.text))
+    const blocks = [h2('一定会'), notes(opText('mustTiming', { text: `时机：${h.timingText}。` }))]
+    for (const g of M.globalRules) {
+      const checks = (g as { checks?: Record<string, unknown>[] }).checks ?? []
+      blocks.push(notes(opText('globalRuleStatement', { text: g.text, checksJson: JSON.stringify(checks) })))
+    }
     const land = landingOf(M, h)
-    blocks.push(notes(land.kind === 'ledger'
-      ? '判定只记入本轮评审账本，不写盘。'
-      : `判定写回 ${land.text}。`), blank())
+    blocks.push(notes(opText('landingNote', {
+      text: land.kind === 'ledger'
+        ? '判定只记入本轮评审账本，不写盘。'
+        : `判定写回 ${land.text}。`,
+    })), blank())
     const items = []
     let n = 0
     for (const rule of M.must) {

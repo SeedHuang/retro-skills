@@ -1284,6 +1284,46 @@
       }
     ]
   },
+  "globalRuleStatement": {
+    "fingerprint": "sha256:88c668dd2fa67325",
+    "cases": [
+      {
+        "value": null,
+        "args": {
+          "text": "x",
+          "checksJson": "[{\"op\":\"fieldNonEmpty\",\"of\":\"record.r.a\"}]"
+        },
+        "input": {
+          "r": {
+            "a": "v"
+          }
+        },
+        "expect": true
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "x",
+          "checksJson": "[{\"op\":\"fieldNonEmpty\",\"of\":\"record.r.a\"}]"
+        },
+        "input": {
+          "r": {
+            "a": ""
+          }
+        },
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "x",
+          "checksJson": "[]"
+        },
+        "input": {},
+        "expect": false
+      }
+    ]
+  },
   "allOf": {
     "fingerprint": "sha256:a85e5650b74709cc",
     "cases": [

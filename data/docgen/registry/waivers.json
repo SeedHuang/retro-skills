@@ -21,6 +21,7 @@
     { "id": "PRIMITIVE_ENTRY:permissionTier", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "权限段陈述算子由模型策略取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
     { "id": "PRIMITIVE_ENTRY:permissionWrite", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "权限段陈述算子由模型策略取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
     { "id": "PRIMITIVE_ENTRY:permissionCommand", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "权限段陈述算子由模型策略取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:banStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "禁止段陈述算子由策略模板取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" }
+    { "id": "PRIMITIVE_ENTRY:banStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "禁止段陈述算子由策略模板取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
+    { "id": "PRIMITIVE_ENTRY:globalRuleStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "全局规则陈述算子的取值在子判定 checks 内，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" }
   ]
 }
