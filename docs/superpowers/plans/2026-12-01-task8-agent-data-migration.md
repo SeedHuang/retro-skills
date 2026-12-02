@@ -21,7 +21,7 @@
 | 格 | 一个「席 × 段」的矩阵单元格；不渲染的段也占一格 | `scripts/common/tools/coverage-matrix.mjs:54-57` |
 | `legacy` / `tree` | 该格内容来源是段函数硬拼（`legacy`）还是节点树（`tree`），只看 `sections.<段>` 是否存在 | `coverage-matrix.mjs:38` |
 | `rendered` | 该格正文非空（`trim().length > 0`）；空段格不参与 legacy 分母 | Task 0 新增 |
-| `consumed` | 该格有树时，段函数是否真的读它：`段产物 === sectionOf(tree)` 才算 `yes` | Task 0 新增 |
+| `consumed` | 该格有树时，段函数是否真的读它：**删掉树再渲染一次，产物必须变化**（相同即 `no`）。不用 `段产物 === sectionOf(tree)`——树内子节点靠段函数传入的 `extra` 出内容，该等值对已接线的段也恒为假（实测 `never`：段产物 138 字符 / `sectionOf` 5 字符） | Task 0 新增 |
 | 段级归属 | 归属表 origin 只到 `sections.<段名>`，不落到算子；因此 L3 四计数是恒真值，**不构成算子级完备证据** | `scripts/common/tools/attribution.mjs:3` |
 | 必须改文案批次 | Step 1 三步判定全部不成立、且必须改产物文字才能迁移时，单独成批并重签基线；判据 = 该批 `git diff` 的产物行差异已在 gate-record 逐行写明 | 本 plan Global Constraints |
 
@@ -87,7 +87,7 @@ Consumes: 无
   - `duty` / `must` 属 `BLOCK_SECTIONS` → 树分支返回 `[raw(text.split('\n')), blank()]`；
   - `conflict` / `permissions` / `ban` / `boundary` 不在 → 返回 `[...text.split('\n'), '']`。
   - 树分支所需的 helpers 按段传（`extra`），不得把文案写进 `extra` 之外。
-- [ ] **Step 3 度量口径**：`coverage-matrix.mjs` 的 `statsOfSection` 增 `rendered`（`trim().length > 0`）与 `consumed`（有树时 `段产物 === sectionOf(tree)` → `'yes'`，否则 `'no'`；无树为 `'—'`）；`totals` 只在 `rendered` 时累加 `legacy` / `tree`。CLI 汇总行同时打印 `unconsumed` 计数。
+- [ ] **Step 3 度量口径**：`coverage-matrix.mjs` 的 `statsOfSection` 增 `rendered`（`trim().length > 0`）与 `consumed`：有树时做「删树对照渲染」——把 `{ ...M, sections: { ...M.sections } }` 删掉该段键，重建 helpers 后调同一段函数，**两次文本不同 = `yes`，相同 = `no`**；无树为 `'—'`。`totals` 只在 `rendered` 时累加 `legacy` / `tree`。CLI 汇总行同时打印 `unconsumed` 计数。
 - [ ] **Step 4 绿测**：把 Step 1 的临时树再放一次，矩阵应报 `consumed=no` 且汇总行 `unconsumed ≥ 1`；删除临时树后 `unconsumed=0`、`legacy` 仍为 108。
 - [ ] **Step 5 产物不变**：按 Task 模板 Step 3 的哈希前后比对，19 份全等；`npm run check` 末行 `check 全部通过`。
 - [ ] **Step 6 Commit**：`feat(render): route six legacy sections through node trees`。
