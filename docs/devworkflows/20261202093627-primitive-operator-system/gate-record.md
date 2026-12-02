@@ -14,6 +14,7 @@
 | ③@Task0 | Task 0：全量门 + 五计数复位 | `npm run check` 末行 `check 全部通过`；`node scripts/common/checks/check-expressiveness.mjs` 五计数全 0 | 主 agent | 审计 | 待签 |
 | ③@Task1 | Task 1：算子元数据 64/64 + 扫描器自证；产物零变化 | `node scripts/common/tools/operator-audit.mjs` 首行 `operators 64/64`；`tmp/hashes/task1-after.txt` vs `task0r-after.txt` changed=0 | 主 agent | 审计 | 待签 |
 | ③@Task2 | Task 2：归属下沉到算子级；五计数与 consumed 不误红 | `node scripts/common/tools/sentence-audit.mjs` 首行 `sentences 1320/1320 files 19/19`；`check-expressiveness` 五计数全 0；`coverage-matrix` 仍 `legacy 段 81 格 / unconsumed 0` | 主 agent | 审计 | 待签 |
+| ③@Task3 | Task 3：四张自检表可出数且 0 项即失能 | 四条命令各一行：`type-coverage 类 8 / 有语义无算子 0`、`shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2`、`orthogonal 同类两两 137 / 三维重复 0`、`sayable L1 38 / 无陈述路径 0` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -97,6 +98,20 @@
 | 单测 | `node --test scripts/common/tools/sentence-audit.test.mjs` → `pass 5 / fail 0` |
 
 > 说明：531 句来自 5 个 legacy 段（duty / must / conflict / permissions / ban）无节点树，`carriers` 为空即按 spec §8 F-4 记 `unattributed`，不静默补源；`logic-by-text=359` 是 X4 重写前的真实存量，门 6 / 门 11 在 Task 4 会据此保持红（不得降判据）。
+
+## 4 Task 3：四张自检表（对应 X0）
+
+| 表（`--table`） | 实测行 | 判据 |
+|---|---|---|
+| `type-coverage` | `type-coverage 类 8 / 有语义无算子 0` | 八类分母齐；「有语义、无算子」= 0 |
+| `shape` | `shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2` | 同类差异与空类均非 0 —— 现网形状未收敛，按判据如实报红 |
+| `orthogonal` | `orthogonal 同类两两 137 / 三维重复 0` | 同类两两有分母；三维重复 0 |
+| `sayable` | `sayable L1 38 / 无陈述路径 0` | L1 分母 = 38；无陈述路径 0 |
+
+- 落点：`output/registry/system-selfcheck.json`（逐表覆盖写）。
+- 失能判据：空 root 下四表均 exit 1（`node --test scripts/common/tools/system-selfcheck.test.mjs` 的「空 root」用例，`pass 7 / fail 0`）。
+- `semantic-map` 不属四表：`--table semantic-map` 报 `UnsupportedTable`（spec §3.1 末句「不设第二个入口」）。
+
 
 
 
