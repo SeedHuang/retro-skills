@@ -253,6 +253,20 @@ render: (o) => String(o.text ?? ''),
 - `排版兜底 23` 尚未定性：它可能是「布局兜底」而非「逻辑由文字承载」。**先定性再定目标**，不要把它与「整句直通」混成一个指标。
 - 拆 A 类会动 `args.text`，容易碰到产物文案；必须用 `_baseline.json` 逐字节比对，不能只跑 `npm run check` 绿就过。
 
+### 4.7 豁免对账机制（三条落地）
+
+| # | 规则 | 可观察形态 |
+|---|---|---|
+| 1 收清单 | 各门在产出 finding 时同时写入 `output/registry/findings.json`：`{ "findings": [{ "code": "PRIMITIVE_ENTRY:eq", "file": "src/docgen/models/shared/operators.ts" }] }`，**记录过滤前**的原始 finding | 每轮 `check` 前清空该文件；跑完条数 > 0 或结构可解析 |
+| 2 对账 | `check-waivers` 读清单做差集：豁免 id 不在清单 → `WAIVER_ORPHAN:<id>`；清单有且豁免命中 → 放行；清单有但无豁免 → 由原门报红 | 反向夹具：登记一条本次不存在的 finding → 红 |
+| 3 拦人 | 所有门「有红即 exit 1」，删掉打印后的 `return 0`（`operator-audit.mjs:151`、`system-selfcheck.mjs:182`）；`check-all` 不以「首行格式匹配」当通过 | 反向夹具：人为造 1 条 red verdict / `empty=1` → 退出码非 0 |
+
+依赖与风险：
+
+- `check-waivers` 必须在本轮所有产 finding 的门之后运行，或直接读同轮写出的 `findings.json`；两者取其一并写进 `check-all` 注释。
+- `findings.json` 是运行产物（`output/` 已 gitignore），每轮开头必须清空，否则上一轮残留会造成假绿。
+- 三条要同一次提交落地：只做 1/2 而不做 3，等于「能查但不拦」；只做 3 而不做 1/2，`WAIVER_ORPHAN` 无数据可判。
+
 ## 5 落地阶段
 
 | 阶段 | 内容 | 出口判据 |
@@ -283,7 +297,7 @@ render: (o) => String(o.text ?? ''),
 | 3a 迁移期 `unknown` 不增 | 三类计数不超 §2.3 基线 | `check-type-boundary.mjs --baseline` |
 | 3b 终态 `unknown` 归零 | models / infra / builders 三类计数均 0 | `check-type-boundary.mjs --zero`（P5） |
 | 4 规范与检测同源 | 规范词表只引用 `operators.ts`；每条 finding 有规范锚 | 规范评审 + `check-skill-single-source.mjs` |
-| 5 豁免收敛 | 终态只剩 `range`；不存在孤儿豁免 | `check-waivers.mjs` → ok（孤儿 0） |
+| 5 豁免收敛 | 终态只剩 `range`；孤儿豁免 0（对账 `findings.json`，口径见 §4.7） | `check-waivers.mjs` → ok（孤儿 0）+ 反向夹具「登记不存在的 finding → 红」 |
 | 6 陈述不冒充判定 | `judge` 不读 `a.text`（AST）；分子不用 `statement` 字段 | `JUDGE_TEXT_PASSTHROUGH` = 0 |
 
 ### 6.2 命令

@@ -1,0 +1,187 @@
+# 算子入参类型契约 执行计划（plan）
+
+> 状态：待执行（第 11 版，方案① + 出句算子字段写死）｜日期：2026-12-02
+> 上游 spec：`docs/superpowers/specs/2026-12-02-operator-input-type-contract-design.md`｜testcase：`docs/superpowers/specs/2026-12-02-operator-input-type-contract-testcase.md`（51 条：正 14 / 负 25 / 边界 12）
+> 总原则：每步一批提交；产物零 diff（`output/` hash + 18 份 `_baseline.json`）；回滚粒度 = 一批；不通过不进下一步。
+> 前置裁决：U-1①/U-2①/U-4/U-5 已定；**U-3 未定**（见 §14）。
+> 本轮只产出文档，不写业务代码；下列复选框全部未勾选。
+
+## 0 依赖图
+
+```
+B0（基线载体）
+  → S0（PRD 同步） → M0（脚本注入）
+      → M1（check-input-contract + findings.jsonl 写方）
+          → M2（accepts 48 + 九码） → M3（inputSchema 5 模型） → M4（运行时守卫）
+          → S1（判据基线，report）
+                → S2（B 类 4 条） → S3（C 类 1 条） → S4（A 类 3 条 + 删 statement 字段）
+                      → P4（删 entry / 删失效豁免 / WAIVER_ORPHAN / 重排 / 删 return 0 / 转阻断）
+                          → P5（unknown 清零）
+```
+
+## 1 B0 —— 基线载体（先于一切）
+
+- [ ] 生成 `docs/reports/baseline/output-hash.txt`（**排除 `output/registry/**`**——该目录每批必变）：`Get-ChildItem -Recurse output -File | Where-Object { $_.FullName -notmatch '\\registry\\' } | ForEach-Object { "{0}\t{1}" -f (Resolve-Path -Relative $_.FullName), (Get-FileHash $_.FullName -Algorithm SHA256).Hash } | Sort-Object`
+- [ ] 生成 `docs/reports/baseline/type-boundary.json`（四计数：record 147/40、as 16/10、models 301/41、infra 59/11）
+- 完成判据：两文件入库；相对路径、无绝对盘符；快照不含 `output/registry/**`
+- 验证：`Get-Content docs/reports/baseline/output-hash.txt | Measure-Object -Line`（行数 > 0）；文件内无 `D:\`
+- 风险：绝对路径导致换机全红 → 归一化相对路径
+- 回滚：删除两文件（不影响代码）
+
+## 2 S0 —— PRD 同步（不写码）
+
+- [ ] PRD 同步 A-01（AST 基线 4）、A-02（门 1/4/5 = 44/176/44；text 侧 7/8/9 = 28）、A-11（§6.2 注释与 §4.1 判红统一）
+- 完成判据：PRD 三处数字与 spec §10.3 一致
+- 验证：Grep `44/176/44` 与 `301/41`（PRD + spec 同值）；`npm run doc:name`
+- 风险：改 PRD 触发评审 → 仅改数字，不改结论
+- 回滚：还原 PRD 三句
+
+## 3 M0 —— 四个脚本注入能力
+
+- [ ] `check-waivers.mjs`：`--root` / `--findings` / `--run`
+- [ ] `operator-audit.mjs`：`main()` 支持 `--ops <fixture>`（`auditOperators(ops)` 已可注入）
+- [ ] `system-selfcheck.mjs`：`--root` 下 `output/` 判据
+- [ ] `check-skill-single-source.mjs`：`--root`
+- 完成判据：四脚本在副本根可跑、主干行为不变
+- 验证：`node scripts/common/checks/check-waivers.mjs --root <tmp>`；`node scripts/common/tools/operator-audit.mjs --ops <fixture>`；`node scripts/common/checks/check-skill-single-source.mjs --root <tmp>`
+- 风险：参数解析误吞 → 每个脚本补 1 条参数单测
+- 回滚：整批回退（M0 独立提交）
+
+## 4 M1 —— 建 `check-input-contract` + `findings.jsonl` 写方
+
+- [ ] 新建 `check-input-contract.mjs`（report 模式，不入 `check-all`），实现 spec §6.2 首行与 `input-contract.json`
+- [ ] 约定写方：`operator-audit` / `system-selfcheck` / `check-model-values` 在产出 finding 时 `appendFileSync` 写 `output/registry/findings.jsonl`（存活行 `code:null`）
+- [ ] `check-all` 开跑前删除该文件并生成 `run` id
+- 完成判据：一条命令能出 `input-contract rule 29 / agent 255 / testcase 54 / points 338 / unresolved <n>`；`findings.jsonl` 有存活行
+- 验证：`node scripts/common/checks/check-input-contract.mjs`；`Get-Content output/registry/findings.jsonl | Measure-Object -Line`
+- 风险：喂给 M2/M3 的验收工具缺失（上一版 P0-1）→ 本步先行，M2/M3 才可验收
+- 回滚：删两处写入 + 新脚本
+
+## 5 M2 —— `accepts` 48 条 + 九码登记（两件分两提交）
+
+- [ ] M2a：`operators.ts` 增 `AcceptForm` / `DOMAIN_TO_ACCEPTS`；48 条 L1 逐条声明（分母 = `kind==='judge' && group==='judge' && !compose`）
+- [ ] M2b：`exitCodes.ts:35-37` 登记 9 码（spec §6.7）
+- 完成判据：`accepts/domain` 违规 0；九码各可 grep 到
+- 验证：`node scripts/common/checks/check-input-contract.mjs`（`ACCEPTS_DOMAIN_MISMATCH` 0）；Grep 九个码名 → 各 1 处
+- 风险：48 条逐条误判 → 对照 `args` 用法复核
+- 回滚：M2a/M2b 各自回退
+
+## 6 M3 —— `inputSchema`（5 个 rule 模型）
+
+- [ ] `schema.ts:10` 允许键加 `inputSchema`（否则 `schema.ts:481` 报 `UNKNOWN_KEY`）
+- [ ] 5 个模型：`observable-criteria`、`no-unverified-number`、`no-git-write`、`import-guard`、`evidence-before-conclusion`
+- 完成判据：rule `field` 29 处全解析；testcase 54 处可解析
+- 验证：`check-input-contract` → `unresolved 0`（或记录基线）
+- 风险：把 `nonEmpty` 等断言写进 schema → 复核词表
+- 回滚：整批回退
+
+## 7 M4 —— 运行时守卫
+
+- [ ] `evalCond` 每分支 try/catch → `EvalCtx.findings`；`judge()` 出口不变
+- [ ] `walk.ts:160` 捕获 → 观测点 `false` + finding
+- 完成判据：四失败面各 1 红例——`undefined` 与 `null` **同码同 field**（spec A-12，可合并 1 例并断言两者码相同）、数组混型、`NaN`、`record` 收数组；正常值零误报
+- 验证：`node --test src/docgen/models/shared/test/operators-semantics.test.ts`；`node --test src/docgen/models/rules/test/`
+- 风险：`anyOf` 被整条中断 → 分支级用例
+- 回滚：整批回退
+
+## 8 S1 —— 判据基线（全 report，允许红）
+
+- [ ] 新建 `check-type-boundary.mjs`（`--baseline` / `--zero`）、`check-statement.mjs`（`--report`）；两者**均不注册 `check-all`**。`check-statement` 须输出五项：`passthrough` / `holds` / `incomplete` / `no-expiry`（S-2 读数）/ `gate3-excluded`（S-3 读数）——S-2/S-3 的产出方就是它，不依赖 `system-selfcheck` 的过滤计数
+- [ ] 取基线：`unresolved <n>`、`JUDGE_TEXT_PASSTHROUGH 4`、`JUDGE_HOLDS_TEXT 8`、**S-2 读数（`statement` 缺 `owner`/`expiresAt` 的条目数 = 8）**、**S-3 读数（门 3 是否仍排除 `statement`：`excluded=8`）**、豁免 27 条（26 entry + 1 range）
+- 完成判据：**五条**基线数字均有输出；`_baseline.json` 无 diff
+- 验证：三个脚本各跑；`git diff --stat -- '**/_baseline.json'`
+- 风险：与 TC 口径不一致 → 先对 TC-009/017/028
+- 回滚：删两个新脚本
+
+> 注：`WAIVER_ORPHAN` 不在本步（P4 才实现，上一版审计 P0-3 已修）。
+
+## 9 S2 —— B 类 4 条降级
+
+- [ ] 4 条**保留 judge**：`judge` 改判结构化参数（`modes`/`steps`/`markers`），**全部 optional**，使 `required=[]` 与 `permissionWrite`/`permissionCommand` 对齐；删 `args.text` 与 `render`
+- [ ] **B 类 4 条各落 `sayBy` 字面量**指向对应出句算子（门 5 只认 `render` 函数或算子自身的 `sayBy` 字符串，`statementText` 名不算）
+- [ ] 新增 **4 条** text 出句算子（一句一算子，命名如 `statementText:escalation`），字段写死：`group` 落 `TEXT_GROUPS`、`carries: 'logic'`、`carriesWhat: '<该句承载的判定内容>'`、`judgedBy: ['<对应 judge id>']`、`textReason: 'logic-carrier'`；**不带 `primitive`、不设必填 `args`**（否则门 3 漂移），`render` 不得含判定词（门 7）；使 text 侧 7/8/9 的 24→28。**门 11 口径扩**（spec §6.8）：carrier 全为 text 但 `judgedBy` 指向存在且 `kind==='judge'` 的算子时记 `ok`
+- [ ] `check-statement` 注册 `check-all` 并带 `--report`
+- [ ] 门账：门 1/4/5 **不变**（48 / 192 / 48——B 类仍是 judge）；text 侧 24→28；豁免 26 条**不变**（P4 一次归零）
+- 完成判据：自述 8→4、AST 4→**0**、结构 8→4；门 3 `drift = 0` 且 `empty = 0`、**门 5 = 0**、**门 7 = 0**、**门 8 = 0**、**门 9 = 0**（新算子五字段齐）、门 11 = 0、`gates 12/12`；本步暂不删 `statement` 排除（留 S4 与 A 类同批删）
+- 验证：`check-statement` 首行；`node scripts/common/checks/check-operator-system.mjs`
+- 风险：`carries` 填错触发门 8/9 → 按 TC-043 逐条核
+- 回滚：整批回退
+
+## 10 S3 —— C 类 1 条改 `evalCond`
+
+- [ ] `checksJson` 拆条件节点走 `allOf`；顺带删 `args.text` 与 `statement`
+- 完成判据：自述 4→3；结构 4→**3**；`judge` 内无 `JSON.parse` + `OPERATORS[`
+- 验证：`check-statement` 首行 `passthrough 0 holds 3`（**不看 `operator-audit` 退出码**，其 `return 0` 到 P4 才删）
+- 风险：条件节点表达力不足 → 先扩 `evalCond`
+- 回滚：整批回退
+
+## 11 S4 —— A 类 3 条 + 删 `statement` 字段
+
+- [ ] 删 3 条 `args.text` 与 `render`，句面交段模板 / `sayBy`；**三条各落一个 `sayBy` 字面量指向出句算子**（门 5 只认 `render` 函数或 `sayBy` 字符串，段模板不算）
+- [ ] 删 `operators.ts:50` 的 `statement?: boolean`
+- [ ] **删两处 `statement` 排除**（放本步：此时 scope 类 judge 的 `required` 已统一为空，drift 归 0）：`system-selfcheck.mjs:51` 的 `filter(([, o]) => o.statement !== true)` 与 `operator-audit.mjs:73` 的 `r.statement === true) continue`
+- [ ] `check-statement` 转阻断
+- 完成判据：三轴同时 0（自述 0 / AST 0 / 结构 0），且 `Grep "statement\?:" operators.ts` = 0、`Grep "statement: true" operators.ts` = 0、`Grep "statement !== true"` = 0、**门 3 drift = 0**（A 类删 `text` 后 `required=[]`，与 `permissionWrite`/`permissionCommand` 对齐）、`gates 12/12`；产物 hash 无 diff
+- 验证：`check-statement` → `passthrough 0 holds 0 incomplete 0`；`Compare-Object`
+- 风险：文案字节变化 → 逐字节比对，diff 即回滚
+- 回滚：整批回退
+
+## 12 P4 —— 收口
+
+- [ ] 门 1 判据改「值域可解析」，删 `entry` 判据
+- [ ] 删失效豁免：删 `entry` 判据后 **26 条全部失效**（B 类仍是 judge，S2 不减少），删后只留 `range` 1 条
+- [ ] `check-waivers` 新增 `WAIVER_ORPHAN`（`(code,file)` 对账，读 `findings.jsonl`）
+- [ ] 实现 `VOCAB_NO_ANCHOR`，并在 `model-contract.md` 增「值域契约」小节（含「规范句 ↔ finding 码」对照表，§6.6 载体）
+- [ ] `check-waivers` 在 `check-all` 中重排到 `:775/:778` 之后（现状在 `:767`）
+- [ ] 删 `operator-audit.mjs:151`、`system-selfcheck.mjs:182` 的 `return 0`
+- [ ] 新检查全部注册并转阻断
+- 完成判据：`npm run check` 绿；豁免只剩 `range`；孤儿 0；`JUDGE_TEXT_PASSTHROUGH` 0
+- 验证：`node scripts/common/checks/check-waivers.mjs`；`npm run check`
+- 风险：顺序错 → `check-all` 注释固定顺序 + 一条顺序单测
+- 回滚：整批回退
+
+## 13 P5 —— 清零
+
+- [ ] 清 `Record<string, unknown>`、`as unknown as`、裸 `unknown`（models / infra / builders）
+- [ ] 删基线文件，改由 `--zero` 接管
+- 完成判据（互斥二值）：五项（record / as / models / infra / builders）**全为 0 → 通过**；任一非 0 → 不通过。U-3 未裁决期间附记「裸别名口径未定」，但**不影响**上述二值判定
+- 验证：`node scripts/common/checks/check-type-boundary.mjs --zero`；`npm run check`
+- 风险：误删具名类型 → 只删字面量与双重断言
+- 回滚：整批回退（基线文件恢复）
+
+## 14 未决与风险
+
+| # | 项 | 处置 |
+|---|---|---|
+| U-3 | `type Json = unknown` 裸别名是否计入 | 待用户裁决；**不影响 P5 二值判定**（五项计数全 0 即通过），仅附记「裸别名口径未定」 |
+| R-1 | 基线移动靶 | 只存全局计数，不存白名单 |
+| R-2 | A 类拆句动产物 | 逐字节比对，diff 即回滚 |
+| R-3 | `findings.jsonl` 残留 | 每轮删 + `run` 校验 + `--findings` 必填 |
+| R-4 | 脚本无 `--root` | M0 先行，否则 TC-027/031/032/037 只记「不可执行」 |
+
+## 15 spec ↔ 步骤对照
+
+| spec 节 | 步骤 |
+|---|---|
+| §6.1 `accepts` | M2a |
+| §6.2 `check-input-contract` | M1 |
+| §6.3 `check-type-boundary` | S1 / P5 |
+| §6.4 `WAIVER_ORPHAN` | P4 |
+| §6.5 `check-statement` | S1 / S2 / S3 / S4 |
+| §6.6 `VOCAB_NO_ANCHOR` | P4（与 S4 同批注册） |
+| §6.7 九码表 | M2b |
+| §7 模型迁移 | M2 / M3 |
+| §8 运行时守卫 | M4 |
+| §9 豁免对账 | M1（写方）/ P4（读方） |
+| §10 `statement` 拆除 | S2 / S3 / S4 |
+| §11 状态与转移 | 全程（`findings.jsonl` 与三轴状态） |
+| §12 观测与回滚 | B0 / 全程 |
+
+## 16 全程门禁
+
+| 检查 | 命令 | 频次 |
+|---|---|---|
+| 产物零 diff | `Compare-Object (Get-Content docs/reports/baseline/output-hash.txt) (当前快照)`，快照排除 `output/registry/**` | 每批 |
+| 18 份基线未漂 | `git diff --stat -- '**/_baseline.json'` | 每批 |
+| 全量门 | `npm run check` | 每批（S1 例外） |
+| 命名 | `npm run doc:name` | 文档批 |
