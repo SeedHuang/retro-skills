@@ -3,10 +3,13 @@
 // 2026-10-25-1723-s6-eval：S6 评测一次性归档；
 // 2026-11-24-rule-eval-prd-gaps / 2026-11-24-rule-eval-session-orchestration：交接型交付审计（spec/testcase/plan），
 // 不经议会轮、本就无 observation 产物，按存量处理而不是伪造产物。
+// 2026-12-02-0936-primitive-operator-system：交接型交付（基础算子体系 Task 0～7 + X4 七批），
+// 同属不经议会轮的一类，目录内只有 R8 回扫用的 impact-sheet.md 与台账指针，同样按存量处理。
 export const STOCK_DIR_WHITELIST = new Set([
   '2026-10-25-1723-s6-eval',
   '2026-11-24-rule-eval-prd-gaps',
   '2026-11-24-rule-eval-session-orchestration',
+  '2026-12-02-0936-primitive-operator-system',
 ]);
 
 // 允许文件名类（限 <次>/ 根层与 <次>/cards/ 子层）
