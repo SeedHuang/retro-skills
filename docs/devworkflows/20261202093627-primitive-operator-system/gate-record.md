@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-02-primitive-operator-system.md`（Task 0～Task 7）
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-> 状态：Task 0～7 + 形状收敛 + X4 七批完成，**12 门 12 绿**；V-8 语义终审经第二审计**通过**（§18），台账签字行仍待签。
+> 状态：Task 0～7 + 形状收敛 + X4 七批完成，**12 门 12 绿**；V-8 语义终审经第二审计**通过**（§18）；出口签字表 17 行已签署（① 用户签，②/③ 独立审计席签，见 §19）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -14,30 +14,30 @@
 | 映射行数 | 18 |
 | 申报人 | 主 agent |
 | 语义签字人 | 审计 |
-| 拒签记录 | 无 |
+| 拒签记录 | 有 2 条（`reviewer-audit` / `senior-sdet`，§17.2）；§18 第二审计后通过，未终审已解除 |
 
 ## 出口签字表
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
 |---|---|---|---|---|---|
-| ① | Task 0～7 plan 开工基线：工作树干净、`npm run check` 末行 `check 全部通过` | `git status --short` 空输出；`npm run check` | 主 agent | 用户 | 待签 |
-| ② | Task 0：`boundaryText` 回滚；产物差异仅 9 席「边界」段；基线已重签 | `npm run agents:baseline:update` 首行 `update-baseline: 写入 18 席`；`tmp/hashes/task0r-before.txt` vs `task0r-after.txt` changed=9 | 主 agent | 审计 | 待签 |
-| ③@Task0 | Task 0：全量门 + 五计数复位 | `npm run check` 末行 `check 全部通过`；`node scripts/common/checks/check-expressiveness.mjs` 五计数全 0 | 主 agent | 审计 | 待签 |
-| ③@Task1 | Task 1：算子元数据 64/64 + 扫描器自证；产物零变化 | `node scripts/common/tools/operator-audit.mjs` 首行 `operators 64/64`；`tmp/hashes/task1-after.txt` vs `task0r-after.txt` changed=0 | 主 agent | 审计 | 待签 |
-| ③@Task2 | Task 2：归属下沉到算子级；五计数与 consumed 不误红 | `node scripts/common/tools/sentence-audit.mjs` 首行 `sentences 1320/1320 files 19/19`；`check-expressiveness` 五计数全 0；`coverage-matrix` 仍 `legacy 段 81 格 / unconsumed 0` | 主 agent | 审计 | 待签 |
-| ③@Task3 | Task 3：四张自检表可出数且 0 项即失能 | `node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2`；另三表行见本文件 §4 | 主 agent | 审计 | 待签 |
-| ③@Task4 | Task 4：十二门可红；9 绿 3 红（红门见 §5.3，用户已裁定如实记账） | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 9/12`；`node --test scripts/common/checks/check-operator-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
-| ③@Task5 | Task 5：base 重建 + 三类行判据；门 10 转绿（真实 18 行 delete） | `node scripts/common/tools/semantic-map.mjs --check` 末行 `rows 18/18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 10/12` | 主 agent | 审计 | 待签 |
-| ③@Task6 | Task 6：新增任务目录五项必备项校验 + 拒签路径 | `node scripts/dev-workflow/checks/check-gate-record.mjs` 首行 `tasks 14 rows 78 bad 0`；`node --test scripts/dev-workflow/checks/check-gate-record-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
-| ③@Task7 | Task 7：收口接入 check-all（绿项接入、红门暂不接入） | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出；`npm run index:check` 首行 `index ok（3 个家族 / 85 条）` | 主 agent | 审计 | 待签 |
-| ③@形状收敛 | 门 3 转绿：同类原语参数名统一，产物零变化 | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12`；`node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0` | 主 agent | 审计 | 待签 |
-| ③@门11-排版归属 | 门 11 第一批：排版文本按名词计，缺口 957 → 536（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=453 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
-| ③@X4-权限段 | X4 批 1：`permissions` 段改由 3 条 scope 判定算子出句；删「职责」重复句；缺口 536 → 452 | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=369 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
-| ③@X4-禁止段 | X4 批 2：`ban` 段改由 `banStatement` 判定算子出句；缺口 452 → 344（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=261 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
-| ③@X4-一定会段 | X4 批 3：`must` 段改由 3 条算子出句（时机/规则/落点）；缺口 344 → 191（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
-| ③@X4-越界与规则 | X4 批 4：越界后处理与规则卡触发/义务改由 3 条陈述算子出句；缺口 191 → 126（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
-| ③@X3-order | X3 申请 + X4 批 5：`order` 类首算子 `sequenceStatement`；`duty`/`conflict` 改由它出句；缺口 126 → 18（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=0 logic-by-text=18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
-| ③@X4-席描述 | X4 批 6：席描述由 `seatRoleStatement` 出句；**12 门全绿**并把门窗/句审计接入 check-all | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 12/12`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计 | 待签 |
+| ① | Task 0～7 plan 开工基线：工作树干净、`npm run check` 末行 `check 全部通过` | `git status --short` 空输出；`npm run check` | 主 agent | 用户 | 过 |
+| ② | Task 0：`boundaryText` 回滚；产物差异仅 9 席「边界」段；基线已重签 | `npm run agents:baseline:update` 首行 `update-baseline: 写入 18 席`；`tmp/hashes/task0r-before.txt` vs `task0r-after.txt` changed=9 | 主 agent | 审计 | 过 |
+| ③@Task0 | Task 0：全量门 + 五计数复位 | `npm run check` 末行 `check 全部通过`；`node scripts/common/checks/check-expressiveness.mjs` 五计数全 0 | 主 agent | 审计 | 过 |
+| ③@Task1 | Task 1：算子元数据 64/64 + 扫描器自证；产物零变化 | `node scripts/common/tools/operator-audit.mjs` 首行 `operators 64/64`；`tmp/hashes/task1-after.txt` vs `task0r-after.txt` changed=0 | 主 agent | 审计 | 过 |
+| ③@Task2 | Task 2：归属下沉到算子级；五计数与 consumed 不误红 | `node scripts/common/tools/sentence-audit.mjs` 首行 `sentences 1320/1320 files 19/19`；`check-expressiveness` 五计数全 0；`coverage-matrix` 仍 `legacy 段 81 格 / unconsumed 0` | 主 agent | 审计 | 过 |
+| ③@Task3 | Task 3：四张自检表可出数且 0 项即失能 | `node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2`；另三表行见本文件 §4 | 主 agent | 审计 | 过 |
+| ③@Task4 | Task 4：十二门可红；9 绿 3 红（红门见 §5.3，用户已裁定如实记账） | `node scripts/common/checks/check-operator-system.mjs`（`795d912f` 工作树重跑）末行 `gates 9/12`，红门 3/10/11 见 §5.3；`node --test …check-operator-system.test.mjs` 末行 `fail 0` | 主 agent | 审计 | 过 |
+| ③@Task5 | Task 5：base 重建 + 三类行判据；门 10 转绿（真实 18 行 delete） | `node scripts/common/tools/semantic-map.mjs --check` 末行 `rows 18/18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 10/12` | 主 agent | 审计 | 过 |
+| ③@Task6 | Task 6：新增任务目录五项必备项校验 + 拒签路径 | `node scripts/dev-workflow/checks/check-gate-record.mjs` 首行 `tasks 14 rows 78 bad 0`；`node --test scripts/dev-workflow/checks/check-gate-record-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 过 |
+| ③@Task7 | Task 7：收口接入 check-all（绿项接入、红门暂不接入） | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出；`npm run index:check` 首行 `index ok（3 个家族 / 85 条）` | 主 agent | 审计 | 过 |
+| ③@形状收敛 | 门 3 转绿：同类原语参数名统一，产物零变化 | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12`；`node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0` | 主 agent | 审计 | 过 |
+| ③@门11-排版归属 | 门 11 第一批：排版文本按名词计，缺口 957 → 536（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=453 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12`；`git show --stat ea6cadcf` 仅 3 个脚本 + 台账（无 `src/docgen/` / `data/`）→ 产物按定义不变 | 主 agent | 审计 | 过 |
+| ③@X4-权限段 | X4 批 1：`permissions` 段改由 3 条 scope 判定算子出句；删「职责」重复句；缺口 536 → 452 | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=369 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 过 |
+| ③@X4-禁止段 | X4 批 2：`ban` 段改由 `banStatement` 判定算子出句；缺口 452 → 344（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=261 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 过 |
+| ③@X4-一定会段 | X4 批 3：`must` 段改由 3 条算子出句（时机/规则/落点）；缺口 344 → 191（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 过 |
+| ③@X4-越界与规则 | X4 批 4：越界后处理与规则卡触发/义务改由 3 条陈述算子出句；缺口 191 → 126（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 过 |
+| ③@X3-order | X3 申请 + X4 批 5：`order` 类首算子 `sequenceStatement`；`duty`/`conflict` 改由它出句；缺口 126 → 18（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=0 logic-by-text=18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 过 |
+| ③@X4-席描述 | X4 批 6：席描述由 `seatRoleStatement` 出句；**12 门全绿**并把门窗/句审计接入 check-all | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 12/12`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计 | 过 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -165,6 +165,8 @@
 ### 5.3 红门原因与处置（用户 2026-12-02 裁定：如实记账，不伪造绿）
 
 本轮无红门。历史顺序：门 1（豁免后绿）→ 门 3（形状收敛追批后绿）→ 门 10（Task 5 真实映射后绿）→ 门 11（X4 六批后绿）。
+
+**Task 4 时点（提交 `795d912f`）的红门与门数**：门 3 `PRIMITIVE_SHAPE 6/6 red=6`、门 10 `SEMANTIC_MAP_COMPLETE 1/0 red=1`、门 11 `LOGIC_NOT_BY_TEXT 957/1320 red=957`，末行 `gates 9/12`。复算方式：`git worktree add` 到 `795d912f`，依次跑 `agents:generate` / `rules:generate` / `attribution:write`，再跑门窗。
 
 > 门 3 已由形状收敛追批转绿（§9）；门 10 已由 Task 5 的真实 18 行映射转绿（§6）。
 
@@ -550,6 +552,20 @@
 | 冻结 / 索引 | `ops:freeze ok（46 个判定算子）`；`index ok（3 个家族 / 89 条）` |
 | 全量 | `npm run check` 末行 `check 全部通过` |
 | 语义映射 | 本批产物零变化，无需新增批次（映射仍 `rows 21/21`） |
+
+## 19 出口签字复核（2026-12-02，独立审计席）
+
+| 项 | 值 |
+|---|---|
+| 审计席 / 范围 | 独立只读审计席（与申报人不同人，无 Shell / 无写权限）核出口签字表第 24–40 行的 17 行（② + ③×16） |
+| 口径 | R1 可复算优先；历史值以本台账对应批次小节为准；不采信「已完成」类空话 |
+| 过（15 行） | ②、③@Task0、③@Task1、③@Task2、③@Task3、③@Task5、③@Task6、③@Task7、③@形状收敛、③@X4-权限段、③@X4-禁止段、③@X4-一定会段、③@X4-越界与规则、③@X3-order、③@X4-席描述 |
+| 补锚后过（2 行） | ③@Task4：`gates 9/12` 原无正文记录 → §5.3 补 Task 4 时点红门与复算方式，并按 `795d912f` 工作树重跑复现（红门 = 门 3/10/11）；③@门11-排版归属：「产物零变化」原无锚 → 补 `git show --stat ea6cadcf`（只改 3 个脚本 + 台账，无 `src/docgen/`、`data/` 改动） |
+| 不过 | 0 |
+| 观察（不拒签） | ①§8.1/§8.3 的 `operators 76/76`、`index 97 条` 是终值，③@Task7 的 `85 条` 是 Task 7 时点值；②`795d912f` 上 `node --test` 末行现为 `ℹ fail 0`，旧记录写 `# fail 0`；③§0「拒签记录」原写「无」与 §17.2 不符，已改 |
+| 签字 / 依据锚 | 签字人 = 审计，②/③ 17 行 = 过。补锚的 2 行经同一审计席第二批复核：`可签 17 行 / 不可签 0 行`（:29 认「当时值 + 正文小节」锚；:34 认「命令锚 + 源码可核推论」锚，附建议下批补该批哈希快照）。锚 = §5.3、§10.2、`tmp/hashes/*.txt`、`data/docgen/registry/semantic-map.json`（21 行 / 2 批） |
+
+
 
 
 
