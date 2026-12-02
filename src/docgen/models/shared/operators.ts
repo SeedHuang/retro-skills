@@ -416,6 +416,8 @@ interface PilotCtx {
   /** 越界处置：有序步骤（每行一步，序号由 `steps` 布局给）与边界后处理正文 */
   escalationSteps?: () => string[]
   escalationAftermath?: () => string
+  /** 边界段正文（按 `boundary.kind` 取字面量或共享默认句）：段函数只供取值，句子由算子给 */
+  boundaryText?: () => string
   /** rule 卡面（`sections.body`）：标题 / 触发行 / 义务块 / 定义块 / 另见落点块 */
   ruleTitle?: () => string
   ruleTriggerLine?: () => string
@@ -562,6 +564,14 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: {},
     textReason: 'formatting-only',
     render: (_o, c) => (c as PilotCtx).escalationAftermath?.() ?? '',
+  },
+  /** 边界段正文：`boundary.kind` 为 literal 时是模型字面量，为 default 时是共享默认句（唯一源在 policy 侧） */
+  boundaryText: {
+    id: 'boundaryText', kind: 'text', domain: 'record', form: 'boundaryText', context: 'record',
+    family: 'agent',
+    args: {},
+    textReason: 'formatting-only',
+    render: (_o, c) => (c as PilotCtx).boundaryText?.() ?? '',
   },
   // ── 席描述（P4 收尾段）：把 16 席的 `parts` 模板迁到节点树，句框在算子、填槽取模型字段 ──
   // 具名式触发的短语表：`trigger.id` → `shared.triggerPhrases`（缺表项时退回 id）

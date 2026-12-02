@@ -11,6 +11,8 @@
 | ① | Task 0：六段接线 + 矩阵 `rendered` / `consumed` 口径 | `node scripts/common/tools/coverage-matrix.mjs` 末行 `coverage-matrix ok（18 席 / 5 条 rule；legacy 段 90 格；加粗行 90；unconsumed 0…）` | 主 agent | 用户 | 待签 |
 | ② | 产物不变：19 份哈希前后全等 | `tmp/hashes/task0-before.json` 与 `tmp/hashes/task0-after.json` 逐条比对 `same: true files: 19`；`npm run agents:baseline:check` 首行 `update-baseline: 18 席一致` | 主 agent | 审计 | 待签 |
 | ③ | 全量门 | `npm run check` 末行 `check 全部通过`；`node --test scripts/common/tools/coverage-matrix.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
+| ③@Task1 | Task 1：`boundary` 段迁移（9 席） | `node scripts/common/tools/coverage-matrix.mjs` 的 `boundary` 行 `0 9 18 0 0`（legacy 0 / tree 9 / unconsumed 0） | 主 agent | 审计 | 待签 |
+| ④@Task1 | 产物不变 + 结构门 | 19 份哈希 `same: true files: 19`；`npm run check` 末行 `check 全部通过` | 主 agent | sdet | 待签 |
 
 ## 1 先红：死树可被记成 tree（接线前的假绿）
 
@@ -48,6 +50,38 @@ coverage-matrix ok（18 席 / 5 条 rule；legacy 段 90 格；加粗行 90；un
 ## 4 产物不变
 
 `tmp/hashes/task0-before.json` 与 `tmp/hashes/task0-after.json`（19 份，`output/agents/*.md` 18 + `output/rules/*.md` 1）逐条比对：`same: true files: 19`。
+
+## 6 Task 1：`boundary` 段（9 席 / 18 句 / 0 加粗）
+
+### 6.1 §2.5.4 三步判定
+
+| 步 | 判定 | 证据 |
+|---|---|---|
+| 1 参数覆盖 | 不成立 | `fieldValue` 的 `path` 只认 `pathsOf` 白名单（`seat.*` + 首个触发的键，`src/docgen/infra/render.ts:136-141`），`boundary.text` 不在其中；且 9 席 `kind` 全为 `default`，句子不在模型里，换 args 取不到 |
+| 2 组合覆盖 | 不成立 | 现有叶子是取值 / 判定原子（`fieldValue` / `neverItems` / `countGte` 等），无「按 `boundary.kind` 选模型字面量或共享默认句」的陈述能力，四类组合算子只能在已有真值 / 文本上连接 |
+| 3 原语缺失 | 成立 → 新增 `boundaryText` | 唯一源保持 policy 侧 `DEFAULT_BOUNDARY`（`src/docgen/builders/agents/components/patternRegistry.ts:24`），不在 9 席数据里复制文本 |
+
+### 6.2 数据与代码
+
+| 文件 | 改动 |
+|---|---|
+| `data/docgen/models/agents/jsons/reviewer-{backend,frontend,interaction,ops,product,qa,reader,security,ui}/index.json` | 各加 `sections.boundary` = `section`（title `边界`、`gap:'none'`）+ `para` + `boundaryText` |
+| `src/docgen/models/shared/operators.ts` | 新增 `boundaryText`（kind `text`、`textReason: 'formatting-only'`）；`PilotCtx` 增 `boundaryText` |
+| `src/docgen/models/agents/render/sections.ts` | `boundary` 树分支传 `{ boundaryText: () => body }`，`body` 仍按 `literal` / `default` 取值 |
+| `src/docgen/models/shared/test/operators-{registry,orthogonality,demo}.test.ts` | 算子总数 64 → 65 |
+
+### 6.3 验证
+
+| 判据 | 实测 |
+|---|---|
+| 矩阵 `boundary` 行 | `0 9 18 0 0`（legacy 0 / tree 9 / unconsumed 0） |
+| 汇总 | `coverage-matrix ok（… legacy 段 81 格 … unconsumed 0 …）` |
+| 产物哈希 | `same: true files: 19`（`tmp/hashes/task0-before.json` vs `tmp/hashes/boundary-after.json`） |
+| 基线 | `baseline 19/19`（`sections` 不在 `baseline.fields`，故无重签） |
+| 索引 | `index ok（3 个家族 / 86 条；已写入 …）` |
+| 夹具冻结 | `ops:freeze ok（42 个判定算子）` |
+| 全量门 | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出 |
+| 词表 | `_shared.json` 的 `vocab.sectionTitles` 增 `边界`（否则 `section.props.title` 报 `BAD_ARG`） |
 
 ## 5 已知事项（未在本批处置）
 

@@ -13,7 +13,7 @@ test('试点算子 5 条已登记且不破坏正交', () => {
   for (const id of ['timingPhrase', 'dispatch', 'dispatchReview', 'workKind', 'reviewKind']) {
     assert.ok(OPERATORS[id], id)
   }
-  assert.equal(Object.keys(OPERATORS).length, 64)
+  assert.equal(Object.keys(OPERATORS).length, 65)
   assert.deepEqual(assertOrthogonal(OPERATORS, CASES), [])
 })
 
@@ -67,3 +67,4 @@ test('text 三条有枚举理由；judge 两条可判且判定体不同', () => 
   assert.equal(OPERATORS.reviewKind.judge!('readonly', {}), true)
   assert.equal(OPERATORS.reviewKind.judge!('executable', {}), false)
 })
+

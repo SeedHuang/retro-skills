@@ -667,6 +667,23 @@
     "kind": "default"
   },
   "sections": {
+    "boundary": {
+      "layout": "section",
+      "props": {
+        "title": "边界",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "boundaryText"
+            }
+          ]
+        }
+      ]
+    },
     "frontmatter": {
       "layout": "frontmatter",
       "props": {

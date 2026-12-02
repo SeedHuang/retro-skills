@@ -654,15 +654,15 @@ export const sections = {
   boundary(M: ModelView, shared: SharedView) {
     const b = M.boundary || {}
     if (b.kind === 'policy') return []
-    const tree = M.sections?.boundary
-    if (tree) {
-      const text = sectionOf(M as never, shared as never, tree as never)
-      return [...text.split('\n'), '']
-    }
     const body =
       b.kind === 'literal' ? b.text
       : b.kind === 'default' ? DEFAULT_BOUNDARY
       : (() => { throw new Error('BOUNDARY_KIND_UNKNOWN ' + b.kind) })()
+    const tree = M.sections?.boundary
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never, { boundaryText: () => body })
+      return [...text.split('\n'), '']
+    }
     return ['## 边界', body, '']
   },
 }
