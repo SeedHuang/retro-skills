@@ -1,23 +1,27 @@
 # 算子入参类型契约 PRD
 
-> 状态：待评审｜日期：2026-12-02｜范围：`src/docgen/models/shared/operators.ts`、`src/docgen/models/rules/types/schema.ts`、`src/docgen/models/shared/walk.ts`、`data/docgen/models/rules/jsons/`、`data/docgen/models/agents/jsons/`、`data/docgen/registry/waivers.json`、`scripts/common/checks/`、`scripts/common/tools/`。
-> 出口：§7.2 五项决议获用户签字、§7.3 待核事项有结论、§6 的验收命令全绿，之后转「已定稿」；未签字前不得据此改生产代码。
+> 状态：待评审｜日期：2026-12-02｜修订：v2（对齐 X4 完成后的实现）｜范围：`src/docgen/models/shared/operators.ts`、`src/docgen/models/rules/types/schema.ts`、`src/docgen/models/shared/walk.ts`、`data/docgen/models/rules/jsons/`、`data/docgen/models/agents/jsons/`、`data/docgen/registry/waivers.json`、`scripts/common/checks/`、`scripts/common/tools/`。
+> 出口：§7.2 决议获用户签字、§7.3 待核事项有结论、§6 的验收命令全绿，之后转「已定稿」；未签字前不得据此改生产代码。
 > 本文是讨论记录 + 需求定义，不是设计定稿；技术设计另出 spec。
 
 ## 0 一句话
 
-算子从来没有声明「我这一份入参是什么基类」；`v` 在签名上是 `unknown`，值从哪来、是什么类型全靠调用方与运行时强制转换兜。门 1 用「有没有 `entry` 字段」去补这个缺口，补错了层次，于是只能靠 16 条豁免把它压绿。
+算子从来没有声明「我这一份入参是什么基类」；`v` 在签名上是 `unknown`，值从哪来、是什么类型全靠调用方与运行时强制转换兜。门 1 用「有没有 `entry` 字段」去补这个缺口，补错了层次，于是只能靠豁免把它压绿——而豁免条数从 18 涨到 27，说明缺口在复制，不是收敛。
 
 ## 1 问题起点
 
-讨论从 `data/docgen/registry/waivers.json` 的 18 条豁免开始：为什么这些算子需要豁免？
+讨论从 `data/docgen/registry/waivers.json` 的豁免开始：为什么这些算子需要豁免？
 
-第一层答案是「设计认可的形态」：
+**v1（X4 改造前）**：18 条 = 16 条 `PRIMITIVE_ENTRY` + 2 条 `PRIMITIVE_SHAPE`（`range` / `order` 两类空类）。
 
-- `PRIMITIVE_ENTRY` 16 条：`eq` / `nonEmpty` / `containsAny` / `notContains` / `startsWithAny` / `matches` / `gt` / `gte` / `lt` / `lte` / `countEq` / `includesAll` / `includesAny` / `notForbiddenCommand` / `workKind` / `reviewKind`。它们 `args` 里没有字段引用，被测值由判定入口传入。
-- `PRIMITIVE_SHAPE` 2 条：`range`（区间）、`order`（时序）两类尚无算子，门 3 对空类按「判据失能」报红。
+**v2（X4 完成后，当前实测）**：27 条 = 26 条 `PRIMITIVE_ENTRY` + 1 条 `PRIMITIVE_SHAPE`。
 
-第二层答案是本 PRD 要解决的问题：**「值由判定入口传入」不等于「没有契约」**。豁免之所以站不住，是因为它替一个缺失的类型契约打了补丁。
+变化本身就说明问题：
+
+- `order` 类已由 `sequenceStatement` 填上（`operators.ts:731`，`primitive: 'order'`），空类只剩 `range` 一条；
+- 新增的 10 条 X4 判定算子——`permissionTier` / `permissionWrite` / `permissionCommand` / `banStatement` / `globalRuleStatement` / `escalationStatement` / `ruleTriggerStatement` / `ruleObligationStatement` / `sequenceStatement` / `seatRoleStatement`——**全部没有字段引用，全部登记了新豁免**。
+
+也就是说：**每补 10 个算子，就多 10 条豁免。** 这不是历史遗留，是正在复制的形态。豁免之所以站不住，是因为它在替一个缺失的类型契约打补丁。
 
 ## 2 现状证据
 
@@ -26,58 +30,89 @@
 - `evalCond(c, input: Record<string, unknown>)`（`src/docgen/models/rules/types/schema.ts:197`）
 - `return spec.fn(input[c.field as string], c, input)`（同文件 `:212`）
 - `CondNode` 里 `field?: string`（同文件 `:43`）——只有名字，没有类型
-- agent 侧 `resolveValue(args, input): unknown`（`src/docgen/models/shared/walk.ts:73-79`）
-- 算子签名 `RuleJudge = (v: unknown, a: OpArg, input?)`（`src/docgen/models/shared/operators.ts:51`）
+- agent 侧 `resolveValue(args, input): unknown`（`src/docgen/models/shared/walk.ts:73`）；调用点 `spec.judge(resolveValue(args, ctx.input), …)`（同文件 `:160`）
+- 算子签名 `RuleJudge = (v: unknown, a: OpArg, input?)`（`src/docgen/models/shared/operators.ts:57`）
 
 结论：系统固定了「读哪个名字」，没固定「那个值是什么类型」。类型全部由算子内部临时强转兜底（`num()` 在非数值上返回 `NaN`、`String(v ?? '')`）。
 
 ### 2.2 基类词表已存在，但从未被执行
 
-`OpDomain = 'scalar' | 'array' | 'record' | 'command'`（`operators.ts:16`），36 条定义的 `domain` 都填了。但全仓 `domain` 只用于分桶与查重：
+`OpDomain = 'scalar' | 'array' | 'record' | 'command'`（`operators.ts:16`），76 条算子的 `domain` 都填了。但全仓 `domain` 只用于分桶与查重：
 
-- `const key = \`${o.domain}|${o.context}\``（`scripts/common/tools/system-selfcheck.mjs:53`）
-- `const key = \`${r.primitive}|${r.domain}|${r.context}\``（`scripts/common/tools/operator-audit.mjs:78`）
+- `const key = \`${o.domain}|${o.context}\``（`scripts/common/tools/system-selfcheck.mjs:54`）
+- `const key = \`${r.primitive}|${r.domain}|${r.context}\``（`scripts/common/tools/operator-audit.mjs:74`）
 
 没有任何一处拿 `domain` 比对实际值。**有基类声明，无基类校验。**
 
-### 2.3 `unknown` 是默认口径，不是例外
+### 2.3 `unknown` 是默认口径，且 X4 之后更多了
 
-| 现象 | 取数 |
-|---|---|
-| `Record<string, unknown>` | 139 处 / 39 文件（`src/docgen`） |
-| `as unknown as` | 16 处 / 10 文件（`src/docgen`） |
-| `unknown` 出现在 `models/`（判定与渲染层） | 136 处 / 20 文件 |
-| `unknown` 出现在 `infra/` | 59 处 / 11 文件 |
-| rule 模型里的 `"field":` 引用 | 29 处 / 5 文件（`data/docgen/models/rules/jsons`，glob `index.json`） |
-| agent 模型里的 `"of":` 引用 | 649 处 / 37 文件（含 `_baseline.json` 快照） |
+| 现象 | v1（改造前） | v2（当前） |
+|---|---|---|
+| `Record<string, unknown>` | 139 处 / 39 文件 | **147 处 / 40 文件** |
+| `as unknown as` | 16 处 / 10 文件 | 16 处 / 10 文件 |
+| `unknown` 出现在 `models/` | 136 处 / 20 文件 | **301 处 / 41 文件** |
+| `unknown` 出现在 `infra/` | 59 处 / 11 文件 | 59 处 / 11 文件 |
+| rule 模型 `"field":` 引用 | 29 处 / 5 文件 | 29 处 / 5 文件 |
+| agent 模型 `"of":` 引用 | 649 处 / 37 文件 | 649 处 / 37 文件 |
+
+`models/` 的 `unknown` 从 136 涨到 301，是 X4 一次性补了 40 余条算子与新测试的直接结果：**新代码继续用 `unknown` 当默认口径**。
 
 取数命令（复跑口径，均在仓库根执行）：
 
 | 数字 | 命令 |
 |---|---|
-| `Record<string, unknown>` 139/39 | Grep `Record<string, unknown>`，范围 `src/docgen` |
+| `Record<string, unknown>` 147/40 | Grep `Record<string, unknown>`，范围 `src/docgen` |
 | `as unknown as` 16/10 | Grep `as unknown as`，范围 `src/docgen` |
-| `models/` 136/20、`infra/` 59/11 | Grep `\bunknown\b`，范围分别为 `src/docgen/models`、`src/docgen/infra` |
+| `models/` 301/41、`infra/` 59/11 | Grep `\bunknown\b`，范围分别为 `src/docgen/models`、`src/docgen/infra` |
 | rule `"field":` 29/5 | Grep `"field":`，范围 `data/docgen/models/rules/jsons`，glob `index.json` |
 | agent `"of":` 649/37 | Grep `"of":`，范围 `data/docgen/models/agents/jsons`，glob `*.json` |
-| 算子定义 36（14 rule + 22 agent） | Grep `(agentOp\|ruleOp)\('`，范围 `src/docgen/models/shared/operators.ts` |
+| 算子 76 / judge 48 | `node scripts/common/tools/operator-audit.mjs` → 首行 `operators 76/76`；`node scripts/common/checks/check-operator-system.mjs` → `PRIMITIVE_ENTRY 0/48` |
 
 典型反例：算子注册表自己就在绕过类型系统——
-`Object.assign(render, { id, family: 'agent', render, ...meta }) as unknown as AgentOpSpec`（`operators.ts:294`）。
+`Object.assign(render, { id, family: 'agent', render, ...meta }) as unknown as AgentOpSpec`（`operators.ts:300`）。
 
-### 2.4 规范与检测的真实缺口
+### 2.4 规范与检测的真实缺口（v2 重写）
+
+**已变化的部分（v1 说错的地方）**：`check-operator-system` 已接入主干（`scripts/check-all.mjs:778`，正则 `/^ok\s+PRIMITIVE_ENTRY /`），当前 `gates 12/12`，任一门红即 exit 1（`check-operator-system.mjs:5`、`:180`）。所以「最强门没接主干」这一条已不成立，必须从结论里删掉。
+
+**仍然成立的部分**：
 
 - 规范侧的值检查只认**形态**：`PROSE_VALUE` 判「值里有整句」（`scripts/common/checks/check-model-values.mjs:1-3`）；`model-contract.md` 的「值形态」小节只讲句末标点与短名词，从未涉及类型。
-- 最强的那道门没有接入主干：`check-operator-system` 与 `sentence-audit --check` 明确「暂不接入」（`scripts/check-all.mjs:776-778`），理由是门 3 / 门 11 长期红。
-- 接进来的工具只报数不改退出码：`operator-audit.mjs:152` 打印 `verdicts ok=… red=…` 后 `return 0`；`system-selfcheck.mjs:157` 打印表格行后 `return 0`（只有「判据失能」抛异常才返回 1）。`check-all` 用 `/^operators \d+\/\d+$/`、`/^shape /` 这类行首格式匹配，天然看不到 red 计数。
-- 豁免与被豁免项脱钩：`check-waivers` 已接入（`check-all.mjs:767`），但它只校验登记表六字段；被它豁免的 finding 来自未接入的门，于是登记表永远绿、问题永远不出现。
+- 接入的工具仍只报数不改退出码：`operator-audit.mjs:151` 打印 `verdicts ok=… red=…` 后 `return 0`；`system-selfcheck.mjs:182` 打印表格行后 `return 0`（只有「判据失能」抛异常才 1）。当前两处恰好都是 0，所以看不出——但判据一旦变红，主干不会拦。
+- 豁免仍与被豁免项脱钩：`check-waivers` 注册在 `check-all.mjs:767`，早于 `operator-system`（`:778`），且只校验登记表六字段；没有「该 finding 是否真的产生过」的核对。
 
-**根因归纳（四条）**：
+**v2 新增的两条**：
+
+- `statement-passthrough` 是**报告项，不阻断**（`system-selfcheck.mjs:3` 注释「报告项（不阻断）」；`check-all.mjs:786` 接入）。当前输出 `L1 48 / 整句直通 8 / 排版兜底 23`，exit 0。
+- `statement: true` 的 8 条算子被**排除在门 3 同类形状比较之外**（`system-selfcheck.mjs:35` 注释、`:51` 的 `filter(([, o]) => o.statement !== true)`）。这等于在代码里开了一个豁免通道：不走 `waivers.json`，不受六字段与过期约束。
+
+**根因归纳（v2，五条）**：
 
 1. 判据对象选错：只到「形态」，没到「类型」。
-2. 约束加错层：要求每个算子自带 `entry`，而不是要求入参边界有固定基类。
-3. 检查不阻断：会红的门没接主干，接入的工具 `return 0`。
-4. 机制空转：豁免没有对应的、可执行的 finding 来源。
+2. 约束加错层：要求算子自带 `entry`，而不是要求入参边界有固定基类。
+3. 判定与陈述混用：`statement: true` + `args.text` 让 `judge` 承担整句输出，且被自动豁免出形状门。
+4. 检查不阻断：`operator-audit` / `system-selfcheck` 的计数不进退出码；`statement-passthrough` 明确是报告项。
+5. 机制空转：豁免没有对应的、可执行的 finding 来源；问题量随算子数线性增长。
+
+### 2.5 判定与陈述混用（v2 新增）
+
+8 条算子声明了 `statement: true`：`permissionTier`、`banStatement`、`globalRuleStatement`、`escalationStatement`、`ruleTriggerStatement`、`ruleObligationStatement`、`sequenceStatement`、`seatRoleStatement`。
+
+以 `permissionTier` 为例（`operators.ts:578-589`）：
+
+```ts
+args: {
+  text: { type: 'string', required: true },   // 整句从数据搬进算子
+  tier: { type: 'string' },
+  tools: { type: 'string[]' },
+},
+judge: (v, a) => ((a.tools as string[]) ?? []).includes(String(v)),
+render: (o) => String(o.text ?? ''),
+```
+
+判定只剩一行 `includes`，主职其实是「把 `text` 原样输出」。这与本次问题同源：**判定与呈现混用，靠一个自述字段 `statement` 获得豁免资格**。门 5（sayable）因为 `render` 非空而绿，等于用「有渲染」冒充「可陈述」。
+
+8 条并非同一种病：3 条是真判定（只是句面直通）、4 条是文本自证（`judge` 只检查 `a.text`）、1 条是二次求值（`judge` 内自己 `JSON.parse` 再调算子）。逐条分类与修法见 §4.6。
 
 ## 3 目标与非目标
 
@@ -87,13 +122,15 @@
    - `domain`（`scalar` / `array` / `record` / `command`）：分类与分桶，门 3 用；
    - `accepts`（`ValueBase = string | number | boolean | string[] | number[] | Record<string, ValueBase>`）：实际校验用，**必须细到标量内部**。理由：`gte('5')` 经 `Number()` 能过、`gte('abc')` 静默 `false`，只声明 `scalar` 两者都拦不住。不细到 `int/float`——当前无算子需要。
 2. 每次取值都能解析到三元组「来源声明 + 字段 + 类型」；解析不到即红。
-3. 全仓 `unknown` 与 `as unknown as` 归零；类型信息只在一处入口产生，之后一路具体类型。
+3. 全仓 `unknown` 与 `as unknown as` 归零；类型信息只在一处入口产生，之后一路具体类型。**新代码只降不升**：`models/` 的 301 处是当前基线，不许再涨。
 4. 规范与检测同源同步：规范给指导思想与正反判例，检测给最低底线，两边词表同源。
-5. 豁免只保留真实缺口（`range` / `order`），且每个豁免都能对上一条**会被执行**的 finding。
+5. 豁免收敛到只剩真实缺口：**终态仅 `range` 1 条**，且每个豁免都能对上一条**会被执行**的 finding。迁移期按 §4.6 S5 递减（`PRIMITIVE_ENTRY` 26 → 22），P4 删 `entry` 判据后 26 条全部失效。
+6. 判定不承担整句陈述：`statement: true` 只能作为有到期日的过渡，且必须同时给出取值类型；`statement-passthrough` 从报告项转为阻断项。
 
 ### 3.2 非目标
 
 - 不改渲染产物的任何字节（改造必须做到 `output/` 与 `_baseline.json` 零 diff）。
+- 本轮不重写 X4 已落地的 8 条 `statement` 算子，只登记缺口与到期约束。
 - 不引入外部 schema 库；schema 以仓库内 JSON 数据为准。
 - 不把业务语义塞进解码器（见 §4.3）。
 - 本轮不动 `waivers.json` 的六字段结构与 `applyWaivers` 的匹配规则（除新增 `WAIVER_ORPHAN` 判据）。
@@ -107,16 +144,22 @@
 | 规范 | `skills/modeling-conventions/references/model-contract.md` 新增「值域契约」小节 + 一正一反判例；`SKILL.md` 的「语义必须落字段」补半句「字段必须有类型来源」 | 为什么、什么算好、什么算坏 |
 | 规范 | `skills/rule-modeling`、`skills/agent-modeling` | 建模前置一步：先声明输入形态，再写判定调用 |
 | 检测 | `scripts/common/checks/check-input-contract.mjs`（新） | 枚举三类取值点（rule `field`、agent `of`、testcase `input`），逐条解析到声明；扫 0 或 `scanned ≠ total` 即红 |
-| 检测 | `scripts/common/checks/check-type-boundary.mjs`（新） | `unknown` / `as unknown as` 零容忍；解码入口唯一 |
+| 检测 | `scripts/common/checks/check-type-boundary.mjs`（新） | `unknown` / `as unknown as` 零容忍；解码入口唯一；新代码不许超 v2 基线 |
 | 检测 | `scripts/common/tools/operator-audit.mjs` | `domain` 从「分桶字段」升级为「值域输出」；**删 `entry` 判据**，改为「解析目标存在且类型声明可得」 |
-| 检测 | `scripts/check-all.mjs` | 新检查按 `runCheck(...)` 注册，且**退出码由判据决定** |
-| 检测 | `scripts/common/checks/check-waivers.mjs` | 新增 `WAIVER_ORPHAN:<id>`；**注册位置从 `:767` 挪到该段最后**，等全量 finding 汇总完再比对 |
+| 检测 | `scripts/common/tools/system-selfcheck.mjs` | `statement-passthrough` 由报告项转阻断；`statement` 不再从门 3 形状比较中排除 |
+| 检测 | `scripts/common/checks/check-waivers.mjs` | 新增 `WAIVER_ORPHAN:<id>`；**注册位置从 `check-all.mjs:767` 挪到该段最后**，等全量 finding 汇总完再比对 |
+| 检测 | `scripts/check-all.mjs` | 新检查按 `runCheck(...)` 注册，且**退出码由判据决定**；不再用「首行格式」当通过条件 |
 
 三条绑定纪律：
 
 1. **判据单一来源**：`Value` / `accepts` 词表只在 `operators.ts` 定义一次，规范只引用不复制。
 2. **每条 finding 有规范锚，每条规范有 finding code**；写不出 finding code 的要求视为软要求，删掉。
 3. **同一次提交**：规范、检测、夹具、豁免收敛一起过 `npm run check`。
+
+规范侧判例（一正一反，写进 `model-contract.md` 的「值域契约」小节）：
+
+- **正例**：`fieldNonEmpty` 的 `of: record.<id>.<field>` 指向已声明字段、`accepts` 为 `record`，取值可解析到「声明 + 字段 + 类型」——不需要豁免。
+- **反例**：`gt` 收 `judge(v: unknown)`，字段名由条件节点 `c.field` 给、无声明可核，类型靠 `Number()` 兜——这就是要修掉的形态；登记豁免不算修。
 
 ### 4.2 解码器：一个引擎 + schema 数据
 
@@ -132,7 +175,7 @@
 | 数据膨胀（schema 条目随字段增长） | 新增模型只需加 schema 数据 | 正常、线性、本来就是模型的一部分 |
 | 代码膨胀（每个模型一个 `decodeXxx`） | 新增模型需要新增函数 | 禁止，出现即红 |
 
-上界：引擎 O(1)、schema 数据 O(字段数)、语义校验 O(算子数)（当前 36 条定义 = 14 rule + 22 agent；`OPERATORS` 总数 64，含试点与组合）。
+上界：引擎 O(1)、schema 数据 O(字段数)、语义校验 O(算子数)（当前 76 条 `OPERATORS`，其中 judge 48）。
 
 ### 4.3 三层分工，别混
 
@@ -158,19 +201,70 @@
 1. **不许把 `unknown` 换成 `any` 了事。** `any` 比 `unknown` 更糟：`unknown` 至少强制收窄一次，`any` 会把污染扩散到调用链。
 2. **不许把 `records.<id>.shape` 的 `type: "nonEmpty"` 当输入类型。** 那是业务断言，不是类型；混用等于用判定词冒充类型词，两边都不成立。`inputSchema` 只写基类。
 3. **不许为了过检查给算子补假的 `of` / `inputSchema`。** 声明必须对应当前真实取值路径；补假字段等于把「无契约」换成「假契约」，比原来更难发现。
-4. **不许用「白名单文件 + 预算」给 `unknown` 划合法区。** 白名单漏配即永久后门，预算会变成永久配额；`check-operator-system` 的「暂不接入」就是前例。
+4. **不许用「白名单文件 + 预算」给 `unknown` 划合法区。** 白名单漏配即永久后门，预算会变成永久配额。
 5. **不许让解码器承担业务校验。** 「allow / forbid 冲突」这类规则留在算子 `check` 或模型 `when`，塞进解码器必然膨胀。
+6. **不许用 `statement: true` + `args.text` 把整句塞进 `judge`。** 这等于把 text 职责伪装成判定，并借助 `statement` 自动逃出形状门（v2 新发现，现已 8 条）。
+7. **不许用代码开关替代豁免登记。** `statement` 排除、报告项不阻断，都是不写进 `waivers.json`、不受六字段与过期约束的口子。
+
+### 4.6 `statement-passthrough` 通道的修复建议（v2 新增）
+
+#### 4.6.1 先分类：8 条 `statement` 不是同一种病
+
+逐条读 `judge` 之后可以分成三类，修法完全不同：
+
+| 类 | 算子 | `judge` 实际在判什么 | 病在哪 |
+|---|---|---|---|
+| **A 真判定** | `permissionTier`、`banStatement`、`ruleTriggerStatement` | `v` 参与判定（工具名是否在档位、动作是否命中禁面、陈述是否落在触发面） | 判定是真的，但句面靠 `args.text` 直通，`render` 只是 `String(o.text)` |
+| **B 自证判定** | `escalationStatement`、`ruleObligationStatement`、`sequenceStatement`、`seatRoleStatement` | 既不吃 `v` 也不吃 `input`，只检查 `a.text` 里有没有某些词 | 这是**文本自证**：证明「这段字里出现了这些词」，不是对模型的判定。它是校验器，不是算子 |
+| **C 求值聚合** | `globalRuleStatement` | 不用 `v`，`JSON.parse(a.checksJson)` 后自己按 `of` 路径取值、再调 `OPERATORS[op].judge` | 在 `judge` 里实现了**第二个求值入口**，与 `evalCond` 重复，且绕过 `compose` |
+
+#### 4.6.2 五条判据（先让问题显形）
+
+| 编号 | 判据 | 命中 | 归属 |
+|---|---|---|---|
+| S-1 | `judge` 函数源码不得读取 `a.text` / `o.text`（AST 判 `MemberExpression`，退路为正则 `\ba\.text\b`） | B 类 4 条 | `check-input-contract` |
+| S-2 | `statement: true` 必须同时带 `owner` + `expiresAt` + `accepts`，缺一即红 | 当前 8 条全红（都没到期日） | `check-waivers` 同源校验 |
+| S-3 | 门 3 形状比较**不再排除** `statement`：删 `system-selfcheck.mjs:51` 的 `filter(([, o]) => o.statement !== true)` | 8 条重新进同类比较 | `system-selfcheck` |
+| S-4 | `judge` 内不得出现第二求值入口：源码含 `JSON.parse` 且含 `OPERATORS[` 即红 | C 类 1 条 | `operator-audit` |
+| S-5 | `statement-passthrough` 由报告项转阻断，目标 `整句直通 = 0` | 当前 `整句直通 8` | `check-all`（`:786`） |
+
+#### 4.6.3 分类修复动作（每批产物零 diff）
+
+- **B 类 4 条 → 降级为构建期校验。** 去掉 `kind: 'judge'`，改为模型构建时的一类 finding：`STATEMENT_INCOMPLETE:<op>:<file>:<missingMode>`；`render` 保留，识别为 `kind: 'text'` + `textReason: 'noun-only'` 或 `logic-carrier`（按 `carries` 实情）。收益：直接少 4 条 judge、4 条 `PRIMITIVE_ENTRY` 豁免，且不再占门 3 名额。
+- **C 类 1 条 → 走 `evalCond`。** 把 `checksJson` 字符串拆成模型里的条件节点数组（`allOf`），删掉手写 `JSON.parse` 与路径解析，复用 `evalCond` + `compose`。收益：求值入口回到唯一一份。
+- **A 类 3 条 → 拆「判定 / 出句」。** 判定留 `judge(v, a)`，`render` 与 `args.text` 删除；句面由段模板拼（`fieldValue` / `dispatch` / 布局已有能力），或改由 `sayBy` 指向的 text 算子承担。收益：判定算子不再持有整句。
+- **收尾**：`statement` 字段整体删除（含类型 `operators.ts:50`），门 3 的排除逻辑一并删。
+
+#### 4.6.4 分批与验收
+
+| 批 | 内容 | 验收 |
+|---|---|---|
+| S1 | 上 S-1~S-5 判据，不修 | 5 条全红，输出基线（`整句直通 8`、`statement 无到期 8`） |
+| S2 | B 类 4 条降级 | `整句直通 4`；产物零 diff |
+| S3 | C 类 1 条改 `evalCond` | `整句直通 3`；`OPERATORS[` 在 `judge` 内为 0 |
+| S4 | A 类 3 条拆判定/出句 | `整句直通 0`；`statement` 字段删除 |
+| S5 | 收敛豁免 | `PRIMITIVE_ENTRY` 26 → 22（B 类 4 条消失）；孤儿豁免 0 |
+
+每批一条提交，`output/` 与 `_baseline.json` 零 diff 才进下一批。反向夹具各一条：`S-1：judge 读 a.text → 红`、`S-2：statement 缺 expiresAt → 红`、`S-3：statement 形状不一致 → 红`、`S-4：judge 内二次求值 → 红`、`S-5：整句直通 > 0 → 红`。
+
+#### 4.6.5 风险
+
+- B 类降级会改变 finding 归属（从算子门转到模型门），需在 `check-model-values` 或新 `check-statement.mjs` 里登记，避免「红了但没人接」。
+- `排版兜底 23` 尚未定性：它可能是「布局兜底」而非「逻辑由文字承载」。**先定性再定目标**，不要把它与「整句直通」混成一个指标。
+- 拆 A 类会动 `args.text`，容易碰到产物文案；必须用 `_baseline.json` 逐字节比对，不能只跑 `npm run check` 绿就过。
 
 ## 5 落地阶段
 
 | 阶段 | 内容 | 出口判据 |
 |---|---|---|
-| P0 冻结新增 | 把当前计数写成基线快照，新代码超基线即红 | 基线文件入库；新增 `unknown` 立刻红 |
+| P0 冻结新增 | 把 v2 计数写成基线快照（`Record<string, unknown>` 147/40、`as unknown as` 16/10、`models/ unknown` 301/41），新代码超基线即红 | 基线文件入库；新增 `unknown` 立刻红 |
 | P1 建引擎 | `Json` + `decode` + 固定组合子，只加不接 | `npm run check` 保持绿；引擎单测齐 |
 | P2 单点接入（探针） | 选字段最少的 rule 模型先走解码器 | 暴露 schema 表达力缺口清单 |
-| P3 批量迁移 | 拆 4~5 批，按目录（rules / agents / builders / infra），每批一次提交 | `output/` 与 `_baseline.json` 零 diff，且**该批目录内计数归零** |
-| P4 收口 | 新检查接主干（退出码由判据决定）；门 1 改判据并删 `entry`；`check-waivers` 挪到段末并新增 `WAIVER_ORPHAN`；删 16 条 `PRIMITIVE_ENTRY` 豁免 | `npm run check` 绿 + 豁免只剩 `range` / `order` + 孤儿豁免为 0 |
+| P3 批量迁移 | 拆 4~5 批，按目录（rules / agents / builders / infra），每批一次提交 | 产物零 diff（`output/` 用 hash 快照比对，见 §6.2）+ `_baseline.json` 无 diff + **该批目录内计数归零** |
+| P4 收口 | 新检查接主干（退出码由判据决定）；门 1 改判据并删 `entry`；`check-waivers` 挪到段末并新增 `WAIVER_ORPHAN`；按 §4.6 走 S1–S5 收掉 `statement` 通道 | `npm run check` 绿 + 豁免只剩 `range` + 孤儿豁免为 0 + 整句直通 0 |
 | P5 删旧路径 | 清 `Record<string, unknown>`、`as unknown as`、双重断言工厂 | 两个计数归零 |
+
+时序说明：§4.6 的 S5 是 `statement` 通道收口后的**中间态**（`PRIMITIVE_ENTRY` 26 → 22）；P4 删除 `entry` 判据后，这 26 条豁免全部失效，终态只剩 `range` 1 条。两个数字不矛盾，区别是「S5 完成时」与「P4 完成时」。
 
 三条硬约束：
 
@@ -178,27 +272,51 @@
 - 每批必须过 `npm run check` 且 `_baseline.json` 无 diff，否则不许进下一批。
 - 回滚粒度 = 一批。任何一批失败只回退该批，不允许「全局预算」式妥协。
 
-## 6 验收命令
+## 6 验收
+
+### 6.1 目标 → 判据 → 验收
+
+| 目标（§3.1） | 判据 | 验收 |
+|---|---|---|
+| 1 入参声明基类 | `accepts` 与 `domain` 双套；取值解析失败即红 | `check-input-contract.mjs` → ok |
+| 2 取值可解析三元组 | 三类取值点（rule `field` / agent `of` / testcase `input`）逐个解析 | 同上（分母 = 取值点总数） |
+| 3 `unknown` 与 `as unknown as` 归零 | 计数为 0；新代码不得超 v2 基线 | `check-type-boundary.mjs` → `unknown 0 / as unknown as 0` |
+| 4 规范与检测同源 | 规范词表只引用 `operators.ts`；每条 finding 有规范锚 | 规范评审 + `check-skill-single-source.mjs` |
+| 5 豁免收敛 | 终态只剩 `range`；不存在孤儿豁免 | `check-waivers.mjs` → ok（孤儿 0） |
+| 6 陈述不冒充判定 | `judge` 不读 `a.text`；`statement-passthrough` 转阻断 | `--table statement-passthrough` → 整句直通 0 |
+
+### 6.2 命令
 
 ```bash
 node scripts/common/checks/check-input-contract.mjs   # ok（分母 = 取值点总数）
 node scripts/common/checks/check-type-boundary.mjs    # unknown 0 / as unknown as 0
 node scripts/common/checks/check-decode-single.mjs    # ok（解码入口唯一）
+node scripts/common/tools/system-selfcheck.mjs --table statement-passthrough  # 整句直通 0
 npm run check                                         # exit 0
 git diff --stat -- '**/_baseline.json'                # 空
 ```
 
-五条同时满足才算落实；少一条即「看起来做了」。
+**产物零 diff 的取数方式**：`output/` 被 `.gitignore:33` 忽略，`git diff` 看不到，必须用 hash 快照比对。改造前快照入库 `docs/reports/baseline/`；每批比对用临时文件，收尾清空。
+
+```powershell
+Get-ChildItem -Recurse output -File |
+  Get-FileHash -Algorithm SHA256 |
+  Sort-Object Path > .session/tmp/output-hash.txt
+# 与 docs/reports/baseline/ 下的快照逐行比对；差异必须为空，否则该批回滚
+```
+
+以上全部满足才算落实；少一条即「看起来做了」。
 
 ## 7 决议与决策记录
 
 ### 7.1 已形成的决议（待签字）
 
 1. **输入形态落 `inputSchema`**，不复用 `records.<id>.shape` 的 `type` 词表。`inputSchema` 只写基类（`ValueBase`），业务断言留在 `when` 与算子 `judge`。
-2. **基类细到标量内部**：`accepts` 用 `ValueBase`（`string` / `number` / `boolean` / `string[]` / `number[]` / 记录），`domain` 只做分类与分桶；不细到 `int/float`。
-3. **`WAIVER_ORPHAN` 以 `npm run check` 的全量 finding 全集为准**，且 `check-waivers` 的注册位置从 `check-all.mjs:767` 挪到该段最后——否则豁免跑在 finding 产生之前，会被全部判成孤儿。
+2. **基类细到标量内部**：`accepts` 用 `ValueBase`，`domain` 只做分类与分桶；不细到 `int/float`。
+3. **`WAIVER_ORPHAN` 以 `npm run check` 的全量 finding 全集为准**，且 `check-waivers` 的注册位置从 `check-all.mjs:767` 挪到该段最后。
 4. **`entry` 判据整体删除**。`entry` 是自述、可伪造；`of` / `field` 是结构事实、可核。改为校验「解析目标存在且类型声明可得」。
-5. **零容忍，按批次归零**。不用全局预算（预算会变成永久配额）；P3 拆 4~5 批，每批内该目录计数归零才能进下一批；回滚粒度 = 一批。
+5. **零容忍，按批次归零**。不用全局预算；P3 拆 4~5 批，每批内该目录计数归零才能进下一批；回滚粒度 = 一批。
+6. **`statement` 不是豁免资格，只是有限期过渡**。过渡期内 8 条必须带 `owner` + `expiresAt` + `accepts`；按 §4.6 的 S1–S5 分类拆除，S4 前删除 `statement` 字段；`statement-passthrough` 从报告项转阻断（v2 新增）。
 
 ### 7.2 决策记录
 
@@ -206,32 +324,44 @@ git diff --stat -- '**/_baseline.json'                # 空
 |---|---|---|---|---|
 | Q-1 | rule 侧输入形态放哪 | 模型级 `inputSchema`，只写基类 | rule 无 `records` 概念；`shape.type` 是业务断言（如 `nonEmpty`），混用会重演「判定冒充类型」 | 建议，待签字 |
 | Q-2 | `Value` 粒度 | 细到 `string` / `number` / `boolean`；不细到 `int/float` | `gte('5')` 与 `gte('abc')` 只声明 `scalar` 拦不住 | 建议，待签字 |
-| Q-3 | `WAIVER_ORPHAN` 口径 | 全量 finding 全集；`check-waivers` 挪到段末 | 若按侧门输出，豁免仍可空转 | 建议，待签字 |
+| Q-3 | `WAIVER_ORPHAN` 口径 | 全量 finding 全集；`check-waivers` 挪到段末 | 豁免跑在门之前，且只校验表格式，finding 可不产生 | 建议，待签字 |
 | Q-4 | `entry` 是否保留 | 整体删除，改核 `of` / `field` 的解析目标 | 自述可伪造，结构事实可核 | 建议，待签字 |
-| Q-5 | 迁移期是否预算式 | 不用预算；分批零容忍 | 「暂不接入」已变成长期不接入，预算会固化 | 建议，待签字 |
+| Q-5 | 迁移期是否预算式 | 不用预算；分批零容忍 | 「暂不接入」曾长期不接入；预算会固化 | 建议，待签字 |
+| Q-6 | `statement-passthrough` 何时转阻断 | P4 转阻断，按 §4.6 分 S1–S5 落地 | 现为报告项，`整句直通 8` 不阻断 | 建议，待签字 |
+| Q-7 | `statement` 是否保留在门 3 排除之外 | 不保留；按 §4.6 分类拆解后删除该字段 | 代码开关等于免登记豁免，不受六字段与过期约束 | 建议，待签字 |
 
 签字后本节转「已定稿」，并据此出 spec。
 
-### 7.3 待核事项
+### 7.3 待核与已了结
 
-- `operator-audit` 运行时把 `workKind` 的 `primitive` 打印为 `compare`、`reviewKind` 打印为 `exist`，而源码写的是 `enum`（`operators.ts:555`、`:563`）。原因未查明，可能影响门 3 分桶与值域判定；P2 探针阶段一并核实。
-- 门 1 的现有口径基线：分母 38（`judge` 且 `group=judge` 的算子数），带豁免 `PRIMITIVE_ENTRY 0/38`，去掉豁免后 red 16，与 `waivers.json` 的 16 条一一对应。此基线用于核对「16 条豁免」而非引用枚举清单。
+**已了结**：v1 记录的「`operator-audit` 把 `workKind` / `reviewKind` 的 `primitive` 打印错」已消失——源码现在就是 `workKind: primitive: 'compare'`（`operators.ts:561`）、`reviewKind: primitive: 'exist'`（`:572`），与审计输出一致。
 
-## 8 附录：关键行号索引
+**待核**：
+
+- 门 1 当前口径：分母 48（`judge` 且 `group=judge`），带豁免 `PRIMITIVE_ENTRY 0/48`；`waivers.json` 26 条 `PRIMITIVE_ENTRY` 与之对应，`PRIMITIVE_SHAPE` 只剩 `range` 1 条。此基线用于核对「26 条豁免」而非引用枚举清单。
+- `statement-passthrough` 的「排版兜底 23」含义未核：它是否也属于「逻辑由文字承载」的缺口、是否该一起转阻断，P2 阶段一并确认。
+
+## 8 附录：关键行号索引（v2 复核）
 
 - `src/docgen/models/rules/types/schema.ts:43` — `field?: string`（无类型）
 - `src/docgen/models/rules/types/schema.ts:197` — `evalCond(c, input: Record<string, unknown>)`
 - `src/docgen/models/rules/types/schema.ts:212` — `spec.fn(input[c.field as string], c, input)`
-- `src/docgen/models/shared/walk.ts:73-79` — `resolveValue(...): unknown`
+- `src/docgen/models/shared/walk.ts:73` — `resolveValue(...): unknown`
+- `src/docgen/models/shared/walk.ts:160` — `spec.judge(resolveValue(args, ctx.input), …)`
 - `src/docgen/models/shared/operators.ts:16` — `OpDomain` 四类
-- `src/docgen/models/shared/operators.ts:51` — `RuleJudge = (v: unknown, …)`
-- `src/docgen/models/shared/operators.ts:294` — `as unknown as AgentOpSpec`
-- `scripts/common/tools/system-selfcheck.mjs:53` — `domain` 用于分桶
-- `scripts/common/tools/system-selfcheck.mjs:157` — 打印后 `return 0`
-- `scripts/common/tools/operator-audit.mjs:78` — `domain` 用于分桶
-- `scripts/common/tools/operator-audit.mjs:152` — 打印后 `return 0`
-- `scripts/check-all.mjs:767` — `check-waivers` 已接入
-- `scripts/check-all.mjs:776-778` — `check-operator-system` 暂不接入
+- `src/docgen/models/shared/operators.ts:50` — `statement?: boolean`（自述式豁免开关）
+- `src/docgen/models/shared/operators.ts:57` — `RuleJudge = (v: unknown, …)`
+- `src/docgen/models/shared/operators.ts:300` — `as unknown as AgentOpSpec`
+- `src/docgen/models/shared/operators.ts:578-589` — `permissionTier`（`args.text` 整句直通）
+- `src/docgen/models/shared/operators.ts:731` — `sequenceStatement`（`primitive: 'order'`）
+- `scripts/common/tools/system-selfcheck.mjs:35`、`:51` — `statement` 排除出形状比较
+- `scripts/common/tools/system-selfcheck.mjs:54` — `domain` 用于分桶
+- `scripts/common/tools/system-selfcheck.mjs:182` — 打印后 `return 0`
+- `scripts/common/tools/operator-audit.mjs:74` — `domain` 用于分桶
+- `scripts/common/tools/operator-audit.mjs:151` — 打印后 `return 0`
+- `scripts/check-all.mjs:767` — `check-waivers` 位置（早于门）
+- `scripts/check-all.mjs:778` — `operator-system` 已接入
+- `scripts/check-all.mjs:786` — `selfcheck-statement`（报告项）
 - `skills/modeling-conventions/references/model-contract.md:15-22` — 算子注册表
 - `skills/modeling-conventions/references/model-contract.md:36-41` — 值形态（只讲字符串形态）
 - `skills/modeling-conventions/references/model-contract.md:49-54` — 豁免六字段（可作模子）
