@@ -736,6 +736,20 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     },
     render: (o) => String(o.text ?? ''),
   },
+  // ── X4 批 6：席描述（职责陈述）由判定算子出句 ──
+  seatRoleStatement: {
+    id: 'seatRoleStatement', kind: 'judge', domain: 'record', form: 'seatRoleStatement', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { text: { type: 'string', required: true }, markers: { type: 'string[]' } },
+    // 判「职责陈述是否声明了触发面或排除面」：至少命中一个声明标记
+    judge: (_v, a) => {
+      const ms = (a.markers as string[]) ?? []
+      const t = String(a.text ?? '')
+      return ms.length > 0 && ms.some((m) => t.includes(m))
+    },
+    render: (o) => String(o.text ?? ''),
+  },
   // ── frontmatter 段（P4 第一段）：三个取值算子，值全部来自模型字段或已有派生 ──
   fieldValue: {
     id: 'fieldValue', kind: 'text', domain: 'record', form: 'fieldValue', context: 'record',

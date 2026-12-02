@@ -4,6 +4,7 @@ import { loadModel, loadShared, readJson, expandModel } from './load.ts'
 import { detect } from './types.ts'
 import { renderBlocks, type Block } from '@seedhuang/retro-skills-utils/markdown'
 import { walk, visit } from '../models/shared/walk.ts'
+import { opText } from '../models/shared/op-text.ts'
 import { OPERATORS } from '../models/shared/operators.ts'
 import { SEATS } from '../builders/agents/policy/definitions/seats.ts'
 import { TIERS } from '../builders/agents/policy/definitions/tiers.ts'
@@ -114,7 +115,10 @@ export function pilotCtxOf(model: Json, shared: Json, extra: Record<string, unkn
     fieldLabel: (rec: string, f?: string) => records[rec]?.shape?.find((x) => x.id === f)?.label ?? f,
     recLabel: (id: string) => records[id]?.label ?? id,
     model: () => model,
-    seatDescription: () => descriptionOf(model, shared),
+    seatDescription: () => opText('seatRoleStatement', {
+      text: descriptionOf(model, shared),
+      markers: ['当', '不用于'],
+    }),
     tools: () => (TIERS as Record<string, string[]>)[String(tier)] ?? [],
     ...extra,
   }

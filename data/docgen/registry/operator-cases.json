@@ -1459,6 +1459,41 @@
       }
     ]
   },
+  "seatRoleStatement": {
+    "fingerprint": "sha256:8e1343df2cab3337",
+    "cases": [
+      {
+        "value": null,
+        "args": {
+          "text": "当需要评审时……",
+          "markers": [
+            "当",
+            "不用于"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "职责描述……",
+          "markers": [
+            "当",
+            "不用于"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "当需要评审时",
+          "markers": []
+        },
+        "expect": false
+      }
+    ]
+  },
   "allOf": {
     "fingerprint": "sha256:a85e5650b74709cc",
     "cases": [

@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-02-primitive-operator-system.md`（Task 0～Task 7）
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-> 状态：Task 0～7 + 形状收敛 + 门 11 六批（排版归属 / 权限 / 禁止 / 一定会 / 越界与规则 / X3 order）已执行；12 门 11 绿 1 红（`LOGIC_NOT_BY_TEXT` 18）。
+> 状态：Task 0～7 + 形状收敛 + X4 六批全部完成；**12 门 12 绿**，`unattributed=0 / logic-by-text=0`，门窗与句审计已接入 `check-all`。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -37,6 +37,7 @@
 | ③@X4-一定会段 | X4 批 3：`must` 段改由 3 条算子出句（时机/规则/落点）；缺口 344 → 191（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 | ③@X4-越界与规则 | X4 批 4：越界后处理与规则卡触发/义务改由 3 条陈述算子出句；缺口 191 → 126（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 | ③@X3-order | X3 申请 + X4 批 5：`order` 类首算子 `sequenceStatement`；`duty`/`conflict` 改由它出句；缺口 126 → 18（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=0 logic-by-text=18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
+| ③@X4-席描述 | X4 批 6：席描述由 `seatRoleStatement` 出句；**12 门全绿**并把门窗/句审计接入 check-all | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 12/12`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -156,16 +157,14 @@
 | 8 | `TEXT_CARRIES_REQUIRED` | `0/22` | 绿 |
 | 9 | `LOGIC_HAS_JUDGE` | `0/22` | 绿 |
 | 10 | `SEMANTIC_MAP_COMPLETE` | `0/18` | 绿（Task 5 建表后） |
-| 11 | `LOGIC_NOT_BY_TEXT` | `18/1317` | **红**：`unattributed=0`；`logic-by-text=18`（席描述组合：`dispatchReview` + `seatDescription` 等） |
+| 11 | `LOGIC_NOT_BY_TEXT` | `0/1317` | 绿（X4 批 6 后 `unattributed=0 / logic-by-text=0`） |
 | 12 | `GROUP_VALID` | `0/64` | 绿 |
 
-末行：`gates 11/12`。
+末行：`gates 12/12`。
 
 ### 5.3 红门原因与处置（用户 2026-12-02 裁定：如实记账，不伪造绿）
 
-| 门 | 原因 | 处置 |
-|---|---|---|
-| 11 | 只剩 18 句席描述组合（句框 + 逻辑在同一文字算子内） | 把席描述句框拆成名词标签 + 判定算子（X4 批 6）；`unattributed` 已 0 |
+本轮无红门。历史顺序：门 1（豁免后绿）→ 门 3（形状收敛追批后绿）→ 门 10（Task 5 真实映射后绿）→ 门 11（X4 六批后绿）。
 
 > 门 3 已由形状收敛追批转绿（§9）；门 10 已由 Task 5 的真实 18 行映射转绿（§6）。
 
@@ -211,31 +210,32 @@
 
 | 命令 | 接入 | 理由 |
 |---|---|---|
-| `operator-audit` | 是 | 首行 `operators 64/64`，exit 0 |
-| `system-selfcheck` 四表 | 是（四条 `--table`） | 四行均出数，exit 0；`shape` 的计数值是**计数输出**，不是 exit 1（追批后同类差异 0） |
-| `semantic-map --check` | 是 | 末行 `rows 18/18`，exit 0 |
-| `check-operator-system` | **否** | 12 门里 `LOGIC_NOT_BY_TEXT`（957）仍红；接入会让全量门在 X4 重写前永久变红 |
-| `sentence-audit --check` | **否** | `unattributed=598 logic-by-text=359`；同上 |
+| `operator-audit` | 是 | 首行 `operators 76/76`，exit 0 |
+| `system-selfcheck` 四表 | 是（四条 `--table`） | 四行均出数，exit 0 |
+| `semantic-map --check` | 是 | 末行 `rows 21/21`，exit 0 |
+| `check-operator-system` | **是**（X4 批 6 后） | `gates 12/12`，exit 0；首行 `ok  PRIMITIVE_ENTRY …` 作锚 |
+| `sentence-audit --check` | **是**（X4 批 6 后） | `unattributed=0 logic-by-text=0`，exit 0；首行 `sentences …` 作锚 |
 
-> 用户 2026-12-02 裁定：红门如实记账，不伪造绿；`check-operator-system` 与 `sentence-audit --check` 待 X4 重写后按同两行接入（门 3 已在形状收敛追批中转绿）。
+> 用户 2026-12-02 裁定「红门如实记账，不伪造绿」；X4 六批完成后两门转绿，按预留在 `check-all` 接入。
 
 ### 8.2 红绿各一次（工具级）
 
 - 红：`scripts/common/tools/sentence-audit.test.mjs` 的「产物份数与归属表不等 → 报缺哪份」与「carriers 为空 → unattributed」两条夹具证明可红。
-- 绿：正式账 `sentence-audit.mjs` 首行 `sentences 1320/1320 files 19/19`。
+- 绿：正式账 `sentence-audit.mjs` 首行 `sentences 1317/1317 files 19/19`。
 - 归属缺行/无承载的注入不需要改 `data/` 或 `output/`（夹具落 `tmp/`，spec 前置 P-2）。
 
 ### 8.3 冻结证据（本轮终值）
 
 | 判据 | 值 | 命令 |
 |---|---|---|
-| 算子扫描 | `operators 64/64` | `node scripts/common/tools/operator-audit.mjs` |
-| 产物扫描 | `sentences 1320/1320 files 19/19`；`--check` 末行 `unattributed=0 logic-by-text=18` | `node scripts/common/tools/sentence-audit.mjs` |
-| 四表 | `type-coverage 类 8 / 有语义无算子 0`；`shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0`；`orthogonal 同类两两 151 / 三维重复 0`；`sayable L1 38 / 无陈述路径 0` | `system-selfcheck.mjs --table …` |
-| 十二门 | `gates 11/12`（红：`LOGIC_NOT_BY_TEXT`） | `node scripts/common/checks/check-operator-system.mjs` |
+| 算子扫描 | `operators 76/76` | `node scripts/common/tools/operator-audit.mjs` |
+| 产物扫描 | `sentences 1317/1317 files 19/19`；`--check` 末行 `unattributed=0 logic-by-text=0` | `node scripts/common/tools/sentence-audit.mjs` |
+| 四表 | `type-coverage 类 8 / 有语义无算子 0`；`shape 有算子的类 7 / 同类差异 0 / 空类未豁免 0`；`orthogonal 同类两两 196 / 三维重复 0`；`sayable L1 48 / 无陈述路径 0` | `system-selfcheck.mjs --table …` |
+| 十二门 | `gates 12/12`（无红门） | `node scripts/common/checks/check-operator-system.mjs` |
 | 五个计数 | `UNMAPPED_STRUCTURE=0 OPERATOR_UNJUDGED=0 UNATTRIBUTED_SENTENCE=0 STALE_ATTRIBUTION=0 ATTRIBUTION_MISSING=0` | `node scripts/common/checks/check-expressiveness.mjs` |
-| 映射 | `rows 18/18` | `node scripts/common/tools/semantic-map.mjs --check` |
-| 全量 | `check 全部通过`；`typecheck` 无输出；`index ok（3 个家族 / 85 条）` | `npm run check` / `npm run typecheck` / `npm run index:check` |
+| 映射 | `rows 21/21` | `node scripts/common/tools/semantic-map.mjs --check` |
+| 归属 | `1346/1346 句有承载者` | `npm run attribution:write` |
+| 全量 | `check 全部通过`；`typecheck` 无输出；`index ok（3 个家族 / 97 条）` | `npm run check` / `npm run typecheck` / `npm run index:check` |
 
 ## 9 追批：形状收敛（门 3 转绿）
 
@@ -335,7 +335,36 @@
 
 | 段 | 句数 | 改法 |
 |---|---|---|
-| 席描述组合 | 18 | `dispatchReview` / `seatDescription` / `respondentBrief` 等句框拆成名词标签 + 判定算子（X4 批 6） |
+| 席描述组合 | 18 | 已由 X4 批 6 清零（见 §16） |
+
+## 16 X4 批 6：席描述与接入 check-all（产物零变化，12 门全绿）
+
+### 16.1 改动
+
+| 文件 | 改动 |
+|---|---|
+| `src/docgen/models/shared/operators.ts` | 新增 `seatRoleStatement`（`scope` 判定：职责陈述须声明触发面或排除面） |
+| `src/docgen/infra/render.ts` | `pilotCtxOf` 的 `seatDescription` 改为经 `seatRoleStatement` 出句（文本不变） |
+| `data/docgen/registry/operator-cases.json` | 3 例 |
+| `data/docgen/registry/waivers.json` | `PRIMITIVE_ENTRY:seatRoleStatement` |
+| `src/docgen/models/shared/test/operators-{registry,orthogonality,demo}.test.ts` | 算子总数 75 → 76 |
+| `scripts/check-all.mjs` | 接入 `check-operator-system` 与 `sentence-audit --check`（两门已绿） |
+
+### 16.2 验证
+
+| 判据 | 实测 |
+|---|---|
+| 产物 | 19 份哈希与批 5 后逐条比对 `changed=0` |
+| 门 11 | `unattributed=0`、`logic-by-text=0`；分子 18 → 0 |
+| 十二门 | **`gates 12/12`** |
+| 四表 | `shape 0/7`、`orthogonal 196 对 / 0 重复`、`sayable 48 / 0` |
+| 归属 | `1346/1346 句有承载者` |
+| 冻结 / 索引 | `ops:freeze ok（52 个判定算子）`；`index ok（3 个家族 / 97 条）` |
+| 全量（含新接入两门） | `npm run check` 末行 `check 全部通过` |
+| 语义映射 | 本批产物零变化，无需新增批次（仍 `rows 21/21`） |
+
+> 至此 PRD 的 V-3（六项不变量）与 V-4（承载逻辑的纯文本句为 0）在本轮产物上全绿；语义终审（V-8）仍待审计签字。
+
 
 ## 15 X3 申请 + X4 批 5：`order` 类与 `duty`/`conflict`（产物零变化）
 

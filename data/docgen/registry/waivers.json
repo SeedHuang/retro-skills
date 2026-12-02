@@ -25,6 +25,7 @@
     { "id": "PRIMITIVE_ENTRY:escalationStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "越界处置陈述算子由策略模板取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
     { "id": "PRIMITIVE_ENTRY:ruleTriggerStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "规则触发陈述算子由规则数据取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
     { "id": "PRIMITIVE_ENTRY:ruleObligationStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "规则义务陈述算子由规则数据取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:sequenceStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "时序陈述算子由段内文本取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" }
+    { "id": "PRIMITIVE_ENTRY:sequenceStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "时序陈述算子由段内文本取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
+    { "id": "PRIMITIVE_ENTRY:seatRoleStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "职责陈述算子由席描述取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" }
   ]
 }
