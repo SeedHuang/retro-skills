@@ -15,6 +15,7 @@
 | ③@Task1 | Task 1：算子元数据 64/64 + 扫描器自证；产物零变化 | `node scripts/common/tools/operator-audit.mjs` 首行 `operators 64/64`；`tmp/hashes/task1-after.txt` vs `task0r-after.txt` changed=0 | 主 agent | 审计 | 待签 |
 | ③@Task2 | Task 2：归属下沉到算子级；五计数与 consumed 不误红 | `node scripts/common/tools/sentence-audit.mjs` 首行 `sentences 1320/1320 files 19/19`；`check-expressiveness` 五计数全 0；`coverage-matrix` 仍 `legacy 段 81 格 / unconsumed 0` | 主 agent | 审计 | 待签 |
 | ③@Task3 | Task 3：四张自检表可出数且 0 项即失能 | `node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2`；另三表行见本文件 §4 | 主 agent | 审计 | 待签 |
+| ③@Task4 | Task 4：十二门可红；9 绿 3 红（红门见 §5.3，用户已裁定如实记账） | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 9/12`；`node --test scripts/common/checks/check-operator-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -111,6 +112,44 @@
 - 落点：`output/registry/system-selfcheck.json`（逐表覆盖写）。
 - 失能判据：空 root 下四表均 exit 1（`node --test scripts/common/tools/system-selfcheck.test.mjs` 的「空 root」用例，`pass 7 / fail 0`）。
 - `semantic-map` 不属四表：`--table semantic-map` 报 `UnsupportedTable`（spec §3.1 末句「不设第二个入口」）。
+
+## 5 Task 4：十二条门与反向夹具（对应 X1）
+
+### 5.1 门命令与夹具
+
+- 门窗：`scripts/common/checks/check-operator-system.mjs`（`--root` 可指夹具根）。
+- 夹具：`scripts/common/checks/check-operator-system.test.mjs`，12 条反向夹具，测试名含门名与「→ 红」；另有两条正例（模板句「当…」不误伤、门 12 红时门 6 不判绿）。
+- 单测结果：`node --test scripts/common/checks/check-operator-system.test.mjs` → `pass 14 / fail 0`。
+
+### 5.2 门的实测（`node scripts/common/checks/check-operator-system.mjs`）
+
+| # | 门 | 实测 | 状态 |
+|---|---|---|---|
+| 1 | `PRIMITIVE_ENTRY` | `0/38` | 绿（16 条无入口算子已按 spec §6 门 1 登记六字段豁免） |
+| 2 | `PRIMITIVE_ONE_JOB` | `0/5` | 绿 |
+| 3 | `PRIMITIVE_SHAPE` | `6/6` | **红**：同类形状差异 6（`set` 与 `count` 桶参数名不统一） |
+| 4 | `PRIMITIVE_COMPOSABLE` | `0/152` | 绿 |
+| 5 | `PRIMITIVE_SAYABLE` | `0/38` | 绿 |
+| 6 | `PRIMITIVE_CLASSIFIED` | `0/313` | 绿（分母 = 含 judge carrier 的句；compose 不入） |
+| 7 | `TEXT_NO_LITERAL` | `0/22` | 绿 |
+| 8 | `TEXT_CARRIES_REQUIRED` | `0/22` | 绿 |
+| 9 | `LOGIC_HAS_JUDGE` | `0/22` | 绿 |
+| 10 | `SEMANTIC_MAP_COMPLETE` | `1/0` | **红**：映射表未建（rows 0 = 判据失能；数据源在 Task 5） |
+| 11 | `LOGIC_NOT_BY_TEXT` | `957/1320` | **红**：`unattributed=598` + `logic-by-text=359` |
+| 12 | `GROUP_VALID` | `0/64` | 绿 |
+
+末行：`gates 9/12`。
+
+### 5.3 红门原因与处置（用户 2026-12-02 裁定：如实记账，不伪造绿）
+
+| 门 | 原因 | 处置 |
+|---|---|---|
+| 3 | `set` 桶（`eachCarries` / `coversAll` / `setSubset` 的必填参数名各异）与 `count` 桶（`distinctGte` 多 `by`）形状未收敛；PRD §3.5 的「形状统一」属 X2 工作，不在本 plan 的 Task 0～7 | 保持红；形状收敛批次完成后应自然转绿 |
+| 10 | `data/docgen/registry/semantic-map.json` 尚无真实改句可登（X4 未执行）；空表按 F-1 判据失能 | Task 5 建表与工具，但行数 0 时门 10 仍红，不得按空集通过 |
+| 11 | 5 个 legacy 段 598 句无算子承载；16 个逻辑文字算子 359 句 | X4 重写与段迁移完成后转绿；F-9 提示 `>200` 按段拆子批 |
+
+> 门 1 的豁免：`data/docgen/registry/waivers.json` 现 18 条（16 条 `PRIMITIVE_ENTRY:<op>` + 2 条空类 `PRIMITIVE_SHAPE:range` / `:order`），`check-waivers ok（18 条豁免 / 0 过期）`。
+
 
 
 
