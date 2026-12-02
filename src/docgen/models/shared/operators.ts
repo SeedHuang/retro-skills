@@ -17,10 +17,35 @@ export type OpDomain = 'scalar' | 'array' | 'record' | 'command'
 export type OpContext = 'value' | 'record' | 'flow'
 /** 算子归属（spec §8.3 判据 1 的派生视图）：`both` = 两族共用同一实现（现只有 `eq`） */
 export type OpFamily = 'rule' | 'agent' | 'both'
-/** `kind:'text'` 的理由枚举（无 judge 时必须给，见 spec §8.3 判据 4） */
-export type TextReason = 'no-input' | 'no-truth-source' | 'formatting-only'
+/** 算子功能组（PRD Q5 五组）：取值 / 判定 / 组合 / 过程 / 呈现 */
+export type OpGroup = 'value' | 'judge' | 'compose' | 'process' | 'render'
+/** 基础原语八类（PRD §3.2）：仅 `kind:'judge' && group==='judge'` 必填；`group==='compose'` 必须为空 */
+export type PrimitiveType = 'compare' | 'range' | 'set' | 'exist' | 'count' | 'enum' | 'order' | 'scope'
+/** `kind:'text'` 的理由枚举（无 judge 时必须给，见 spec §8.3 判据 4；四值口径见本 spec §4.1） */
+export type TextReason = 'no-input' | 'no-truth-source' | 'noun-only' | 'logic-carrier'
 /** 已声明的重复：指向保留的那一份 + 理由 + 冻结集 id（spec §8.3 判据 2） */
 export interface OpEquivalence { id: string; reason: string; cases: string }
+
+/** 体系维度（spec §4.1）：每条登记项必带，扫描器由 `OPERATORS` 推导，不由人工写产物 */
+export interface OpSystemMeta {
+  group: OpGroup
+  /** 仅 `kind==='judge' && group==='judge'`；`group==='compose'` 显式置空 */
+  primitive?: PrimitiveType
+  /** 取值入口参数名（如 `of`）；无入口者必须登记 `data/docgen/registry/waivers.json` */
+  entry?: string
+  /** 仅 text：承载物是名词还是逻辑 */
+  carries?: 'noun' | 'logic'
+  carriesWhat?: string
+  /** 名词来源（仅 `carries==='noun'`） */
+  nounSource?: string
+  /** 逻辑承载者由哪些判定负责（仅 `carries==='logic'`，非空） */
+  judgedBy?: string[]
+  /** 陈述路径：该判定被说成话时所用的算子 id（门 5 用） */
+  sayBy?: string
+  /** 参数 > 3 时的拆分声明：子算子必须存在且自身参数 ≤ 3 */
+  jobSplit?: { reason: string; subOps: string[] }
+}
+
 
 /** rule 侧判定：`input` 供算子按需取整份输入 */
 export type RuleJudge = (v: unknown, a: OpArg, input?: Record<string, unknown>) => boolean
@@ -49,7 +74,7 @@ export interface OpArg {
 export type ComposeKind = 'all' | 'any' | 'one' | 'not'
 
 /** rule 算子：`label` 只服务触发条件的紧凑渲染，`fn` 是判定语义（唯一实现） */
-export interface OpSpec {
+export interface OpSpec extends OpSystemMeta {
   id: string
   kind: OpKind
   domain: OpDomain
@@ -81,7 +106,7 @@ const num = (v: unknown): number => {
 const cmp = (v: unknown, a: OpArg, ok: (n: number, x: number) => boolean): boolean =>
   Number.isFinite(num(v)) && ok(num(v), a.value as number)
 
-type RuleMeta = Pick<OpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args'>
+type RuleMeta = Pick<OpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args' | 'group' | 'primitive' | 'entry' | 'jobSplit'>
   & { family?: OpFamily; equivalentTo?: OpEquivalence; renderNeg?: (a: OpArg, ctx?: unknown) => string }
 const ruleOp = (id: string, meta: RuleMeta, label: (a: OpArg) => string, fn: RuleJudge): OpSpec =>
   ({ id, family: 'rule', ...meta, label, fn, judge: fn, render: label })
@@ -90,24 +115,28 @@ const RULE_TABLE: Record<string, OpSpec> = {
   // 两族共用同一实现（spec §8.4 行 4）：agent 侧若引用，登记为 `both`
   eq: ruleOp('eq', {
     kind: 'judge', domain: 'scalar', form: 'eq', context: 'value', family: 'both',
+    group: 'judge', primitive: 'compare',
     args: { value: { type: 'literal', required: true } },
     renderNeg: (a) => `≠ ${JSON.stringify(a.value)}`,
   },
     (a) => `等于 ${JSON.stringify(a.value)}`, (v, a) => v === a.value),
-  nonEmpty: ruleOp('nonEmpty', { kind: 'judge', domain: 'scalar', form: 'nonEmpty', context: 'value', args: {} },
+  nonEmpty: ruleOp('nonEmpty', { kind: 'judge', domain: 'scalar', form: 'nonEmpty', context: 'value', args: {}, group: 'judge', primitive: 'exist' },
     () => '非空', (v) => String(v ?? '').trim() !== ''),
   containsAny: ruleOp('containsAny', {
     kind: 'judge', domain: 'array', form: 'containsAny', context: 'value',
+    group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
   }, (a) => `包含任一：${a.values!.join(' / ')}`, (v, a) => a.values!.some((x) => String(v ?? '').includes(x))),
   notContains: ruleOp('notContains', {
     kind: 'judge', domain: 'array', form: 'notContains', context: 'value',
+    group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
     // 否定语义应由组合层的 `not` 表达，agent 侧暂无 `not`（spec §8.4 行 2）
     equivalentTo: { id: 'containsAny', reason: 'agent/rule 组合层尚未覆盖旧渲染文案', cases: 'notContains' },
   }, (a) => `不含任一：${a.values!.join(' / ')}`, (v, a) => !a.values!.some((x) => String(v ?? '').includes(x))),
   startsWithAny: ruleOp('startsWithAny', {
     kind: 'judge', domain: 'array', form: 'startsWithAny', context: 'value',
+    group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
   }, (a) => `以任一开头：${a.values!.join(' / ')}`, (v, a) => {
     const s = norm(v)
@@ -115,28 +144,36 @@ const RULE_TABLE: Record<string, OpSpec> = {
   }),
   matches: ruleOp('matches', {
     kind: 'judge', domain: 'scalar', form: 'matches', context: 'value',
+    group: 'judge', primitive: 'enum',
     args: { pattern: { type: 'string', required: true } },
   }, (a) => `匹配 ${a.pattern}`, (v, a) => new RegExp(a.pattern!).test(String(v ?? ''))),
-  gt: ruleOp('gt', { kind: 'judge', domain: 'scalar', form: 'gt', context: 'value', args: { value: { type: 'number', required: true } } },
+  gt: ruleOp('gt', { kind: 'judge', domain: 'scalar', form: 'gt', context: 'value', args: { value: { type: 'number', required: true } }, group: 'judge', primitive: 'compare' },
     (a) => `> ${a.value}`, (v, a) => cmp(v, a, (n, x) => n > x)),
-  gte: ruleOp('gte', { kind: 'judge', domain: 'scalar', form: 'gte', context: 'value', args: { value: { type: 'number', required: true } } },
+  gte: ruleOp('gte', { kind: 'judge', domain: 'scalar', form: 'gte', context: 'value', args: { value: { type: 'number', required: true } }, group: 'judge', primitive: 'compare' },
     (a) => `>= ${a.value}`, (v, a) => cmp(v, a, (n, x) => n >= x)),
-  lt: ruleOp('lt', { kind: 'judge', domain: 'scalar', form: 'lt', context: 'value', args: { value: { type: 'number', required: true } } },
+  lt: ruleOp('lt', { kind: 'judge', domain: 'scalar', form: 'lt', context: 'value', args: { value: { type: 'number', required: true } }, group: 'judge', primitive: 'compare' },
     (a) => `< ${a.value}`, (v, a) => cmp(v, a, (n, x) => n < x)),
-  lte: ruleOp('lte', { kind: 'judge', domain: 'scalar', form: 'lte', context: 'value', args: { value: { type: 'number', required: true } } },
+  lte: ruleOp('lte', { kind: 'judge', domain: 'scalar', form: 'lte', context: 'value', args: { value: { type: 'number', required: true } }, group: 'judge', primitive: 'compare' },
     (a) => `<= ${a.value}`, (v, a) => cmp(v, a, (n, x) => n <= x)),
-  countEq: ruleOp('countEq', { kind: 'judge', domain: 'array', form: 'countEq', context: 'value', args: { value: { type: 'number', required: true } } },
+  countEq: ruleOp('countEq', { kind: 'judge', domain: 'array', form: 'countEq', context: 'value', args: { value: { type: 'number', required: true } }, group: 'judge', primitive: 'count' },
     (a) => `数量等于 ${a.value}`, (v, a) => cmp(v, a, (n, x) => n === x)),
   includesAll: ruleOp('includesAll', {
     kind: 'judge', domain: 'array', form: 'includesAll', context: 'value',
+    group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
   }, (a) => `包含全部：${a.values!.join(' / ')}`, (v, a) => a.values!.every((x) => Array.isArray(v) && v.includes(x))),
   includesAny: ruleOp('includesAny', {
     kind: 'judge', domain: 'array', form: 'includesAny', context: 'value',
+    group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
   }, (a) => `包含任一：${a.values!.join(' / ')}`, (v, a) => a.values!.some((x) => Array.isArray(v) && v.includes(x))),
   notForbiddenCommand: ruleOp('notForbiddenCommand', {
     kind: 'judge', domain: 'command', form: 'notForbiddenCommand', context: 'value',
+    group: 'judge', primitive: 'scope',
+    jobSplit: {
+      reason: '解析允许/禁止清单、判冲突、给默认值三段（六参数，PRD P-5 E2）',
+      subOps: ['startsWithAny', 'includesAll', 'nonEmpty'],
+    },
     args: {
       allow: { type: 'string[]' },
       forbid: { type: 'string[]' },
@@ -197,7 +234,7 @@ export interface AgentOpCtx {
 }
 
 /** agent 算子：既是渲染函数（`AGENT_OPS[id](o, ctx)` 调用面不变），又带登记字段 */
-export interface AgentOpSpec {
+export interface AgentOpSpec extends OpSystemMeta {
   (o: Observable, ctx: AgentOpCtx): string
   id: string
   kind: OpKind
@@ -247,7 +284,7 @@ const evalNested = (then: unknown, input?: Record<string, unknown>): boolean => 
   return AGENT_OPS[t.op].judge!(v, a, input)
 }
 
-type AgentMeta = Pick<AgentOpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args'> & {
+type AgentMeta = Pick<AgentOpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args' | 'group' | 'primitive' | 'entry' | 'jobSplit'> & {
   judge: AgentJudge
   textReason?: TextReason
   equivalentTo?: OpEquivalence
@@ -259,10 +296,12 @@ const agentOp = (id: string, meta: AgentMeta, render: (o: Observable, ctx: Agent
 const AGENT_TABLE: Record<string, AgentOpSpec> = {
   fieldNonEmpty: agentOp('fieldNonEmpty', {
     kind: 'judge', domain: 'record', form: 'fieldNonEmpty', context: 'record', args: withField(),
+    group: 'judge', primitive: 'exist', entry: 'of',
     judge: (v) => !EMPTY(v),
   }, (o, c) => `${fieldOf(c, o.of)}非空`),
   fieldEmpty: agentOp('fieldEmpty', {
     kind: 'judge', domain: 'record', form: 'fieldEmpty', context: 'record', args: withField(),
+    group: 'judge', primitive: 'exist', entry: 'of',
     // 否定语义靠组合层 `not`（agent 侧暂无），保留一份实现 + 冻结集证据（spec §8.4 行 3）
     equivalentTo: { id: 'fieldNonEmpty', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldEmpty' },
     // 否定文案由组合层 `not` 调用（spec §4.5）；agent 侧暂无 not 组合的旧渲染入口
@@ -271,6 +310,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => `${fieldOf(c, o.of)}为空`),
   fieldEnumIn: agentOp('fieldEnumIn', {
     kind: 'judge', domain: 'record', form: 'fieldEnumIn', context: 'record',
+    group: 'judge', primitive: 'enum', entry: 'of',
     args: withField({ values: { type: 'string[]', required: true } }),
     judge: (v, a) => {
       const values = (a.values ?? []) as string[]
@@ -280,6 +320,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => `${fieldOf(c, o.of)}取值`),
   fieldsEq: agentOp('fieldsEq', {
     kind: 'judge', domain: 'record', form: 'fieldsEq', context: 'record',
+    group: 'judge', primitive: 'compare', entry: 'of',
     args: { ...OF_REF, left: { type: 'string', required: true }, right: { type: 'string', required: true } },
     judge: (_v, a, input) => {
       const rec = (input?.[recId(a.of)] ?? {}) as Record<string, unknown>
@@ -288,20 +329,25 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => `${fieldOf(c, o.of, o.left)} = ${fieldOf(c, o.of, o.right)}`),
   eachCarries: agentOp('eachCarries', {
     kind: 'judge', domain: 'array', form: 'eachCarries', context: 'record',
+    group: 'judge', primitive: 'set', entry: 'of',
     args: { ...OF_REF, carries: { type: 'string', required: true }, count: { type: 'number' } },
     judge: (v, a) => Array.isArray(v) && v.every((x) => !!x && String(a.carries) in (x as object)),
   }, (o, c) => cn(recOf(c, o.of), `各带${fieldOf(c, o.of, o.carries)}`)),
   allExist: agentOp('allExist', {
     kind: 'judge', domain: 'array', form: 'allExist', context: 'record', args: withField(),
+    group: 'judge', primitive: 'exist', entry: 'of',
     judge: (v, _a, input) => Array.isArray(v) && v.every((x) => String(x) in (input ?? {})),
   }, (o, c) => `${ofParts(o.of).field ? fieldOf(c, o.of) : recOf(c, o.of)}全在`),
   coversAll: agentOp('coversAll', {
     kind: 'judge', domain: 'array', form: 'coversAll', context: 'record',
+    group: 'judge', primitive: 'set', entry: 'of',
     args: withField({ required: { type: 'string[]', required: true } }),
     judge: (v, a) => (a.required as string[]).every((x) => (v as string[]).includes(x)),
   }, (o, c) => `${fieldOf(c, o.of)}覆盖必填`),
   setSubset: agentOp('setSubset', {
     kind: 'judge', domain: 'array', form: 'setSubset', context: 'record',
+    group: 'judge', primitive: 'set', entry: 'of',
+    jobSplit: { reason: '取值集合 + 允许集合 + 参照记录，四参数拆为取集与判子集两步', subOps: ['coversAll', 'fieldValue'] },
     args: withField({
       allowed: { type: 'string[]', required: true },
       // 允许集合来自另一条记录：`within` 是 `record.<id>` 引用，字段名仍由 `withinField` 给
@@ -313,16 +359,20 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => `${fieldOf(c, o.of)}全部在本轮清单`),
   lineExists: agentOp('lineExists', {
     kind: 'judge', domain: 'record', form: 'lineExists', context: 'record', args: withField(),
+    group: 'judge', primitive: 'exist', entry: 'of',
     judge: (v) => typeof v === 'string' && v.trim() !== '',
     renderNeg: (o, c) => (recId(o.of) === 'allPass' ? '该行不得存在' : cn(recOf(c, o.of), '无声明行')),
   }, (o, c) => (recId(o.of) === 'allPass' ? '该行必须存在' : cn(recOf(c, o.of), '行存在'))),
   lineAbsent: agentOp('lineAbsent', {
     kind: 'judge', domain: 'record', form: 'lineAbsent', context: 'record', args: withField(),
+    group: 'judge', primitive: 'exist', entry: 'of',
     equivalentTo: { id: 'lineExists', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'lineAbsent' },
     judge: (v) => !(typeof v === 'string' && v.trim() !== ''),
   }, (o, c) => cn(recOf(c, o.of), '无声明行')),
   quoteInLine: agentOp('quoteInLine', {
     kind: 'judge', domain: 'record', form: 'quoteInLine', context: 'record',
+    group: 'judge', primitive: 'exist', entry: 'of',
+    jobSplit: { reason: '摘句存在性 + 路径行号 + 摘句文本，四参数拆为存在性判定与取值', subOps: ['lineExists', 'fieldNonEmpty'] },
     args: withField({ path: { type: 'string' }, line: { type: 'string' }, quote: { type: 'string' } }),
     judge: (v) => {
       const o = (v ?? {}) as Record<string, unknown>
@@ -331,26 +381,31 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => cn(recOf(c, o.of), '摘句行号')),
   countGte: agentOp('countGte', {
     kind: 'judge', domain: 'array', form: 'countGte', context: 'record',
+    group: 'judge', primitive: 'count', entry: 'of',
     args: { ...OF_REF, value: { type: 'number', required: true } },
     judge: (v, a) => Array.isArray(v) && v.length >= Number(a.value),
   }, (o, c) => cn(recOf(c, o.of), ` ${c.vocab('quantifier', 'items')} ≥ ${o.value}`)),
   distinctGte: agentOp('distinctGte', {
     kind: 'judge', domain: 'array', form: 'distinctGte', context: 'record',
+    group: 'judge', primitive: 'count', entry: 'of',
     args: { ...OF_REF, value: { type: 'number', required: true }, by: { type: 'string', required: true } },
     judge: (v, a) => new Set((v as Record<string, unknown>[]).map((x) => x[String(a.by)])).size >= Number(a.value),
   }, (o, c) => cn(recOf(c, o.of), ` 来自 ≥ ${o.value} 个不同${c.vocab('quantifier', String(o.by))}`)),
   whenEq: agentOp('whenEq', {
     kind: 'judge', domain: 'record', form: 'whenEq', context: 'flow',
+    group: 'judge', primitive: 'compare', entry: 'of',
     args: withField({ value: { type: 'literal' }, then: { type: 'opNode' } }),
     judge: (v, a, input) => String(v) === String(a.value) && (a.then === undefined || evalNested(a.then, input)),
   }, (o, c) => `${fieldOf(c, o.of)} = ${o.value} 时${o.then ? `，${c.renderObs(o.then)}` : ''}`),
   whenEmpty: agentOp('whenEmpty', {
     kind: 'judge', domain: 'record', form: 'whenEmpty', context: 'flow',
+    group: 'judge', primitive: 'exist', entry: 'of',
     args: { ...OF_REF, then: { type: 'opNode' } },
     judge: (v, a, input) => EMPTY(v) && (a.then === undefined || evalNested(a.then, input)),
   }, (o, c) => cn(recOf(c, o.of), `为空时，${o.then ? c.renderObs(o.then) : ''}`)),
   eachHas: agentOp('eachHas', {
     kind: 'judge', domain: 'array', form: 'eachHas', context: 'record',
+    group: 'judge', primitive: 'exist', entry: 'of',
     args: withField({ hint: { type: 'string' }, pattern: { type: 'string' } }),
     judge: (v, a) => {
       // 单项字段（如 `issueCardFull.suggestion`）与数组字段同一判据：每项都要命中
@@ -360,10 +415,12 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => `${fieldOf(c, o.of)}每项含 ${o.hint || o.pattern}`),
   fieldMissing: agentOp('fieldMissing', {
     kind: 'judge', domain: 'record', form: 'fieldMissing', context: 'record', args: withField(),
+    group: 'judge', primitive: 'exist', entry: 'of',
     judge: (v) => v === undefined || v === null,
   }, (o, c) => `${fieldOf(c, o.of)}缺项`),
   fieldNeq: agentOp('fieldNeq', {
     kind: 'judge', domain: 'record', form: 'fieldNeq', context: 'record',
+    group: 'judge', primitive: 'compare', entry: 'of',
     args: { ...OF_REF, left: { type: 'string', required: true }, right: { type: 'string', required: true } },
     equivalentTo: { id: 'fieldsEq', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldNeq' },
     judge: (_v, a, input) => {
@@ -373,20 +430,24 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => `${fieldOf(c, o.of, o.left)} ≠ ${fieldOf(c, o.of, o.right)}`),
   fieldTrue: agentOp('fieldTrue', {
     kind: 'judge', domain: 'record', form: 'fieldTrue', context: 'record', args: withField(),
+    group: 'judge', primitive: 'compare', entry: 'of',
     judge: (v) => v === true,
   }, (o, c) => `${fieldOf(c, o.of)}为真`),
   fieldNotIn: agentOp('fieldNotIn', {
     kind: 'judge', domain: 'record', form: 'fieldNotIn', context: 'record',
+    group: 'judge', primitive: 'enum', entry: 'of',
     args: withField({ values: { type: 'string[]', required: true } }),
     equivalentTo: { id: 'fieldEnumIn', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldNotIn' },
     judge: (v, a) => !((a.values ?? []) as string[]).includes(String(v)),
   }, (o, c) => `${fieldOf(c, o.of)}取值越界`),
   textMatches: agentOp('textMatches', {
     kind: 'judge', domain: 'scalar', form: 'textMatches', context: 'record', args: withField({ pattern: { type: 'string' } }),
+    group: 'judge', primitive: 'enum', entry: 'of',
     judge: (v) => /通过|不通过|有条件通过/.test(String(v ?? '')),
   }, (o, c) => cn(recOf(c, o.of), ' 出现评审结论词')),
   refExists: agentOp('refExists', {
     kind: 'judge', domain: 'record', form: 'refExists', context: 'record', args: withField(),
+    group: 'judge', primitive: 'exist', entry: 'of',
     // 与 `lineExists` 判定实现逐字相同（spec §8.3 判据 6 命中）：保留渲染文案差异，声明等价
     equivalentTo: { id: 'lineExists', reason: '判定实现与 lineExists 相同，仅渲染文案不同', cases: 'refExists' },
     judge: (v) => typeof v === 'string' && v.trim() !== '',
@@ -425,7 +486,7 @@ interface PilotCtx {
 }
 
 /** 句子位算子：无判定（`textReason` 必填），只负责把模型字段拼成一句中文 */
-export interface TextOpSpec {
+export interface TextOpSpec extends OpSystemMeta {
   id: string
   kind: OpKind
   domain: OpDomain
@@ -445,8 +506,9 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   timingPhrase: {
     id: 'timingPhrase', kind: 'text', domain: 'record', form: 'timing', context: 'record',
     family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '触发时机', judgedBy: ['trigger:timing'],
     args: { timing: { type: 'path', required: true } }, // trigger.timing 这类模型字段路径
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const t = ctx.resolve(String(o.timing)) as { repeat: string; scene: string; moment: string }
@@ -456,8 +518,9 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   dispatch: {
     id: 'dispatch', kind: 'text', domain: 'record', form: 'dispatch', context: 'record',
     family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '调度关系', judgedBy: ['trigger:schedules'],
     args: { by: { type: 'ref', namespace: 'shared', required: true }, do: { type: 'ref', namespace: 'shared', required: true } },
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       return `由${ctx.label('schedules', String(o.by))}调度做${ctx.label('actions', String(o.do))}`
@@ -466,6 +529,8 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   dispatchReview: {
     id: 'dispatchReview', kind: 'text', domain: 'record', form: 'dispatchReview', context: 'record',
     family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '调度评审对象与视角', judgedBy: ['trigger:objects', 'trigger:perspective'],
+    jobSplit: { reason: '调度方 + 对象 + 视角 + 空格，四参数拆为调度与取值两步', subOps: ['dispatch', 'fieldValue'] },
     args: {
       by: { type: 'ref', namespace: 'shared', required: true },
       objects: { type: 'path', required: true }, // trigger.objects
@@ -473,7 +538,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       // 旧文案里「做」前的空格逐席不同（三席留了空格），由数据选值而不是写死
       doGap: { type: 'enum', of: ['none', 'space'] },
     },
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const objs = (ctx.resolve(String(o.objects)) as string[]).map((x) => ctx.label('objectKinds', x)).join('、')
@@ -485,6 +550,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   workKind: {
     id: 'workKind', kind: 'judge', domain: 'scalar', form: 'workKind', context: 'value',
     family: 'agent',
+    group: 'judge', primitive: 'enum',
     args: { kind: { type: 'enum', of: ['code-edit', 'write-spec', 'readonly'], required: true } },
     judge: (v, a) => v === a.kind,
     render: () => '工作类型',
@@ -492,6 +558,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   reviewKind: {
     id: 'reviewKind', kind: 'judge', domain: 'scalar', form: 'reviewKind', context: 'value',
     family: 'agent',
+    group: 'judge', primitive: 'enum',
     args: {}, // 只判「是否只读评审」，不带比较值
     judge: (v) => v === 'readonly',
     render: () => '只读评审',
@@ -500,67 +567,76 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   fieldValue: {
     id: 'fieldValue', kind: 'text', domain: 'record', form: 'fieldValue', context: 'record',
     family: 'agent',
+    group: 'value', carries: 'noun', carriesWhat: '字段值', nounSource: 'args.path',
     args: { path: { type: 'path', required: true } },
-    textReason: 'formatting-only',
+    textReason: 'noun-only',
     render: (o, c) => String((c as PilotCtx).resolve(String(o.path)) ?? ''),
   },
   seatDescription: {
     id: 'seatDescription', kind: 'text', domain: 'record', form: 'seatDescription', context: 'record',
     family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '席职责描述', judgedBy: ['seat:description'],
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (_o, c) => (c as PilotCtx).seatDescription?.() ?? '',
   },
   toolsList: {
     id: 'toolsList', kind: 'text', domain: 'record', form: 'toolsList', context: 'record',
     family: 'agent',
+    group: 'value', carries: 'noun', carriesWhat: '工具清单', nounSource: 'seat.tools',
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'noun-only',
     render: (_o, c) => ((c as PilotCtx).tools?.() ?? []).join(', '),
   },
   // ── 表格类段（P4 第二段）：结构在数据（section + table 头），行内容仍从 checklist / checkCriteria 派生 ──
   checklistTable: {
     id: 'checklistTable', kind: 'text', domain: 'array', form: 'checklistTable', context: 'record',
     family: 'agent',
+    group: 'process', carries: 'logic', carriesWhat: '本席清单（判定项与取值）', judgedBy: ['checklist:items'],
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (_o, c) => (c as PilotCtx).checklistTable?.() ?? '',
   },
   // ── 列表类段（P4 第三段）：每行一项，前缀由 `bullets` 布局给 ──
   neverItems: {
     id: 'neverItems', kind: 'text', domain: 'array', form: 'neverItems', context: 'record',
     family: 'agent',
+    group: 'process', carries: 'logic', carriesWhat: '禁止项清单（含写权限禁令）', judgedBy: ['never'],
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (_o, c) => ((c as PilotCtx).neverItems?.() ?? []).join('\n'),
   },
   outputsItems: {
     id: 'outputsItems', kind: 'text', domain: 'array', form: 'outputsItems', context: 'record',
     family: 'agent',
+    group: 'value', carries: 'noun', carriesWhat: '产出清单', nounSource: 'model.outputs',
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'noun-only',
     render: (_o, c) => ((c as PilotCtx).outputsItems?.() ?? []).join('\n'),
   },
   outputFormatBody: {
     id: 'outputFormatBody', kind: 'text', domain: 'record', form: 'outputFormatBody', context: 'record',
     family: 'agent',
+    group: 'process', carries: 'logic', carriesWhat: '输出格式与校验项', judgedBy: ['outputFormat:checks'],
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (_o, c) => (c as PilotCtx).outputFormatBody?.() ?? '',
   },
   // ── escalation 段（P4 第四段）：步骤与后处理正文，序号由 `steps` 布局给 ──
   escalationSteps: {
     id: 'escalationSteps', kind: 'text', domain: 'array', form: 'escalationSteps', context: 'record',
     family: 'agent',
+    group: 'process', carries: 'logic', carriesWhat: '越界处置步骤', judgedBy: ['escalation:steps'],
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (_o, c) => ((c as PilotCtx).escalationSteps?.() ?? []).join('\n'),
   },
   escalationAftermath: {
     id: 'escalationAftermath', kind: 'text', domain: 'record', form: 'escalationAftermath', context: 'record',
     family: 'agent',
+    group: 'process', carries: 'logic', carriesWhat: '越界处置后处理', judgedBy: ['escalation:aftermath'],
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (_o, c) => (c as PilotCtx).escalationAftermath?.() ?? '',
   },
   // ── 席描述（P4 收尾段）：把 16 席的 `parts` 模板迁到节点树，句框在算子、填槽取模型字段 ──
@@ -568,12 +644,13 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   triggerPhrases: {
     id: 'triggerPhrases', kind: 'text', domain: 'record', form: 'triggerPhrases', context: 'record',
     family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '触发短语', judgedBy: ['trigger:id'],
     args: {
       path: { type: 'path', required: true },
       joiner: { type: 'string', required: true },
       lastJoiner: { type: 'string' },
     },
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
@@ -588,13 +665,15 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   respondentBrief: {
     id: 'respondentBrief', kind: 'text', domain: 'record', form: 'respondentBrief', context: 'record',
     family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '答辩职责范围', judgedBy: ['duty:action'],
+    jobSplit: { reason: '范围 + 动作 + 对象 + 动词，四参数拆为取值与句子两步', subOps: ['fieldValue', 'dispatch'] },
     args: {
       scope: { type: 'path', required: true },
       action: { type: 'ref', namespace: 'shared', required: true },
       objects: { type: 'path', required: true },
       verb: { type: 'enum', of: ['汇总', '给出'], required: true },
     },
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const objs = ((ctx.resolve(String(o.objects)) as string[] | undefined) ?? []).map((x) => ctx.label('objectKinds', x)).join('、')
@@ -607,8 +686,9 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   readingBrief: {
     id: 'readingBrief', kind: 'text', domain: 'record', form: 'readingBrief', context: 'record',
     family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '取证通读触发', judgedBy: ['trigger:id'],
     args: { path: { type: 'path', required: true }, joiner: { type: 'string', required: true } },
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
@@ -620,12 +700,13 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   occasionBrief: {
     id: 'occasionBrief', kind: 'text', domain: 'record', form: 'occasionBrief', context: 'record',
     family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '评议触发', judgedBy: ['trigger:id'],
     args: {
       path: { type: 'path', required: true },
       joiner: { type: 'string', required: true },
       lastJoiner: { type: 'string' },
     },
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
@@ -641,8 +722,9 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   sdetBrief: {
     id: 'sdetBrief', kind: 'text', domain: 'record', form: 'sdetBrief', context: 'record',
     family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '测试设计触发与不用于范围', judgedBy: ['trigger:id'],
     args: { path: { type: 'path', required: true }, joiner: { type: 'string', required: true } },
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
@@ -654,36 +736,41 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   ruleTitle: {
     id: 'ruleTitle', kind: 'text', domain: 'record', form: 'ruleTitle', context: 'record',
     family: 'rule',
+    group: 'value', carries: 'noun', carriesWhat: '规则标题', nounSource: 'rule.title',
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'noun-only',
     render: (_o, c) => (c as PilotCtx).ruleTitle?.() ?? '',
   },
   ruleTriggerLine: {
     id: 'ruleTriggerLine', kind: 'text', domain: 'record', form: 'ruleTriggerLine', context: 'record',
     family: 'rule',
+    group: 'process', carries: 'logic', carriesWhat: '规则触发行', judgedBy: ['rule:trigger'],
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (_o, c) => (c as PilotCtx).ruleTriggerLine?.() ?? '',
   },
   ruleObligationsBlock: {
     id: 'ruleObligationsBlock', kind: 'text', domain: 'array', form: 'ruleObligationsBlock', context: 'record',
     family: 'rule',
+    group: 'process', carries: 'logic', carriesWhat: '规则义务块', judgedBy: ['rule:obligations'],
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'logic-carrier',
     render: (_o, c) => (c as PilotCtx).ruleObligationsBlock?.() ?? '',
   },
   ruleGlossBlock: {
     id: 'ruleGlossBlock', kind: 'text', domain: 'array', form: 'ruleGlossBlock', context: 'record',
     family: 'rule',
+    group: 'value', carries: 'noun', carriesWhat: '规则定义块', nounSource: 'rule.gloss',
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'noun-only',
     render: (_o, c) => (c as PilotCtx).ruleGlossBlock?.() ?? '',
   },
   ruleMetaBlock: {
     id: 'ruleMetaBlock', kind: 'text', domain: 'record', form: 'ruleMetaBlock', context: 'record',
     family: 'rule',
+    group: 'value', carries: 'noun', carriesWhat: '规则另见落点块', nounSource: 'rule.meta',
     args: {},
-    textReason: 'formatting-only',
+    textReason: 'noun-only',
     render: (_o, c) => (c as PilotCtx).ruleMetaBlock?.() ?? '',
   },
 }
@@ -707,6 +794,7 @@ const composeOp = (
   const aggregate = judge as unknown as RuleJudge
   return {
     id, kind: 'judge', domain: 'array', context: 'flow', form: id, args, family: 'both',
+    group: 'compose', primitive: undefined,
     compose, label: () => '', fn: aggregate, judge: aggregate, render,
   }
 }

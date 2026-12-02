@@ -6,7 +6,7 @@ import { OPERATORS } from '../operators.ts'
 const KINDS = ['judge', 'text']
 const DOMAINS = ['scalar', 'array', 'record', 'command']
 const CONTEXTS = ['value', 'record', 'flow']
-const TEXT_REASONS = ['no-input', 'no-truth-source', 'formatting-only']
+const TEXT_REASONS = ['no-input', 'no-truth-source', 'noun-only', 'logic-carrier']
 
 test('P1b：64 个算子字段齐备且枚举合法', () => {
   const all = Object.values(OPERATORS)
