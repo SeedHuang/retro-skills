@@ -245,7 +245,9 @@
         },
         {
           "op": "eachCarries",
-          "carries": "signer",
+          "values": [
+            "signer"
+          ],
           "count": 1,
           "of": "record.signature"
         },

@@ -63,7 +63,7 @@ test('text 三条有枚举理由；judge 两条可判且判定体不同', () => 
     assert.equal(OPERATORS[id].kind, 'text')
     assert.ok(OPERATORS[id].textReason, id)
   }
-  assert.equal(OPERATORS.workKind.judge!('code-edit', { kind: 'code-edit' }), true)
+  assert.equal(OPERATORS.workKind.judge!('code-edit', { value: 'code-edit' }), true)
   assert.equal(OPERATORS.reviewKind.judge!('readonly', {}), true)
   assert.equal(OPERATORS.reviewKind.judge!('executable', {}), false)
 })

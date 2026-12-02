@@ -157,7 +157,7 @@
       "checks": [
         {
           "op": "eachCarries",
-          "carries": "verdict",
+          "values": ["verdict"],
           "count": 1,
           "of": "record.roundCheck"
         }
@@ -179,7 +179,7 @@
       "checks": [
         {
           "op": "eachCarries",
-          "carries": "evidence",
+          "values": ["evidence"],
           "count": 1,
           "of": "record.roundCheck"
         },
@@ -373,7 +373,7 @@
       "slots": [
         {
           "op": "eachCarries",
-          "carries": "anchor",
+          "values": ["anchor"],
           "count": 1,
           "of": "record.conclusionLine"
         }

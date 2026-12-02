@@ -127,7 +127,7 @@
       "observable": [
         {
           "op": "coversAll",
-          "required": [
+          "values": [
             "cardNo",
             "proposer",
             "dimension",

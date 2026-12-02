@@ -551,7 +551,7 @@
     ]
   },
   "eachCarries": {
-    "fingerprint": "sha256:d6ba6d21ae1e7a20",
+    "fingerprint": "sha256:465765cb228ed5f2",
     "cases": [
       {
         "value": [
@@ -560,7 +560,9 @@
           }
         ],
         "args": {
-          "carries": "x"
+          "values": [
+            "x"
+          ]
         },
         "expect": true
       },
@@ -571,14 +573,18 @@
           }
         ],
         "args": {
-          "carries": "x"
+          "values": [
+            "x"
+          ]
         },
         "expect": false
       },
       {
         "value": [],
         "args": {
-          "carries": "x"
+          "values": [
+            "x"
+          ]
         },
         "expect": true
       }
@@ -614,7 +620,7 @@
     ]
   },
   "coversAll": {
-    "fingerprint": "sha256:a47072e64e329245",
+    "fingerprint": "sha256:4cbc54da6baf8699",
     "cases": [
       {
         "value": [
@@ -622,7 +628,7 @@
           "b"
         ],
         "args": {
-          "required": [
+          "values": [
             "a",
             "b"
           ]
@@ -634,7 +640,7 @@
           "a"
         ],
         "args": {
-          "required": [
+          "values": [
             "a",
             "b"
           ]
@@ -648,7 +654,7 @@
           "c"
         ],
         "args": {
-          "required": [
+          "values": [
             "a",
             "b"
           ]
@@ -658,14 +664,14 @@
     ]
   },
   "setSubset": {
-    "fingerprint": "sha256:4eb2f8cf826e6cc2",
+    "fingerprint": "sha256:9e62020cfca468c1",
     "cases": [
       {
         "value": [
           "a"
         ],
         "args": {
-          "allowed": [
+          "values": [
             "a",
             "b"
           ]
@@ -678,7 +684,7 @@
           "z"
         ],
         "args": {
-          "allowed": [
+          "values": [
             "a",
             "b"
           ]
@@ -688,7 +694,7 @@
       {
         "value": [],
         "args": {
-          "allowed": [
+          "values": [
             "a"
           ]
         },
@@ -1091,26 +1097,26 @@
     ]
   },
   "workKind": {
-    "fingerprint": "sha256:2d677cc6c703120a",
+    "fingerprint": "sha256:cad321d57c254154",
     "cases": [
       {
         "value": "code-edit",
         "args": {
-          "kind": "code-edit"
+          "value": "code-edit"
         },
         "expect": true
       },
       {
         "value": "readonly",
         "args": {
-          "kind": "code-edit"
+          "value": "code-edit"
         },
         "expect": false
       },
       {
         "value": "write-spec",
         "args": {
-          "kind": "write-spec"
+          "value": "write-spec"
         },
         "expect": true
       }

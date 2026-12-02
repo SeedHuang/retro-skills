@@ -127,7 +127,7 @@
       "observable": [
         {
           "op": "coversAll",
-          "required": [
+          "values": [
             "cardNo",
             "proposer",
             "dimension",
@@ -1894,7 +1894,9 @@
       "slots": [
         {
           "op": "eachCarries",
-          "carries": "anchor",
+          "values": [
+            "anchor"
+          ],
           "count": 1,
           "of": "record.conclusionLine"
         }

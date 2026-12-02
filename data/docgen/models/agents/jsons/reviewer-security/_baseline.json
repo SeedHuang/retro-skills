@@ -570,7 +570,9 @@
       "slots": [
         {
           "op": "eachCarries",
-          "carries": "anchor",
+          "values": [
+            "anchor"
+          ],
           "count": 1,
           "of": "record.conclusionLine"
         }

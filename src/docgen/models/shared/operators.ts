@@ -330,9 +330,10 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   eachCarries: agentOp('eachCarries', {
     kind: 'judge', domain: 'array', form: 'eachCarries', context: 'record',
     group: 'judge', primitive: 'set', entry: 'of',
-    args: { ...OF_REF, carries: { type: 'string', required: true }, count: { type: 'number' } },
-    judge: (v, a) => Array.isArray(v) && v.every((x) => !!x && String(a.carries) in (x as object)),
-  }, (o, c) => cn(recOf(c, o.of), `各带${fieldOf(c, o.of, o.carries)}`)),
+    // 集合类公共形状 = 取值入口 + 值集（PRD §3.2 I3）：`values` 是每项必带的字段名列表
+    args: { ...OF_REF, values: { type: 'string[]', required: true }, count: { type: 'number' } },
+    judge: (v, a) => Array.isArray(v) && v.every((x) => !!x && (a.values as string[]).every((f) => f in (x as object))),
+  }, (o, c) => cn(recOf(c, o.of), `各带${((o.values as string[]) ?? []).map((f) => fieldOf(c, o.of, f)).join('、')}`)),
   allExist: agentOp('allExist', {
     kind: 'judge', domain: 'array', form: 'allExist', context: 'record', args: withField(),
     group: 'judge', primitive: 'exist', entry: 'of',
@@ -341,21 +342,21 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   coversAll: agentOp('coversAll', {
     kind: 'judge', domain: 'array', form: 'coversAll', context: 'record',
     group: 'judge', primitive: 'set', entry: 'of',
-    args: withField({ required: { type: 'string[]', required: true } }),
-    judge: (v, a) => (a.required as string[]).every((x) => (v as string[]).includes(x)),
+    args: withField({ values: { type: 'string[]', required: true } }),
+    judge: (v, a) => (a.values as string[]).every((x) => (v as string[]).includes(x)),
   }, (o, c) => `${fieldOf(c, o.of)}覆盖必填`),
   setSubset: agentOp('setSubset', {
     kind: 'judge', domain: 'array', form: 'setSubset', context: 'record',
     group: 'judge', primitive: 'set', entry: 'of',
     jobSplit: { reason: '取值集合 + 允许集合 + 参照记录，四参数拆为取集与判子集两步', subOps: ['coversAll', 'fieldValue'] },
     args: withField({
-      allowed: { type: 'string[]', required: true },
+      values: { type: 'string[]', required: true },
       // 允许集合来自另一条记录：`within` 是 `record.<id>` 引用，字段名仍由 `withinField` 给
       within: { type: 'ref', namespace: 'record' },
       withinField: { type: 'string' },
     }),
     equivalentTo: { id: 'coversAll', reason: '方向可互换，保留一份', cases: 'setSubset' },
-    judge: (v, a) => (v as string[]).every((x) => ((a.allowed as string[]) ?? []).includes(x)),
+    judge: (v, a) => (v as string[]).every((x) => ((a.values as string[]) ?? []).includes(x)),
   }, (o, c) => `${fieldOf(c, o.of)}全部在本轮清单`),
   lineExists: agentOp('lineExists', {
     kind: 'judge', domain: 'record', form: 'lineExists', context: 'record', args: withField(),
@@ -388,9 +389,10 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   distinctGte: agentOp('distinctGte', {
     kind: 'judge', domain: 'array', form: 'distinctGte', context: 'record',
     group: 'judge', primitive: 'count', entry: 'of',
-    args: { ...OF_REF, value: { type: 'number', required: true }, by: { type: 'string', required: true } },
-    judge: (v, a) => new Set((v as Record<string, unknown>[]).map((x) => x[String(a.by)])).size >= Number(a.value),
-  }, (o, c) => cn(recOf(c, o.of), ` 来自 ≥ ${o.value} 个不同${c.vocab('quantifier', String(o.by))}`)),
+    // 计数类形状 = 取值入口 + 阈值 + 可选分组（PRD §3.2）：`by` 可省，省时按整项去重
+    args: { ...OF_REF, value: { type: 'number', required: true }, by: { type: 'string' } },
+    judge: (v, a) => new Set((v as Record<string, unknown>[]).map((x) => (a.by ? x[String(a.by)] : JSON.stringify(x)))).size >= Number(a.value),
+  }, (o, c) => cn(recOf(c, o.of), ` 来自 ≥ ${o.value} 个不同${o.by ? c.vocab('quantifier', String(o.by)) : ''}`)),
   whenEq: agentOp('whenEq', {
     kind: 'judge', domain: 'record', form: 'whenEq', context: 'flow',
     group: 'judge', primitive: 'compare', entry: 'of',
@@ -430,7 +432,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   }, (o, c) => `${fieldOf(c, o.of, o.left)} ≠ ${fieldOf(c, o.of, o.right)}`),
   fieldTrue: agentOp('fieldTrue', {
     kind: 'judge', domain: 'record', form: 'fieldTrue', context: 'record', args: withField(),
-    group: 'judge', primitive: 'compare', entry: 'of',
+    group: 'judge', primitive: 'exist', entry: 'of',
     judge: (v) => v === true,
   }, (o, c) => `${fieldOf(c, o.of)}为真`),
   fieldNotIn: agentOp('fieldNotIn', {
@@ -550,15 +552,18 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   workKind: {
     id: 'workKind', kind: 'judge', domain: 'scalar', form: 'workKind', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'enum',
-    args: { kind: { type: 'enum', of: ['code-edit', 'write-spec', 'readonly'], required: true } },
-    judge: (v, a) => v === a.kind,
+    group: 'judge', primitive: 'compare',
+    // 比较类形状 = 取值入口（豁免）+ 阈值：把「工作类型」当作被比较的枚举值
+    args: { value: { type: 'enum', of: ['code-edit', 'write-spec', 'readonly'], required: true } },
+    // 与 `eq` 判定实现逐字相同（正交门判据 6）：保留「工作类型」的句面，按设计登记等价
+    equivalentTo: { id: 'eq', reason: '判定实现与 eq 相同，仅渲染文案不同', cases: 'workKind' },
+    judge: (v, a) => v === a.value,
     render: () => '工作类型',
   },
   reviewKind: {
     id: 'reviewKind', kind: 'judge', domain: 'scalar', form: 'reviewKind', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'enum',
+    group: 'judge', primitive: 'exist',
     args: {}, // 只判「是否只读评审」，不带比较值
     judge: (v) => v === 'readonly',
     render: () => '只读评审',

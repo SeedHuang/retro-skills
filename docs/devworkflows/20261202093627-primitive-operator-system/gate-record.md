@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-02-primitive-operator-system.md`（Task 0～Task 7）
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-> 状态：Task 0～7 已执行；12 门 10 绿 2 红（红门如实记账，见 §5.3 / §8.1）。
+> 状态：Task 0～7 已执行 + 形状收敛追批；12 门 11 绿 1 红（`LOGIC_NOT_BY_TEXT` 待 X4 重写，见 §5.3 / §8.1）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -30,6 +30,7 @@
 | ③@Task5 | Task 5：base 重建 + 三类行判据；门 10 转绿（真实 18 行 delete） | `node scripts/common/tools/semantic-map.mjs --check` 末行 `rows 18/18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 10/12` | 主 agent | 审计 | 待签 |
 | ③@Task6 | Task 6：新增任务目录五项必备项校验 + 拒签路径 | `node scripts/dev-workflow/checks/check-gate-record.mjs` 首行 `tasks 14 rows 78 bad 0`；`node --test scripts/dev-workflow/checks/check-gate-record-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
 | ③@Task7 | Task 7：收口接入 check-all（绿项接入、红门暂不接入） | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出；`npm run index:check` 首行 `index ok（3 个家族 / 85 条）` | 主 agent | 审计 | 待签 |
+| ③@形状收敛 | 门 3 转绿：同类原语参数名统一，产物零变化 | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12`；`node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -75,7 +76,7 @@
 |---|---|---|
 | 算子总数 | 64 | `node scripts/common/tools/operator-audit.mjs` 首行 `operators 64/64` |
 | `group` 分布 | judge 38 / render 9 / value 6 / process 7 / compose 4 | 同上 JSON 的 `rows[].group` |
-| `primitive` 分布 | compare 9 / exist 11 / set 8 / enum 6 / count 3 / scope 1；range / order 空 | 同上 JSON 的 `rows[].primitive` |
+| `primitive` 分布 | compare 9 / exist 13 / set 8 / enum 4 / count 3 / scope 1；range / order 空（形状收敛后 compare +1、exist +2、enum −2） | 同上 JSON 的 `rows[].primitive` |
 | text 承载物 | noun 6 / logic 16 | 同上 JSON 的 `rows[].carries` |
 | `jobSplit` | `notForbiddenCommand` / `dispatchReview` / `respondentBrief` / `setSubset` / `quoteInLine` 五条 | 同上 JSON 的 `rows[].jobSplit` |
 
@@ -119,8 +120,8 @@
 | 表（`--table`） | 实测行 | 判据 |
 |---|---|---|
 | `type-coverage` | `type-coverage 类 8 / 有语义无算子 0` | 八类分母齐；「有语义、无算子」= 0 |
-| `shape` | `shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2` | 同类差异与空类均非 0 —— 现网形状未收敛，按判据如实报红 |
-| `orthogonal` | `orthogonal 同类两两 137 / 三维重复 0` | 同类两两有分母；三维重复 0 |
+| `shape` | `shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2` | Task 3 当时形状未收敛；**形状收敛追批后**为 `同类差异 0 / 空类未豁免 0`（见 §9） |
+| `orthogonal` | `orthogonal 同类两两 137 / 三维重复 0` | 同类两两有分母；三维重复 0（追批后 151 对） |
 | `sayable` | `sayable L1 38 / 无陈述路径 0` | L1 分母 = 38；无陈述路径 0 |
 
 - 落点：`output/registry/system-selfcheck.json`（逐表覆盖写）。
@@ -141,26 +142,26 @@
 |---|---|---|---|
 | 1 | `PRIMITIVE_ENTRY` | `0/38` | 绿（16 条无入口算子已按 spec §6 门 1 登记六字段豁免） |
 | 2 | `PRIMITIVE_ONE_JOB` | `0/5` | 绿 |
-| 3 | `PRIMITIVE_SHAPE` | `6/6` | **红**：同类形状差异 6（`set` 与 `count` 桶参数名不统一） |
+| 3 | `PRIMITIVE_SHAPE` | `0/6` | 绿（形状收敛追批，见 §9） |
 | 4 | `PRIMITIVE_COMPOSABLE` | `0/152` | 绿 |
 | 5 | `PRIMITIVE_SAYABLE` | `0/38` | 绿 |
 | 6 | `PRIMITIVE_CLASSIFIED` | `0/313` | 绿（分母 = 含 judge carrier 的句；compose 不入） |
 | 7 | `TEXT_NO_LITERAL` | `0/22` | 绿 |
 | 8 | `TEXT_CARRIES_REQUIRED` | `0/22` | 绿 |
 | 9 | `LOGIC_HAS_JUDGE` | `0/22` | 绿 |
-| 10 | `SEMANTIC_MAP_COMPLETE` | `1/0` | **红**：映射表未建（rows 0 = 判据失能；数据源在 Task 5） |
+| 10 | `SEMANTIC_MAP_COMPLETE` | `0/18` | 绿（Task 5 建表后） |
 | 11 | `LOGIC_NOT_BY_TEXT` | `957/1320` | **红**：`unattributed=598` + `logic-by-text=359` |
 | 12 | `GROUP_VALID` | `0/64` | 绿 |
 
-末行：`gates 9/12`。
+末行：`gates 11/12`。
 
 ### 5.3 红门原因与处置（用户 2026-12-02 裁定：如实记账，不伪造绿）
 
 | 门 | 原因 | 处置 |
 |---|---|---|
-| 3 | `set` 桶（`eachCarries` / `coversAll` / `setSubset` 的必填参数名各异）与 `count` 桶（`distinctGte` 多 `by`）形状未收敛；PRD §3.5 的「形状统一」属 X2 工作，不在本 plan 的 Task 0～7 | 保持红；形状收敛批次完成后应自然转绿 |
-| 10 | `data/docgen/registry/semantic-map.json` 尚无真实改句可登（X4 未执行）；空表按 F-1 判据失能 | Task 5 建表与工具，但行数 0 时门 10 仍红，不得按空集通过 |
 | 11 | 5 个 legacy 段 598 句无算子承载；16 个逻辑文字算子 359 句 | X4 重写与段迁移完成后转绿；F-9 提示 `>200` 按段拆子批 |
+
+> 门 3 已由形状收敛追批转绿（§9）；门 10 已由 Task 5 的真实 18 行映射转绿（§6）。
 
 > 门 1 的豁免：`data/docgen/registry/waivers.json` 现 18 条（16 条 `PRIMITIVE_ENTRY:<op>` + 2 条空类 `PRIMITIVE_SHAPE:range` / `:order`），`check-waivers ok（18 条豁免 / 0 过期）`。
 
@@ -205,12 +206,12 @@
 | 命令 | 接入 | 理由 |
 |---|---|---|
 | `operator-audit` | 是 | 首行 `operators 64/64`，exit 0 |
-| `system-selfcheck` 四表 | 是（四条 `--table`） | 四行均出数，exit 0；`shape` 的 6 条同类差异是**计数输出**，不是 exit 1 |
+| `system-selfcheck` 四表 | 是（四条 `--table`） | 四行均出数，exit 0；`shape` 的计数值是**计数输出**，不是 exit 1（追批后同类差异 0） |
 | `semantic-map --check` | 是 | 末行 `rows 18/18`，exit 0 |
-| `check-operator-system` | **否** | 12 门里 `PRIMITIVE_SHAPE`（6）与 `LOGIC_NOT_BY_TEXT`（957）为红；接入会让全量门在 X4 重写前永久变红 |
+| `check-operator-system` | **否** | 12 门里 `LOGIC_NOT_BY_TEXT`（957）仍红；接入会让全量门在 X4 重写前永久变红 |
 | `sentence-audit --check` | **否** | `unattributed=598 logic-by-text=359`；同上 |
 
-> 用户 2026-12-02 裁定：红门如实记账，不伪造绿；`check-operator-system` 与 `sentence-audit --check` 待形状收敛 + X4 完成后按同两行接入。
+> 用户 2026-12-02 裁定：红门如实记账，不伪造绿；`check-operator-system` 与 `sentence-audit --check` 待 X4 重写后按同两行接入（门 3 已在形状收敛追批中转绿）。
 
 ### 8.2 红绿各一次（工具级）
 
@@ -224,11 +225,39 @@
 |---|---|---|
 | 算子扫描 | `operators 64/64` | `node scripts/common/tools/operator-audit.mjs` |
 | 产物扫描 | `sentences 1320/1320 files 19/19` | `node scripts/common/tools/sentence-audit.mjs` |
-| 四表 | `type-coverage 类 8 / 有语义无算子 0`；`shape 有算子的类 6 / 同类差异 6 / 空类未豁免 0`；`orthogonal 同类两两 137 / 三维重复 0`；`sayable L1 38 / 无陈述路径 0` | `system-selfcheck.mjs --table …` |
-| 十二门 | `gates 10/12`（红：`PRIMITIVE_SHAPE`、`LOGIC_NOT_BY_TEXT`） | `node scripts/common/checks/check-operator-system.mjs` |
+| 四表 | `type-coverage 类 8 / 有语义无算子 0`；`shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0`；`orthogonal 同类两两 151 / 三维重复 0`；`sayable L1 38 / 无陈述路径 0` | `system-selfcheck.mjs --table …` |
+| 十二门 | `gates 11/12`（红：`LOGIC_NOT_BY_TEXT`） | `node scripts/common/checks/check-operator-system.mjs` |
 | 五个计数 | `UNMAPPED_STRUCTURE=0 OPERATOR_UNJUDGED=0 UNATTRIBUTED_SENTENCE=0 STALE_ATTRIBUTION=0 ATTRIBUTION_MISSING=0` | `node scripts/common/checks/check-expressiveness.mjs` |
 | 映射 | `rows 18/18` | `node scripts/common/tools/semantic-map.mjs --check` |
 | 全量 | `check 全部通过`；`typecheck` 无输出；`index ok（3 个家族 / 85 条）` | `npm run check` / `npm run typecheck` / `npm run index:check` |
+
+## 9 追批：形状收敛（门 3 转绿）
+
+> 依据 PRD §3.5「同类原语公共参数同名同类型」与 spec §6 门 3；判据是产物零变化（语义不变）。
+
+### 9.1 改动
+
+| 桶 | 原状 | 统一后 |
+|---|---|---|
+| `set` / array+record | `eachCarries.carries`（string）、`coversAll.required`（string[]）、`setSubset.allowed`（string[]） | 三者统一为 `values: string[]`（值集）；`eachCarries` 改判「每项都含 values 中所有字段」 |
+| `count` / array+record | `distinctGte.by` 必填，与 `countGte` 形状不一致 | `by` 改为**可选分组**（PRD §3.2「计数 = 取值入口 + 阈值 + 可选分组」）；省略时按整项去重 |
+| `compare` / record+record | `fieldTrue` 的必填集 `{of}` 与 `fieldsEq`/`fieldNeq` 的 `{of,left,right}` 不一 | `fieldTrue` 归 `exist`（存在/真值），compare 桶恢复一致 |
+| `enum` / scalar+value | `matches`（`pattern`）、`workKind`（`kind`）、`reviewKind`（无参）三种形状 | `workKind` 归 `compare` 并改名 `kind`→`value`；`reviewKind` 归 `exist`；enum 桶只剩 `matches` 一种形状 |
+
+同步改动：`verify/checks.ts` 的 setSubset 注入键 `allowed`→`values`；`operator-cases.json` 六条算子案例；`operators-semantics` / `operators-demo` 夹具；`workKind` 登记 `equivalentTo: 'eq'`（判定实现与 eq 逐字相同，正交门判据 6）。
+
+### 9.2 验证
+
+| 判据 | 实测 |
+|---|---|
+| 门 3 | `ok  PRIMITIVE_SHAPE 0/6`；`shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0` |
+| 十二门 | `gates 11/12`（仅剩门 11，待 X4） |
+| 产物零变化 | 19 份产物哈希与 `tmp/hashes/task1-after.txt` 逐条比对 `changed=0` |
+| 冻结夹具 | `npm run ops:freeze` → `ops:freeze ok（42 个判定算子）` |
+| 基线 / 索引 | `npm run agents:baseline:update` → `写入 18 席`；`npm run index:write` → `index ok（3 个家族 / 85 条）` |
+| 原语分布 | compare 9 / exist 13 / set 8 / enum 4 / count 3 / scope 1（合计 38） |
+| 全量 | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出 |
+
 
 
 

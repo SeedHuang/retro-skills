@@ -553,7 +553,7 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
         if (typeof o.within === 'string') {
           const within = o.within.split('.')
           const pool = (input[within[1] ?? ''] as Record<string, unknown>[]) ?? []
-          args.allowed = pool.map((x) => x[String(o.withinField)])
+          args.values = pool.map((x) => x[String(o.withinField)])
         }
         // 观测值：`of` 三段取字段；记录是数组（如 signature[*]）时逐项映射，由 judge 判每项
         const of = typeof o.of === 'string' ? o.of.split('.') : []
