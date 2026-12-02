@@ -89,6 +89,7 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 - 计数项（四项，逐项比对，禁止「任一项」含糊）：`record`（`Record<string, unknown>`）、`as`（`as unknown as`）、`models-unknown`、`infra-unknown`；`builders-unknown` 只在 `--zero` 档判。
 - 索引签名规则：`Record<string, Json>`、`Record<string, ValueBase>`、`[k: string]: Json` **计入** `record` 项（防「改名伪装」，TC-022）；`Json` / `ValueBase` 作具名别名本身不计入。
 - `--baseline` 首行（**不含** builders）：`type-boundary-baseline record <n>/<f> as <n>/<f> models <n>/<f> infra <n>/<f>`；超基线 exit 1，码 `TYPE_BOUNDARY_OVER_BASELINE`。
+- 首轮基线（2026-12-03 生成，载体 `docs/reports/baseline/type-boundary.json`）：`record 147/40 as 16/10 models 301/41 infra 59/11`；只存全局计数，不含任何文件 / 目录白名单（R-1）。
 - `--zero` 首行（**含** builders）：`type-boundary-zero record 0/0 as 0/0 models 0/0 infra 0/0 builders 0/0`；非 0 exit 1。
 - 两档两形写死，避免「一行固定串两档共用」导致的恒红（上一轮 P0-03）。
 
@@ -246,7 +247,7 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 
 ## 16 假设
 
-A-01 AST 基线 4（8 是自述口径）｜A-02 门账 44/176/44，text 侧 28｜A-03 宿主 `check-statement.mjs`｜A-04 `inputSchema` 人工确认｜A-05 testcase 声明源｜A-06/A-07 G-1/G-2 不立判据｜A-08 「缺 accepts」归 `INPUT_CONTRACT_UNRESOLVED`｜A-09 `--root` 属本次范围｜A-10 R4 = `VOCAB_NO_ANCHOR` + 句↔码表（已升正文 §6.6）｜A-11 门永远红、定稿前出口只读数｜A-12 `undefined`/`null` 判 mismatch｜A-13 agent 分母 255/19，快照 394/18 单列。
+A-01 AST 基线 4（8 是自述口径）｜A-02 门账 48/192/48，text 侧 28（B 类仍为 judge，分母不变；44/176/44 为旧方案残留，2026-12-03 废弃）｜A-03 宿主 `check-statement.mjs`｜A-04 `inputSchema` 人工确认｜A-05 testcase 声明源｜A-06/A-07 G-1/G-2 不立判据｜A-08 「缺 accepts」归 `INPUT_CONTRACT_UNRESOLVED`｜A-09 `--root` 属本次范围｜A-10 R4 = `VOCAB_NO_ANCHOR` + 句↔码表（已升正文 §6.6）｜A-11 门永远红、定稿前出口只读数｜A-12 `undefined`/`null` 判 mismatch｜A-13 agent 分母 255/19，快照 394/18 单列。
 
 ## 17 待决（交用户）
 
@@ -258,4 +259,4 @@ A-01 AST 基线 4（8 是自述口径）｜A-02 门账 44/176/44，text 侧 28�
 6. ~~TC-001 谓词加 `!compose`~~（已裁决，交 SDET 落字）。
 7. ~~TC-028 检索码数 5 → 9~~（已裁决，交 SDET 落字）。
 8. ~~TC-009 分母 649 → 255 + 快照 394 单列~~（已裁决，交 SDET 落字）。
-9. **U-3 待定**：`type Json = unknown` 这类裸别名是否计入。建议采用「AST 解析别名链（②）为主 + 正则抓 `type X = unknown`（①）兜底」，但需你确认是否采纳；未定期间该判据按「口径未定」记，不记绿。
+9. ~~U-3 待定~~（**已裁决**，2026-12-03）：`type Json = unknown` 这类裸别名**计入** `--zero`。口径 = 「AST 解析别名链（②）为主 + 正则抓 `type X = unknown`（①）兜底」，裸别名的使用点与直接使用同等计数；不留白名单。PRD Q-9 已落字。

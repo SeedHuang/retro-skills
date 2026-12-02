@@ -595,25 +595,25 @@
 | 预期 | ① 5 个新码出现 0 次；② 仍 exit 0，且独立脚本直跑时 exit 1 |
 | 判据 | ① 出现 ≥ 1 → 红（S1 已偷偷接入主干）；② 独立脚本直跑仍 exit 0 → 红（S-5 判据无判别力）。**判别点**：这是「允许红」与「判据有效」必须同时成立的一对要求——只测「允许红」会把「判据坏了」当合规 |
 
-### TC-048 正例｜S5：`PRIMITIVE_ENTRY` 26 → 22
+### TC-048 正例｜P4：`PRIMITIVE_ENTRY` 26 条一次归零（删 `entry` 判据后只剩 `range`）
 
 | 要素 | 内容 |
 |---|---|
-| 覆盖 | R5（PRD:127、PRD:246 S5、PRD:281 时序说明）｜产物层 + 计数层 |
-| 前置 | TC-043 已过（B 类 4 条已降级）；D-1、D-5 |
-| 步骤 | 读 `waivers.json`，统计 `rule === 'PRIMITIVE_ENTRY'` 的条数；跑 `check-operator-system.mjs` 读门 1 |
-| 预期 | `PRIMITIVE_ENTRY` 条数 = 22；门 1 分母从 48 变为 44（B 类 4 条退出 `kind:'judge'`），`PRIMITIVE_ENTRY 0/44` |
-| 判据 | 条数 ≠ 22 → 红。**分母见 Q-09**：PRD 没有写出新分母 44，本用例按「48 − 4」推算并标待确认；若实现报 `0/48` 说明降级没改 `kind` |
+| 覆盖 | R5（PRD §3.1 第 5 条、§5 P4 行、§9 说明 3）｜产物层 + 计数层 |
+| 前置 | TC-043 已过（S4 收口）；D-1、D-5 |
+| 步骤 | ① S4 后读 `waivers.json`，统计 `rule === 'PRIMITIVE_ENTRY'` 条数并跑 `check-operator-system.mjs` 读门 1；② P4 删 `entry` 判据并删除 26 条豁免后复读两数 |
+| 预期 | ① `PRIMITIVE_ENTRY` = 26，门 1 仍 `0/48`；② `PRIMITIVE_ENTRY` = 0，`waivers.json` 只剩 `PRIMITIVE_SHAPE:range` 1 条，门 1 仍 `0/48` |
+| 判据 | ① ≠ 26 → 红（说明 B 类被误改出 judge）；② ≠ 0 或仍残留 `PRIMITIVE_ENTRY` → 红；任一步分母 ≠ 48 → 红（Q-09 已裁决，见 PRD §9） |
 
 ### TC-049 负例｜P4 顺序反做（先删 `entry` 再收 `statement`）→ 26 条全成孤儿
 
 | 要素 | 内容 |
 |---|---|
-| 覆盖 | R5（PRD:278「**先**按 §4.6 走 S1–S5……**再**门 1 改判据并删 `entry`」、PRD:281）｜退出码层 + 计数层 |
+| 覆盖 | R5（PRD §5 P4「**先**按 §4.6 走 S1–S4……**再**门 1 改判据并删 `entry`」、§9 说明 3）｜退出码层 + 计数层 |
 | 前置 | P-5；副本里把顺序反过来：先删 `entry` 判据 |
 | 步骤 | ① 副本中删掉门 1 的 `entry` 判据（`check-operator-system.mjs:29-33` 的 `gate1` 不再产 `primitive-entry-missing`）；② 保留 26 条 `PRIMITIVE_ENTRY` 豁免；③ 跑 `check-waivers.mjs` |
 | 预期 | 26 条全部报 `WAIVER_ORPHAN`，退出码 1 |
-| 判据 | 退出码 0 → 红。**判别点**：`entry` 判据一删，`primitive-entry-missing` 这个 finding 就不再产生（`operator-audit.mjs:51` 是唯一产点），26 条豁免当场全部失去对应 finding。这正是 PRD:281 说的「剩下的 22 条豁免全部失效」，只是反序做会让它们先以「孤儿」形态炸掉——本用例把「顺序不可换」变成可观察证据 |
+| 判据 | 退出码 0 → 红。**判别点**：`entry` 判据一删，`primitive-entry-missing` 这个 finding 就不再产生（`operator-audit.mjs:51` 是唯一产点），26 条豁免当场全部失去对应 finding。这正是 PRD §9 说明 3 说的「P4 删 `entry` 后 26 条一次归零」，只是反序做会让它们先以「孤儿」形态炸掉——本用例把「顺序不可换」变成可观察证据 |
 
 ### TC-050 边界｜每批「产物零 diff」：`_baseline.json` 零 diff + `output/` hash 快照零 diff
 
@@ -625,15 +625,15 @@
 | 预期 | ① 输出为空；② 差异行数 = 0 |
 | 判据 | ① 非空 → 红；② 差异非空 → 该批回滚（PRD:287「回滚粒度 = 一批」）。**为什么必须先有 P-6**：`docs/reports/baseline/` 当前不存在，没有快照时本用例无法执行；此时记「前置未满足」**不得**记通过。S1 批例外：允许判据红，但产物仍须零 diff（PRD:286） |
 
-### TC-051 边界｜B 类降级后门 1 / 门 4 / 门 5 的分母变化（PRD 未写 → 待确认）
+### TC-051 边界｜B 类降级后门 1 / 门 4 / 门 5 的分母不变（PRD §9 已写）
 
 | 要素 | 内容 |
 |---|---|
 | 覆盖 | R5（PRD:233「且不再占门 3 名额」）+ R6（PRD:243）｜计数层 |
 | 前置 | D-3（门 1 分母 48）、`check-operator-system.mjs:59-69`（门 4 分母 = `l1.length * 4`）、`:73-76`（门 5 分母 = `l1.length`） |
 | 步骤 | S2 批前后各跑一次 `check-operator-system.mjs`，记录门 1 / 门 4 / 门 5 的分母 |
-| 预期 | 门 1：48 → 44；门 4：192 → 176；门 5：48 → 44 |
-| 判据 | 任一门的分子不变而分母也不变 → 红（说明降级没生效）；分母变化但 PRD 未记载 → **不判红**，记 **Q-09** 待确认（要求 spec 写明新分母，否则「gates 12/12」的分母变成不可复查的数） |
+| 预期 | 门 1：48 → 48；门 4：192 → 192；门 5：48 → 48（B 类保留 judge/group=judge，分母不变） |
+| 判据 | 任一门的**分子不变而分母下降** → 红（说明 B 类被误改出 judge，与方案① 冲突）；分母与 PRD §9 所写 48/192/48 不一致 → 红（Q-09 已裁决，不再待确认） |
 
 ## 5 实现前红台账（用例必须在实现落地之前失败）
 
@@ -650,7 +650,7 @@
 | TC-036 | `system-selfcheck.mjs:182` 为 `return 0`（D-13） | 打印后不拦 | 同上 |
 | TC-038、TC-039、TC-042、TC-043、TC-044、TC-045、TC-046、TC-047 | `check-statement.mjs` 不存在；`statement: true` 8 条、整句直通 8（D-2、D-3） | S1–S4 未做 | 5 条判据可跑，整句直通按批递减到 0 |
 | TC-040、TC-041 | 8 条 `statement` 无 `expiresAt`；`system-selfcheck.mjs:51` 与 `operator-audit.mjs:73` 仍在排除 | S-2 / S-3 未做 | 三项齐备；两处 filter 删除 |
-| TC-048、TC-049、TC-051 | 门 1 `PRIMITIVE_ENTRY 0/48`（D-3、D-5） | 未到 S5 / P4 | 26 → 22 → 剩 1 |
+| TC-048、TC-049、TC-051 | 门 1 `PRIMITIVE_ENTRY 0/48`（D-3、D-5） | 未到 P4 | 26 条在 S1–S4 不变 → P4 一次归零，剩 `range` 1 |
 | TC-050 | `docs/reports/baseline/` 不存在（P-6） | 快照未入库 | 快照入库后可比对 |
 
 ## 6 与 PRD 冲突 / 待确认（不自行改需求）
@@ -665,7 +665,7 @@
 | Q-06 | PRD:197 点名「把 `unknown` 改名叫 `Json`」是反模式 | 但 R3 的三条计数都是字面量匹配，别名/`type Json = unknown` 一句话即绕过；PRD 未给别名判据与 finding code | **待确认**（TC-022）：若不加，`--zero` 存在系统性假绿 |
 | Q-07 | PRD:51-54 基线表只有 `models` / `infra` 两目录；PRD:125 与 PRD:279 的终态要 `models` / `infra` / `builders` 三目录 | `builders/` 在迁移期无基线数字 | **待确认**（TC-023、TC-024）：`--baseline` 不得含 builders，`--zero` 必须含 |
 | Q-08 | PRD:229 S-5「当前 8 条（自述口径）；AST 口径基线在 S1 出」 | 8 是自述口径下的数；AST 口径（`judge` 读 `a.text`）的真实条数 PRD 只给了 B 类 4 条为命中，A 类 3 条的 `judge` 是否读 `a.text` 未明说。本席核对源码：A 类 3 条的 `judge` 均**不**读 `a.text`（`permissionTier` `operators.ts:588` 用 `a.tools`；`banStatement` `:636` 用 `a.forbid`；`ruleTriggerStatement` `:707-709` 用 `a.trigger` 与 `v`），C 类 `globalRuleStatement` 的 `judge` 也不读 `a.text`（`:667-683` 只读 `a.checksJson` 与 `input`） | **待确认**：AST 口径应为 4，而非 8；S5 与 S2 的「整句直通 8 → 4」两个数不一致，需 spec 统一（TC-038 按「≥ B 类 4 条」判，不锁死 8） |
-| Q-09 | PRD 全文未写 B 类降级后的门 1 / 门 4 / 门 5 新分母 | 「`gates 12/12`」的分母将随 `l1.length` 从 48 降到 44，PRD 未记载 | **待确认**（TC-048、TC-051）：要求 spec 写明 `44` / `176` |
+| Q-09 | PRD 全文未写 B 类降级后的门 1 / 门 4 / 门 5 分母 | 早期按「`l1.length` 从 48 降到 44」推算 | **已裁决（闭环）**：方案① 下 B 类保留 `kind:'judge'`，分母 **48/192/48 不变**；PRD §9 已写死，`44/176` 属旧方案残留并废弃。TC-048、TC-051 已按此改写 |
 | Q-10 | PRD:4 定稿前出口要求「§6.1『基线档』命令可跑且数字与 §2.3 一致」 | 但 §6.2 基线档第一条命令 `node scripts/common/checks/check-input-contract.mjs` 是 P1+ 才建的新脚本（PRD:146、P-4），且 §4.5 纪律 3 要求「规范、检测、夹具、豁免收敛一起过 `npm run check`」 | **待确认**：定稿前是否允许该脚本先以「只读数、只报数」形态存在；本席不代裁。当前按「定稿前该命令必须可跑」写准入（TC-009） |
 | Q-11 | PRD:295-301 的六条验收全部指向新 finding 码 | **9 个**新码未登记进 `exitCodes.ts`（P-10，`exitCodes.ts:35-37` 原文止于 `'UNATTRIBUTED_SENTENCE'`）；PRD 未列登记要求 | **已由 spec 承接（码数升级）**：`spec:141` 把「`exitCodes.ts` 登记 **9 码**」写为 M1 出口，`spec:118` 列全 9 码。本文件 P-10 与 TC-028 已同步为 9 码；PRD 侧仍未写登记要求，故本条保留登记，不再要求「5 码」口径 |
 | Q-12 | PRD:307 基线档命令的注释「`# 未解析 0；分母 = 枚举点数`」 vs PRD:146 判红口径「**未解析点数 > 0 即红**」 vs PRD:4 出口分层 | 三处表述互不统一：①`PRD:146` 让门在任何阶段都按 `> 0` 判红；②`PRD:307` 的注释把「未解析 0」写成基线档的期望；③`PRD:4` 的定稿前出口只要求「基线档命令可跑且数字与 §2.3 一致」，不要求该门绿。若照 ② 读，定稿前就得先把未解析清到 0，等于把施工出口提前 | **待确认（要求 PRD 侧统一）**：`PRD` §6.2 基线档注释「未解析 0」与 §4.1（`PRD:146`）的判红表述需 PRD 侧统一。本席按两层口径写 TC-009 以求不矛盾——**门永远按 `> 0` 判红（第 1 层）；定稿前出口只核对门输出的数字、不要求门绿（第 2 层）**。若 PRD 定稿改为「基线档要求 0」，TC-009 的第 2 层分支须改回判红 |

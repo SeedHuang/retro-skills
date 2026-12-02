@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-12-03",
+  "scope": "src/docgen",
+  "unit": "n = 匹配次数（逐文件全量匹配后求和）；files = 命中文件数",
+  "counts": {
+    "record": { "n": 147, "files": 40, "pattern": "Record<string, unknown>" },
+    "as": { "n": 16, "files": 10, "pattern": "as unknown as" },
+    "models": { "n": 301, "files": 41, "pattern": "\\bunknown\\b", "path": "src/docgen/models" },
+    "infra": { "n": 59, "files": 11, "pattern": "\\bunknown\\b", "path": "src/docgen/infra" }
+  },
+  "note": "builders 项只在 check-type-boundary --zero 档判，不入本基线文件；裸别名 type X = unknown 计入（U-3 已裁决，2026-12-03）"
+}

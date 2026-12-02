@@ -1,7 +1,7 @@
 # 算子入参类型契约 PRD
 
-> 状态：待评审｜日期：2026-12-02｜修订：v2（对齐 X4 完成后的实现）｜范围：`src/docgen/models/shared/operators.ts`、`src/docgen/models/rules/types/schema.ts`、`src/docgen/models/shared/walk.ts`、`data/docgen/models/rules/jsons/`、`data/docgen/models/agents/jsons/`、`data/docgen/registry/waivers.json`、`scripts/common/checks/`、`scripts/common/tools/`。
-> 出口（两段）：**定稿前** = §7.2 决议获签字 + §6.1「基线档」命令可跑且数字与 §2.3 一致；**施工出口** = §6.1「终态档」全绿，归 spec 验收，不作本文定稿前置。未签字前不得据此改生产代码。
+> 状态：**已定稿（用户 2026-12-03 签字，见 §7.4）**｜日期：2026-12-02｜修订：v3（签字 + U-3 裁决）｜范围：`src/docgen/models/shared/operators.ts`、`src/docgen/models/rules/types/schema.ts`、`src/docgen/models/shared/walk.ts`、`data/docgen/models/rules/jsons/`、`data/docgen/models/agents/jsons/`、`data/docgen/registry/waivers.json`、`scripts/common/checks/`、`scripts/common/tools/`。
+> 出口（两段）：**定稿前** = §7.2 决议获签字 + §6.1「基线档」命令可跑且数字与 §2.3 一致；**施工出口** = §6.1「终态档」全绿，归 spec 验收，不作本文定稿前置。§7.2 已于 2026-12-03 签字，可据此改生产代码。
 > 本文是讨论记录 + 需求定义，不是设计定稿；技术设计另出 spec。
 
 ## 0 一句话
@@ -112,7 +112,7 @@ render: (o) => String(o.text ?? ''),
 
 判定只剩一行 `includes`，主职其实是「把 `text` 原样输出」。这与本次问题同源：**判定与呈现混用，靠一个自述字段 `statement` 获得豁免资格**。门 5（sayable）因为 `render` 非空而绿，等于用「有渲染」冒充「可陈述」。
 
-8 条并非同一种病：3 条是真判定（只是句面直通）、4 条是文本自证（`judge` 只检查 `a.text`）、1 条是二次求值（`judge` 内自己 `JSON.parse` 再调算子）。逐条分类与修法见 §4.6。
+8 条并非同一种病：3 条是真判定（只是句面直通）、4 条是文本自证（`judge` 只检查 `a.text`）、1 条是二次求值（`judge` 内自己 `JSON.parse` 再调算子）。逐条分类与修法见 §4.6；门账与三轴基线见 §9。
 
 ## 3 目标与非目标
 
@@ -124,7 +124,7 @@ render: (o) => String(o.text ?? ''),
 2. 每次取值都能解析到三元组「来源声明 + 字段 + 类型」；解析不到即红。
 3. 类型信息只在一处入口产生，之后一路具体类型。**归零集合** = 三类计数 × 目录：`Record<string, unknown>`、`as unknown as`、裸 `unknown`；目录 = `models/`、`infra/`、`builders/`。迁移期「只降不升」（基线：models 301/41、infra 59/11、全仓 `Record<string, unknown>` 147/40、`as unknown as` 16/10）；终态 P5 三类计数均为 0。
 4. 规范与检测同源同步：规范给指导思想与正反判例，检测给最低底线，两边词表同源。
-5. 豁免收敛到只剩真实缺口：**终态仅 `range` 1 条**，且每个豁免都能对上一条**会被执行**的 finding。迁移期按 §4.6 S5 递减（`PRIMITIVE_ENTRY` 26 → 22），P4 最后一步删 `entry` 判据后剩余 22 条全部失效。
+5. 豁免收敛到只剩真实缺口：**终态仅 `range` 1 条**，且每个豁免都能对上一条**会被执行**的 finding。方案① 下 B 类仍为 judge，26 条 `PRIMITIVE_ENTRY` 在 S2–S4 期间不递减；P4 删 `entry` 判据后一次归零（口径见 §9）。
 6. 判定不承担整句陈述：`statement: true` 只能作为有到期日的过渡，且必须同时给出取值类型；`statement-passthrough` 从报告项转为阻断项。
 
 ### 3.2 非目标
@@ -143,7 +143,7 @@ render: (o) => String(o.text ?? ''),
 |---|---|---|
 | 规范 | `skills/modeling-conventions/references/model-contract.md` 新增「值域契约」小节 + 一正一反判例；`SKILL.md` 的「语义必须落字段」补半句「字段必须有类型来源」 | 为什么、什么算好、什么算坏 |
 | 规范 | `skills/rule-modeling`、`skills/agent-modeling` | 建模前置一步：先声明输入形态，再写判定调用 |
-| 检测 | `scripts/common/checks/check-input-contract.mjs`（新） | 枚举三类取值点：rule `field`、agent `of`、testcase `input`（**testcase 的声明源 = 其所指向 rule 的 `inputSchema`**）。分母 = 枚举出的取值点数（为 0 即判据失能）；**未解析点数 > 0 即红**（`INPUT_CONTRACT_UNRESOLVED:<point>`）——不用「`scanned ≠ total`」这种同源判据 |
+| 检测 | `scripts/common/checks/check-input-contract.mjs`（新） | 枚举三类取值点：rule `field`、agent `of`、testcase `input`（**testcase 的声明源 = 其所指向 rule 的 `inputSchema`**）。分母 = 枚举出的取值点数（为 0 即判据失能）；**未解析点数 > 0 即红**（`INPUT_CONTRACT_UNRESOLVED:<point>`）——不用「`scanned ≠ total`」这种同源判据。判红与阻断分两层：**判据恒按 `> 0` 判红**；**定稿前只读数字、不要求门绿**（§6.2 基线档），阻断从 P4 起 |
 | 检测 | `scripts/common/checks/check-type-boundary.mjs`（新） | `unknown` / `as unknown as` 零容忍；解码入口唯一；新代码不许超 v2 基线 |
 | 检测 | `scripts/common/tools/operator-audit.mjs` | `domain` 从「分桶字段」升级为「值域输出」；**删 `entry` 判据**，改为「解析目标存在且类型声明可得」 |
 | 检测 | `scripts/common/tools/system-selfcheck.mjs` | `statement-passthrough` 由报告项转阻断；`statement` 不再从门 3 形状比较中排除 |
@@ -230,7 +230,7 @@ render: (o) => String(o.text ?? ''),
 
 #### 4.6.3 分类修复动作（每批产物零 diff）
 
-- **B 类 4 条 → 降级为构建期校验。** 去掉 `kind: 'judge'`，改为模型构建时的一类 finding：`STATEMENT_INCOMPLETE:<op>:<file>:<missingMode>`；`render` 保留，识别为 `kind: 'text'` + `textReason: 'noun-only'` 或 `logic-carrier`（按 `carries` 实情）。收益：直接少 4 条 judge、4 条 `PRIMITIVE_ENTRY` 豁免，且不再占门 3 名额。
+- **B 类 4 条 → 保留 `judge`，改判结构化参数（方案①）。** `judge` 改判 `modes` / `steps` / `markers` 等结构化参数且全部 optional，使 `required=[]` 与 `permissionWrite` / `permissionCommand` 对齐；删 `args.text` 与 `render`；句面由新增的 text 出句算子承担（一句一算子，`judgedBy` 指回各自 judge，`carries: 'logic'` + `carriesWhat` + `textReason: 'logic-carrier'`），门 5 由 judge 侧的 `sayBy` 指向该出句算子。收益：`judge` 不再读 `a.text`（AST 轴 4 → 0），整句不再寄生在判定算子里；门 1/4/5 分母**不变**（仍为 judge），26 条豁免不变（P4 一次归零）。门 11 口径按 spec §6.8 扩：carrier 全为 text 但 `judgedBy` 指向存在且 `kind==='judge'` 的算子时记 `ok`。
 - **C 类 1 条 → 走 `evalCond`。** 把 `checksJson` 字符串拆成模型里的条件节点数组（`allOf`），删掉手写 `JSON.parse` 与路径解析，复用 `evalCond` + `compose`。收益：求值入口回到唯一一份。
 - **A 类 3 条 → 拆「判定 / 出句」。** 判定留 `judge(v, a)`，`render` 与 `args.text` 删除；句面由段模板拼（`fieldValue` / `dispatch` / 布局已有能力），或改由 `sayBy` 指向的 text 算子承担。收益：判定算子不再持有整句。
 - **收尾**：`statement` 字段整体删除（含类型 `operators.ts:50`），门 3 的排除逻辑一并删。
@@ -240,10 +240,10 @@ render: (o) => String(o.text ?? ''),
 | 批 | 内容 | 验收 |
 |---|---|---|
 | S1 | 上 S-1~S-5 判据，不修；判据只跑独立脚本，**不注册进 `check-all`** | 5 条 finding 各有输出（允许红，这就是基线）；`_baseline.json` 无 diff |
-| S2 | B 类 4 条降级 | `整句直通 4`；产物零 diff |
-| S3 | C 类 1 条改 `evalCond` | `整句直通 3`；`OPERATORS[` 在 `judge` 内为 0 |
-| S4 | A 类 3 条拆判定/出句 | `JUDGE_TEXT_PASSTHROUGH` = 0；`statement` 字段删除 |
-| S5 | 收敛豁免 | `PRIMITIVE_ENTRY` 26 → 22（B 类 4 条消失）；孤儿豁免 0 |
+| S2 | B 类 4 条改判结构化参数（保留 judge）+ 4 条 text 出句算子 | 自述 8→4；**AST 4→0**；结构 8→4；门 3 `drift=0`/`empty=0`；门 5/7/8/9/11 = 0；门 1/4/5 不变（48/192/48）；text 侧 24→28；产物零 diff |
+| S3 | C 类 1 条改 `evalCond` | 自述 4→3；结构 4→3；`judge` 内无 `JSON.parse` + `OPERATORS[` |
+| S4 | A 类 3 条拆判定/出句 + 删 `statement` 字段 | 三轴同时 0（自述 / AST / 结构）；`statement?:` 与 `statement: true` 均 0 命中；产物零 diff |
+| ~~S5~~ | ~~收敛豁免~~（**已取消**） | 方案① 下 B 类仍为 judge，26 条 `PRIMITIVE_ENTRY` 不递减；P4 删 `entry` 后一次归零（见 §9 说明 3） |
 
 每批一条提交，`output/` 与 `_baseline.json` 零 diff 才进下一批。反向夹具各一条：`S-1：judge 读 a.text → 红`、`S-2：statement 缺 expiresAt → 红`、`S-3：statement 形状不一致 → 红`、`S-4：judge 内二次求值 → 红`、`S-5：整句直通 > 0 → 红`。
 
@@ -275,10 +275,10 @@ render: (o) => String(o.text ?? ''),
 | P1 建引擎 | `Json` + `decode` + 固定组合子，只加不接 | `npm run check` 保持绿；引擎单测齐 |
 | P2 单点接入（探针） | 选字段最少的 rule 模型先走解码器 | 暴露 schema 表达力缺口清单 |
 | P3 批量迁移 | 拆 4~5 批，按目录（rules / agents / builders / infra），每批一次提交 | 产物零 diff（`output/` 用 hash 快照比对，见 §6.2）+ `_baseline.json` 无 diff + **该批目录内计数归零** |
-| P4 收口 | **先**按 §4.6 走 S1–S5 收掉 `statement` 通道（S5 时 entry 豁免 26 → 22）；**再**门 1 改判据并删 `entry`；`check-waivers` 新增 `WAIVER_ORPHAN` 并以 `output/registry/findings.json` 为全集载体；新检查接主干且退出码由判据决定 | `npm run check` 绿 + 豁免只剩 `range` + 孤儿豁免为 0 + `JUDGE_TEXT_PASSTHROUGH` 0 |
+| P4 收口 | **先**按 §4.6 走 S1–S4 收掉 `statement` 通道（26 条 `PRIMITIVE_ENTRY` 在此期间不变）；**再**门 1 改判据并删 `entry`（26 条当场全部失效 → 删除，只留 `range`）；`check-waivers` 新增 `WAIVER_ORPHAN` 并以 `output/registry/findings.json` 为全集载体；新检查接主干且退出码由判据决定 | `npm run check` 绿 + 豁免只剩 `range` + 孤儿豁免为 0 + `JUDGE_TEXT_PASSTHROUGH` 0 |
 | P5 删旧路径 | 清 `Record<string, unknown>`、`as unknown as`、裸 `unknown`、双重断言工厂 | 三类计数在 models / infra / builders 均归零 |
 
-时序说明：§4.6 的 S5 是 `statement` 通道收口后的**中间态**（`PRIMITIVE_ENTRY` 26 → 22）；P4 最后一步删除 `entry` 判据后，此时剩下的 22 条豁免全部失效，终态只剩 `range` 1 条。两个数字不矛盾，区别是「S5 完成时」与「P4 完成时」。
+时序说明：方案① 下没有「S5 递减」这一步——B 类保留 `judge`，26 条 `PRIMITIVE_ENTRY` 在 S1–S4 全程有效；P4 删 `entry` 判据后 26 条一次全部失效并删除，终态只剩 `range` 1 条（见 §9 说明 3）。
 
 三条硬约束：
 
@@ -303,7 +303,7 @@ render: (o) => String(o.text ?? ''),
 ### 6.2 命令
 
 ```bash
-# 基线档（定稿前可跑；数字与 §2.3 一致即算过）
+# 基线档（定稿前可跑、允许红：门仍按 >0 判红，但定稿前只核读数、不要求门绿；阻断从 P4 起）
 node scripts/common/checks/check-input-contract.mjs              # 未解析 0；分母 = 枚举点数
 node scripts/common/checks/check-type-boundary.mjs --baseline    # 三类计数不超 §2.3 基线
 node scripts/common/tools/system-selfcheck.mjs --table statement-passthrough  # 报告项，读 8 作基线
@@ -331,14 +331,14 @@ Get-ChildItem -Recurse output -File |
 
 ## 7 决议与决策记录
 
-### 7.1 已形成的决议（待签字）
+### 7.1 已形成的决议（2026-12-03 已签字）
 
 1. **输入形态落 `inputSchema`**，不复用 `records.<id>.shape` 的 `type` 词表。`inputSchema` 只写基类（`ValueBase`），业务断言留在 `when` 与算子 `judge`。
 2. **基类细到标量内部**：`accepts` 用 `ValueBase`，`domain` 只做分类与分桶；不细到 `int/float`。
 3. **`WAIVER_ORPHAN` 的「全集」= `applyWaivers` 过滤前的原始 finding**，必须有载体：各门写入 `output/registry/findings.json`，或 `check-waivers` 现场调用各门 `scan*`；**仅挪注册位置不成立**。匹配统一走 `applyWaivers` 三件（完整 id + `file` 相等 + 未过期）。
 4. **`entry` 判据整体删除**。`entry` 是自述、可伪造；`of` / `field` 是结构事实、可核。改为校验「解析目标存在且类型声明可得」。
 5. **零容忍，按批次归零**。不用全局预算；P3 拆 4~5 批，每批内该目录计数归零才能进下一批；回滚粒度 = 一批。
-6. **`statement` 不是豁免资格，只是有限期过渡**。过渡期内 8 条必须带 `owner` + `expiresAt` + `accepts`；按 §4.6 的 S1–S5 分类拆除，S4 前删除 `statement` 字段；`statement-passthrough` 从报告项转阻断（v2 新增）。
+6. **`statement` 不是豁免资格，只是有限期过渡**。过渡期内 8 条必须带 `owner` + `expiresAt` + `accepts`；按 §4.6 的 S1–S4 分类拆除，S4 前删除 `statement` 字段；`statement-passthrough` 从报告项转阻断（v2 新增）。
 7. **运行时也要有判据**：`accepts` 不只是静态声明，运行时不符即 `INPUT_TYPE_MISMATCH:<point>:<field>`，校验点固定为 `schema.ts:212` 与 `walk.ts:160`（v3 新增）。
 8. **testcase 的声明源**复用其所指向 rule 的 `inputSchema`，不另建第二份（v3 新增）。
 
@@ -346,16 +346,28 @@ Get-ChildItem -Recurse output -File |
 
 | 编号 | 问题 | 结论 | 依据 | 状态 |
 |---|---|---|---|---|
-| Q-1 | rule 侧输入形态放哪 | 模型级 `inputSchema`，只写基类 | rule 无 `records` 概念；`shape.type` 是业务断言（如 `nonEmpty`），混用会重演「判定冒充类型」 | 建议，待签字 |
-| Q-2 | `Value` 粒度 | 细到 `string` / `number` / `boolean`；不细到 `int/float` | `gte('5')` 与 `gte('abc')` 只声明 `scalar` 拦不住 | 建议，待签字 |
-| Q-3 | `WAIVER_ORPHAN` 口径 | 全集 = `applyWaivers` 过滤**前**的原始 finding；载体 = `output/registry/findings.json` 或现场调各门 `scan*`；**仅挪注册位置不成立** | 豁免跑在门之前，且只校验表格式，finding 可不产生 | 建议，待签字 |
-| Q-4 | `entry` 是否保留 | 整体删除，改核 `of` / `field` 的解析目标 | 自述可伪造，结构事实可核 | 建议，待签字 |
-| Q-5 | 迁移期是否预算式 | 不用预算；分批零容忍 | 「暂不接入」曾长期不接入；预算会固化 | 建议，待签字 |
-| Q-6 | `statement-passthrough` 何时转阻断 | P4 转阻断，按 §4.6 分 S1–S5 落地 | 现为报告项，`整句直通 8` 不阻断 | 建议，待签字 |
-| Q-7 | `statement` 是否保留在门 3 排除之外 | 不保留；按 §4.6 分类拆解后删除该字段 | 代码开关等于免登记豁免，不受六字段与过期约束 | 建议，待签字 |
-| Q-8 | testcase `input` 的声明源 | 复用所指向 rule 的 `inputSchema` | 现状 `Testcase.cases[].input` 是 `unknown`，无独立载体；另立 schema 会造第二份真相 | 建议，待签字 |
+| Q-1 | rule 侧输入形态放哪 | 模型级 `inputSchema`，只写基类 | rule 无 `records` 概念；`shape.type` 是业务断言（如 `nonEmpty`），混用会重演「判定冒充类型」 | 已签字（2026-12-03） |
+| Q-2 | `Value` 粒度 | 细到 `string` / `number` / `boolean`；不细到 `int/float` | `gte('5')` 与 `gte('abc')` 只声明 `scalar` 拦不住 | 已签字（2026-12-03） |
+| Q-3 | `WAIVER_ORPHAN` 口径 | 全集 = `applyWaivers` 过滤**前**的原始 finding；载体 = `output/registry/findings.json` 或现场调各门 `scan*`；**仅挪注册位置不成立** | 豁免跑在门之前，且只校验表格式，finding 可不产生 | 已签字（2026-12-03） |
+| Q-4 | `entry` 是否保留 | 整体删除，改核 `of` / `field` 的解析目标 | 自述可伪造，结构事实可核 | 已签字（2026-12-03） |
+| Q-5 | 迁移期是否预算式 | 不用预算；分批零容忍 | 「暂不接入」曾长期不接入；预算会固化 | 已签字（2026-12-03） |
+| Q-6 | `statement-passthrough` 何时转阻断 | P4 转阻断，按 §4.6 分 S1–S4 落地 | 现为报告项，`整句直通 8` 不阻断 | 已签字（2026-12-03） |
+| Q-7 | `statement` 是否保留在门 3 排除之外 | 不保留；按 §4.6 分类拆解后删除该字段 | 代码开关等于免登记豁免，不受六字段与过期约束 | 已签字（2026-12-03） |
+| Q-8 | testcase `input` 的声明源 | 复用所指向 rule 的 `inputSchema` | 现状 `Testcase.cases[].input` 是 `unknown`，无独立载体；另立 schema 会造第二份真相 | 已签字（2026-12-03） |
+| Q-9 | 裸别名 `type Json = unknown` 是否计入 `--zero` | **计入**；实现口径 = AST 解析别名链为主 + 正则 `type \w+ = unknown` 兜底，裸别名的使用点与直接使用同等计数 | 零 `unknown` 不留白名单（§4.5 误伤清单第 4 条）；别名只是改名，若不计入则「改名伪装」可绕过 P5 二值出口 | 已签字（2026-12-03） |
 
-签字后本节转「已定稿」，并据此出 spec。
+签字后本节转「已定稿」，并据此出 spec——2026-12-03 已完成：spec 见 `docs/superpowers/specs/2026-12-02-operator-input-type-contract-design.md`。
+
+### 7.2.1 签字记录（2026-12-03）
+
+| 项 | 内容 |
+|---|---|
+| 签字人 | 用户 |
+| 签字时点 | 2026-12-03（本 PRD v3） |
+| 签字范围 | §7.1 八条决议 + §7.2 Q-1～Q-8 + 新增 Q-9（U-3） |
+| 签字方式 | 会话内确认「签字并落字」；U-3 选择「计入」 |
+| 未决项 | 无（原 U-3 已由 Q-9 收口） |
+| 施工授权 | §7.2 全部决议可据此改生产代码；批次与验收沿用 plan |
 
 ### 7.3 待核与已了结
 
@@ -390,3 +402,19 @@ Get-ChildItem -Recurse output -File |
 - `skills/modeling-conventions/references/model-contract.md:15-22` — 算子注册表
 - `skills/modeling-conventions/references/model-contract.md:36-41` — 值形态（只讲字符串形态）
 - `skills/modeling-conventions/references/model-contract.md:49-54` — 豁免六字段（可作模子）
+
+## 9 计数轴与门账基线（v3 同步，2026-12-03）
+
+| 项 | 读数 | 取数口径 |
+|---|---|---|
+| AST 轴 `JUDGE_TEXT_PASSTHROUGH` | **4** | `judge` 函数体读 `a.text` / `o.text`（B 类 4 条）；「整句直通 8」是自述口径，不是 AST 口径 |
+| 自述轴 `statement: true` | **8** | Grep `statement: true`，范围 `src/docgen/models/shared/operators.ts` |
+| 结构轴 `JUDGE_HOLDS_TEXT` | **8** | `kind==='judge'` 的算子 `args` 里含 `text` 键 |
+| 门 1 / 门 4 / 门 5 分母 | **48/192/48** | `node scripts/common/checks/check-operator-system.mjs` → `PRIMITIVE_ENTRY 0/48`、`PRIMITIVE_COMPOSABLE 0/192`、`PRIMITIVE_SAYABLE 0/48` |
+| text 侧门 7 / 8 / 9 分母 | **24 → S2 后 28** | 同命令 → `TEXT_NO_LITERAL 0/24`、`TEXT_CARRIES_REQUIRED 0/24`、`LOGIC_HAS_JUDGE 0/24`；S2 新增 4 条出句算子后为 28 |
+
+三条口径说明：
+
+1. B 类 4 条降级后**仍为** `kind:'judge'`、`group:'judge'`（§4.6 方案①），故门 1/4/5 分母**不变**。PRD/spec/testcase 早期写过的 `44/176/44` 属「B 类退出 judge」旧方案残留，2026-12-03 废弃。
+2. 三轴分离，禁止混用；S4 验收须自述 / AST / 结构三轴**同时为 0**（见 §4.6）。
+3. 豁免不递减：B 类仍占 4 条 `PRIMITIVE_ENTRY`，`PRIMITIVE_ENTRY` 26 条在 S2–S4 期间全部有效；P4 删 `entry` 判据后 26 条**一次归零**，终态只剩 `PRIMITIVE_SHAPE:range` 1 条。早期「S5：26 → 22」口径随 B 类保留 judge 一并废弃。

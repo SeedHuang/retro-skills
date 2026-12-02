@@ -1,10 +1,10 @@
 # 算子入参类型契约 执行计划（plan）
 
-> 状态：待执行（第 11 版，方案① + 出句算子字段写死）｜日期：2026-12-02
+> 状态：**执行中（第 11 版，方案① + 出句算子字段写死）**｜日期：2026-12-02｜开工：2026-12-03（B0 ✓ / S0 ✓）
 > 上游 spec：`docs/superpowers/specs/2026-12-02-operator-input-type-contract-design.md`｜testcase：`docs/superpowers/specs/2026-12-02-operator-input-type-contract-testcase.md`（51 条：正 14 / 负 25 / 边界 12）
 > 总原则：每步一批提交；产物零 diff（`output/` hash + 18 份 `_baseline.json`）；回滚粒度 = 一批；不通过不进下一步。
-> 前置裁决：U-1①/U-2①/U-4/U-5 已定；**U-3 未定**（见 §14）。
-> 本轮只产出文档，不写业务代码；下列复选框全部未勾选。
+> 前置裁决：U-1①/U-2①/U-4/U-5 已定；**U-3 已裁决 = 计入**（2026-12-03，见 §14 与 PRD Q-9）。
+> 复选框按批勾选；已完成批在条目下附实跑证据。
 
 ## 0 依赖图
 
@@ -21,8 +21,9 @@ B0（基线载体）
 
 ## 1 B0 —— 基线载体（先于一切）
 
-- [ ] 生成 `docs/reports/baseline/output-hash.txt`（**排除 `output/registry/**`**——该目录每批必变）：`Get-ChildItem -Recurse output -File | Where-Object { $_.FullName -notmatch '\\registry\\' } | ForEach-Object { "{0}\t{1}" -f (Resolve-Path -Relative $_.FullName), (Get-FileHash $_.FullName -Algorithm SHA256).Hash } | Sort-Object`
-- [ ] 生成 `docs/reports/baseline/type-boundary.json`（四计数：record 147/40、as 16/10、models 301/41、infra 59/11）
+- [x] 生成 `docs/reports/baseline/output-hash.txt`（**排除 `output/registry/**`**——该目录每批必变）：`Get-ChildItem -Recurse output -File | Where-Object { $_.FullName -notmatch '\\registry\\' } | ForEach-Object { "{0}\t{1}" -f (Resolve-Path -Relative $_.FullName), (Get-FileHash $_.FullName -Algorithm SHA256).Hash } | Sort-Object`
+- [x] 生成 `docs/reports/baseline/type-boundary.json`（四计数：record 147/40、as 16/10、models 301/41、infra 59/11）
+- 实跑（2026-12-03）：`output-hash.txt` 19 行、0 处盘符；`type-boundary.json` 由 `-AllMatches` 计数复算，四组与 PRD §2.3 完全一致（147/40、16/10、301/41、59/11）
 - 完成判据：两文件入库；相对路径、无绝对盘符；快照不含 `output/registry/**`
 - 验证：`Get-Content docs/reports/baseline/output-hash.txt | Measure-Object -Line`（行数 > 0）；文件内无 `D:\`
 - 风险：绝对路径导致换机全红 → 归一化相对路径
@@ -30,9 +31,11 @@ B0（基线载体）
 
 ## 2 S0 —— PRD 同步（不写码）
 
-- [ ] PRD 同步 A-01（AST 基线 4）、A-02（门 1/4/5 = 44/176/44；text 侧 7/8/9 = 28）、A-11（§6.2 注释与 §4.1 判红统一）
+- [x] PRD 同步 A-01（AST 基线 4）、A-02（门 1/4/5 = 48/192/48；text 侧 7/8/9 24→28）、A-11（§6.2 注释与 §4.1 判红两层统一）
+- 实跑（2026-12-03）：PRD 新增 §9 基线节 + §7.2.1 签字记录（Q-9 计入裸别名）；`48/192/48` 与 `301/41` 在 PRD、spec 各 ≥1 命中；`npm run doc:name` → 命名检查通过（docs）
+- 同批修正旧方案残留：spec §16 A-02、plan §2、testcase TC-048/TC-051/Q-09 的 `44/176/44` 与「S5：26 → 22」全部改为 48/192/48 + P4 一次归零（用户 2026-12-03 裁决）
 - 完成判据：PRD 三处数字与 spec §10.3 一致
-- 验证：Grep `44/176/44` 与 `301/41`（PRD + spec 同值）；`npm run doc:name`
+- 验证：Grep `48/192/48` 与 `301/41`（PRD + spec 同值）；`npm run doc:name`
 - 风险：改 PRD 触发评审 → 仅改数字，不改结论
 - 回滚：还原 PRD 三句
 
@@ -144,7 +147,7 @@ B0（基线载体）
 
 - [ ] 清 `Record<string, unknown>`、`as unknown as`、裸 `unknown`（models / infra / builders）
 - [ ] 删基线文件，改由 `--zero` 接管
-- 完成判据（互斥二值）：五项（record / as / models / infra / builders）**全为 0 → 通过**；任一非 0 → 不通过。U-3 未裁决期间附记「裸别名口径未定」，但**不影响**上述二值判定
+- 完成判据（互斥二值）：五项（record / as / models / infra / builders）**全为 0 → 通过**；任一非 0 → 不通过。裸别名 `type X = unknown` **计入**（U-3 已裁决，见 §14）
 - 验证：`node scripts/common/checks/check-type-boundary.mjs --zero`；`npm run check`
 - 风险：误删具名类型 → 只删字面量与双重断言
 - 回滚：整批回退（基线文件恢复）
@@ -153,7 +156,7 @@ B0（基线载体）
 
 | # | 项 | 处置 |
 |---|---|---|
-| U-3 | `type Json = unknown` 裸别名是否计入 | 待用户裁决；**不影响 P5 二值判定**（五项计数全 0 即通过），仅附记「裸别名口径未定」 |
+| U-3 | `type Json = unknown` 裸别名是否计入 | **已裁决：计入**（2026-12-03）。实现口径 = AST 解析别名链为主 + 正则 `type \w+ = unknown` 兜底，裸别名使用点与直接使用同等计数；P5 二值判定按五项全 0 通过，不再附记「口径未定」 |
 | R-1 | 基线移动靶 | 只存全局计数，不存白名单 |
 | R-2 | A 类拆句动产物 | 逐字节比对，diff 即回滚 |
 | R-3 | `findings.jsonl` 残留 | 每轮删 + `run` 校验 + `--findings` 必填 |
