@@ -14,7 +14,7 @@
 | ③@Task0 | Task 0：全量门 + 五计数复位 | `npm run check` 末行 `check 全部通过`；`node scripts/common/checks/check-expressiveness.mjs` 五计数全 0 | 主 agent | 审计 | 待签 |
 | ③@Task1 | Task 1：算子元数据 64/64 + 扫描器自证；产物零变化 | `node scripts/common/tools/operator-audit.mjs` 首行 `operators 64/64`；`tmp/hashes/task1-after.txt` vs `task0r-after.txt` changed=0 | 主 agent | 审计 | 待签 |
 | ③@Task2 | Task 2：归属下沉到算子级；五计数与 consumed 不误红 | `node scripts/common/tools/sentence-audit.mjs` 首行 `sentences 1320/1320 files 19/19`；`check-expressiveness` 五计数全 0；`coverage-matrix` 仍 `legacy 段 81 格 / unconsumed 0` | 主 agent | 审计 | 待签 |
-| ③@Task3 | Task 3：四张自检表可出数且 0 项即失能 | 四条命令各一行：`type-coverage 类 8 / 有语义无算子 0`、`shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2`、`orthogonal 同类两两 137 / 三维重复 0`、`sayable L1 38 / 无陈述路径 0` | 主 agent | 审计 | 待签 |
+| ③@Task3 | Task 3：四张自检表可出数且 0 项即失能 | `node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 6 / 空类未豁免 2`；另三表行见本文件 §4 | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
