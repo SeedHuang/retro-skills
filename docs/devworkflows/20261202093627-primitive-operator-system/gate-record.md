@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-02-primitive-operator-system.md`（Task 0～Task 7）
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-> 状态：Task 0～7 + 形状收敛 + 门 11 五批（排版归属 / 权限 / 禁止 / 一定会 / 越界与规则）已执行；12 门 11 绿 1 红（`LOGIC_NOT_BY_TEXT` 126，待 X4 剩余段）。
+> 状态：Task 0～7 + 形状收敛 + 门 11 六批（排版归属 / 权限 / 禁止 / 一定会 / 越界与规则 / X3 order）已执行；12 门 11 绿 1 红（`LOGIC_NOT_BY_TEXT` 18）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -36,6 +36,7 @@
 | ③@X4-禁止段 | X4 批 2：`ban` 段改由 `banStatement` 判定算子出句；缺口 452 → 344（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=261 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 | ③@X4-一定会段 | X4 批 3：`must` 段改由 3 条算子出句（时机/规则/落点）；缺口 344 → 191（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 | ③@X4-越界与规则 | X4 批 4：越界后处理与规则卡触发/义务改由 3 条陈述算子出句；缺口 191 → 126（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
+| ③@X3-order | X3 申请 + X4 批 5：`order` 类首算子 `sequenceStatement`；`duty`/`conflict` 改由它出句；缺口 126 → 18（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=0 logic-by-text=18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -155,7 +156,7 @@
 | 8 | `TEXT_CARRIES_REQUIRED` | `0/22` | 绿 |
 | 9 | `LOGIC_HAS_JUDGE` | `0/22` | 绿 |
 | 10 | `SEMANTIC_MAP_COMPLETE` | `0/18` | 绿（Task 5 建表后） |
-| 11 | `LOGIC_NOT_BY_TEXT` | `126/1317` | **红**：`unattributed=108`（`duty` 54 / `conflict` 54）+ `logic-by-text=18`（席描述组合等） |
+| 11 | `LOGIC_NOT_BY_TEXT` | `18/1317` | **红**：`unattributed=0`；`logic-by-text=18`（席描述组合：`dispatchReview` + `seatDescription` 等） |
 | 12 | `GROUP_VALID` | `0/64` | 绿 |
 
 末行：`gates 11/12`。
@@ -164,7 +165,7 @@
 
 | 门 | 原因 | 处置 |
 |---|---|---|
-| 11 | `duty` / `conflict` 两段 108 句无算子承载；18 句仍全由逻辑文字算子承载（席描述组合） | `duty`/`conflict` 需 `order` 类陈述算子（X3 申请）；18 句见 §11.4 |
+| 11 | 只剩 18 句席描述组合（句框 + 逻辑在同一文字算子内） | 把席描述句框拆成名词标签 + 判定算子（X4 批 6）；`unattributed` 已 0 |
 
 > 门 3 已由形状收敛追批转绿（§9）；门 10 已由 Task 5 的真实 18 行映射转绿（§6）。
 
@@ -229,7 +230,7 @@
 | 判据 | 值 | 命令 |
 |---|---|---|
 | 算子扫描 | `operators 64/64` | `node scripts/common/tools/operator-audit.mjs` |
-| 产物扫描 | `sentences 1320/1320 files 19/19`；`--check` 末行 `unattributed=108 logic-by-text=18` | `node scripts/common/tools/sentence-audit.mjs` |
+| 产物扫描 | `sentences 1320/1320 files 19/19`；`--check` 末行 `unattributed=0 logic-by-text=18` | `node scripts/common/tools/sentence-audit.mjs` |
 | 四表 | `type-coverage 类 8 / 有语义无算子 0`；`shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0`；`orthogonal 同类两两 151 / 三维重复 0`；`sayable L1 38 / 无陈述路径 0` | `system-selfcheck.mjs --table …` |
 | 十二门 | `gates 11/12`（红：`LOGIC_NOT_BY_TEXT`） | `node scripts/common/checks/check-operator-system.mjs` |
 | 五个计数 | `UNMAPPED_STRUCTURE=0 OPERATOR_UNJUDGED=0 UNATTRIBUTED_SENTENCE=0 STALE_ATTRIBUTION=0 ATTRIBUTION_MISSING=0` | `node scripts/common/checks/check-expressiveness.mjs` |
@@ -334,9 +335,45 @@
 
 | 段 | 句数 | 改法 |
 |---|---|---|
-| `duty` | 54 | 时机/动作/产出改由 `order` / `scope` 判定算子陈述（需新类成员，走 X3 申请） |
-| `conflict` | 54 | 优先级与裁决句改由 `order` 判定算子陈述（X3） |
-| 其余 `logic-by-text` | 18 | 席描述组合（`dispatchReview` + `seatDescription` 等 15）+ 其余 3；需把句框拆成名词标签 + 判定算子 |
+| 席描述组合 | 18 | `dispatchReview` / `seatDescription` / `respondentBrief` 等句框拆成名词标签 + 判定算子（X4 批 6） |
+
+## 15 X3 申请 + X4 批 5：`order` 类与 `duty`/`conflict`（产物零变化）
+
+### 15.1 X3 申请：`order`（时序）类首算子（PRD §3.6 规则 1）
+
+| 项 | 内容 |
+|---|---|
+| 申请类型 | 在**既有**八类中启用空类 `order`（不新增类型，故不触发「新类型须过议会」） |
+| 算子 | `sequenceStatement` |
+| 类内已有谁 | 无（`order` 此前为空类，见 §5.2 门 3 的空类豁免） |
+| 差异是什么 | 首个成员，无同类形状偏差；形状 = 取值入口（豁免）+ 步骤序列 |
+| 归入依据 | PRD §3.2「时序：先后」；判据 = 各步骤按声明顺序出现（位置严格递增） |
+| 多职责 | 两参数（文本 + 步骤序），不触发拆分 |
+| 陈述路径 | `render` 返回陈述原文；`judge` 可判「陈述是否按序」 |
+| 豁免 | `PRIMITIVE_ENTRY:sequenceStatement`（文本由段内派生，参数无字段引用）；同时删除原「order 空类」豁免 |
+
+### 15.2 改动
+
+| 文件 | 改动 |
+|---|---|
+| `src/docgen/models/shared/operators.ts` | 新增 `sequenceStatement`（`order` 类） |
+| `src/docgen/models/agents/render/sections.ts` | `duty()` 三句与 `conflict()` 优先级/裁决句改由 `sequenceStatement` 出句（同一文本、同一换行） |
+| `data/docgen/registry/operator-cases.json` | 3 例（顺序命中 / 乱序 / 空步序） |
+| `data/docgen/registry/waivers.json` | +`PRIMITIVE_ENTRY:sequenceStatement`；−`PRIMITIVE_SHAPE:order`（类已非空） |
+| `src/docgen/models/shared/test/operators-{registry,orthogonality,demo}.test.ts` | 算子总数 74 → 75 |
+
+### 15.3 验证
+
+| 判据 | 实测 |
+|---|---|
+| 产物 | 19 份哈希与批 4 后逐条比对 `changed=0`（先修正职责句换行，再生成） |
+| 门 11 | `unattributed` 108 → **0**；`logic-by-text` 18 不变；分子 126 → 18 |
+| 门 3 | `shape 有算子的类 7 / 同类差异 0 / 空类未豁免 0`（order 已入列，range 仍豁免） |
+| 十二门 | `gates 11/12`（仅 `LOGIC_NOT_BY_TEXT` 红） |
+| 归属表 | `1346/1346 句有承载者` |
+| 冻结 / 索引 | `ops:freeze ok（51 个判定算子）`；`index ok（3 个家族 / 96 条）` |
+| 全量 | `npm run check` 末行 `check 全部通过` |
+
 
 ## 14 X4 批 4：越界处置与规则卡（产物零变化）
 

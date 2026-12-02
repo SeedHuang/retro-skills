@@ -503,13 +503,16 @@ export const sections = {
     const pm = M.permissions
     const allow = pm.action.allow.map((x) => shared.actions[x]).join('、')
     const forbids = pm.action.forbid.map((x) => '不' + (M.permissionGroups[x]?.label || shared.actions[x] || x)).join('，')
-    return [
-      h2('职责'),
-      para(`触发：${h.seatDesc}`),
-      para(`动作：对${a.objects.join('与')}做${a.scope}${a.verb}，逐条给出${a.emit.join('与')}，${subject}写回 ${landingText}。`),
-      para(`约束：只${allow}，${forbids}。`),
-      blank(),
-    ]
+    // X4 批 5：职责三句由 `sequenceStatement`（order 类）出句，判定「触发 → 动作 → 约束」的先后
+    const body = opText('sequenceStatement', {
+      text: [
+        `触发：${h.seatDesc}`,
+        `动作：对${a.objects.join('与')}做${a.scope}${a.verb}，逐条给出${a.emit.join('与')}，${subject}写回 ${landingText}。`,
+        `约束：只${allow}，${forbids}。`,
+      ].join('\n'),
+      steps: ['触发：', '动作：', '约束：'],
+    })
+    return [h2('职责'), raw(body.split('\n')), blank()]
   },
 
   must(M: ModelView, shared: SharedView, h: Helpers) {
@@ -560,14 +563,16 @@ export const sections = {
       // 不在 BLOCK_SECTIONS：返回行数组，由适配层包 raw
       return [...text.split('\n'), '']
     }
-    const out = ['## 冲突裁决', `- 优先级：${M.conflict.order.map((r) => M.conflict.rankLabels[r]).join(' > ')}。`]
+    // X4 批 5：优先级链与裁决句由 `sequenceStatement`（order 类）出句
+    const ranks = M.conflict.order.map((r) => M.conflict.rankLabels[r])
+    const lines = [`- 优先级：${ranks.join(' > ')}。`]
     for (const c of M.conflict.decision.cases) {
       if (!c.result) continue
       const p = M.conflict.phrases[c.result]
-      out.push(`- ${p.label}：${p.direction}判断与本席冲突时${p.verb}，并写明${h.recLabel(p.mustCarry.record)}。`)
+      lines.push(`- ${p.label}：${p.direction}判断与本席冲突时${p.verb}，并写明${h.recLabel(p.mustCarry.record)}。`)
     }
-    out.push('')
-    return out
+    const body = opText('sequenceStatement', { text: lines.join('\n'), steps: ranks })
+    return ['## 冲突裁决', ...body.split('\n'), '']
   },
 
   checklist(M: ModelView, shared: SharedView, h: Helpers) {

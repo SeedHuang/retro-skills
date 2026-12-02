@@ -712,6 +712,30 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     },
     render: (o) => String(o.text ?? ''),
   },
+  // ── X3 申请 + X4 批 5：`order`（时序）类首个算子 —— 职责与冲突的「先后」陈述 ──
+  sequenceStatement: {
+    id: 'sequenceStatement', kind: 'judge', domain: 'record', form: 'sequenceStatement', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'order',
+    args: {
+      text: { type: 'string', required: true },
+      steps: { type: 'string[]', required: true },
+    },
+    // 判「各步骤是否按声明先后出现在陈述里」：位置必须严格递增
+    judge: (_v, a) => {
+      const steps = (a.steps as string[]) ?? []
+      const text = String(a.text ?? '')
+      if (steps.length === 0) return false
+      let cursor = -1
+      for (const s of steps) {
+        const i = text.indexOf(s, cursor + 1)
+        if (i <= cursor) return false
+        cursor = i
+      }
+      return true
+    },
+    render: (o) => String(o.text ?? ''),
+  },
   // ── frontmatter 段（P4 第一段）：三个取值算子，值全部来自模型字段或已有派生 ──
   fieldValue: {
     id: 'fieldValue', kind: 'text', domain: 'record', form: 'fieldValue', context: 'record',

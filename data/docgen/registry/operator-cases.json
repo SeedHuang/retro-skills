@@ -1423,6 +1423,42 @@
       }
     ]
   },
+  "sequenceStatement": {
+    "fingerprint": "sha256:415564c7c455cdcb",
+    "cases": [
+      {
+        "value": null,
+        "args": {
+          "text": "触发：A\n动作：B\n约束：C",
+          "steps": [
+            "触发：",
+            "动作：",
+            "约束："
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "动作：B\n触发：A",
+          "steps": [
+            "触发：",
+            "动作："
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "A",
+          "steps": []
+        },
+        "expect": false
+      }
+    ]
+  },
   "allOf": {
     "fingerprint": "sha256:a85e5650b74709cc",
     "cases": [
