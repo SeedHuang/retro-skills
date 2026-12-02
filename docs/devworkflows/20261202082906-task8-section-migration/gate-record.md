@@ -51,6 +51,55 @@ coverage-matrix ok（18 席 / 5 条 rule；legacy 段 90 格；加粗行 90；un
 
 `tmp/hashes/task0-before.json` 与 `tmp/hashes/task0-after.json`（19 份，`output/agents/*.md` 18 + `output/rules/*.md` 1）逐条比对：`same: true files: 19`。
 
+## 5 算子清单与存放位置（验收用）
+
+> 取数时间：2026-12-02；判据来源 `src/docgen/models/shared/operators.ts` 与 `output/registry/index.json`。
+
+### 5.1 总量
+
+| 维度 | 数量 | 取数 |
+|---|---|---|
+| 算子总数 | **65** | `node scripts/common/tools/registry-index.mjs --check` 首行 `index ok（3 个家族 / 86 条）`；operator 家族 65 条 |
+| 判定类（`kind: 'judge'`） | 42 | `node -e "…OPERATORS…"` → `kind {"judge":42,"text":23}` |
+| 文本类（`kind: 'text'`） | 23 | 同上 |
+| 族归属 | rule 18 / agent 42 / both 5 | 同上 → `family {"both":5,"rule":18,"agent":42}` |
+
+### 5.2 基础算子（原语）与复合算子
+
+| 类 | 数量 | 说明 |
+|---|---|---|
+| 基础原语（八类初判） | **37** | 42 个判定算子 − 4 个组合 − 1 个多职责特例；八类为比较 / 区间 / 集合 / 存在 / 计数 / 枚举 / 时序 / 范围 |
+| 组合算子 | **4** | `allOf` / `anyOf` / `oneOf` / `not` |
+| 待处置（多职责或条件耦合） | **1** | `notForbiddenCommand`（六个参数，PRD P-5 E2 要求拆分） |
+| 区间 / 时序 / 通用范围 | **0 / 0 / 0** | 整类缺失，见 PRD P-4 |
+
+> 说明：`primitive` 字段与分组尚未落地（PRD §10 第 7 条），上表「八类初判」是按算子名与语义手工归类；spec 签收后改由 `output/registry/operator-audit.json` 机器统计，手工表作废。
+
+### 5.3 文本类算子的承载物（初判）
+
+| 承载物 | 数量 | 处置 |
+|---|---|---|
+| 承载逻辑（需重写） | 17 | 输出的是禁令 / 条件 / 过程，进 PRD X4 |
+| 名词类（可保留） | 6 | `toolsList` / `outputsItems` / `ruleTitle` / `ruleGlossBlock` / `ruleMetaBlock` / `fieldValue`（需限名词字段） |
+
+### 5.4 本批新增的算子
+
+| 批次 | 新增 | 状态 |
+|---|---|---|
+| Task 0（接线批） | 0 | 只改段函数与度量，不动算子表 |
+| Task 1（`boundary` 迁移） | **1**：`boundaryText` | 按 PRD Q1「删段」裁定**待回滚**；回滚后本批净新增 **0** |
+
+### 5.5 存放位置与查看方式
+
+| 要看什么 | 位置 / 命令 |
+|---|---|
+| 算子定义（唯一源） | `src/docgen/models/shared/operators.ts`（`RULE_TABLE` + `AGENT_TABLE` + `PILOT_TABLE` + `COMPOSE_TABLE` → 合并为 `OPERATORS`） |
+| 索引（可读清单） | `output/registry/index.json` 的 `families.operator.entries`（65 条） |
+| 索引重建 / 校验 | `npm run index:write` / `npm run index:check` |
+| 结构门（参数与登记） | `node scripts/common/checks/check-doc-nodes.mjs` |
+| 冻结夹具（判定算子案例） | `data/docgen/registry/operator-cases.json`；`npm run ops:freeze`（`42 个判定算子`） |
+| 审计视图（待建） | `output/registry/operator-audit.json`（PRD §10 第 4 条；spec 落地前不存在） |
+
 ## 6 Task 1：`boundary` 段（9 席 / 18 句 / 0 加粗）
 
 ### 6.1 §2.5.4 三步判定
@@ -83,7 +132,7 @@ coverage-matrix ok（18 席 / 5 条 rule；legacy 段 90 格；加粗行 90；un
 | 全量门 | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出 |
 | 词表 | `_shared.json` 的 `vocab.sectionTitles` 增 `边界`（否则 `section.props.title` 报 `BAD_ARG`） |
 
-## 5 已知事项（未在本批处置）
+## 7 已知事项（未在本批处置）
 
 | # | 事项 | 影响 | 去向 |
 |---|---|---|---|
