@@ -485,6 +485,12 @@ export const sections = {
   },
 
   duty(M: ModelView, shared: SharedView, h: Helpers) {
+    const tree = M.sections?.duty
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never)
+      // `duty` 属 BLOCK_SECTIONS：树分支返回 Block[]（与 never 同形）
+      return [raw(text.split('\n')), blank()]
+    }
     const a = M.duty.action
     const subject = typeof a.landingSubject === 'string' ? a.landingSubject : a.emit[a.landingSubject.index]
     // 有 outputs 时按 artifact 列表；无 outputs 时走 landingOf（file = 真写盘，ledger = 只记入账本）
@@ -505,6 +511,11 @@ export const sections = {
   },
 
   must(M: ModelView, shared: SharedView, h: Helpers) {
+    const tree = M.sections?.must
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never)
+      return [raw(text.split('\n')), blank()]
+    }
     if (!M.must?.length) return []
     const blocks = [h2('一定会'), notes(`时机：${h.timingText}。`)]
     for (const g of M.globalRules) blocks.push(notes(g.text))
@@ -536,6 +547,12 @@ export const sections = {
   },
 
   conflict(M: ModelView, shared: SharedView, h: Helpers) {
+    const tree = M.sections?.conflict
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never)
+      // 不在 BLOCK_SECTIONS：返回行数组，由适配层包 raw
+      return [...text.split('\n'), '']
+    }
     const out = ['## 冲突裁决', `- 优先级：${M.conflict.order.map((r) => M.conflict.rankLabels[r]).join(' > ')}。`]
     for (const c of M.conflict.decision.cases) {
       if (!c.result) continue
@@ -583,6 +600,11 @@ export const sections = {
   },
 
   permissions(M: ModelView, shared: SharedView, h: Helpers) {
+    const tree = M.sections?.permissions
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never)
+      return [...text.split('\n'), '']
+    }
     const pm = M.permissions
     // 事实归属（2026-11-12）：允许写什么、允许跑什么只在「权限」段展开；边界段只给指针。
     const meta = SEAT_TABLE[M.seat.id] ?? {}
@@ -602,8 +624,13 @@ export const sections = {
     return ['## 权限', ...out]
   },
 
-  ban(M: ModelView) {
+  ban(M: ModelView, shared: SharedView) {
     if (M.boundary?.kind !== 'policy') return []
+    const tree = M.sections?.ban
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never)
+      return [...text.split('\n'), '']
+    }
     return ['## 禁止事项', renderBan(M.seat.id, M), '']
   },
 
@@ -624,9 +651,14 @@ export const sections = {
     out.push(renderAftermath(M.seat.id, M), '')
     return out
   },
-  boundary(M: ModelView) {
+  boundary(M: ModelView, shared: SharedView) {
     const b = M.boundary || {}
     if (b.kind === 'policy') return []
+    const tree = M.sections?.boundary
+    if (tree) {
+      const text = sectionOf(M as never, shared as never, tree as never)
+      return [...text.split('\n'), '']
+    }
     const body =
       b.kind === 'literal' ? b.text
       : b.kind === 'default' ? DEFAULT_BOUNDARY

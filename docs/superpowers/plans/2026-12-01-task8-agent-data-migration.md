@@ -67,7 +67,7 @@
 1. **Step 1 判定表**：逐句列出该段产物语句 → 语义原语 → 参数覆盖 → 组合覆盖 → 结论（复用 / 新增 / 改文案）四列填满。
 2. **Step 2 写数据**：只写 `data/docgen/models/agents/jsons/*/index.json` 的 `sections.<段名>`；补算子才改 `src/docgen/models/shared/operators.ts` 与 `data/docgen/registry/operator-cases.json`。
 3. **Step 3 先取证再生成**：`Get-ChildItem output/agents,output/rules -Filter *.md | Get-FileHash -Algorithm SHA256 > tmp/hashes/<段>-before.txt` → `npm run agents:generate` → 再取一份 → `Compare-Object` 必须为空。
-4. **Step 4 记账再跑门**：在 `docs/devworkflows/2026-12-02-task8-section-migration/gate-record.md` 写入本段范围、改动席 id（逐席整词）、基线变更理由 → `npm run agents:baseline:update`（仅本段改动席）→ `npm run check` 末行 `check 全部通过`。
+4. **Step 4 记账再跑门**：在 `docs/devworkflows/20261202082906-task8-section-migration/gate-record.md` 写入本段范围、改动席 id（逐席整词）、基线变更理由 → `npm run agents:baseline:update`（仅本段改动席）→ `npm run check` 末行 `check 全部通过`。
 5. **Step 5 覆盖复测**：`node scripts/common/tools/coverage-matrix.mjs`，该段 `rendered` 格 `legacy` = 0 且 `tree` 格 `consumed = yes`。
 6. **Step 6 Commit**：`git add data/docgen/models/agents/jsons src/docgen/models/agents/render/sections.ts src/docgen/models/shared data/docgen/registry docs/devworkflows` → `<type>(<scope>): migrate <段> section to node tree`。
 
@@ -88,7 +88,7 @@ Consumes: 无
   - `conflict` / `permissions` / `ban` / `boundary` 不在 → 返回 `[...text.split('\n'), '']`。
   - 树分支所需的 helpers 按段传（`extra`），不得把文案写进 `extra` 之外。
 - [ ] **Step 3 度量口径**：`coverage-matrix.mjs` 的 `statsOfSection` 增 `rendered`（`trim().length > 0`）与 `consumed`：有树时做「删树对照渲染」——把 `{ ...M, sections: { ...M.sections } }` 删掉该段键，重建 helpers 后调同一段函数，**两次文本不同 = `yes`，相同 = `no`**；无树为 `'—'`。`totals` 只在 `rendered` 时累加 `legacy` / `tree`。CLI 汇总行同时打印 `unconsumed` 计数。
-- [ ] **Step 4 绿测**：把 Step 1 的临时树再放一次，矩阵应报 `consumed=no` 且汇总行 `unconsumed ≥ 1`；删除临时树后 `unconsumed=0`、`legacy` 仍为 108。
+- [ ] **Step 4 绿测**：真实数据上 `rendered` 的已迁段 `consumed=yes`、汇总行 `unconsumed=0`（实测 108 → 90 legacy 格，差值 = `ban` / `boundary` 的 18 个空段格）；`consumedOf` 的两种对照（读树 `yes` / 忽略树 `no`）由 `coverage-matrix.test.mjs` 单测覆盖——接线后不能再用「放一棵死树看 `no`」，因为接线本身会让那棵树被消费。
 - [ ] **Step 5 产物不变**：按 Task 模板 Step 3 的哈希前后比对，19 份全等；`npm run check` 末行 `check 全部通过`。
 - [ ] **Step 6 Commit**：`feat(render): route six legacy sections through node trees`。
 
@@ -170,7 +170,7 @@ Consumes: Task 6
 
 **Files:**
 - Modify: `scripts/check-all.mjs`（expressiveness 由 `--report` 改为 `--check`）
-- Modify: `docs/devworkflows/2026-12-02-task8-section-migration/gate-record.md`
+- Modify: `docs/devworkflows/20261202082906-task8-section-migration/gate-record.md`
 
 - [ ] **Step 1 切阻断**：改前先贴当前四计数全 0 的输出行作「切前基线」；`scripts/check-all.mjs` 里把 expressiveness 参数改为 `--check`。
 - [ ] **Step 2 红/绿各一次**：注入一条无归属句（临时改归属表或产物），确认 `--check` exit 1 且首条 finding 是 `UNATTRIBUTED_SENTENCE`；复原后 exit 0。
@@ -212,6 +212,7 @@ Task 0 → Task 1 → Task 2 → Task 3 → Task 4 → Task 5 → Task 6 → Tas
 | V-3a | 产物不变批次：19 份产物哈希前后全等 | `Compare-Object` 于 `tmp/hashes/<段>-before.txt` / `-after.txt` |
 | V-3b | 必须改文案批次：差异逐行写明并单独重签 | `git diff output/agents output/rules` 贴进 gate-record + 该批 `agents:baseline:update` |
 | V-4 | 全量绿 | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出 |
-| V-5 | 台账齐 | `docs/devworkflows/2026-12-02-task8-section-migration/gate-record.md` 含每段范围、判定表结论、基线变更说明、哈希比对输出 |
+| V-5 | 台账齐 | `docs/devworkflows/20261202082906-task8-section-migration/gate-record.md` 含每段范围、判定表结论、基线变更说明、哈希比对输出 |
 
 > `map` / `size` / `coverage` 三条子命令在本 plan 记 n/a：无附录 A（无 S# 阶段映射）、无议会轮数、无独立 testcase 文件；`deps` 可跑。
+
