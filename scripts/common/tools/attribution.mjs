@@ -1,9 +1,8 @@
-// 归属表生成器（spec §7.3）：逐段渲染 → 每句带 origin，供 L3 覆盖门做「产物逐句反向归属」。
+// 归属表生成器（spec §5.2 / §7.3）：逐段渲染 → 每句带 origin / span / carriers，供 L3 与句级审计核。
 // 只产出归属表，不碰产物；产物由 `agents:generate` / `rules:generate` 负责。
-// 归属粒度 = 段（`sections.<段名>`）：走与产物同一条段函数（`kind.sections`）+ 同一 `renderBlocks`，
-// 不再自建第二套渲染——自建会把「段函数传入的 helpers（清单表、条目列表等）」漏掉，
-// 使产物 80% 的句子被判「未归属」，缺口清单失真。
-// 更细的算子级归属随数据迁移逐批下沉。
+// 归属粒度 = 算子：段函数走与产物同一条路径（`kind.sections` + `renderBlocks`），
+// 渲染期用 `collectOpTexts` 收集每个 op 节点的文本，再按字符区间回切句子（spec §4.3）。
+// 段内没有节点树（legacy 段）时 carriers 为空 —— 这正是「无承载者」要暴露的缺口，不静默补源。
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { renderBlocks } from '@seedhuang/retro-skills-utils/markdown'
@@ -12,17 +11,57 @@ import { kind as ruleKind } from '../../../src/docgen/models/rules/kind.ts'
 import { listIds, loadModel, loadShared } from '../../../src/docgen/infra/load.ts'
 import { detect } from '../../../src/docgen/infra/types.ts'
 import { listSeats } from '../../../src/docgen/models/agents/source.ts'
+import { collectOpTexts } from '../../../src/docgen/models/shared/walk.ts'
 import { ARTIFACTS_DIR_NAME } from '../../../src/layout.ts'
 import { REPO } from '../lib/repo-root.mjs'
-import { splitSentences } from '../checks/check-expressiveness.mjs'
 
-/** 归属表：`{ "<产物相对路径>": [{ sentence, origin }] }` */
+/**
+ * 断句并给区间：断句口径与 `check-expressiveness.splitSentences` 相同（`[。！？\n]`，空串与单字不算），
+ * `[start, end)` 是句子在整段文本中的区间（不含句末标点）。
+ */
+export function sentencesWithSpan(text) {
+  const out = []
+  let offset = 0
+  for (const chunk of String(text ?? '').split(/(?<=[。！？\n])/)) {
+    const lead = chunk.length - chunk.trimStart().length
+    const sentence = chunk.trim().replace(/[。！？\n]+$/, '').trim()
+    if (sentence.length >= 2) {
+      const start = offset + lead
+      out.push({ sentence, start, end: start + sentence.length })
+    }
+    offset += chunk.length
+  }
+  return out
+}
+
+/** 在整段文本里按出现顺序定位算子文本；找不到的算子不产生 carrier（只记缺口，不猜区间） */
+export function carrierSpans(text, leaves) {
+  const spans = []
+  let cursor = 0
+  for (const leaf of leaves) {
+    const t = leaf.text
+    if (!t) continue
+    let i = text.indexOf(t, cursor)
+    if (i < 0) i = text.indexOf(t)
+    if (i < 0) continue
+    spans.push({ op: leaf.op, span: [i, i + t.length] })
+    cursor = i + t.length
+  }
+  return spans
+}
+
+/** 单段 → 句子行：`{ sentence, origin, span, carriers }`；一句可有多个承载者（spec §1.2 T-2） */
+export function rowsOf(text, leaves, fallbackOrigin) {
+  const spans = carrierSpans(text, leaves)
+  return sentencesWithSpan(text).map(({ sentence, start, end }) => {
+    const carriers = spans.filter((s) => s.span[1] > start && s.span[0] < end)
+    return { sentence, origin: carriers[0]?.op ?? fallbackOrigin, span: [start, end], carriers }
+  })
+}
+
+/** 归属表：`{ "<产物相对路径>": [{ sentence, origin, span, carriers }] }` */
 export function buildAttribution() {
   const table = {}
-  const push = (rows, text, origin) => {
-    if (typeof text !== 'string') return
-    for (const s of splitSentences(text)) rows.push({ sentence: s, origin })
-  }
   for (const seat of listSeats()) {
     const M = loadModel(agentKind, seat)
     const shared = loadShared(agentKind)
@@ -30,7 +69,12 @@ export function buildAttribution() {
     const { type } = detect(agentKind, M)
     const rows = []
     for (const name of agentKind.layout(type)) {
-      push(rows, renderBlocks(agentKind.sections[name](M, shared, h)), `sections.${name}`)
+      const leaves = []
+      const text = collectOpTexts(
+        () => renderBlocks(agentKind.sections[name](M, shared, h)),
+        (op, origin, t) => { if (t !== '') leaves.push({ op, origin, text: t }) },
+      )
+      rows.push(...rowsOf(text, leaves, `sections.${name}`))
     }
     table[`${ARTIFACTS_DIR_NAME}/agents/${seat}.md`] = rows
   }
@@ -38,7 +82,12 @@ export function buildAttribution() {
     const M = loadModel(ruleKind, id)
     const rows = []
     for (const name of ruleKind.layout('RuleModel')) {
-      push(rows, renderBlocks(ruleKind.sections[name](M)), `sections.${name}`)
+      const leaves = []
+      const text = collectOpTexts(
+        () => renderBlocks(ruleKind.sections[name](M)),
+        (op, origin, t) => { if (t !== '') leaves.push({ op, origin, text: t }) },
+      )
+      rows.push(...rowsOf(text, leaves, `sections.${name}`))
     }
     table[`${ARTIFACTS_DIR_NAME}/rules/${id}.md`] = rows
   }
@@ -56,5 +105,6 @@ if (process.argv[1] && process.argv[1].endsWith('attribution.mjs')) {
   const p = writeAttribution()
   const t = JSON.parse((await import('node:fs')).readFileSync(p, 'utf8'))
   const n = Object.values(t).reduce((a, rows) => a + rows.length, 0)
-  console.log(`attribution ok（${Object.keys(t).length} 份产物 / ${n} 句；已写入 ${p}）`)
+  const withCarrier = Object.values(t).reduce((a, rows) => a + rows.filter((r) => r.carriers.length > 0).length, 0)
+  console.log(`attribution ok（${Object.keys(t).length} 份产物 / ${n} 句 / ${withCarrier} 句有承载者；已写入 ${p}）`)
 }

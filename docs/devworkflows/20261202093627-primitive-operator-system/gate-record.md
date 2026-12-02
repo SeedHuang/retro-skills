@@ -13,6 +13,7 @@
 | ② | Task 0：`boundaryText` 回滚；产物差异仅 9 席「边界」段；基线已重签 | `npm run agents:baseline:update` 首行 `update-baseline: 写入 18 席`；`tmp/hashes/task0r-before.txt` vs `task0r-after.txt` changed=9 | 主 agent | 审计 | 待签 |
 | ③@Task0 | Task 0：全量门 + 五计数复位 | `npm run check` 末行 `check 全部通过`；`node scripts/common/checks/check-expressiveness.mjs` 五计数全 0 | 主 agent | 审计 | 待签 |
 | ③@Task1 | Task 1：算子元数据 64/64 + 扫描器自证；产物零变化 | `node scripts/common/tools/operator-audit.mjs` 首行 `operators 64/64`；`tmp/hashes/task1-after.txt` vs `task0r-after.txt` changed=0 | 主 agent | 审计 | 待签 |
+| ③@Task2 | Task 2：归属下沉到算子级；五计数与 consumed 不误红 | `node scripts/common/tools/sentence-audit.mjs` 首行 `sentences 1320/1320 files 19/19`；`check-expressiveness` 五计数全 0；`coverage-matrix` 仍 `legacy 段 81 格 / unconsumed 0` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -72,5 +73,30 @@
 | 检索 | `--search 写权限` → `matched 1` |
 | 单测 | `node --test scripts/common/tools/operator-audit.test.mjs` → `pass 9 / fail 0` |
 | 产物零变化 | `tmp/hashes/task1-after.txt` 与 `task0r-after.txt` 逐条比对 changed=0 |
+
+## 3 Task 2：归属下沉与产物扫描（对应 X0）
+
+### 3.1 代码
+
+| 文件 | 改动 |
+|---|---|
+| `src/docgen/models/shared/walk.ts` | `parts` 由 `string[]` 改为 `[{ text, origin, start, end }]` 并累计偏移；新增 `collectOpTexts`（同步作用域观察器，只记录 op 文本，不改渲染路径） |
+| `scripts/common/tools/attribution.mjs` | 渲染期收集 op 文本 → 按字符区间回切句子，行内写 `span` 与 `carriers[]`；断句口径与 `splitSentences` 逐字一致 |
+| `scripts/common/tools/sentence-audit.mjs` | 新增：逐句判 `unattributed` / `logic-by-text` / `primitiveUnresolved`；首行自证、`--check` 末行两计数、`>200` 按 F-9 报红 |
+| `scripts/common/tools/sentence-audit.test.mjs` | 新增 5 条单测（多承载 / 无承载 / 逻辑由文字 / judge 缺 primitive / 缺归属文件） |
+
+### 3.2 实测
+
+| 判据 | 实测 |
+|---|---|
+| 产物扫描自证 | `sentences 1320/1320 files 19/19` |
+| 归属表 | `attribution ok（23 份产物 / 1349 句 / 751 句有承载者）` |
+| 五计数回归（spec §5.2） | `UNMAPPED_STRUCTURE=0 OPERATOR_UNJUDGED=0 UNATTRIBUTED_SENTENCE=0 STALE_ATTRIBUTION=0 ATTRIBUTION_MISSING=0`（与改前逐键相等） |
+| `consumed` 回归 | `coverage-matrix ok（18 席 / 5 条 rule；legacy 段 81 格；加粗行 90；unconsumed 0）`（与改前相等） |
+| 句侧缺口（X4 前的真实值） | `--check` 末行 `unattributed=598 logic-by-text=359`；`logic-by-text > 200` 触发 F-9「按段拆子批」退出码 1 |
+| 单测 | `node --test scripts/common/tools/sentence-audit.test.mjs` → `pass 5 / fail 0` |
+
+> 说明：531 句来自 5 个 legacy 段（duty / must / conflict / permissions / ban）无节点树，`carriers` 为空即按 spec §8 F-4 记 `unattributed`，不静默补源；`logic-by-text=359` 是 X4 重写前的真实存量，门 6 / 门 11 在 Task 4 会据此保持红（不得降判据）。
+
 
 

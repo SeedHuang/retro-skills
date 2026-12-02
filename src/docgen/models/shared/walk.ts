@@ -13,6 +13,9 @@ export interface VisitResult {
   findings: string[]
 }
 
+/** 段内文本片段：`origin` 为该片段的节点路径（归属下沉用），`[start, end)` 是在整段文本中的区间 */
+export interface WalkPart { text: string; origin: string; start: number; end: number }
+
 export interface WalkCtx {
   knownOp: (id: string) => boolean
   /** 取算子 args schema（op 节点的参数校验用） */
@@ -31,6 +34,22 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const isOpNode = (v: unknown): v is { op: string; args?: Record<string, unknown> } =>
   isObj(v) && typeof v.op === 'string' && v.op !== ''
 const refsOf = (ctx: WalkCtx): RefCtx => ({ ...(ctx.refs ?? {}), knownOp: ctx.knownOp, opSchema: ctx.opSchema })
+
+/**
+ * 算子级归属采集器（spec §5.2）：渲染期间把每个 op 节点出的文本交给回调。
+ * 只做观察，不改渲染路径；按同步作用域生效，渲染结束即恢复（attribution 专用）。
+ */
+let opTextSink: ((op: string, origin: string, text: string) => void) | null = null
+export function collectOpTexts<T>(fn: () => T, sink: (op: string, origin: string, text: string) => void): T {
+  const prev = opTextSink
+  opTextSink = sink
+  try {
+    return fn()
+  } finally {
+    opTextSink = prev
+  }
+}
+
 const kindOf = (n: DocNode): 'layout' | 'op' | 'both' | 'none' => {
   const hasL = isObj(n) && 'layout' in n
   const hasO = isObj(n) && 'op' in n
@@ -140,6 +159,7 @@ export function visit(node: DocNode, ctx: WalkCtx, path = '$', depth = 1): Visit
   } else if (typeof spec.judge === 'function' && ctx.input) {
     verdict = spec.judge(resolveValue(args, ctx.input), args as never, ctx.input)
   }
+  opTextSink?.(op, path, text)
   return { text, verdict, origin: path, findings }
 }
 
@@ -147,13 +167,17 @@ export function walk(
   nodes: DocNode[],
   ctx: WalkCtx,
   path = '$',
-): { text: string; parts: string[]; findings: string[] } {
+): { text: string; parts: WalkPart[]; findings: string[] } {
   const findings: string[] = []
-  const parts: string[] = []
+  const parts: WalkPart[] = []
+  let text = ''
   nodes.forEach((n, i) => {
     const r = visit(n, ctx, `${path}[${i}]`)
     findings.push(...r.findings)
-    if (r.text !== '') parts.push(r.text)
+    if (r.text !== '') {
+      parts.push({ text: r.text, origin: r.origin, start: text.length, end: text.length + r.text.length })
+      text += r.text
+    }
   })
-  return { text: parts.join(''), parts, findings }
+  return { text, parts, findings }
 }
