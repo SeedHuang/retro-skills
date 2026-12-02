@@ -95,14 +95,33 @@ export function loadTerms(root = REPO) {
   return terms.length === 0 ? null : terms
 }
 
-function main() {
-  const files = loadSkillFiles(REPO)
+/** 参数解析（M0）：`--root <dir>` 缺省仓库根；技能正文与术语表都按 `root` 解析 */
+export function parseArgs(argv = []) {
+  const out = { root: REPO }
+  for (let i = 0; i < argv.length; i += 1) {
+    const name = argv[i]
+    if (name !== '--root') continue
+    const value = argv[i + 1]
+    if (value === undefined || value.startsWith('--')) {
+      const e = new Error(`${name} 缺值`)
+      e.exitCode = 2
+      throw e
+    }
+    out.root = value
+    i += 1
+  }
+  return out
+}
+
+function main(argv = process.argv.slice(2)) {
+  const { root } = parseArgs(argv)
+  const files = loadSkillFiles(root)
   const count = Object.keys(files).length
   if (count === 0) {
     console.error('check-skill-single-source 扫描 0 个技能文件（判据失能）')
     return 1
   }
-  const terms = loadTerms(REPO)
+  const terms = loadTerms(root)
   const findings = scanSkills(files, terms === null ? {} : { terms })
   if (findings.length > 0) {
     for (const f of findings) console.error(f)
@@ -114,5 +133,10 @@ function main() {
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = main()
+  try {
+    process.exitCode = main()
+  } catch (e) {
+    console.error(String(e.message ?? e))
+    process.exitCode = e.exitCode ?? 1
+  }
 }

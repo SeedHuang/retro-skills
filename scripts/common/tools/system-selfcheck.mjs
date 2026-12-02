@@ -156,12 +156,26 @@ export function runTable(table, root = REPO) {
   throw new Error(`UnsupportedTable：${table}（可用：${TABLES.join(' / ')}）`)
 }
 
-function main() {
-  const argv = process.argv.slice(2)
-  const ti = argv.indexOf('--table')
-  const table = ti >= 0 ? argv[ti + 1] : null
-  const ri = argv.indexOf('--root')
-  const root = ri >= 0 ? argv[ri + 1] : REPO
+/** 参数解析（M0）：`--table <name>` 必填，`--root <dir>` 缺省仓库根；产物判据（`output/agents|rules`）与豁免都按 `root` 解析 */
+export function parseArgs(argv = []) {
+  const out = { table: null, root: REPO }
+  for (let i = 0; i < argv.length; i += 1) {
+    const name = argv[i]
+    if (name !== '--table' && name !== '--root') continue
+    const value = argv[i + 1]
+    if (value === undefined || value.startsWith('--')) {
+      const e = new Error(`${name} 缺值`)
+      e.exitCode = 2
+      throw e
+    }
+    out[name.slice(2)] = value
+    i += 1
+  }
+  return out
+}
+
+function main(argv = process.argv.slice(2)) {
+  const { table, root } = parseArgs(argv)
   if (!table) {
     console.error(`缺 --table（可用：${TABLES.join(' / ')}）`)
     return 2
@@ -183,5 +197,10 @@ function main() {
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = main()
+  try {
+    process.exitCode = main()
+  } catch (e) {
+    console.error(String(e.message ?? e))
+    process.exitCode = e.exitCode ?? 1
+  }
 }

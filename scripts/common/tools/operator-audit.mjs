@@ -2,9 +2,9 @@
 // 枚举 `OPERATORS`（禁止白名单），由元数据推导 group / primitive / entry / carries / jobSplit 五类判据；
 // 首行自报 `operators <scanned>/<total>`，两数不等或扫 0 条即判据失能（exit 1），不得报绿。
 //
-// 用法：`node scripts/common/tools/operator-audit.mjs [--root <dir>] [--group <g>] [--primitive <p>] [--search <kw>]`
+// 用法：`node scripts/common/tools/operator-audit.mjs [--root <dir>] [--ops <fixture.json>] [--group <g>] [--primitive <p>] [--search <kw>]`
 // 产出：`<root>/output/registry/operator-audit.json`。
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
@@ -120,18 +120,44 @@ const haystack = (r) =>
   [r.id, r.group, r.primitive, r.carries, r.carriesWhat, r.nounSource, ...(r.judgedBy ?? []), r.entry]
     .filter(Boolean).join(' ')
 
-function main() {
-  const argv = process.argv.slice(2)
+/**
+ * 注入算子表（M0）：读 `--ops <fixture>` 指向的 JSON（`{ id: spec }` 或 `{ operators: { id: spec } }`）。
+ * 缺文件 / 解析失败 / 非对象一律抛错（退出码 2），不静默回退到真实表。
+ */
+export function loadOpsFile(file) {
+  if (!file) {
+    const e = new Error('--ops 缺值')
+    e.exitCode = 2
+    throw e
+  }
+  if (!existsSync(file)) {
+    const e = new Error(`--ops 指向的夹具不存在：${file}`)
+    e.exitCode = 2
+    throw e
+  }
+  const json = JSON.parse(readFileSync(file, 'utf8'))
+  const ops = json?.operators ?? json
+  if (!ops || typeof ops !== 'object' || Array.isArray(ops)) {
+    const e = new Error(`--ops 夹具须为对象（{ id: spec } 或 { operators: {…} }）：${file}`)
+    e.exitCode = 2
+    throw e
+  }
+  return ops
+}
+
+function main(argv = process.argv.slice(2)) {
   const ri = argv.indexOf('--root')
   const root = ri >= 0 ? argv[ri + 1] : REPO
   const gi = argv.indexOf('--group')
   const pi = argv.indexOf('--primitive')
   const si = argv.indexOf('--search')
+  const oi = argv.indexOf('--ops')
   const group = gi >= 0 ? argv[gi + 1] : null
   const primitive = pi >= 0 ? argv[pi + 1] : null
   const search = si >= 0 ? argv[si + 1] : null
+  const ops = oi >= 0 ? loadOpsFile(argv[oi + 1]) : OPERATORS
 
-  const out = auditOperators(OPERATORS, { waivers: loadWaivers(root) })
+  const out = auditOperators(ops, { waivers: loadWaivers(root) })
   if (out.scanned === 0 || out.total !== out.scanned) {
     console.error(`operator-audit 判据失能：扫描 ${out.scanned} 条 / 登记 ${out.total} 条`)
     return 1
@@ -152,5 +178,10 @@ function main() {
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = main()
+  try {
+    process.exitCode = main()
+  } catch (e) {
+    console.error(String(e.message ?? e))
+    process.exitCode = e.exitCode ?? 1
+  }
 }

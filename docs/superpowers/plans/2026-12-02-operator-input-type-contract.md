@@ -41,10 +41,11 @@ B0（基线载体）
 
 ## 3 M0 —— 四个脚本注入能力
 
-- [ ] `check-waivers.mjs`：`--root` / `--findings` / `--run`
-- [ ] `operator-audit.mjs`：`main()` 支持 `--ops <fixture>`（`auditOperators(ops)` 已可注入）
-- [ ] `system-selfcheck.mjs`：`--root` 下 `output/` 判据
-- [ ] `check-skill-single-source.mjs`：`--root`
+- [x] `check-waivers.mjs`：`--root` / `--findings` / `--run`
+- [x] `operator-audit.mjs`：`main()` 支持 `--ops <fixture>`（`auditOperators(ops)` 已可注入）
+- [x] `system-selfcheck.mjs`：`--root` 下 `output/` 判据
+- [x] `check-skill-single-source.mjs`：`--root`
+- 实跑（2026-12-03）：四条参数单测入既有 test 文件（`parseArgs` / `loadOpsFile`，缺值一律 exit 2）；副本根 `--root` 三脚本均 ok；`--ops` 夹具输出 `operators 2/2`、`verdicts ok=1 red=1`；`npm run check` → 全部通过；产物 hash diff 0、`_baseline.json` diff 0
 - 完成判据：四脚本在副本根可跑、主干行为不变
 - 验证：`node scripts/common/checks/check-waivers.mjs --root <tmp>`；`node scripts/common/tools/operator-audit.mjs --ops <fixture>`；`node scripts/common/checks/check-skill-single-source.mjs --root <tmp>`
 - 风险：参数解析误吞 → 每个脚本补 1 条参数单测

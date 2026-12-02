@@ -77,16 +77,43 @@ export function loadWaivers(root = REPO) {
   return Array.isArray(json) ? json : (json?.waivers ?? [])
 }
 
-function main() {
-  const waivers = loadWaivers(REPO)
+/**
+ * 参数解析（M0）：`--root <dir>` / `--findings <file>` / `--run <id>`。
+ * `--findings` / `--run` 是 P4 `WAIVER_ORPHAN` 的读入位；本步只做解析与清单存在性校验，
+ * 孤儿判定（`(code,file)` 差集）在 P4 落地。
+ */
+export function parseArgs(argv = []) {
+  const out = { root: REPO, findings: null, run: null }
+  for (let i = 0; i < argv.length; i += 1) {
+    const name = argv[i]
+    if (!['--root', '--findings', '--run'].includes(name)) continue
+    const value = argv[i + 1]
+    if (value === undefined || value.startsWith('--')) {
+      const e = new Error(`${name} 缺值`)
+      e.exitCode = 2
+      throw e
+    }
+    out[name.slice(2)] = value
+    i += 1
+  }
+  return out
+}
+
+export function main(argv = process.argv.slice(2)) {
+  const { root, findings } = parseArgs(argv)
+  if (findings !== null && !existsSync(findings)) {
+    console.error(`check-waivers fail：--findings 指向的清单不存在（${findings}）；孤儿对账必须读同轮写出的清单`)
+    return 1
+  }
+  const waivers = loadWaivers(root)
   if (waivers === null) {
     console.error(`check-waivers fail：缺 ${WAIVERS_PATH}（豁免通道必须有登记文件，不许静默缺省）`)
     return 1
   }
-  const findings = scanWaivers(waivers)
-  if (findings.length > 0) {
-    for (const f of findings) console.error(f)
-    console.error(`check-waivers 未通过：${findings.length} 处（${waivers.length} 条豁免）`)
+  const findingsList = scanWaivers(waivers)
+  if (findingsList.length > 0) {
+    for (const f of findingsList) console.error(f)
+    console.error(`check-waivers 未通过：${findingsList.length} 处（${waivers.length} 条豁免）`)
     return 1
   }
   console.log(`check-waivers ok（${waivers.length} 条豁免 / 0 过期）`)
@@ -94,5 +121,10 @@ function main() {
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = main()
+  try {
+    process.exitCode = main()
+  } catch (e) {
+    console.error(String(e.message ?? e))
+    process.exitCode = e.exitCode ?? 1
+  }
 }

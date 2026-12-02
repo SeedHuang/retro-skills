@@ -1,7 +1,10 @@
 // 算子扫描器单测（spec §4.2 / §9 A-1）：自证、判据、检索、形状偏差各一条最小输入。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { auditOperators, verdictOf, shapeDrift, argCount } from './operator-audit.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { auditOperators, verdictOf, shapeDrift, argCount, loadOpsFile } from './operator-audit.mjs'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
 
 test('A-1：扫描自证——scanned === total === 登记条数', () => {
@@ -61,4 +64,22 @@ test('--search 写权限 命中 ≥ 1 条（承载物 / 判定依据可检索）
 test('GROUP_VALID：group 非法 → group-invalid', () => {
   const ops = { ...OPERATORS, gt: { ...OPERATORS.gt, group: 'permission' } }
   assert.equal(verdictOf('gt', ops.gt, ops, []), 'group-invalid')
+})
+
+// M0：--ops 注入夹具；缺文件 / 非对象一律退出码 2，不静默回退真实表
+test('M0 参数：--ops 夹具解析与非法输入拒绝', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ops-fixture-'))
+  const bare = join(dir, 'bare.json')
+  writeFileSync(bare, JSON.stringify({ eq: { kind: 'judge', group: 'judge', primitive: 'compare', domain: 'scalar', context: 'value', args: {} } }))
+  assert.deepEqual(Object.keys(loadOpsFile(bare)), ['eq'])
+
+  const wrapped = join(dir, 'wrapped.json')
+  writeFileSync(wrapped, JSON.stringify({ operators: { eq: { kind: 'judge', group: 'judge' } } }))
+  assert.deepEqual(Object.keys(loadOpsFile(wrapped)), ['eq'])
+
+  const arrayLike = join(dir, 'array.json')
+  writeFileSync(arrayLike, JSON.stringify([1, 2]))
+  assert.throws(() => loadOpsFile(arrayLike), (e) => e.exitCode === 2)
+  assert.throws(() => loadOpsFile(join(dir, 'missing.json')), (e) => e.exitCode === 2)
+  assert.throws(() => loadOpsFile(), (e) => e.exitCode === 2)
 })

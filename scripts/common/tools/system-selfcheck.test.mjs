@@ -5,10 +5,9 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
-import { runTable, typeCoverage, shapeTable, orthogonalTable, sayableTable, TABLES } from './system-selfcheck.mjs'
+import { runTable, typeCoverage, shapeTable, orthogonalTable, sayableTable, parseArgs, TABLES } from './system-selfcheck.mjs'
 
-/** 最小可用 root：有产物目录 + 有审计行（type-coverage / statement-passthrough 的输入） */
-function rootWithAudit() {
+/** 最小可用 root：有产物目录 + 有审计行（type-coverage / statement-passthrough 的输入） */function rootWithAudit() {
   const root = mkdtempSync(join(tmpdir(), 'selfcheck-tables-'))
   mkdirSync(join(root, 'output/agents'), { recursive: true })
   mkdirSync(join(root, 'output/registry'), { recursive: true })
@@ -90,4 +89,14 @@ test('空 root：四表均判据失能 exit 1（UnsupportedTable 之外不得报
     assert.throws(() => runTable(t, root), /判据失能/)
   }
   assert.throws(() => runTable('semantic-map', root), /UnsupportedTable|判据失能/)
+})
+
+// M0：--table / --root 解析；缺值即退出码 2，缺 --table 由 main 返回 2
+test('M0 参数：--table / --root 解析与缺值拒绝', () => {
+  const parsed = parseArgs(['--table', 'shape', '--root', 'tmp/copy'])
+  assert.equal(parsed.table, 'shape')
+  assert.equal(parsed.root, 'tmp/copy')
+  assert.equal(parseArgs(['--table', 'sayable']).root.length > 0, true)
+  assert.throws(() => parseArgs(['--table']), (e) => e.exitCode === 2)
+  assert.throws(() => parseArgs(['--root', '--table', 'shape']), (e) => e.exitCode === 2)
 })

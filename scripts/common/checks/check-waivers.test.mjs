@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { scanWaivers, applyWaivers } from './check-waivers.mjs'
+import { scanWaivers, applyWaivers, parseArgs } from './check-waivers.mjs'
 
 const FILE = 'data/docgen/models/agents/jsons/x/index.json'
 /** 合法豁免的最小面：六字段齐、未过期、id 是完整 finding、file 指向当前模型 */
@@ -44,4 +44,15 @@ test('同 id 跨文件不生效；路径分隔符差异不影响命中；缺 fil
   assert.deepEqual(applyWaivers(['UNKNOWN_NODE:seat.description'], waivers, { file: other }), ['UNKNOWN_NODE:seat.description'])
   assert.deepEqual(applyWaivers(['UNKNOWN_NODE:seat.description'], waivers, { file: FILE.replace(/\//g, '\\') }), [])
   assert.deepEqual(applyWaivers(['UNKNOWN_NODE:seat.description'], waivers), ['UNKNOWN_NODE:seat.description'])
+})
+
+// M0：三个注入参数（--root / --findings / --run）可解析；缺值即退出码 2，不静默吞
+test('M0 参数：--root / --findings / --run 解析与缺值拒绝', () => {
+  assert.deepEqual(parseArgs(['--root', 'tmp/copy', '--findings', 'tmp/f.jsonl', '--run', 'r-1']), {
+    root: 'tmp/copy', findings: 'tmp/f.jsonl', run: 'r-1',
+  })
+  assert.equal(parseArgs([]).root.length > 0, true)
+  assert.deepEqual(parseArgs(['--bogus', 'x']), { root: parseArgs([]).root, findings: null, run: null })
+  assert.throws(() => parseArgs(['--root']), (e) => e.exitCode === 2)
+  assert.throws(() => parseArgs(['--findings', '--run', 'r-1']), (e) => e.exitCode === 2)
 })
