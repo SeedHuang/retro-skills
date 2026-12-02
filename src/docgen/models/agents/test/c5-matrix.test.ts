@@ -116,13 +116,11 @@ test('C5 render/sections：9+ 段函数均返回数组且必填段按 kind 非�
   for (const key of Object.keys(sections)) {
     const out = SECTIONS[key](M, shared, h)
     assert.ok(Array.isArray(out), `${key} 必须返回数组`)
-    if (key === 'boundary') assert.deepEqual(out, [], 'policy 席不再输出「边界」段')
-    else assert.ok(out.length > 0, `${key} 在 reviewer-audit（policy）上不得为空`)
+    assert.ok(out.length > 0, `${key} 在 reviewer-audit（policy）上不得为空`)
   }
   const Md = modelWithShared('reviewer-product')
   const hd = makeHelpers(Md, shared)
   assert.deepEqual(SECTIONS.ban(Md, shared, hd), [], 'default 席不得输出「禁止事项」段')
-  assert.ok(SECTIONS.boundary(Md, shared, hd).length > 0, 'default 席必须保留「边界」段')
 })
 
 test('C5 render/index：段装配顺序', () => {

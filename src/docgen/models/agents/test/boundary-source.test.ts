@@ -5,7 +5,6 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.ts'
 import { renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
-import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { splitSections } from '../../../../../src/execution-matrix/check-agent.ts'
 
@@ -61,19 +60,6 @@ test('边界来源（policy）：卡面「禁止事项」== renderBan，「越�
   }
 })
 
-test('边界来源（default / literal）：卡面「边界」正文 == 声明来源，且无「禁止事项」/「越界处置」节', () => {
-  for (const { m } of models) {
-    const kind = m.boundary.kind
-    if (kind !== 'default' && kind !== 'literal') continue
-    const seat = m.seat.id
-    const secs = cardSections(seat)
-    const expected = kind === 'literal' ? m.boundary.text!.trim() : DEFAULT_BOUNDARY
-    assert.equal(bodyText(headingSection(secs, '边界')), expected, seat)
-    assert.equal(secs.filter((s) => s.level === 2 && s.heading.trim() === '禁止事项').length, 0, seat)
-    assert.equal(secs.filter((s) => s.level === 2 && s.heading.trim() === '越界处置').length, 0, seat)
-  }
-})
-
 test('有写落点的席必须 policy 派生，且档位必须含 Write', () => {
   for (const { m } of models) {
     if (!writes(m)) continue
@@ -82,11 +68,11 @@ test('有写落点的席必须 policy 派生，且档位必须含 Write', () => 
   }
 })
 
-test('无写落点的席必须 default，且卡面边界恰为 DEFAULT_BOUNDARY', () => {
+test('无写落点的席必须 default，且卡面无「边界」节（Q1 删段）', () => {
   for (const { m } of models) {
     if (writes(m)) continue
     assert.equal(m.boundary.kind, 'default', `${m.seat.id} 无写落点，边界必须 default（只能由常量派生）`)
-    assert.equal(bodyText(headingSection(cardSections(m.seat.id), '边界')), DEFAULT_BOUNDARY, m.seat.id)
+    assert.equal(cardSections(m.seat.id).filter((s) => s.level === 2 && s.heading.trim() === '边界').length, 0, m.seat.id)
   }
 })
 

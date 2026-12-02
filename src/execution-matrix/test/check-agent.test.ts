@@ -23,7 +23,7 @@ test('A1/A2 走 annotations 接收（非脚本内机器判）', () => {
 // —— Task 9 Ruling E 补扩：TC-011 缺边界节 → A6、TC-012 缺输出格式 → A7、
 //    TC-015 有清单无闭环 → A4、TC-016 无证据约束 → A5（构造卡只用 checkAgentFromText）
 
-test('缺边界节卡 → A6 判失败', () => {
+test('缺权限节卡 → A6 判失败', () => {
   const card = '---\nname: x\n---\n\n# 角色：X\n\n## 你是谁\nX。\n\n## 固定必问清单\n| # | 必问 | 回答 |\n|---|---|---|\n| 1 | 你的判据 | 待答 |\n\n缺答 = 不合格。\n';
   const { findings } = checkAgentFromText(card);
   assert.ok(findings.some((f) => f.code === 'A6'));
@@ -225,17 +225,17 @@ test('A3：bullet 只写在 ``` 围栏里 → 仍判 A3 失败（围栏内不算
 
 // —— A6/A7 围栏隔离：围栏里的示例标题不得被当成真实节 ——
 
-test('A6/A7：无真实边界/输出格式节、只在 ``` 围栏内有示例标题 → 仍判 A6/A7 失败', () => {
+test('A6/A7：无真实权限/输出格式节、只在 ``` 围栏内有示例标题 → 仍判 A6/A7 失败', () => {
   const card = [
     '---', 'name: x', '---', '',
     '# 角色：X', '',
     '## 你是谁', 'X。', '',
     '## 固定必问清单', '| # | 必问 | 回答 |', '|---|---|---|', '| 1 | 你的判据 | 待答 |', '',
     '缺答 = 不合格。证据可复算。', '',
-    '## 模板样例（不是本卡结构）', '```markdown', '## 边界', '示例：只读。', '', '## 输出格式', '示例：表格。', '```', '',
+    '## 模板样例（不是本卡结构）', '```markdown', '## 权限', '示例：只读。', '', '## 输出格式', '示例：表格。', '```', '',
   ].join('\n');
   const { findings } = checkAgentFromText(card);
-  assert.ok(findings.some((f) => f.code === 'A6'), '围栏内的示例标题被当成真实「边界」节 = A6 假通过');
+  assert.ok(findings.some((f) => f.code === 'A6'), '围栏内的示例标题被当成真实「权限」节 = A6 假通过');
   assert.ok(findings.some((f) => f.code === 'A7'), '围栏内的示例标题被当成真实「输出格式」节 = A7 假通过');
 });
 
@@ -255,7 +255,7 @@ test('A6/A7：围栏外有真实节 + 围栏内也有示例标题 → 判通过�
   assert.ok(!findings.some((f) => f.code === 'A7'));
 });
 
-// —— A6 三段化（2026-11-13）：两种形态**恰好一种**成立 ——
+// —— A6 删段（2026-12-02）：只读 = 仅「权限」；写权限 = 权限 / 禁止事项 / 越界处置 ——
 const a6Card = (lines: string[]) => ['---', 'name: x', '---', '', '# 角色：X', '', ...lines, ''].join('\n');
 const a6Red = (card: string) => checkAgentFromText(card).findings.some((f) => f.code === 'A6');
 
@@ -289,8 +289,8 @@ test('A6 反例：空 ## 越界处置 → 红', () => {
   assert.equal(a6Red(card), true);
 });
 
-test('A6 反例：围栏内伪标题 → 红', () => {
-  const card = a6Card(['## 权限', '- 写文件：不得写任何文件', '', '```markdown', '## 边界', '示例。', '```']);
+test('A6 反例：围栏内伪 ## 权限 → 红', () => {
+  const card = a6Card(['```markdown', '## 权限', '示例。', '```']);
   assert.equal(a6Red(card), true);
 });
 

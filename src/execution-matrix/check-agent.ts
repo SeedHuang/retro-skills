@@ -142,8 +142,8 @@ export function checkStruct(card: string) {
     findings.push({ code: 'A5' });
   }
 
-  // A6 边界声明（2026-11-13 三段化）：两种形态**恰好一种**成立
-  //   只读 = 1 个 `## 权限` + 1 个 `## 边界`（无禁止事项 / 越界处置）；写权限 = 权限 / 禁止事项 / 越界处置各 1、顺序固定、无边界
+  // A6 边界声明（2026-12-02 删段）：两种形态**恰好一种**成立
+  //   只读 = 1 个 `## 权限`（无禁止事项 / 越界处置）；写权限 = 权限 / 禁止事项 / 越界处置各 1、顺序固定
   // 标题判定用二级 + 全等（不用 startsWith）；围栏内伪标题由 `splitSections` 跳过
   const atHeading = (name: string) => sections.filter((s) => s.level === 2 && s.heading.trim() === name)
   const exactlyOne = (name: string) => atHeading(name).length === 1
@@ -157,9 +157,9 @@ export function checkStruct(card: string) {
     }).join('\n').trim()
   }
   const bodyNonEmpty = (name: string) => atHeading(name).every((s) => visibleBody(s.lines) !== '')
-  const readOnlyForm = exactlyOne('权限') && exactlyOne('边界')
+  const readOnlyForm = exactlyOne('权限')
     && atHeading('禁止事项').length === 0 && atHeading('越界处置').length === 0
-    && bodyNonEmpty('权限') && bodyNonEmpty('边界')
+    && bodyNonEmpty('权限')
   const writeOrder = ['权限', '禁止事项', '越界处置']
   const writeIdx = writeOrder.map((name) => sections.findIndex((s) => s.level === 2 && s.heading.trim() === name))
   const writeForm = writeOrder.every(exactlyOne) && atHeading('边界').length === 0

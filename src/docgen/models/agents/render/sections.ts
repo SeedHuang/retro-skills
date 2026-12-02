@@ -2,7 +2,6 @@ import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { SEATS } from '../../../builders/agents/policy/definitions/seats.ts'
 import { writeScopes } from '../../../builders/agents/policy/definitions/writeScopes.ts'
 import { renderAuthority, renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
-import { DEFAULT_BOUNDARY } from '../../../builders/agents/components/patternRegistry.ts'
 import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
 import { OPERATORS, type Observable, type AgentOpCtx } from '../../shared/operators.ts'
 import { visit, type WalkCtx } from '../../shared/walk.ts'
@@ -650,19 +649,5 @@ export const sections = {
     for (const [i, line] of escalationStepsOf(M, h).entries()) out.push(`${i + 1}. ${line}`)
     out.push(renderAftermath(M.seat.id, M), '')
     return out
-  },
-  boundary(M: ModelView, shared: SharedView) {
-    const b = M.boundary || {}
-    if (b.kind === 'policy') return []
-    const body =
-      b.kind === 'literal' ? b.text
-      : b.kind === 'default' ? DEFAULT_BOUNDARY
-      : (() => { throw new Error('BOUNDARY_KIND_UNKNOWN ' + b.kind) })()
-    const tree = M.sections?.boundary
-    if (tree) {
-      const text = sectionOf(M as never, shared as never, tree as never, { boundaryText: () => body })
-      return [...text.split('\n'), '']
-    }
-    return ['## 边界', body, '']
   },
 }

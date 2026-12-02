@@ -19,11 +19,9 @@ interface PatternRegistry {
 // 索引视图（与 `renderBoundary` 同口径）：席 slug 在数据侧是字面量，运行期按字符串取用
 const POLICY_TABLE: Record<string, SeatPolicyEntry> = SEAT_POLICY;
 
-// 默认边界句只在这里存一份（spec §7.1 C3）：渲染器一律引用，禁止复制文本。
-// 默认值 = 改造前模板现句，故 14 席不带新字段时渲染逐字节不变（spec §7.6，由 gate 兜）。
-export const DEFAULT_BOUNDARY = '你是只读评审角色：不得创建、修改、删除任何文件；不裁决他人分歧；无中断评审的权力。';
+// 默认边界句已随 PRD Q1「删段」移除（边界文本算子与 `SECTIONS` 的边界段同批回滚）。
 
-// 席名 → 边界句（只登记**有写落点**的席；零写席不登记 → `renderCard` 回落 DEFAULT_BOUNDARY）。
+// 席名 → 边界句（只登记**有写落点**的席；零写席不登记）。
 // 判据 = `capabilities` 含 `write`：不变量 9 保证「caps 展开后的工具集 ≡ 档位」，故与「档位含 Write」等价，
 // 而 capabilities 是配置层的唯一事实（档位是它算出来的，不是另一份输入）。
 // 非数组一律按「无写」处理——值域错由 validatePolicy 判红，这里不静默兜底成 writer。
