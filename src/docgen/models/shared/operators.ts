@@ -671,6 +671,47 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     },
     render: (o) => String(o.text ?? ''),
   },
+  // ── X4 批 4：越界处置 / 规则卡陈述算子 ──
+  escalationStatement: {
+    id: 'escalationStatement', kind: 'judge', domain: 'record', form: 'escalationStatement', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { text: { type: 'string', required: true }, modes: { type: 'string[]' } },
+    // 判「越界后处理是否把各复原口径都声明了」：缺一条即不完整
+    judge: (_v, a) => {
+      const modes = (a.modes as string[]) ?? []
+      const t = String(a.text ?? '')
+      return modes.length > 0 && modes.every((m) => t.includes(m))
+    },
+    render: (o) => String(o.text ?? ''),
+  },
+  ruleTriggerStatement: {
+    id: 'ruleTriggerStatement', kind: 'judge', domain: 'record', form: 'ruleTriggerStatement', context: 'value',
+    // 规则卡陈述算子不进 rule 求值面（RULE_OPS 仍 14）：family 标 agent 只表示「卡面句算子」
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { text: { type: 'string', required: true }, trigger: { type: 'string' } },
+    // 判「该陈述是否落在本规则的触发面内」
+    judge: (v, a) => {
+      const tr = String(a.trigger ?? '')
+      return tr !== '' && String(v).includes(tr)
+    },
+    render: (o) => String(o.text ?? ''),
+  },
+  ruleObligationStatement: {
+    id: 'ruleObligationStatement', kind: 'judge', domain: 'record', form: 'ruleObligationStatement', context: 'value',
+    // 同上：卡面句算子，不进 RULE_OPS
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { text: { type: 'string', required: true }, markers: { type: 'string[]' } },
+    // 判「义务块是否声明了合规口径（全部成立 / 缺一件）」
+    judge: (_v, a) => {
+      const ms = (a.markers as string[]) ?? []
+      const t = String(a.text ?? '')
+      return ms.length > 0 && ms.every((m) => t.includes(m))
+    },
+    render: (o) => String(o.text ?? ''),
+  },
   // ── frontmatter 段（P4 第一段）：三个取值算子，值全部来自模型字段或已有派生 ──
   fieldValue: {
     id: 'fieldValue', kind: 'text', domain: 'record', form: 'fieldValue', context: 'record',

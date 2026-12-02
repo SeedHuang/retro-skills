@@ -1324,6 +1324,105 @@
       }
     ]
   },
+  "escalationStatement": {
+    "fingerprint": "sha256:27f07a6f90870d95",
+    "cases": [
+      {
+        "value": null,
+        "args": {
+          "text": "可复原→复原；不可复原→明写",
+          "modes": [
+            "可复原",
+            "不可复原"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "可复原→复原",
+          "modes": [
+            "可复原",
+            "不可复原"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "可复原→复原",
+          "modes": []
+        },
+        "expect": false
+      }
+    ]
+  },
+  "ruleTriggerStatement": {
+    "fingerprint": "sha256:e1495a8f4b8dad83",
+    "cases": [
+      {
+        "value": "说事实或数字时发布",
+        "args": {
+          "text": "触发：说事实或数字时",
+          "trigger": "说事实或数字"
+        },
+        "expect": true
+      },
+      {
+        "value": "别的场合",
+        "args": {
+          "text": "触发：说事实或数字时",
+          "trigger": "说事实或数字"
+        },
+        "expect": false
+      },
+      {
+        "value": "任何",
+        "args": {
+          "text": "触发：",
+          "trigger": ""
+        },
+        "expect": false
+      }
+    ]
+  },
+  "ruleObligationStatement": {
+    "fingerprint": "sha256:6d3f500e9bdcfed3",
+    "cases": [
+      {
+        "value": null,
+        "args": {
+          "text": "义务（全部成立才合规；缺一件 = 不合格）",
+          "markers": [
+            "全部成立",
+            "缺一件"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "义务（全部成立才合规）",
+          "markers": [
+            "全部成立",
+            "缺一件"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {
+          "text": "义务",
+          "markers": []
+        },
+        "expect": false
+      }
+    ]
+  },
   "allOf": {
     "fingerprint": "sha256:a85e5650b74709cc",
     "cases": [

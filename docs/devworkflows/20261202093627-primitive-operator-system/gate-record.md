@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-02-primitive-operator-system.md`（Task 0～Task 7）
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-> 状态：Task 0～7 + 形状收敛 + 门 11 四批（排版归属 / 权限段 / 禁止段 / 一定会段）已执行；12 门 11 绿 1 红（`LOGIC_NOT_BY_TEXT` 191，待 X4 剩余段）。
+> 状态：Task 0～7 + 形状收敛 + 门 11 五批（排版归属 / 权限 / 禁止 / 一定会 / 越界与规则）已执行；12 门 11 绿 1 红（`LOGIC_NOT_BY_TEXT` 126，待 X4 剩余段）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -35,6 +35,7 @@
 | ③@X4-权限段 | X4 批 1：`permissions` 段改由 3 条 scope 判定算子出句；删「职责」重复句；缺口 536 → 452 | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=369 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 | ③@X4-禁止段 | X4 批 2：`ban` 段改由 `banStatement` 判定算子出句；缺口 452 → 344（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=261 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 | ③@X4-一定会段 | X4 批 3：`must` 段改由 3 条算子出句（时机/规则/落点）；缺口 344 → 191（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
+| ③@X4-越界与规则 | X4 批 4：越界后处理与规则卡触发/义务改由 3 条陈述算子出句；缺口 191 → 126（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=108 logic-by-text=18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -154,7 +155,7 @@
 | 8 | `TEXT_CARRIES_REQUIRED` | `0/22` | 绿 |
 | 9 | `LOGIC_HAS_JUDGE` | `0/22` | 绿 |
 | 10 | `SEMANTIC_MAP_COMPLETE` | `0/18` | 绿（Task 5 建表后） |
-| 11 | `LOGIC_NOT_BY_TEXT` | `191/1317` | **红**：`unattributed=108`（`duty` 54 / `conflict` 54）+ `logic-by-text=83` |
+| 11 | `LOGIC_NOT_BY_TEXT` | `126/1317` | **红**：`unattributed=108`（`duty` 54 / `conflict` 54）+ `logic-by-text=18`（席描述组合等） |
 | 12 | `GROUP_VALID` | `0/64` | 绿 |
 
 末行：`gates 11/12`。
@@ -163,7 +164,7 @@
 
 | 门 | 原因 | 处置 |
 |---|---|---|
-| 11 | `duty` / `conflict` 两段 108 句无算子承载；83 句全由逻辑文字算子承载 | X4 重写：`duty` 需 `order`/`scope` 陈述算子；`conflict` 需 `order` 类（X3 申请）；83 句见 §11.4 |
+| 11 | `duty` / `conflict` 两段 108 句无算子承载；18 句仍全由逻辑文字算子承载（席描述组合） | `duty`/`conflict` 需 `order` 类陈述算子（X3 申请）；18 句见 §11.4 |
 
 > 门 3 已由形状收敛追批转绿（§9）；门 10 已由 Task 5 的真实 18 行映射转绿（§6）。
 
@@ -228,7 +229,7 @@
 | 判据 | 值 | 命令 |
 |---|---|---|
 | 算子扫描 | `operators 64/64` | `node scripts/common/tools/operator-audit.mjs` |
-| 产物扫描 | `sentences 1320/1320 files 19/19`；`--check` 末行 `unattributed=108 logic-by-text=83` | `node scripts/common/tools/sentence-audit.mjs` |
+| 产物扫描 | `sentences 1320/1320 files 19/19`；`--check` 末行 `unattributed=108 logic-by-text=18` | `node scripts/common/tools/sentence-audit.mjs` |
 | 四表 | `type-coverage 类 8 / 有语义无算子 0`；`shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0`；`orthogonal 同类两两 151 / 三维重复 0`；`sayable L1 38 / 无陈述路径 0` | `system-selfcheck.mjs --table …` |
 | 十二门 | `gates 11/12`（红：`LOGIC_NOT_BY_TEXT`） | `node scripts/common/checks/check-operator-system.mjs` |
 | 五个计数 | `UNMAPPED_STRUCTURE=0 OPERATOR_UNJUDGED=0 UNATTRIBUTED_SENTENCE=0 STALE_ATTRIBUTION=0 ATTRIBUTION_MISSING=0` | `node scripts/common/checks/check-expressiveness.mjs` |
@@ -335,7 +336,34 @@
 |---|---|---|
 | `duty` | 54 | 时机/动作/产出改由 `order` / `scope` 判定算子陈述（需新类成员，走 X3 申请） |
 | `conflict` | 54 | 优先级与裁决句改由 `order` 判定算子陈述（X3） |
-| 其余 `logic-by-text` | 83 | `escalationAftermath` 56（条件分支）+ 席描述组合 15 + 规则块 9 + 其余 3 |
+| 其余 `logic-by-text` | 18 | 席描述组合（`dispatchReview` + `seatDescription` 等 15）+ 其余 3；需把句框拆成名词标签 + 判定算子 |
+
+## 14 X4 批 4：越界处置与规则卡（产物零变化）
+
+### 14.1 改动
+
+| 文件 | 改动 |
+|---|---|
+| `src/docgen/models/shared/op-text.ts` | 新增：段内出句的唯一入口（`visit` 渲染算子），agent 段与 rule 段共用 |
+| `src/docgen/models/agents/render/sections.ts` | `escalation()` 的树分支与 legacy 分支都把后处理正文交给 `escalationStatement` |
+| `src/docgen/models/rules/render/body.ts` | 规则卡触发/义务改由 `ruleTriggerStatement` / `ruleObligationStatement` 出句 |
+| `src/docgen/models/shared/operators.ts` | 新增 3 条 `scope` 判定：越界口径覆盖、触发面命中、义务口径覆盖 |
+| `data/docgen/registry/operator-cases.json` | 3 条新算子各 3 例 |
+| `data/docgen/registry/waivers.json` | 3 条 `PRIMITIVE_ENTRY:<op>` |
+| `src/docgen/models/shared/test/operators-{registry,orthogonality,demo}.test.ts` | 算子总数 71 → 74 |
+
+### 14.2 验证
+
+| 判据 | 实测 |
+|---|---|
+| 产物 | 19 份哈希与批 3 后逐条比对 `changed=0`（agent 与 rule 两侧都重生成） |
+| 门 11 | `logic-by-text` 83 → 18；`unattributed` 108 不变；分子 191 → 126 |
+| 十二门 | `gates 11/12`（仅 `LOGIC_NOT_BY_TEXT` 红） |
+| 门 6 | 分母 538 → 621 |
+| 冻结 / 索引 | `ops:freeze ok（50 个判定算子）`；`index ok（3 个家族 / 95 条）` |
+| 全量 | `npm run check` 末行 `check 全部通过` |
+| 语义映射 | 本批产物零变化，无需新增批次（仍 `rows 21/21`） |
+
 
 ## 13 X4 批 3：`must` 段（产物零变化）
 

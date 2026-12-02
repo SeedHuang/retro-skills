@@ -463,15 +463,8 @@ function outputFormatBodyOf(M: ModelView, h: Helpers): string {
   return ['必填字段：', '', ...outputFormatFieldLines(o), '', '校验：', '', ...outputFormatCheckLines(M, h)].join('\n')
 }
 
-/** X4：legacy 段出句走算子（scope 类），attribution 才拿得到 judge carrier */
-function opText(op: string, args: Record<string, unknown>): string {
-  return visit({ op, args } as never, {
-    knownOp: (id) => !!OPERATORS[id],
-    opSchema: (id) => OPERATORS[id]?.args,
-    vocab: (_t, k) => k,
-    renderCtx: {},
-  }).text
-}
+/** X4：legacy 段出句走算子（scope 类），attribution 才拿得到 judge carrier（实现见 shared/op-text.ts） */
+import { opText } from '../../shared/op-text.ts'
 
 export const sections = {
   frontmatter(M: ModelView, shared: SharedView, h: Helpers) {
@@ -671,13 +664,20 @@ export const sections = {
     if (tree) {
       const text = sectionOf(M as never, shared as never, tree as never, {
         escalationSteps: () => escalationStepsOf(M, h),
-        escalationAftermath: () => renderAftermath(M.seat.id, M),
+        // X4：后处理正文由 `escalationStatement` 出句（判据：两条复原口径都须声明）
+        escalationAftermath: () => opText('escalationStatement', {
+          text: renderAftermath(M.seat.id, M),
+          modes: ['可复原', '不可复原'],
+        }),
       })
       return [...text.split('\n'), '']
     }
     const out = ['## 越界处置']
     for (const [i, line] of escalationStepsOf(M, h).entries()) out.push(`${i + 1}. ${line}`)
-    out.push(renderAftermath(M.seat.id, M), '')
+    out.push(opText('escalationStatement', {
+      text: renderAftermath(M.seat.id, M),
+      modes: ['可复原', '不可复原'],
+    }), '')
     return out
   },
 }

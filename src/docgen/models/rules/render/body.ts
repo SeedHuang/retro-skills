@@ -2,6 +2,7 @@
 import { h1, blank, para, notes, bullets, raw, renderBlocks, type Block } from '@seedhuang/retro-skills-utils/markdown'
 import { renderTrigger, renderObligation, renderGloss } from '../types/schema.ts'
 import { sectionOf } from '../../../infra/render.ts'
+import { opText } from '../../shared/op-text.ts'
 
 // ── 类型面：只描述 rule 模型的形状（数据来自 index.json），渲染文案一字不动 ──
 /** 术语解释（`assert[*].gloss`）：文案由 `renderGloss` 按结构派生 */
@@ -43,8 +44,15 @@ export function renderBody(M: Record<string, unknown>): Block[] {
   if (tree) {
     const text = sectionOf(M as never, {}, tree as never, {
       ruleTitle: () => rule.title,
-      ruleTriggerLine: () => `触发：${renderTrigger(rule as never)}`,
-      ruleObligationsBlock: () => ['义务（全部成立才合规；缺一件 = 不合格）：', ...rule.assert.map((a, i) => renderObligation(a as never, i))].join('\n'),
+      // X4：触发与义务由陈述算子出句（attribution 记 judge carrier）
+      ruleTriggerLine: () => opText('ruleTriggerStatement', {
+        text: `触发：${renderTrigger(rule as never)}`,
+        trigger: renderTrigger(rule as never),
+      }),
+      ruleObligationsBlock: () => opText('ruleObligationStatement', {
+        text: ['义务（全部成立才合规；缺一件 = 不合格）：', ...rule.assert.map((a, i) => renderObligation(a as never, i))].join('\n'),
+        markers: ['全部成立', '缺一件'],
+      }),
       ruleGlossBlock: () => {
         const glosses = rule.assert.flatMap((a, i) => (a.gloss ?? []).map((g) => ({ g, no: i + 1 })))
         if (!glosses.length) return ''
