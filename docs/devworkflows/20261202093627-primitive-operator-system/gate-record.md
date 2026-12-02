@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-02-primitive-operator-system.md`（Task 0～Task 7）
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-> 状态：Task 0～7 已执行 + 形状收敛追批；12 门 11 绿 1 红（`LOGIC_NOT_BY_TEXT` 待 X4 重写，见 §5.3 / §8.1）。
+> 状态：Task 0～7 + 形状收敛 + 门 11 两批已执行；12 门 11 绿 1 红（`LOGIC_NOT_BY_TEXT` 待 X4 剩余段，见 §5.3 / §8.1 / §11）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -32,6 +32,7 @@
 | ③@Task7 | Task 7：收口接入 check-all（绿项接入、红门暂不接入） | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出；`npm run index:check` 首行 `index ok（3 个家族 / 85 条）` | 主 agent | 审计 | 待签 |
 | ③@形状收敛 | 门 3 转绿：同类原语参数名统一，产物零变化 | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12`；`node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0` | 主 agent | 审计 | 待签 |
 | ③@门11-排版归属 | 门 11 第一批：排版文本按名词计，缺口 957 → 536（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=453 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
+| ③@X4-权限段 | X4 批 1：`permissions` 段改由 3 条 scope 判定算子出句；删「职责」重复句；缺口 536 → 452 | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=369 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -151,7 +152,7 @@
 | 8 | `TEXT_CARRIES_REQUIRED` | `0/22` | 绿 |
 | 9 | `LOGIC_HAS_JUDGE` | `0/22` | 绿 |
 | 10 | `SEMANTIC_MAP_COMPLETE` | `0/18` | 绿（Task 5 建表后） |
-| 11 | `LOGIC_NOT_BY_TEXT` | `536/1320` | **红**：`unattributed=453`（5 个 legacy 段的散文数据）+ `logic-by-text=83`（`escalationAftermath` 56 / 席描述组合 11 / `ruleObligationsBlock` 8 / 其余 8） |
+| 11 | `LOGIC_NOT_BY_TEXT` | `452/1317` | **红**：`unattributed=369`（`ban` 117 / `must` 90 / `duty` 72 / `conflict` 72 等 legacy 散文）+ `logic-by-text=83` |
 | 12 | `GROUP_VALID` | `0/64` | 绿 |
 
 末行：`gates 11/12`。
@@ -160,7 +161,7 @@
 
 | 门 | 原因 | 处置 |
 |---|---|---|
-| 11 | 5 个 legacy 段 453 句无算子承载（散文数据）；83 句全由逻辑文字算子承载 | X4 重写：把散文改成「判定算子（带 render）+ 名词标签」，逐段一提交；不降判据、不设句子级豁免 |
+| 11 | 4 个 legacy 段 351 句无算子承载（散文数据）+ 其他 18 句；83 句全由逻辑文字算子承载 | X4 重写：把散文改成「判定算子（带 render）+ 名词标签」，逐段一提交；不降判据、不设句子级豁免 |
 
 > 门 3 已由形状收敛追批转绿（§9）；门 10 已由 Task 5 的真实 18 行映射转绿（§6）。
 
@@ -225,7 +226,7 @@
 | 判据 | 值 | 命令 |
 |---|---|---|
 | 算子扫描 | `operators 64/64` | `node scripts/common/tools/operator-audit.mjs` |
-| 产物扫描 | `sentences 1320/1320 files 19/19`；`--check` 末行 `unattributed=453 logic-by-text=83` | `node scripts/common/tools/sentence-audit.mjs` |
+| 产物扫描 | `sentences 1320/1320 files 19/19`；`--check` 末行 `unattributed=369 logic-by-text=83` | `node scripts/common/tools/sentence-audit.mjs` |
 | 四表 | `type-coverage 类 8 / 有语义无算子 0`；`shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0`；`orthogonal 同类两两 151 / 三维重复 0`；`sayable L1 38 / 无陈述路径 0` | `system-selfcheck.mjs --table …` |
 | 十二门 | `gates 11/12`（红：`LOGIC_NOT_BY_TEXT`） | `node scripts/common/checks/check-operator-system.mjs` |
 | 五个计数 | `UNMAPPED_STRUCTURE=0 OPERATOR_UNJUDGED=0 UNATTRIBUTED_SENTENCE=0 STALE_ATTRIBUTION=0 ATTRIBUTION_MISSING=0` | `node scripts/common/checks/check-expressiveness.mjs` |
@@ -290,6 +291,50 @@
 | 其余（`sentence-audit` 判 `logic-by-text`） | 3 | 随段迁移一并处理 |
 
 > 门 11 清零前 `check-operator-system` 与 `sentence-audit --check` 不接入 `check-all`（§8.1）；清零后按同两行接入即 12/12。
+
+## 11 X4 批 1：`permissions` 段（产物变化：删 3 句「职责」）
+
+### 11.1 改动
+
+| 文件 | 改动 |
+|---|---|
+| `src/docgen/models/shared/operators.ts` | 新增 3 条 `scope` 类判定算子：`permissionTier` / `permissionWrite` / `permissionCommand`；`render` 逐字保持旧文案，`judge` 分别判档位授权、写落点白名单、命令前缀白名单 |
+| `src/docgen/models/agents/render/sections.ts` | `permissions()` legacy 分支改为算子出句（`visit` 调用），删「职责：…」重复句（PRD §5 删重复优先） |
+| `data/docgen/registry/operator-cases.json` | 3 条新算子各 3 例（`ops:freeze ok（45 个判定算子）`） |
+| `data/docgen/registry/waivers.json` | 3 条 `PRIMITIVE_ENTRY:<op>`（无字段引用参数） |
+| `src/docgen/models/shared/test/operators-{registry,orthogonality,demo}.test.ts` | 算子总数 64 → 67 |
+
+### 11.2 验证
+
+| 判据 | 实测 |
+|---|---|
+| 产物变化 | 19 份中 `changed=3`（`senior-sdet` / `reviewer-audit` / `detective-observer`）；`Select-String '职责：' output/agents/*.md` → 0 命中 |
+| 门 11 | `unattributed` 453 → 369；`logic-by-text` 83 不变；分子 536 → 452 |
+| 十二门 | `gates 11/12`（仅 `LOGIC_NOT_BY_TEXT` 红） |
+| 门 2 | `ok  PRIMITIVE_ONE_JOB 0/6`（`permissionWrite` 四参数已给 `jobSplit`） |
+| 门 6 | 分母 313 → 394（权限句已有 judge carrier） |
+| 基线 / 索引 | `agents:baseline:update` → 写入 18 席；`index ok（3 个家族 / 88 条）` |
+| 全量 | `npm run check` 末行 `check 全部通过` |
+| 语义映射 | 批次 `X4-permissions`（跨提交后补，见 §11.3） |
+
+### 11.3 语义映射批次
+
+| 键 | 值 |
+|---|---|
+| 批次号 | `X4-permissions` |
+| 变更 | 3 句 `delete`（「职责：…」已由清单/记录承载） |
+| 台账声明 | 本文件 §0 仍以 `T0-boundary` 为主批次；`X4-permissions` 行数与 `semantic-map.json` 实算一致 |
+
+### 11.4 剩余 X4 计划（未完成，不判交付）
+
+| 段 | 句数 | 改法 |
+|---|---|---|
+| `ban` | 117 | 新增 `scope` 类禁止算子（`forbidForms` 判据 + render），替换 `renderBan` 散文 |
+| `must` | 90 | 全局规则散文改为「判定算子（allOf 子节点）+ 名词标签」 |
+| `duty` | 72 | 时机/动作/产出改由 `order` / `scope` 判定算子陈述（需新类成员，走 X3 申请） |
+| `conflict` | 72 | 优先级与裁决句改由 `order` 判定算子陈述 |
+| 其余 `logic-by-text` | 83 | `escalationAftermath` 56（条件分支）+ 席描述组合 15 + 规则块 9 + 其余 3 |
+
 
 
 

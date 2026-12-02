@@ -608,17 +608,36 @@ export const sections = {
     // 事实归属（2026-11-12）：允许写什么、允许跑什么只在「权限」段展开；边界段只给指针。
     const meta = SEAT_TABLE[M.seat.id] ?? {}
     const scope = SCOPE_TABLE[meta.writeScope ?? 'review.ledger'] ?? {}
-    const out = []
+    const loc = scope.location ?? '本轮账本目录'
+    const canWrite = (TIER_TABLE[M.seat.tier] || []).includes('Write')
+    // X4 批 1：句子由判定算子出（scope 类），attribution 才拿得到 carrier
+    const opText = (op: string, args: Record<string, unknown>): string =>
+      visit({ op, args } as never, {
+        knownOp: (id) => !!OPERATORS[id],
+        opSchema: (id) => OPERATORS[id]?.args,
+        vocab: (_t, k) => k,
+        renderCtx: {},
+      }).text
+    const out: string[] = []
     // 三段化（2026-11-13）：policy 席的身份 / 档位 / 平台限制归「权限」段首
-    if (M.boundary?.kind === 'policy') out.push(...renderAuthority(M.seat.id, M).split('\n'), '')
-    if (!pm.write.allow.length) {
-      // 档位含 Write 但无 artifact 级白名单 = 写作用域由本席 writeScope 约束，≠ 不能写
-      const canWrite = (TIER_TABLE[M.seat.tier] || []).includes('Write')
-      out.push(canWrite ? `- 写文件：只限${scope.location ?? '本轮账本目录'}` : '- 写文件：不得写任何文件')
-    } else out.push(`- 写文件：只许 ${pm.write.allow.map((id) => h.F[id].text).join('、')}（落点：${scope.location ?? '本轮账本目录'}）`)
-    if (typeof meta.clause === 'string' && meta.clause.trim() !== '') out.push(`- 职责：${meta.clause.trim()}`)
-    if (!pm.command.allow.length) out.push('- 跑命令：不跑任何命令')
-    else out.push(`- 跑命令：只许跑\n${pm.command.allow.map((id) => `  - ${h.F[id].text}`).join('\n')}`)
+    if (M.boundary?.kind === 'policy') {
+      out.push(opText('permissionTier', {
+        text: renderAuthority(M.seat.id, M),
+        tier: M.seat.tier,
+        tools: TIER_TABLE[M.seat.tier] || [],
+      }), '')
+    }
+    const writeLabels = pm.write.allow.map((id) => h.F[id].text)
+    const writeText = writeLabels.length
+      ? `- 写文件：只许 ${writeLabels.join('、')}（落点：${loc}）`
+      : canWrite ? `- 写文件：只限${loc}` : '- 写文件：不得写任何文件'
+    out.push(opText('permissionWrite', { text: writeText, allow: writeLabels, canWrite, scope: loc }))
+    // 「职责」句按 PRD §5「删重复优先」删除：内容已由本席清单 / 记录承载
+    const cmdLabels = pm.command.allow.map((id) => h.F[id].text)
+    const cmdText = cmdLabels.length
+      ? `- 跑命令：只许跑\n${cmdLabels.map((x) => `  - ${x}`).join('\n')}`
+      : '- 跑命令：不跑任何命令'
+    out.push(opText('permissionCommand', { text: cmdText, allow: cmdLabels }))
     out.push('')
     return ['## 权限', ...out]
   },

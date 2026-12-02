@@ -1142,6 +1142,111 @@
       }
     ]
   },
+  "permissionTier": {
+    "fingerprint": "sha256:97bbeb1206610677",
+    "cases": [
+      {
+        "value": "Write",
+        "args": {
+          "text": "x",
+          "tools": [
+            "Read",
+            "Write"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "RunCommand",
+        "args": {
+          "text": "x",
+          "tools": [
+            "Read"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": "Read",
+        "args": {
+          "text": "x",
+          "tools": []
+        },
+        "expect": false
+      }
+    ]
+  },
+  "permissionWrite": {
+    "fingerprint": "sha256:cc08e992ae0ee6ca",
+    "cases": [
+      {
+        "value": "a",
+        "args": {
+          "text": "x",
+          "allow": [
+            "a"
+          ],
+          "canWrite": true
+        },
+        "expect": true
+      },
+      {
+        "value": "b",
+        "args": {
+          "text": "x",
+          "allow": [
+            "a"
+          ],
+          "canWrite": true
+        },
+        "expect": false
+      },
+      {
+        "value": "a",
+        "args": {
+          "text": "x",
+          "allow": [],
+          "canWrite": false
+        },
+        "expect": false
+      }
+    ]
+  },
+  "permissionCommand": {
+    "fingerprint": "sha256:915f4f3b12dffffe",
+    "cases": [
+      {
+        "value": "scs time",
+        "args": {
+          "text": "x",
+          "allow": [
+            "scs time"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "git status",
+        "args": {
+          "text": "x",
+          "allow": [
+            "scs time"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": "scs time --x",
+        "args": {
+          "text": "x",
+          "allow": [
+            "scs time"
+          ]
+        },
+        "expect": true
+      }
+    ]
+  },
   "allOf": {
     "fingerprint": "sha256:a85e5650b74709cc",
     "cases": [

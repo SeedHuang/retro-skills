@@ -568,6 +568,49 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     judge: (v) => v === 'readonly',
     render: () => '只读评审',
   },
+  // ── X4 批 1：「权限」段由判定算子出句（scope 类；render 逐字保持旧文案，产物由「删职责句」单独记差） ──
+  permissionTier: {
+    id: 'permissionTier', kind: 'judge', domain: 'record', form: 'permissionTier', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {
+      text: { type: 'string', required: true },
+      tier: { type: 'string' },
+      tools: { type: 'string[]' },
+    },
+    // 判「该工具是否在本席档位内」：档位整档授予，超出即越权
+    judge: (v, a) => ((a.tools as string[]) ?? []).includes(String(v)),
+    render: (o) => String(o.text ?? ''),
+  },
+  permissionWrite: {
+    id: 'permissionWrite', kind: 'judge', domain: 'record', form: 'permissionWrite', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {
+      text: { type: 'string', required: true },
+      allow: { type: 'string[]' },
+      canWrite: { type: 'literal' },
+      scope: { type: 'string' },
+    },
+    // 四参数（句面 + 白名单 + 档位 + 落点）= 取数 + 判权限两段
+    jobSplit: { reason: '句面 + 白名单 + 档位 + 落点，四参数拆为取数与判权限两步', subOps: ['permissionTier', 'permissionCommand'] },
+    // 判「该写落点是否被本席允许」：`canWrite=false` 时任何写都越权；`allow` 为空 = 只限本席作用域
+    judge: (v, a) => a.canWrite !== false
+      && (!((a.allow as string[]) ?? []).length || (a.allow as string[]).includes(String(v))),
+    render: (o) => String(o.text ?? ''),
+  },
+  permissionCommand: {
+    id: 'permissionCommand', kind: 'judge', domain: 'record', form: 'permissionCommand', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {
+      text: { type: 'string', required: true },
+      allow: { type: 'string[]' },
+    },
+    // 判「该命令是否在白名单内」：按前缀命中（命令清单本身就是前缀组）
+    judge: (v, a) => ((a.allow as string[]) ?? []).some((x) => String(v).startsWith(String(x))),
+    render: (o) => String(o.text ?? ''),
+  },
   // ── frontmatter 段（P4 第一段）：三个取值算子，值全部来自模型字段或已有派生 ──
   fieldValue: {
     id: 'fieldValue', kind: 'text', domain: 'record', form: 'fieldValue', context: 'record',
