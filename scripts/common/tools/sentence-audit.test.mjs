@@ -39,6 +39,14 @@ test('judge carrier 缺 primitive → primitiveUnresolved 非空且 primitiveRes
   assert.equal(r.primitiveUnresolved[0].op, 'gt')
 })
 
+test('排版句（表格行 / 短标签）按名词计：即便由逻辑文字算子承载也不判 logic-by-text', () => {
+  for (const s of ['| 1 | 卡号 |', '|---|---|', '## 职责', '必填字段：']) {
+    assert.equal(judgeRow({ sentence: s, carriers: [{ op: 'outputFormatBody', span: [0, 20] }] }).verdict, 'ok', s)
+  }
+  // 对照：同样承载者的散文句仍判 logic-by-text
+  assert.equal(judgeRow({ sentence: '不得写任何文件', carriers: [{ op: 'outputFormatBody', span: [0, 20] }] }).verdict, 'logic-by-text')
+})
+
 test('产物份数与归属表不等 → 报缺哪份', () => {
   const root = mkdtempSync(join(tmpdir(), 'sentence-audit-'))
   mkdirSync(join(root, 'output/agents'), { recursive: true })

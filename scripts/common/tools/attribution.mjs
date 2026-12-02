@@ -50,11 +50,17 @@ export function carrierSpans(text, leaves) {
   return spans
 }
 
-/** 单段 → 句子行：`{ sentence, origin, span, carriers }`；一句可有多个承载者（spec §1.2 T-2） */
-export function rowsOf(text, leaves, fallbackOrigin) {
+/**
+ * 单段 → 句子行：`{ sentence, origin, span, carriers }`；一句可有多个承载者（spec §1.2 T-2）。
+ * `layout:true`（该段有节点树）时，没被任何算子覆盖的句子挂 `layout:text` 载体：
+ * 标题 / 表头 / 分隔符属排版文本，按名词计（PRD I6），不是「无承载」。
+ * 无节点树的 legacy 段不加该载体 —— 那正是 X4 要暴露的无承载。
+ */
+export function rowsOf(text, leaves, fallbackOrigin, { layout = false } = {}) {
   const spans = carrierSpans(text, leaves)
   return sentencesWithSpan(text).map(({ sentence, start, end }) => {
     const carriers = spans.filter((s) => s.span[1] > start && s.span[0] < end)
+    if (carriers.length === 0 && layout) carriers.push({ op: 'layout:text', span: [start, end] })
     return { sentence, origin: carriers[0]?.op ?? fallbackOrigin, span: [start, end], carriers }
   })
 }
@@ -74,7 +80,7 @@ export function buildAttribution() {
         () => renderBlocks(agentKind.sections[name](M, shared, h)),
         (op, origin, t) => { if (t !== '') leaves.push({ op, origin, text: t }) },
       )
-      rows.push(...rowsOf(text, leaves, `sections.${name}`))
+      rows.push(...rowsOf(text, leaves, `sections.${name}`, { layout: !!M.sections?.[name] }))
     }
     table[`${ARTIFACTS_DIR_NAME}/agents/${seat}.md`] = rows
   }
@@ -87,7 +93,7 @@ export function buildAttribution() {
         () => renderBlocks(ruleKind.sections[name](M)),
         (op, origin, t) => { if (t !== '') leaves.push({ op, origin, text: t }) },
       )
-      rows.push(...rowsOf(text, leaves, `sections.${name}`))
+      rows.push(...rowsOf(text, leaves, `sections.${name}`, { layout: !!M.sections?.[name] }))
     }
     table[`${ARTIFACTS_DIR_NAME}/rules/${id}.md`] = rows
   }

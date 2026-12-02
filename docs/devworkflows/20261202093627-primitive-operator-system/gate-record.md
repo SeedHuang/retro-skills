@@ -31,6 +31,7 @@
 | ③@Task6 | Task 6：新增任务目录五项必备项校验 + 拒签路径 | `node scripts/dev-workflow/checks/check-gate-record.mjs` 首行 `tasks 14 rows 78 bad 0`；`node --test scripts/dev-workflow/checks/check-gate-record-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
 | ③@Task7 | Task 7：收口接入 check-all（绿项接入、红门暂不接入） | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出；`npm run index:check` 首行 `index ok（3 个家族 / 85 条）` | 主 agent | 审计 | 待签 |
 | ③@形状收敛 | 门 3 转绿：同类原语参数名统一，产物零变化 | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12`；`node scripts/common/tools/system-selfcheck.mjs --table shape` 行 `shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0` | 主 agent | 审计 | 待签 |
+| ③@门11-排版归属 | 门 11 第一批：排版文本按名词计，缺口 957 → 536（产物零变化） | `node scripts/common/tools/sentence-audit.mjs --check` 末行 `unattributed=453 logic-by-text=83`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 11/12` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -150,7 +151,7 @@
 | 8 | `TEXT_CARRIES_REQUIRED` | `0/22` | 绿 |
 | 9 | `LOGIC_HAS_JUDGE` | `0/22` | 绿 |
 | 10 | `SEMANTIC_MAP_COMPLETE` | `0/18` | 绿（Task 5 建表后） |
-| 11 | `LOGIC_NOT_BY_TEXT` | `957/1320` | **红**：`unattributed=598` + `logic-by-text=359` |
+| 11 | `LOGIC_NOT_BY_TEXT` | `536/1320` | **红**：`unattributed=453`（5 个 legacy 段的散文数据）+ `logic-by-text=83`（`escalationAftermath` 56 / 席描述组合 11 / `ruleObligationsBlock` 8 / 其余 8） |
 | 12 | `GROUP_VALID` | `0/64` | 绿 |
 
 末行：`gates 11/12`。
@@ -159,7 +160,7 @@
 
 | 门 | 原因 | 处置 |
 |---|---|---|
-| 11 | 5 个 legacy 段 598 句无算子承载；16 个逻辑文字算子 359 句 | X4 重写与段迁移完成后转绿；F-9 提示 `>200` 按段拆子批 |
+| 11 | 5 个 legacy 段 453 句无算子承载（散文数据）；83 句全由逻辑文字算子承载 | X4 重写：把散文改成「判定算子（带 render）+ 名词标签」，逐段一提交；不降判据、不设句子级豁免 |
 
 > 门 3 已由形状收敛追批转绿（§9）；门 10 已由 Task 5 的真实 18 行映射转绿（§6）。
 
@@ -224,7 +225,7 @@
 | 判据 | 值 | 命令 |
 |---|---|---|
 | 算子扫描 | `operators 64/64` | `node scripts/common/tools/operator-audit.mjs` |
-| 产物扫描 | `sentences 1320/1320 files 19/19` | `node scripts/common/tools/sentence-audit.mjs` |
+| 产物扫描 | `sentences 1320/1320 files 19/19`；`--check` 末行 `unattributed=453 logic-by-text=83` | `node scripts/common/tools/sentence-audit.mjs` |
 | 四表 | `type-coverage 类 8 / 有语义无算子 0`；`shape 有算子的类 6 / 同类差异 0 / 空类未豁免 0`；`orthogonal 同类两两 151 / 三维重复 0`；`sayable L1 38 / 无陈述路径 0` | `system-selfcheck.mjs --table …` |
 | 十二门 | `gates 11/12`（红：`LOGIC_NOT_BY_TEXT`） | `node scripts/common/checks/check-operator-system.mjs` |
 | 五个计数 | `UNMAPPED_STRUCTURE=0 OPERATOR_UNJUDGED=0 UNATTRIBUTED_SENTENCE=0 STALE_ATTRIBUTION=0 ATTRIBUTION_MISSING=0` | `node scripts/common/checks/check-expressiveness.mjs` |
@@ -257,6 +258,39 @@
 | 基线 / 索引 | `npm run agents:baseline:update` → `写入 18 席`；`npm run index:write` → `index ok（3 个家族 / 85 条）` |
 | 原语分布 | compare 9 / exist 13 / set 8 / enum 4 / count 3 / scope 1（合计 38） |
 | 全量 | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出 |
+| 归属 | `attribution ok（23 份产物 / 1349 句 / 896 句有承载者）` |
+
+## 10 追批：门 11 第一批（排版归属，产物零变化）
+
+### 10.1 改动
+
+| 文件 | 改动 |
+|---|---|
+| `scripts/common/tools/attribution.mjs` | 有节点树的段：未被任何算子覆盖的句子挂 `layout:text` 载体；`rowsOf` 增加 `layout` 开关（legacy 段不加） |
+| `scripts/common/tools/sentence-audit.mjs` | 排版句（表格行 / 分隔行 / 标题行 / ≤12 字短标签）按名词计；`layout:` 载体不参与「全 text」判定；`judgeRow` 抽为可注入 `ops` 的纯函数 |
+| `scripts/common/checks/check-operator-system.mjs` | `isL1` 对未知 carrier 判空（`layout:text` 不是登记算子） |
+
+### 10.2 效果（产物零变化）
+
+| 判据 | 改前 | 改后 |
+|---|---|---|
+| `unattributed` | 598 | 453 |
+| `logic-by-text` | 359 | 83 |
+| 门 11 分子 | 957 | 536 |
+| 有承载者的句子 | 751 | 896 |
+
+### 10.3 剩余缺口与 X4 计划（未完成，不判交付）
+
+| 缺口 | 句数 | 处置 |
+|---|---|---|
+| 5 个 legacy 段散文（`ban` 117 / `permissions` 102 / `must` 90 / `duty` 72 / `conflict` 72） | 453 | X4：把散文改成「判定算子（带 render）+ 名词标签」；按 PRD Q3 一段一提交，每段一条 `semantic-map` 批次 + 重签基线 |
+| `escalationAftermath` | 56 | 条件分支改由判定算子陈述（`whenEq` / `whenEmpty` + 名词句框） |
+| 席描述组合（`dispatchReview` + `seatDescription` 等） | 15 | 句框拆成名词标签 + 判定算子 |
+| `ruleObligationsBlock` / `ruleTriggerLine` | 9 | 义务/触发改成判定算子陈述 |
+| 其余（`sentence-audit` 判 `logic-by-text`） | 3 | 随段迁移一并处理 |
+
+> 门 11 清零前 `check-operator-system` 与 `sentence-audit --check` 不接入 `check-all`（§8.1）；清零后按同两行接入即 12/12。
+
 
 
 

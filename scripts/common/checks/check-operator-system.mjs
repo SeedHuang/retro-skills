@@ -19,7 +19,7 @@ export const COMPOSE_KINDS = ['allOf', 'anyOf', 'oneOf', 'not']
 export const JUDGE_WORDS = ['不得', '必须', '出现即违反', '全部成立', '否则']
 const WEAK_WORDS = /(?<![\u4e00-\u9fa5])[若当](?![$\u4e00-\u9fa5])/
 
-const isL1 = (o) => o.kind === 'judge' && o.group === 'judge'
+const isL1 = (o) => !!o && o.kind === 'judge' && o.group === 'judge'
 const textOps = (ops) => Object.entries(ops).filter(([, o]) => o.kind === 'text')
 
 export function loadWaivers(root = REPO) {

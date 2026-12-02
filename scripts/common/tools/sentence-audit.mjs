@@ -28,6 +28,13 @@ export function listProductFiles(root = REPO) {
 
 const isTextOp = (op, ops) => ops[op]?.kind === 'text'
 const isJudgePrimitive = (op, ops) => ops[op]?.kind === 'judge' && ops[op]?.group === 'judge'
+const isLayout = (op) => String(op).startsWith('layout:')
+/** 排版类句子（PRD I6 按名词计）：表格行 / 分隔行 / 标题行 / 短标签 */
+export const isLayoutSentence = (s) => {
+  const t = String(s ?? '').trim()
+  if (/^(\||#{1,6}\s|-{3,})/.test(t)) return true
+  return /^[^。！？]{1,12}：$/.test(t) && !/[，、；]/.test(t)
+}
 
 /** 单句判定：carriers → carries / primitiveResolved / primitiveUnresolved / verdict（spec §4.3） */
 export function judgeRow(row, ops = OPERATORS) {
@@ -35,9 +42,14 @@ export function judgeRow(row, ops = OPERATORS) {
   if (carriers.length === 0) {
     return { ...row, carries: null, primitiveResolved: null, primitiveUnresolved: [], verdict: 'unattributed' }
   }
-  const allText = carriers.every((c) => isTextOp(c.op, ops))
-  const carries = allText ? (carriers.some((c) => ops[c.op]?.carries === 'logic') ? 'logic' : 'noun') : 'logic'
-  const judgeCarriers = carriers.filter((c) => isJudgePrimitive(c.op, ops))
+  // 排版文本（标题 / 表头 / 分隔符 / 短标签）按名词计（PRD I6）：它不是「逻辑由文字承载」的证据
+  const content = carriers.filter((c) => !isLayout(c.op))
+  if (content.length === 0 || isLayoutSentence(row.sentence)) {
+    return { ...row, carries: 'noun', primitiveResolved: null, primitiveUnresolved: [], verdict: 'ok' }
+  }
+  const allText = content.every((c) => isTextOp(c.op, ops))
+  const carries = allText ? (content.some((c) => ops[c.op]?.carries === 'logic') ? 'logic' : 'noun') : 'logic'
+  const judgeCarriers = content.filter((c) => isJudgePrimitive(c.op, ops))
   const resolved = judgeCarriers.map((c) => ops[c.op].primitive).filter(Boolean)
   const primitiveResolved = resolved.length === 0 ? null : [...new Set(resolved)]
   const primitiveUnresolved = judgeCarriers
