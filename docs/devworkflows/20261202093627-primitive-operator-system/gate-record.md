@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-02-primitive-operator-system.md`（Task 0～Task 7）
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-> 状态：Task 0 已完成（待签）；Task 1～7 待执行。
+> 状态：Task 0～7 已执行；12 门 10 绿 2 红（红门如实记账，见 §5.3 / §8.1）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -29,6 +29,7 @@
 | ③@Task4 | Task 4：十二门可红；9 绿 3 红（红门见 §5.3，用户已裁定如实记账） | `node scripts/common/checks/check-operator-system.mjs` 末行 `gates 9/12`；`node --test scripts/common/checks/check-operator-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
 | ③@Task5 | Task 5：base 重建 + 三类行判据；门 10 转绿（真实 18 行 delete） | `node scripts/common/tools/semantic-map.mjs --check` 末行 `rows 18/18`；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 10/12` | 主 agent | 审计 | 待签 |
 | ③@Task6 | Task 6：新增任务目录五项必备项校验 + 拒签路径 | `node scripts/dev-workflow/checks/check-gate-record.mjs` 首行 `tasks 14 rows 78 bad 0`；`node --test scripts/dev-workflow/checks/check-gate-record-system.test.mjs` 末行 `# fail 0` | 主 agent | 审计 | 待签 |
+| ③@Task7 | Task 7：收口接入 check-all（绿项接入、红门暂不接入） | `npm run check` 末行 `check 全部通过`；`npm run typecheck` 无输出；`npm run index:check` 首行 `index ok（3 个家族 / 85 条）` | 主 agent | 审计 | 待签 |
 
 ## 1 Task 0：回滚 `boundaryText`（对应 PRD Q1「删段」）
 
@@ -196,6 +197,39 @@
 | 拒签路径 | 有拒签记录时必写「第二审计」与「未终审」，否则红（spec §8 F-7） |
 | 单测 | `node --test scripts/dev-workflow/checks/check-gate-record-system.test.mjs` → `pass 8 / fail 0` |
 | 本账 | `npm run gate:record` 首行 `tasks 14 rows 78 bad 0`，末行 `gate-record ok` |
+
+## 8 Task 7：收口（对应 X5）
+
+### 8.1 接入 `scripts/check-all.mjs`
+
+| 命令 | 接入 | 理由 |
+|---|---|---|
+| `operator-audit` | 是 | 首行 `operators 64/64`，exit 0 |
+| `system-selfcheck` 四表 | 是（四条 `--table`） | 四行均出数，exit 0；`shape` 的 6 条同类差异是**计数输出**，不是 exit 1 |
+| `semantic-map --check` | 是 | 末行 `rows 18/18`，exit 0 |
+| `check-operator-system` | **否** | 12 门里 `PRIMITIVE_SHAPE`（6）与 `LOGIC_NOT_BY_TEXT`（957）为红；接入会让全量门在 X4 重写前永久变红 |
+| `sentence-audit --check` | **否** | `unattributed=598 logic-by-text=359`；同上 |
+
+> 用户 2026-12-02 裁定：红门如实记账，不伪造绿；`check-operator-system` 与 `sentence-audit --check` 待形状收敛 + X4 完成后按同两行接入。
+
+### 8.2 红绿各一次（工具级）
+
+- 红：`scripts/common/tools/sentence-audit.test.mjs` 的「产物份数与归属表不等 → 报缺哪份」与「carriers 为空 → unattributed」两条夹具证明可红。
+- 绿：正式账 `sentence-audit.mjs` 首行 `sentences 1320/1320 files 19/19`。
+- 归属缺行/无承载的注入不需要改 `data/` 或 `output/`（夹具落 `tmp/`，spec 前置 P-2）。
+
+### 8.3 冻结证据（本轮终值）
+
+| 判据 | 值 | 命令 |
+|---|---|---|
+| 算子扫描 | `operators 64/64` | `node scripts/common/tools/operator-audit.mjs` |
+| 产物扫描 | `sentences 1320/1320 files 19/19` | `node scripts/common/tools/sentence-audit.mjs` |
+| 四表 | `type-coverage 类 8 / 有语义无算子 0`；`shape 有算子的类 6 / 同类差异 6 / 空类未豁免 0`；`orthogonal 同类两两 137 / 三维重复 0`；`sayable L1 38 / 无陈述路径 0` | `system-selfcheck.mjs --table …` |
+| 十二门 | `gates 10/12`（红：`PRIMITIVE_SHAPE`、`LOGIC_NOT_BY_TEXT`） | `node scripts/common/checks/check-operator-system.mjs` |
+| 五个计数 | `UNMAPPED_STRUCTURE=0 OPERATOR_UNJUDGED=0 UNATTRIBUTED_SENTENCE=0 STALE_ATTRIBUTION=0 ATTRIBUTION_MISSING=0` | `node scripts/common/checks/check-expressiveness.mjs` |
+| 映射 | `rows 18/18` | `node scripts/common/tools/semantic-map.mjs --check` |
+| 全量 | `check 全部通过`；`typecheck` 无输出；`index ok（3 个家族 / 85 条）` | `npm run check` / `npm run typecheck` / `npm run index:check` |
+
 
 
 
