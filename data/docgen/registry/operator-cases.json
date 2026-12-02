@@ -1247,6 +1247,43 @@
       }
     ]
   },
+  "banStatement": {
+    "fingerprint": "sha256:28bf5121dbeeabbf",
+    "cases": [
+      {
+        "value": "progress.md",
+        "args": {
+          "text": "x",
+          "forbid": [
+            "progress.md",
+            "data/"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "src/a.ts",
+        "args": {
+          "text": "x",
+          "forbid": [
+            "progress.md"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "value": "data/x.json",
+        "args": {
+          "text": "x",
+          "forbid": [
+            "progress.md",
+            "data/"
+          ]
+        },
+        "expect": true
+      }
+    ]
+  },
   "allOf": {
     "fingerprint": "sha256:a85e5650b74709cc",
     "cases": [

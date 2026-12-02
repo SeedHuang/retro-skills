@@ -611,6 +611,19 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     judge: (v, a) => ((a.allow as string[]) ?? []).some((x) => String(v).startsWith(String(x))),
     render: (o) => String(o.text ?? ''),
   },
+  // ── X4 批 2：「禁止事项」段由判定算子出句（scope 类；render 逐字保持旧文案） ──
+  banStatement: {
+    id: 'banStatement', kind: 'judge', domain: 'record', form: 'banStatement', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {
+      text: { type: 'string', required: true },
+      forbid: { type: 'string[]' },
+    },
+    // 判「该动作/路径是否落在禁止面」：命中任一禁写/禁跑形态即违规
+    judge: (v, a) => ((a.forbid as string[]) ?? []).some((x) => String(v).includes(String(x))),
+    render: (o) => String(o.text ?? ''),
+  },
   // ── frontmatter 段（P4 第一段）：三个取值算子，值全部来自模型字段或已有派生 ──
   fieldValue: {
     id: 'fieldValue', kind: 'text', domain: 'record', form: 'fieldValue', context: 'record',

@@ -463,6 +463,16 @@ function outputFormatBodyOf(M: ModelView, h: Helpers): string {
   return ['必填字段：', '', ...outputFormatFieldLines(o), '', '校验：', '', ...outputFormatCheckLines(M, h)].join('\n')
 }
 
+/** X4：legacy 段出句走算子（scope 类），attribution 才拿得到 judge carrier */
+function opText(op: string, args: Record<string, unknown>): string {
+  return visit({ op, args } as never, {
+    knownOp: (id) => !!OPERATORS[id],
+    opSchema: (id) => OPERATORS[id]?.args,
+    vocab: (_t, k) => k,
+    renderCtx: {},
+  }).text
+}
+
 export const sections = {
   frontmatter(M: ModelView, shared: SharedView, h: Helpers) {
     // P4 第一段：模型带 `sections.frontmatter` 节点树时走 walk（按存在性分流，不读 schemaVersion）
@@ -610,14 +620,6 @@ export const sections = {
     const scope = SCOPE_TABLE[meta.writeScope ?? 'review.ledger'] ?? {}
     const loc = scope.location ?? '本轮账本目录'
     const canWrite = (TIER_TABLE[M.seat.tier] || []).includes('Write')
-    // X4 批 1：句子由判定算子出（scope 类），attribution 才拿得到 carrier
-    const opText = (op: string, args: Record<string, unknown>): string =>
-      visit({ op, args } as never, {
-        knownOp: (id) => !!OPERATORS[id],
-        opSchema: (id) => OPERATORS[id]?.args,
-        vocab: (_t, k) => k,
-        renderCtx: {},
-      }).text
     const out: string[] = []
     // 三段化（2026-11-13）：policy 席的身份 / 档位 / 平台限制归「权限」段首
     if (M.boundary?.kind === 'policy') {
@@ -649,7 +651,11 @@ export const sections = {
       const text = sectionOf(M as never, shared as never, tree as never)
       return [...text.split('\n'), '']
     }
-    return ['## 禁止事项', renderBan(M.seat.id, M), '']
+    const forbid = [
+      ...((M.permissions?.write as { forbidForms?: string[] } | undefined)?.forbidForms ?? []),
+      ...((M.permissions?.command as { forbidForms?: string[] } | undefined)?.forbidForms ?? []),
+    ]
+    return ['## 禁止事项', opText('banStatement', { text: renderBan(M.seat.id, M), forbid }), '']
   },
 
   escalation(M: ModelView, shared: SharedView, h: Helpers) {
