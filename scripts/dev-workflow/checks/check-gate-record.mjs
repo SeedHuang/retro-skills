@@ -189,6 +189,83 @@ export function checkGateRecord(text, opts = {}) {
   reasons.push(...fileIssues, ...rowsWithIssues.flatMap((x) => x.issues))
   return { rows: data.length, splitting, reasons, rowsWithIssues, fileIssues }
 }
+// 体系必填项（spec §6.2）：只对新增任务目录生效（时间戳 >= 20261202093627），历史台账不追溯。
+export const SYSTEM_ITEMS_SINCE = '20261202093627'
+export const SYSTEM_ITEM_KEYS = ['批次号', '子批', '映射行数', '申报人', '语义签字人', '拒签记录']
+
+/** 解析 `## 体系必填项` 节内的两列表：`| 项 | 值 |` */
+export function parseSystemItems(text) {
+  const out = new Map()
+  let inSec = false
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const t = line.trim()
+    if (/^#{1,6}\s/.test(t)) { inSec = t.replace(/^#{1,6}\s*/, '').trim().includes('体系必填项'); continue }
+    if (!inSec || !t.startsWith('|')) continue
+    const cells = splitRow(t)
+    if (cells.length !== 2) continue
+    const k = cells[0].trim()
+    if (k === '项' || /^-{3,}$/.test(k)) continue
+    out.set(k, cells[1].trim())
+  }
+  return out
+}
+
+/**
+ * 五项必备项：批次号 / `base..tip` 链 / 映射行数 / 两署名 / 拒签记录。
+ * 批次号、映射行数、子批端点都与 `semantic-map.json` 对账，不拿台账自报数当分母。
+ */
+export function checkSystemItems(text, { root = process.cwd(), taskDir = '' } = {}) {
+  const stamp = String(taskDir).slice(0, 14)
+  if (!/^\d{14}$/.test(stamp) || stamp < SYSTEM_ITEMS_SINCE) return []
+  const items = parseSystemItems(text)
+  const missing = SYSTEM_ITEM_KEYS.filter((k) => !items.get(k))
+  if (missing.length) return missing.map((k) => `体系必填项缺「${k}」（新增任务目录全量校验，spec §6.2）`)
+
+  const reasons = []
+  const mapPath = join(root, 'data/docgen/registry/semantic-map.json')
+  const map = existsSync(mapPath) ? JSON.parse(readFileSync(mapPath, 'utf8')) : { batches: [], rows: [] }
+  const batches = Array.isArray(map.batches) ? map.batches : []
+  const id = items.get('批次号')
+  const batch = batches.find((b) => b.id === id)
+  if (!batch) reasons.push(`批次号「${id}」不在 semantic-map.batches（实际：${batches.map((b) => b.id).join(' / ') || '空'}）`)
+
+  const subs = items.get('子批').split(/[、,，;；\s]+/).filter(Boolean)
+  let prevTip = null
+  let firstBase = null
+  for (const s of subs) {
+    const m = /^([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})$/.exec(s)
+    if (!m) { reasons.push(`子批「${s}」不是 base..tip 形态（spec §6.2）`); continue }
+    if (!firstBase) firstBase = m[1]
+    if (prevTip && m[1] !== prevTip) reasons.push(`base..tip 断链：${m[1]} ≠ 前批 tip ${prevTip}`)
+    prevTip = m[2]
+  }
+  if (batch && subs.length) {
+    if (firstBase !== batch.base) reasons.push(`首个子批 base ${firstBase} ≠ 该批 base ${batch.base}`)
+    if (prevTip !== batch.tip) reasons.push(`末个子批 tip ${prevTip} ≠ 该批 tip ${batch.tip}`)
+  }
+
+  const actual = (Array.isArray(map.rows) ? map.rows : []).filter((r) => r.batch === id).length
+  const declared = Number(items.get('映射行数'))
+  if (!Number.isInteger(declared) || declared !== actual) reasons.push(`映射行数声明 ${items.get('映射行数')} ≠ 实算 ${actual}`)
+
+  const rawA = names(items.get('申报人'))
+  const rawB = names(items.get('语义签字人'))
+  const a = rawA.filter((x) => !NAME_IGNORE.has(x))
+  const b = rawB.filter((x) => !NAME_IGNORE.has(x))
+  if (!rawA.length || !rawB.length) reasons.push('申报人 / 语义签字人须都填写（spec §6.2）')
+  else {
+    const common = a.filter((x) => b.includes(x))
+    if (common.length) reasons.push(`申报人与语义签字人同名（${common.join('、')}，spec §6.2）`)
+  }
+
+  const rej = items.get('拒签记录')
+  if (rej && !['无', '—', '-'].includes(rej)) {
+    if (!rej.includes('第二审计')) reasons.push('拒签记录存在但未写「第二审计」（spec §8 F-7）')
+    if (!rej.includes('未终审')) reasons.push('拒签记录存在但未写「未终审」结论')
+  }
+  return reasons
+}
+
 /**
  * 扫 `docs/devworkflows/` 下每个任务目录。
  * @param {string} [root] 项目根（默认 cwd）
@@ -226,14 +303,17 @@ export function checkDir(root = process.cwd(), dir = RECORD_DIR, opts = {}) {
       tasksDetail.push({ dir: rel, rows: 0, bad: 1 })
       continue
     }
-    const r = checkGateRecord(readFileSync(file, 'utf8'), opts)
+    const raw = readFileSync(file, 'utf8')
+    const r = checkGateRecord(raw, opts)
+    const sys = checkSystemItems(raw, { root, taskDir: e.name })
     rows += r.rows
-    bad += r.rowsWithIssues.length + r.fileIssues.length
+    bad += r.rowsWithIssues.length + r.fileIssues.length + sys.length
     for (const x of r.rowsWithIssues) {
       for (const why of x.issues) reasons.push(`${rel}/${RECORD_NAME}：${why}`)
     }
     for (const why of r.fileIssues) reasons.push(`${rel}/${RECORD_NAME}：${why}`)
-    tasksDetail.push({ dir: rel, rows: r.rows, bad: r.rowsWithIssues.length + r.fileIssues.length })
+    for (const why of sys) reasons.push(`${rel}/${RECORD_NAME}：${why}`)
+    tasksDetail.push({ dir: rel, rows: r.rows, bad: r.rowsWithIssues.length + r.fileIssues.length + sys.length })
   }
   return { tasks: dirs.length, rows, bad, reasons, tasksDetail }
 }
