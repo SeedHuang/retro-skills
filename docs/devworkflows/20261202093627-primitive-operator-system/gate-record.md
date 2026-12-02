@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-02-primitive-operator-system.md`（Task 0～Task 7）
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-> 状态：Task 0～7 + 形状收敛 + X4 六批全部完成；**12 门 12 绿**，`unattributed=0 / logic-by-text=0`，门窗与句审计已接入 `check-all`。
+> 状态：Task 0～7 + 形状收敛 + X4 六批完成，**12 门 12 绿**；V-8 语义终审**拒签 2 条 → 判「未终审」**（见 §17）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -14,7 +14,7 @@
 | 映射行数 | 18 |
 | 申报人 | 主 agent |
 | 语义签字人 | 审计 |
-| 拒签记录 | 无 |
+| 拒签记录 | 拒签 2 条（reviewer-audit 逐字核对 / senior-sdet 给开发的建议）；待议长指定第二审计；结论：未终审 |
 
 ## 出口签字表
 
@@ -363,7 +363,45 @@
 | 全量（含新接入两门） | `npm run check` 末行 `check 全部通过` |
 | 语义映射 | 本批产物零变化，无需新增批次（仍 `rows 21/21`） |
 
-> 至此 PRD 的 V-3（六项不变量）与 V-4（承载逻辑的纯文本句为 0）在本轮产物上全绿；语义终审（V-8）仍待审计签字。
+> 至此 PRD 的 V-3（六项不变量）与 V-4（承载逻辑的纯文本句为 0）在本轮产物上全绿；语义终审（V-8）见 §17。
+
+## 17 V-8 语义终审（2026-12-02）
+
+### 17.1 终审对象与范围
+
+| 项 | 值 |
+|---|---|
+| 对象 | `data/docgen/registry/semantic-map.json` 的 21 行（2 批，全部 `delete`） |
+| 口径 | PRD §5：只核「被删句的逻辑在改后产物中是否仍有承载」；不要求字节不变 |
+| 终审席 | 独立审计席（只读，与申报人不同人） |
+| 核对锚 | `output/agents/*.md` 当前磁盘产物 + 本台账 §6.2 / §8.3 / §16 |
+
+### 17.2 判定
+
+| 批次 | 行数 | 结论 | 证据 |
+|---|---|---|---|
+| `T0-boundary` | 18 | **过** | 9 席 `## 权限` 段 `- 写文件：不得写任何文件` + `- 跑命令：不跑任何命令` + 工具白名单（`tools: Read, Glob, Grep`）共同承载「不得创建/修改/删除」；`reviewer-backend.md:12` 约束句承载「不裁决他人分歧、不中断评审」 |
+| `X4-permissions` / `detective-observer` | 1 | **过**（附观察） | 快照比对由 `detective-observer.md:42` 承载；「不核签」为功能性承载（写白名单只许 `detective.md`），建议下轮补显式禁令 |
+| `X4-permissions` / `reviewer-audit` | 1 | **拒签** | 被删句 `- 职责：你在 \`round-check.md\` 核转录是否逐字一致` 的「逐字」无承载：新判据 `reviewer-audit.md:46` 只写 `比对：gate-record 摘句行号`；`逐字/转录` 在 `skills/`、`rules/` 均 0 命中 |
+| `X4-permissions` / `senior-sdet` | 1 | **拒签** | 被删句 `- 职责：不改别人的判定：spec 或实现有问题，写进「给开发的建议」，不代改、不参与议会裁决` 的「给开发的建议」无出口：输出格式五栏无该字段，全仓 0 命中；「不裁决」「不代改」有承载 |
+
+### 17.3 终审结论（spec §8 F-7）
+
+**拒签 2 条 → 判「未终审」，不得判交付。**
+
+| 项 | 值 |
+|---|---|
+| 拒签条目 | ① `gen:ea6cadcf:output/agents/reviewer-audit.md:90`（逐字核对收窄为行号比对）<br>② `gen:ea6cadcf:output/agents/senior-sdet.md:72`（「给开发的建议」出口消失） |
+| 后续路径 | 议长指定第二审计；补两处承载（或改判为 `rewrite` 行）后重审；仍无人签 → 维持「未终审」 |
+| 当前禁止 | 不得把签字行结论改为「过」；不得按交付结项 |
+
+### 17.4 复核待办（下一批 X4-终审修复）
+
+| # | 缺口 | 最小修法 | 产物影响 |
+|---|---|---|---|
+| 1 | `reviewer-audit` 核转录「逐字」 | 把本席清单 #8 判据由「摘句行号」改为「摘句逐字一致 + 行号」，或新增一条 checkCriteria | 会变（1 行），需 `semantic-map` rewrite 行 + 重签基线 |
+| 2 | `senior-sdet` 「给开发的建议」 | 在 `outputFormat.requiredFields` 恢复该栏，或在记录里加对应字段 | 会变（表格 1 行），需 rewrite 行 + 重签基线 |
+
 
 
 ## 15 X3 申请 + X4 批 5：`order` 类与 `duty`/`conflict`（产物零变化）
