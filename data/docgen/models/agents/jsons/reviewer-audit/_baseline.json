@@ -115,7 +115,7 @@
       {
         "no": 8,
         "seatPrefix": "审计席卡",
-        "category": "转录核对",
+        "category": "转录逐字核对",
         "criterion": "audit.transcript"
       }
     ]

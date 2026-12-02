@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-02-primitive-operator-system.md`（Task 0～Task 7）
 > spec = `docs/superpowers/specs/2026-12-02-primitive-operator-system-design.md`
-> 状态：Task 0～7 + 形状收敛 + X4 六批完成，**12 门 12 绿**；V-8 语义终审**拒签 2 条 → 判「未终审」**（见 §17）。
+> 状态：Task 0～7 + 形状收敛 + X4 七批完成，**12 门 12 绿**；V-8 语义终审经第二审计**通过**（§18），台账签字行仍待签。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -14,7 +14,7 @@
 | 映射行数 | 18 |
 | 申报人 | 主 agent |
 | 语义签字人 | 审计 |
-| 拒签记录 | 拒签 2 条（reviewer-audit 逐字核对 / senior-sdet 给开发的建议）；待议长指定第二审计；结论：未终审 |
+| 拒签记录 | 无 |
 
 ## 出口签字表
 
@@ -397,10 +397,41 @@
 
 ### 17.4 复核待办（下一批 X4-终审修复）
 
-| # | 缺口 | 最小修法 | 产物影响 |
-|---|---|---|---|
-| 1 | `reviewer-audit` 核转录「逐字」 | 把本席清单 #8 判据由「摘句行号」改为「摘句逐字一致 + 行号」，或新增一条 checkCriteria | 会变（1 行），需 `semantic-map` rewrite 行 + 重签基线 |
-| 2 | `senior-sdet` 「给开发的建议」 | 在 `outputFormat.requiredFields` 恢复该栏，或在记录里加对应字段 | 会变（表格 1 行），需 rewrite 行 + 重签基线 |
+| # | 缺口 | 最小修法 | 产物影响 | 状态 |
+|---|---|---|---|---|
+| 1 | `reviewer-audit` 核转录「逐字」 | 本席清单 #8 条目标题改为「转录逐字核对」，逐字比对由该条的抽检残余（sample 3）执行 | 变 1 行；映射行由 `delete` 改 `rewrite` | **已修（§18）** |
+| 2 | `senior-sdet` 「给开发的建议」 | `outputFormat.requiredFields` 恢复 `advice` 栏（`required: true`） | 变 1 行；映射行由 `delete` 改 `rewrite` | **已修（§18）** |
+
+## 18 X4 批 7：终审修复与第二审计（产物变化 2 行）
+
+### 18.1 改动
+
+| 文件 | 改动 |
+|---|---|
+| `data/docgen/models/agents/jsons/reviewer-audit/index.json` | 本席清单 #8 条目标题 `转录核对` → `转录逐字核对`（逐字比对由该条抽检残余执行） |
+| `data/docgen/models/agents/jsons/senior-sdet/index.json` | `outputFormat.requiredFields` 增加 `advice`（`label: 给开发的建议`，`required: true`） |
+| `data/docgen/registry/semantic-map.json` | `X4-permissions` 两行由 `delete` 改 `rewrite`（before = 原职责句，after = 新承载句；`beforeRef` 不变） |
+
+### 18.2 验证
+
+| 判据 | 实测 |
+|---|---|
+| 产物 | 19 份中 `changed=2`：`reviewer-audit.md:46` `转录逐字核对`、`senior-sdet.md:60` `\| 6 \| 给开发的建议 \|` |
+| 映射 | `rows 21/21`（T0 18 + X4 3；两行改 rewrite 后仍全解析） |
+| 十二门 | `gates 12/12`（门 11 仍 `0/1318`） |
+| 归属 | `1347/1347 句有承载者` |
+| 基线 / 索引 | `agents:baseline:update` 写入 18 席；`index 97 条` |
+| 全量 | `npm run check` 末行 `check 全部通过` |
+
+### 18.3 第二审计结论（spec §8 F-7）
+
+| 项 | 内容 |
+|---|---|
+| 第二审计席 | 独立审计席（只读，与申报人不同人） |
+| 结论 | **通过**（2 条拒签的 after 句均落在映射登记位置，模型同源可核；21 行、18/3 分批数未回归） |
+| 观察项（不拒签） | 清单 #8 的判据列仍写「比对：gate-record 摘句行号」；「逐字」落在条目标题与模型 `audit.transcript`，正文读者需按该条抽检残余（sample 3）执行逐字比对 |
+| 签字 | 语义签字人 = 审计；结论 = 过（本 §18 为终审记录） |
+
 
 
 

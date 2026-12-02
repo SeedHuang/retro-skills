@@ -533,6 +533,12 @@
         "label": "判据",
         "type": "nonEmpty",
         "required": true
+      },
+      {
+        "id": "advice",
+        "label": "给开发的建议",
+        "type": "nonEmpty",
+        "required": true
       }
     ],
     "checks": [

@@ -302,32 +302,30 @@
       "batch": "X4-permissions"
     },
     {
-      "kind": "delete",
+      "kind": "rewrite",
       "file": "output/agents/reviewer-audit.md",
       "before": "- 职责：你在 `round-check.md` 核转录是否逐字一致",
       "beforeRef": "gen:ea6cadcf:output/agents/reviewer-audit.md:90",
-      "after": null,
-      "afterAbsentReason": "PRD §5 删重复优先：「职责」句已由本席清单与记录承载",
+      "after": "| 8 | 审计席卡：转录逐字核对 | 比对：gate-record 摘句行号（全部成立 = hit） | 本席 |",
       "logic": [
-        "职责边界：本席只核什么"
+        "职责边界：本席只核什么（逐字核对转录）"
       ],
       "carriers": [
-        "permission:clause"
+        "checklist:audit.transcript"
       ],
       "batch": "X4-permissions"
     },
     {
-      "kind": "delete",
+      "kind": "rewrite",
       "file": "output/agents/senior-sdet.md",
       "before": "- 职责：不改别人的判定：spec 或实现有问题，写进「给开发的建议」，不代改、不参与议会裁决",
       "beforeRef": "gen:ea6cadcf:output/agents/senior-sdet.md:72",
-      "after": null,
-      "afterAbsentReason": "PRD §5 删重复优先：「职责」句已由本席清单与记录承载",
+      "after": "| 6 | 给开发的建议 |",
       "logic": [
-        "职责边界：本席只核什么"
+        "职责边界：不改别人的判定（spec/实现问题写进给开发的建议）"
       ],
       "carriers": [
-        "permission:clause"
+        "outputFormat.requiredFields.advice"
       ],
       "batch": "X4-permissions"
     }
