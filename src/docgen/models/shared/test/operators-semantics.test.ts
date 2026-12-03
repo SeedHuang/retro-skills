@@ -1,9 +1,9 @@
 // spec §8.2 J1 夹具：每个 agent 判定算子一正一反（judge 恒 false / 恒 true 都过不了）
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AGENT_OPS } from '../operators.ts'
+import { AGENT_OPS, type InputRecord, type OpArg, type ValueBase } from '../operators.ts'
 
-interface Case { v: unknown; args: Record<string, unknown>; input?: Record<string, unknown> }
+interface Case { v: ValueBase | undefined; args: OpArg; input?: InputRecord }
 
 const CASES: Record<string, { bad: Case; good: Case }> = {
   fieldNonEmpty: { bad: { v: '', args: {} }, good: { v: 'x', args: {} } },
@@ -48,7 +48,7 @@ test('每个判定算子：负例 false、正例 true', () => {
   for (const [id, { bad, good }] of Object.entries(CASES)) {
     const o = AGENT_OPS[id]
     assert.equal(o.kind, 'judge', id)
-    assert.equal(o.judge!(bad.v, bad.args, bad.input ?? {}), false, `${id} 负例`)
-    assert.equal(o.judge!(good.v, good.args, good.input ?? {}), true, `${id} 正例`)
+    assert.equal(o.judge!(bad.v as ValueBase, bad.args, bad.input ?? {}), false, `${id} 负例`)
+    assert.equal(o.judge!(good.v as ValueBase, good.args, good.input ?? {}), true, `${id} 正例`)
   }
 })

@@ -18,11 +18,17 @@ export type OpDomain = 'scalar' | 'array' | 'record' | 'command'
 /**
  * 入参基类（spec §6.1 / PRD §3.1）：`judge` 实际收到的值必须落在这一族的形态里。
  * 细到标量内部（`gte('5')` 与 `gte('abc')` 只声明 `scalar` 拦不住）；不细到 int/float。
- * `Record<string, ValueBase>[]` 是实测补充：`eachCarries` / `distinctGte` 收到的是记录数组。
+ * 记录数组（`ValueRecord[]`）是实测补充：`eachCarries` / `distinctGte` 收到的是记录数组。
  */
-export type ValueBase = string | number | boolean | string[] | number[] | ValueRecord | ValueRecord[]
-/** 记录基类：值仍须是 `ValueBase`（递归校验在运行时守卫里做） */
-export interface ValueRecord { [key: string]: ValueBase }
+/** 标量原子（P5：值域不再用无类型兜底） */
+export type Scalar = string | number | boolean
+export type ScalarList = string[] | number[]
+export type ValueBase = Scalar | ScalarList | ValueRecord | ValueRecord[]
+/** 记录基类：值可以是标量 / 标量数组 / 嵌套记录（P5 具名递归，不再用无类型袋；`null` 是模型里的空值形态） */
+export interface ValueRecord { [key: string]: Scalar | ScalarList | ValueRecord | ValueRecord[] | null | undefined }
+/** 判定输入：record id → 记录（或记录数组）；单列命名以避免与值域袋混淆 */
+export type InputSlot = ValueBase | ValueBase[]
+export interface InputRecord { [key: string]: InputSlot | undefined }
 /** `accepts` 的可声明形态（与 `ValueBase` 一一对应） */
 export type AcceptForm = 'string' | 'number' | 'boolean' | 'string[]' | 'number[]' | 'record' | 'record[]'
 /** 单条声明：单值，或并列（同一算子在调用点收到不同基类时用） */
@@ -130,19 +136,26 @@ export interface OpSystemMeta {
 }
 
 
+/**
+ * 判定输入：值域基类 + 组合层的子真值数组（`walk` 对 `compose` 算子传 `kids.map(verdict)`，
+ * 那一路没有模型值可给，故单独并入这一族；不进 `accepts` 的可声明形态）。
+ */
+export type JudgeInput = ValueBase | boolean[]
 /** rule 侧判定：`input` 供算子按需取整份输入 */
-export type RuleJudge = (v: unknown, a: OpArg, input?: Record<string, unknown>) => boolean
+export type RuleJudge = (v: JudgeInput, a: OpArg, input?: InputRecord) => boolean
 /** agent 侧判定：`v` 是被测值，`a` 是观测点自身，`input` 是 positive 夹具的整份输入 */
-export type AgentJudge = (v: unknown, a: Record<string, unknown>, input?: Record<string, unknown>) => boolean
+export type AgentJudge = (v: JudgeInput, a: OpArg, input?: InputRecord) => boolean
 
 // ── rule 侧：判定算子（spec §8.4 删后 14 条） ──
 
+/** 算子参数值：标量 / 标量数组 / 条件节点 / 观测点（P5：去无类型袋） */
+export type OpArgValue = Scalar | ScalarList | OpArg | OpArg[] | Observable | Observable[] | undefined
 /** 算子参数面：`op` 可读的这些键由各算子按需取用（未声明键保留原样） */
 export interface OpArg {
-  [key: string]: unknown
+  [key: string]: OpArgValue
   field?: string
   op?: string
-  value?: unknown
+  value?: OpArgValue
   values?: string[]
   pattern?: string
   allow?: string[]
@@ -171,26 +184,26 @@ export interface OpSpec extends OpSystemMeta {
   label: (a: OpArg) => string
   fn: RuleJudge
   judge: RuleJudge
-  render: (a: OpArg, ctx?: unknown) => string
+  render: (a: OpArg, ctx: RenderCtx) => string
   /** 否定文案（spec §4.5）：`not` 组合时由子算子给出；缺省 = 该算子不可否定 */
-  renderNeg?: (a: OpArg, ctx?: unknown) => string
+  renderNeg?: (a: OpArg, ctx: RenderCtx) => string
   textReason?: TextReason
 }
 
-const norm = (x: unknown): string => String(x ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+const norm = (x: JudgeInput | null): string => String(x ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
 
-const num = (v: unknown): number => {
+const num = (v: JudgeInput | null): number => {
   if (v === null || v === undefined) return NaN
   if (typeof v === 'string' && v.trim() === '') return NaN
   const n = Number(v)
   return Number.isFinite(n) ? n : NaN
 }
 
-const cmp = (v: unknown, a: OpArg, ok: (n: number, x: number) => boolean): boolean =>
+const cmp = (v: JudgeInput | null, a: OpArg, ok: (n: number, x: number) => boolean): boolean =>
   Number.isFinite(num(v)) && ok(num(v), a.value as number)
 
 type RuleMeta = Pick<OpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args' | 'group' | 'primitive' | 'entry' | 'jobSplit' | 'accepts'>
-  & { family?: OpFamily; equivalentTo?: OpEquivalence; renderNeg?: (a: OpArg, ctx?: unknown) => string }
+  & { family?: OpFamily; equivalentTo?: OpEquivalence; renderNeg?: (a: OpArg, ctx: RenderCtx) => string }
 const ruleOp = (id: string, meta: RuleMeta, label: (a: OpArg) => string, fn: RuleJudge): OpSpec =>
   ({ id, family: 'rule', ...meta, label, fn, judge: fn, render: label })
 
@@ -244,12 +257,12 @@ const RULE_TABLE: Record<string, OpSpec> = {
     kind: 'judge', domain: 'array', form: 'includesAll', context: 'value',
     group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
-  }, (a) => `包含全部：${a.values!.join(' / ')}`, (v, a) => a.values!.every((x) => Array.isArray(v) && v.includes(x))),
+  }, (a) => `包含全部：${a.values!.join(' / ')}`, (v, a) => a.values!.every((x) => Array.isArray(v) && v.some((e) => String(e) === x))),
   includesAny: ruleOp('includesAny', {
     kind: 'judge', domain: 'array', form: 'includesAny', context: 'value',
     group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
-  }, (a) => `包含任一：${a.values!.join(' / ')}`, (v, a) => a.values!.some((x) => Array.isArray(v) && v.includes(x))),
+  }, (a) => `包含任一：${a.values!.join(' / ')}`, (v, a) => a.values!.some((x) => Array.isArray(v) && v.some((e) => String(e) === x))),
   notForbiddenCommand: ruleOp('notForbiddenCommand', {
     kind: 'judge', domain: 'command', form: 'notForbiddenCommand', context: 'value',
     group: 'judge', primitive: 'scope',
@@ -290,9 +303,11 @@ const RULE_TABLE: Record<string, OpSpec> = {
 
 // ── agent 侧：观测点渲染算子（判定见 Task 5 / spec §8.2 J1） ──
 
+/** 观测点值：标量 / 标量数组 / 嵌套观测点（P5：去无类型袋） */
+export type ObservableValue = Scalar | ScalarList | Observable | Observable[] | undefined
 /** 观测点（observable / slot / guard）：`op` 决定读哪些参数；`op` + `of` 由基础模型强制齐备 */
 export interface Observable {
-  [key: string]: unknown
+  [key: string]: ObservableValue
   op: string
   /** 取值引用：`record.<id>` / `record.<id>.<field>`（唯一一条 ref，字段已并入第 3 段） */
   of: string
@@ -337,34 +352,34 @@ export interface AgentOpSpec extends OpSystemMeta {
 // 中英混排空格：英文/数字/右括号结尾时补一个空格，中文直接连写
 const cn = (a: string, b: string) => (/[A-Za-z0-9)]$/.test(a) ? a + ' ' + b : a + b)
 
-const EMPTY = (v: unknown) => String(v ?? '').trim() === ''
+const EMPTY = (v: JudgeInput | null) => String(v ?? '').trim() === ''
 
 const OF_REF: ArgSchema = { of: { type: 'ref', namespace: 'record', required: true } }
 const withField = (extra: ArgSchema = {}): ArgSchema => ({ ...OF_REF, ...extra })
 
 /** `of` 的段解析：`record.<id>` / `record.<id>.<field>` → 记录 id + 字段名（两段即整条记录，无字段名） */
-const ofParts = (of: unknown): { id: string; field?: string } => {
+const ofParts = (of: OpArgValue): { id: string; field?: string } => {
   const parts = typeof of === 'string' ? of.split('.') : []
   const id = parts[1] ?? ''
   const field = parts[2] ?? ''
   return field === '' ? { id } : { id, field }
 }
 /** `of` 指向的记录 id（`lineExists` 的 `allPass` 特判用） */
-const recId = (of: unknown): string => ofParts(of).id
+const recId = (of: OpArgValue): string => ofParts(of).id
 /** 记录标签：`of` 的记录 id → 中文名 */
-const recOf = (c: AgentOpCtx, of: unknown): string => c.recLabel(recId(of))
+const recOf = (c: AgentOpCtx, of: OpArgValue): string => c.recLabel(recId(of))
 /** 字段标签：显式字段子键（left / right / carries 这类）优先，否则取 `of` 的第 3 段 */
-const fieldOf = (c: AgentOpCtx, of: unknown, f?: string): string | undefined =>
+const fieldOf = (c: AgentOpCtx, of: OpArgValue, f?: string): string | undefined =>
   c.fieldLabel(recId(of), f ?? ofParts(of).field)
 
 /** `then` 里的嵌套观测点按同表递归求值 */
-const evalNested = (then: unknown, input?: Record<string, unknown>): boolean => {
-  const t = then as { op: string; args?: Record<string, unknown> }
-  const a = t.args ?? {}
+const evalNested = (then: OpArgValue, input?: InputRecord): boolean => {
+  const t = then as { op: string; args?: OpArg } | undefined
+  const a = t?.args ?? {}
   const { id, field } = ofParts(a.of)
   const rec = input?.[id]
-  const v = field === undefined ? rec : (rec as Record<string, unknown> | undefined)?.[field]
-  return AGENT_OPS[t.op].judge!(v, a, input)
+  const v = (field === undefined ? rec : (rec as ValueRecord | undefined)?.[field]) as ValueBase
+  return AGENT_OPS[(t as { op: string }).op].judge!(v, a, input)
 }
 
 type AgentMeta = Pick<AgentOpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args' | 'group' | 'primitive' | 'entry' | 'jobSplit' | 'accepts'> & {
@@ -374,7 +389,7 @@ type AgentMeta = Pick<AgentOpSpec, 'kind' | 'domain' | 'form' | 'context' | 'arg
   renderNeg?: (o: Observable, ctx: AgentOpCtx) => string
 }
 const agentOp = (id: string, meta: AgentMeta, render: (o: Observable, ctx: AgentOpCtx) => string): AgentOpSpec =>
-  Object.assign(render, { id, family: 'agent', render, ...meta }) as unknown as AgentOpSpec
+  Object.assign(render, { id, family: 'agent', render, ...meta }) as AgentOpSpec
 
 const AGENT_TABLE: Record<string, AgentOpSpec> = {
   fieldNonEmpty: agentOp('fieldNonEmpty', {
@@ -406,7 +421,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     group: 'judge', primitive: 'compare', entry: 'of',
     args: { ...OF_REF, left: { type: 'string', required: true }, right: { type: 'string', required: true } },
     judge: (_v, a, input) => {
-      const rec = (input?.[recId(a.of)] ?? {}) as Record<string, unknown>
+      const rec = (input?.[recId(a.of)] ?? {}) as ValueRecord
       return rec[String(a.left)] === rec[String(a.right)]
     },
   }, (o, c) => `${fieldOf(c, o.of, o.left)} = ${fieldOf(c, o.of, o.right)}`),
@@ -459,7 +474,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     jobSplit: { reason: '摘句存在性 + 路径行号 + 摘句文本，四参数拆为存在性判定与取值', subOps: ['lineExists', 'fieldNonEmpty'] },
     args: withField({ path: { type: 'string' }, line: { type: 'string' }, quote: { type: 'string' } }),
     judge: (v) => {
-      const o = (v ?? {}) as Record<string, unknown>
+      const o = (v ?? {}) as ValueRecord
       return typeof o.quote === 'string' && o.quote.trim() !== '' && Number(o.line) > 0
     },
   }, (o, c) => cn(recOf(c, o.of), '摘句行号')),
@@ -474,7 +489,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     group: 'judge', primitive: 'count', entry: 'of',
     // 计数类形状 = 取值入口 + 阈值 + 可选分组（PRD §3.2）：`by` 可省，省时按整项去重
     args: { ...OF_REF, value: { type: 'number', required: true }, by: { type: 'string' } },
-    judge: (v, a) => new Set((v as Record<string, unknown>[]).map((x) => (a.by ? x[String(a.by)] : JSON.stringify(x)))).size >= Number(a.value),
+    judge: (v, a) => new Set((v as ValueRecord[]).map((x) => (a.by ? x[String(a.by)] : JSON.stringify(x)))).size >= Number(a.value),
   }, (o, c) => cn(recOf(c, o.of), ` 来自 ≥ ${o.value} 个不同${o.by ? c.vocab('quantifier', String(o.by)) : ''}`)),
   whenEq: agentOp('whenEq', {
     kind: 'judge', domain: 'record', form: 'whenEq', context: 'flow',
@@ -509,7 +524,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     args: { ...OF_REF, left: { type: 'string', required: true }, right: { type: 'string', required: true } },
     equivalentTo: { id: 'fieldsEq', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldNeq' },
     judge: (_v, a, input) => {
-      const rec = (input?.[recId(a.of)] ?? {}) as Record<string, unknown>
+      const rec = (input?.[recId(a.of)] ?? {}) as ValueRecord
       return rec[String(a.left)] !== rec[String(a.right)]
     },
   }, (o, c) => `${fieldOf(c, o.of, o.left)} ≠ ${fieldOf(c, o.of, o.right)}`),
@@ -542,12 +557,12 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
 // ── P3 试点算子（spec §7.3 / Task 11A）：布局/句子位的 text 与两条标量 judge ──
 
 /** 试点算子的出句上下文：由 `infra/render.ts` 的 `opRenderOf` 注入 */
-interface PilotCtx {
-  resolve: (p: string) => unknown
+export interface PilotCtx {
+  resolve: (p: string) => ValueBase | undefined
   vocab: (t: string, k: string) => string
   label: (kind: string, id: string) => string
   /** 整份模型（只读）：句子位算子取 `duty.*` 这类不在路径白名内的字段时用 */
-  model?: () => Record<string, unknown>
+  model?: () => ValueRecord
   /** 席描述全文（`descriptionOf` 的产出）；缺省时返回空串 */
   seatDescription?: () => string
   /** 本席档位的工具清单；缺省时为空数组 */
@@ -570,6 +585,15 @@ interface PilotCtx {
   ruleMetaBlock?: () => string
 }
 
+/** 组合算子注入的子节点（`visit` 把 kids 附在渲染上下文上，组合层只做连接） */
+export interface Kid { text: string; verdict?: boolean }
+
+/**
+ * 算子渲染上下文（`render` / `renderNeg` 的第二参）：`visit` 注入的 `kids`
+ * 与两条注入面（`AgentOpCtx` 的标签面、`PilotCtx` 的取值面）的合并型。
+ */
+export interface RenderCtx extends AgentOpCtx, PilotCtx { kids?: Kid[] }
+
 /** 句子位算子：无判定（`textReason` 必填），只负责把模型字段拼成一句中文 */
 export interface TextOpSpec extends OpSystemMeta {
   id: string
@@ -583,8 +607,8 @@ export interface TextOpSpec extends OpSystemMeta {
   compose?: ComposeKind
   judge?: AgentJudge
   /** 句面由算子自己拼；B 类降级后允许缺省，改由 `sayBy` 指向独立出句算子（门 5 认两者之一） */
-  render?: (a: Record<string, unknown>, ctx: unknown) => string
-  renderNeg?: (a: Record<string, unknown>, ctx: unknown) => string
+  render?: (a: OpArg, ctx: RenderCtx) => string
+  renderNeg?: (a: OpArg, ctx: RenderCtx) => string
   textReason?: TextReason
 }
 
@@ -742,7 +766,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: { checks: { type: 'opNodeList' } },
     sayBy: 'statementTextGlobalRule',
     judge: (_v, a) => {
-      const checks = (a.checks as Array<{ op?: unknown }> | undefined) ?? []
+      const checks = (a.checks as OpArg[] | undefined) ?? []
       return checks.length > 0 && checks.every((c) => !!c && typeof c.op === 'string' && c.op !== '')
     },
   },
@@ -1085,33 +1109,25 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
 
 // ── 组合算子（spec §4.5 / PRD §3.3 R1–R4）：只聚合真值、只出连接词，可任意嵌套 ──
 
-interface Kid { text: string; verdict?: boolean }
-
-const kidsOf = (ctx: unknown): Kid[] => ((ctx as { kids?: Kid[] } | undefined)?.kids ?? [])
-const kidTexts = (ctx: unknown): string[] => kidsOf(ctx).map((k) => k.text).filter((t) => t !== '')
+const kidsOf = (ctx: RenderCtx): Kid[] => ctx.kids ?? []
+const kidTexts = (ctx: RenderCtx): string[] => kidsOf(ctx).map((k) => k.text).filter((t) => t !== '')
 /** 子文本按连接词相连；空子文本不参与（避免「且 且」这类幽灵连接） */
-const joinKids = (ctx: unknown, sep: string): string => kidTexts(ctx).join(sep)
+const joinKids = (ctx: RenderCtx, sep: string): string => kidTexts(ctx).join(sep)
 
 const composeOp = (
   id: string,
   compose: ComposeKind,
   args: ArgSchema,
-  render: (a: OpArg, ctx?: unknown) => string,
-  judge: (kids: boolean[]) => boolean,
-): OpSpec => {
-  const aggregate = judge as unknown as RuleJudge
-  return {
-    id, kind: 'judge', domain: 'array', context: 'flow', form: id, args, family: 'both',
-    group: 'compose', primitive: undefined,
-    compose, label: () => '', fn: aggregate, judge: aggregate, render,
-  }
-}
+  render: (a: OpArg, ctx: RenderCtx) => string,
+  judge: (v: JudgeInput) => boolean,
+): OpSpec => ({ id, kind: 'judge', domain: 'array', context: 'flow', form: id, args, family: 'both', group: 'compose', primitive: undefined, compose, label: () => '', fn: judge, judge, render })
 
-// 四个聚合实现各自独立：判据 6 用 `judge.toString()` 做指纹，共用一个闭包会被判成重复实现
-const allJudge = (kids: boolean[]): boolean => kids.every(Boolean)
-const anyJudge = (kids: boolean[]): boolean => kids.some(Boolean)
-const oneJudge = (kids: boolean[]): boolean => kids.filter(Boolean).length === 1
-const notJudge = (kids: boolean[]): boolean => !kids[0]
+// 四个聚合实现各自独立：判据 6 用 `judge.toString()` 做指纹，共用一个闭包会被判成重复实现。
+// 形参按 `JudgeInput` 收（组合层的实参恒为 `walk` 的 `kids.map(verdict)`）；非数组即不成立。
+const allJudge = (v: JudgeInput): boolean => Array.isArray(v) && v.every((x) => x === true)
+const anyJudge = (v: JudgeInput): boolean => Array.isArray(v) && v.some((x) => x === true)
+const oneJudge = (v: JudgeInput): boolean => Array.isArray(v) && v.filter((x) => x === true).length === 1
+const notJudge = (v: JudgeInput): boolean => !(Array.isArray(v) && v[0] === true)
 
 const COMPOSE_TABLE: Record<string, OpSpec> = {
   allOf: composeOp('allOf', 'all', { of: { type: 'opNodeList', required: true } }, (_a, ctx) => joinKids(ctx, '且'), allJudge),
@@ -1122,8 +1138,8 @@ const COMPOSE_TABLE: Record<string, OpSpec> = {
   }, oneJudge),
   // 子算子的否定文案由它自己给（`renderNeg`）；自身不产生字面量否定词
   not: composeOp('not', 'not', { of: { type: 'opNode', required: true } }, (a, ctx) => {
-    const kid = a.of as { op?: string; args?: Record<string, unknown> } | undefined
-    const spec = kid?.op ? (OPERATORS[kid.op] as { renderNeg?: (x: never, c?: unknown) => string } | undefined) : undefined
+    const kid = a.of as OpArg | undefined
+    const spec = kid?.op ? (OPERATORS[kid.op] as { renderNeg?: (x: never, c: RenderCtx) => string } | undefined) : undefined
     const neg = spec?.renderNeg?.(kid?.args as never, ctx)
     return typeof neg === 'string' ? neg : ''
   }, notJudge),
@@ -1216,7 +1232,7 @@ export type RuleOpId = keyof typeof RULE_OPS
 export type AgentOpId = keyof typeof AGENT_OPS
 
 /** 实现指纹：抓「函数逐字相同、form 不同」的重复（spec §8.3 判据 6） */
-const fp = (f: (...a: never[]) => unknown): string =>
+const fp = (f: (...a: never[]) => JudgeInput): string =>
   'sha256:' + createHash('sha256').update(f.toString()).digest('hex').slice(0, 16)
 
 /**
@@ -1240,7 +1256,7 @@ export function assertOrthogonal(ops: Record<string, OpEntry> = OPERATORS, cases
         out.push(`OP_DUPLICATE:${ai},${bi}`)
       } else if (a.form === b.form) {
         // 判据 7：一个 form 只能对应一个 render；同 form 同 render = 重复，同 form 异 render = 登记错
-        if (fp(a.render as (...x: never[]) => unknown) === fp(b.render as (...x: never[]) => unknown)) out.push(`OP_DUPLICATE:${ai},${bi}`)
+        if (fp(a.render as (...x: never[]) => JudgeInput) === fp(b.render as (...x: never[]) => JudgeInput)) out.push(`OP_DUPLICATE:${ai},${bi}`)
         else out.push(`BAD_ARG:${bi}.form`)
       }
     }
@@ -1248,23 +1264,29 @@ export function assertOrthogonal(ops: Record<string, OpEntry> = OPERATORS, cases
   return out
 }
 
+/** 判据 8 的观测位读取面：只看 `op` 一个键 */
+interface ObsSite { op?: string }
+/** 判据 8 的模型视图：四类观测位（criterion / 谓词槽 / 输出格式 / 记录形态） */
+interface ObsModelView {
+  checkCriteria?: Record<string, { observable?: ObsSite[] }>
+  predicates?: Record<string, { slots?: ObsSite[]; guard?: ObsSite }>
+  outputFormat?: { checks?: { observable?: ObsSite }[] }
+  records?: Record<string, { shape?: { when?: ObsSite }[] }>
+}
+
 /** 判据 8：四类 observable 路径只许 judge 算子（`kind:'text'` 出现在观测位置即红） */
-export function assertObsOnlyJudge(model: Record<string, unknown>, ops: Record<string, OpEntry> = OPERATORS): string[] {
+export function assertObsOnlyJudge(model: ObsModelView, ops: Record<string, OpEntry> = OPERATORS): string[] {
   const out: string[] = []
-  const seen = (o: unknown, path: string) => {
-    const op = (o as { op?: string } | undefined)?.op
+  const seen = (o: ObsSite, path: string) => {
+    const op = o.op
     if (op && ops[op]?.kind === 'text') out.push(`BAD_ARG:${path}:text-op`)
   }
-  const cc = model.checkCriteria as Record<string, { observable?: unknown[] }> | undefined
-  for (const [k, c] of Object.entries(cc ?? {})) (c.observable ?? []).forEach((o, i) => seen(o, `checkCriteria.${k}.observable[${i}]`))
-  const pr = model.predicates as Record<string, { slots?: unknown[]; guard?: unknown }> | undefined
-  for (const [k, p] of Object.entries(pr ?? {})) {
+  for (const [k, c] of Object.entries(model.checkCriteria ?? {})) (c.observable ?? []).forEach((o, i) => seen(o, `checkCriteria.${k}.observable[${i}]`))
+  for (const [k, p] of Object.entries(model.predicates ?? {})) {
     ;(p.slots ?? []).forEach((o, i) => seen(o, `predicates.${k}.slots[${i}]`))
     if (p.guard) seen(p.guard, `predicates.${k}.guard`)
   }
-  const of = model.outputFormat as { checks?: { observable?: unknown }[] } | undefined
-  ;(of?.checks ?? []).forEach((c, i) => seen(c.observable, `outputFormat.checks[${i}].observable`))
-  const rc = model.records as Record<string, { shape?: { when?: unknown }[] }> | undefined
-  for (const [k, r] of Object.entries(rc ?? {})) (r.shape ?? []).forEach((s, i) => { if (s.when) seen(s.when, `records.${k}.shape[${i}].when`) })
+  ;(model.outputFormat?.checks ?? []).forEach((c, i) => { if (c.observable) seen(c.observable, `outputFormat.checks[${i}].observable`) })
+  for (const [k, r] of Object.entries(model.records ?? {})) (r.shape ?? []).forEach((s, i) => { if (s.when) seen(s.when, `records.${k}.shape[${i}].when`) })
   return out
 }

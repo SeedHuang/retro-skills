@@ -7,7 +7,8 @@ import { TYPE_SECTIONS, BLOCK_SECTIONS } from './render/index.ts'
 import { expandOwn } from './verify/expand.ts'
 import { checks } from './verify/checks.ts'
 import { loadShared, readJson } from '../../infra/load.ts'
-import { raw } from '@seedhuang/retro-skills-utils/markdown'
+import { raw, type Block } from '@seedhuang/retro-skills-utils/markdown'
+import type { ValueRecord } from '../shared/operators.ts'
 
 const dir = dirname(fileURLToPath(import.meta.url))
 
@@ -16,8 +17,8 @@ const dir = dirname(fileURLToPath(import.meta.url))
 type SeatModel = Parameters<typeof expandOwn>[0]
 /** 共享层：与 `expandOwn` 的第二入参同形 */
 type SharedModel = NonNullable<Parameters<typeof expandOwn>[1]>
-/** 共享层的读取面：`loadShared` 返回 `Record<string, unknown>`，与展开所需的段面在此接合 */
-type SharedJson = SharedModel & Record<string, unknown>
+/** 共享层的读取面：`loadShared` 返回松散 JSON，与展开所需的段面在此接合 */
+type SharedJson = ValueRecord
 /** 段函数的模型视图：与 `sections` 的入参同形（取首段签名） */
 type ModelView = Parameters<typeof rawSections.frontmatter>[0]
 /** 段函数的共享层视图：同上 */
@@ -25,9 +26,11 @@ type SharedView = Parameters<typeof rawSections.frontmatter>[1]
 /** 渲染辅助：`makeHelpers` 的产出 */
 type Helpers = ReturnType<typeof makeHelpers>
 /** 类型类 `matches` 的入参（可选，故去掉 `undefined`） */
-type MatchesView = NonNullable<Parameters<typeof ReviewerModel.matches>[0]>
+type MatchesView = Parameters<typeof ReviewerModel.matches>[0]
+/** 段函数的返回面：已迁段给 Block[]，未迁段给行数组 */
+type SectionReturn = Block[] | string[]
 /** 段函数的调用面：入参三段固定，返回交给 `raw` 收（未迁段仍产行数组） */
-type SectionCall = (M: ModelView, shared: SharedView, h: Helpers) => unknown[]
+type SectionCall = (M: ModelView, shared: SharedView, h: Helpers) => SectionReturn
 /** 带码错误：`code` 决定归属，`exitCode` 由本文件给定 */
 interface KindError extends Error { code: string; exitCode: number }
 /** 基线快照入参：与 `infra/baseline` 组好传下来的上下文对齐（本文件只读这两项） */
@@ -69,7 +72,7 @@ export const kind = {
   dataDir: '../../../../data/docgen/models/agents/jsons',
   shared: '_shared.json',
   // 渲染视图 = shared 顶层键 + 本席展开（与旧 render 的 { ...shared, ...expand(own) } 同形）
-  expand: (own: SeatModel, share: SharedModel) => ({ ...share, ...expandOwn(own, share) }),
+  expand: (own: object, share: object) => ({ ...share, ...expandOwn(own as SeatModel, share) }),
   types,
   checks: [checks],
   sections,

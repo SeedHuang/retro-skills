@@ -4,16 +4,17 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import type { ValueBase, ValueRecord } from './operators.ts'
 
 /** 定义条目：`body` 由结构块组成（渲染层决定怎么 inline） */
 export interface Definition {
   id: string
   term: string
-  body: unknown[]
+  body: ValueBase[]
 }
 
 /** body 指纹：结构序列化后取 sha256 前 16 位（与索引文件比对用） */
-export function fingerprint(body: unknown): string {
+export function fingerprint(body: ValueBase | ValueBase[]): string {
   return createHash('sha256').update(JSON.stringify(body ?? [])).digest('hex').slice(0, 16)
 }
 
@@ -48,7 +49,7 @@ export function validateDefinitions(
 // 定义的三个作用域目录（common / rule / agent）：目录名即 id 前缀
 export const DEFINITION_SCOPES = ['common', 'rule', 'agent']
 
-const readJson = (p: string): Record<string, unknown> => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
+const readJson = (p: string): ValueRecord => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''))
 
 /** 加载 `data/docgen/definitions/<scope>/*.json`：id = `<scope>.<文件名>`；`_index.json` 提供指纹表 */
 export function loadDefinitions(root: string): { defs: Definition[]; fingerprints: Record<string, string> } {

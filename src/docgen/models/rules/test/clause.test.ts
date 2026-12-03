@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { check, renderObligation } from '../types/schema.ts'
+import { check, renderObligation, type Rule } from '../types/schema.ts'
+import type { Clause } from '../../shared/clause.ts'
+import type { ValueRecord } from '../../shared/operators.ts'
 
-const ruleWith = (clause: unknown) => ({
+const ruleWith = (clause: Clause): Rule => ({
   id: 'x',
   impl: 'script',
   type: '持续适用',
@@ -14,7 +16,7 @@ const ruleWith = (clause: unknown) => ({
 
 test('rule clause：未知连接词红', () => {
   const findings: { code: string; message: string }[] = []
-  check(ruleWith({ kind: 'clause', subject: '甲', connector: 'ghost' }) as never, 'x', findings)
+  check(ruleWith({ kind: 'clause', subject: '甲', connector: 'ghost' as string as Clause['connector'] }), 'x', findings)
   assert.ok(findings.some((f) => f.message?.includes('connector')))
 })
 
@@ -28,7 +30,7 @@ test('rule clause：渲染用 clause 句子', () => {
 
 // ── refs 迁移测试（批 4：字符串 → { kind, target } 对象） ──
 import { renderBody } from '../render/body.ts'
-const baseModel = (refs: unknown[] = []): Record<string, unknown> => ({
+const baseModel = (refs: (string | ValueRecord)[] = []): Rule => ({
   id: 'x',
   impl: 'script',
   type: '持续适用',
@@ -43,17 +45,17 @@ const baseModel = (refs: unknown[] = []): Record<string, unknown> => ({
 
 test('refs 对象数组 schema 校验：每个元素须有 kind=ref 和非空 target', () => {
   const findings: { code: string; message: string }[] = []
-  check(baseModel([{ kind: 'ref', target: 'skills/x.md' }]) as never, 'x', findings)
+  check(baseModel([{ kind: 'ref', target: 'skills/x.md' }]), 'x', findings)
   assert.ok(!findings.some((f) => f.message?.includes('refs')), `合法 refs 应过，实得：${findings.map((f) => f.message).join('; ')}`)
 })
 
 test('refs 对象非法 kind 或空 target → Schema', () => {
   const bad1: { code: string; message: string }[] = []
-  check(baseModel([{ kind: 'link', target: 'x' }]) as never, 'x', bad1)
+  check(baseModel([{ kind: 'link', target: 'x' }]), 'x', bad1)
   assert.ok(bad1.some((f) => f.message?.includes('refs')), `非法 kind 应红，实得：${bad1.map((f) => f.message).join('; ')}`)
 
   const bad2: { code: string; message: string }[] = []
-  check(baseModel([{ kind: 'ref', target: '' }]) as never, 'x', bad2)
+  check(baseModel([{ kind: 'ref', target: '' }]), 'x', bad2)
   assert.ok(bad2.some((f) => f.message?.includes('refs')), `空 target 应红，实得：${bad2.map((f) => f.message).join('; ')}`)
 })
 
@@ -73,7 +75,7 @@ test('rule 未注册算子报 UNKNOWN_OPERATOR 码并点名算子', () => {
   check({
     ...baseModel(),
     assert: [{ label: 'L', field: 'a', op: 'ghost', probe: { kind: 'manual' } }],
-  } as never, 'x', findings)
+  }, 'x', findings)
   const hit = findings.find((f) => f.code === 'UNKNOWN_OPERATOR')
   assert.ok(hit, `应报 UNKNOWN_OPERATOR，实得：${findings.map((f) => `${f.code}:${f.message}`).join(' | ')}`)
   assert.ok(hit?.message.includes('ghost'), `错误文案应点名算子，实得：${hit?.message}`)

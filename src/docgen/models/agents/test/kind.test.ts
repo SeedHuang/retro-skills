@@ -12,8 +12,8 @@ import { verify } from '../verify-models.ts'
 const REPO = join(import.meta.dirname, '..', '..', '..', '..', '..')
 
 // infra `KindDecl` 的 `expand` 入参面比模型侧更宽（模型侧要 `SeatModel` / `SharedModel`），
-// 故调用面按「收 unknown、交回同一结果」收 —— 运行期仍是同一个 `verifyModel`，断言与文案一字不动。
-const verifyKind = verifyModel as (k: unknown, id: string) => ReturnType<typeof verifyModel>
+// 故调用面按「收 kind 声明、交回同一结果」收 —— 运行期仍是同一个 `verifyModel`，断言与文案一字不动。
+const verifyKind = verifyModel as (k: Parameters<typeof verifyModel>[0], id: string) => ReturnType<typeof verifyModel>
 
 test('kind 渲染：18 席逐字节等于盘上卡', () => {
   for (const seat of listSeats()) {

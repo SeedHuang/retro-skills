@@ -3,7 +3,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { listIds, loadModel, readAux, dataRoot } from '../../../infra/load.ts'
 import { renderModel } from '../../../infra/render.ts'
-import { judge, checkTestcase, RULE_MIN_CHARS, RULE_MAX_CHARS } from '../types/schema.ts'
+import { judge, checkTestcase, RULE_MIN_CHARS, RULE_MAX_CHARS, type Rule } from '../types/schema.ts'
+import type { InputRecord } from '../../shared/operators.ts'
 
 // ── 类型面：只描述 kind 声明 / testcase / 校验入口的形状（数据来自 JSON），判据与文案一字不动 ──
 /** kind 声明的最小面（本模块只读这几项；name / dir / dataDir / layout 供 infra 侧定位与渲染） */
@@ -18,16 +19,14 @@ interface KindDecl {
   entry?: { prefer?: string; fallback?: string }
 }
 
-/** 用例（`cases[*]`）：输入 + 期望 */
-interface CaseView {
-  [key: string]: unknown
-  input?: { [key: string]: unknown }
+/** 用例（`cases[*]`）：输入 + 期望（别名：testcase JSON 要能按松散视图透传） */
+type CaseView = {
+  input?: InputRecord
   expect?: string
 }
 
 /** testcase（`<id>.testcase.json`）：引用的 rule + 用例表 */
-interface TestcaseView {
-  [key: string]: unknown
+type TestcaseView = {
   rule: string
   cases?: CaseView[]
 }
@@ -53,7 +52,7 @@ const nonSpace = (text: string) => text.replace(/\s/g, '').length
 
 /** 全部 testcase 判定结果（gate --json 的 cases[] 同源） */
 export function casesOf(kind: KindDecl, id: string) {
-  const model = loadModel(kind, id)
+  const model = loadModel(kind, id) as Rule
   const tc = (readAux(kind, id, 'testcase') ?? { cases: [] }) as TestcaseView
   return (tc.cases ?? []).map((c, index) => ({ rule: model.id, index, expect: c.expect, got: judge(model, c.input!) }))
 }

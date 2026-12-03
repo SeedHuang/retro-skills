@@ -2,38 +2,11 @@
 // 抽取器（rule-exec 的 claimRuleLeaves）按合取语义单取该叶子交给 fact-check，位置放错会与模型判据两张皮
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { check, renderObligation } from '../types/schema.ts'
+import { check, renderObligation, type CondNode, type Rule } from '../types/schema.ts'
 
-// ── 类型面：只描述条件节点 / 规则的最小面（`schema.ts` 的同域视图），造数与断言一字不动 ──
-/** 条件节点视图：`op` + 各算子参数同住一型 */
-interface NodeView {
-  [key: string]: unknown
-  name?: string
-  label?: string
-  field?: string
-  op?: string
-  value?: unknown
-  allOf?: NodeView[]
-  anyOf?: NodeView[]
-  oneOf?: NodeView[]
-  not?: NodeView
-  unless?: NodeView
-  probe?: { [key: string]: unknown; kind: string }
-}
-
-/** 规则视图：本文件只造一条事实字段探针规则 */
-interface RuleView {
-  [key: string]: unknown
-  id: string
-  impl: string
-  type: string
-  scope: { kind: 'global' } | { kind: 'project' | 'skill'; name: string }
-  title: string
-  when: NodeView
-  assert: NodeView[]
-  residual: { [key: string]: unknown; who: string; sample: number; fields: string[]; objective: { kind: 'manual' | 'command' | 'file'; target: string } }
-  landing: { kind: 'artifact' | 'file' | 'ledger' | 'command' | 'section'; target: string }
-}
+// ── 类型面：直接用 `schema.ts` 的生产接口造夹具（同域一份类型） ──
+type NodeView = CondNode
+type RuleView = Rule
 
 const claim = (over: NodeView = {}): NodeView => ({ name: '拒绝类主体取条件短语', field: 'claimSubject', op: 'eq', value: '未授权不查', ...over })
 

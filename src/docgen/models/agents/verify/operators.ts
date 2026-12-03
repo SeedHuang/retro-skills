@@ -1,15 +1,17 @@
 // agent 算子登记检查：模型里每个观测点/节点都必须能按登记表的 args schema 校验通过。
 // 判据从「位置白名单」改为「schema 递归」：凡 schema 声明 `opNode` / `opNodeList` 的位置自动被扫，
 // 新增一处可放算子的位置不再需要改本文件（spec §5.2 / §6.3）。
-import { OPERATORS } from '../../shared/operators.ts'
+import { OPERATORS, type ValueBase, type ValueRecord } from '../../shared/operators.ts'
 import { checkArgs, type RefCtx } from '../../shared/args.ts'
 import { pathsOf } from '../../../infra/render.ts'
 
 /** rule 侧顶层键：由 `rules/types/schema.ts` 管，本模块不重复判 */
 const RULE_KEYS = new Set(['when', 'assert'])
 
-const refsOf = (model: Record<string, unknown>): RefCtx => ({
-  record: new Set(Object.keys((model.records as Record<string, unknown> | undefined) ?? {})),
+const isObj = (v: ValueBase | null | undefined): v is ValueRecord => !!v && typeof v === 'object' && !Array.isArray(v)
+
+const refsOf = (model: ValueRecord): RefCtx => ({
+  record: new Set(isObj(model.records) ? Object.keys(model.records) : []),
   paths: pathsOf(model as never),
   knownOp: (id: string) => Object.hasOwn(OPERATORS, id),
   opSchema: (id: string) => OPERATORS[id]?.args,
@@ -21,17 +23,17 @@ const refsOf = (model: Record<string, unknown>): RefCtx => ({
  * - `UNKNOWN_OPERATOR:<path>:<op>`：算子未登记
  * - `BAD_ARG:<path>...` / `UNKNOWN_KEY:...` / `BAD_OP_NODE:...`：参数不合 schema
  */
-export function assertKnownOps(model: Record<string, unknown>, _opts: { strictCoverage?: boolean } = {}): string[] {
+export function assertKnownOps(model: object, _opts: { strictCoverage?: boolean } = {}): string[] {
   const out: string[] = []
-  const ctx = refsOf(model)
+  const ctx = refsOf(model as ValueRecord)
 
-  const visitNode = (node: unknown, path: string): void => {
+  const visitNode = (node: ValueBase | null | undefined, path: string): void => {
     if (Array.isArray(node)) {
       node.forEach((x, i) => visitNode(x, `${path}[${i}]`))
       return
     }
-    if (!node || typeof node !== 'object') return
-    const rec = node as Record<string, unknown>
+    if (!isObj(node)) return
+    const rec = node
     if (typeof rec.op === 'string') {
       const op = rec.op
       if (!Object.hasOwn(OPERATORS, op)) {
@@ -44,7 +46,7 @@ export function assertKnownOps(model: Record<string, unknown>, _opts: { strictCo
       const isNode = rec.args !== undefined && typeof rec.args === 'object'
       if (isNode) {
         for (const k of Object.keys(rec)) if (k !== 'op' && k !== 'args') out.push(`BAD_OP_NODE:${path || '$'}.${k}`)
-        out.push(...checkArgs(OPERATORS[op].args ?? {}, rec.args as Record<string, unknown>, path || '$', ctx))
+        out.push(...checkArgs(OPERATORS[op].args ?? {}, rec.args, path || '$', ctx))
         visitNode(rec.args, path || '$')
       } else {
         const { op: _drop, ...rest } = rec
@@ -58,6 +60,6 @@ export function assertKnownOps(model: Record<string, unknown>, _opts: { strictCo
     }
   }
 
-  visitNode(model, '')
+  visitNode(model as ValueBase, '')
   return out
 }

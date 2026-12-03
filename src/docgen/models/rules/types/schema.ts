@@ -4,7 +4,10 @@
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
 import { renderClause, validateClause, type Clause } from '../../shared/clause.ts'
 import { isProseValue } from '../../shared/prose.ts'
-import { RULE_OPS, guardValue, InputTypeError, type AcceptForm, type OpSpec, type ValueBase } from '../../shared/operators.ts'
+import {
+  RULE_OPS, guardValue, InputTypeError,
+  type AcceptForm, type OpSpec, type ValueBase, type ValueRecord, type InputRecord, type OpArg, type OpArgValue,
+} from '../../shared/operators.ts'
 
 // `sections`：P4 段节点树（只装 Markdown 呈现结构，不装判据；判据仍只许写在 when/assert）
 export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing', 'sections', 'inputSchema']
@@ -30,10 +33,10 @@ interface Finding { code: string; message: string }
 
 /**
  * 条件节点：组合键（anyOf / allOf / oneOf / not）与叶子键（field + op + 算子参数）同住一型。
- * 未登记键保留原样（白名单校验在 `check` 里逐键比对）。
+ * 形状逐键具名；未登记键由白名单在 `check` 里逐键比对（读侧只读具名键）。
+ * 用类型别名（不是 interface）：rule 模型 JSON 要能按松散模型面透传（隐式索引签名）。
  */
-interface CondNode {
-  [key: string]: unknown
+export type CondNode = {
   anyOf?: CondNode[]
   allOf?: CondNode[]
   oneOf?: CondNode[]
@@ -44,7 +47,7 @@ interface CondNode {
   op?: string
   name?: string
   label?: string
-  value?: unknown
+  value?: OpArgValue
   values?: string[]
   pattern?: string
   allow?: string[]
@@ -59,7 +62,7 @@ interface CondNode {
 }
 
 /** 术语解释（gloss）：文案由结构派生，义务编号由所在位置给出 */
-interface Gloss {
+export interface Gloss {
   kind: string
   term?: string
   examples?: string[]
@@ -73,7 +76,7 @@ interface Gloss {
 
 /** 判定动作（probe）：kind + take + 各 kind 的入参（`run` / `path`） */
 interface Probe {
-  [key: string]: unknown
+  [key: string]: string | undefined
   kind: string
   take?: string
   run?: string
@@ -92,11 +95,10 @@ type Scope = { kind: 'global' } | { kind: 'project'; name: string } | { kind: 's
 interface Residual { who?: string; sample?: number; objective?: ResidualObjective; fields?: string[] }
 
 /** testcase 的最小面：rule 指向 + 正反例 */
-interface Testcase { rule: string; cases?: { expect?: string; input?: unknown }[] }
+interface Testcase { rule: string; cases?: { expect?: string; input?: InputRecord }[] }
 
-/** 规则模型的最小面：本模块只读这些键；未登记键由 `ALLOWED_KEYS` 比对 */
-interface Rule {
-  [key: string]: unknown
+/** 规则模型的最小面：本模块只读这些键；未登记键由 `ALLOWED_KEYS` 比对（别名理由同 `CondNode`） */
+export type Rule = {
   id?: string
   impl?: string
   type?: string
@@ -105,10 +107,14 @@ interface Rule {
   when?: CondNode
   assert?: CondNode[]
   residual?: Residual
-  refs?: unknown[]
+  refs?: (string | ValueRecord)[]
   landing?: Landing
   /** 入参类型声明：字段名 → `AcceptForm`（形态词表单一来源 = shared/operators.ts）；只写形态，不写断言 */
   inputSchema?: Record<string, AcceptForm>
+  /** P4 段节点树（只装 Markdown 呈现结构，不装判据） */
+  sections?: Record<string, OpArgValue>
+  /** 是否渲染「另见 / 落点」两行（缺省渲染） */
+  renderMeta?: boolean
 }
 
 /** probe 种类：必填键 + take 取值域（manual 无 take） */
@@ -117,7 +123,8 @@ interface ProbeKind { required: string[]; takes: string[] | null }
 /** `validate` 的选项：testcase 与已知 rule id 集 */
 interface ValidateOptions { testcase?: Testcase; ruleIds?: ReadonlySet<string> }
 
-const COMBO_KEYS = ['anyOf', 'allOf', 'oneOf', 'not']
+const COMBO_KEYS = ['anyOf', 'allOf', 'oneOf', 'not'] as const
+type ComboKey = (typeof COMBO_KEYS)[number]
 const VALUES_OPS = ['containsAny', 'notContains', 'startsWithAny', 'includesAll', 'includesAny']
 const cnJoin = (arr: string[], sep = '或'): string => (arr.length > 1 ? `${arr.slice(0, -1).join('、')}${sep}${arr.at(-1)}` : String(arr[0] ?? ''))
 
@@ -133,7 +140,7 @@ export function renderGloss(g: Gloss, obligationNo?: number): string {
   }
 }
 
-const nonEmptyStrArr = (x: unknown): boolean => Array.isArray(x) && x.length > 0 && x.every((v) => typeof v === 'string' && v.trim() !== '')
+const nonEmptyStrArr = (x: ValueBase | null | undefined): boolean => Array.isArray(x) && x.length > 0 && x.every((v) => typeof v === 'string' && v.trim() !== '')
 // 18 个算子已迁 shared/operators.ts（唯一登记处）；保留 OPS 名字，下游与判定入口零改动
 export const OPS: Record<string, OpSpec> = RULE_OPS
 
@@ -191,15 +198,21 @@ const PROBE_KINDS: Record<string, ProbeKind> = {
   manual: { required: [], takes: null },
 }
 
-const comboKeysOf = (n: CondNode): string[] => (n && typeof n === 'object' ? COMBO_KEYS.filter((k) => n[k] !== undefined) : [])
-const comboTypeOf = (n: CondNode): string => comboKeysOf(n)[0]
+/**
+ * rule 侧条件节点即算子参数面（叶子键平铺在节点上）：交给算子表时按交叉面透传，
+ * 只是把「节点视图」与「参数视图」接上，不改取值。
+ */
+const opArgOf = (n: CondNode): OpArg => n as CondNode & OpArg
+
+const comboKeysOf = (n: CondNode): ComboKey[] => (n && typeof n === 'object' ? COMBO_KEYS.filter((k) => n[k] !== undefined) : [])
+const comboTypeOf = (n: CondNode): ComboKey => comboKeysOf(n)[0]
 const isCombo = (n: CondNode): boolean => comboKeysOf(n).length > 0
 
 /** 判定上下文：只装运行时 finding（spec §8.2）；不传则不收集，`judge()` 出口不变 */
 export interface EvalCtx { findings: string[] }
 
 // 判定：唯一实现。when 不成立 = 不触发 = pass；when 成立则 assert 全部成立才 pass
-export function evalCond(c: CondNode | null | undefined, input: Record<string, unknown>, ctx?: EvalCtx): boolean {
+export function evalCond(c: CondNode | null | undefined, input: InputRecord, ctx?: EvalCtx): boolean {
   if (!c || typeof c !== 'object') return false
   if (c.unless && evalCond(c.unless, input, ctx)) return true
   if (Array.isArray(c.anyOf) && c.anyOf.length) return c.anyOf.some((x) => evalCond(x, input, ctx))
@@ -218,8 +231,8 @@ export function evalCond(c: CondNode | null | undefined, input: Record<string, u
   // `input[field]` 在静态签名上无类型：此处的断言只是边界声明，形态仍由守卫按实际值判
   const field = c.field as string
   try {
-    guardValue(input[field] as ValueBase | null | undefined, spec.accepts, 'schema.ts:212', field)
-    return spec.fn(input[field], c, input)
+    guardValue(input[field] as ValueBase, spec.accepts, 'schema.ts:212', field)
+    return spec.fn(input[field] as ValueBase, opArgOf(c), input)
   } catch (e) {
     if (!(e instanceof InputTypeError)) throw e
     ctx?.findings.push(`INPUT_TYPE_MISMATCH:${e.point}:${e.field}`)
@@ -227,7 +240,7 @@ export function evalCond(c: CondNode | null | undefined, input: Record<string, u
   }
 }
 
-export function judge(rule: Rule, input: Record<string, unknown>, ctx?: EvalCtx): 'pass' | 'fail' {
+export function judge(rule: Rule, input: InputRecord, ctx?: EvalCtx): 'pass' | 'fail' {
   if (!evalCond(rule.when, input, ctx)) return 'pass'
   for (const a of rule.assert ?? []) if (!evalCond(a, input, ctx)) return 'fail'
   return 'pass'
@@ -275,7 +288,7 @@ export function renderTrigger(rule: Rule): string {
 }
 
 function renderNode(node: CondNode): string {
-  if (node.clause) return renderClause(node.clause, { renderNode: (n) => renderNode(n as unknown as CondNode) })
+  if (node.clause) return renderClause(node.clause, { renderNode: (n) => renderNode(n as CondNode) })
   if (isCombo(node)) {
     if (node.not !== undefined) return `不得（${isCombo(node.not) ? renderNode(node.not) : renderNode(node.not)}）`
     const type = comboTypeOf(node)
@@ -284,7 +297,7 @@ function renderNode(node: CondNode): string {
   }
   // 未注册算子：渲染不抛错、也不把算子代号写进产物（代号泄漏由校验层的 UNKNOWN_OPERATOR 报）
   const spec = OPS[node.op as string]
-  return spec ? `${node.field} ${spec.label(node)}` : String(node.field ?? '')
+  return spec ? `${node.field} ${spec.label(opArgOf(node))}` : String(node.field ?? '')
 }
 
 /** 顶层义务行（含 `N. ` 前缀）；组合子项按 name → field 取名，嵌套组合不渲染 label */
@@ -292,7 +305,7 @@ export function renderObligation(node: CondNode, index: number): string {
   const label = node.label ?? ''
   let line: string
   if (node.clause) {
-    line = `${label}：${renderClause(node.clause, { renderNode: (n) => renderNode(n as unknown as CondNode) })}`
+    line = `${label}：${renderClause(node.clause, { renderNode: (n) => renderNode(n as CondNode) })}`
   } else if (isCombo(node)) {
     line = `${label}（${renderComboBody(node)}）`
   } else {
@@ -461,7 +474,7 @@ function checkFactClaimPlacement(node: CondNode, where: string, allowed: boolean
     return
   }
   for (const [i, x] of (Array.isArray(node.allOf) ? node.allOf : []).entries()) checkFactClaimPlacement(x, `${where}.allOf[${i}]`, allowed, out)
-  for (const k of ['anyOf', 'oneOf']) {
+  for (const k of ['anyOf', 'oneOf'] as const) {
     for (const [i, x] of (Array.isArray(node[k]) ? node[k] : []).entries()) checkFactClaimPlacement(x, `${where}.${k}[${i}]`, false, out)
   }
   if (node.not !== undefined) checkFactClaimPlacement(node.not, `${where}.not`, false, out)
@@ -496,7 +509,7 @@ export function check(rule: Rule, file: string, out: Finding[]): void {
     if (!ALLOWED_KEYS.includes(k)) out.push({ code: 'UNKNOWN_KEY', message: `未登记字段 ${k}（描述性字段不允许，判据只许写在 when/assert）` })
   }
   // scope / type 各有专属 code，不进泛化缺字段检查
-  for (const k of ['id', 'impl', 'title', 'when', 'assert', 'residual', 'landing']) {
+  for (const k of ['id', 'impl', 'title', 'when', 'assert', 'residual', 'landing'] as const) {
     if (rule[k] === undefined) out.push({ code: 'Schema', message: `缺字段 ${k}` })
   }
   const landing = rule.landing
@@ -515,7 +528,7 @@ export function check(rule: Rule, file: string, out: Finding[]): void {
       out.push({ code: 'Schema', message: 'refs 必须是数组' })
     } else {
       for (let i = 0; i < refs.length; i++) {
-        const r = refs[i] as Record<string, unknown>
+        const r = refs[i]
         if (typeof r === 'string') {
           // 过渡期兼容：旧字符串形态仍允许（批 4 迁移脚本跑完后删掉）
           continue
@@ -570,8 +583,8 @@ export function check(rule: Rule, file: string, out: Finding[]): void {
           if (!GLOSS_KINDS.includes(g?.kind)) out.push({ code: 'Schema', message: `术语「${g?.term ?? '?'}」kind 只许 ${GLOSS_KINDS.join(' / ')}` })
           const allowed = GLOSS_KEYS_BY_KIND[g?.kind]
           if (allowed) {
-            const unknown = Object.keys(g ?? {}).filter((k) => !allowed.includes(k))
-            if (unknown.length) out.push({ code: 'Schema', message: `术语「${g?.term ?? '?'}」未登记字段：${unknown.join(', ')}` })
+            const extraKeys = Object.keys(g ?? {}).filter((k) => !allowed.includes(k))
+            if (extraKeys.length) out.push({ code: 'Schema', message: `术语「${g?.term ?? '?'}」未登记字段：${extraKeys.join(', ')}` })
           }
           if (g?.kind === 'exempt' && !nonEmptyStrArr(g.examples)) out.push({ code: 'Schema', message: `术语「${g.term}」exempt 须有 examples` })
           if (g?.kind === 'report' && !nonEmptyStrArr(g.parts)) out.push({ code: 'Schema', message: `术语「${g.term}」report 须有 parts` })

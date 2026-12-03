@@ -10,7 +10,7 @@ const LEAVES = {
   ],
 }
 
-const gate = (over = {}) => ({
+const gate = (over: Partial<GateView> = {}): GateView => ({
   followupCount: 0,
   status: 'blocked-gate',
   readerContext: 'no-repo-context',
@@ -19,8 +19,17 @@ const gate = (over = {}) => ({
   ...over,
 })
 
-/** 用例最小面：本文件只造门字段（其余键原样透传） */
-type CaseView = { [key: string]: unknown }
+/** 门视图：本文件只造门字段（与 `gate-check.ts` 的 `Gate` 同域） */
+type GateView = {
+  followupCount: number
+  status: string
+  readerContext?: string
+  fourQuestions?: { when: string; action: string; target: string; doneValue: string }
+  aiFilterCalibrated?: boolean
+}
+
+/** 用例最小面：本文件只造 id / dependsOn / gate */
+type CaseView = { id: string; dependsOn: string[]; gate?: GateView }
 
 const questions = (...cases: CaseView[]) => ({ cases })
 

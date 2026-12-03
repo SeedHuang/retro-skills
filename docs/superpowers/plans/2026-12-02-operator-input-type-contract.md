@@ -230,6 +230,7 @@ B0（基线载体）
 - 风险：误删具名类型 → 只删字面量与双重断言
 - 回滚：整批回退（基线文件恢复）
 - 迁移设计与分片：见 spec §18（2026-12-03）；**代码未动**，待签 §18.4 的 D-P5-1（三个索引签名与零档 `disguise` 互斥，建议 A：删通用袋、落 6 个具名记录接口）
+- 进度（2026-12-03）：D-P5-1 已签 **A**；**P5-1 models 分片完成**——`src/docgen/models/**` 三项计数 `{"unk":0,"rec":0,"as":0}`；零档首行 `record 59/13 as 3/2 models 0/0 infra 59/11 builders 32/11`、`disguise 0/0 bare-alias 0/0`；typecheck 绿、单测 699 过 / 2 跳过 / 0 失败、`npm run check` 全通过、19 份产物 hash 零 diff。剩 P5-2 infra、P5-3 builders、P5-4 收口
 
 ## 14 未决与风险
 

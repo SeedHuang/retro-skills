@@ -7,7 +7,8 @@ import { VALUE_CHECKS } from '../types/base.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
 import { sections, makeHelpers } from '../render/sections.ts'
 import { renderModelFrom } from '../../../infra/render.ts'
-import { AGENT_OPS } from '../../shared/operators.ts'
+import { AGENT_OPS, type ValueRecord } from '../../shared/operators.ts'
+import type { Block } from '@seedhuang/retro-skills-utils/markdown'
 import { kind as agentKind } from '../kind.ts'
 import { verify } from '../verify-models.ts'
 import { MODELS_DIR, modelWithShared } from '../source.ts'
@@ -21,12 +22,12 @@ const h = makeHelpers(M, shared)
 type ValueChecker = (typeof VALUE_CHECKS)[string]
 type ModelNode = Parameters<ValueChecker>[0]
 /** 夹具侧最小面：正例是裸对象字面量，取用处按校验子入参视图断言 */
-type Fixture = Record<string, unknown>
+type Fixture = ValueRecord
 /** 段函数索引视图：`boundary` 只吃 M，其余吃 (M, shared, helpers)；多余实参在运行期被忽略 */
-type SectionFn = (M: Parameters<typeof makeHelpers>[0], shared: Parameters<typeof makeHelpers>[1], h: ReturnType<typeof makeHelpers>) => unknown[]
+type SectionFn = (M: Parameters<typeof makeHelpers>[0], shared: Parameters<typeof makeHelpers>[1], h: ReturnType<typeof makeHelpers>) => Block[] | string[]
 /** 模型草稿视图：本测试逐键改模型，只登记被改到的键 */
 interface ModelDraft {
-  must?: { id: string; criterion: string; targets: unknown[] }[]
+  must?: { id: string; criterion: string; targets: { object?: string }[] }[]
   records: Record<string, { label: string }>
   forms: Record<string, { path?: string }>
   templates: Record<string, { skill?: string }>
@@ -124,7 +125,7 @@ test('C5 render/sections：9+ 段函数均返回数组且必填段按 kind 非�
 })
 
 test('C5 render/index：段装配顺序', () => {
-  const text = (renderModelFrom(agentKind as never, { modelPath: join(MODELS_DIR, 'reviewer-audit', 'index.json'), shared }) as unknown as { text: string }).text
+  const text = renderModelFrom(agentKind, { modelPath: join(MODELS_DIR, 'reviewer-audit', 'index.json'), shared }).text
   const order = ['## 职责', '## 一定会', '## 禁止', '## 冲突裁决', '## 本席清单', '## 权限', '## 禁止事项', '## 越界处置']
   const idx = order.map((x) => text.indexOf(x))
   assert.ok(idx.every((i) => i >= 0), `缺段：${order.filter((x, i) => idx[i] < 0).join(',')}`)

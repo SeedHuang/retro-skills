@@ -9,6 +9,7 @@ import { listIds, loadModel } from '../../../infra/load.ts'
 import { renderText } from '../../../infra/render.ts'
 import { verifyModel } from '../../../infra/verify.ts'
 import { casesOf } from '../verify/checks.ts'
+import type { Rule } from '../types/schema.ts'
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..', '..')
 const projectionOf = (id: string) => {
@@ -28,10 +29,10 @@ test('编号义务 = assert.length，合计 15', () => {
   let total = 0
   for (const id of listIds(kind)) {
     // 模型顶层 `assert`：数据侧是义务数组，`loadModel` 的视图按记录给出，故按数组视图取用
-    const m = loadModel(kind, id) as { assert: unknown[] }
+    const m = loadModel(kind, id) as Rule
     const n = (renderText(kind, id).match(/^\d+\. /gm) ?? []).length
-    assert.equal(n, m.assert.length, id)
-    total += m.assert.length
+    assert.equal(n, m.assert?.length ?? 0, id)
+    total += m.assert?.length ?? 0
   }
   assert.equal(total, 15)
 })

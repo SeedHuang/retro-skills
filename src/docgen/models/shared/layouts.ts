@@ -1,16 +1,18 @@
 // spec §7.2：布局注册表（子节点白名单 + render）。布局只负责「怎么摆」，判定在 judge。
 import type { ArgSchema } from './args.ts'
+import type { OpArg } from './operators.ts'
 
 export type LayoutId = 'doc' | 'section' | 'title' | 'quote' | 'para' | 'list' | 'bullets' | 'steps' | 'table' | 'row'
   | 'cell' | 'frontmatter' | 'term' | 'sentence' | 'not-for' | 'bold'
 export type DocNode = LayoutNode | OpNode
-export interface LayoutNode { layout: LayoutId; props?: Record<string, unknown>; children?: DocNode[] }
-export interface OpNode { op: string; args?: Record<string, unknown>; children?: OpNode[] }
+/** 布局 props：键集由各布局的 `ArgSchema` 给，值面与算子参数同族 */
+export interface LayoutNode { layout: LayoutId; props?: OpArg; children?: DocNode[] }
+export interface OpNode { op: string; args?: OpArg; children?: OpNode[] }
 export interface LayoutSpec {
   id: LayoutId
   props: ArgSchema
   children: 'none' | 'inline' | 'each' | 'block' | { only: LayoutId[] }
-  render: (children: string[], props: Record<string, unknown>, ctx: { vocab: (t: string, k: string) => string }) => string
+  render: (children: string[], props: OpArg, ctx: { vocab: (t: string, k: string) => string }) => string
 }
 
 const INLINE: readonly LayoutId[] = ['term', 'sentence', 'bold']

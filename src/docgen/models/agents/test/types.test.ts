@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { expandModel } from '../source.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
+import type { ValueBase } from '../../shared/operators.ts'
 
 test('types/base：三席真实模型字段校验零错误', () => {
   assert.deepEqual(ReviewerModel.validate(expandModel('reviewer-backend')), [])
@@ -10,7 +11,7 @@ test('types/base：三席真实模型字段校验零错误', () => {
 })
 
 /** 展开模型的可改视图：`defaultLanding` / `permissions` 两段在 `expandModel` 的返回类型里不外露，按消费侧收 */
-type CloneView = ReturnType<typeof expandModel> & { defaultLanding?: unknown; permissions?: unknown }
+type CloneView = ReturnType<typeof expandModel> & { defaultLanding?: string | number | null; permissions?: ValueBase }
 
 test('types/base：defaultLanding 的 string|null 分支 + 缺失键 + 未知 modelType', () => {
   const m: CloneView = structuredClone(expandModel('reviewer-backend'))

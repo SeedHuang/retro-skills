@@ -4,18 +4,19 @@ import { createHash } from 'node:crypto'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { RuleModel } from './types/index.ts'
-import { judge } from './types/schema.ts'
+import { judge, type Rule } from './types/schema.ts'
 import { renderBody } from './render/body.ts'
 import { checks, kindChecks } from './verify/checks.ts'
+import type { InputRecord } from '../shared/operators.ts'
 
 const dir = dirname(fileURLToPath(import.meta.url))
 
 // ── 类型面：只描述基线快照钩子的入参（由 infra/baseline 组好传下来）──
 /** testcase 用例视图：判定只读 `input` */
-interface CaseView { input?: Record<string, unknown> }
+interface CaseView { input?: InputRecord }
 /** 快照入参：与 `infra/baseline.ts` 的 `SnapshotContext` 同形 */
 interface SnapshotContext {
-  model: Record<string, unknown>
+  model: object
   modelPath: string
   testcase: { cases?: CaseView[] } | null
   testcasePath: string | null
@@ -40,7 +41,7 @@ export const kind = {
     fields: ['rule', 'testcase', 'projection'],
     snapshot: ({ model, modelPath, testcase, testcasePath, render }: SnapshotContext) => {
       const cases: CaseView[] = testcase?.cases ?? []
-      const got = cases.map((c) => judge(model, c.input!))
+      const got = cases.map((c) => judge(model as Rule, c.input!))
       return {
         rule: { sha256: sha(readFileSync(modelPath)) },
         testcase: {

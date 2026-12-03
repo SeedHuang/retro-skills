@@ -13,7 +13,7 @@ test('无宾语时不带连接词', () => {
 
 test('未知连接词与自由字符串都红', () => {
   assert.deepEqual(
-    validateClause({ kind: 'clause', subject: '甲', connector: 'ghost' } as unknown as Clause, '$.c'),
+    validateClause({ kind: 'clause', subject: '甲', connector: 'ghost' as string as Clause['connector'] }, '$.c'),
     ['UNKNOWN_NODE:$.c:connector:ghost'],
   )
   assert.deepEqual(

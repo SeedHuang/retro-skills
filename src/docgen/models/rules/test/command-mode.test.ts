@@ -2,39 +2,11 @@
 // 判据：白黑名单互斥；both 必须写清 default 与 precedence；渲染必须带默认封闭语。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { check, evalCond, renderObligation } from '../types/schema.ts'
+import { check, evalCond, renderObligation, type CondNode, type Rule } from '../types/schema.ts'
 
-// ── 类型面：只描述条件节点 / 规则的最小面（`schema.ts` 的同域视图），造数与断言一字不动 ──
-/** 条件节点视图：`op` + 各算子参数同住一型 */
-interface NodeView {
-  [key: string]: unknown
-  label?: string
-  field?: string
-  op?: string
-  value?: unknown
-  mode?: string
-  allow?: string[]
-  forbid?: string[]
-  conflict?: string
-  default?: string
-  precedence?: string
-  probe?: { [key: string]: unknown; kind: string }
-  unless?: NodeView
-}
-
-/** 规则视图：本文件只造一条探针规则 */
-interface RuleView {
-  [key: string]: unknown
-  id: string
-  impl: string
-  type: string
-  scope: { kind: 'global' } | { kind: 'project' | 'skill'; name: string }
-  title: string
-  when: NodeView
-  assert: NodeView[]
-  residual: { [key: string]: unknown; who: string; sample: number; fields: string[]; objective: { kind: 'manual' | 'command' | 'file'; target: string } }
-  landing: { kind: 'artifact' | 'file' | 'ledger' | 'command' | 'section'; target: string }
-}
+// ── 类型面：直接用 `schema.ts` 的生产接口造夹具（同域一份类型） ──
+type NodeView = CondNode
+type RuleView = Rule
 
 const node = (over: NodeView): NodeView => ({ label: '命令', field: 'command', op: 'notForbiddenCommand', probe: { kind: 'manual' }, ...over })
 const allows = (n: NodeView, cmd: string) => evalCond(n, { command: cmd })

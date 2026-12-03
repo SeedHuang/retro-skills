@@ -8,7 +8,7 @@ import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.t
 import { BaseModel } from '../types/base.ts'
 import { assertKnownOps } from './operators.ts'
 import { expand, shared as defaultShared, skillsRoot } from './expand.ts'
-import { AGENT_OPS } from '../../shared/operators.ts'
+import { AGENT_OPS, type ValueBase, type ValueRecord, type InputRecord } from '../../shared/operators.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 // 代码在 src/、模型数据在 data/docgen/（B2b-2）
@@ -18,13 +18,11 @@ const load = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T
 // ── 类型面：只描述模型 / 共享层 / 富报告的形状（数据来自 JSON），判定与文案一字不动 ──
 /** 规则落点对象 */
 interface RuleTarget {
-  [key: string]: unknown
   object?: string
 }
 
 /** 规则条目（`rules.must` / `rules.never`）：判据名 + 落点对象 + 适用席 */
 interface RuleEntry {
-  [key: string]: unknown
   id?: string
   criterion?: string
   targets?: RuleTarget[]
@@ -33,10 +31,9 @@ interface RuleEntry {
 
 /** 权限组（`permissionGroups[*]`）：文案 + 可观测信号 / 残余 */
 interface GroupEntry {
-  [key: string]: unknown
   label?: string
-  signal?: unknown
-  residual?: unknown
+  signal?: ValueBase
+  residual?: ValueBase
 }
 
 /** 共享层（`_shared.json`）：`expand` 要的五段 + 本模块读的文案映射 */
@@ -44,8 +41,8 @@ interface SharedView {
   rules: { must: RuleEntry[]; never: RuleEntry[] }
   predicates: Record<string, RuleEntry>
   records: Record<string, RuleEntry>
-  forms: Record<string, unknown>
-  timing: { default: Record<string, unknown> }
+  forms: Record<string, FormEntry>
+  timing: { default: ValueRecord }
   placeholders?: Record<string, string>
   permissionGroups?: Record<string, GroupEntry>
   actions?: Record<string, string>
@@ -57,17 +54,19 @@ interface SharedView {
   enums?: Record<string, { values?: string[] }>
 }
 
-/** 观测点（observable）：`op` 决定读哪些参数 */
+/** 观测点（observable）：`op` 决定读哪些参数；模型侧枚举写作 `values` / `valuesRef` */
 interface Observable {
-  [key: string]: unknown
   op: string
   /** 取值引用：`record.<id>` / `record.<id>.<field>` */
   of?: string
+  values?: string[]
+  valuesRef?: string
+  within?: string
+  withinField?: string
 }
 
 /** 谓词（`predicates[*]`）：正反短语 + 槽 + 例外 */
 interface PredicateEntry {
-  [key: string]: unknown
   ok: string
   bad: string
   slots?: Observable[]
@@ -76,7 +75,6 @@ interface PredicateEntry {
 
 /** 记录来源段（`records[*].source`）：描述式与模板式两型 */
 interface SourceEntry {
-  [key: string]: unknown
   kind?: string
   template?: string
   text?: string
@@ -84,32 +82,27 @@ interface SourceEntry {
 
 /** 记录（`records[*]`）：本模块只读来源段 */
 interface RecordEntry {
-  [key: string]: unknown
   source?: SourceEntry
 }
 
 /** 形式（`forms[*]`）：落点模板 */
 interface FormEntry {
-  [key: string]: unknown
   path?: string
 }
 
 /** 技能模板（`templates[*]`）：技能名 */
 interface TemplateEntry {
-  [key: string]: unknown
   skill?: string
 }
 
 /** J1 案例（`positive` / `positives`）：输入夹具 + 期望 */
 interface CaseEntry {
-  [key: string]: unknown
-  input?: Record<string, unknown>
+  input?: InputRecord
   expect?: string
 }
 
 /** 校验判据（`checkCriteria[*]`）：判定动作 + 观测点 + 正反例 */
 interface CriterionEntry {
-  [key: string]: unknown
   action: string
   observable?: Observable[]
   positive?: CaseEntry
@@ -118,27 +111,23 @@ interface CriterionEntry {
 
 /** 产物条目（`outputs.items[*]`）：落点 artifact id */
 interface OutputItem {
-  [key: string]: unknown
   artifact: string
 }
 
 /** 输出格式校验项（`outputFormat.checks[*]`）：带手写 `text` 即违规 */
 interface OutputCheck {
-  [key: string]: unknown
   id?: string
   observable?: Observable
 }
 
 /** 输出格式（`outputFormat`） */
 interface OutputFormatEntry {
-  [key: string]: unknown
   checks?: OutputCheck[]
-  requiredFields?: { [key: string]: unknown; id?: string }[]
+  requiredFields?: { id?: string }[]
 }
 
 /** 权限槽（`permissions.*`）：允许清单 + 禁写形态 */
 interface PermissionSlot {
-  [key: string]: unknown
   allow?: string[]
   forbid?: string[]
   forbidForms?: string[]
@@ -146,7 +135,6 @@ interface PermissionSlot {
 
 /** 权限（`permissions`）：动作 / 写 / 命令三面 */
 interface PermissionsEntry {
-  [key: string]: unknown
   action?: PermissionSlot
   write?: PermissionSlot
   command?: PermissionSlot
@@ -154,19 +142,17 @@ interface PermissionsEntry {
 
 /** 触发声明（`seat.triggers[*]`）：元素式或具名式 */
 interface TriggerEntry {
-  [key: string]: unknown
   id: string
   text?: string
   objects?: string[]
   perspective?: string
   action?: string
-  timing?: unknown
+  timing?: ValueBase
   schedule?: string
 }
 
 /** 席（`seat`）：本模块读 id / tier / artifacts / triggers */
 interface SeatEntry {
-  [key: string]: unknown
   id: string
   tier?: string
   artifacts?: string[]
@@ -175,27 +161,23 @@ interface SeatEntry {
 
 /** 落点模式（`duty.action`）：`file` 必须带 label */
 interface LandingEntry {
-  [key: string]: unknown
   landingMode?: string
   landingLabel?: string
 }
 
 /** 职责（`duty`） */
 interface DutyEntry {
-  [key: string]: unknown
   action: LandingEntry
 }
 
 /** 边界（`boundary`）：三型（policy / literal / default） */
 interface BoundaryEntry {
-  [key: string]: unknown
   kind?: string
   text?: string
 }
 
 /** 本席清单条目（`checklist.items[*]`） */
 interface ChecklistItemEntry {
-  [key: string]: unknown
   no?: number
   category: string
   criterion: string
@@ -203,33 +185,30 @@ interface ChecklistItemEntry {
 
 /** 全局规则（`globalRules[*]`）：正文 + 观测点 */
 interface GlobalRuleEntry {
-  [key: string]: unknown
   id?: string
   text?: string
-  checks?: unknown
+  checks?: ValueBase
 }
 
 /** 越界处置（`escalation`）：本模块只读标题 */
 interface EscalationEntry {
-  [key: string]: unknown
   title?: string
 }
 
 /** 展开后的本席模型（`expand()` 的产出）：必读七段 + 其余段按需取 */
 interface ModelView {
-  [key: string]: unknown
   seat: SeatEntry
   must: RuleEntry[]
   never: RuleEntry[]
   predicates: Record<string, PredicateEntry>
   records: Record<string, RecordEntry>
   forms: Record<string, FormEntry>
-  timing: Record<string, unknown>
+  timing: ValueRecord
   permissions?: PermissionsEntry
   boundary?: BoundaryEntry | null
   duty?: DutyEntry
-  outputs?: { [key: string]: unknown; items?: OutputItem[] }
-  checklist?: { [key: string]: unknown; items?: ChecklistItemEntry[] }
+  outputs?: { items?: OutputItem[] }
+  checklist?: { items?: ChecklistItemEntry[] }
   checkCriteria?: Record<string, CriterionEntry>
   templates?: Record<string, TemplateEntry>
   outputFormat?: OutputFormatEntry | null
@@ -295,17 +274,16 @@ export interface ReportView {
 
 /** 策略条目（`seat-policy`）：三键配置 */
 interface PolicyEntry {
-  [key: string]: unknown
   capabilities: string[]
   allowGroups?: string[]
   artifacts?: string[]
 }
 
-/** infra checks(ctx) 的入参面：本模块只读 id / modelPath / shared */
+/** infra checks(ctx) 的入参面：本模块只读 id / modelPath / shared（共享层按本域视图在入口收窄） */
 interface VerifyContext {
   id: string
   modelPath: string
-  shared?: SharedView
+  shared?: object
 }
 
 // 索引视图：两张表的键在数据侧是字面量，运行期按席 slug / 档名（字符串）取用
@@ -319,11 +297,11 @@ const DEFAULT_SHARED: SharedView = defaultShared as SharedView
 const PH: Record<string, string> = DEFAULT_SHARED.placeholders || {}
 const PH_RE = /\{([a-zA-Z][\w-]*)\}/g
 
-function collectOps(node: unknown): unknown[] {
+function collectOps(node: ValueBase | null | undefined): string[] {
   if (!node || typeof node !== 'object') return []
-  const n = node as Record<string, unknown>
-  const ops: unknown[] = []
-  if (n.op) ops.push(n.op)
+  const n = node as ValueRecord
+  const ops: string[] = []
+  if (typeof n.op === 'string') ops.push(n.op)
   for (const v of Object.values(n)) {
     if (Array.isArray(v)) v.forEach((x) => ops.push(...collectOps(x)))
     else if (v && typeof v === 'object') ops.push(...collectOps(v))
@@ -331,7 +309,7 @@ function collectOps(node: unknown): unknown[] {
   return ops
 }
 
-function checkTemplate(tpl: unknown, ph: Record<string, string> = PH) {
+function checkTemplate(tpl: string | undefined, ph: Record<string, string> = PH) {
   const found = [...String(tpl).matchAll(PH_RE)].map((m) => m[1])
   if (found.some((p) => !ph[p])) return 'PlaceholderUndeclared'
   if (String(tpl).startsWith('/')) return 'PathAbsolute'
@@ -359,7 +337,7 @@ const TITLE_ASSERT: Record<string, string[]> = {
   完整: ['fieldMissing', 'allExist', 'coversAll'],
 }
 
-function titleDrift(text: string, ops: unknown[]): string[] {
+function titleDrift(text: string, ops: string[]): string[] {
   const bad: string[] = []
   for (const [word, allowed] of Object.entries(TITLE_ASSERT)) {
     if (!text.includes(word)) continue
@@ -370,24 +348,24 @@ function titleDrift(text: string, ops: unknown[]): string[] {
 
 const pick = (r: RuleEntry, id: string) => r.appliesWhen === '*' || (Array.isArray(r.appliesWhen) && r.appliesWhen.includes(id))
 const policyOf = (id: string) => (Object.hasOwn(SEAT_POLICY, id) ? POLICY_TABLE[id] : SEAT_POLICY.__default__)
-const baseName = (p: unknown) => String(p || '').split('/').pop()
+const baseName = (p: string | undefined) => String(p || '').split('/').pop()
 
 /** 富报告：键集合与旧 verify() 一致（CLI / 测试按此取数） */
 export function report(name: string, opts: ReportOptions = {}): ReportView {
   const sh = opts.shared || DEFAULT_SHARED
   const PGx = sh.permissionGroups || {}
   const PHx = sh.placeholders || {}
-  const exp = expand(opts.modelPath || join(models, name, 'index.json'), sh) as ModelView
+  const exp = expand<ModelView>(opts.modelPath || join(models, name, 'index.json'), sh)
   // 未知键（spec §5 / TC-07）：只认 BaseModel.fields 里登记过的顶层键。
   // 读原始模型而非展开结果：展开会注入 shared 的顶层键（vocab / triggerPhrases 等），那是派生量不是作者键。
   const knownKeys = new Set(Object.keys(BaseModel.fields))
-  const unknownKey = Object.keys(load<Record<string, unknown>>(opts.modelPath || join(models, name, 'index.json')))
+  const unknownKey = Object.keys(load<ValueRecord>(opts.modelPath || join(models, name, 'index.json')))
     .filter((k) => !knownKeys.has(k))
   // baseline:false = 草稿模型没有基线，跳过比对（比对对象退化为自身，恒等）
   const base: BaselineView = opts.baseline === false
     ? { must: exp.must, never: exp.never, predicates: exp.predicates, records: exp.records }
     : load(join(models, name, '_baseline.json'))
-  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+  const eq = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b)
   const errs: string[] = []
   if (!eq(exp.must, base.must)) errs.push('must')
   if (!eq(exp.never, base.never)) errs.push('never')
@@ -492,7 +470,7 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
 
   // 未注册算子（spec §5 / TC-12）：登记检查的唯一实现在 `verify/operators.ts`，这里只并入报告。
   // 去掉码前缀：报告层已按字段名 `unknownOp` 映射成 `UNKNOWN_OPERATOR` 码，消息里只留路径:算子
-  const unknownOp = assertKnownOps(exp as unknown as Record<string, unknown>).map((s) => s.replace(/^UNKNOWN_OPERATOR:/, ''))
+  const unknownOp = assertKnownOps(exp).map((s) => s.replace(/^UNKNOWN_OPERATOR:/, ''))
 
   const outputTextHandwritten = (exp.outputFormat?.checks || []).filter((c) => 'text' in c).map((c) => c.id)
 
@@ -540,7 +518,7 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
   for (const [k, c] of Object.entries(exp.checkCriteria || {})) {
     const cases = [...(c.positive ? [c.positive] : []), ...(c.positives ?? [])]
       .filter((p) => p.expect === 'pass').map((p) => p.input ?? {})
-    for (const o of (c.observable ?? []) as Record<string, unknown>[]) {
+    for (const o of c.observable ?? []) {
       const spec = AGENT_OPS[String(o.op)]
       if (!spec?.judge) { noCase.push(`${k}:${String(o.op)}:no-judge`); continue }
       const ok = cases.some((input) => {
@@ -552,17 +530,17 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
         // `setSubset` 在模型里用 `within` / `withinField` 指向允许集合：`within` 是 `record.<id>` 引用
         if (typeof o.within === 'string') {
           const within = o.within.split('.')
-          const pool = (input[within[1] ?? ''] as Record<string, unknown>[]) ?? []
-          args.values = pool.map((x) => x[String(o.withinField)])
+          const pool = (input[within[1] ?? ''] as ValueRecord[] | undefined) ?? []
+          args.values = pool.map((x) => x[String(o.withinField)] as string)
         }
         // 观测值：`of` 三段取字段；记录是数组（如 signature[*]）时逐项映射，由 judge 判每项
         const of = typeof o.of === 'string' ? o.of.split('.') : []
         const rec = input[of[1] ?? '']
         const field = of[2] ?? ''
         const v = field === '' ? rec
-          : Array.isArray(rec) ? rec.map((x) => (x as Record<string, unknown>)[field])
-          : (rec as Record<string, unknown> | undefined)?.[field]
-        return Boolean(spec.judge!(v, args, input))
+          : Array.isArray(rec) ? rec.map((x) => (x as ValueRecord)[field])
+          : (rec as ValueRecord | undefined)?.[field]
+        return Boolean(spec.judge!(v as ValueBase, args, input))
       })
       if (!ok) noCase.push(`${k}:${String(o.op)}:no-case`)
     }
@@ -584,7 +562,7 @@ export function anyError(r: ReportView) {
 
 /** infra checks(ctx)：富报告 → Finding[]（baseline 由 infra 单独比，这里跳过 errs） */
 export function checks(ctx: VerifyContext) {
-  const r = report(ctx.id, { modelPath: ctx.modelPath, shared: ctx.shared, baseline: false })
+  const r = report(ctx.id, { modelPath: ctx.modelPath, shared: ctx.shared as SharedView, baseline: false })
   const out: { code: string; message: string }[] = []
   for (const [k, v] of Object.entries(r)) {
     if (INFO_FIELDS.has(k) || k === 'errs') continue

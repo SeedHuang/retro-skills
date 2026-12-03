@@ -2,7 +2,10 @@
 // 子节点文本用数组传（`parts`），不用分隔符拼串：否则 0 个子节点会切出 1 个空串（幽灵项）。
 // 算子文本只有一个出口：`visit` 直查 `OPERATORS[op].render`，不存在 `ctx.opRender` 注入，也不存在第二套调用路径。
 import { checkArgs, MAX_DEPTH, type RefCtx, type ArgSchema } from './args.ts'
-import { OPERATORS, guardValue, InputTypeError, type ValueBase } from './operators.ts'
+import {
+  OPERATORS, guardValue, InputTypeError,
+  type ValueBase, type ValueRecord, type InputRecord, type InputSlot, type OpArg, type RenderCtx,
+} from './operators.ts'
 import { LAYOUTS, CHILD_RULES, type DocNode, type LayoutNode, type LayoutSpec } from './layouts.ts'
 
 /** 单节点遍历结果：文本 + 真值（无 judge 的叶子为 undefined）+ 归属 + 该子树 findings */
@@ -25,13 +28,13 @@ export interface WalkCtx {
   /** 测试注入用；生产不传，取 LAYOUTS */
   layouts?: Partial<Record<string, LayoutSpec | undefined>>
   /** 算子出句上下文（试点算子的 resolve / vocab / label / model…）；`visit` 会附加 `kids` 后传给 render */
-  renderCtx?: Record<string, unknown>
+  renderCtx?: Partial<RenderCtx>
   /** 判定输入：agent / rule 算子的 judge 取 `record.*` 这类引用值 */
-  input?: Record<string, unknown>
+  input?: InputRecord
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
-const isOpNode = (v: unknown): v is { op: string; args?: Record<string, unknown> } =>
+const isObj = (v: InputSlot | null | undefined): v is ValueRecord => !!v && typeof v === 'object' && !Array.isArray(v)
+const isOpNode = (v: ValueBase | null | undefined): v is { op: string; args?: OpArg } =>
   isObj(v) && typeof v.op === 'string' && v.op !== ''
 const refsOf = (ctx: WalkCtx): RefCtx => ({ ...(ctx.refs ?? {}), knownOp: ctx.knownOp, opSchema: ctx.opSchema })
 
@@ -51,8 +54,9 @@ export function collectOpTexts<T>(fn: () => T, sink: (op: string, origin: string
 }
 
 const kindOf = (n: DocNode): 'layout' | 'op' | 'both' | 'none' => {
-  const hasL = isObj(n) && 'layout' in n
-  const hasO = isObj(n) && 'op' in n
+  if (!n || typeof n !== 'object') return 'none'
+  const hasL = 'layout' in n
+  const hasO = 'op' in n
   return hasL && hasO ? 'both' : hasL ? 'layout' : hasO ? 'op' : 'none'
 }
 
@@ -70,19 +74,20 @@ function childAllowed(
 }
 
 /** 引用取值：`record.a` / `record.a.b` 这类引用按段解析到 `input`；命名空间前缀不是输入对象的键 */
-function resolveValue(args: Record<string, unknown>, input: Record<string, unknown>): unknown {
+function resolveValue(args: OpArg, input: InputRecord): ValueBase | null | undefined {
   const ref = typeof args.of === 'string' ? args.of : undefined
   if (!ref) return undefined
   const [ns, ...rest] = ref.split('.')
-  const root = ns === 'seat' && isObj(input.seat) ? input.seat : input
-  return rest.reduce<unknown>((o, k) => (isObj(o) ? o[k] : undefined), root)
+  const seat = input.seat
+  const root = (ns === 'seat' && isObj(seat) ? seat : input) as ValueRecord
+  return rest.reduce<ValueBase | null | undefined>((o, k) => (isObj(o) ? o[k] : undefined), root)
 }
 
 /**
  * finding 里的 `<field>`（spec §6.1）：`of` 第 3 段是字段名；两段时取第 2 段（记录 id）。
  * 只用于错误定位，不参与取值。
  */
-function ofField(args: { of?: string }): string {
+function ofField(args: OpArg): string {
   const ref = typeof args.of === 'string' ? args.of : ''
   const parts = ref.split('.')
   return parts.length >= 3 ? parts[2] : (parts[1] ?? ref)
@@ -121,7 +126,7 @@ export function visit(node: DocNode, ctx: WalkCtx, path = '$', depth = 1): Visit
     return { text, origin: `layout:${L.id}`, findings }
   }
 
-  const opNode = node as { op: string; args?: Record<string, unknown>; children?: DocNode[] }
+  const opNode = node as { op: string; args?: OpArg; children?: DocNode[] }
   const op = opNode.op
   if (depth > MAX_DEPTH) return { text: '', origin: path, findings: [`DEPTH_EXCEEDED:${path}`] }
   if (!ctx.knownOp(op)) return { text: '', origin: path, findings: [`UNKNOWN_OPERATOR:${op}`] }
@@ -166,13 +171,13 @@ export function visit(node: DocNode, ctx: WalkCtx, path = '$', depth = 1): Visit
   if (spec.compose) {
     const vs = kids.map((x) => x.verdict)
     if (vs.some((x) => x === undefined)) findings.push(`JUDGE_MISSING:${path}`)
-    else verdict = (spec.judge as (ks: boolean[], a: Record<string, unknown>) => boolean)(vs as boolean[], args)
+    else verdict = spec.judge!(vs as boolean[], args)
   } else if (typeof spec.judge === 'function' && ctx.input) {
     // 运行时守卫（spec §8.1）：入参类型不符 → 该观测点 false + finding，不中断其余节点
     const value = resolveValue(args, ctx.input)
     try {
-      guardValue(value as ValueBase | null | undefined, spec.accepts, 'walk.ts:160', ofField(args as { of?: string }))
-      verdict = spec.judge(value, args as never, ctx.input)
+      guardValue(value, spec.accepts, 'walk.ts:160', ofField(args))
+      verdict = spec.judge(value as ValueBase, args, ctx.input)
     } catch (e) {
       if (!(e instanceof InputTypeError)) throw e
       findings.push(`INPUT_TYPE_MISMATCH:${e.point}:${e.field}`)

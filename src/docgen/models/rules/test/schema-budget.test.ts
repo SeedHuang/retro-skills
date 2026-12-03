@@ -2,34 +2,12 @@
 // 术语挂在义务上（assert[].gloss），文案由结构派生（renderGloss）；不另建同领域模型。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { check, renderGloss } from '../types/schema.ts'
+import { check, renderGloss, type CondNode, type Gloss, type Rule } from '../types/schema.ts'
 
-// ── 类型面：只描述术语解释 / 规则的最小面（`schema.ts` 的同域视图），造数与断言一字不动 ──
-/** 术语解释入参：本文件只造键，形态由 `check` 按 `kind` 收窄 */
-type GlossInput = { [key: string]: unknown }
-
-/** 条件节点视图：`op` + 算子参数同住一型（`gloss` 由索引签名透传） */
-interface NodeView {
-  [key: string]: unknown
-  label?: string
-  field?: string
-  op?: string
-  value?: unknown
-  probe?: { [key: string]: unknown; kind: string }
-  unless?: NodeView
-}
-
-/** 规则视图：本文件只造一条带预算术语的规则 */
-interface RuleView {
-  [key: string]: unknown
-  id: string
-  impl: string
-  title: string
-  when: NodeView
-  assert: NodeView[]
-  residual: { [key: string]: unknown }
-  landing: { kind: 'artifact' | 'file' | 'ledger' | 'command' | 'section'; target: string }
-}
+// ── 类型面：直接用 `schema.ts` 的生产接口造夹具（同域一份类型） ──
+type GlossInput = Gloss
+type NodeView = CondNode
+type RuleView = Rule
 
 const model = (gloss?: GlossInput[]): RuleView => ({
   id: 'x',
@@ -65,12 +43,12 @@ test('术语派生文案恰好 100 字 → 不出预算错误', () => {
 })
 
 test('术语缺 kind / 未登记字段 → Schema', () => {
-  assert.ok(codes(model([{ term: '空义' }])).includes('Schema'))
-  assert.ok(codes(model([{ term: '空义', kind: 'exempt', examples: ['x'], field: 'nope' }])).includes('Schema'))
+  assert.ok(codes(model([{ term: '空义' } as GlossInput])).includes('Schema'))
+  assert.ok(codes(model([{ term: '空义', kind: 'exempt', examples: ['x'], field: 'nope' } as GlossInput])).includes('Schema'))
 })
 
 test('术语字段按 kind 收窄：exempt 带 accepts → Schema', () => {
-  assert.ok(codes(model([{ term: '空义', kind: 'exempt', examples: ['x'], accepts: ['y'] }])).includes('Schema'))
+  assert.ok(codes(model([{ term: '空义', kind: 'exempt', examples: ['x'], accepts: ['y'] } as GlossInput])).includes('Schema'))
 })
 
 test('exemptState 只能挂在查无记录义务上', () => {
@@ -78,7 +56,7 @@ test('exemptState 只能挂在查无记录义务上', () => {
 })
 
 test('顶层 definitions 不再允许（不重复建同领域模型）', () => {
-  assert.ok(codes({ ...model(), definitions: [] }).includes('UNKNOWN_KEY'))
+  assert.ok(codes({ ...model(), definitions: [] } as Rule).includes('UNKNOWN_KEY'))
 })
 
 test('inputSchema 是已登记键（入参类型声明）', () => {

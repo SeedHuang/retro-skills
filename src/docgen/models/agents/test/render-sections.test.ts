@@ -8,12 +8,13 @@ import { MODELS_DIR, listSeats, modelWithShared, renderSeatText } from '../sourc
 import { join } from 'node:path'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import type { ValueRecord } from '../../shared/operators.ts'
 
 const shared = JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8'))
 /** 类型判定：走 infra `detect(kind, M)`（与生产同一判据；kind 的 matches 入参由领域收窄，此处按 never 转交） */
-const typeOfModel = (m: Record<string, unknown>) => detect(agentKind as never, m).type
+const typeOfModel = (m: object) => detect(agentKind, m as ValueRecord).type
 /** 按模型文件路径渲染：与技能脚本同一入口 */
-const renderByPath = (p: string) => renderModelFrom(agentKind as never, { modelPath: p, shared }) as unknown as { type: string; text: string; lines: number }
+const renderByPath = (p: string) => renderModelFrom(agentKind, { modelPath: p, shared })
 
 test('两条渲染入口同一席字节相等（技能脚本入口 = 生产入口）', () => {
   const p = join(MODELS_DIR, 'reviewer-audit', 'index.json')
@@ -32,7 +33,7 @@ type SectionModel = Parameters<typeof makeHelpers>[0]
 type SectionHelpers = ReturnType<typeof makeHelpers>
 
 /** 部分模型：只给被读的段，取用处按段函数入参断言 */
-const viewModel = (m: Record<string, unknown>) => m as SectionModel
+const viewModel = (m: object) => m as SectionModel
 /** 空 helpers：被测段都不读 helpers（读的在下方按真实 helpers 调用） */
 const NO_HELPERS = {} as SectionHelpers
 

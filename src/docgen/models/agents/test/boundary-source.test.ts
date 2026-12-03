@@ -7,20 +7,21 @@ import { modelWithShared } from '../source.ts'
 import { renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { splitSections } from '../../../../../src/execution-matrix/check-agent.ts'
+import type { ValueBase, ValueRecord } from '../../shared/operators.ts'
 
 // 模型 json 的最小读取面（本测试只读这几段；未声明键不参与判据）
 interface SeatModelJson {
   seat: { id: string; tier: string; artifacts?: string[] }
   permissions?: { write?: { allow?: string[] } }
-  defaultLanding?: unknown
+  defaultLanding?: string | null
   duty?: { action?: { landingMode?: string } }
   boundary: { kind: string; text?: string }
-  escalation?: { steps?: unknown[] }
+  escalation?: { steps?: ValueBase[] }
 }
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..', '..', '..', '..')
 const MODELS = join(ROOT, 'data', 'docgen', 'models', 'agents', 'jsons')
-const shared = JSON.parse(readFileSync(join(MODELS, '_shared.json'), 'utf8')) as Record<string, unknown>
+const shared = JSON.parse(readFileSync(join(MODELS, '_shared.json'), 'utf8')) as ValueRecord
 const seats = readdirSync(MODELS, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('_')).map((e) => e.name)
 
 function cardSections(seat: string) {

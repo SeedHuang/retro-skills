@@ -2,10 +2,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { OPERATORS } from '../operators.ts'
+import { OPERATORS, type InputRecord, type OpArg } from '../operators.ts'
 import { visit } from '../walk.ts'
+import type { DocNode } from '../layouts.ts'
 
-const ctx = (input: Record<string, unknown> = {}) => ({
+const ctx = (input: InputRecord = {}) => ({
   knownOp: (id: string) => !!OPERATORS[id],
   opSchema: (id: string) => OPERATORS[id]?.args,
   vocab: (_t: string, k: string) => k,
@@ -27,12 +28,12 @@ const demoA = {
     ],
   },
 }
-const judgeTree = (tree: unknown, input: Record<string, unknown>) => visit(tree as never, ctx(input), '$').verdict
+const judgeTree = (tree: DocNode, input: InputRecord) => visit(tree, ctx(input), '$').verdict
 
 test('空数组语义：oneOf=false / allOf=true / anyOf=false（B-1 / B-2）', () => {
-  assert.equal((OPERATORS.oneOf.judge as never as (k: boolean[], a: unknown) => boolean)([], { of: [] }), false)
-  assert.equal((OPERATORS.allOf.judge as never as (k: boolean[], a: unknown) => boolean)([], { of: [] }), true)
-  assert.equal((OPERATORS.anyOf.judge as never as (k: boolean[], a: unknown) => boolean)([], { of: [] }), false)
+  assert.equal((OPERATORS.oneOf.judge as (k: boolean[], a: OpArg) => boolean)([], { of: [] }), false)
+  assert.equal((OPERATORS.allOf.judge as (k: boolean[], a: OpArg) => boolean)([], { of: [] }), true)
+  assert.equal((OPERATORS.anyOf.judge as (k: boolean[], a: OpArg) => boolean)([], { of: [] }), false)
 })
 
 test('组合算子 render 在空数组上返回空串（不产生幽灵连接词）', () => {

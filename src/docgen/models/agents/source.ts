@@ -18,7 +18,7 @@ export const SEAT_ORDER = ['reviewer-audit', 'reviewer-product', 'reviewer-inter
   'speaker', 'respondent-architect', 'respondent-dev']
 
 // SEAT_ORDER 与 jsons/ 子目录必须双向相等：只认手写数组会让新增模型目录被静默忽略。
-// 模块加载期即 fail-closed（与旧 `seatLoader` 的 unknown/absent 双向校验同口径）。
+// 模块加载期即 fail-closed（与旧 `seatLoader` 的「缺项 / 多出」双向校验同口径）。
 const MODEL_SEATS = readdirSync(MODELS_DIR, { withFileTypes: true })
   .filter((e) => e.isDirectory() && !e.name.startsWith('_'))
   .map((e) => e.name)

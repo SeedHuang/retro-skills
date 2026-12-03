@@ -21,7 +21,7 @@ interface CtxView {
   kind: typeof kind
   ids: string[]
   publishedIds: string[]
-  modelOf: () => Record<string, unknown>
+  modelOf: () => object
   renderText: () => string
   rel: (abs: string) => string
 }

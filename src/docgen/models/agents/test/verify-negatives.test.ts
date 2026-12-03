@@ -5,17 +5,18 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { verify, anyError } from '../verify-models.ts'
 import { MODELS_DIR, listSeats } from '../source.ts'
+import type { ValueBase, ValueRecord } from '../../shared/operators.ts'
 
 const shared = JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8'))
 
 // ── 类型面：模型草稿视图只登记被改到的键；断言与文案一字不动 ──
 interface ModelDraft {
   seat: { tier?: string; artifacts?: string[] }
-  boundary?: unknown
+  boundary?: ValueBase
   permissions: { write: { allow: string[] } }
   outputs: { items: { artifact: string }[] }
   checkCriteria: Record<string, { action?: string }>
-  predicates: Record<string, unknown>
+  predicates: ValueRecord
   modelType?: string
 }
 

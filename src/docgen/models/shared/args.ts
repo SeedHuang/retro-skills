@@ -3,6 +3,10 @@
 // 本批删掉 `raw` / `op` / `args` 三个逃逸口：它们让 schema 在组合处失能（`raw` 全放行、
 // `op` 只存 id、`args` 无 schema 即放行）。`fields` 只服务布局 props 的键行（frontmatter），
 // 算子参数一律用 `opNodeList`——`fields` 里原有的 `op` 子递归（第二份递归实现）已删。
+// 校验面收的是模型 JSON 的原始值（值域基类 + `null`）：比 `OpArgValue` 宽一层，
+// 因为门要能对「非法形状」报 BAD_ARG，而不是先被类型挡在门外。
+import type { ValueBase, ValueRecord } from './operators.ts'
+
 export type ArgType = 'string' | 'number' | 'boolean' | 'string[]' | 'number[]'
   | 'enum' | 'ref' | 'ref[]' | 'term' | 'term[]' | 'path'
   | 'literal' | 'opNode' | 'opNodeList'
@@ -38,9 +42,9 @@ export const MAX_DEPTH = 32
 /** 已废止的参数类型：schema 里再出现即报 `DEPRECATED_ARG_TYPE`（strict 下为 `BAD_ARG`） */
 const DEPRECATED_TYPES: readonly string[] = ['raw', 'op', 'args']
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const isObj = (v: ValueBase | null | undefined): v is ValueRecord => !!v && typeof v === 'object' && !Array.isArray(v)
 
-function checkRef(v: unknown, a: ArgSpec, path: string, ctx: RefCtx): string[] {
+function checkRef(v: ValueBase | null | undefined, a: ArgSpec, path: string, ctx: RefCtx): string[] {
   if (typeof v !== 'string') return [`BAD_ARG:${path}`]
   const parts = v.split('.')
   if (parts[0] !== a.namespace) return [`BAD_ARG:${path}`]
@@ -61,7 +65,7 @@ function checkRef(v: unknown, a: ArgSpec, path: string, ctx: RefCtx): string[] {
   return table?.has(parts[1]) ? [] : [`BAD_ARG:${path}`]
 }
 
-function checkTerm(v: unknown, path: string, ctx: RefCtx): string[] {
+function checkTerm(v: ValueBase | null | undefined, path: string, ctx: RefCtx): string[] {
   if (typeof v !== 'string') return [`BAD_ARG:${path}`]
   return ctx.vocabSet?.has(v) ? [] : [`BAD_ARG:${path}`]
 }
@@ -70,7 +74,7 @@ function checkTerm(v: unknown, path: string, ctx: RefCtx): string[] {
  * 单个算子节点：顶层只许 `op` / `args`，`args` 按算子登记的 schema 递归。
  * `depth` 是该节点自身的层级（根 = 1）；子算子由 `checkArgs` 以 `depth + 1` 进入。
  */
-export function checkOpNode(v: unknown, path: string, ctx: RefCtx, depth: number): string[] {
+export function checkOpNode(v: ValueBase | null | undefined, path: string, ctx: RefCtx, depth: number): string[] {
   if (depth > MAX_DEPTH) return [`DEPTH_EXCEEDED:${path}`]
   if (!isObj(v)) return [`BAD_OP_NODE:${path}`]
   const op = v.op
@@ -87,7 +91,7 @@ export function checkOpNode(v: unknown, path: string, ctx: RefCtx, depth: number
   return out
 }
 
-function checkOne(a: ArgSpec, v: unknown, path: string, ctx: RefCtx, depth: number): string[] {
+function checkOne(a: ArgSpec, v: ValueBase | null | undefined, path: string, ctx: RefCtx, depth: number): string[] {
   const t: string = a.type
   if (DEPRECATED_TYPES.includes(t)) {
     return [`${ctx.paramMode === 'strict' ? 'BAD_ARG' : 'DEPRECATED_ARG_TYPE'}:${path}`]
@@ -129,7 +133,7 @@ function checkOne(a: ArgSpec, v: unknown, path: string, ctx: RefCtx, depth: numb
 }
 
 /** `depth`：当前容器所处的算子层级（根算子的父容器 = 0，故根算子在 `checkOpNode` 里是第 1 层） */
-export function checkArgs(schema: ArgSchema, value: unknown, path: string, ctx: RefCtx, depth = 0): string[] {
+export function checkArgs(schema: ArgSchema, value: ValueBase | null | undefined, path: string, ctx: RefCtx, depth = 0): string[] {
   if (!isObj(value)) return [`BAD_ARG:${path}`]
   const out: string[] = []
   for (const k of Object.keys(value)) if (!(k in schema)) out.push(`UNKNOWN_KEY:${path}.${k}`)

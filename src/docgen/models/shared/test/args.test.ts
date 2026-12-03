@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { checkArgs, checkOpNode, MAX_DEPTH, type ArgSchema } from '../args.ts'
-import { OPERATORS } from '../operators.ts'
+import { OPERATORS, type OpArg } from '../operators.ts'
 
 const refCtx = {
   seat: new Set(['speaker']),
@@ -141,7 +141,7 @@ test('33 层 → DEPTH_EXCEEDED；32 层通过（schema 侧）', () => {
       ? { of: { type: 'opNodeList' } }
       : { of: { type: 'ref', namespace: 'record' }, value: { type: 'number' } }),
   }
-  const deep = (n: number): unknown => n === 1
+  const deep = (n: number): OpArg => n === 1
     ? { op: 'countGte', args: { of: 'record.x', value: 1 } }
     : { op: 'allOf', args: { of: [deep(n - 1)] } }
   assert.equal(MAX_DEPTH, 32)

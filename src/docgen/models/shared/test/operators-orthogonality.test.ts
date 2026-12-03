@@ -1,7 +1,7 @@
 // 正交门（spec §8.3）：单一算子表 + 8 条判据 + 观测位只许 judge
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { OPERATORS, RULE_OPS, AGENT_OPS, assertOrthogonal, assertObsOnlyJudge, type OpEntry } from '../operators.ts'
+import { OPERATORS, RULE_OPS, AGENT_OPS, assertOrthogonal, assertObsOnlyJudge, type OpEntry, type OpSpec, type TextOpSpec } from '../operators.ts'
 import { fingerprintOf } from '../operator-cases.ts'
 
 // 证据表：为每个声明 equivalentTo 的算子造一条「指纹自洽」的空案例集
@@ -36,23 +36,24 @@ test('注入同实现指纹算子 → OP_DUPLICATE', () => {
 })
 
 test('text 必须有枚举理由；form→render 一对一（判据 7）', () => {
-  const textOp = { id: 't2', kind: 'text', domain: 'scalar', form: 't2', context: 'value', args: {}, family: 'rule', render: () => 'x' }
-  const badText = { ...OPERATORS, t2: textOp } as unknown as Record<string, OpEntry>
+  const textOp: TextOpSpec = { id: 't2', kind: 'text', domain: 'scalar', form: 't2', context: 'value', args: {}, family: 'rule', group: 'render', render: () => 'x' }
+  const badText: Record<string, OpEntry> = { ...OPERATORS, t2: textOp }
   assert.ok(assertOrthogonal(badText, CASES).some((x) => x.startsWith('BAD_ARG:t2.textReason')))
   // 同 form 同 render → 重复
   const dup = { ...OPERATORS, eq2: { ...OPERATORS.eq, id: 'eq2' } } as Record<string, OpEntry>
   assert.ok(assertOrthogonal(dup, CASES).some((x) => x.startsWith('OP_DUPLICATE:')))
   // 同 form 但 render 不同 → 登记错误（不是重复）
-  const badForm = {
+  const eqSpec = OPERATORS.eq as OpSpec
+  const badForm: Record<string, OpEntry> = {
     ...OPERATORS,
-    eq3: { ...OPERATORS.eq, id: 'eq3', domain: 'record', render: () => 'x' },
-  } as unknown as Record<string, OpEntry>
+    eq3: { ...eqSpec, id: 'eq3', domain: 'record', render: () => 'x' },
+  }
   assert.ok(assertOrthogonal(badForm, CASES).some((x) => x.startsWith('BAD_ARG:eq3.form')))
 })
 
 test('observable 位置只许 judge（判据 8）', () => {
-  const textOp = { id: 'timingPhrase', kind: 'text', domain: 'scalar', form: 'timingPhrase', context: 'value', args: {}, family: 'rule', render: () => 'x' }
-  const ops = { ...OPERATORS, timingPhrase: textOp } as unknown as Record<string, OpEntry>
+  const textOp: TextOpSpec = { id: 'timingPhrase', kind: 'text', domain: 'scalar', form: 'timingPhrase', context: 'value', args: {}, family: 'rule', group: 'render', render: () => 'x' }
+  const ops: Record<string, OpEntry> = { ...OPERATORS, timingPhrase: textOp }
   const model = { checkCriteria: { a: { observable: [{ op: 'timingPhrase' }] } } }
   assert.match(assertObsOnlyJudge(model, ops)[0], /^BAD_ARG:checkCriteria\.a\.observable\[0\]:text-op/)
 })

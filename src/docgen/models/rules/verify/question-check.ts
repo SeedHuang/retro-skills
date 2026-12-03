@@ -1,28 +1,31 @@
 // 题库基础校验（spec §3.2 / plan S3）：E_REQUIRED / E_TYPE / E_DEPENDS / E_OPTIONS / E_PROMPT_LEAK
 // 完整段（签署 / 事实 / 覆盖）在 S5 接入；本模块只读数据，不写盘。
 import { DOMAINS } from './predicates.ts'
+import type { ValueBase } from '../../shared/operators.ts'
 
 export const TYPES = ['missing-multi', 'assertion', 'repair-multi', 'exemption', 'trigger', 'attribution']
-export const REQUIRED_FIELDS = ['type', 'dependsOn', 'interpretation', 'question', 'options', 'answer']
+export const REQUIRED_FIELDS = ['type', 'dependsOn', 'interpretation', 'question', 'options', 'answer'] as const
 
 /** 多选型需要覆盖 7 个语义项：义务1–5 + 都不缺/断言完全正确 + 不适用 */
 const MULTI_TYPES = new Set(['missing-multi', 'repair-multi', 'exemption'])
 const NOTHING_MISSING: Record<string, string> = { assertion: '断言完全正确', default: '都不缺' }
 
 /** 答题输入只允许这些字段；答案键类字段出现即泄漏 */
-const PROMPT_PARTS = ['prompt', 'question', 'conclusion', 'sentences', 'claim', 'options', 'options_override']
+const PROMPT_PARTS = ['prompt', 'question', 'conclusion', 'sentences', 'claim', 'options', 'options_override'] as const
 const ANSWER_ONLY = ['answer', 'rationale', 'criterion', 'wrong_marks', 'verdict']
 
 // ── 类型面：只描述题库 / 矩阵的形状（数据来自 JSON），判据与文案一字不动 ──
 /** 校验产物：题号已知处写题号，未知处写占位串 */
 interface QuestionError { code: string; questionId: string | undefined; message: string }
 /** 事实分支：command + 执行记录引用 + 期望值 */
-interface FactBranch { command?: string; runRef?: string; value?: unknown }
+interface FactBranch { command?: string; runRef?: string; value?: string | number | boolean | null }
 /** 答案键签署：签署人 / 出题人 / 效度四项 */
 interface KeySignature { signer?: string; author?: string; validity?: Record<string, boolean> }
-/** 单题的最小面：本模块只读这些键；未登记键保留原样（泄漏检查按名单比对） */
+/**
+ * 单题的最小面：本模块只读这些键。
+ * 答题输入面按 `PROMPT_PARTS` 逐键具名（泄漏检查只按名单取用）；值形态不限，只做序列化比对。
+ */
 interface QuestionCase {
-  [key: string]: unknown
   id?: string
   type?: string
   dependsOn?: string[]
@@ -31,6 +34,13 @@ interface QuestionCase {
   covers?: string[]
   facts?: FactBranch[]
   keySignature?: KeySignature
+  interpretation?: ValueBase
+  prompt?: ValueBase
+  question?: ValueBase
+  conclusion?: ValueBase
+  sentences?: ValueBase
+  claim?: ValueBase
+  options_override?: ValueBase
 }
 /** 覆盖率矩阵：行（叶子 → 题号、域 → 题号）与未覆盖叶子 */
 interface MatrixRow { leafId: string; domain: string; questionIds?: string[]; domainQuestionIds?: string[]; covered?: boolean }
@@ -171,7 +181,7 @@ function checkCovers(c: QuestionCase, matrix: Matrix, errors: QuestionError[]): 
 }
 
 function checkPromptLeak(c: QuestionCase, errors: QuestionError[]): void {
-  const parts: Record<string, unknown> = {}
+  const parts: Record<string, ValueBase | undefined> = {}
   for (const key of PROMPT_PARTS) if (c[key] !== undefined) parts[key] = c[key]
   const text = JSON.stringify(parts)
   const leaked = ANSWER_ONLY.filter((k) => new RegExp(`"${k}"\\s*:`).test(text))

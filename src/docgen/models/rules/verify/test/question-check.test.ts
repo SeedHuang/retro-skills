@@ -5,53 +5,55 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TYPES, checkQuestions, matrixIndex } from '../question-check.ts'
+import type { ValueBase } from '../../../shared/operators.ts'
 
 // ── 类型面：只描述题库 / 矩阵 / 校验产物的形状（数据来自 JSON），造数与断言一字不动 ──
-/** 答案键签署：签署人 / 出题人 / 效度四项 */
-interface KeySignature {
-  [key: string]: unknown
+/** 答案键签署：签署人 / 出题人 / 签署日 / 效度四项 */
+type KeySignature = {
   signer: string
   author: string
+  signedAt: string
   validity: Record<string, boolean>
 }
 
 /** 事实分支：执行记录引用（本文件只读 runRef） */
-interface FactView {
-  [key: string]: unknown
+type FactView = {
+  id?: string
   runRef?: string
+  value?: string
+  command?: string
 }
 
 /** 单题：本文件按需改 id / type / dependsOn / options / answer / facts / keySignature */
-interface QuestionCase {
-  [key: string]: unknown
+type QuestionCase = {
   id: string
   type: string
   dependsOn?: string[]
   options: Record<string, string>
   answer: string[]
+  covers?: string[]
   facts?: FactView[]
   keySignature?: KeySignature
+  prompt?: ValueBase
 }
 
 /** 矩阵行（叶子 / 域 → 题号） */
-interface MatrixRow {
-  [key: string]: unknown
+type MatrixRow = {
   leafId: string
   domain: string
   questionIds: string[]
   domainQuestionIds?: string[]
+  covered?: boolean
 }
 
 /** 覆盖率矩阵 */
-interface Matrix {
-  [key: string]: unknown
+type Matrix = {
   rows: MatrixRow[]
   unassigned?: string[]
 }
 
 /** 题库文件 */
-interface Questions {
-  [key: string]: unknown
+type Questions = {
   cases: QuestionCase[]
 }
 

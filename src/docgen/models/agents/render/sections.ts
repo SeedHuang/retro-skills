@@ -5,6 +5,7 @@ import { renderAuthority, renderBan, renderAftermath } from '../../../builders/a
 import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
 import { OPERATORS, type Observable, type AgentOpCtx } from '../../shared/operators.ts'
 import { visit, type WalkCtx } from '../../shared/walk.ts'
+import type { DocNode } from '../../shared/layouts.ts'
 import { descriptionOf, sectionOf } from '../../../infra/render.ts'
 
 // ── 类型面：只描述 agent 模型 / 共享层的形状（数据来自 jsons/*.json 与 _shared.json），渲染文案一字不动 ──
@@ -12,28 +13,24 @@ import { descriptionOf, sectionOf } from '../../../infra/render.ts'
 
 /** 记录形态字段（`records[*].shape`） */
 interface ShapeField {
-  [key: string]: unknown
   id: string
   label: string
 }
 
 /** 记录（`records[*]`）：本模块只读 `label` 与 `shape` */
 interface RecordView {
-  [key: string]: unknown
   label: string
   shape: ShapeField[]
 }
 
 /** 形式（`forms[*]`）：`text` 必读，`path` 只在有落点的形态上存在 */
 interface FormView {
-  [key: string]: unknown
   text: string
   path?: string
 }
 
 /** 谓词（`predicates[*]`）：正反短语 + 槽 + 例外 */
 interface PredicateView {
-  [key: string]: unknown
   ok: string
   bad: string
   slots?: Observable[]
@@ -42,13 +39,11 @@ interface PredicateView {
 
 /** 规则落点对象 */
 interface RuleTarget {
-  [key: string]: unknown
   object: string
 }
 
 /** 规则条目（`must` / `never`）：判据名 + 落点对象（基础模型已强制两键齐备） */
 interface RuleView {
-  [key: string]: unknown
   id?: string
   criterion: string
   targets: RuleTarget[]
@@ -56,21 +51,18 @@ interface RuleView {
 
 /** 判定目标（`objective`）与残余（`residual`）：机器命令 / 抽检人二选一 */
 interface ObjectiveView {
-  [key: string]: unknown
   target?: string
   machineCmd?: string
   reason?: string
 }
 
 interface ResidualView {
-  [key: string]: unknown
   who?: string
   objective?: ObjectiveView
 }
 
 /** 校验判据（`checkCriteria[*]`） */
 interface CriterionView {
-  [key: string]: unknown
   action: string
   mode: string
   observable: Observable[]
@@ -80,7 +72,6 @@ interface CriterionView {
 
 /** 时机（`timing`）：场景 / 时点 / 频次三键都按词表取文案 */
 interface TimingView {
-  [key: string]: unknown
   scene: string
   moment: string
   repeat: string
@@ -95,7 +86,6 @@ interface VocabView {
 
 /** 触发声明（`seat.triggers[*]`）：元素式（objects / perspective / …）或具名式（id + text） */
 interface TriggerView {
-  [key: string]: unknown
   id: string
   text?: string
   objects?: string[]
@@ -110,7 +100,6 @@ interface TriggerView {
 type DescriptionPart = string | { slot: string }
 
 interface DescriptionView {
-  [key: string]: unknown
   parts: DescriptionPart[]
   joiner?: string
   lastJoiner?: string
@@ -118,7 +107,6 @@ interface DescriptionView {
 
 /** 席（`seat`）：本模块读 id / tier / triggers / description */
 interface SeatView {
-  [key: string]: unknown
   id: string
   tier: string
   triggers: TriggerView[]
@@ -127,7 +115,6 @@ interface SeatView {
 
 /** 职责动作（`duty.action`）：`landingSubject` 是字段名或 emit 下标 */
 interface DutyActionView {
-  [key: string]: unknown
   verb: string
   scope: string
   objects: string[]
@@ -139,13 +126,11 @@ interface DutyActionView {
 }
 
 interface DutyView {
-  [key: string]: unknown
   action: DutyActionView
 }
 
 /** 冲突裁决短语（`conflict.phrases[*]`）：方向 + 动词 + 必带字段 */
 interface ConflictPhrase {
-  [key: string]: unknown
   label: string
   direction: string
   verb: string
@@ -154,7 +139,6 @@ interface ConflictPhrase {
 
 /** 冲突裁决（`conflict`）：优先级秩 + 裁决短语 + 判据分支 */
 interface ConflictView {
-  [key: string]: unknown
   order: string[]
   rankLabels: Record<string, string>
   phrases: Record<string, ConflictPhrase>
@@ -163,7 +147,6 @@ interface ConflictView {
 
 /** 判定三态（`verdicts`）：取值表 + 缺省原因文案 */
 interface VerdictView {
-  [key: string]: unknown
   id: string
   label: string
   requireReason?: boolean
@@ -171,7 +154,6 @@ interface VerdictView {
 }
 
 interface VerdictsView {
-  [key: string]: unknown
   enum: VerdictView[]
   reasonField: string
   applicabilityPrompt: string
@@ -181,7 +163,6 @@ interface VerdictsView {
 
 /** 本席清单条目（`checklist.items[*]`） */
 interface ChecklistItem {
-  [key: string]: unknown
   no: number
   seatPrefix: string
   category: string
@@ -190,15 +171,13 @@ interface ChecklistItem {
 
 /** 输出格式（`outputFormat`）：标题 + 必填字段 + 校验项 */
 interface OutputFormatView {
-  [key: string]: unknown
   title: string
-  requiredFields: { [key: string]: unknown; label: string }[]
-  checks?: { [key: string]: unknown; observable: Observable }[]
+  requiredFields: { label: string }[]
+  checks?: { observable: Observable }[]
 }
 
 /** 产物条目（`outputs.items[*]`） */
 interface OutputItem {
-  [key: string]: unknown
   phase: string
   artifact: string
   template: string
@@ -207,14 +186,12 @@ interface OutputItem {
 
 /** 技能模板（`templates[*]`）：技能名 + 产物名 */
 interface TemplateView {
-  [key: string]: unknown
   skill: string
   label: string
 }
 
 /** 权限（`permissions`）：动作 / 写 / 命令三面的允许清单 */
 interface PermissionsView {
-  [key: string]: unknown
   action: { allow: string[]; forbid: string[] }
   write: { allow: string[] }
   command: { allow: string[] }
@@ -228,7 +205,6 @@ type EscalationStep =
 
 /** 越界处置（`escalation`）：收件人表 + 上报字段 + 步骤 */
 interface EscalationView {
-  [key: string]: unknown
   title: string
   recipients: Record<string, string>
   report: { record: string; fields: string[] }
@@ -237,14 +213,12 @@ interface EscalationView {
 
 /** 边界（`boundary`）：三型（policy / literal / default），`text` 只配 literal */
 interface BoundaryView {
-  [key: string]: unknown
   kind?: string
   text?: string
 }
 
 /** 席级声明（`SEATS`）：本模块读 writeScope / clause，其余键原样不看 */
 interface SeatMeta {
-  [key: string]: unknown
   display?: string
   writeScope?: string
   clause?: string
@@ -252,13 +226,11 @@ interface SeatMeta {
 
 /** 写作用域（`writeScopes`）：本模块只读 location */
 interface WriteScopeView {
-  [key: string]: unknown
   location?: string
 }
 
 /** 共享层（`_shared.json`）的最小面：文案映射 + 词表 */
-interface SharedView {
-  [key: string]: unknown
+type SharedView = {
   actions: Record<string, string>
   objectKinds?: Record<string, string>
   perspectives?: Record<string, string>
@@ -268,9 +240,11 @@ interface SharedView {
   vocab: { repeat: Record<string, string>; moment: Record<string, string> }
 }
 
+/** 段节点树（`sections.<段名>`）：值是该段的文档节点树，渲染交给 `sectionOf`（唯一遍历入口） */
+type SectionsView = Record<string, DocNode>
+
 /** 单席模型（expand 展开后的视图）：本模块只读这些段 */
-interface ModelView {
-  [key: string]: unknown
+type ModelView = {
   seat: SeatView
   duty: DutyView
   timing: TimingView
@@ -280,7 +254,7 @@ interface ModelView {
   predicates: Record<string, PredicateView>
   must?: RuleView[]
   never?: RuleView[]
-  globalRules: { [key: string]: unknown; text: string }[]
+  globalRules: { text: string }[]
   conflict: ConflictView
   verdicts: VerdictsView
   checklist: { items: ChecklistItem[] }
@@ -296,7 +270,7 @@ interface ModelView {
   escalation?: EscalationView | null
   defaultLanding?: string | null
   /** P4 段节点树：键 = 段名（`frontmatter` …）；存在即走 walk，缺省走旧段函数 */
-  sections?: Record<string, unknown>
+  sections?: SectionsView
 }
 
 /** 渲染辅助（`makeHelpers` 的产出）：段函数与模板共用同一份派生文案 */
@@ -350,11 +324,11 @@ export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
     knownOp: (id) => !!OPERATORS[id],
     opSchema: (id) => OPERATORS[id]?.args,
     vocab: ctx.vocab,
-    renderCtx: ctx as unknown as Record<string, unknown>,
+    renderCtx: ctx,
     refs: {},
   }
   const renderObs = (o: Observable): string => {
-    const { op, ...args } = o as unknown as Record<string, unknown>
+    const { op, ...args } = o
     return visit({ op, args } as never, walkCtx).text
   }
 

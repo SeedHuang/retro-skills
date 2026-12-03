@@ -3,13 +3,25 @@
 // 未知连接词沿用 UNKNOWN_NODE，未知/整句主语沿用 PROSE_VALUE，均不新增错误码。
 
 import { isProseValue } from './prose.ts'
+import type { OpArgValue, ValueBase } from './operators.ts'
 
 export const CONNECTORS = ['because', 'therefore', 'unless', 'if', 'and', 'or'] as const
 export type ConnectorId = (typeof CONNECTORS)[number]
 
 /** 节点公共面：组合键与叶子键同住一型；未登记键由 validateNode 比对 */
 export interface ClauseNodeBase {
-  [key: string]: unknown
+  op?: string
+  field?: string
+  value?: OpArgValue
+  values?: string[]
+  pattern?: string
+  name?: string
+  label?: string
+  unless?: Node
+  clause?: Clause
+  anyOf?: Node[]
+  allOf?: Node[]
+  not?: Node
 }
 
 export type Node =
@@ -43,11 +55,11 @@ const CONNECTOR_TEXT: Record<ConnectorId, { position: 'prefix' | 'infix'; text: 
   or: { position: 'infix', text: '，或者' },
 }
 
-const NODE_KEYS = new Set(['op', 'field', 'value', 'values', 'pattern', 'name', 'label', 'unless', 'clause', 'anyOf', 'allOf', 'not'])
+const NODE_KEYS = ['op', 'field', 'value', 'values', 'pattern', 'name', 'label', 'unless', 'clause', 'anyOf', 'allOf', 'not'] as const
 
 function isRef(v: ClauseSubject): v is { ref: string } {
   if (typeof v !== 'object' || v === null) return false
-  const o = v as Record<string, unknown>
+  const o = v as { ref?: ValueBase }
   return typeof o.ref === 'string' && !('op' in o) && !('anyOf' in o) && !('allOf' in o) && !('not' in o)
 }
 
@@ -68,9 +80,9 @@ export function renderClause(c: Clause, opts: ClauseRenderOptions = {}): string 
 
 function validateNode(node: Node, path: string): string[] {
   const out: string[] = []
-  const record = node as Record<string, unknown>
+  const record = node as ClauseNodeBase
   for (const k of Object.keys(record)) {
-    if (!NODE_KEYS.has(k)) out.push(`UNKNOWN_NODE:${path}.${k}`)
+    if (!(NODE_KEYS as readonly string[]).includes(k)) out.push(`UNKNOWN_NODE:${path}.${k}`)
   }
   for (const combo of ['anyOf', 'allOf'] as const) {
     const arr = record[combo]
@@ -79,9 +91,9 @@ function validateNode(node: Node, path: string): string[] {
       out.push(`UNKNOWN_NODE:${path}.${combo}`)
       continue
     }
-    arr.forEach((child, i) => out.push(...validateNode(child as Node, `${path}.${combo}[${i}]`)))
+    arr.forEach((child, i) => out.push(...validateNode(child, `${path}.${combo}[${i}]`)))
   }
-  if (record.not !== undefined) out.push(...validateNode(record.not as Node, `${path}.not`))
+  if (record.not !== undefined) out.push(...validateNode(record.not, `${path}.not`))
   const hasLeaf = typeof record.op === 'string'
   const hasCombo = record.anyOf !== undefined || record.allOf !== undefined || record.not !== undefined
   if (!hasLeaf && !hasCombo) out.push(`UNKNOWN_NODE:${path}`)

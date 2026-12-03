@@ -1,17 +1,18 @@
 // BaseModel：所有 agent 卡共有字段
 // 字段格式：[类型, 必填]
+import type { ValueBase, ValueRecord } from '../../shared/operators.ts'
 
 // 校验入口的对象视图：键名由各校验子按需访问（`req` / `in` 判定）；
-// 嵌套对象（duty 的 `action`）与条目数组（checklist / outputs 的 `items`）另有宽松视图
-interface LandingView { landingMode?: string; landingLabel?: string }
-interface ModelNode {
+// 嵌套对象（duty 的 `action`）与条目数组（checklist / outputs 的 `items`）另有宽松视图。
+// 用类型别名（不是 interface）：模型 JSON 视图要能按松散模型面透传（隐式索引签名）。
+type LandingView = { landingMode?: string; landingLabel?: string }
+type ModelNode = {
   /** 显式类型名：`validate` 用它比对三张已知卡型 */
   modelType?: string
   /** duty 的落点对象：`landingMode` / `landingLabel` 两个字段参与校验 */
   action?: LandingView
   /** checklist / outputs 的条目数组：逐项下钻校验 */
   items?: ModelNode[]
-  [key: string]: unknown
 }
 
 /** 校验子：收对象与路径，返回错误串（空数组 = 通过） */
@@ -21,7 +22,7 @@ type ShapeChecker = (o: ModelNode, p: string) => string[]
 type FieldSpec = [string, boolean]
 
 /** 数组下标校验用的元素视图：元素形态不参与匹配，只取长度与下标 */
-type ValueList = unknown[]
+type ValueList = (string | number | boolean | ModelNode)[]
 
 export const VALUE_CHECKS: Record<string, ShapeChecker> = {
   Seat: (o, p) => req(o, ['id', 'display', 'triggers', 'description', 'artifacts'], p),
@@ -59,19 +60,19 @@ function req(o: ModelNode, keys: string[], p: string): string[] {
   return keys.filter((k) => !(k in o)).map((k) => `MISSING:${p}.${k}`)
 }
 
-function checkShape(type: string, v: unknown, p: string): string | null {
+function checkShape(type: string, v: ValueBase | null | undefined, p: string): string | null {
   const fn = VALUE_CHECKS[type]
   if (!fn) return null
   if (v === null || typeof v !== 'object') return `TYPE:${p}!=${type}`
   return fn(v as ModelNode, p)[0] || null
 }
 
-function checkValue(type: string, v: unknown, p: string): string | null {
+function checkValue(type: string, v: ValueBase | null | undefined, p: string): string | null {
   if (type === 'string|null') return v === null || typeof v === 'string' ? null : `TYPE:${p}!=string|null`
   if (type === 'Escalation|null') return v === null ? null : checkShape('Escalation', v, p)
   if (type.startsWith('Map<')) {
     const inner = type.slice(4, -1)
-    for (const [k, x] of Object.entries((v || {}) as Record<string, unknown>)) {
+    for (const [k, x] of Object.entries((v || {}) as ValueRecord)) {
       const e = checkShape(inner, x, `${p}.${k}`)
       if (e) return e
     }
@@ -131,22 +132,23 @@ export class BaseModel {
     return []
   }
 
-  static validate(obj: ModelNode): string[] {
+  static validate(model: object): string[] {
+    const obj = model as ModelNode
+    const rec = obj as Record<string, ValueBase | undefined>
     const errs = []
     // 顶层未知键（spec §5 / TC-07）的唯一生产判据在 `verify/checks.ts` 的 `report()`：
     // 本类不经 infra 的 `t.validate` 调用，此处不再复写一份白名单，避免两处口径漂移。
     for (const [k, [type, required]] of Object.entries(this.fields)) {
-      if (!(k in obj)) {
+      if (!(k in rec)) {
         if (required) errs.push(`MISSING:${k}`)
         continue
       }
-      const e = checkValue(type, obj[k], k)
+      const e = checkValue(type, rec[k], k)
       if (e) errs.push(e)
     }
     // 显式类型只接受三个已知类型名；不写则不校验（退回特征推断）
     // `in` 已保证该键存在，`as string` 只消 `modelType?` 的可选性（键在但值显式 undefined 时行为不变）
-    if ('modelType' in obj && !['ReviewerModel', 'AuditorModel', 'RespondentModel'].includes(obj.modelType as string)) {
-      errs.push(`MODELTYPE_UNKNOWN:${obj.modelType}`)
+    if ('modelType' in obj && !['ReviewerModel', 'AuditorModel', 'RespondentModel'].includes(obj.modelType as string)) {      errs.push(`MODELTYPE_UNKNOWN:${obj.modelType}`)
     }
     return errs.concat(this.extra(obj))
   }
