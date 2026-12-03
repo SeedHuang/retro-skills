@@ -37,7 +37,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 
 | # | 遗漏 | 位置 | 形态 |
 |---|---|---|---|
-| 1 | 写作用域散文 | `writeScopes.ts:9/11/17/19/27` | `label` 三条、`hostRule` 三条整句，占位符 `{host}` |
+| 1 | 写作用域散文 | `writeScopes.ts:9-11/17-19/27-29` | `label` 三条、`location` 三条、`hostRule` 三条整句，占位符 `{host}` |
 | 2 | 席级散文 | `seats.ts:8-40` | `clause` 三条整句（如 `不改别人的判定：…`）、`hostNoun` |
 | 3 | 边界规则散文 | `boundaryRules.ts:11-48` | `write.form`、`fixedProhibitions[].form`、`detection.form`、`escalation.forms` 四条 |
 | 4 | 命令组散文 | `commands.ts:13-98` | 每个命令组的 `purpose` 一句 |
@@ -169,11 +169,11 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 
 | # | 问题 | 建议 | 理由 |
 |---|---|---|---|
-| 1 | S1 的阈值与判据形态 | 长度 > 24 **或** 含 `。；，` **或** 含反引号 → 红；先 warning 后红 | 纯长度会漏短句，纯标点会漏无标点长句 |
+| 1 | S1 的阈值与判据形态 | **已复核，判据要改**：长度 > 24 **或** 含 `。；，` **或** 含反引号 → 红，但**必须按字段白名单判**（`label` / `location` / `hostRule` / `clause` / `purpose` / `reason` / `note` / `form` / `forms.*`），并**豁免 `commands.verbs`**：全文件扫描会把 5 条命令字面（如 `scs ledger numbers <评审目录>`）误判成散文 | 纯长度会漏短句，纯标点会漏无标点长句；文件级扫描已实测有误伤 |
 | 2 | `attribution` 到底是段级还是算子级 | **已复核（结论见 §12）**：数据是算子级，门 L3 只做「句子是否在表里」的集合比对，不看 `carriers`；S2 改判「承载者 op 不得是 text 透传」 | 实测 1347 句中 279 句仅由 `statementText*` 承载，门仍报 0 |
-| 3 | `boundary.kind` 删除还是改名 | **删除**，由 `tier` 派生 | 18 席映射无一例外 |
-| 4 | 政策层字段留在 TS 还是搬进模型 JSON | **留在 TS 定义层**，但只存结构字段与短标签 | 搬进 JSON 会把 policy 语义塞进卡模型 |
-| 5 | Task 编号延续还是另立 plan | **另立 `2026-12-03-...` 新 plan**，旧 plan 标「被取代」，gate-record 保留 | 旧 plan 的 Task 1 已取消，编号链断裂 |
+| 3 | `boundary.kind` 删除还是改名 | **删除**，但派生式不是 `tier`：是 `writes(m)` 四条件（`seat.artifacts` / `permissions.write.allow` / `defaultLanding` / `duty.action.landingMode==='file'`，已在 `checks.ts:510-511` 与 `boundary-source.test.ts:40-44` 各写一份）；`tier` 只是充分不必要——`senior-sdet` 是反例（`writeAllow=0` 但 `landingMode: "file"` 仍为 policy） | 18 席 kind 与 `writes` 全一致；与 `write.allow` 单条不一致（1 席反例） |
+| 4 | 政策层字段留在 TS 还是搬进模型 JSON | **留在 TS 定义层**，但只存结构字段与短标签 | 已复核：`src` 内 12 个文件引用 `policy/definitions`（含运行时 `decideWrite`、`validatePolicy` 的模型↔策略对账）；搬进 JSON 会让「对账」变成拿同一份数据自证 |
+| 5 | Task 编号延续还是另立 plan | **另立 `2026-12-03-...` 新 plan**，旧 plan 标「被取代」，gate-record 保留；**新 plan 必须登记进 `docs/superpowers/plans/current.json`（status 进行中）** | 旧 plan 的 Task 1 已取消，编号链断裂；且旧 plan 从未登记，`check:plans` 对它 0 覆盖 |
 
 ## 11 证据索引
 
@@ -232,3 +232,14 @@ node scripts/common/checks/check-expressiveness.mjs --report
 - 但真正的缺口不是「无承载者」，而是「承载者是 `text` 透传」：`statementText*` 一个算子承载 3–4 句、文本由段函数拼装，L3 仍判通过。
 - 因此 §5 的 S2 已改为可机判形态：**carrier op 若声明 `args.text` 且调用点传了字符串 → `TEXT_PASSTHROUGH`**；`NO_CARRIER` 只用于 carriers 为空。
 - 复核前不得把 `UNATTRIBUTED_SENTENCE=0` 当作「已结构派生」的证据——这条现在写进 §2.1 第 4 条。
+
+## 13 复核记录：§10 剩余四条（2026-12-03）
+
+| # | 待签项 | 复核结论 | 证据（命令 → 结果） |
+|---|---|---|---|
+| 1 | S1 阈值与判据形态 | 判据可用，但必须**字段级 + 排除 verbs**：文件级扫字符串实测 56 处命中，其中 5 条是命令字面（`scs ledger gate <评审目录>/progress.md` 等），属误伤；散文侧命中项与 §2.2 清单一致，另补 `writeScopes.location` 三条 | 扫描脚本：policy 定义层 7 文件 + `renderBoundary.ts` + `boundaryInterpreter.ts`，单引号字面量含中文且 `len>24 / [。；，] / 反引号` → 56 条；逐条看 5 条为 verbs |
+| 2 | `boundary.kind` 去留 | 可删，派生式 = `writes(m)` 四条件，不是 `tier`；`tier` 充分不必要 | `node -e` 比对 18 席：kind 与 `writes` 全一致；与 `permissions.write.allow` 不一致 1 席（`senior-sdet`：`writeAllow=0`、`landingMode="file"`、`kind="policy"`） |
+| 3 | 政策层留 TS 还是搬 JSON | 留 TS；搬走会让「模型↔策略对账」失去独立性 | `rg -l "policy/definitions" src` → 12 个文件（含 `decideWrite` 运行时与 `validatePolicy` 对账） |
+| 4 | 旧 plan 延续还是另立 | 另立，并**登记 `current.json`**；旧 plan 从未登记 | `rg "task8\|agent-data-migration" docs/superpowers/plans/current.json` → 0 命中；`check-current-plans.mjs:5-19` 只校验清单内条目 |
+
+仍待用户拍板的是「采用哪条」而不是「事实是什么」：四条的建议均未被推翻，只修正了判据形态与派生式。
