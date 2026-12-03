@@ -13,3 +13,14 @@ test('节点引擎的 5 个新码都归 exit 1', () => {
     assert.equal(exitCodeFor(code), 1, code)
   }
 })
+
+// spec §6.7：入参类型契约的 9 个码，逐个可解析且归 exit 1（不得抛「未知错误码」）
+test('入参契约 9 码都归 exit 1', () => {
+  const codes = [
+    'INPUT_TYPE_MISMATCH', 'INPUT_CONTRACT_UNRESOLVED', 'ACCEPTS_DOMAIN_MISMATCH',
+    'TYPE_BOUNDARY_OVER_BASELINE', 'WAIVER_ORPHAN', 'JUDGE_TEXT_PASSTHROUGH',
+    'JUDGE_HOLDS_TEXT', 'STATEMENT_INCOMPLETE', 'VOCAB_NO_ANCHOR',
+  ]
+  assert.equal(codes.length, 9)
+  for (const code of codes) assert.equal(exitCodeFor(code), 1, code)
+})

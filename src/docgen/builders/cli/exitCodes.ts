@@ -34,7 +34,11 @@ const EXIT: Record<number, readonly string[]> = {
     // 结构与算子覆盖/归属表缺失与失配，全部是业务失败，固定 exit 1
     'DEPRECATED_ARG_TYPE', 'BAD_OP_NODE', 'NEG_UNSUPPORTED', 'JUDGE_MISSING',
     'DEPTH_EXCEEDED', 'UNMAPPED_STRUCTURE', 'OPERATOR_UNJUDGED',
-    'ATTRIBUTION_MISSING', 'STALE_ATTRIBUTION', 'UNATTRIBUTED_SENTENCE'],
+    'ATTRIBUTION_MISSING', 'STALE_ATTRIBUTION', 'UNATTRIBUTED_SENTENCE',
+    // 算子入参类型契约的 9 个失败面（spec §6.7）：声明/解析/桶映射/基线/孤儿/陈述三码/词表锚，均为业务失败
+    'INPUT_TYPE_MISMATCH', 'INPUT_CONTRACT_UNRESOLVED', 'ACCEPTS_DOMAIN_MISMATCH',
+    'TYPE_BOUNDARY_OVER_BASELINE', 'WAIVER_ORPHAN', 'JUDGE_TEXT_PASSTHROUGH',
+    'JUDGE_HOLDS_TEXT', 'STATEMENT_INCOMPLETE', 'VOCAB_NO_ANCHOR'],
   2: ['UnregisteredHandwritten', 'InvalidBaseline', 'InvalidBaselinePath', 'DanglingBaselineEntry',
     'BaselineDrift', 'EnvironmentEOL', 'InvalidInputPath', 'InvalidOutputPath',
     'MissingComponentData', 'UnsupportedKind', 'InvalidKind', 'ScsUnavailable', 'InvalidArgs', 'DirtyWorkTree'],

@@ -69,7 +69,8 @@ B0（基线载体）
 - [x] M2a：`operators.ts` 增 `AcceptForm` / `DOMAIN_TO_ACCEPTS`；48 条 L1 逐条声明（分母 = `kind==='judge' && group==='judge' && !compose`）
 - 实跑（2026-12-03）：`accepts L1 48 / missing 0 / domain-mismatch 0`；`npm run typecheck` 通过；`npm run check` 全部通过；产物 hash diff 0。
 - 声明口径（用户 2026-12-03 裁决）：按**实测 v 类型**逐条声明（`of` 取到的是字段值，不是整记录）；`DOMAIN_TO_ACCEPTS` 改桶级宽松（array 域允许单值与 `record[]`；record 域允许任意 `ValueBase`）。48 条声明集中在 `ACCEPTS_BY_OP` 表，装配时写回算子自身（`AGENT_OPS[id] === OPERATORS[id]` 不变）
-- [ ] M2b：`exitCodes.ts:35-37` 登记 9 码（spec §6.7）
+- [x] M2b：`exitCodes.ts:35-37` 登记 9 码（spec §6.7）
+- 实跑（2026-12-03）：9 码在 `exitCodes.ts` 各 1 处；`exitCodeFor` 逐个可解析且均 = 1（单测 `exitCodes.test.ts` 3 条全过）；`npm run check` 全部通过
 - 完成判据：`accepts/domain` 违规 0；九码各可 grep 到
 - 验证：`node scripts/common/checks/check-input-contract.mjs`（`ACCEPTS_DOMAIN_MISMATCH` 0）；Grep 九个码名 → 各 1 处
 - 风险：48 条逐条误判 → 对照 `args` 用法复核
