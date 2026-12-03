@@ -4,8 +4,8 @@ import { RuleModel } from '../../models/rules/types/index.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../../models/agents/types/derived.ts'
 
 /** 字段表归一：rule 侧是字符串数组，agent 侧是 `{ 键: [类型, 必填] }` */
-const fieldNames = (f: unknown): string[] =>
-  Array.isArray(f) ? f.map(String) : Object.keys((f ?? {}) as Record<string, unknown>)
+const fieldNames = (f: readonly string[] | object): string[] =>
+  Array.isArray(f) ? f.map(String) : Object.keys(f)
 
 export interface ModelEntry {
   id: string

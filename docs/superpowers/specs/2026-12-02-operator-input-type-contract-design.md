@@ -94,7 +94,7 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 - 计数项（四项，逐项比对，禁止「任一项」含糊）：`record`（`Record<string, unknown>`）、`as`（`as unknown as`）、`models-unknown`、`infra-unknown`；`builders-unknown` 只在 `--zero` 档判。
 - 索引签名规则：`Record<string, Json>`、`Record<string, ValueBase>`、`[k: string]: Json` 与裸别名 `type X = unknown` **只在 `--zero` 档计入**（2026-12-03 口径裁定：`--baseline` 的 147/40 是 B0 按字面 `Record<string, unknown>` 量的，若把别名与注释里的同串也算进来，基线当场变成 150 且不可复跑；防改名伪装由终态零判承担，两档各自可复跑）。
 - `--baseline` 首行（**不含** builders）：`type-boundary-baseline record <n>/<f> as <n>/<f> models <n>/<f> infra <n>/<f>`；超基线 exit 1，码 `TYPE_BOUNDARY_OVER_BASELINE`。
-- 首轮基线（2026-12-03 生成，载体 `docs/reports/baseline/type-boundary.json`）：`record 147/40 as 16/10 models 301/41 infra 59/11`；只存全局计数，不含任何文件 / 目录白名单（R-1）。
+- 首轮基线（2026-12-03 生成，载体 `docs/reports/baseline/type-boundary.json`）：`record 147/40 as 16/10 models 301/41 infra 59/11`；只存全局计数，不含任何文件 / 目录白名单（R-1）。**P5-4 收口后该文件已删除**，`--baseline` 档只保留作历史对照，`check-all` 已切 `--zero` 阻断。
 - `--zero` 首行（**含** builders）：`type-boundary-zero record 0/0 as 0/0 models 0/0 infra 0/0 builders 0/0`；非 0 exit 1。
 - 两档两形写死，避免「一行固定串两档共用」导致的恒红（上一轮 P0-03）。
 
@@ -270,7 +270,7 @@ A-01 AST 基线 4（8 是自述口径）｜A-02 门账 48/192/48，text 侧 28�
 
 ## 18 P5 清零迁移设计（2026-12-03）
 
-> 状态：**设计稿，代码未动**。P5 一旦开工即改引擎核心类型，须先签字 §18.4 的 D-P5-1。
+> 状态：**已执行（2026-12-03）**。D-P5-1 已签 A；P5-1 models / P5-2 infra / P5-3 builders / P5-4 收口全部完成，`--zero` 五项全 0，基线文件已删、`check-all` 切零档阻断。
 
 ### 18.1 现状缺口（可复跑）
 

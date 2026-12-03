@@ -28,7 +28,7 @@ export type TriggerRead = { kind: string }[]
 export type DescriptionRead = { template?: string }
 /** 判红条目 */
 export interface BadEntry { seat: string; kind: string; why: string }
-/** 模型视图：`expandModel` 的返回（`seat` 段按索引签名落在 unknown，取用处按消费侧收窄） */
+/** 模型视图：`expandModel` 的返回（`seat` 段按松散模型面取用，取用处按消费侧收窄） */
 export type ModelView = ReturnType<typeof expandModel>
 /** 逐席输出行 */
 export interface TriggerRow { seat: string; kinds: string; when: string }

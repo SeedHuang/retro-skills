@@ -5,10 +5,11 @@ import { existsSync, realpathSync } from 'node:fs'; // Ruling S12 例外
 import { resolve, relative, isAbsolute, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareBuffers, diffSet } from '@seedhuang/retro-skills-utils/diff';
+import type { ValueRecord } from '../../../models/shared/operators.ts';
 
 export { compareBuffers, diffSet };
 
-function fail(code: string, fields: Record<string, unknown> = {}): never {
+function fail(code: string, fields: ValueRecord = {}): never {
   const e = new Error(code) as Error & { code: string };
   e.code = code;
   Object.assign(e, fields);
@@ -72,11 +73,11 @@ export function assertInside(root: string, input: string, kind: 'input' | 'outpu
  * spec §6.2（按输入角色）：BOM → CR → 非法 UTF-8 → 末尾恰一个 \n。
  * generated 副本是比对对象，不预检。
  */
-export function checkEnvironment(buffer: unknown, role: string, path?: string): null {
+export function checkEnvironment(buffer: Buffer | string, role: string, path?: string): null {
   if (role === 'generated') return null;
   if (!['target', 'template', 'baseline'].includes(role)) {
     fail('InvalidArgs', {
-      reason: 'unknown-role',
+      reason: 'invalid-role',
       message: `未知的环境角色：${role}`,
       exitCode: 2,
       role,
@@ -85,7 +86,7 @@ export function checkEnvironment(buffer: unknown, role: string, path?: string): 
 
   const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(String(buffer), 'utf8');
   const error = (violation: string) => {
-    const fields: Record<string, unknown> = { violation, role, exitCode: 2 };
+    const fields: ValueRecord = { violation, role, exitCode: 2 };
     if (path !== undefined) fields.path = path;
     fields.message = `EnvironmentEOL（violation=${violation}，role=${role}）`;
     fail('EnvironmentEOL', fields);
@@ -112,11 +113,22 @@ export function checkEnvironment(buffer: unknown, role: string, path?: string): 
   return null;
 }
 
-// 运行时打补丁需要可变视图：node:fs 的 ESM 命名空间导出在类型上是只读的，补丁点只能按字典形态索引
+// 运行时打补丁需要可变视图：node:fs 的 ESM 命名空间导出在类型上是只读的，补丁点只能按字典形态索引。
+// 被替换的成员只用「转发实参 + 返回 void」两面表示（`void` 返回位对任何实现都兼容；实参只看首参，其余原样转发）。
+type FsArg = string | URL | object | number | boolean | undefined
+type FsProbeFn = (this: object, ...args: FsArg[]) => void
+/** 探针只碰这五个同步/流式读 API 与 `promises` 的两个异步读 API，其余 fs 导出不参与 */
 interface MutableFs {
-  [name: string]: unknown;
-  promises: Record<string, unknown>;
+  readFileSync?: FsProbeFn
+  openSync?: FsProbeFn
+  readFile?: FsProbeFn
+  open?: FsProbeFn
+  createReadStream?: FsProbeFn
+  promises: { readFile?: FsProbeFn; open?: FsProbeFn }
 }
+
+/** 被补丁的成员名（写死，与 `MutableFs` 逐项对应；运行期按此顺序挂探针） */
+const PATCHED_FS = ['readFileSync', 'openSync', 'readFile', 'open', 'createReadStream'] as const
 
 /**
  * spec §5.5：在 fn 执行期间替换 fs 读取 API；命中 forbiddenPaths → ImpureRender。
@@ -134,11 +146,11 @@ export async function withReadProbe<T>(fn: () => T | Promise<T>, forbiddenPaths:
     }
   }
 
-  const fsDefault = (await import('node:fs')).default as unknown as MutableFs;
+  const fsDefault = (await import('node:fs')).default as MutableFs;
   const forbidden = new Set(forbiddenPaths.map((item) => resolve(item)));
-  const originals: [string, Function][] = [];
+  const originals: [(typeof PATCHED_FS)[number], FsProbeFn][] = [];
 
-  const checkPath = (path: unknown) => {
+  const checkPath = (path: FsArg) => {
     if (typeof path !== 'string' && !(path instanceof URL)) return;
     const abs = path instanceof URL ? fileURLToPath(path) : resolve(path);
     if (forbidden.has(abs)) {
@@ -150,10 +162,10 @@ export async function withReadProbe<T>(fn: () => T | Promise<T>, forbiddenPaths:
     }
   };
 
-  for (const name of ['readFileSync', 'openSync', 'readFile', 'open', 'createReadStream']) {
+  for (const name of PATCHED_FS) {
     const original = fsDefault[name];
     if (typeof original !== 'function') continue;
-    fsDefault[name] = function probed(this: unknown, path: unknown, ...rest: unknown[]) {
+    fsDefault[name] = function probed(this: object, path: FsArg, ...rest: FsArg[]) {
       checkPath(path);
       return original.call(this, path, ...rest);
     };
@@ -163,14 +175,14 @@ export async function withReadProbe<T>(fn: () => T | Promise<T>, forbiddenPaths:
   const promises = fsDefault.promises;
   const originalPromisesRead = promises && promises.readFile;
   if (typeof originalPromisesRead === 'function') {
-    promises.readFile = function probed(this: unknown, path: unknown, ...rest: unknown[]) {
+    promises.readFile = function probed(this: object, path: FsArg, ...rest: FsArg[]) {
       checkPath(path);
       return originalPromisesRead.call(this, path, ...rest);
     };
   }
   const originalPromisesOpen = promises && promises.open;
   if (typeof originalPromisesOpen === 'function') {
-    promises.open = function probed(this: unknown, path: unknown, ...rest: unknown[]) {
+    promises.open = function probed(this: object, path: FsArg, ...rest: FsArg[]) {
       checkPath(path);
       return originalPromisesOpen.call(this, path, ...rest);
     };

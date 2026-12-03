@@ -1,5 +1,7 @@
-// 类型边界门（spec §6.3）：两档两形写死，report 模式，**不注册 `check-all`**（S1 只取基线）。
-// 计数口径（与 `docs/reports/baseline/type-boundary.json` 同源）：n = 逐文件全量匹配后求和；files = 命中文件数。
+// 类型边界门（spec §6.3）：两档两形写死。`--zero` 自 P5-4 起注册进 `check-all` 并阻断（五项全 0）；
+// `--baseline` 档保留作历史对照（其基线文件 `docs/reports/baseline/type-boundary.json` 已随 P5-4 退役，
+// 缺文件时 `compareBaseline` 报「基线缺该项」；`--zero` 路径不读该文件）。
+// 计数口径：n = 逐文件全量匹配后求和；files = 命中文件数。
 //
 // 用法：`node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <dir>]`
 // `--baseline` 首行：`type-boundary-baseline record <n>/<f> as <n>/<f> models <n>/<f> infra <n>/<f>`

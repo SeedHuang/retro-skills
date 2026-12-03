@@ -25,10 +25,10 @@ export interface LedgerBlock {
 }
 
 // 表块：只有 `kind` 是合同内字段；自带 `columns` / `rows` 即违约（`collectDocs` 判红）
-interface TableBlock { kind?: string; columns?: string[]; rows?: unknown[] }
+interface TableBlock { kind?: string; columns?: string[]; rows?: string[][] }
 
 // 表块解析结果：表头文本 + 数据行（行由填充器后置生成）
-interface TableHeader { columns: string[]; rows: unknown[][] }
+interface TableHeader { columns: string[]; rows: string[][] }
 
 // 文档条目（校验通过后）：`file` / `kind` 已确定为字符串
 interface LedgerDoc { file: string; kind: string; blocks?: LedgerBlock[] }

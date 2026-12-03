@@ -1,11 +1,13 @@
 // docgen CLI 的严格参数解析（白名单外的 --xxx 一律 InvalidArgs）。
+import type { ValueRecord } from '../../models/shared/operators.ts'
+
 export const VALUE = 'value'
 export const BOOL = 'bool'
 
 /** 旗标表：值只有 `VALUE` / `BOOL` 两种（白名单外键一律拒） */
 type ArgSpec = Record<string, string>
 /** 注入的失败出口：实现恒定抛出（`cli.mjs` 的 `fail`），故声明为 never 以保留后续收窄 */
-type ArgFail = (code: string, fields: Record<string, unknown>) => never
+type ArgFail = (code: string, fields: ValueRecord) => never
 
 /** spec 形如 { '--kind': VALUE, '--preview': BOOL }；fail 由调用方注入（保持退出码与消息前缀单源） */
 export function parseArgs(rest: string[], spec: ArgSpec, sub: string, fail: ArgFail) {

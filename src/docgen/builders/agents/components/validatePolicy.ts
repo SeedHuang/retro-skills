@@ -14,6 +14,7 @@ import { writeScopes } from '../policy/definitions/writeScopes.ts';
 import { SEAT_POLICY } from '../policy/seat-policy.ts';
 import { SLOTS, assertTemplatePure, slotValues } from './renderBoundary.ts';
 import { toolsForSeat } from './patternRegistry.ts';
+import type { ValueBase } from '../../../models/shared/operators.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -26,7 +27,6 @@ interface EscalationWriter { slug: string; artifact: string }
 
 /** 席条目（`seats`）：显示名 + 席级文本槽 + 越界上报人 */
 interface SeatEntry {
-  [key: string]: unknown
   display: string
   writeScope?: string
   roleKind?: string
@@ -36,7 +36,6 @@ interface SeatEntry {
 
 /** 策略条目（`seat-policy`）：三键配置（`LiteralInConfig` 按三键名取值比对） */
 interface PolicyEntry {
-  [key: string]: string[] | undefined
   capabilities: string[]
   allowGroups: string[]
   artifacts: string[]
@@ -53,7 +52,6 @@ interface SeatGroupEntry { verbs: string[] }
 
 /** 写作用域（`writeScopes`）：席级文本槽 + 按 scope 的排除项 */
 interface WriteScopeEntry {
-  [key: string]: unknown
   roleKind: string
   label: string
   location: string
@@ -89,7 +87,7 @@ const DEF_FILES = ['capabilities.mjs', 'tiers.mjs', 'commands.mjs', 'paths.mjs',
 // DEF_FILES 保留原相对路径只因它同时用于判据报文与例外比较，读盘时按这张表换后缀 —— 报文口径不变。
 const DEF_TS = new Set(['capabilities.mjs', 'tiers.mjs', 'commands.mjs', 'paths.mjs', 'artifacts.mjs']);
 const defFilePath = (f: string) => join(DEF_DIR, DEF_TS.has(f) ? f.replace(/\.mjs$/, '.ts') : f);
-const CONFIG_KEYS = ['capabilities', 'allowGroups', 'artifacts'];
+const CONFIG_KEYS = ['capabilities', 'allowGroups', 'artifacts'] as const;
 const ID = /^[a-z][a-z0-9.:-]*$/;                    // = spec §3.4 归码谓词（与测试同一口径，不另造）
 const SEAT_GROUP = /^seat:([a-z][a-z0-9-]*)\.extra$/;
 
@@ -107,7 +105,7 @@ const lineOf = (src: string, needle: string) => {
 };
 // 违规值所在行：先定位**席块**起点，再在块内找该值（同一字面量可能在多席重复出现，
 // 全局 `indexOf` 会把它报成第一处，红点就指错了席）
-const lineOfValue = (src: string, seat: string, value: unknown) => {
+const lineOfValue = (src: string, seat: string, value: ValueBase | null | undefined) => {
   const lines = src.split('\n');
   const start = lines.findIndex((l) => l.includes(`'${seat}'`));
   if (start < 0) return lineOf(src, String(value));
@@ -318,7 +316,7 @@ export function validatePolicy() {
   }
   // 席级文本槽（`ROLE_KIND` / 主持席称谓的席级覆盖）：空串 / 非字符串会渲出空句，必须判红（形态 → 存在性 → 禁止）
   for (const [seat, s] of Object.entries(SEAT_TABLE)) {
-    for (const k of ['roleKind', 'hostNoun']) {
+    for (const k of ['roleKind', 'hostNoun'] as const) {
       if (!hasOwn(s, k)) continue;
       if (typeof s[k] !== 'string' || s[k].trim() === '') {
         fail('UnknownPolicyRef', `${seat}:${k}=(invalid)`);
@@ -344,7 +342,7 @@ export function validatePolicy() {
     const display = SEAT_TABLE[seat]?.display;
     if (typeof display !== 'string' || display.trim() === '') continue;
     for (const def of Object.values(SCOPE_TABLE)) {
-      for (const field of ['roleKind', 'label']) {
+      for (const field of ['roleKind', 'label'] as const) {
         if (String(def?.[field] ?? '').includes(display)) fail('SeatNameInDefinition', `${DEF_REL}/writeScopes.mjs`);
       }
     }
@@ -369,7 +367,7 @@ export function validatePolicy() {
     const derived = tierOfCapabilities(caps);
     const expanded = caps.flatMap((c) => CAPABILITY_TOOLS[c]);
     if (!derived || expanded.join(',') !== toolsForSeat(seat).join(',')) {
-      fail('UnknownPolicyRef', `${seat}:tier=${derived ?? 'unknown'}`);
+      fail('UnknownPolicyRef', `${seat}:tier=${derived ?? 'unregistered'}`);
     }
   }
 

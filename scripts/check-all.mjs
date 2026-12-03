@@ -769,7 +769,8 @@ rmSync(join(root, 'output/registry/findings.jsonl'), { force: true })
 runCheck('model-values', 'common/checks/check-model-values.mjs', /^check-model-values ok/, ['--run', RUN_ID])
 // 入参类型契约（spec §6.1 / §6.2 / §6.3）：M 批以独立脚本跑，P4 起接入主干并阻断
 runCheck('input-contract', 'common/checks/check-input-contract.mjs', /^input-contract rule \d+ \/ agent \d+ \/ testcase \d+ \/ points \d+ \/ unresolved 0$/)
-runCheck('type-boundary', 'common/checks/check-type-boundary.mjs', /^type-boundary-baseline record \d+\/\d+ as \d+\/\d+ models \d+\/\d+ infra \d+\/\d+$/, ['--baseline'])
+// 类型边界（spec §6.3 / §18.5 P5-4）：P5-4 起零档阻断——五项全 0 才过，基线档与 `docs/reports/baseline/type-boundary.json` 一并退役
+runCheck('type-boundary', 'common/checks/check-type-boundary.mjs', /^type-boundary-zero record 0\/0 as 0\/0 models 0\/0 infra 0\/0 builders 0\/0$/, ['--zero'])
 // 技能单一来源（spec §5）：跨技能复制判据 / 悬空指针 / 术语未登记 / 值域术语无锚
 runCheck('skill-single-source', 'common/checks/check-skill-single-source.mjs', /^check-skill-single-source ok/)
 // 结构化门（spec §7.4 / §8.1）：形态 / 登记 / 参数 / 裸串 / 覆盖 / 双源 / 正交

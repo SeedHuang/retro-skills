@@ -1,6 +1,8 @@
 // 命令组（spec §3.1 / V-4）：允许 4 组、禁止 5 组、席级组本轮为空集。
 // 组内顺序 = 卡面顺序；`verbs` 只放能逐项复算的字面成员，形态描述进 `purpose`（spec:54）。
 // `layer` = 生命周期层（build 构建期 / dev 开发期 / run 运行期）：一组只装一层，卡面只渲染 run 组。
+import type { ValueBase } from '../../../../models/shared/operators.ts'
+
 export const LAYERS = ['build', 'dev', 'run']
 
 interface CommandGroup { layer: string; purpose: string; verbs: string[] }
@@ -112,9 +114,9 @@ const LAYER_CODE_ORDER = ['GroupLayerMissing', 'GroupLayerInvalid', 'GroupMixedL
 // 空数组 / null / 非字符串都是非法值（不当「混装」报，否则码面误导排查）。
 type NormalizedLayer = { layer: string; mixed?: false } | { mixed: true; layer?: string }
 
-function normalizeLayer(raw: unknown): NormalizedLayer {
+function normalizeLayer(raw: ValueBase | null | undefined): NormalizedLayer {
   if (Array.isArray(raw)) {
-    const distinct = new Set(raw);
+    const distinct = new Set<ValueBase>(raw);
     if (distinct.size === 1) return { layer: raw[0] as string };
     if (distinct.size > 1) return { mixed: true };
     return { layer: '[]' };
@@ -125,7 +127,7 @@ function normalizeLayer(raw: unknown): NormalizedLayer {
 
 // 校验入参的最小面：`layer` 与 `verbs` 都可能被换成任意形态（校验器要能接住坏数据）
 interface CommandGroupInput {
-  layer?: unknown;
+  layer?: ValueBase | null;
   verbs?: string[];
 }
 

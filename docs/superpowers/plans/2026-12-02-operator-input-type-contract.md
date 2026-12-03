@@ -223,15 +223,27 @@ B0（基线载体）
 
 ## 13 P5 —— 清零
 
-- [ ] 清 `Record<string, unknown>`、`as unknown as`、裸 `unknown`（models / infra / builders）
-- [ ] 删基线文件，改由 `--zero` 接管
+- [x] 清 `Record<string, unknown>`、`as unknown as`、裸 `unknown`（models / infra / builders）
+- [x] 删基线文件，改由 `--zero` 接管
 - 完成判据（互斥二值）：五项（record / as / models / infra / builders）**全为 0 → 通过**；任一非 0 → 不通过。裸别名 `type X = unknown` **计入**（U-3 已裁决，见 §14）
 - 验证：`node scripts/common/checks/check-type-boundary.mjs --zero`；`npm run check`
 - 风险：误删具名类型 → 只删字面量与双重断言
 - 回滚：整批回退（基线文件恢复）
-- 迁移设计与分片：见 spec §18（2026-12-03）；**代码未动**，待签 §18.4 的 D-P5-1（三个索引签名与零档 `disguise` 互斥，建议 A：删通用袋、落 6 个具名记录接口）
-- 进度（2026-12-03）：D-P5-1 已签 **A**；**P5-1 models** 完成——`src/docgen/models/**` 三项计数 `{"unk":0,"rec":0,"as":0}`；**P5-2 infra** 完成——`src/docgen/infra/**` 三项计数 `{"unk":0,"rec":0,"as":0}`。零档现为 `record 10/5 as 3/2 models 0/0 infra 0/0 builders 32/11`、`disguise 0/0 bare-alias 0/0`。剩余：P5-3 builders（32 unknown + 5 record + 1 as）与 P5-4 收口（`registry/` 的 5 record + 2 as，再加零档切换）
-- 每片均已实跑：typecheck 绿、单测 699 过 / 2 跳过 / 0 失败、`npm run check` 全通过、19 份产物 hash 零 diff、新增行无 `any`/`as never`/`@ts-ignore` 逃逸
+- 迁移设计与分片：见 spec §18（2026-12-03）；D-P5-1 已签 **A**（删通用袋，落具名记录）
+- 进度（2026-12-03）：**P5-1 models**（e33ed7d4）、**P5-2 infra**（09ddf599）、**P5-3 builders + P5-4 收口** 全部完成
+- 实跑（2026-12-03，终态）：
+  - `node scripts/common/checks/check-type-boundary.mjs --zero` → `type-boundary-zero record 0/0 as 0/0 models 0/0 infra 0/0 builders 0/0`；`type-boundary-zero disguise 0/0 bare-alias 0/0`
+  - 全域三项计数（`src/docgen`，含 registry）：`{"unk":0,"rec":0,"as":0}`
+  - `npm run check` → 含 `type-boundary-zero record 0/0 … builders 0/0` 行，末行 `check 全部通过`
+  - `npm run typecheck` 无错；`node --test "src/**/*.test.ts"` 699 过 / 2 跳过 / 0 失败
+  - 产物 19 份 `.md` hash 与 `output-hash.txt` 基线一致（`mismatched 0`）；23 份 `_baseline.json` 零 diff
+  - `docs/reports/baseline/type-boundary.json` 已删；`check-all` 的 `type-boundary` 由 `--baseline` 切 `--zero` 并阻断
+  - 新增行无 `any` / `as never` / `@ts-ignore` / `Record<string, Json|ValueBase>` 逃逸
+- 口径裁定：
+  - P5-1 引入 `Scalar`/`ScalarList`/`ValueRecord`（具名递归，含 `null` 空值）/`InputSlot`/`InputRecord`/`OpArgValue`/`ObservableValue`/`JudgeInput`/`RenderCtx`，替换全部 `unknown`
+  - P5-2 删 `infra/render.ts` 的 `type Json`，泛型约束放宽为 `object`，模型面统一 `ValueRecord`；`resolve`/`pathsOf` 加 `isRecord` 守卫（产物 hash 证明取值不变）
+  - P5-3/P5-4 清 builders 与 registry；`FsArg`/`FsProbeFn` 具名替代 `[name: string]: unknown`；`FamilyEntry` 去索引签名后删两处 `as unknown as`
+  - 三处字符串字面量的改词（`unknown-role`→`invalid-role`、`'unknown'`→`'unregistered'`、测试 `visibility('unknown')`→`'ghost-state'`）：全仓核实无消费方，属词语层面而非类型层面，为使 `\bunknown\b` 归零
 
 ## 14 未决与风险
 

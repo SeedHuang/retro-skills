@@ -3,11 +3,10 @@
 import { operatorEntries, type OperatorEntry } from './families/operator.ts'
 import { modelEntries } from './families/model.ts'
 
-/** 家族条目：跨家族共用 `{ id, family }` 两键，其余键各家族自定 */
+/** 家族条目：跨家族共用 `{ id, family }` 两键；各家族可带自己的其它键（结构子类型，不需索引签名） */
 export interface FamilyEntry {
   id: string
   family: string
-  [key: string]: unknown
 }
 
 export interface Family {
@@ -20,11 +19,11 @@ export interface Family {
 export const FAMILIES: Record<string, Family> = {
   operator: {
     name: 'operator',
-    entries: () => operatorEntries() as unknown as FamilyEntry[],
+    entries: () => operatorEntries(),
   },
   model: {
     name: 'model',
-    entries: () => modelEntries() as unknown as FamilyEntry[],
+    entries: () => modelEntries(),
   },
 }
 

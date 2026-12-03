@@ -7,8 +7,8 @@ import path from 'node:path'
 import { renderTemplate, collectDocs, renderAll, BLOCK_KEYS, OUT } from '../ledger.ts'
 import type { LedgerBlock } from '../ledger.ts'
 
-// 夹具块：故意含非法键（`h3`、双键、空块），故在合法块形态上放宽任意键
-type FixtureBlock = LedgerBlock & { [key: string]: unknown }
+// 夹具块：故意含非法键（`h3`、双键、空块），故在合法块形态上放宽 `h3`
+type FixtureBlock = LedgerBlock & { h3?: string }
 
 const tpl = (blocks: FixtureBlock[]) => ({ file: 'x.md', blocks })
 

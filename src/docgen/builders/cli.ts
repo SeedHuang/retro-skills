@@ -70,7 +70,7 @@ interface DumpArgs { name: string }
 /** diff 子命令入参 */
 interface DiffArgs { kind: string; name: string }
 /** gate 的逐 kind 结果（`cases` 只有 rule 侧给） */
-interface GateKindResult { ids: string[]; findings: Finding[]; cases?: unknown[] }
+interface GateKindResult { ids: string[]; findings: Finding[]; cases?: ReturnType<typeof casesOf> }
 
 // 对外仍从 cli 导出（既有测试/调用方按 cli.mjs 取渲染器）；实现已移入 components/renderByName.mjs
 export { renderByName };

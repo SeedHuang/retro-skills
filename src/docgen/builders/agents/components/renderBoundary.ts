@@ -13,6 +13,7 @@ import * as SEATS from '../policy/definitions/seats.ts';
 import { writeScopes } from '../policy/definitions/writeScopes.ts';
 import { SEAT_POLICY } from '../policy/seat-policy.ts';
 import { boundaryFacts, commandGroupsOfModel } from '../policy/boundaryInterpreter.ts';
+import type { ValueRecord } from '../../../models/shared/operators.ts';
 import { ignoredArtifacts } from './ignoredPaths.ts';
 
 const TPL_REL = 'src/docgen/builders/agents/templates/boundary.md.tpl';
@@ -187,7 +188,7 @@ function writeFallback(M: BoundaryModel | null): string {
 // 槽值来源守卫（spec:57 / spec:93）：先 `Object.hasOwn` 判**是否登记**——
 // **登记且值为 `undefined` / `null` → `TemplateImpure`（片段 = 槽名）**；只有未登记才取缺省。
 // 「缺省未声明」（可选槽，渲染空串）≠「显式传 undefined」（配置错），`??` 会把两者抹平，故不用 `??`。
-function slotSource<T>(obj: Record<string, unknown>, key: string, slot: string, fallback: T): T {
+function slotSource<T>(obj: ValueRecord, key: string, slot: string, fallback: T): T {
   if (!hasOwn(obj, key)) return fallback;
   const v = obj[key];
   if (v === undefined || v === null) impure(slot);

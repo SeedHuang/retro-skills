@@ -8,6 +8,7 @@ import * as PTH from './definitions/paths.ts';
 import * as CMD from './definitions/commands.ts';
 import * as SEATS from './definitions/seats.ts';
 import { isIgnored, matchesPattern } from '../components/ignoredPaths.ts';
+import type { ValueBase } from '../../../models/shared/operators.ts';
 
 // ── 类型面：只描述入参与数据形状；判定顺序、文案、码值一字不动 ──────────────────
 interface SeatPolicyEntry { capabilities: string[]; allowGroups: string[]; artifacts: string[] }
@@ -60,7 +61,7 @@ const displayOf = (slug: string): string => (hasOwn(SEATS_TABLE, slug) ? SEATS_T
 const code = (v: string): string => `\`${v}\``;
 const escapeRe = (s: string): string => s.replace(/[.+^${}()|[\]\\]/g, '\\$&');
 const fill = (form: string, vars: Record<string, string>): string => form.replace(/\{([a-zA-Z][\w-]*)\}/g, (m: string, k: string) => (hasOwn(vars, k) ? String(vars[k]) : m));
-const normPath = (p?: unknown): string => String(p ?? '').replace(/\\/g, '/').replace(/^\.\//, '');
+const normPath = (p?: ValueBase | null): string => String(p ?? '').replace(/\\/g, '/').replace(/^\.\//, '');
 // 中段 `**` 跨多级目录：`ignoredPaths.matchesPattern` 只认前导 `**/`，签字账模板
 // `docs/devworkflows/**/gate-record.md` 需要跨级匹配（否则深层路径会落到默认拒绝、归因丢失）
 const globSegmentRe = (seg: string): string => (seg === '**' ? '.*' : escapeRe(seg).replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]'));

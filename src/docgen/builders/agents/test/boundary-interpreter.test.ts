@@ -74,7 +74,7 @@ test('检测可见性：tracked 未提交 / staged 可见，其余不可见', ()
   assert.equal(visibility('committed').visible, false);
   assert.equal(visibility('restored').visible, false);
   assert.equal(visibility('ignored').visible, false);
-  assert.throws(() => visibility('unknown'), (e) => (e as { code?: string }).code === 'UnknownState');
+  assert.throws(() => visibility('ghost-state'), (e) => (e as { code?: string }).code === 'UnknownState');
 });
 
 test('越权义务：可复原 → record/recompute/restore；不可复原 → record/recompute/baseline', () => {
