@@ -409,14 +409,28 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 | 方式/程度引用目标缺失 | `MANNER_UNRESOLVED` / `DEGREE_UNRESOLVED` 在 P2 同批落地 |
 | 共享表清空后未来复用不便 | 复用出现时再迁回；引用计数门自动提示 |
 
-## 11 未决
+## 11 待决与建议（待签字）
 
-1. `for`（为谁）是否新增独立字段，还是继续复用 `objects`。
-2. `capabilities[]` 是否替换现有 `duty.action`，或两者并存一个版本。
-3. `keywords` 召回词是否必要；若需要，由引擎从 `checklist.category` 派生还是手写。
-4. 是否禁止 `sections.duty` 自定义触发文案（建议禁，保证唯一出口）。
-5. `capabilities[]` 与 `checklist.items` 的边界：哪些动作进能力表、哪些留清单（§6.7.5 给的是形态判据，需典型席各举一例确认）。
-6. 「同义不同词」无法机判（§6.8.5）：是否强制「条件词必须取自共享表」，还是仅靠评审。
+> 以下为建议方案；签字前正文 §6.1 / §6.2 仍按现写法，签字后一次性同步。
+
+| # | 问题 | 建议 | 理由 | 需同步 |
+|---|---|---|---|---|
+| 1 | `for`（为谁）是否独立 | **新增独立 `for`**；`objects` 迁为 `for`；`object` 单独放「对什么」 | 「为谁」与「对什么」是两槽，现在 `objects: ["PRD","spec"]` 只表达了「为谁」，`测试用例` 无处落 | §6.4；P2 数据迁移 |
+| 2 | `capabilities[]` 是否替换 `duty.action` | **替换，分两版**：v1 并存（`capabilities` 优先、`duty.action` fallback + 告警），v2 删除 | 长期并存必双源漂移；一次性删除风险大 | §6.4；门先 warning 后转红 |
+| 3 | `keywords` 是否必要 | **暂不新增字段**；召回词先由 `capabilities` 的 `for`/`object` 派生，确有缺口再加并纳入同词表排重 | 少一个可手写字段就少一个漂移源；§6.8 合并已能覆盖 | §6.1、§6.8 |
+| 4 | 是否禁 `sections.duty` 自定义触发文案 | **禁止**：`sections.duty` 只允许排版，不得产触发文案 | 保证 `descriptionOf` 唯一出口 | §6.3；门 `DESCRIPTION_SINGLE_SOURCE` |
+| 5 | `capabilities` 与 `checklist` 边界 | 判据 = **有序/逐步判定 → `checklist`；离散可穷举 → `capabilities`**；同一动作只许一处 | speaker 点名/收卡/判结束（有序）留清单；senior-sdet 写用例/出题/找边界（离散）进能力表 | §6.7.5；门 `CAPABILITY_CHECKLIST_DUP` |
+| 6 | 同义不同词怎么防 | **条件词统一登记 `triggerPhrases`（单席也登记），取消 `triggers[].text`**；`TRIGGER_SHARED_SINGLE_USE` 从红降为 warning | 词表应是「条件词字典」而非「共享才放」；只有一份词源，同义漂移才可控 | §6.1、§6.2、§6.8，需较大修订 |
+
+第 6 条是唯一会推翻现有写法的：它把 §6.2 的「引用 ≥ 2 才进共享表、否则内联」改为「所有条件词都在共享表」。合并算法随之简化为：
+
+```
+条件词 = 查表(triggers[].id)      // 只从共享表取
+动作词 = capabilities 的 for/object
+description = uniq(条件词 + 动作词).join('、')
+```
+
+签字顺序建议：先定 6（决定词源），再定 1/3（决定字段），最后 2/4/5（决定替换节奏与边界）。
 
 ## 12 证据索引
 
