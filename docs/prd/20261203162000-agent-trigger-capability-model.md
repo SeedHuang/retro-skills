@@ -428,7 +428,8 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 #### 6.10.5 判例（一正一反）
 
 - 正例：精算席 `display: "精算"` + `dimension: "cost-benefit"` → 「精算 从 成本与收益 维度」通顺，过。
-- 反例：AI 席 `display: "AI"` + `dimension: "ai-engineering"` → 「AI 从 AI 工程 维度」同义反复，`DIMENSION_TAUTOLOGY` 红。
+- 反例：AI 席 `display: "AI"` + `dimension: "ai-engineering"` → 归一化后「AI 工程」= 角色名 + 通用后缀「工程」，`DIMENSION_TAUTOLOGY` 红。
+- 边界：`安全` + `安全风险`、`交互` + `交互路径与反馈` 不红（后缀不是通用词，是实质限定）。
 
 #### 6.10.6 影响
 
@@ -445,7 +446,7 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 | `TRIGGER_LABEL_ENUM` | 共享表标签含 `，`/`或`/`、` 串多动作，或复述 `checklist.category` → 红 |
 | `TRIGGER_SHARED_SINGLE_USE` | 共享表条目引用席数 < 2 → **warning**（词表是字典，不是复用池） |
 | `TRIGGER_LABEL_MISSING` | trigger 的 id 在共享表无登记 → 红 |
-| `DIMENSION_TAUTOLOGY` | `dimension` 归一化后等于 `seat.display`，或包含 `seat.display` → 红 |
+| `DIMENSION_TAUTOLOGY` | `dimension` 归一化后等于 `seat.display`，或等于角色名 + 通用后缀（`视角`/`角度`/`工程`/`实现`/`层面`）→ 红（不收「包含」，否则「安全风险」「交互路径与反馈」被误伤） |
 | `DIMENSION_MISSING` | `seat.description` 引用 `seat.dimension`（`dispatchReview`）但席未声明 → 红 |
 | `DIMENSION_UNREGISTERED` | `seat.dimension` 不在 `shared.dimensions` → 红 |
 | `TRIGGER_WORD_DUP` | 同一词（normalize 后）跨条件词/动作召回词出现 → 红 |
