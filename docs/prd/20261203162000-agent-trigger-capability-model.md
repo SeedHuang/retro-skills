@@ -1,0 +1,208 @@
+# 触发短语与能力权限模型（PRD）
+
+> 状态：**待评审**。本文只定义问题、模型与方案，不改代码；落地需另立 plan 与 spec。
+> 范围：`data/docgen/models/agents/` 的模型数据、`src/docgen/models/agents/` 的渲染与校验、`output/agents/*.md` 的产物。
+> 来源：2026-12-03 关于 `_shared.json` `triggerPhrases` 与 `reviewer-audit.md` 两处触发句的讨论。
+
+## 1 背景：触发短语已经在漂移
+
+触发短语（`description` 里的「触发：」与 frontmatter 的 `description:`）本应是「外部调度方据此判断要不要叫这个席」的路由信息，现在混入了执行侧内容，出现三处可核实的不一致。
+
+| # | 现象 | 证据 |
+|---|---|---|
+| 1 | 触发短语列 3 段，`checklist` 有 4 条，漏「丢卡压卡理由核对」 | `_shared.json:1533` 原文 `"speaker-round": "当议会评审轮需要按程序点名、收卡与判定本轮结束"`；`speaker/index.json:71-75` 原文 `"category": "丢卡压卡理由核对"` |
+| 2 | 触发短语列 3 组动作，`duty.action` 只有 2 类客体，缺「边界与失败场景」 | `_shared.json:1532` 原文 `"testcase-design": "当需要为 PRD、spec 设计并编写测试用例（testcase.md），或为 rule 出理解度题，或专门找出被忽视的边界与失败场景"`；`senior-sdet/index.json:37-44` 原文 `"objects": ["PRD", "spec", "rule 理解度题"]` |
+| 3 | 「按程序」是悬空指代：卡内没有一处定义「程序」是什么 | `_shared.json:1533` 原文含 `按程序`；全卡检索 `程序` 仅出现在该句与 `landingSubject: "程序动作"` |
+
+另有两个结构性事实：
+
+- **共享词表实际全是单席专用**：`triggerPhrases` 7 条，逐条检索均只有 1 个席引用（`handoff`/`fact-baseline` → evidence-reader；`process-check`/`round-reconcile`/`delivery-check` → reviewer-audit；`testcase-design` → senior-sdet；`speaker-round` → speaker）。
+- **两处输出同源，但可被绕过**：frontmatter 的 `description:` 与职责的「触发：」都来自 `descriptionOf(seat.description)`（`sections.ts:361` 原文 `const seatDesc = descriptionOf(M as never, shared as never)`、`sections.ts:483` 原文 `` `触发：${h.seatDesc}` ``；`render.ts:140-141` 原文 `seatDescription: () => opText('statementTextSeatRole', {`），且模型有显式单源声明 `duty.trigger.from: "seat.description"`（`reviewer-audit/index.json:43-46`）。绕开 `descriptionOf` 手写即可制造第二出口。
+
+## 2 根因
+
+1. **触发侧与执行侧混写**：触发短语里出现动作、步骤、方式，与 `duty.action` / `checklist` 重复，且没有同步机制。
+2. **共享词表承载单席长句**：`triggerPhrases` 名为共享，实际 7 条全是单席私货，且允许整句，粒度失控。
+3. **只有「标签」没有「结构」**：能力本应是五槽结构（情况/为谁/方式/做什么/程度），现在只有一个字符串。
+4. **权限与义务/禁止是两套 id 空间**：`permissions.action.forbid` 指向 `shared.actions` 词表（`reviewer-audit/index.json:1113-1121` 原文 `"forbid": [`），`never[]` 指向 `criterion` 判据；两侧无外键，无法互校。
+
+## 3 目标与非目标
+
+### 3.1 目标
+
+1. 触发侧只描述「什么情况下叫这个席」，由 `seat.triggers` 派生，不再手写长句。
+2. 执行侧只描述「做什么、以什么方式、到什么程度」，落可解析字段。
+3. 触发侧与执行侧各自单源；同一语义不出现两份载体。
+4. 权限（能做什么）与义务（必须做）、禁止（不能做）可用外键互相校验。
+
+### 3.2 非目标
+
+- 不改渲染产物字节（除明确标注的文案批次）。
+- 不引入外部 schema 库；不把业务语义塞进引擎。
+- 不在本期实现「召回词自动派生」（列为后续项）。
+
+## 4 核心模型：五槽公式
+
+```
+能力 = [ 情况1, 情况2, … ]，为 [ 谁1, 谁2, … ]，
+       [ (以方式1) + 做事情1 + 程度1,
+         (以方式2) + 做事情2 + 程度2, … ]
+```
+
+规则：
+
+- **只有「做事情」必填**；情况、为谁、方式、程度皆可选。
+- 省略某槽 = 该维度不设限；**每加一个槽只收窄，不放大**（单调）。
+- 触发短语是该结构的**渲染结果**，不是独立数据。
+
+三种现有短语正好是公式的不同填充深度：
+
+| 型 | 已填槽 | 例子 | 适用范围 |
+|---|---|---|---|
+| 一 | 做什么 | `交接取证` | 最广 |
+| 二 | 情况 + 为谁 + 多个做什么 | `testcase-design` | 收窄 |
+| 三 | 情况 + 多个做什么 + 方式 | `speaker-round` | 最窄 |
+
+## 5 现状字段映射与缺口
+
+| 公式槽 | 现有字段 | 状态 |
+|---|---|---|
+| 情况 | `seat.triggers[].id` + `kind` | 有 |
+| 为谁 | `duty.action.objects` | 有损：与「对什么」混用 |
+| 方式 | 无字段，仅 `checklist`/`templates` 隐式 | 缺 |
+| 做什么 | `duty.action.verb` | 有损：只能一个动词，不能多动作 |
+| 程度 | `checkCriteria[].observable` 参数（如 `countGte value: 2`） | 有损：挂在判据，不挂动作 |
+
+## 6 方案设计
+
+### 6.1 触发器条目格式
+
+`seat.triggers[]` 的条目统一为：
+
+```json
+{ "id": "process-check", "kind": "occasion", "text": "过程标准核对" }
+```
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `id` | 是 | 判定只认它（`trigger:id`） |
+| `kind` | 是 | `dispatch` / `need` / `occasion` / `moment` |
+| `text` | 否 | 席位专属短标签；**渲染已支持**，四个算子均先读 `x.text`（`operators.ts:999/1036/1055/1070`） |
+| `objects` / `perspective` | 否 | dispatch 已有结构化客体与视角（`reviewer-qa/index.json:11-18`） |
+| `keywords` | 否 | 召回词（后续项，需引擎支持） |
+
+约束：`text` 只能是**短标签**，不得含 `，` / `或` / `、` 串联的多动作，不得含方式/程度。
+
+### 6.2 共享词表规则
+
+- 引用 ≥ 2 席 → 放 `_shared.json` 的共享表；
+- 引用 = 1 席 → 内联到该席 `triggers[].text`，共享表不留；
+- 长句/多动作/含方式 → **任何位置都不放**，拆回 `duty.action` / `checklist`。
+
+现状：7 条全部单席，应收敛为「共享表清空 + 7 条内联」。
+
+### 6.3 触发侧唯一出口
+
+- `seat.description` 必须是节点树（`sentence` + 派生算子），不得裸字符串；
+- frontmatter `description:` 与职责「触发：」都必须走 `descriptionOf`；
+- `duty.trigger.from` 只允许白名单值（当前仅 `seat.description`），禁止自定义触发文案。
+
+### 6.4 能力模型
+
+新增 `capabilities[]`（或把 `duty.action` 扩为数组），每条对应公式一次填充：
+
+```json
+{
+  "conditions": ["testcase-design"],
+  "for": ["PRD", "spec"],
+  "manner": { "ref": "template:testcase" },
+  "verb": "设计并编写",
+  "object": "测试用例",
+  "degree": { "ref": "criteria:testcase.coverage" }
+}
+```
+
+约束：
+
+- 只有 `verb` + `object`（做事情）必填；
+- `conditions` 引用 `seat.triggers[].id`；
+- `for`（为谁）与 `object`（对什么）分开；
+- `manner` / `degree` 必须是**可解析引用**，不得写「按程序」这类悬空词。
+
+### 6.5 方式与程度的可解析性
+
+| 槽 | 合法填法 | 非法示例 |
+|---|---|---|
+| 方式 | `ref: checklist` / `ref: template:<id>` / `ref: criteria:<id>`，或结构化步骤数组 | `按程序` |
+| 程度 | `ref: criteria:<id>`（参数如 `countGte value: 2`） | `至少两个` |
+
+YAML frontmatter **不支持文件引用**：frontmatter 仅有 `name/description/tools` 三字段（`reviewer-audit/index.json:1164-1178`），无 ref 语义。因此方式/程度不写进 frontmatter，留在正文。
+
+### 6.6 权限 ↔ 义务/禁止闭合
+
+- 给 `must[]` / `never[]` 的规则加 `action` 外键，指向 `permissions.action.allow/forbid` 的 id；
+- 双向闭合：每个 `forbid` 有对应 `never` 规则，每条带 `action` 的 `never` 也在 `forbid` 里；
+- `allow ∩ forbid = ∅`。
+
+## 7 判据与门
+
+| 码 | 判据 |
+|---|---|
+| `DESCRIPTION_SINGLE_SOURCE` | `duty.trigger.from` 不在白名单，或存在自定义触发文案 → 红 |
+| `DESCRIPTION_DERIVED` | `seat.description` 非节点树 / 含裸字符串 → 红 |
+| `TRIGGER_LABEL_ENUM` | `triggers[].text` 或共享标签含 `，`/`或`/`、` 串多动作，或复述 `checklist.category` → 红 |
+| `TRIGGER_SHARED_SINGLE_USE` | 共享表条目引用席数 < 2 → 红 |
+| `ALLOW_FORBID_CONFLICT` | `allow ∩ forbid ≠ ∅` → 红 |
+| `FORBID_NEVER_CLOSURE` | `forbid` 与带 `action` 的 `never` 不双向闭合 → 红 |
+| `MANNER_UNRESOLVED` | 方式写「按 X」但 X 不可解析 → 红 |
+| `DEGREE_UNRESOLVED` | 程度无法对应到某条 `criterion` 参数 → 红 |
+
+## 8 迁移分片
+
+| 片 | 动作 | 产物影响 |
+|---|---|---|
+| P0 | 7 条标签从共享表搬到各席 `triggers[].text`，共享表清空 | **零 diff**（渲染先读 `x.text`，文本不变） |
+| P1 | 改写两条长句：`speaker-round` → `一轮议会评审`；`testcase-design` → `测试设计`；动作回 `duty.action` | speaker / senior-sdet 产物变，需 hash 与 `_baseline` 更新 |
+| P2 | 引入 `capabilities[]` + `manner`/`degree` 外键 | 引擎改动，需补算子与夹具 |
+| P3 | 权限闭合（`action` 外键 + 两条门） | 数据补外键，产物不变 |
+| P4 | 召回词派生（从 `checklist.category` 生成 `keywords`） | 引擎改动，可后置 |
+
+每片验收：`npm run typecheck`、`npm run check`、19 份产物 hash 比对（P0 零 diff；P1 只变两席）。
+
+## 9 产物与基线影响
+
+- P0 不产生 hash 变化；`_baseline.json` 不含短语文本（`speaker/_baseline.json:10-18` 仅快照 `triggers` 的 `id`/`kind`），故 P0 不需 `baseline:update`。
+- P1/P2 会改产物：需更新 `docs/reports/baseline/output-hash.txt` 对应行，并在 gate-record 记基线变更。
+- 回滚按片：每片一条 commit，`git revert` 即回。
+
+## 10 风险
+
+| 风险 | 处置 |
+|---|---|
+| 把「为谁」与「对什么」混为一谈，导致能力表语义错 | P2 前先冻结两字段命名与判例 |
+| 门过严导致存量全红 | 门分两档：先 warning 跑一轮，再转阻断 |
+| 方式/程度引用目标缺失 | `MANNER_UNRESOLVED` / `DEGREE_UNRESOLVED` 在 P2 同批落地 |
+| 共享表清空后未来复用不便 | 复用出现时再迁回；引用计数门自动提示 |
+
+## 11 未决
+
+1. `for`（为谁）是否新增独立字段，还是继续复用 `objects`。
+2. `capabilities[]` 是否替换现有 `duty.action`，或两者并存一个版本。
+3. `keywords` 召回词是否必要；若需要，由引擎从 `checklist.category` 派生还是手写。
+4. 是否禁止 `sections.duty` 自定义触发文案（建议禁，保证唯一出口）。
+
+## 12 证据索引
+
+| 路径:行 | 原文（子串） |
+|---|---|
+| `data/docgen/models/agents/jsons/_shared.json:1532` | `"testcase-design": "当需要为 PRD、spec 设计并编写测试用例` |
+| `data/docgen/models/agents/jsons/_shared.json:1533` | `"speaker-round": "当议会评审轮需要按程序点名、收卡与判定本轮结束"` |
+| `data/docgen/models/agents/jsons/speaker/index.json:71-75` | `"category": "丢卡压卡理由核对"` |
+| `data/docgen/models/agents/jsons/senior-sdet/index.json:37-44` | `"objects": [` |
+| `src/docgen/models/agents/render/sections.ts:361` | `const seatDesc = descriptionOf(M as never, shared as never)` |
+| `src/docgen/models/agents/render/sections.ts:483` | `` `触发：${h.seatDesc}`, `` |
+| `src/docgen/infra/render.ts:140-141` | `seatDescription: () => opText('statementTextSeatRole', {` |
+| `src/docgen/models/shared/operators.ts:1070` | `const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))` |
+| `src/docgen/models/agents/types/base.ts:29-32` | `const el = ['objects', 'perspective', 'scope', 'action', 'timing', 'schedule'].some((k) => k in o)` |
+| `data/docgen/models/agents/jsons/reviewer-audit/index.json:1113-1121` | `"forbid": [` |
+| `data/docgen/models/agents/jsons/reviewer-audit/index.json:1164-1178` | `"fields": [` |
