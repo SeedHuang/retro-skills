@@ -144,6 +144,82 @@ YAML frontmatter **不支持文件引用**：frontmatter 仅有 `name/descriptio
 - 双向闭合：每个 `forbid` 有对应 `never` 规则，每条带 `action` 的 `never` 也在 `forbid` 里；
 - `allow ∩ forbid = ∅`。
 
+### 6.7 转化关系：谁派生谁、在哪转化、什么时候
+
+两张表不是嵌套，是**外键关系**；转化全部是静态的。
+
+#### 6.7.1 表关系
+
+| 表 | 唯一源 | 内容 |
+|---|---|---|
+| `seat.triggers[]` | 情况 | `id` / `kind` / `text` |
+| `seat.capabilities[]` | 动作 | `conditions[]` / `for[]` / `manner` / `verb` / `object` / `degree` |
+
+`capability.conditions[]` 指向 `triggers[].id`，多对多：一个条件可挂多条能力，一条能力可挂多个条件。所以**不能把动作嵌进 trigger**，否则同一动作在多条件下要抄多份。
+
+#### 6.7.2 三种转化（都不调 LLM、不按请求拼）
+
+| 转化 | 时机 | 输入 → 输出 | 落点 |
+|---|---|---|---|
+| T1 迁移 | 一次性（P0/P1） | 旧 `triggerPhrases` + `duty.action` → `triggers[].text` + `capabilities[]` | 迁移脚本 / 手工改模型 |
+| T2 渲染 | 每次 `generate` | 模型 → 产物文本 | `expandModel` → `renderModelFrom` → `descriptionOf` / 新 `capabilityList` 算子 |
+| T3 校验 | 每次 `check` / `gate` | 模型 → findings | `check-doc-nodes` / `check-model-values` / 新增门 |
+
+#### 6.7.3 T2 算法（伪代码）
+
+```
+triggers = indexById(seat.triggers)
+for cap of seat.capabilities ?? []:
+  conds = cap.conditions.map(id => triggers[id] ?? DANGLING(id))
+  // 外键解析失败 → CAPABILITY_CONDITION_DANGLING，不静默跳过
+
+// 触发侧：只由 triggers 派生，不读 capabilities
+description = join(uniq(triggers.map(t => t.text)), '、')
+
+// 执行侧：只由 capabilities 派生，不读 triggers.text
+capText = capabilities.map(renderCapability).join('；')
+```
+
+规则：
+
+- 触发侧与执行侧**互不读取对方文本**，只通过 id 解析条件，所以不会出现「两处同句、一处改一处不改」；
+- 缺 `capabilities` 时，触发侧照常渲染，执行侧为空（不报错）；
+- 能力为空但 `checklist` 非空的席（如 speaker），动作完全由清单承载。
+
+#### 6.7.4 落点（现状 → 目标）
+
+| 环节 | 现状 | 目标 |
+|---|---|---|
+| 共享层合并 | `infra/load.ts` `expandModel` | 不变 |
+| 触发侧出句 | `sections.ts:483` + `render.ts:140-141` → `descriptionOf` | 不变，保持唯一出口 |
+| 执行侧出句 | `sections.ts:481-488` 手拼 `statementTextSequence` | 改为 `capabilityList` 算子读 `capabilities[]` |
+| 校验 | `check-doc-nodes` / `check-model-values` | 增加外键与闭合门（§7） |
+
+#### 6.7.5 与 checklist 的分工（避免双写）
+
+| 动作形态 | 放哪 |
+|---|---|
+| 有顺序、有步骤、逐步判定 | `checklist.items`（现状保留） |
+| 离散能力，一条一条独立 | `capabilities[]` |
+
+同一动作**只能二选一**，不允许「能力表写一遍、清单再写一遍」。
+
+#### 6.7.6 T1 迁移示例
+
+旧：
+
+```
+_shared.json: "speaker-round": "当议会评审轮需要按程序点名、收卡与判定本轮结束"
+speaker/index.json: triggers = [{ "id": "speaker-round", "kind": "dispatch" }]
+```
+
+新：
+
+```
+speaker/index.json: triggers = [{ "id": "speaker-round", "kind": "dispatch", "text": "一轮议会评审" }]
+                    capabilities = []        // 动作是有序程序，留在 checklist
+```
+
 ## 7 判据与门
 
 | 码 | 判据 |
@@ -156,6 +232,8 @@ YAML frontmatter **不支持文件引用**：frontmatter 仅有 `name/descriptio
 | `FORBID_NEVER_CLOSURE` | `forbid` 与带 `action` 的 `never` 不双向闭合 → 红 |
 | `MANNER_UNRESOLVED` | 方式写「按 X」但 X 不可解析 → 红 |
 | `DEGREE_UNRESOLVED` | 程度无法对应到某条 `criterion` 参数 → 红 |
+| `CAPABILITY_CONDITION_DANGLING` | `capabilities[].conditions[]` 指向不存在的 `triggers[].id` → 红 |
+| `CAPABILITY_CHECKLIST_DUP` | 同一动作同时出现在 `capabilities[]` 与 `checklist.items`（按 `verb`+`object` 判）→ 红 |
 
 ## 8 迁移分片
 
@@ -190,6 +268,7 @@ YAML frontmatter **不支持文件引用**：frontmatter 仅有 `name/descriptio
 2. `capabilities[]` 是否替换现有 `duty.action`，或两者并存一个版本。
 3. `keywords` 召回词是否必要；若需要，由引擎从 `checklist.category` 派生还是手写。
 4. 是否禁止 `sections.duty` 自定义触发文案（建议禁，保证唯一出口）。
+5. `capabilities[]` 与 `checklist.items` 的边界：哪些动作进能力表、哪些留清单（§6.7.5 给的是形态判据，需典型席各举一例确认）。
 
 ## 12 证据索引
 
