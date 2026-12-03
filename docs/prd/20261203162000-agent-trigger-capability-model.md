@@ -220,6 +220,86 @@ speaker/index.json: triggers = [{ "id": "speaker-round", "kind": "dispatch", "te
                     capabilities = []        // 动作是有序程序，留在 checklist
 ```
 
+### 6.8 三源合并方案（共享表 / `triggers[].text` / `capabilities` 词）
+
+#### 6.8.1 三个源与优先级
+
+| 源 | 取什么 | 遍历顺序 | 优先级 |
+|---|---|---|---|
+| S1 `_shared.json` 共享表 | `triggerPhrases[id]` | 按 `seat.triggers` 顺序 | 兜底：仅当该 trigger 无 `text` |
+| S2 `seat.triggers[].text` | 席位条件词 | 按 `seat.triggers` 顺序 | 高于 S1（内联优先） |
+| S3 `seat.capabilities[]` | `for[]` + `object` | 按 `capabilities` 顺序，`for` 在前、`object` 在后 | 动作召回词，追加在条件词之后 |
+
+硬规则：
+
+- 条件词在前、动作词在后；
+- 同一个词只保留**首次出现**；
+- 同 id 的标签在 S1/S2 只允许一处（两处即红），渲染时若仍两处则取 S2。
+
+#### 6.8.2 合并伪代码
+
+```
+normalize(w) = trim(w) 且把连续空白压成一个空格
+
+triggerWords(seat, shared):
+  words = []
+  seen  = {}            // normalize 后的词 → 首次出现位置
+  findings = []
+
+  add(w):
+    k = normalize(w)
+    if k == "": return
+    if k in seen:
+      findings.push(TRIGGER_WORD_DUP: w)     // 展示层仍只留一份
+      return
+    seen[k] = true
+    words.push(trim(w))
+
+  // 1) 条件词：按 seat.triggers 顺序
+  for t in seat.triggers (按数组顺序):
+    label = t.text ?? shared.triggerPhrases[t.id]
+    if label == "":
+      findings.push(TRIGGER_LABEL_MISSING: t.id)
+      continue
+    add(label)
+
+  // 2) 动作召回词：按 capabilities 顺序，for 在前、object 在后
+  for cap in seat.capabilities ?? [] (按数组顺序):
+    for w in (cap.for ?? []) + [cap.object] (非空):
+      add(w)
+
+  return { words, findings }
+
+description = triggerWords(...).words.join('、')
+```
+
+#### 6.8.3 不变量
+
+1. **输出确定**：条件词按 `triggers` 顺序、动作词按 `capabilities` 顺序，同一模型每次生成字节一致。
+2. **展示去重**：`seen` 只保证「不重复显示」，不代表数据层允许重复。
+3. **数据层重复另判**：`TRIGGER_WORD_DUP` 在数据层报红，不因展示去重而放过。
+4. **三源全空**：返回空数组，`description` 不渲染该行，同时报 `TRIGGER_LABEL_MISSING`（每个缺标签的 trigger 一条）。
+5. **不截断**：词多时不静默丢弃；长度超阈值另由门告警（不删词）。
+
+#### 6.8.4 输出示例
+
+reviewer-audit：
+
+- S2（3 个 triggers）：`过程标准核对`、`轮际对账`、`交付审计`
+- S3（capabilities 的 `for`/`object`）：`评审过程`、`交付物`
+- 合并结果：`过程标准核对、轮际对账、交付审计、评审过程、交付物`
+
+speaker：
+
+- S2：`一轮议会评审`
+- S3：空
+- 合并结果：`一轮议会评审`
+
+#### 6.8.5 归一化的边界
+
+- 只做 `trim` + 空白压缩；不做同义词、简繁、大小写归并（`PRD` 这类缩写保持原样）。
+- 「同义不同词」（如 `过程标准核对` vs `核对评审过程`）机器判不了，不假装能兜住：靠评审，或约定「条件词必须取自共享表」。列入 §11 未决。
+
 ## 7 判据与门
 
 | 码 | 判据 |
@@ -228,6 +308,9 @@ speaker/index.json: triggers = [{ "id": "speaker-round", "kind": "dispatch", "te
 | `DESCRIPTION_DERIVED` | `seat.description` 非节点树 / 含裸字符串 → 红 |
 | `TRIGGER_LABEL_ENUM` | `triggers[].text` 或共享标签含 `，`/`或`/`、` 串多动作，或复述 `checklist.category` → 红 |
 | `TRIGGER_SHARED_SINGLE_USE` | 共享表条目引用席数 < 2 → 红 |
+| `TRIGGER_LABEL_MISSING` | trigger 既无 `text`，共享表也无该 id → 红 |
+| `TRIGGER_LABEL_DUP` | 同 id 在共享表与 `triggers[].text` 两处定义 → 红 |
+| `TRIGGER_WORD_DUP` | 同一词（normalize 后）跨条件词/动作召回词出现 → 红 |
 | `ALLOW_FORBID_CONFLICT` | `allow ∩ forbid ≠ ∅` → 红 |
 | `FORBID_NEVER_CLOSURE` | `forbid` 与带 `action` 的 `never` 不双向闭合 → 红 |
 | `MANNER_UNRESOLVED` | 方式写「按 X」但 X 不可解析 → 红 |
@@ -269,6 +352,7 @@ speaker/index.json: triggers = [{ "id": "speaker-round", "kind": "dispatch", "te
 3. `keywords` 召回词是否必要；若需要，由引擎从 `checklist.category` 派生还是手写。
 4. 是否禁止 `sections.duty` 自定义触发文案（建议禁，保证唯一出口）。
 5. `capabilities[]` 与 `checklist.items` 的边界：哪些动作进能力表、哪些留清单（§6.7.5 给的是形态判据，需典型席各举一例确认）。
+6. 「同义不同词」无法机判（§6.8.5）：是否强制「条件词必须取自共享表」，还是仅靠评审。
 
 ## 12 证据索引
 
