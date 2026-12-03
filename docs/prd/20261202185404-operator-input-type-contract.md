@@ -294,7 +294,7 @@ render: (o) => String(o.text ?? ''),
 |---|---|---|
 | 1 入参声明基类 + 运行时校验 | `accepts` 与 `domain` 双套；声明与实际值不符 → `INPUT_TYPE_MISMATCH`（校验点仅 `schema.evalCond` / `walk.visit`） | `check-input-contract.mjs` ok + 反向夹具「声明 number、喂 `'abc'` → 红」 |
 | 2 取值可解析三元组 | 三类取值点逐个解析；testcase 声明源 = 所指向 rule 的 `inputSchema` | 分母 = 枚举点数；未解析 = 0 |
-| 3a 迁移期 `unknown` 不增 | 三类计数不超 §2.3 基线 | `check-type-boundary.mjs --baseline` |
+| 3a 迁移期 `unknown` 不增 | 三类计数不超 §2.3 基线 | `check-type-boundary.mjs --baseline`（历史档；P5-4 后基线文件已删，改以 3b 的 `--zero` 为准） |
 | 3b 终态 `unknown` 归零 | models / infra / builders 三类计数均 0 | `check-type-boundary.mjs --zero`（P5） |
 | 4 规范与检测同源 | 规范词表只引用 `operators.ts`；每条 finding 有规范锚 | 规范评审 + `check-skill-single-source.mjs` |
 | 5 豁免收敛 | 终态只剩 `range`；孤儿豁免 0（对账 `findings.json`，口径见 §4.7） | `check-waivers.mjs` → ok（孤儿 0）+ 反向夹具「登记不存在的 finding → 红」 |
@@ -303,20 +303,18 @@ render: (o) => String(o.text ?? ''),
 ### 6.2 命令
 
 ```bash
-# 基线档（定稿前可跑、允许红：门仍按 >0 判红，但定稿前只核读数、不要求门绿；阻断从 P4 起）
-node scripts/common/checks/check-input-contract.mjs              # 未解析 0；分母 = 枚举点数
-node scripts/common/checks/check-type-boundary.mjs --baseline    # 三类计数不超 §2.3 基线
-node scripts/common/tools/system-selfcheck.mjs --table statement-passthrough  # 报告项，读 8 作基线
-
-# 终态档（施工出口，P5 之后）
-node scripts/common/checks/check-type-boundary.mjs --zero        # 三类计数均 0
-node scripts/common/checks/check-decode-single.mjs               # ok（解码入口唯一）
+# 终态档（施工出口；P4/P5 已完成，以下为当前口径）
+node scripts/common/checks/check-input-contract.mjs              # 未解析 0；分母 = 枚举点数（322）
+node scripts/common/checks/check-type-boundary.mjs --zero        # 三类计数均 0（P5-4 起在 check-all 阻断）
+node scripts/common/tools/system-selfcheck.mjs --table statement-passthrough  # 报告项：整句直通 0 / 排版兜底 23
 node scripts/common/checks/check-statement.mjs                   # JUDGE_TEXT_PASSTHROUGH 0
 
 # 每批通用
-npm run check                                                    # exit 0（S1 基线批例外）
+npm run check                                                    # exit 0
 git diff --stat -- '**/_baseline.json'                           # 空
 ```
+
+`--baseline` 档随 P5-4 删除 `docs/reports/baseline/type-boundary.json` 退役，只作历史对照；`check-decode-single.mjs` 不属 R1–R6（见 testcase G-4），PRD 不再把它列为验收命令。
 
 **产物零 diff 的取数方式**：`output/` 被 `.gitignore:33` 忽略，`git diff` 看不到，必须用 hash 快照比对。改造前快照入库 `docs/reports/baseline/`；每批比对用临时文件，收尾清空。
 
@@ -373,10 +371,10 @@ Get-ChildItem -Recurse output -File |
 
 **已了结**：v1 记录的「`operator-audit` 把 `workKind` / `reviewKind` 的 `primitive` 打印错」已消失——源码现在就是 `workKind: primitive: 'compare'`（`operators.ts:561`）、`reviewKind: primitive: 'exist'`（`:572`），与审计输出一致。
 
-**待核**：
+**已核（2026-12-03）**：
 
-- 门 1 当前口径：分母 48（`judge` 且 `group=judge`），带豁免 `PRIMITIVE_ENTRY 0/48`；`waivers.json` 26 条 `PRIMITIVE_ENTRY` 与之对应，`PRIMITIVE_SHAPE` 只剩 `range` 1 条。此基线用于核对「26 条豁免」而非引用枚举清单。
-- `statement-passthrough` 的「排版兜底 23」含义未核：它是否也属于「逻辑由文字承载」的缺口、是否该一起转阻断，P2 阶段一并确认。
+- 门 1 口径已由 `entry` 改 `accepts`（P4）：分母 48 不变，当前 `PRIMITIVE_ENTRY 0/48`；`waivers.json` 仅剩 1 条 `PRIMITIVE_SHAPE:range`（26 条 `PRIMITIVE_ENTRY` 一次归零）。
+- `statement-passthrough` 的「排版兜底 23」：处置 = **保留报告项，不转阻断**。理由：它统计的是段级 layout 兜底掩盖的散文句，不是 judge 读 `text` 的逻辑直通（后者由 `JUDGE_TEXT_PASSTHROUGH` 单列且已为 0）；两者混轴会稀释 R6 口径。`system-selfcheck` 的 `statement-passthrough` 表按设计不产 finding。
 
 ## 8 附录：关键行号索引（v2 复核）
 
@@ -407,13 +405,14 @@ Get-ChildItem -Recurse output -File |
 
 ## 9 计数轴与门账基线（v3 同步，2026-12-03）
 
-| 项 | 读数 | 取数口径 |
+| 项 | 读数（起点 → 终态） | 取数口径 |
 |---|---|---|
-| AST 轴 `JUDGE_TEXT_PASSTHROUGH` | **4** | `judge` 函数体读 `a.text` / `o.text`（B 类 4 条）；「整句直通 8」是自述口径，不是 AST 口径 |
-| 自述轴 `statement: true` | **8** | Grep `statement: true`，范围 `src/docgen/models/shared/operators.ts` |
-| 结构轴 `JUDGE_HOLDS_TEXT` | **8** | `kind==='judge'` 的算子 `args` 里含 `text` 键 |
-| 门 1 / 门 4 / 门 5 分母 | **48/192/48** | `node scripts/common/checks/check-operator-system.mjs` → `PRIMITIVE_ENTRY 0/48`、`PRIMITIVE_COMPOSABLE 0/192`、`PRIMITIVE_SAYABLE 0/48` |
-| text 侧门 7 / 8 / 9 分母 | **24 → S2 后 28** | 同命令 → `TEXT_NO_LITERAL 0/24`、`TEXT_CARRIES_REQUIRED 0/24`、`LOGIC_HAS_JUDGE 0/24`；S2 新增 4 条出句算子后为 28 |
+| AST 轴 `JUDGE_TEXT_PASSTHROUGH` | **4（S1 基线）→ 0（S2 起，终态 0）** | `judge` 函数体读 `a.text` / `o.text`；「整句直通 8」是自述口径，不是 AST 口径 |
+| 自述轴 `statement: true` | **8 → 4（S2）→ 3（S3）→ 0（S4）** | Grep `statement: true`，范围 `src/docgen/models/shared/operators.ts`（字段已于 S4 删除） |
+| 结构轴 `JUDGE_HOLDS_TEXT` | **8 → 4（S2）→ 3（S3）→ 0（S4）** | `kind==='judge'` 的算子 `args` 里含 `text` 键 |
+| 门 1 / 门 4 / 门 5 分母 | **48/192/48（全程不变）** | `node scripts/common/checks/check-operator-system.mjs` → `PRIMITIVE_ENTRY 0/48`、`PRIMITIVE_COMPOSABLE 0/192`、`PRIMITIVE_SAYABLE 0/48` |
+| text 侧门 7 / 8 / 9 分母 | **24 → 28（S2）→ 29（S3）→ 32（S4）** | 同命令 → `TEXT_NO_LITERAL 0/32`、`TEXT_CARRIES_REQUIRED 0/32`、`LOGIC_HAS_JUDGE 0/32` |
+| 豁免条数 | **26 → 1（P4 后仅 `PRIMITIVE_SHAPE:range`）** | `node scripts/common/checks/check-waivers.mjs` → `check-waivers ok（1 条豁免 / 0 过期 / 孤儿 0）` |
 
 三条口径说明：
 

@@ -254,15 +254,15 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 
 ## 16 假设
 
-A-01 AST 基线 4（8 是自述口径）｜A-02 门账 48/192/48，text 侧 28（B 类仍为 judge，分母不变；44/176/44 为旧方案残留，2026-12-03 废弃）｜A-03 宿主 `check-statement.mjs`｜A-04 `inputSchema` 人工确认｜A-05 testcase 声明源｜A-06/A-07 G-1/G-2 不立判据｜A-08 「缺 accepts」归 `INPUT_CONTRACT_UNRESOLVED`｜A-09 `--root` 属本次范围｜A-10 R4 = `VOCAB_NO_ANCHOR` + 句↔码表（已升正文 §6.6）｜A-11 门永远红、定稿前出口只读数｜A-12 `undefined`/`null` 判 mismatch｜A-13 agent 分母 254/19，快照 393/18 单列。
+A-01 AST 基线 4（S1 基线，S2 起 0；8 是自述口径）｜A-02 门账 48/192/48，text 侧 24→28→29→32（终态 32；44/176/44 为旧方案残留，2026-12-03 废弃）｜A-03 宿主 `check-statement.mjs`｜A-04 `inputSchema` 人工确认｜A-05 testcase 声明源｜A-06/A-07 G-1/G-2 不立判据｜A-08 「缺 accepts」归 `INPUT_CONTRACT_UNRESOLVED`｜A-09 `--root` 属本次范围｜A-10 R4 = `VOCAB_NO_ANCHOR` + 句↔码表（已升正文 §6.6）｜A-11 门永远红、定稿前出口只读数｜A-12 `undefined`/`null` 判 mismatch｜A-13 agent 分母 254/19，快照 393/18 单列。
 
 ## 17 待决（交用户）
 
-1. A-01 AST 基线 4 是否采信并同步 PRD（S2 验收数字）。
-2. A-02 五个分母是否写进 PRD。
-3. A-03 宿主选 `check-statement.mjs` 是否认可。
-4. A-11 两处口径由哪侧改（建议改 PRD §6.2 注释）。
-5. A-12 `undefined`/`null` 处置是否按本 spec。
+1. ~~A-01 AST 基线 4 是否采信并同步 PRD~~（**已裁决**，2026-12-03）：采信；S1 基线 4、S2 起 0。PRD §9 已按「4 → 0」落字。
+2. ~~A-02 五个分母是否写进 PRD~~（**已裁决**，2026-12-03）：写进。门 1/4/5 = 48/192/48（全程不变）；text 侧 24→28（S2）→29（S3）→32（S4）；豁免 26→1。PRD §9 已落字。
+3. ~~A-03 宿主选 `check-statement.mjs` 是否认可~~（**已裁决**，2026-12-03）：认可；S2 注册（`--report`）、S4 转阻断，均已落地。
+4. ~~A-11 两处口径由哪侧改~~（**已裁决**，2026-12-03）：以 PRD §6.2 命令块为主（已改为终态口径）；spec §6.5 只保留「S2 注册 / S4 阻断」时间线，不重复写命令。
+5. ~~A-12 `undefined`/`null` 处置是否按本 spec~~（**已裁决**，2026-12-03）：按本 spec；两者同码同 field（`INPUT_TYPE_MISMATCH:<point>:<field>`），`guardValue` 判 mismatch，`test/input-guard.test.ts` 有正反夹具。
 6. ~~TC-001 谓词加 `!compose`~~（已裁决，交 SDET 落字）。
 7. ~~TC-028 检索码数 5 → 9~~（已裁决，交 SDET 落字）。
 8. ~~TC-009 分母 649 → 255 + 快照 394 单列~~（已裁决，交 SDET 落字）。
