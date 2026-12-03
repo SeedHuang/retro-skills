@@ -29,7 +29,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 | 1 | Task 1 取消后 `Consumes` 链未改，Task 2 仍写依赖 Task 1 | plan:107 `## Task 2: \`duty\` 段` 的 `Consumes: Task 1` | 按现 plan 执行会在第一步卡住 |
 | 2 | 行号锚点整体漂移（Task 0 接线后约 +20 行） | plan 写 `sections.ts:500/501/502`，实际 duty 在 460–489 | 照锚点找会指错函数 |
 | 3 | 验收口径「`legacy=0` + 产物逐字节不变」不覆盖政策层与算子透传 | plan:5 Goal 只提「6 个段」 | 段全迁完也不等于 0 散文 |
-| 4 | Task 7 的门依赖四计数，而 plan 自述它是段级恒真；`scripts/common/tools/attribution.mjs:3` 现行注释却写「归属粒度 = 算子」 | plan:25 原文 `L3 四计数是恒真值` vs attribution.mjs:3 原文 `归属粒度 = 算子` | 口径自相矛盾，门可能形同虚设（列入待决） |
+| 4 | Task 7 的门只验「句子是否在归属表里」，不验承载者是谁；`statementText*` 把多句当一段 `text` 透传，照样算「有承载者」 | 门输出 `UNATTRIBUTED_SENTENCE=0`；`attribution.json` 实测 1347 句中 279 句只由 `statementText*` 承载 | 四计数全 0，但 20.7% 句子是散文透传 → 门形同虚设（**已复核**，见 §10 第 2 条） |
 | 5 | `agents:baseline:check` 只覆盖 `must/never/predicates/records` | plan:58 原文 `fields` 只含 `must/never/predicates/records` | `sections` 漂移无基线可查 |
 | 6 | Task 4/5 判定表没有「能否由结构字段派生」一列 | plan:139 / :151 只写「逐句填四列」 | `renderAuthority` / `renderBan` 会被整句搬进树，散文换个地方住 |
 
@@ -78,7 +78,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 | 标准 | 判据形态 | 反例 |
 |---|---|---|
 | S1 零散文 | 政策层字段值含 `。`/`；`/`，`，或长度 > 24，或含 markdown 反引号 → 红 | `hostRule: '不得写 \`progress.md\`（只由{host}写…）'` |
-| S2 结构派生 | 归属表中该句有 op 承载者，且该 op 的入参不含 `text` 字符串透传 → 否则 `NO_CARRIER` | `statementTextEscalation({ text: renderAftermath(...) })` |
+| S2 结构派生 | 承载者 op 不得是 `text` 透传：若 `OPERATORS[carrier.op].args.text` 存在且调用点传了字符串 → `TEXT_PASSTHROUGH`；只验「有 carriers」不算 | `statementTextSequence({ text: 三句.join('\n') })`、`statementTextBan({ text: renderBan(...) })` |
 | S3 单一源 | 可派生字段（`boundary.kind`）与源字段（`tier`）同现 → 红 | `kind: "default"` + `tier: "readOnly"` |
 | S4 零 any | 新算子声明 `accepts`；不得出现 `any` / `as unknown as` | 见 P5 入参契约 |
 | S5 唯一出口 | 段只能走 `sectionOf` 或算子；段函数内不得出现中文句面 | `sections.ts:484` 的 `动作：对…做…` |
@@ -167,7 +167,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 | # | 问题 | 建议 | 理由 |
 |---|---|---|---|
 | 1 | S1 的阈值与判据形态 | 长度 > 24 **或** 含 `。；，` **或** 含反引号 → 红；先 warning 后红 | 纯长度会漏短句，纯标点会漏无标点长句 |
-| 2 | `attribution` 到底是段级还是算子级 | 先复核 `collectOpTexts` 是否真按算子回切；复核前四计数不作验收 | plan 与代码注释互相矛盾 |
+| 2 | `attribution` 到底是段级还是算子级 | **已复核（结论见 §12）**：数据是算子级，门 L3 只做「句子是否在表里」的集合比对，不看 `carriers`；S2 改判「承载者 op 不得是 text 透传」 | 实测 1347 句中 279 句仅由 `statementText*` 承载，门仍报 0 |
 | 3 | `boundary.kind` 删除还是改名 | **删除**，由 `tier` 派生 | 18 席映射无一例外 |
 | 4 | 政策层字段留在 TS 还是搬进模型 JSON | **留在 TS 定义层**，但只存结构字段与短标签 | 搬进 JSON 会把 policy 语义塞进卡模型 |
 | 5 | Task 编号延续还是另立 plan | **另立 `2026-12-03-...` 新 plan**，旧 plan 标「被取代」，gate-record 保留 | 旧 plan 的 Task 1 已取消，编号链断裂 |
@@ -194,3 +194,38 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 | `data/docgen/models/agents/jsons/reviewer-ui/index.json:580` | `"kind": "default"` |
 | `src/docgen/models/agents/render/index.ts:7` | `ReviewerModel: ['frontmatter', 'duty', 'must', 'never',` |
 | `scripts/common/tools/attribution.mjs:3` | `归属粒度 = 算子` |
+| `scripts/common/tools/attribution.mjs:5` | `段内没有节点树（legacy 段）时 carriers 为空` |
+| `scripts/common/checks/check-expressiveness.mjs:109` | `for (const s of sentences) if (!attributed.has(s)) findings.push(\`UNATTRIBUTED_SENTENCE` |
+| `scripts/common/checks/check-expressiveness.mjs:140` | `UNATTRIBUTED_SENTENCE=${n('UNATTRIBUTED_SENTENCE')} STALE_ATTRIBUTION=` |
+
+## 12 复核记录：attribution 口径（2026-12-03）
+
+### 12.1 两条说法的原话
+
+| 来源 | 原话 | 说的是什么 |
+|---|---|---|
+| plan:25 | `L3 四计数是恒真值，不构成算子级完备证据` | **门的判据效力** |
+| attribution.mjs:3 | `归属粒度 = 算子 … 按字符区间回切句子` | **归属数据的生成粒度** |
+
+### 12.2 代码事实
+
+1. `attribution.mjs:80-84` 用 `collectOpTexts(...)` 收集每个 op 节点的文本，`rowsOf` 按字符区间把它回切成句子 → 数据确实是**算子级**，`origin` 是算子 id（实测如 `statementTextSequence` / `statementTextBan`）。
+2. `check-expressiveness.mjs:105-110` 的 L3 只做两件事：`attributed = new Set(rows.map(r => r.sentence))`，再比 `sentences` 是否存在 → **完全不读 `carriers`**。
+3. 所以「有承载者」与「句子在表里」被混为一谈：只要句子进了表，L3 就放过。
+
+### 12.3 实测
+
+```
+node -e "const t=require('./output/registry/attribution.json');const rows=Object.values(t).flat();const pass=rows.filter(r=>r.carriers.length&&r.carriers.every(c=>/^statementText/.test(c.op)));const o={};for(const r of pass){const k=[...new Set(r.carriers.map(c=>c.op))].join('+');o[k]=(o[k]||0)+1};console.log('rows',rows.length,'allStatementText',pass.length);console.log(JSON.stringify(o,null,1))"
+  → rows 1347 allStatementText 279
+    statementTextSequence 108 / statementTextGlobalRule 36 / statementTextPermissionTier 27 / statementTextBan 108
+node scripts/common/checks/check-expressiveness.mjs --report
+  → expressiveness ok（report）UNMAPPED_STRUCTURE=0 OPERATOR_UNJUDGED=0 UNATTRIBUTED_SENTENCE=0 STALE_ATTRIBUTION=0 ATTRIBUTION_MISSING=0
+```
+
+### 12.4 结论
+
+- **不是文档与代码打架，是「数据粒度」与「判据粒度」被混谈**。plan 的结论成立：四计数证明不了算子级完备。
+- 但真正的缺口不是「无承载者」，而是「承载者是 `text` 透传」：`statementText*` 一个算子承载 3–4 句、文本由段函数拼装，L3 仍判通过。
+- 因此 §5 的 S2 已改为可机判形态：**carrier op 若声明 `args.text` 且调用点传了字符串 → `TEXT_PASSTHROUGH`**；`NO_CARRIER` 只用于 carriers 为空。
+- 复核前不得把 `UNATTRIBUTED_SENTENCE=0` 当作「已结构派生」的证据——这条现在写进 §2.1 第 4 条。
