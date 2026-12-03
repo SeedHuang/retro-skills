@@ -2,6 +2,7 @@
 // 零领域分支：模式、目录、共享文件、扩展函数全部来自 kind 声明。
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import type { ValueRecord } from '../models/shared/operators.ts'
 
 // kind 声明的最小面（本模块只读这几项；其余字段归各领域）
 interface KindDecl {
@@ -11,7 +12,7 @@ interface KindDecl {
   shared?: string | null
   artifacts?: { register?: { file?: string } | null }
   entry?: { prefer?: string; fallback?: string }
-  expand?: (own: Record<string, unknown>, shared: Record<string, unknown>) => Record<string, unknown>
+  expand?: (own: ValueRecord, shared: ValueRecord) => ValueRecord
 }
 
 // 目录形态扫描结果：nested（子目录 index.json）/ flat（同名 .json）
@@ -22,7 +23,7 @@ interface EntryResult { mode: string; modelPath: string; dirPath: string }
 // 带码错误：`code` 决定退出码归属，`fields` 由调用点补充（message 口径不变）
 interface KindError extends Error { code: string; exitCode: number }
 
-function fail(code: string, message?: string, fields: Record<string, unknown> = {}): KindError {
+function fail(code: string, message?: string, fields: ValueRecord = {}): KindError {
   const e = new Error(message ?? code) as KindError
   e.code = code
   e.exitCode = 2
@@ -33,7 +34,7 @@ function fail(code: string, message?: string, fields: Record<string, unknown> = 
 const stripBom = (t: string) => t.replace(/^\uFEFF/, '')
 
 /** 读 JSON（PowerShell 5.1 可能写 BOM） */
-export function readJson<T = Record<string, unknown>>(p: string): T {
+export function readJson<T = ValueRecord>(p: string): T {
   return JSON.parse(stripBom(readFileSync(p, 'utf8'))) as T
 }
 
@@ -96,7 +97,7 @@ export function resolveEntry(kind: KindDecl, id: string): EntryResult {
   throw fail('MissingComponentData', `${kind.name}: 无此 id → ${id}`, { id })
 }
 
-export function loadShared(kind: KindDecl): Record<string, unknown> {
+export function loadShared(kind: KindDecl): ValueRecord {
   if (kind.shared === null || kind.shared === undefined) return {}
   const p = join(dataRoot(kind), kind.shared)
   if (!existsSync(p)) throw fail('MissingComponentData', `${kind.name}: 缺共享层 → ${p}`, { path: p })
@@ -104,16 +105,16 @@ export function loadShared(kind: KindDecl): Record<string, unknown> {
 }
 
 /** 领域侧共享层展开的唯一调用点：`kind.expand` 缺省为 `{ ...shared, ...own }` */
-export function expandModel(kind: KindDecl, own: Record<string, unknown>, shared: Record<string, unknown>): Record<string, unknown> {
+export function expandModel(kind: KindDecl, own: ValueRecord, shared: ValueRecord): ValueRecord {
   return kind.expand ? kind.expand(own, shared) : { ...shared, ...own }
 }
 
-export function loadModel(kind: KindDecl, id: string): Record<string, unknown> {
+export function loadModel(kind: KindDecl, id: string): ValueRecord {
   const entry = resolveEntry(kind, id)
   return expandModel(kind, readJson(entry.modelPath), loadShared(kind))
 }
 
-export function readAux(kind: KindDecl, id: string, name: string): Record<string, unknown> | null {
+export function readAux(kind: KindDecl, id: string, name: string): ValueRecord | null {
   const s = scan(kind)
   const p = s.mode === 'nested' ? join(s.root, id, `${name}.json`) : join(s.root, `${id}.${name}.json`)
   return existsSync(p) ? readJson(p) : null

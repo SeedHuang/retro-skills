@@ -2,15 +2,18 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { detect, normalizeFindings } from '../types.ts'
+import type { ValueRecord } from '../../models/shared/operators.ts'
 
 // 模型入参的最小面（与 `types.ts` 的 `ModelView` 同形；该声明未导出）
-interface ModelView { modelType?: string | null; [key: string]: unknown }
+type ModelView = { modelType?: string | null }
 // 注册类型的最小面（同上，与 `types.ts` 的 `RegisteredType` 同形）
-interface RegisteredType { typeName: string; matches: (model: ModelView | undefined) => boolean }
+type RegisteredType = { typeName: string; matches: (model?: object) => boolean }
+
+const kOf = (m?: object): string | undefined => (m as ValueRecord | undefined)?.k as string | undefined
 
 const TYPES: RegisteredType[] = [
-  { typeName: 'A', matches: (m) => ['a', 'ab'].includes(m!.k as string) },
-  { typeName: 'B', matches: (m) => ['b', 'ab'].includes(m!.k as string) },
+  { typeName: 'A', matches: (m) => ['a', 'ab'].includes(kOf(m) as string) },
+  { typeName: 'B', matches: (m) => ['b', 'ab'].includes(kOf(m) as string) },
 ]
 const kind = { name: 'demo', types: TYPES }
 const codes = (r: { findings: { code: string }[] }): string => r.findings.map((f) => f.code).join(',')

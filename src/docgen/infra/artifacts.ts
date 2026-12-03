@@ -36,7 +36,7 @@ export function publishedIds(kind: KindDecl): string[] {
   const json = readJson(p)
   const ids = register.key ? json[register.key] : json
   if (!Array.isArray(ids)) throw fail('InvalidInputPath', `${kind.name}: 注册清单形状非法 ${p}`)
-  return [...ids].sort()
+  return ([...ids] as string[]).sort()
 }
 
 export function inventory(kind: KindDecl): ArtifactEntry[] {

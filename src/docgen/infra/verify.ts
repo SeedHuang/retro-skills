@@ -4,16 +4,14 @@ import { dataRoot, loadModel, loadShared, resolveEntry } from './load.ts'
 import { detect, normalizeFindings } from './types.ts'
 import { baselineCheck } from './baseline.ts'
 import { publishedIds } from './artifacts.ts'
+import type { ValueRecord } from '../models/shared/operators.ts'
 
 // ── 类型面：只描述 kind 声明与校验产物的形状（本模块不判领域语义），聚合顺序一字不动 ──
 /** 校验产物：码 + 文案 + 落点（`file` 缺省由本模块按 `artifacts` 声明补） */
 interface Finding { code: string; message: string; file?: string }
 
 /** 模型视图：类型探测只读 `modelType`，其余键交给各类型自己的 `matches` */
-interface ModelView {
-  [key: string]: unknown
-  modelType?: string | null
-}
+type ModelView = { modelType?: string | null }
 
 /** 校验上下文：领域校验体（`checks(ctx)` / `validate(M, ctx)`）只读这些键 */
 interface VerifyContext {
@@ -21,16 +19,16 @@ interface VerifyContext {
   id: string
   dataDir: string
   modelPath: string
-  model: Record<string, unknown>
-  shared: Record<string, unknown>
+  model: ValueRecord
+  shared: ValueRecord
   isPublished: boolean
 }
 
 /** 注册类型：名字 + 匹配；`validate` 给出领域内 finding（字符串或 {code,message}） */
 interface RegisteredType {
   typeName: string
-  matches: (model?: ModelView) => boolean
-  validate?: (model: ModelView, ctx: VerifyContext) => (string | Finding)[] | null | undefined
+  matches: (model?: object) => boolean
+  validate?: (model: object, ctx: VerifyContext) => (string | Finding)[] | null | undefined
 }
 
 /** kind 声明的最小面：infra 五个模块共用同一份形状 */
@@ -43,7 +41,7 @@ interface KindDecl {
   layout: (type: string) => string[]
   artifacts: { dir: string; ext: string; register?: { file: string; key?: string } | null }
   entry?: { prefer?: string; fallback?: string }
-  expand?: (own: Record<string, unknown>, shared: Record<string, unknown>) => Record<string, unknown>
+  expand?: (own: ValueRecord, shared: ValueRecord) => ValueRecord
   types?: RegisteredType[]
   checks?: ((ctx: VerifyContext) => (string | Finding)[] | null | undefined)[]
 }
@@ -55,7 +53,7 @@ const withFile = (f: Finding, file: string): Finding => (f.file ? f : { ...f, fi
 
 export function verifyModel(kind: KindDecl, id: string, opts: { skipBaseline?: boolean } = {}): VerifyResult {
   const file = `${kind.artifacts.dir}/${id}${kind.artifacts.ext}`
-  let M: Record<string, unknown>
+  let M: ValueRecord
   try {
     M = loadModel(kind, id)
   } catch (e) {
@@ -67,7 +65,7 @@ export function verifyModel(kind: KindDecl, id: string, opts: { skipBaseline?: b
   if (type === null) return { type: null, findings: findings.map((f) => withFile(f, file)) }
 
   const entry = resolveEntry(kind, id)
-  const ctx = {
+  const ctx: VerifyContext = {
     kind,
     id,
     dataDir: dataRoot(kind),

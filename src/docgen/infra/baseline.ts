@@ -5,6 +5,7 @@ import { writeFileAtomic } from '@seedhuang/retro-skills-utils/fs/atomic-write'
 import { join } from 'node:path'
 import { dataRoot, loadModel, readAux, readJson } from './load.ts'
 import { renderModel } from './render.ts'
+import type { ValueBase, ValueRecord } from '../models/shared/operators.ts'
 
 // kind 声明的最小面（本模块只读这几项；`layout` 供 render 侧分段）
 interface KindDecl {
@@ -13,16 +14,16 @@ interface KindDecl {
   dataDir: string
   shared?: string | null
   layout: (type: string) => string[]
-  baseline?: { fields?: string[]; snapshot?: (ctx: SnapshotContext) => Record<string, unknown> } | null
+  baseline?: { fields?: string[]; snapshot?: (ctx: SnapshotContext) => ValueRecord } | null
 }
 
 // 快照入参：基线钩子只读这几项（由本模块组好传下去）
 interface SnapshotContext {
   kind: KindDecl
   id: string
-  model: Record<string, unknown>
+  model: ValueRecord
   modelPath: string
-  testcase: Record<string, unknown> | null
+  testcase: ValueRecord | null
   testcasePath: string | null
   render: () => { type: string | null; text: string; lines: number }
 }
@@ -30,10 +31,10 @@ interface SnapshotContext {
 // 基线比对结论
 interface BaselineFinding { code: string; file: string; message: string }
 
-const json = (v: unknown): string => JSON.stringify(v)
+const json = (v: ValueBase | null | undefined): string => JSON.stringify(v)
 
-function pick(snapshot: Record<string, unknown> | undefined, fields: string[]): Record<string, unknown> {
-  const out: Record<string, unknown> = {}
+function pick(snapshot: ValueRecord | undefined, fields: string[]): ValueRecord {
+  const out: ValueRecord = {}
   for (const f of fields) out[f] = snapshot?.[f]
   return out
 }
@@ -43,7 +44,7 @@ export function baselinePath(kind: KindDecl, id: string): string {
   return existsSync(join(root, id, 'index.json')) ? join(root, id, '_baseline.json') : join(root, `${id}._baseline.json`)
 }
 
-export function snapshot(kind: KindDecl, id: string): Record<string, unknown> {
+export function snapshot(kind: KindDecl, id: string): ValueRecord {
   const root = dataRoot(kind)
   const modelPath = existsSync(join(root, id, 'index.json')) ? join(root, id, 'index.json') : join(root, `${id}.json`)
   const testcase = readAux(kind, id, 'testcase')

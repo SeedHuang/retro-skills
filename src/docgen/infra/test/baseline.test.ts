@@ -5,9 +5,10 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { baselinePath, snapshot, baselineWrite, baselineCheck } from '../baseline.ts'
+import type { ValueRecord } from '../../models/shared/operators.ts'
 
 // 快照钩子的入参面：本测试只读 model 段
-type SnapshotFn = (ctx: { model: Record<string, unknown> }) => Record<string, unknown>
+type SnapshotFn = (ctx: { model: ValueRecord }) => ValueRecord
 
 function fixture({ nested = false, snapshotFn = null }: { nested?: boolean; snapshotFn?: SnapshotFn | null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'infra-base-'))

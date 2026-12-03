@@ -6,9 +6,10 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { renderModel, renderText } from '../render.ts'
 import { h1, para, type Block } from '@seedhuang/retro-skills-utils/markdown'
+import type { ValueRecord } from '../../models/shared/operators.ts'
 
 // 模型入参的最小面（`render.ts` 的 `KindDecl` 未导出，测试按同形构造）
-interface ModelView { [key: string]: unknown }
+type ModelView = ValueRecord
 // kind 声明的最小面（同上；`types` / `artifacts` / `entry` 只在本夹具里出现，函数侧不读）
 interface KindShape {
   name: string
@@ -16,7 +17,7 @@ interface KindShape {
   dataDir: string
   layout: (type: string) => string[]
   shared?: string | null
-  types?: { typeName: string; matches: (m: ModelView) => boolean }[]
+  types?: { typeName: string; matches: (m?: object) => boolean }[]
   makeHelpers?: (M: ModelView, shared: ModelView) => ModelView
   sections?: Record<string, (M: ModelView, shared: ModelView, helpers: ModelView) => Block[]>
   artifacts?: { dir: string; ext: string; register: null }
@@ -36,7 +37,7 @@ function fixture(model: ModelView, over: Partial<KindShape> = {}): { dir: string
       dir,
       dataDir: 'jsons',
       shared: null,
-      types: [{ typeName: 'D', matches: (m) => m.kind === 'd' }],
+      types: [{ typeName: 'D', matches: (m) => (m as ModelView | undefined)?.kind === 'd' }],
       sections: { body: () => [h1('标题'), para('正文')] },
       layout: () => ['body'],
       artifacts: { dir: 'out', ext: '.md', register: null },

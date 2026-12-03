@@ -1,19 +1,19 @@
 // infra/types.mjs —— 类型注册与探测（spec §4.2）
 // 显式声明优先，特征只做缺省推断；码值不拼冒号参数（参数进 message）。
 interface Finding { code: string; message: string }
-// 注册类型只用到「名字 + 匹配」两面：`matches` 收松散模型视图（坏数据也要能接住）
-interface RegisteredType { typeName: string; matches: (model: ModelView | undefined) => boolean }
+// 注册类型只用到「名字 + 匹配」两面：`matches` 收松散模型面（`object`），坏数据也要能接住
+interface RegisteredType { typeName: string; matches: (model?: object) => boolean }
 interface KindTypesDecl { name?: string; types?: RegisteredType[] }
 // 模型入参的最小面：`modelType` 只用于显式声明，其余字段交给各类型自己的 `matches`
-interface ModelView { modelType?: string | null; [key: string]: unknown }
+type ModelView = { modelType?: string | null }
 
 const finding = (code: string, message: string): Finding => ({ code, message })
 
-export function detect(kind: KindTypesDecl, M?: ModelView): { type: string | null; findings: Finding[] } {
+export function detect(kind: KindTypesDecl, M?: object): { type: string | null; findings: Finding[] } {
   const types = kind.types ?? []
   const hits = types.filter((t) => t.matches(M))
   const names = hits.map((t) => t.typeName)
-  const explicit = M?.modelType
+  const explicit = (M as ModelView | undefined)?.modelType
 
   if (explicit !== undefined && explicit !== null && explicit !== '') {
     const registered = types.some((t) => t.typeName === explicit)

@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { dataRoot, resolveEntry, listIds, loadShared, loadModel, readAux } from '../load.ts'
+import type { ValueRecord } from '../../models/shared/operators.ts'
 
 // kind 声明的最小面（`load.ts` 的 `KindDecl` 未导出，测试按同形构造）
 interface KindShape {
@@ -14,7 +15,7 @@ interface KindShape {
   shared?: string | null
   artifacts?: { dir?: string; ext?: string; register?: { file?: string; mode?: string } | null }
   entry?: { prefer?: string; fallback?: string }
-  expand?: (own: Record<string, unknown>, shared: Record<string, unknown>) => Record<string, unknown>
+  expand?: (own: ValueRecord, shared: ValueRecord) => ValueRecord
 }
 
 // 带码错误的最小面（`load.ts` 抛的 `KindError` 未导出，测试只读这几项）
@@ -36,7 +37,7 @@ const kindOf = (dir: string, over: Partial<KindShape> = {}): KindShape => ({
   ...over,
 })
 
-const write = (p: string, v: string | Record<string, unknown> = {}) => {
+const write = (p: string, v: string | ValueRecord = {}) => {
   mkdirSync(dirname(p), { recursive: true })
   writeFileSync(p, typeof v === 'string' ? v : JSON.stringify(v))
 }

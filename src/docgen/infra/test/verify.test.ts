@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { verifyModel, validateModel } from '../verify.ts'
+import type { ValueRecord } from '../../models/shared/operators.ts'
 
 // ── 类型面：只描述夹具入参（形态与 infra 各模块的 kind 声明一致）──
 /** 夹具里的 finding：字符串或 {code,message}（两种形态都要能接住） */
@@ -14,7 +15,7 @@ interface FixtureOptions {
   raw?: string
   types?: { typeName: string; matches: () => boolean; validate?: () => FixtureFinding[] | null | undefined }[]
   checks?: (() => FixtureFinding[])[]
-  baseline?: Record<string, unknown> | null
+  baseline?: ValueRecord | null
 }
 
 function fixture({ raw, types, checks, baseline = null }: FixtureOptions = {}) {
