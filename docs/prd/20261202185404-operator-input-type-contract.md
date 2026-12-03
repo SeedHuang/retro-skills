@@ -120,7 +120,7 @@ render: (o) => String(o.text ?? ''),
 
 1. 每个算子的入参有一个**声明的基类**，且这个基类**参与运行时校验**。基类分两套，各管一件事：
    - `domain`（`scalar` / `array` / `record` / `command`）：分类与分桶，门 3 用；
-   - `accepts`（`ValueBase = string | number | boolean | string[] | number[] | ValueRecord | ValueRecord[]`，`ValueRecord` 为递归记录；2026-12-03 按实测补记录数组，见 spec §6.1）：实际校验用，**必须细到标量内部**。理由：`gte('5')` 经 `Number()` 能过、`gte('abc')` 静默 `false`，只声明 `scalar` 两者都拦不住。不细到 `int/float`——当前无算子需要。声明与实际值不符即 `INPUT_TYPE_MISMATCH:<point>:<field>`，校验点只有两处：`src/docgen/models/rules/types/schema.ts:212` 与 `src/docgen/models/shared/walk.ts:160`。
+   - `accepts`（`ValueBase = string | number | boolean | string[] | number[] | ValueRecord | ValueRecord[]`，`ValueRecord` 为递归记录；2026-12-03 按实测补记录数组，见 spec §6.1）：实际校验用，**必须细到标量内部**。理由：`gte('5')` 经 `Number()` 能过、`gte('abc')` 静默 `false`，只声明 `scalar` 两者都拦不住。不细到 `int/float`——当前无算子需要。声明与实际值不符即 `INPUT_TYPE_MISMATCH:<point>:<field>`，校验点只有两处：`schema.evalCond`（rule 侧 `evalCond` 里的 `guardValue`）与 `walk.visit`（agent 侧 `visit` 里的同一守卫）。`<point>` 记这两个**稳定校验点标识**（`<模块>.<函数>`），不记行号——行号会随改动漂移，标识不会（2026-12-03 改签）。
 2. 每次取值都能解析到三元组「来源声明 + 字段 + 类型」；解析不到即红。
 3. 类型信息只在一处入口产生，之后一路具体类型。**归零集合** = 三类计数 × 目录：`Record<string, unknown>`、`as unknown as`、裸 `unknown`；目录 = `models/`、`infra/`、`builders/`。迁移期「只降不升」（基线：models 301/41、infra 59/11、全仓 `Record<string, unknown>` 147/40、`as unknown as` 16/10）；终态 P5 三类计数均为 0。
 4. 规范与检测同源同步：规范给指导思想与正反判例，检测给最低底线，两边词表同源。
@@ -292,7 +292,7 @@ render: (o) => String(o.text ?? ''),
 
 | 目标（§3.1） | 判据 | 验收 |
 |---|---|---|
-| 1 入参声明基类 + 运行时校验 | `accepts` 与 `domain` 双套；声明与实际值不符 → `INPUT_TYPE_MISMATCH`（校验点仅 `schema.ts:212` / `walk.ts:160`） | `check-input-contract.mjs` ok + 反向夹具「声明 number、喂 `'abc'` → 红」 |
+| 1 入参声明基类 + 运行时校验 | `accepts` 与 `domain` 双套；声明与实际值不符 → `INPUT_TYPE_MISMATCH`（校验点仅 `schema.evalCond` / `walk.visit`） | `check-input-contract.mjs` ok + 反向夹具「声明 number、喂 `'abc'` → 红」 |
 | 2 取值可解析三元组 | 三类取值点逐个解析；testcase 声明源 = 所指向 rule 的 `inputSchema` | 分母 = 枚举点数；未解析 = 0 |
 | 3a 迁移期 `unknown` 不增 | 三类计数不超 §2.3 基线 | `check-type-boundary.mjs --baseline` |
 | 3b 终态 `unknown` 归零 | models / infra / builders 三类计数均 0 | `check-type-boundary.mjs --zero`（P5） |
@@ -339,7 +339,7 @@ Get-ChildItem -Recurse output -File |
 4. **`entry` 判据整体删除**。`entry` 是自述、可伪造；`of` / `field` 是结构事实、可核。改为校验「解析目标存在且类型声明可得」。
 5. **零容忍，按批次归零**。不用全局预算；P3 拆 4~5 批，每批内该目录计数归零才能进下一批；回滚粒度 = 一批。
 6. **`statement` 不是豁免资格，只是有限期过渡**。过渡期内 8 条必须带 `owner` + `expiresAt` + `accepts`；按 §4.6 的 S1–S4 分类拆除，S4 前删除 `statement` 字段；`statement-passthrough` 从报告项转阻断（v2 新增）。
-7. **运行时也要有判据**：`accepts` 不只是静态声明，运行时不符即 `INPUT_TYPE_MISMATCH:<point>:<field>`，校验点固定为 `schema.ts:212` 与 `walk.ts:160`（v3 新增）。
+7. **运行时也要有判据**：`accepts` 不只是静态声明，运行时不符即 `INPUT_TYPE_MISMATCH:<point>:<field>`，校验点固定为 `schema.evalCond` 与 `walk.visit` 两个稳定标识（v3 新增；标识口径 2026-12-03 由「文件:行号」改为「模块.函数」）。
 8. **testcase 的声明源**复用其所指向 rule 的 `inputSchema`，不另建第二份（v3 新增）。
 
 ### 7.2 决策记录
@@ -379,6 +379,8 @@ Get-ChildItem -Recurse output -File |
 - `statement-passthrough` 的「排版兜底 23」含义未核：它是否也属于「逻辑由文字承载」的缺口、是否该一起转阻断，P2 阶段一并确认。
 
 ## 8 附录：关键行号索引（v2 复核）
+
+> 2026-12-03：`INPUT_TYPE_MISMATCH` 的 `<point>` 已改为稳定标识 `schema.evalCond` / `walk.visit`；下列行号仅是 v2 复核时的快照，不再作为定位口径（`Point` 取值见 §3.1 第 1 条）。
 
 - `src/docgen/models/rules/types/schema.ts:43` — `field?: string`（无类型）
 - `src/docgen/models/rules/types/schema.ts:197` — `evalCond(c, input: Record<string, unknown>)`

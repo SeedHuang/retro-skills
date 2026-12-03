@@ -42,6 +42,22 @@ function collectKey(node, key, path = '$', out = []) {
   return out
 }
 
+/** 收集 `op` 与 `field` 同现的条件节点（rule 叶子）：供 `inputSchema` ↔ 算子 `accepts` 相容性核对 */
+function keyedOps(node, path = '$', out = []) {
+  if (Array.isArray(node)) {
+    node.forEach((v, i) => keyedOps(v, `${path}[${i}]`, out))
+    return out
+  }
+  if (node && typeof node === 'object') {
+    if (typeof node.op === 'string' && typeof node.field === 'string') out.push({ op: node.op, field: node.field, path })
+    for (const [k, v] of Object.entries(node)) keyedOps(v, `${path}.${k}`, out)
+  }
+  return out
+}
+
+/** 形态词表（与 `AcceptForm` 同源：`DOMAIN_TO_ACCEPTS` 的并集，不另抄一份） */
+const ACCEPT_FORMS = new Set(Object.values(DOMAIN_TO_ACCEPTS).flat())
+
 /** 代理记录解析：`extends: _shared.json` 时合并共享记录，模型自有记录优先 */
 export function agentRecords(model, shared) {
   const base = model?.extends === SHARED_NAME ? (shared?.records ?? {}) : {}
@@ -80,6 +96,20 @@ export function scanInputContract(root = REPO) {
       const declared = schema && typeof h.value === 'string' && h.value in schema ? schema[h.value] : null
       rows.push({ point: 'rule', source: `${rel}#field`, declaredType: declared })
       if (declared === null) findings.push(`INPUT_CONTRACT_UNRESOLVED:rule:${rel}#field（${h.path}=${JSON.stringify(h.value)}）`)
+    }
+    if (schema && typeof schema === 'object') {
+      // 1b) `inputSchema` 自身也是声明面：值必须落在形态词表里（写错一个词全绿 = 空声明）
+      for (const [field, form] of Object.entries(schema)) {
+        if (ACCEPT_FORMS.has(form)) continue
+        findings.push(`INPUT_CONTRACT_UNRESOLVED:rule:${rel}#inputSchema（${field}=${JSON.stringify(form)} 不在形态词表 ${[...ACCEPT_FORMS].join(' / ')}）`)
+      }
+      // 1c) 声明与消费算子必须相容：`inputSchema` 说 string、算子只收 number，两份声明已经漂移
+      for (const hit of keyedOps(model)) {
+        const form = schema[hit.field]
+        const accepts = acceptsOf(OPERATORS[hit.op] ?? {})
+        if (typeof form !== 'string' || accepts.length === 0 || accepts.includes(form)) continue
+        findings.push(`INPUT_CONTRACT_UNRESOLVED:rule:${rel}#inputSchema（${hit.path}：${hit.field} 声明 ${form}，算子 ${hit.op} 只接受 ${accepts.join(' / ')}）`)
+      }
     }
   }
 

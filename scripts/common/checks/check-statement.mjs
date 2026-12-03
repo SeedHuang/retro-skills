@@ -1,5 +1,5 @@
 // 陈述通道门（spec §6.5）：S1–S3 以 `--report` 注册，S4 起转阻断（findings 非空即退出 1）。
-// 三条判据 + 两条读数（S-2 到期 / S-3 门 3 排除），两轴分离、禁止互相代入：
+// 三条判据，两轴分离、禁止互相代入（S-2 到期 / S-3 门 3 排除两条读数随 `statement` 字段在 S4 删除而退役）：
 //   passthrough = AST 轴：`judge` 函数体读 `a.text` / `o.text`（含下标与从 a/o 解构）
 //   holds       = 结构轴：`kind==='judge'` 的算子 `args` 里仍有 `text` 键
 //   incomplete  = text 出句算子的 `judgedBy` 缺、指向未登记算子、或指向的不是 judge
@@ -98,17 +98,12 @@ export function scanStatement(ops = OPERATORS) {
     }
   }
 
-  const statements = entries.filter(([, o]) => o?.statement === true)
-  const noExpiry = statements.filter(([, o]) => !o.owner || !o.expiresAt).map(([id]) => id)
-  const l1 = ([, o]) => o?.kind === 'judge' && o?.group === 'judge' && !o?.compose
-  const gate3Excluded = statements.filter(([id, o]) => l1([id, o])).map(([id]) => id)
-
   const findings = [
     ...passthrough.map((id) => `JUDGE_TEXT_PASSTHROUGH:${id}`),
     ...holds.map((id) => `JUDGE_HOLDS_TEXT:${id}`),
     ...incomplete.map((x) => `STATEMENT_INCOMPLETE:${x.id}:${MODEL_FILE}:${x.mode}`),
   ]
-  return { passthrough, holds, incomplete, noExpiry, gate3Excluded, astVsRegex, statementTotal: statements.length, findings }
+  return { passthrough, holds, incomplete, astVsRegex, findings }
 }
 
 function main(argv = process.argv.slice(2)) {
@@ -119,8 +114,6 @@ function main(argv = process.argv.slice(2)) {
   mkdirSync(dirname(p), { recursive: true })
   writeFileSync(p, `${JSON.stringify(r, null, 2)}\n`)
   console.log(head)
-  console.log(`statement-expiry missing ${r.noExpiry.length} / total ${r.statementTotal}`)
-  console.log(`statement-gate3 excluded ${r.gate3Excluded.length}`)
   console.log(`statement-ast-regex diff ${r.astVsRegex.length}`)
   for (const f of r.findings) console.error(f)
   if (report) {

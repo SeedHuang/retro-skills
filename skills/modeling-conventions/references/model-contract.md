@@ -57,6 +57,8 @@
 | text 出句算子缺 `judgedBy`，或所指不是已登记 judge | `STATEMENT_INCOMPLETE` |
 | 技能正文出现值域术语字面量却无指向 operators.ts 的锚点，或本小节对照表缺码 | `VOCAB_NO_ANCHOR` |
 
+- `INPUT_TYPE_MISMATCH` 的 `<point>` 段取**稳定校验点标识**：`schema.evalCond`（rule 侧 `evalCond` 的 `guardValue`）/ `walk.visit`（agent 侧 `visit` 的同一守卫）；不写行号（行号随改动漂移，两个标识在 `operators.ts` 里是 `GUARD_POINT_RULE` / `GUARD_POINT_AGENT`）。
+
 - 一正一反判例（PRD §4.5）：
   - 正例：`fieldNonEmpty` 的 `of: record.<id>.<field>` 指向已声明字段、`accepts` 为 `record`，取值可解析到「声明 + 字段 + 类型」——不需要豁免。
   - 反例：`gt` 拿 `judge(v: unknown)`，字段名由条件节点临时给、无声明可核，类型靠 `Number()` 兜——这是要修掉的形态；登记豁免不算修。

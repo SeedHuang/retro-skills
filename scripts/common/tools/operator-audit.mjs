@@ -8,7 +8,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS, acceptsOf } from '../../../src/docgen/models/shared/operators.ts'
-import { loadWaivers } from '../checks/check-waivers.mjs'
 import { appendFindings, parseRun } from '../lib/findings-log.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
@@ -97,7 +96,7 @@ export function shapeDrift(rows) {
 }
 
 /** 全量扫描：返回 `{ total, scanned, rows }`；不筛不藏，分母由枚举给出 */
-export function auditOperators(ops = OPERATORS, { waivers = [] } = {}) {
+export function auditOperators(ops = OPERATORS) {
   const rows = Object.entries(ops).map(([id, o]) => ({
     id,
     kind: o.kind,
@@ -114,8 +113,7 @@ export function auditOperators(ops = OPERATORS, { waivers = [] } = {}) {
     nounSource: o.nounSource ?? null,
     judgedBy: o.judgedBy ?? null,
     textReason: o.textReason ?? null,
-    statement: o.statement === true,
-    verdict: verdictOf(id, o, ops, waivers),
+    verdict: verdictOf(id, o, ops),
     evidence: `args: { ${argNames(o).join(', ')} }`,
   }))
   const drift = shapeDrift(rows)
@@ -165,7 +163,7 @@ function main(argv = process.argv.slice(2)) {
   const search = si >= 0 ? argv[si + 1] : null
   const ops = oi >= 0 ? loadOpsFile(argv[oi + 1]) : OPERATORS
 
-  const out = auditOperators(ops, { waivers: loadWaivers(root) })
+  const out = auditOperators(ops)
   if (out.scanned === 0 || out.total !== out.scanned) {
     console.error(`operator-audit 判据失能：扫描 ${out.scanned} 条 / 登记 ${out.total} 条`)
     return 1

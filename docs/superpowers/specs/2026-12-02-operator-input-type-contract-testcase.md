@@ -3,7 +3,7 @@
 > 编写者：senior-sdet
 > 独立性声明：本文件由 SDET 独立编写，评审方只提问题不代改。
 > 日期：2026-12-02
-> 被审对象：`docs/prd/20261202185404-operator-input-type-contract.md`（下文 `PRD:行号`）。**当前无对应 spec 文件**——`docs/superpowers/specs/2026-12-02-operator-input-type-contract-design.md` 不存在（Glob `docs/superpowers/specs/2026-12-02-operator-*` 只命中 PRD 同名文件之外的 0 个 design 稿；本目录最近一份为 `2026-12-01-operator-composition-arg-contract-design.md`）。因此本文件全部锚点指向 PRD，spec 出稿后须整体重核行号。
+> 被审对象：`docs/prd/20261202185404-operator-input-type-contract.md`（下文 `PRD:行号`）与 `docs/superpowers/specs/2026-12-02-operator-input-type-contract-design.md`（下文 `spec §X.Y`）。**锚点口径（2026-12-03 改签）**：PRD 仍按行号（`PRD:N`）；spec 一律按**章节锚**（`spec §X.Y`）。改写理由：design 稿从创建版 262 行增至 352 行，`spec:N` 经创建版 `933de325`、S2 版 `7191ae75`、现行版三版复核均无法对齐（同一句在三版行号不同，且部分锚自创建起就偏移，不存在统一偏移量），故弃用行号；多数引用仍附原文引句，可回设计稿同节逐字复核。
 > 落点：`docs/superpowers/specs/2026-12-02-operator-input-type-contract-testcase.md`
 > 状态：草稿（第 4 轮：已落用户裁决 U-1～U-5 的九处；N-03～N-05 原文仍未到，见 §8.6）
 > 轮次记录：第 1 轮 51 条用例 + Q-01～Q-11 + G-1～G-4；第 2 轮 P1 七条 + P2 七条全改，新增 D-20 与 Q-12～Q-15；第 3 轮 P1-06（续）/ N-01 / N-02 落字、Q-12 改写；**第 4 轮：用户裁决 U-1～U-5 九处落字——TC-001（`!compose` / 48）、TC-028（9 码）、TC-009（255/19 + 338 + 逐类首行）、TC-017（`{point, source, declaredType}`）、TC-020（两轴分别判红，边界→负例）、TC-035（M0 已落地）、TC-038（S2 后 AST 轴 0 + 两轴分离）、TC-040（`accepts` 不进豁免表）、TC-043（S2 起 `--report` 注册）**。用例总数不变（51 条）；配比因 TC-020 改判负例而变为 **正 14 / 负 25 / 边 12**（负 + 边 = 37 ≥ 正 14，仍满足）。
@@ -15,8 +15,8 @@
 |---|---|
 | 入参基类（`accepts`） | 算子声明「我这份入参允许哪些标量类型」的字段，取值来自 `ValueBase = string / number / boolean / string[] / number[] / Record<string, ValueBase>`（PRD:123）。注意：`ValueBase` 原文在 PRD 里是联合类型写法，本文件用「/」分隔以免与 Markdown 表格竖线冲突 |
 | `domain` | 算子的分类维度，四值 `scalar` / `array` / `record` / `command`（`operators.ts:16`），只做分桶与门 3 形状比较，**不参与运行时校验**（PRD:121-123） |
-| `INPUT_TYPE_MISMATCH` | 运行时「声明类型 ≠ 实际值类型」的 finding 码，形如 `INPUT_TYPE_MISMATCH:<point>:<field>`，抛出点只许两处：`schema.ts:212` 与 `walk.ts:160`（PRD:123） |
-| 校验点（point） | 两个固定落点。`schema.ts:212` 是 rule 侧 `spec.fn(input[c.field as string], c, input)`；`walk.ts:160` 是 agent 侧 `spec.judge(resolveValue(args, ctx.input), …)` |
+| `INPUT_TYPE_MISMATCH` | 运行时「声明类型 ≠ 实际值类型」的 finding 码，形如 `INPUT_TYPE_MISMATCH:<point>:<field>`，抛出点只许两处：`schema.evalCond` 与 `walk.visit`（PRD:123） |
+| 校验点（point） | 两个**稳定校验点标识**（`<模块>.<函数>`，不随行号漂移；原 `file:line` 口径 2026-12-03 退役）。`schema.evalCond` 是 rule 侧 `evalCond` 里的 `guardValue` 调用点；`walk.visit` 是 agent 侧 `visit` 里的同一守卫 |
 | 取值点 | 三类需要被解析的取值位置：rule 模型的 `field`、agent 模型的 `of`、testcase 的 `input`（PRD:146） |
 | 三元组 | 一次取值必须同时能说出「来源声明 + 字段 + 类型」三件事，缺一件即「未解析」（PRD:124） |
 | 声明源 | 某个取值点去哪里找类型声明。testcase 的声明源 = 它所指 rule 的 `inputSchema`，不准另立第二份（PRD:146、PRD:343） |
@@ -48,7 +48,7 @@
 | P-7 | 三类计数的复跑口径（PRD:64-66）：`Record<string, unknown>` 范围 `src/docgen`；`as unknown as` 范围 `src/docgen`；`\bunknown\b` 分范围 `src/docgen/models` 与 `src/docgen/infra` | 四条 Grep 命令各自能跑出 PRD:51-54 的四个二元组 |
 | P-8 | `statement: true` 基线 8 条（Grep `statement: true` 命中 `operators.ts` 的 581 / 630 / 659 / 690 / 704 / 717 / 731 / 755 共 8 行）；豁免基线 27 条（`waivers.json` 的 `waivers` 数组 27 项，占第 3～29 行；`PRIMITIVE_SHAPE:range` 在 `waivers.json:19`，数组末项 `PRIMITIVE_ENTRY:seatRoleStatement` 在 `waivers.json:29`） | Grep 命中 8 行；`waivers.json` 数组长度 27 |
 | P-9 | 门 1 分母 48 与整句直通 8 的现成锚：`output/registry/system-selfcheck.json:129-131` 为 `"denominator": 48` / `"statement": 8` / `"layoutFallback": 23`；算子 76/76 的锚：`output/registry/operator-audit.json:2-3` | 两个 JSON 的键值如上；`node scripts/common/checks/check-operator-system.mjs` 末行 `gates 12/12` |
-| P-10 | 新 finding 码未登记进 `exitCodes.ts`：`exitCodes.ts:35-37` 的 exit 1 组止于 `'ATTRIBUTION_MISSING', 'STALE_ATTRIBUTION', 'UNATTRIBUTED_SENTENCE'`，**9 个新码全无**：`INPUT_TYPE_MISMATCH` / `INPUT_CONTRACT_UNRESOLVED` / `ACCEPTS_DOMAIN_MISMATCH` / `TYPE_BOUNDARY_OVER_BASELINE` / `WAIVER_ORPHAN` / `JUDGE_TEXT_PASSTHROUGH` / `JUDGE_HOLDS_TEXT` / `STATEMENT_INCOMPLETE` / `VOCAB_NO_ANCHOR`（码表见 `spec:118`；`spec:141` 把「`exitCodes.ts` 登记 9 码」列为 M1 出口） | `node -e "import('./src/docgen/builders/cli/exitCodes.ts').then(m=>console.log(m.exitCodeFor('WAIVER_ORPHAN')))"` 当前抛「未知错误码」；9 码逐个同法 |
+| P-10 | 新 finding 码未登记进 `exitCodes.ts`：`exitCodes.ts:35-37` 的 exit 1 组止于 `'ATTRIBUTION_MISSING', 'STALE_ATTRIBUTION', 'UNATTRIBUTED_SENTENCE'`，**9 个新码全无**：`INPUT_TYPE_MISMATCH` / `INPUT_CONTRACT_UNRESOLVED` / `ACCEPTS_DOMAIN_MISMATCH` / `TYPE_BOUNDARY_OVER_BASELINE` / `WAIVER_ORPHAN` / `JUDGE_TEXT_PASSTHROUGH` / `JUDGE_HOLDS_TEXT` / `STATEMENT_INCOMPLETE` / `VOCAB_NO_ANCHOR`（码表见 `spec §6.7`；`spec §7.3` 把「`exitCodes.ts` 登记 9 码」列为 M1 出口） | `node -e "import('./src/docgen/builders/cli/exitCodes.ts').then(m=>console.log(m.exitCodeFor('WAIVER_ORPHAN')))"` 当前抛「未知错误码」；9 码逐个同法 |
 | P-11 | 断言层纪律：每条用例的「判据」列必须落在以下五层之一并写明——**源码层**（读源码文本/标识符）、**退出码层**（进程 exit）、**产物层**（`output/**` 字节或 JSON 字段）、**计数层**（某条命令打印的数字）、**AST 层**（语法树节点） | 本文每条用例「覆盖」列末段带层标记 |
 | P-12 | 判据失能口径统一：任一门扫到 0 个对象却报 ok，按红处理，不当绿（`check-operator-system.mjs:26` 的 `ok: red === 0 && denominator > 0` 即此口径） | 用例凡涉及「分母」的，都断言 `denominator > 0` |
 
@@ -65,10 +65,10 @@
 | D-5 | 门 1 分母 48 的构成 | 22 条带 `entry: 'of'` + 26 条无 entry（= 26 条豁免） | Grep `entry:` 于 `operators.ts` → 22 行（`operators.ts:305` 原文 `group: 'judge', primitive: 'exist', entry: 'of',`）；48 − 22 = 26 |
 | D-6 | 三类 `unknown` 基线（迁移期上限） | models 301 处 / 41 文件；infra 59 处 / 11 文件；`Record<string, unknown>` 147 处 / 40 文件；`as unknown as` 16 处 / 10 文件 | `PRD:51-54` 表格 + `PRD:64-66` 取数命令 |
 | D-7 | rule 模型 `"field":` 取值点 | 29 处 / 5 文件 | Grep `"field":`，范围 `data/docgen/models/rules/jsons`，glob `index.json` → 29（分布 `no-unverified-number` 3 / `observable-criteria` 1 / `evidence-before-conclusion` 17 / `import-guard` 5 / `no-git-write` 3）；与 `PRD:55` 一致 |
-| D-8 | agent 模型 `"of":` 取值点（**分源模型 / 快照两段**） | 计数口径 = **源模型 254 处 / 19 文件**；`_baseline.json` 快照 **393 处 / 18 文件**单列、**不计入分母**。两段相加即 `PRD:56` 的 647 / 37（254 + 393 = 647，19 + 18 = 37） | 分母口径见 `spec:74`；2026-12-03 删掉 `senior-sdet` 未使用的 predicate `issue-without-solution`（其 `of` 指向不存在的 `record.issueCardFull`），源模型由 255 降为 254、快照由 394 降为 393、合计由 649 降为 647（只减不增）。`PRD:68` 命令给的是**两段合计** 647/37，故 TC-009 的分母必须用 254 而不是 647 |
+| D-8 | agent 模型 `"of":` 取值点（**分源模型 / 快照两段**） | 计数口径 = **源模型 254 处 / 19 文件**；`_baseline.json` 快照 **393 处 / 18 文件**单列、**不计入分母**。两段相加即 `PRD:56` 的 647 / 37（254 + 393 = 647，19 + 18 = 37） | 分母口径见 `spec §6.2`；2026-12-03 删掉 `senior-sdet` 未使用的 predicate `issue-without-solution`（其 `of` 指向不存在的 `record.issueCardFull`），源模型由 255 降为 254、快照由 394 降为 393、合计由 649 降为 647（只减不增）。`PRD:68` 命令给的是**两段合计** 647/37，故 TC-009 的分母必须用 254 而不是 647 |
 | D-9 | testcase 输入声明现状 | `interface Testcase { rule: string; cases?: { expect?: string; input?: unknown }[] }` | `src/docgen/models/rules/types/schema.ts:95`（原文同上）；`input?: unknown` 即「无独立载体」的现状证据（`PRD:356`） |
 | D-10 | testcase 指错 rule 的既有检查 | 有，但产出是字符串 message 不是 finding code | `schema.ts:600`（`if (!ruleIds.has(tc.rule)) errors.push(`${file}: 引用的 rule 不存在 → ${tc.rule}`)`） |
-| D-11 | 运行时校验点的现状代码 | rule 侧 `return spec.fn(input[c.field as string], c, input)`；agent 侧 `verdict = spec.judge(resolveValue(args, ctx.input), args as never, ctx.input)` | `schema.ts:212`、`walk.ts:160`；`CondNode.field?: string`（`schema.ts:43`）；`resolveValue(...): unknown`（`walk.ts:73`） |
+| D-11 | 运行时校验点的现状代码 | rule 侧 `evalCond` 的叶子分支先 `guardValue(input[field], spec.accepts, …)` 再 `spec.fn(...)`；agent 侧 `visit` 先 `guardValue(resolveValue(args, ctx.input), …)` 再 `spec.judge(...)` | 两个校验点的标识：`schema.evalCond`、`walk.visit`（`operators.ts` 的 `GUARD_POINT_RULE` / `GUARD_POINT_AGENT`）；`CondNode.field?: string`（`schema.ts:43`）；`resolveValue(args, input)`（`walk.ts:81`） |
 | D-12 | 基类词表位置 | 只在 `operators.ts` 一处：`export type OpDomain = 'scalar' \| 'array' \| 'record' \| 'command'`；**当前无 `accepts` 字段**（Grep `accepts` 于 `src/docgen` 命中 0） | `operators.ts:16`；`accepts` 缺失即 R1 的实现前红点 |
 | D-13 | 两个「打印后 return 0」的落点 | `operator-audit.mjs:151`（`return 0`，其上 `:150` 打印 `verdicts ok=… red=…`）；`system-selfcheck.mjs:182`（`return 0`，其上 `:181` 打印表格行） | 两行原文即上述代码 |
 | D-14 | 门 3 排除 `statement` 的两处 | `system-selfcheck.mjs:51`（`const members = all.filter(([, o]) => o.statement !== true)`）与 `operator-audit.mjs:73`（`if (!r.primitive \|\| r.group !== 'judge' \|\| r.statement === true) continue`） | 两行原文即上述代码；`PRD:227` 只点了 `system-selfcheck.mjs:51`，未点 `operator-audit.mjs:73` → 见 Q-04 |
@@ -119,7 +119,7 @@
 
 | 要素 | 内容 |
 |---|---|
-| 覆盖 | R1（PRD:123）；§4.1 三条绑定纪律第 1 条「判据单一来源」（PRD:155）；**声明面 = L1 48 条**（`spec:60` 原文「声明面 = **L1 算子 48 条**（`kind==='judge' && group==='judge' && !compose`）……判据分母一律用 48（**不含** `kind==='judge'` 的 4 条组合算子；TC-001 的谓词需加 `!compose`）」）｜源码层 + 计数层 |
+| 覆盖 | R1（PRD:123）；§4.1 三条绑定纪律第 1 条「判据单一来源」（PRD:155）；**声明面 = L1 48 条**（`spec §6.1` 原文「声明面 = **L1 算子 48 条**（`kind==='judge' && group==='judge' && !compose`）……判据分母一律用 48（**不含** `kind==='judge'` 的 4 条组合算子；TC-001 的谓词需加 `!compose`）」）｜源码层 + 计数层 |
 | 前置 | P-3；P-12；D-12（当前 `accepts` 在全仓命中 0，故本用例实现前必红） |
 | 步骤 | ① Grep `accepts` 于 `src/docgen/models/shared/operators.ts`，取定义行与使用行；② 断言 `ValueBase` 类型别名只在 `operators.ts` 出现一次；③ 遍历 `OPERATORS`，**按 L1 谓词 `kind === 'judge' && group === 'judge' && !compose` 取分母**，统计其中无 `accepts` 的条数 |
 | 预期 | ① `ValueBase` 定义行恰好 1 处；② `accepts` 在 `operators.ts` 内出现；③ L1 分母 = **48**，L1 且无 `accepts` 的算子数 = 0。**分母算式**：76 = 48（L1）+ 4（组合，`kind==='judge'` 但 `compose`）+ 24（text），故 48 而非 52（若误含 4 条组合则为 52） |
@@ -132,18 +132,18 @@
 | 覆盖 | R1（PRD:123）；§6.1 行 1 验收的反向夹具（PRD:295）｜退出码层 + 计数层 |
 | 前置 | P-2；`gte` 的 `args.value` 类型为 `number`。锚：`operators.ts:158`，该行**完整原文**为 `gte: ruleOp('gte', { kind: 'judge', domain: 'scalar', form: 'gte', context: 'value', args: { value: { type: 'number', required: true } }, group: 'judge', primitive: 'compare' },`（`args` 段之后还有 `group: 'judge', primitive: 'compare' },`，勿按截断后的半行比对）；`accepts` 已落 `number` |
 | 步骤 | 在 `tmp/` 下造一个 rule 模型：`when` 为 `{ "op": "gte", "field": "score", "value": 1 }`，输入 `{ "score": "abc" }`，跑 `evalCond` |
-| 预期 | 抛/收 `INPUT_TYPE_MISMATCH:schema.ts:212:score`；进程退出码 1；不返回 `false` 静默 |
-| 判据 | 捕获到的 finding 文本以 `INPUT_TYPE_MISMATCH:schema.ts:212:` 开头且含 `score` → 过；若返回 `false` 且无 finding → 红（现状：`Number('abc')` 静默给 `NaN` 再 `false`，见 PRD:123 的论证）。**不许**把码写成 `BAD_ARG`（那是参数形状，不是入参类型） |
+| 预期 | 抛/收 `INPUT_TYPE_MISMATCH:schema.evalCond:score`；进程退出码 1；不返回 `false` 静默 |
+| 判据 | 捕获到的 finding 文本以 `INPUT_TYPE_MISMATCH:schema.evalCond:` 开头且含 `score` → 过；若返回 `false` 且无 finding → 红（现状：`Number('abc')` 静默给 `NaN` 再 `false`，见 PRD:123 的论证）。**不许**把码写成 `BAD_ARG`（那是参数形状，不是入参类型） |
 
-### TC-003 负例｜声明 `string`、喂 `42`（agent 侧 `walk.ts:160`）→ `INPUT_TYPE_MISMATCH`
+### TC-003 负例｜声明 `string`、喂 `42`（agent 侧 `walk.visit`）→ `INPUT_TYPE_MISMATCH`
 
 | 要素 | 内容 |
 |---|---|
-| 覆盖 | R1（PRD:123）；校验点两处之第二处（`walk.ts:160`）｜退出码层 + 计数层 |
-| 前置 | P-2；D-11（`walk.ts:160` 现为 `verdict = spec.judge(resolveValue(args, ctx.input), args as never, ctx.input)`）；`accepts` 已落 `string` |
+| 覆盖 | R1（PRD:123）；校验点两处之第二处（`walk.visit`）｜退出码层 + 计数层 |
+| 前置 | P-2；D-11（`walk.visit` 即 `visit` 里的 `guardValue(...)`：值由 `resolveValue(args, ctx.input)` 解析后先过守卫）；`accepts` 已落 `string` |
 | 步骤 | 造 agent 模型节点 `{ "op": "permissionTier", "args": { "text": "…", "tier": "…", "tools": ["read"] } }`，positive 输入里把被测值设为数字 `42`，跑 `visit` |
-| 预期 | finding 以 `INPUT_TYPE_MISMATCH:walk.ts:160:` 开头且含字段名；退出码 1；`verdict` 不得为 `true` |
-| 判据 | finding 前缀必须是 `walk.ts:160`——若前缀写成 `schema.ts:212`，说明 agent 侧没有独立校验点，判红（两处是**并列**而非同一个）。若 `String(v)` 把 `42` 转成 `'42'` 后判 `true` 且无 finding → 红（PRD:123 明写 `String(v ?? '')` 就是要废掉的兜底） |
+| 预期 | finding 以 `INPUT_TYPE_MISMATCH:walk.visit:` 开头且含字段名；退出码 1；`verdict` 不得为 `true` |
+| 判据 | finding 前缀必须是 `walk.visit`——若前缀写成 `schema.evalCond`，说明 agent 侧没有独立校验点，判红（两处是**并列**而非同一个）。若 `String(v)` 把 `42` 转成 `'42'` 后判 `true` 且无 finding → 红（PRD:123 明写 `String(v ?? '')` 就是要废掉的兜底） |
 
 ### TC-004 边界｜`'5'` 喂 `gte`：`Number('5')` 能过，但仍必须红
 
@@ -182,7 +182,7 @@
 | 覆盖 | R1（PRD:121-123「`domain` 分类与分桶、`accepts` 实际校验」）；Q-2（PRD:350）｜源码层 + 退出码层 |
 | 前置 | P-2；R1 已落地；`check-input-contract.mjs`（P-4）可用；静态侧的「声明不可得」由 R2 的码承载 |
 | 步骤 | 在 `tmp/` 副本里把某个判定算子的 `accepts` 删掉（`domain` 保留），两路各跑一次：① 静态侧 `node scripts/common/checks/check-input-contract.mjs --root <副本>`；② 运行时用 `gte` 收 `'abc'` |
-| 预期 | ① 静态门报 `INPUT_CONTRACT_UNRESOLVED:<point>`（「声明不可得」属「未解析」，即 `accepts` 缺失归入 R2 已定义的码，归码依据见 Q-13）；② 运行时仍报 `INPUT_TYPE_MISMATCH:schema.ts:212:` 并 exit 1 |
+| 预期 | ① 静态门报 `INPUT_CONTRACT_UNRESOLVED:<point>`（「声明不可得」属「未解析」，即 `accepts` 缺失归入 R2 已定义的码，归码依据见 Q-13）；② 运行时仍报 `INPUT_TYPE_MISMATCH:schema.evalCond:` 并 exit 1 |
 | 判据 | ① 若静态门报一个 PRD 未定义的自造码（如 `ACCEPTS_MISSING`）→ 红（R4「每条 finding 有规范锚」要求码集合只含已定义码）；① 退出码 0 → 红。② 若运行时因「无 `accepts` 就放行」而 exit 0 → 红。**判别点**：`domain` 只有 4 值（D-12，`operators.ts:16`），若实现用 `domain === 'scalar'` 兜底，`gte('abc')` 依然过关，等于没做 R1 |
 
 ### TC-008 正例｜样板形态：`permissionWrite` / `permissionCommand` 的 `args` 无 `text`，`render` 由结构化参数拼
@@ -201,11 +201,11 @@
 
 | 要素 | 内容 |
 |---|---|
-| 覆盖 | R2（PRD:124）；**§4.1 检测行的判红口径**（PRD:146 原文含「**未解析点数 > 0 即红**」）；§6.1 行 2（PRD:296）；**PRD:4 的出口分层**；**分母与首行格式**（`spec:73-78`）｜计数层 + 退出码层 |
+| 覆盖 | R2（PRD:124）；**§4.1 检测行的判红口径**（PRD:146 原文含「**未解析点数 > 0 即红**」）；§6.1 行 2（PRD:296）；**PRD:4 的出口分层**；**分母与首行格式**（`spec §6.2`）｜计数层 + 退出码层 |
 | 前置 | P-4（`check-input-contract.mjs` 待新建）；D-7（rule `field` 29/5）、D-8（agent `of` 源模型 **254/19**；快照 393/18 单列不计入）、D-20（testcase 取值点 39/5） |
 | 步骤 | ① **门本体**：在副本注入 1 个未解析点，跑 `node scripts/common/checks/check-input-contract.mjs --root <副本>`，读退出码；② **首行逐类核对**：对主干跑同一命令，逐类读分母；③ **定稿前出口核对**（PRD:4）：只核两件事——命令可跑、打印数字可与 §2.3 对上 |
-| 预期 | ① 注入后**退出码 ≠ 0**（门按 PRD:146 无条件判红，不因处于定稿前而放行）；② 首行须**逐类**打出（`spec:78` 原文 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved <n>`）：rule **29**、agent **254**、testcase **39**、points **322**（= 29 + 254 + 39）、`unresolved <n>`；③ 定稿前出口**不要求该门绿**——`n > 0` 时门本来就红，出口只要求「命令跑得起来 + 数字对得上」。**agent 分母口径**：254 / 19 文件是**源模型**；`_baseline.json` 快照 393 / 18 文件**单列、不计入 322**（647 = 254 + 393，37 = 19 + 18）；**testcase 只计 rule 侧 39/5**，skill 用例 15/1 不在覆盖内（D-20） |
-| 判据 | ① 注入后 exit 0 → 红（等于没实现 PRD:146）；② `points = 0` → 判据失能红（P-12，`spec:80`）；首行缺任一类、或 agent 打成 647、或把快照 393 计入 `points` → 红（322 必须 = 29 + 254 + 39；打 715 说明把快照并进来了）；快照 393/18 未单列 → 红（不可复查哪部分被排除）；把 skill 用例 15 条计入 → 红（D-20 已裁决排除）。③ **两层不矛盾**：门永远按「`n > 0` 即红」判；「定稿前出口」是**对门输出的读数核对**（PRD:4），不是对门的放行。若把两者混成「基线档要求 `n = 0`」或「基线档允许门绿」→ 记口径混淆红。终态档（P4 施工出口）另要求 `n = 0` 且 exit 0 |
+| 预期 | ① 注入后**退出码 ≠ 0**（门按 PRD:146 无条件判红，不因处于定稿前而放行）；② 首行须**逐类**打出（`spec §6.2` 原文 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved <n>`）：rule **29**、agent **254**、testcase **39**、points **322**（= 29 + 254 + 39）、`unresolved <n>`；③ 定稿前出口**不要求该门绿**——`n > 0` 时门本来就红，出口只要求「命令跑得起来 + 数字对得上」。**agent 分母口径**：254 / 19 文件是**源模型**；`_baseline.json` 快照 393 / 18 文件**单列、不计入 322**（647 = 254 + 393，37 = 19 + 18）；**testcase 只计 rule 侧 39/5**，skill 用例 15/1 不在覆盖内（D-20） |
+| 判据 | ① 注入后 exit 0 → 红（等于没实现 PRD:146）；② `points = 0` → 判据失能红（P-12，`spec §6.2`）；首行缺任一类、或 agent 打成 647、或把快照 393 计入 `points` → 红（322 必须 = 29 + 254 + 39；打 715 说明把快照并进来了）；快照 393/18 未单列 → 红（不可复查哪部分被排除）；把 skill 用例 15 条计入 → 红（D-20 已裁决排除）。③ **两层不矛盾**：门永远按「`n > 0` 即红」判；「定稿前出口」是**对门输出的读数核对**（PRD:4），不是对门的放行。若把两者混成「基线档要求 `n = 0`」或「基线档允许门绿」→ 记口径混淆红。终态档（P4 施工出口）另要求 `n = 0` 且 exit 0 |
 
 ### TC-010 负例｜rule 模型 `field` 拼错 → `INPUT_CONTRACT_UNRESOLVED:<point>`
 
@@ -281,11 +281,11 @@
 
 | 要素 | 内容 |
 |---|---|
-| 覆盖 | R2（PRD:124「来源声明 + 字段 + 类型」）；**行结构**（`spec:79` 原文「`rows[]` 每行三列 `{ point: 'rule'|'agent'|'testcase', source: '<path>#<field|of|input>', declaredType: <AcceptForm|null> }`」）｜产物层 |
-| 前置 | P-4；产物路径与三键已定（`spec:79`）：`output/registry/input-contract.json` = `points` / `unresolved` / `rows` |
+| 覆盖 | R2（PRD:124「来源声明 + 字段 + 类型」）；**行结构**（`spec §6.2` 原文「`rows[]` 每行三列 `{ point: 'rule'|'agent'|'testcase', source: '<path>#<field|of|input>', declaredType: <AcceptForm|null> }`」）｜产物层 |
+| 前置 | P-4；产物路径与三键已定（`spec §6.2`）：`output/registry/input-contract.json` = `points` / `unresolved` / `rows` |
 | 步骤 | 跑 `check-input-contract.mjs`，读 `output/registry/input-contract.json` 的 `rows[]`：① 逐行断言键集合**恰为** `point` / `source` / `declaredType` 三键；② 抽查 3 条 `point==='rule'` 与 3 条 `point==='agent'`；③ 断言 `source` 形如 `<path>#<field|of|input>` |
 | 预期 | ① 每行键集合 = `{point, source, declaredType}`，无第四键、无缺键；② 抽查 6 行三列皆非空（`declaredType` 解析不到时为 `null` 而非缺键）；③ `source` 含 `#` 且 `#` 后为 `field` / `of` / `input` 之一 |
-| 判据 | 出现第四键（如 `file` / `type` 代替 `source` / `declaredType`）→ 红；任一列缺失（不是 `null` 而是**键不存在**）→ 红；`source` 无 `#` 分隔 → 红。**判别点**：PRD 要的是「三元组」，`spec:79` 把三列名字定死了；只报 2 列或改名（如 `declared`）都算未落 spec |
+| 判据 | 出现第四键（如 `file` / `type` 代替 `source` / `declaredType`）→ 红；任一列缺失（不是 `null` 而是**键不存在**）→ 红；`source` 无 `#` 分隔 → 红。**判别点**：PRD 要的是「三元组」，`spec §6.2` 把三列名字定死了；只报 2 列或改名（如 `declared`）都算未落 spec |
 
 ### 4.3 R3 组：`unknown` 三类计数（TC-018 ～ TC-025）
 
@@ -314,7 +314,7 @@
 | 要素 | 内容 |
 |---|---|
 | 覆盖 | R3（PRD:125 基线是「处/文件」二元组）；**裁决 U 已定两轴分别判**｜计数层 |
-| 前置 | P-2；P-4；`check-type-boundary.mjs --baseline` 首行为 `type-boundary-baseline record <n>/<f> as <n>/<f> models <n>/<f> infra <n>/<f>`（`spec:91`），四项逐项比对 |
+| 前置 | P-2；P-4；`check-type-boundary.mjs --baseline` 首行为 `type-boundary-baseline record <n>/<f> as <n>/<f> models <n>/<f> infra <n>/<f>`（`spec §6.3`），四项逐项比对 |
 | 步骤 | 三次，各在独立副本：① **只增处数**——同文件内加 1 处 `unknown`（文件数不变）；② **只增文件数**——把 1 处 `unknown` 挪进一个**新**文件（总处数不变，文件数 41 → 42）；③ 原样不注入，作对照 |
 | 预期 | ① 处数 301 → 302，`models` 项超基线，退出码 1，码 `TYPE_BOUNDARY_OVER_BASELINE`；② 文件数 41 → 42，`models` 项亦超基线，退出码 1，同码；③ 退出码 0 |
 | 判据 | ① exit 0 → 红（按处数轴未判）；② exit 0 → 红（按文件数轴未判）。**两轴必须分别断言、分别看自己的 `n` 与 `f` 两个数**，不得只看 `n/f` 整串「是否变化」——否则「处数 +1、文件数 −1」这类互换会被判绿。③ 对照若红 → 红（判据无判别力） |
@@ -395,11 +395,11 @@
 
 | 要素 | 内容 |
 |---|---|
-| 覆盖 | R4（PRD:126、PRD:156「每条 finding 有规范锚」）；§6.1 行 4（PRD:299）；**码表为 9 码**（`spec:118` 原文列出 9 个码并要求「TC-028 需同步检索这 9 个」）｜源码层 |
+| 覆盖 | R4（PRD:126、PRD:156「每条 finding 有规范锚」）；§6.1 行 4（PRD:299）；**码表为 9 码**（`spec §6.7` 原文列出 9 个码并要求「TC-028 需同步检索这 9 个」）｜源码层 |
 | 前置 | P-3；P-10（9 个码当前均未登记，属实现前红） |
 | 步骤 | 对 9 个码逐个 Grep `skills/`：`INPUT_TYPE_MISMATCH`、`INPUT_CONTRACT_UNRESOLVED`、`ACCEPTS_DOMAIN_MISMATCH`、`TYPE_BOUNDARY_OVER_BASELINE`、`WAIVER_ORPHAN`、`JUDGE_TEXT_PASSTHROUGH`、`JUDGE_HOLDS_TEXT`、`STATEMENT_INCOMPLETE`、`VOCAB_NO_ANCHOR` |
 | 预期 | 9 个码各自在 `skills/` 命中 ≥ 1，且命中行是同一条规范的正文（不是判据载体文件） |
-| 判据 | 任一码在 `skills/` 命中 0 → 红。**判别点**：码表从 5 增到 9 后，若仍只检索旧 5 码，`ACCEPTS_DOMAIN_MISMATCH` / `TYPE_BOUNDARY_OVER_BASELINE` / `JUDGE_HOLDS_TEXT` / `VOCAB_NO_ANCHOR` 四个会漏检 → 漏检一个即红（检索集合须与 `spec:118` 逐字对齐，不许只报「5 码全过」）。**为什么把 `skills/` 当锚范围**：PRD:144 指明规范载体是 `skills/modeling-conventions/references/model-contract.md` 与 `SKILL.md`；`docs/` 下的 spec/testcase 是判据载体，不算规范锚 |
+| 判据 | 任一码在 `skills/` 命中 0 → 红。**判别点**：码表从 5 增到 9 后，若仍只检索旧 5 码，`ACCEPTS_DOMAIN_MISMATCH` / `TYPE_BOUNDARY_OVER_BASELINE` / `JUDGE_HOLDS_TEXT` / `VOCAB_NO_ANCHOR` 四个会漏检 → 漏检一个即红（检索集合须与 `spec §6.7` 逐字对齐，不许只报「5 码全过」）。**为什么把 `skills/` 当锚范围**：PRD:144 指明规范载体是 `skills/modeling-conventions/references/model-contract.md` 与 `SKILL.md`；`docs/` 下的 spec/testcase 是判据载体，不算规范锚 |
 
 ### TC-029 负例｜规范里有要求但写不出 finding code → 该要求必须删除
 
@@ -502,8 +502,8 @@
 | 覆盖 | R6（PRD:128、PRD:225 S-1、PRD:229 S-5、PRD:301）；§6.1 行 6｜AST 层 + 计数层 |
 | 前置 | P-4（`check-statement.mjs` 待新建）；D-2（`statement: true` 基线 8 条）。**窗口按批写死**：S1 之前**没有**任何计数基线（PRD:229 自认「AST 口径基线在 S1 出」），故 S1 前只判下界；S1 出基线、S2 起按批判等值 |
 | 步骤 | 对 `OPERATORS` 全部 L1 算子做 AST 扫描：找 `judge` 函数体里的 `MemberExpression`，其 object 标识符为 `a` 或 `o`、property 为 `text`；输出 `JUDGE_TEXT_PASSTHROUGH` 集合；另取结构轴 `JUDGE_HOLDS_TEXT`（judge 的 `args` 仍含 `text` 键）作对照 |
-| 预期 | **S1 前**：`JUDGE_TEXT_PASSTHROUGH` ⊇ B 类 4 条（`escalationStatement` / `ruleObligationStatement` / `sequenceStatement` / `seatRoleStatement`），条数 **≥ 4** 即算过下界（不比对不存在的基线）。**S2 后**：`JUDGE_TEXT_PASSTHROUGH` = **0**（不是 4；`spec:194` 原文「AST 轴：`JUDGE_TEXT_PASSTHROUGH` … **4**（B 类）→（S2）**0**」）。**两轴分离**（`spec:189` 标题「两条计数轴（分离，禁止混用）」）：结构轴 `JUDGE_HOLDS_TEXT` 在 S2 后为 **4**，S3 后为 **3**（8 条持 `text` 的 judge − B 类 4 − C 类 1 = A 类 3；A 类要到 S4 才删 `args.text`），S4 后为 **0**（`spec:195` 原文「**8** →（S2）4 →（S3）**3** →（S4）0」） |
-| 判据 | **S1 前**：4 条里漏一条 → 红；集合为空 → 判据失能红；**不得**以「与不存在的基线不符」判红或判绿。**S2 后**：AST 轴 ≠ 0 → 红（本条要抓的正是「S2 做完了却还停在 4」）。**禁止两轴混用**：用结构轴 4 去判 AST 轴 → 红（`spec:189`）；两轴取值互相代入 → 红。**逐条可核（S1 前状态，基线提交 `54b4f0e1`）**：`escalationStatement` / `ruleObligationStatement` / `sequenceStatement` / `seatRoleStatement` 的 `judge` 均含 `String(a.text ?? '')` 或 `const t = String(a.text ?? '')`；S2 提交后四处全部删除，集合归 0（见 TC-043 ①） |
+| 预期 | **S1 前**：`JUDGE_TEXT_PASSTHROUGH` ⊇ B 类 4 条（`escalationStatement` / `ruleObligationStatement` / `sequenceStatement` / `seatRoleStatement`），条数 **≥ 4** 即算过下界（不比对不存在的基线）。**S2 后**：`JUDGE_TEXT_PASSTHROUGH` = **0**（不是 4；`spec §10.2` 原文「AST 轴：`JUDGE_TEXT_PASSTHROUGH` … **4**（B 类）→（S2）**0**」）。**两轴分离**（`spec §10.2` 标题「两条计数轴（分离，禁止混用）」）：结构轴 `JUDGE_HOLDS_TEXT` 在 S2 后为 **4**，S3 后为 **3**（8 条持 `text` 的 judge − B 类 4 − C 类 1 = A 类 3；A 类要到 S4 才删 `args.text`），S4 后为 **0**（`spec §10.2` 原文「**8** →（S2）4 →（S3）**3** →（S4）0」） |
+| 判据 | **S1 前**：4 条里漏一条 → 红；集合为空 → 判据失能红；**不得**以「与不存在的基线不符」判红或判绿。**S2 后**：AST 轴 ≠ 0 → 红（本条要抓的正是「S2 做完了却还停在 4」）。**禁止两轴混用**：用结构轴 4 去判 AST 轴 → 红（`spec §10.2`）；两轴取值互相代入 → 红。**逐条可核（S1 前状态，基线提交 `54b4f0e1`）**：`escalationStatement` / `ruleObligationStatement` / `sequenceStatement` / `seatRoleStatement` 的 `judge` 均含 `String(a.text ?? '')` 或 `const t = String(a.text ?? '')`；S2 提交后四处全部删除，集合归 0（见 TC-043 ①） |
 
 ### TC-039 边界｜AST 口径与正则退路 `\ba\.text\b` 口径一致
 
@@ -519,11 +519,11 @@
 
 | 要素 | 内容 |
 |---|---|
-| 覆盖 | R6（PRD:226 S-2、PRD:341 Q-6）；**`accepts` 不进豁免表**（`spec:60` 把 `accepts` 定为算子声明面，48 条必填）｜产物层 + 退出码层 |
+| 覆盖 | R6（PRD:226 S-2、PRD:341 Q-6）；**`accepts` 不进豁免表**（`spec §6.1` 把 `accepts` 定为算子声明面，48 条必填）｜产物层 + 退出码层 |
 | 前置 | P-3；D-2（8 条当前**全无**到期日，故本用例实现前必红） |
 | 步骤 | 跑 `check-waivers.mjs`（S-2 挂在它做同源校验），读 `statement` 相关 finding；再对 48 条 L1 算子核 `accepts` 声明面 |
 | 预期 | ① 8 条各报一条「`statement` 缺 `owner` / `expiresAt`」——**只这两项**，`accepts` 不是豁免字段、不进豁免表；② 48 条 L1 算子的 `accepts` 由算子自身声明，缺失时归 `INPUT_CONTRACT_UNRESOLVED`（陌生码 0 个） |
-| 判据 | ① 8 条一条都不报 → 红（PRD:226 明写「当前 8 条全红（都没到期日）」）；把 `accepts` 当成 S-2 的第三项、要求写进豁免表 → 红（`spec:60` 已把 `accepts` 划到声明面，不进豁免表）；② 为「缺 `accepts`」新造字段或新造码（如 `ACCEPTS_MISSING`）→ 红（归 `INPUT_CONTRACT_UNRESOLVED`，**不新增字段、不新增码**）。**判别点**：本条与 TC-037 互补——豁免表只该承载「已知放行的 finding」，不该承载「算子该有的声明」 |
+| 判据 | ① 8 条一条都不报 → 红（PRD:226 明写「当前 8 条全红（都没到期日）」）；把 `accepts` 当成 S-2 的第三项、要求写进豁免表 → 红（`spec §6.1` 已把 `accepts` 划到声明面，不进豁免表）；② 为「缺 `accepts`」新造字段或新造码（如 `ACCEPTS_MISSING`）→ 红（归 `INPUT_CONTRACT_UNRESOLVED`，**不新增字段、不新增码**）。**判别点**：本条与 TC-037 互补——豁免表只该承载「已知放行的 finding」，不该承载「算子该有的声明」 |
 
 ### TC-041 负例｜门 3 不再排除 `statement`（S-3）
 
@@ -552,7 +552,7 @@
 | 覆盖 | R6（PRD:233、PRD:243 S2、PRD:252 G-3 的宿主问题）｜产物层 + 计数层 |
 | 前置 | P-3；P-5；D-2；D-3（整句直通 8） |
 | 步骤 | S2 批落地后：① 断言 4 条**仍是** `kind: 'judge'` 且 `group: 'judge'`，`args` 无 `text`、无 `render`、`sayBy` 指向已登记 text 算子；② 断言 4 条新增 text 出句算子（`statementText*`）：`carries: 'logic'`、`judgedBy` 指向对应 judge、`textReason: 'logic-carrier'`、无 `primitive`、`required` 为空；③ 跑 `system-selfcheck.mjs --table statement-passthrough` 与 `check-statement.mjs --report`；④ **查注册时点**：`check-statement` 自 S2 起已注册进 `check-all` 且以 `--report` 运行 |
-| 预期 | ① 4 条 `kind === 'judge'`、`args` 无 `text`、无 `render`、`sayBy` 可解析；② 4 条出句算子字段齐、`judgedBy` 所指 id 都是 judge；③ 打印行 `整句直通 4`；`statement passthrough 0 holds 4 incomplete 0`；④ `check-all.mjs` 中能找到 `check-statement` 的 `runCheck` 行，且该行参数含 `--report`（`spec:216` 原文「除 §6.5 的 `check-statement` 在 S2 即注册（`--report`）外……」，即 **S2 起注册、S4 转阻断**） |
+| 预期 | ① 4 条 `kind === 'judge'`、`args` 无 `text`、无 `render`、`sayBy` 可解析；② 4 条出句算子字段齐、`judgedBy` 所指 id 都是 judge；③ 打印行 `整句直通 4`；`statement passthrough 0 holds 4 incomplete 0`；④ `check-all.mjs` 中能找到 `check-statement` 的 `runCheck` 行，且该行参数含 `--report`（`spec §12.2` 原文「除 §6.5 的 `check-statement` 在 S2 即注册（`--report`）外……」，即 **S2 起注册、S4 转阻断**） |
 | 判据 | ① 4 条 `kind` 被改成 `text`（旧方案② 残留）→ 红；`judge` 被删成空壳 → 红（与方案① 冲突，见 PRD §4.6.3）；② 出句算子缺 `judgedBy` / `textReason` → 红；③ 整句直通仍为 8 → 红；`incomplete ≠ 0` → 红（`statementText*` 的 `judgedBy` 指错即无宿主门）；④ **S2 起 `check-all` 里找不到 `check-statement` 行 → 红**（U-1 裁决①：S2 即注册，不得等到 P4）；该行缺 `--report`（S2 就直接阻断）→ 红（会让 S1/S2 期间「允许红」失效）；S4 后仍带 `--report` → 红（应收口为阻断）；**产物 hash 非零 diff → 红**（须过 TC-050） |
 
 ### TC-044 正例｜C 类 1 条改走 `evalCond`：`OPERATORS[` 在 `judge` 内 = 0，整句直通 4 → 3
@@ -661,15 +661,15 @@
 | Q-02 | PRD:253、PRD:367「`排版兜底 23` 尚未定性……先定性再定目标」 | 指标已出现在 `output/registry/system-selfcheck.json:131` 且被 `statement-passthrough` 行打印，但没有判据与目标值 | **待确认**：P2 定性后再补用例；在此之前不得把 23 写进任何 exit 判据（G-2） |
 | Q-03 | PRD:123 只定义「声明与实际值不符 → `INPUT_TYPE_MISMATCH`」 | **未定义**「值不存在（`undefined` / `null`）」算不符还是另一种 finding | **待确认**：TC-005 只记录口径缺口，不判绿 |
 | Q-04 | PRD:227 S-3 只点 `system-selfcheck.mjs:51` 的 filter | `operator-audit.mjs:73` 有第二处等价排除（D-14），PRD 未点 | **待确认**：建议 spec 明写两处都要删。TC-041 按「两处都删」判，若 spec 只删一处则本用例会红 |
-| Q-05 | PRD:125 基线是「处数/文件数」二元组，判据句只写「不超基线」 | 「超」是比两轴还是只比处数未写 | **已裁决（闭环）**：用户裁决**两轴分别判**——处数 +1 红、文件数 +1 也红，两者分别断言（TC-020 已按此改写为负例，两轴各自独立判）；`spec:91` 的四项逐项比对亦支持此口径。本条不再待确认 |
+| Q-05 | PRD:125 基线是「处数/文件数」二元组，判据句只写「不超基线」 | 「超」是比两轴还是只比处数未写 | **已裁决（闭环）**：用户裁决**两轴分别判**——处数 +1 红、文件数 +1 也红，两者分别断言（TC-020 已按此改写为负例，两轴各自独立判）；`spec §6.3` 的四项逐项比对亦支持此口径。本条不再待确认 |
 | Q-06 | PRD:197 点名「把 `unknown` 改名叫 `Json`」是反模式 | 但 R3 的三条计数都是字面量匹配，别名/`type Json = unknown` 一句话即绕过；PRD 未给别名判据与 finding code | **待确认**（TC-022）：若不加，`--zero` 存在系统性假绿 |
 | Q-07 | PRD:51-54 基线表只有 `models` / `infra` 两目录；PRD:125 与 PRD:279 的终态要 `models` / `infra` / `builders` 三目录 | `builders/` 在迁移期无基线数字 | **待确认**（TC-023、TC-024）：`--baseline` 不得含 builders，`--zero` 必须含 |
 | Q-08 | PRD:229 S-5「当前 8 条（自述口径）；AST 口径基线在 S1 出」 | 8 是自述口径下的数；AST 口径（`judge` 读 `a.text`）的真实条数 PRD 只给了 B 类 4 条为命中，A 类 3 条的 `judge` 是否读 `a.text` 未明说。本席核对源码：A 类 3 条的 `judge` 均**不**读 `a.text`（`permissionTier` `operators.ts:588` 用 `a.tools`；`banStatement` `:636` 用 `a.forbid`；`ruleTriggerStatement` `:707-709` 用 `a.trigger` 与 `v`），C 类 `globalRuleStatement` 的 `judge` 也不读 `a.text`（`:667-683` 只读 `a.checksJson` 与 `input`） | **待确认**：AST 口径应为 4，而非 8；S5 与 S2 的「整句直通 8 → 4」两个数不一致，需 spec 统一（TC-038 按「≥ B 类 4 条」判，不锁死 8） |
 | Q-09 | PRD 全文未写 B 类降级后的门 1 / 门 4 / 门 5 分母 | 早期按「`l1.length` 从 48 降到 44」推算 | **已裁决（闭环）**：方案① 下 B 类保留 `kind:'judge'`，分母 **48/192/48 不变**；PRD §9 已写死，`44/176` 属旧方案残留并废弃。TC-048、TC-051 已按此改写 |
 | Q-10 | PRD:4 定稿前出口要求「§6.1『基线档』命令可跑且数字与 §2.3 一致」 | 但 §6.2 基线档第一条命令 `node scripts/common/checks/check-input-contract.mjs` 是 P1+ 才建的新脚本（PRD:146、P-4），且 §4.5 纪律 3 要求「规范、检测、夹具、豁免收敛一起过 `npm run check`」 | **待确认**：定稿前是否允许该脚本先以「只读数、只报数」形态存在；本席不代裁。当前按「定稿前该命令必须可跑」写准入（TC-009） |
-| Q-11 | PRD:295-301 的六条验收全部指向新 finding 码 | **9 个**新码未登记进 `exitCodes.ts`（P-10，`exitCodes.ts:35-37` 原文止于 `'UNATTRIBUTED_SENTENCE'`）；PRD 未列登记要求 | **已由 spec 承接（码数升级）**：`spec:141` 把「`exitCodes.ts` 登记 **9 码**」写为 M1 出口，`spec:118` 列全 9 码。本文件 P-10 与 TC-028 已同步为 9 码；PRD 侧仍未写登记要求，故本条保留登记，不再要求「5 码」口径 |
+| Q-11 | PRD:295-301 的六条验收全部指向新 finding 码 | **9 个**新码未登记进 `exitCodes.ts`（P-10，`exitCodes.ts:35-37` 原文止于 `'UNATTRIBUTED_SENTENCE'`）；PRD 未列登记要求 | **已由 spec 承接（码数升级）**：`spec §7.3` 把「`exitCodes.ts` 登记 **9 码**」写为 M1 出口，`spec §6.7` 列全 9 码。本文件 P-10 与 TC-028 已同步为 9 码；PRD 侧仍未写登记要求，故本条保留登记，不再要求「5 码」口径 |
 | Q-12 | PRD:307 基线档命令的注释「`# 未解析 0；分母 = 枚举点数`」 vs PRD:146 判红口径「**未解析点数 > 0 即红**」 vs PRD:4 出口分层 | 三处表述互不统一：①`PRD:146` 让门在任何阶段都按 `> 0` 判红；②`PRD:307` 的注释把「未解析 0」写成基线档的期望；③`PRD:4` 的定稿前出口只要求「基线档命令可跑且数字与 §2.3 一致」，不要求该门绿。若照 ② 读，定稿前就得先把未解析清到 0，等于把施工出口提前 | **待确认（要求 PRD 侧统一）**：`PRD` §6.2 基线档注释「未解析 0」与 §4.1（`PRD:146`）的判红表述需 PRD 侧统一。本席按两层口径写 TC-009 以求不矛盾——**门永远按 `> 0` 判红（第 1 层）；定稿前出口只核对门输出的数字、不要求门绿（第 2 层）**。若 PRD 定稿改为「基线档要求 0」，TC-009 的第 2 层分支须改回判红 |
-| Q-13 | PRD:123 只定义 `INPUT_TYPE_MISMATCH`；R2 只定义 `INPUT_CONTRACT_UNRESOLVED` | 「算子缺 `accepts` 声明」这一错因该归哪个码，PRD 未写 | **已裁决（闭环）**：归 `INPUT_CONTRACT_UNRESOLVED`，**不新增字段、不新增码**；`accepts` 是 48 条 L1 的**算子声明必填**，不进豁免表（`spec:60`）。TC-007 与 TC-040 已按此改写；`ACCEPTS_DOMAIN_MISMATCH` 是另一码（声明与 `domain` 映射不符，`spec:62`），不用于「缺声明」 |
+| Q-13 | PRD:123 只定义 `INPUT_TYPE_MISMATCH`；R2 只定义 `INPUT_CONTRACT_UNRESOLVED` | 「算子缺 `accepts` 声明」这一错因该归哪个码，PRD 未写 | **已裁决（闭环）**：归 `INPUT_CONTRACT_UNRESOLVED`，**不新增字段、不新增码**；`accepts` 是 48 条 L1 的**算子声明必填**，不进豁免表（`spec §6.1`）。TC-007 与 TC-040 已按此改写；`ACCEPTS_DOMAIN_MISMATCH` 是另一码（声明与 `domain` 映射不符，`spec §6.1`），不用于「缺声明」 |
 | Q-14 | PRD:262 的反向夹具「人为造 1 条 red verdict / `empty=1` → 退出码非 0」 | 部分脚本**无法注入**：`check-waivers.mjs` 的 `main()` 写死 `loadWaivers(REPO)`（`check-waivers.mjs:81`，无 `--root` 解析）；`operator-audit.mjs:10` 静态 `import { OPERATORS }`；`check-skill-single-source.mjs:99` 固定 `loadSkillFiles(REPO)` | **部分已闭环**：①`operator-audit` 侧由 **M0 落地（`main()` 支持注入算子表）** 解决 → TC-035 已改为「M0 后必须实跑」，不再记不可执行；②`system-selfcheck` 的 `--root` 本就能换豁免（`loadWaivers(root)`），TC-036 走可执行路径；③仍待改造：`check-waivers`（无 `--root`）与 `check-skill-single-source`（无 `--root`）→ TC-031 / TC-032 / TC-037 / TC-027 记「需脚本改造，当前不可执行」，不得记通过 |
 | Q-15 | PRD:156「写不出 finding code 的要求视为软要求，删掉」 | 「某句要求有没有对应码」目前只有人工阅读一种判法，**没有机检载体**，因此 TC-029 原版判据不可机判 | **待确认**：TC-029 已补载体前置（规范内「句 ↔ 码」对照表，或在 `check-skill-single-source.mjs` 加逐句找码项）；两者皆无则记「判据缺载体」 |
 
@@ -775,15 +775,15 @@
 
 | # | 裁决落字 | 本席处置 | 落点 |
 |---|---|---|---|
-| 1 | TC-001 谓词加 `!compose`，分母写 **48**，不是 52 | **改**：谓词写死 `kind === 'judge' && group === 'judge' && !compose`；分母 48 并给出算式 76 = 48 + 4 + 24；判据新增两种误判的区分（打 52 = 漏 `!compose`；打 48 但全缺 = `accepts` 写成可选）。锚 `spec:60` | TC-001 |
-| 2 | TC-028 检索码数 5 → **9** | **改**：步骤逐个列出 9 码（含 `ACCEPTS_DOMAIN_MISMATCH` / `TYPE_BOUNDARY_OVER_BASELINE` / `JUDGE_HOLDS_TEXT` / `VOCAB_NO_ANCHOR`）；判据加「漏检一个即红，不许只报『5 码全过』」。锚 `spec:118`；连带把 P-10 与 Q-11 同步为 9 码 | TC-028、P-10、Q-11 |
-| 3 | TC-009 分母改 **255 / 19 文件**（源模型），快照 394 / 18 单列不计入；并断言首行逐类 | **改**：分母改 `points 338 = 29 + 255 + 54`；agent 分母 255/19；`_baseline.json` 394/18 单列；判据加「agent 打成 649 或把 394 计入（得 987）→ 红；快照未单列 → 红」；首行按 `spec:78` 逐类断言。连带把 D-8 改写为「源 255/19 + 快照 394/18，两段相加即 PRD:56 的 649/37」 | TC-009、D-8 |
-| 4 | TC-017 `rows` 三列定为 `{ point, source, declaredType }` | **改**：按 `spec:79` 写死三键与取值域（`point ∈ {rule,agent,testcase}`；`source = '<path>#<field|of|input>'`；`declaredType = <AcceptForm|null>`）；判据加「第四键 / 改名 / `source` 无 `#` → 红」 | TC-017 |
+| 1 | TC-001 谓词加 `!compose`，分母写 **48**，不是 52 | **改**：谓词写死 `kind === 'judge' && group === 'judge' && !compose`；分母 48 并给出算式 76 = 48 + 4 + 24；判据新增两种误判的区分（打 52 = 漏 `!compose`；打 48 但全缺 = `accepts` 写成可选）。锚 `spec §6.1` | TC-001 |
+| 2 | TC-028 检索码数 5 → **9** | **改**：步骤逐个列出 9 码（含 `ACCEPTS_DOMAIN_MISMATCH` / `TYPE_BOUNDARY_OVER_BASELINE` / `JUDGE_HOLDS_TEXT` / `VOCAB_NO_ANCHOR`）；判据加「漏检一个即红，不许只报『5 码全过』」。锚 `spec §6.7`；连带把 P-10 与 Q-11 同步为 9 码 | TC-028、P-10、Q-11 |
+| 3 | TC-009 分母改 **255 / 19 文件**（源模型），快照 394 / 18 单列不计入；并断言首行逐类 | **改**：分母改 `points 338 = 29 + 255 + 54`；agent 分母 255/19；`_baseline.json` 394/18 单列；判据加「agent 打成 649 或把 394 计入（得 987）→ 红；快照未单列 → 红」；首行按 `spec §6.2` 逐类断言。连带把 D-8 改写为「源 255/19 + 快照 394/18，两段相加即 PRD:56 的 649/37」 | TC-009、D-8 |
+| 4 | TC-017 `rows` 三列定为 `{ point, source, declaredType }` | **改**：按 `spec §6.2` 写死三键与取值域（`point ∈ {rule,agent,testcase}`；`source = '<path>#<field|of|input>'`；`declaredType = <AcceptForm|null>`）；判据加「第四键 / 改名 / `source` 无 `#` → 红」 | TC-017 |
 | 5 | TC-020 比对轴拆开：处数 +1 红、文件数 +1 也红，分别断言 | **改**：由「边界（待确认）」改为**负例**，三跑（只增处数 / 只增文件数 / 对照），两轴各判各的数；并写明「不得只看 `n/f` 整体是否变化」以防互换。连带 Q-05 由「待确认」改为**已裁决闭环**。注：本条改判负例后配比为 正 14 / 负 25 / 边 12 | TC-020、Q-05、§7 第 10 行 |
 | 6 | TC-035 前置改 M0 已落地（`operator-audit.main()` 支持注入），不再「不可执行」 | **改**：前置写「M0 已落地」；步骤用 M0 注入入口跑 `--ops <fixture>`；判据删去「未改造记不可执行」，改为「M0 后必须实跑，不得以脚本改造为由跳过」。连带 Q-14 记为**部分闭环**（operator-audit 侧已解） | TC-035、Q-14、§8.7 第 3 行 |
-| 7 | TC-038 S2 窗口：S2 后结构轴 `JUDGE_HOLDS_TEXT` 应为 0（不是 4），S1 前只判下界 ≥4 | **改**：S1 前只判下界 ≥4；**S2 后 AST 轴 `JUDGE_TEXT_PASSTHROUGH` = 0**；并把 `spec:195` 的**结构轴**三点（8 →（S2）4 →（S3）**3** →（S4）0）**并列写清、明令两轴分离**（`spec:189`）。**口径声明**：裁决原文称「结构轴应为 0」，而 `spec:194`/`spec:195` 显示「S2 后为 0」的是 **AST 轴**、结构轴 S2 后为 4；因 TC-038 测的正是 AST 轴（标题即 `judge` 读 `a.text`），本席采纳裁决的**数值**（S2 后 = 0）并落在 AST 轴，同时保留结构轴的真值 4 以免两轴混用。若裁决原意是「结构轴 S2 后也应为 0」，需 spec:195 一并改，本席不代改 spec。**补丁复核（第 5 轮）**：结构轴 S3 值由 `0` 更正为 **`3`**（8 − B 类 4 − C 类 1 = A 类 3；A 类到 S4 才删 `args.text`），`spec:195` 已同步为 `8 →（S2）4 →（S3）3 →（S4）0`，本文件 TC-038 已跟随 | TC-038 |
-| 8 | TC-040：`accepts` 不进豁免表，改为算子声明必填；缺失归 `INPUT_CONTRACT_UNRESOLVED`，不新增字段、不新增码 | **改**：S-2 只核 `owner` / `expiresAt` **两项**；`accepts` 由 48 条 L1 算子自身声明（`spec:60`）；缺失归 `INPUT_CONTRACT_UNRESOLVED`；判据加「为缺 `accepts` 新造字段或新造码（如 `ACCEPTS_MISSING`）→ 红」。连带 Q-13 改为已闭环 | TC-040、Q-13 |
-| 9 | TC-043：S2 起 `check-statement` 即注册进 `check-all` 并以 `--report` 运行，S4 转阻断（U-1 裁决①） | **改**：加步骤④「查注册时点」；预期写「S2 起能找到 `runCheck` 行且参数含 `--report`」；判据三分：S2 起缺失 → 红、S2 就阻断（无 `--report`）→ 红、S4 后仍带 `--report` → 红。锚 `spec:216`。连带 TC-046 判据加注「S1 不注册的唯一例外是 `check-statement` 自 S2 起 `--report`」 | TC-043、TC-046 |
+| 7 | TC-038 S2 窗口：S2 后结构轴 `JUDGE_HOLDS_TEXT` 应为 0（不是 4），S1 前只判下界 ≥4 | **改**：S1 前只判下界 ≥4；**S2 后 AST 轴 `JUDGE_TEXT_PASSTHROUGH` = 0**；并把 `spec §10.2` 的**结构轴**三点（8 →（S2）4 →（S3）**3** →（S4）0）**并列写清、明令两轴分离**（`spec §10.2`）。**口径声明**：裁决原文称「结构轴应为 0」，而 `spec §10.2`/`spec §10.2` 显示「S2 后为 0」的是 **AST 轴**、结构轴 S2 后为 4；因 TC-038 测的正是 AST 轴（标题即 `judge` 读 `a.text`），本席采纳裁决的**数值**（S2 后 = 0）并落在 AST 轴，同时保留结构轴的真值 4 以免两轴混用。若裁决原意是「结构轴 S2 后也应为 0」，需 spec §10.2 一并改，本席不代改 spec。**补丁复核（第 5 轮）**：结构轴 S3 值由 `0` 更正为 **`3`**（8 − B 类 4 − C 类 1 = A 类 3；A 类到 S4 才删 `args.text`），`spec §10.2` 已同步为 `8 →（S2）4 →（S3）3 →（S4）0`，本文件 TC-038 已跟随 | TC-038 |
+| 8 | TC-040：`accepts` 不进豁免表，改为算子声明必填；缺失归 `INPUT_CONTRACT_UNRESOLVED`，不新增字段、不新增码 | **改**：S-2 只核 `owner` / `expiresAt` **两项**；`accepts` 由 48 条 L1 算子自身声明（`spec §6.1`）；缺失归 `INPUT_CONTRACT_UNRESOLVED`；判据加「为缺 `accepts` 新造字段或新造码（如 `ACCEPTS_MISSING`）→ 红」。连带 Q-13 改为已闭环 | TC-040、Q-13 |
+| 9 | TC-043：S2 起 `check-statement` 即注册进 `check-all` 并以 `--report` 运行，S4 转阻断（U-1 裁决①） | **改**：加步骤④「查注册时点」；预期写「S2 起能找到 `runCheck` 行且参数含 `--report`」；判据三分：S2 起缺失 → 红、S2 就阻断（无 `--report`）→ 红、S4 后仍带 `--report` → 红。锚 `spec §12.2`。连带 TC-046 判据加注「S1 不注册的唯一例外是 `check-statement` 自 S2 起 `--report`」 | TC-043、TC-046 |
 
 ## 9 给开发的建议
 
@@ -805,56 +805,56 @@
 
 | # | 建议（要求 spec 落笔） | 触发用例 | spec 落点 | 依据锚（原文子串） | 为什么让用例无法判定 |
 |---|---|---|---|---|---|
-| P0-01 | `INPUT_TYPE_MISMATCH` 的 `<point>` 段二选一写死：**A** 保留 `schema` / `walk` 两值枚举，另加 `file` / `line` 两个键承载落点；**B** 直接把 point 写成 `schema.ts:212` / `walk.ts:160`。同时补 agent 侧 `<field>` 的取值规则（`of` 的点分路径取哪一段） | TC-002、TC-003、TC-007 | `spec:74` | `spec:74`「错误码：`INPUT_TYPE_MISMATCH:<point>:<field>`，`point` 只许 `schema` / `walk` 两值（TC-002/003/004）」；本文件 TC-002 判据「捕获到的 finding 文本以 `INPUT_TYPE_MISMATCH:schema.ts:212:` 开头且含 `score`」；TC-003 预期「finding 以 `INPUT_TYPE_MISMATCH:walk.ts:160:` 开头」 | spec 只许两值 → 正确实现输出 `INPUT_TYPE_MISMATCH:schema:score`（三段），用例按 `schema.ts:212:`（四段）判前缀 → 正确实现被判红；若按用例实现，又违 `spec:74`。且 TC-003 的「含字段名」在 spec 里没有 `<field>` 的取法，**没有任何一个值能同时满足两处** |
-| P0-02 | 写死 agent `of` 的分母口径：**分母只数源模型（255 / 19 文件）**，`_baseline.json` 不进分母但在输出里单列一项快照数（394 / 18）；并把 TC-009 的分母断言改为读 spec 的这个数（或要求门「分母 + 快照」两数同打印） | TC-009 | `spec:82`、`spec:197` | `spec:82`「agent 模型 `"of":`（`data/docgen/models/agents/jsons/**/*.json`，**排除** `_baseline.json` 快照）」；`spec:197`「约 255 处 agent `of`（源，不含 `_baseline.json`）」；本文件 TC-009 预期「`d > 0`（= 29 + 649 + 54 = 732…）」 | 同一仓库同一词：复跑 Grep `"of":` 于 `data/docgen/models/agents/jsons`（glob `*.json`）→ 输出首行「Found 649 total occurrences across 37 files」；Glob `_baseline.json` → 18 个文件，其内 `of` 合计 394 处（`speaker` 10 / `senior-sdet` 23 / `reviewer-audit` 28 / `respondent-architect` 16 / `detective-observer` 20 …）→ 649 − 394 = **255 / 19 文件**。按 spec 实现分母是 255，按用例断言是 649，**差 394**，用例必红且根因不是实现 |
-| P0-03 | `check-type-boundary` 的首行改为两档两形：`--baseline` 四段不含 `builders`（并注明「缺席是明示」）；`--zero` 六段含 `builders <n>/<f>` | TC-023（并波及 TC-024） | `spec:97`、`spec:96` | `spec:97`「首行：`type-boundary models <n>/<f> infra <n>/<f> record <n>/<f> as <n>/<f>`」；`spec:96`「`--zero`：三项均为 0，否则 exit 1」；本文件 TC-023 预期「打印 `models 0`、`infra 0`、`builders 0`（三类计数 × 三目录全 0）」 | spec 的首行是**唯一固定串**且不含 `builders`，两档共用 → 按 spec 实现，`--zero` 永远不会打印 `builders`，TC-023 的「漏 `builders` → 红」对**正确实现**成立，等于该用例恒红 |
+| P0-01 | `INPUT_TYPE_MISMATCH` 的 `<point>` 段二选一写死：**A** 保留 `schema` / `walk` 两值枚举，另加 `file` / `line` 两个键承载落点；**B** 直接把 point 写成 `schema.ts:212` / `walk.ts:160`。同时补 agent 侧 `<field>` 的取值规则（`of` 的点分路径取哪一段） | TC-002、TC-003、TC-007 | 改签前 `spec:68`（该句已被稳定标识口径替换） | 「错误码：`INPUT_TYPE_MISMATCH:<point>:<field>`，`point` 只许 `schema` / `walk` 两值（TC-002/003/004）」；本文件 TC-002 判据「捕获到的 finding 文本以 `INPUT_TYPE_MISMATCH:schema.ts:212:` 开头且含 `score`」；TC-003 预期「finding 以 `INPUT_TYPE_MISMATCH:walk.ts:160:` 开头」 | spec 只许两值 → 正确实现输出 `INPUT_TYPE_MISMATCH:schema:score`（三段），用例按 `schema.ts:212:`（四段）判前缀 → 正确实现被判红；若按用例实现，又违改签前的 `spec:68`。且 TC-003 的「含字段名」在 spec 里没有 `<field>` 的取法，**没有任何一个值能同时满足两处**（2026-12-03 二次改签：采纳「稳定校验点标识」方案，`<point>` = `schema.evalCond` / `walk.visit`，见 §9.6.1 第 1 行闭合记录） |
+| P0-02 | 写死 agent `of` 的分母口径：**分母只数源模型（255 / 19 文件）**，`_baseline.json` 不进分母但在输出里单列一项快照数（394 / 18）；并把 TC-009 的分母断言改为读 spec 的这个数（或要求门「分母 + 快照」两数同打印） | TC-009 | `spec §6.2`、`spec §6.2` | `spec §6.2`「agent 模型 `"of":`（`data/docgen/models/agents/jsons/**/*.json`，**排除** `_baseline.json` 快照）」；`spec §6.2`「约 255 处 agent `of`（源，不含 `_baseline.json`）」；本文件 TC-009 预期「`d > 0`（= 29 + 649 + 54 = 732…）」 | 同一仓库同一词：复跑 Grep `"of":` 于 `data/docgen/models/agents/jsons`（glob `*.json`）→ 输出首行「Found 649 total occurrences across 37 files」；Glob `_baseline.json` → 18 个文件，其内 `of` 合计 394 处（`speaker` 10 / `senior-sdet` 23 / `reviewer-audit` 28 / `respondent-architect` 16 / `detective-observer` 20 …）→ 649 − 394 = **255 / 19 文件**。按 spec 实现分母是 255，按用例断言是 649，**差 394**，用例必红且根因不是实现 |
+| P0-03 | `check-type-boundary` 的首行改为两档两形：`--baseline` 四段不含 `builders`（并注明「缺席是明示」）；`--zero` 六段含 `builders <n>/<f>` | TC-023（并波及 TC-024） | `spec §6.3`、`spec §6.3` | `spec §6.3`「首行：`type-boundary models <n>/<f> infra <n>/<f> record <n>/<f> as <n>/<f>`」；`spec §6.3`「`--zero`：三项均为 0，否则 exit 1」；本文件 TC-023 预期「打印 `models 0`、`infra 0`、`builders 0`（三类计数 × 三目录全 0）」 | spec 的首行是**唯一固定串**且不含 `builders`，两档共用 → 按 spec 实现，`--zero` 永远不会打印 `builders`，TC-023 的「漏 `builders` → 红」对**正确实现**成立，等于该用例恒红 |
 
 ### 9.2 P1 十二条（用例拿不到唯一判定，或 spec 漏承接）
 
 | # | 建议（要求 spec 落笔） | 触发用例 | spec 落点 | 依据锚（原文子串） | 后果与改法 |
 |---|---|---|---|---|---|
-| P1-01 | 写清 `ValueBase` 与 `Accepts` 的关系：**保留 `ValueBase` 作为 `Accepts` 的别名**（或明确删除），并写「`ValueBase` 的定义点在 `src/docgen` 内恰为 1 处」 | TC-001、TC-026 | `spec:193`、`spec:63` | `spec:193`「单一来源：`ValueBase` / `Accepts` 只在 `operators.ts` 定义」；`spec:63` 只给出 `export type Accepts = …`，全文未提是否保留 `ValueBase`；TC-001 预期「`ValueBase` 定义行恰好 1 处」 | spec 一句里并列两个名字，正文却只定义 `Accepts`。若实现只落 `Accepts`，TC-001 的「`ValueBase` 恰好 1 处」实测为 0 → 红；若两个都落，又像两份词表。**改法**：二选一写死，并让 TC-001 的 Grep 目标与之一致 |
-| P1-02 | 补第三种失败面 `null`：或明确「`null` 归入 `undefined` 一支（同码同 field）」，或让 `INPUT_TYPE_MISMATCH` 带 `reason` 区分 `missing` / `null` / `type` | TC-005 | `spec:140` | `spec:140`「①值为 `undefined`（字段不存在）→ 报 `INPUT_TYPE_MISMATCH`，不再静默 `false`；②数组内混型 → 报；③`NaN` → 报；④`record` 收到数组 → 报」——四种失败面里**没有 `null`**；TC-005 判据「若三次全报 `INPUT_TYPE_MISMATCH` 且 `<field>` 段完全一致 → 判『口径未定』…挂 Q-03」 | spec 只覆盖 undefined，`null` 必然落进 ①的同码同 field → TC-005 的三次执行**必然**触发「口径未定」分支，永远拿不到过/红。**改法**：spec 增加 `null` 一支并给可区分形态（如 `reason` 键），TC-005 随之改为二值判据 |
-| P1-03 | 写明「finding 由谁聚合、哪个进程 exit 1」：是检查脚本捕获后 exit 1，还是只做库内抛出（则单测断言 thrown code 而不数进程码） | TC-002、TC-003 | `spec:139` | `spec:139`「不匹配 → 抛 `InputTypeError`…由调用方转成 finding 并终止该 rule/席的判定」；TC-002 预期「进程退出码 1」；TC-003 预期「退出码 1」 | 「调用方」是 `evalCond` / `visit` 这两个库函数，spec 未定义谁把 finding 变成进程退出码 → 用例的「退出码 1」半段对任何实现都可争。**改法**：把退出码断言绑到具名命令（如检查脚本），或改为断言 thrown 的 code 字符串 |
-| P1-04 | 给「testcase 不得自带 `inputSchema`」一个**已登记**的码（建议 `INPUT_CONTRACT_UNRESOLVED:<testcase>:<path>#inputSchema`；若要新码，须同步 §6.2 与 §16 D-2 的 5 码表） | TC-013 | `spec:84`、`spec:213` | `spec:213`「新 finding 码未登记 `exitCodes.ts:35-37` ｜ M1 批登记 **5 个码**」；`spec:84` 只定 `INPUT_CONTRACT_UNRESOLVED:<point>:<path>`；TC-013 预期「报『testcase 不得声明自有 inputSchema』类 finding；退出码 1」 | 「类 finding」不是码，而 R4 要求码集合封闭（5 码）。TC-013 的「有什么码」不可判，且一旦新立第 6 码，`spec:213` 的 5 码表当场失真。**改法**：明确复用未解析码或补第 6 码并同步计数 |
-| P1-05 | 给出三元组产物的 schema：`points: [{ source, field, type }]` 三键必填（或在首行后逐点打印三列） | TC-017 | `spec:84`、`spec:185` | `spec:84` 只定义首行与「未解析逐条 `INPUT_CONTRACT_UNRESOLVED:<point>:<path>`」；`spec:185`「并写 `output/registry/*.json` 供审计对账」（通配，无字段）；TC-017 步骤「读它写的产物 JSON…抽查 3 条 rule `field` 与 3 条 agent `of`」 | 三列（声明源 / 字段 / 类型）在 spec 里没有载体形状 → TC-017「任一键缺失或为空串 → 红」无从比对。**改法**：spec 写死键名与必填性，或写死逐点打印行格式 |
-| P1-06 | 首行补逐类分母与 `unresolved <n>/<denominator>` 形态，例如 `input-contract points rule <n> agent <n> testcase <n> total <T> unresolved <n>/<T>` | TC-009、TC-015 | `spec:84` | `spec:84`「输出：首行 `input-contract points <enumerated> / unresolved <n>`」（聚合两数，无逐类）；TC-009 判据「三类分母须**逐类打印**（29 / 649 / 54），只报总和 → 红」；TC-015 判据「门必须**另打**一行 `unresolved <n>/<denominator>`」 | 按 spec 首行实现 → 既无逐类、也无 `n/d` 斜杠形 → TC-009 与 TC-015 两条对**正确实现**都红。**改法**：首行按上式扩写，两用例断言随之对齐 |
-| P1-07 | 写死「超基线」比几轴：**两轴都比**（处数或文件数任一增长即红），或**只比处数、文件数只打印** | TC-020 | `spec:95` | `spec:95`「`--baseline`：读 `docs/reports/baseline/type-boundary.json`（基线：models 301/41…），任一项增长 → exit 1」；TC-020 判据「若门只比处数而静默忽略文件数 → 判『口径未定』」 | 「项」可读成 4 个指标，也可读成 4 个二元组 → TC-020（处数不变、文件数 41→42）在两种读法下结论相反。**改法**：spec 写死一轴或两轴，TC-020 改为二值判据 |
-| P1-08 | 加「别名链」判据（`type X = unknown`、指向 `unknown` 的索引签名）并给码登记；若决定不加，须在 spec 明写「接受该假绿」 | TC-022 | `spec:94` | `spec:94`「三类计数：`Record<string, unknown>`、`as unknown as`、裸 `unknown`；目录 `models/`、`infra/`、`builders/`」——仍是字面量匹配；TC-022 判据「`--zero` 变绿 → 红（这正是 PRD:197 点名的反模式）」 | spec 未承接别名 → 按 spec 实现，`type Json = unknown` 加 5 处改名后 `--zero` 必然变绿，TC-022 的期望（仍红）**必然不成立**。**改法**：补别名判据；或降级 TC-022 为「记录缺口」而不是判据 |
-| P1-09 | 写死陈旧清单的判据：**①** `check-waivers` 校验 `findings.json` 的 `run` 与本轮轮次/时间戳一致，不符 → 新码（或复用失能）；**②** 或规定该文件只由 `check-all` 写、门自检 `run` 缺失即失能 | TC-032 | `spec:153` | `spec:153`「写入方：每个产 finding 的门在**应用豁免之前**追加写；`check-all` 在开跑前删除该文件」——清空职责**只在 check-all**；TC-032 判据「第二轮必须红（清单陈旧 → 要么 `WAIVER_ORPHAN` 要么『清单时间戳/轮次不符』类 finding）」 | 直跑 `check-waivers` 时 spec 无 staleness 判据 → TC-032 会假绿；且用例写的「要么…要么…」本身不是可判定式。**改法**：spec 二选一写死，TC-032 收紧为**单一码**断言 |
-| P1-10 | 加一批「脚本可注入」批次（M0 或 M4），列明 4 个脚本的 `--root` / `loadX(root)` 改造与出口判据；把 **TC-032、TC-037 补进点名列表**；并写明「需写 `output/` 的用例走独立 worktree」 | TC-031、TC-032、TC-035、TC-037 | `spec:212`、`spec:130-134` | `spec:212`「`check-waivers` / `operator-audit` / `system-selfcheck` / `check-skill-single-source` 均无 `--root` 注入 ｜ 分别在 M 批改造（TC-031/035/036/027 已标「当前不可执行」）」；`spec:130-134` 的 M1/M2/M3 三批只有 `accepts` / `inputSchema` / 运行时守卫，**无 `--root` 批**；TC-032 前置「只能用 worktree 而非 `--root` 指向副本」 | spec 点名 031/035/036/027，**漏 032 与 037**；且「M 批」在 §7.3 里不存在对应的批与出口 → 四条用例的「可执行」前置在 spec 无落点，施工结束仍只能记「不可执行」，判据实际未验收。**改法**：补批 + 出口（如「`--root <tmp>` 跑出的数与主干一致」）+ 补点名 |
-| P1-11 | 写死 `--report` 与退出码的关系：`--report` **只**改「是否注册进 `check-all`」不动退出码；或 `--report` 恒 0、另设 `--check` 恒 1 | TC-046、TC-047 | `spec:110` | `spec:110`「首行：`statement passthrough <n> / incomplete <n>`；任一 > 0 → exit 1（S1 期以 `--report` 跑，不进 `check-all`）」；TC-046 预期「③ `npm run check` 退出码 0」；TC-047 预期「② 仍 exit 0，且独立脚本直跑时 exit 1」 | 「S1 以 `--report` 跑」到底影不影响退出码未写 → TC-046（允许红=不拦）与 TC-047（直跑必须 exit 1）在两种读法下**互斥**。**改法**：spec 明写开关语义，两用例把断言指向具名开关 |
-| P1-12 | **把 A-10 从「假设」提升为正文决议**，二选一：①采纳机检载体（规范内「句 ↔ 码」对照表，或 `check-skill-single-source` 加逐句找码项），并删除 A-10；②采纳 A-10 的人工口径，则 TC-029 必须降级为「记录型用例」，在 §5 台账标「不可判定」，**不得留在判据位置** | TC-029 | `spec:230` | `spec:230`「**A-10**：规范侧「句 ↔ 码」对照表未落地前，R4 的验收按「人工 + `check-skill-single-source.mjs`」记，不记机器绿」；TC-029 判据「① 无对照表也无机检项 → 判『判据缺载体』并挂 Q-15，**不得**以「人工阅读后记通过」代替」 | 这是全部 11 条假设里**唯一**直接让某条用例无法判定的一条：A-10 把「人工 + 单源门」定为验收口径，而 TC-029 明文禁止人工记通过 → A-10 成立时 TC-029 恒停在「缺载体」，既非过也非红。**改法**：见左（且 A-10 不能只活在假设段，必须进正文，否则施工方按假设段执行就与用例冲突） |
+| P1-01 | 写清 `ValueBase` 与 `Accepts` 的关系：**保留 `ValueBase` 作为 `Accepts` 的别名**（或明确删除），并写「`ValueBase` 的定义点在 `src/docgen` 内恰为 1 处」 | TC-001、TC-026 | `spec §13`、`spec §6.1` | `spec §13`「单一来源：`ValueBase`/`AcceptForm` 只在 `operators.ts`」（原文作 `AcceptForm`，本行讨论时称 `Accepts`）；`spec §6.1` 只给出 `export type Accepts = …`，全文未提是否保留 `ValueBase`；TC-001 预期「`ValueBase` 定义行恰好 1 处」 | spec 一句里并列两个名字，正文却只定义 `Accepts`。若实现只落 `Accepts`，TC-001 的「`ValueBase` 恰好 1 处」实测为 0 → 红；若两个都落，又像两份词表。**改法**：二选一写死，并让 TC-001 的 Grep 目标与之一致 |
+| P1-02 | 补第三种失败面 `null`：或明确「`null` 归入 `undefined` 一支（同码同 field）」，或让 `INPUT_TYPE_MISMATCH` 带 `reason` 区分 `missing` / `null` / `type` | TC-005 | `spec §8.3` | `spec §8.3`「①值为 `undefined`（字段不存在）→ 报 `INPUT_TYPE_MISMATCH`，不再静默 `false`；②数组内混型 → 报；③`NaN` → 报；④`record` 收到数组 → 报」——四种失败面里**没有 `null`**；TC-005 判据「若三次全报 `INPUT_TYPE_MISMATCH` 且 `<field>` 段完全一致 → 判『口径未定』…挂 Q-03」 | spec 只覆盖 undefined，`null` 必然落进 ①的同码同 field → TC-005 的三次执行**必然**触发「口径未定」分支，永远拿不到过/红。**改法**：spec 增加 `null` 一支并给可区分形态（如 `reason` 键），TC-005 随之改为二值判据 |
+| P1-03 | 写明「finding 由谁聚合、哪个进程 exit 1」：是检查脚本捕获后 exit 1，还是只做库内抛出（则单测断言 thrown code 而不数进程码） | TC-002、TC-003 | `spec §8.1` | `spec §8.1`「不匹配 → 抛 `InputTypeError`…由调用方转成 finding 并终止该 rule/席的判定」；TC-002 预期「进程退出码 1」；TC-003 预期「退出码 1」 | 「调用方」是 `evalCond` / `visit` 这两个库函数，spec 未定义谁把 finding 变成进程退出码 → 用例的「退出码 1」半段对任何实现都可争。**改法**：把退出码断言绑到具名命令（如检查脚本），或改为断言 thrown 的 code 字符串 |
+| P1-04 | 给「testcase 不得自带 `inputSchema`」一个**已登记**的码（建议 `INPUT_CONTRACT_UNRESOLVED:<testcase>:<path>#inputSchema`；若要新码，须同步 §6.2 与 §16 D-2 的 5 码表） | TC-013 | `spec §6.2`、`spec §7.3` | `spec §7.3`「新 finding 码未登记 `exitCodes.ts:35-37` ｜ M1 批登记 **5 个码**」；`spec §6.2` 只定 `INPUT_CONTRACT_UNRESOLVED:<point>:<path>`；TC-013 预期「报『testcase 不得声明自有 inputSchema』类 finding；退出码 1」 | 「类 finding」不是码，而 R4 要求码集合封闭（5 码）。TC-013 的「有什么码」不可判，且一旦新立第 6 码，`spec §7.3` 的 5 码表当场失真。**改法**：明确复用未解析码或补第 6 码并同步计数 |
+| P1-05 | 给出三元组产物的 schema：`points: [{ source, field, type }]` 三键必填（或在首行后逐点打印三列） | TC-017 | `spec §6.2`、`spec §6.2` | `spec §6.2` 只定义首行与「未解析逐条 `INPUT_CONTRACT_UNRESOLVED:<point>:<path>`」；`spec §6.2`「并写 `output/registry/*.json` 供审计对账」（通配，无字段）；TC-017 步骤「读它写的产物 JSON…抽查 3 条 rule `field` 与 3 条 agent `of`」 | 三列（声明源 / 字段 / 类型）在 spec 里没有载体形状 → TC-017「任一键缺失或为空串 → 红」无从比对。**改法**：spec 写死键名与必填性，或写死逐点打印行格式 |
+| P1-06 | 首行补逐类分母与 `unresolved <n>/<denominator>` 形态，例如 `input-contract points rule <n> agent <n> testcase <n> total <T> unresolved <n>/<T>` | TC-009、TC-015 | `spec §6.2` | `spec §6.2`「输出：首行 `input-contract points <enumerated> / unresolved <n>`」（聚合两数，无逐类）；TC-009 判据「三类分母须**逐类打印**（29 / 649 / 54），只报总和 → 红」；TC-015 判据「门必须**另打**一行 `unresolved <n>/<denominator>`」 | 按 spec 首行实现 → 既无逐类、也无 `n/d` 斜杠形 → TC-009 与 TC-015 两条对**正确实现**都红。**改法**：首行按上式扩写，两用例断言随之对齐 |
+| P1-07 | 写死「超基线」比几轴：**两轴都比**（处数或文件数任一增长即红），或**只比处数、文件数只打印** | TC-020 | `spec §6.3` | `spec §6.3`「`--baseline`：读 `docs/reports/baseline/type-boundary.json`（基线：models 301/41…），任一项增长 → exit 1」；TC-020 判据「若门只比处数而静默忽略文件数 → 判『口径未定』」 | 「项」可读成 4 个指标，也可读成 4 个二元组 → TC-020（处数不变、文件数 41→42）在两种读法下结论相反。**改法**：spec 写死一轴或两轴，TC-020 改为二值判据 |
+| P1-08 | 加「别名链」判据（`type X = unknown`、指向 `unknown` 的索引签名）并给码登记；若决定不加，须在 spec 明写「接受该假绿」 | TC-022 | `spec §6.3` | `spec §6.3`「三类计数：`Record<string, unknown>`、`as unknown as`、裸 `unknown`；目录 `models/`、`infra/`、`builders/`」——仍是字面量匹配；TC-022 判据「`--zero` 变绿 → 红（这正是 PRD:197 点名的反模式）」 | spec 未承接别名 → 按 spec 实现，`type Json = unknown` 加 5 处改名后 `--zero` 必然变绿，TC-022 的期望（仍红）**必然不成立**。**改法**：补别名判据；或降级 TC-022 为「记录缺口」而不是判据 |
+| P1-09 | 写死陈旧清单的判据：**①** `check-waivers` 校验 `findings.json` 的 `run` 与本轮轮次/时间戳一致，不符 → 新码（或复用失能）；**②** 或规定该文件只由 `check-all` 写、门自检 `run` 缺失即失能 | TC-032 | `spec §9.1` | `spec §9.1`「写入方：每个产 finding 的门在**应用豁免之前**追加写；`check-all` 在开跑前删除该文件」——清空职责**只在 check-all**；TC-032 判据「第二轮必须红（清单陈旧 → 要么 `WAIVER_ORPHAN` 要么『清单时间戳/轮次不符』类 finding）」 | 直跑 `check-waivers` 时 spec 无 staleness 判据 → TC-032 会假绿；且用例写的「要么…要么…」本身不是可判定式。**改法**：spec 二选一写死，TC-032 收紧为**单一码**断言 |
+| P1-10 | 加一批「脚本可注入」批次（M0 或 M4），列明 4 个脚本的 `--root` / `loadX(root)` 改造与出口判据；把 **TC-032、TC-037 补进点名列表**；并写明「需写 `output/` 的用例走独立 worktree」 | TC-031、TC-032、TC-035、TC-037 | `spec §6.4`、`spec §6.4` | `spec §6.4`「`check-waivers` / `operator-audit` / `system-selfcheck` / `check-skill-single-source` 均无 `--root` 注入 ｜ 分别在 M 批改造（TC-031/035/036/027 已标「当前不可执行」）」；`spec §6.4` 的 M1/M2/M3 三批只有 `accepts` / `inputSchema` / 运行时守卫，**无 `--root` 批**；TC-032 前置「只能用 worktree 而非 `--root` 指向副本」 | spec 点名 031/035/036/027，**漏 032 与 037**；且「M 批」在 §7.3 里不存在对应的批与出口 → 四条用例的「可执行」前置在 spec 无落点，施工结束仍只能记「不可执行」，判据实际未验收。**改法**：补批 + 出口（如「`--root <tmp>` 跑出的数与主干一致」）+ 补点名 |
+| P1-11 | 写死 `--report` 与退出码的关系：`--report` **只**改「是否注册进 `check-all`」不动退出码；或 `--report` 恒 0、另设 `--check` 恒 1 | TC-046、TC-047 | `spec §6.5` | `spec §6.5`「首行：`statement passthrough <n> / incomplete <n>`；任一 > 0 → exit 1（S1 期以 `--report` 跑，不进 `check-all`）」；TC-046 预期「③ `npm run check` 退出码 0」；TC-047 预期「② 仍 exit 0，且独立脚本直跑时 exit 1」 | 「S1 以 `--report` 跑」到底影不影响退出码未写 → TC-046（允许红=不拦）与 TC-047（直跑必须 exit 1）在两种读法下**互斥**。**改法**：spec 明写开关语义，两用例把断言指向具名开关 |
+| P1-12 | **把 A-10 从「假设」提升为正文决议**，二选一：①采纳机检载体（规范内「句 ↔ 码」对照表，或 `check-skill-single-source` 加逐句找码项），并删除 A-10；②采纳 A-10 的人工口径，则 TC-029 必须降级为「记录型用例」，在 §5 台账标「不可判定」，**不得留在判据位置** | TC-029 | `spec §16` | `spec §16`「**A-10**：规范侧「句 ↔ 码」对照表未落地前，R4 的验收按「人工 + `check-skill-single-source.mjs`」记，不记机器绿」；TC-029 判据「① 无对照表也无机检项 → 判『判据缺载体』并挂 Q-15，**不得**以「人工阅读后记通过」代替」 | 这是全部 11 条假设里**唯一**直接让某条用例无法判定的一条：A-10 把「人工 + 单源门」定为验收口径，而 TC-029 明文禁止人工记通过 → A-10 成立时 TC-029 恒停在「缺载体」，既非过也非红。**改法**：见左（且 A-10 不能只活在假设段，必须进正文，否则施工方按假设段执行就与用例冲突） |
 
 ### 9.3 P2 九条（口径 / 命名 / 载体细节，不阻塞）
 
 | # | 建议 | 触发用例 | spec 落点 | 依据锚（原文子串） |
 |---|---|---|---|---|
-| P2-01 | 统一映射名：`AcceptDomain` 与 `DOMAIN_TO_ACCEPTS` 只留一个（建议留代码里的 `DOMAIN_TO_ACCEPTS`，正文改口） | TC-001（单一来源 Grep 会多命中一个名字） | `spec:44`、`spec:64` | `spec:44`「新增 `AcceptDomain` 映射」；`spec:64`「`export const DOMAIN_TO_ACCEPTS: Record<OpDomain, Accepts[]>`」 |
-| P2-02 | 给出 `docs/reports/baseline/type-boundary.json` 的键集合（顶层只有目录名 + 三类计数），并写「不得含 `files` / `allow` / `whitelist` 类键」 | TC-025 | `spec:95` | `spec:95` 只给路径与四个基线数，未给文件结构；TC-025 判据「断言顶层键只有目录名与三类计数」 |
-| P2-03 | 写死失能红的输出通道与字样（stderr 含「判据失能」、stdout 不出现 `ok` 开头行） | TC-014 | `spec:85` | `spec:85`「`enumerated === 0` → 判据失能 exit 1」（未说打到哪里）；TC-014 判据「stderr 含「判据失能」类字样；stdout 不得出现 `ok` 开头行」 |
-| P2-04 | 给正则退路一个可跑开关（如 `--engine ast / regex`），否则 TC-039 的「两遍比对」没有执行面 | TC-039 | `spec:108` | `spec:108`「`JUDGE_TEXT_PASSTHROUGH:<op>`：AST 判…（解构、下标、二跳 helper 需覆盖，见 TC-039）」，未给开关；TC-039 步骤「同一批算子跑两遍：AST 版与正则版」 |
-| P2-05 | 把「judge 分母」按批次写死：S2 前 48、S2 后 44，避免 TC-001 的「= 48」在任何时点都当作恒值 | TC-001、TC-048、TC-051 | `spec:72`、`spec:176` | `spec:72`「每个 `kind === 'judge'` 的算子必须声明 `accepts`」；`spec:176`「门 1 / 门 4 / 门 5 的分母随 judge 数下降：48 → 44、192 → 176、48 → 44」；TC-001 预期「judge 分母 = 48（D-3）」 |
-| P2-06 | §9 豁免对账补一行中间态「S5：`PRIMITIVE_ENTRY` 26 → 22」，使 TC-048 的期望值有 spec 落点 | TC-048 | `spec:143-161`（§9 全文无 26→22） | TS 侧：TC-048 预期「`PRIMITIVE_ENTRY` 条数 = 22；门 1 分母从 48 变为 44」；spec 侧只有 `spec:176` 的 44，未写 22 |
-| P2-07 | 补 `record` / `command` 两类 `accepts` 的用例（`record` 收数组已有 TC 归属，但 `command` 的前缀约束与「只接受 string」无任何用例），并先在 spec 写死 `command` 前缀判据归属（算子自判还是门判） | 无（当前缺口，非某条 TC 失败） | `spec:68`、`spec:73` | `spec:68`「command: ['command', 'string']」；`spec:73`「`command` 接受 string（前缀约束由算子自判）」——「自判」则无判据可测 |
-| P2-08 | 写明新门与既有 `checkTestcase` 的分工（`rule` 悬空归既有检查、`input` 键悬空归新门），避免一错两红 | TC-016 | `spec:82` | `spec:82` 枚举/解析段未提既有检查；TC-016 判据「同一处错因被两个门各报一条 → 记『重复报』并判红」；既有检查锚见本文件 D-10 |
-| P2-09 | 补「`findings.json` 损坏/半截 → 判据失能 exit 1」一条，与「缺失即失能」并列；并把 `.tmp` 残留纳入失能判据 | TC-032（同族，未覆盖损坏面） | `spec:155`、`spec:216` | `spec:155`「原子性：先写 `findings.json.tmp` 再 rename，避免半截文件」；`spec:216`「**R-3**：`findings.json` 残留造成假绿 ｜ 每轮开头删除 + 原子写」——风险写了，判据没写 |
+| P2-01 | 统一映射名：`AcceptDomain` 与 `DOMAIN_TO_ACCEPTS` 只留一个（建议留代码里的 `DOMAIN_TO_ACCEPTS`，正文改口） | TC-001（单一来源 Grep 会多命中一个名字） | `spec §6.1`、`spec §6.1` | `spec §6.1`「新增 `AcceptDomain` 映射」；`spec §6.1`「`export const DOMAIN_TO_ACCEPTS: Record<OpDomain, Accepts[]>`」 |
+| P2-02 | 给出 `docs/reports/baseline/type-boundary.json` 的键集合（顶层只有目录名 + 三类计数），并写「不得含 `files` / `allow` / `whitelist` 类键」 | TC-025 | `spec §6.3` | `spec §6.3` 只给路径与四个基线数，未给文件结构；TC-025 判据「断言顶层键只有目录名与三类计数」 |
+| P2-03 | 写死失能红的输出通道与字样（stderr 含「判据失能」、stdout 不出现 `ok` 开头行） | TC-014 | `spec §6.2` | `spec §6.2`「`enumerated === 0` → 判据失能 exit 1」（未说打到哪里）；TC-014 判据「stderr 含「判据失能」类字样；stdout 不得出现 `ok` 开头行」 |
+| P2-04 | 给正则退路一个可跑开关（如 `--engine ast / regex`），否则 TC-039 的「两遍比对」没有执行面 | TC-039 | `spec §6.5` | `spec §6.5`「`JUDGE_TEXT_PASSTHROUGH:<op>`：AST 判…（解构、下标、二跳 helper 需覆盖，见 TC-039）」，未给开关；TC-039 步骤「同一批算子跑两遍：AST 版与正则版」 |
+| P2-05 | 把「judge 分母」按批次写死：S2 前 48、S2 后 44，避免 TC-001 的「= 48」在任何时点都当作恒值 | TC-001、TC-048、TC-051 | `spec §6.1`、`spec §10.1` | `spec §6.1`「每个 `kind === 'judge'` 的算子必须声明 `accepts`」；`spec §10.1`「门 1 / 门 4 / 门 5 的分母随 judge 数下降：48 → 44、192 → 176、48 → 44」；TC-001 预期「judge 分母 = 48（D-3）」 |
+| P2-06 | §9 豁免对账补一行中间态「S5：`PRIMITIVE_ENTRY` 26 → 22」，使 TC-048 的期望值有 spec 落点 | TC-048 | `spec §8.1`（§9 全文无 26→22） | TS 侧：TC-048 预期「`PRIMITIVE_ENTRY` 条数 = 22；门 1 分母从 48 变为 44」；spec 侧只有 `spec §10.1` 的 44，未写 22 |
+| P2-07 | 补 `record` / `command` 两类 `accepts` 的用例（`record` 收数组已有 TC 归属，但 `command` 的前缀约束与「只接受 string」无任何用例），并先在 spec 写死 `command` 前缀判据归属（算子自判还是门判） | 无（当前缺口，非某条 TC 失败） | `spec §6.1`、`spec §6.2` | `spec §6.1`「command: ['command', 'string']」；`spec §6.2`「`command` 接受 string（前缀约束由算子自判）」——「自判」则无判据可测 |
+| P2-08 | 写明新门与既有 `checkTestcase` 的分工（`rule` 悬空归既有检查、`input` 键悬空归新门），避免一错两红 | TC-016 | `spec §6.2` | `spec §6.2` 枚举/解析段未提既有检查；TC-016 判据「同一处错因被两个门各报一条 → 记『重复报』并判红」；既有检查锚见本文件 D-10 |
+| P2-09 | 补「`findings.json` 损坏/半截 → 判据失能 exit 1」一条，与「缺失即失能」并列；并把 `.tmp` 残留纳入失能判据 | TC-032（同族，未覆盖损坏面） | `spec §9.1`、`spec §12.2` | `spec §9.1`「原子性：先写 `findings.json.tmp` 再 rename，避免半截文件」；`spec §12.2`「**R-3**：`findings.json` 残留造成假绿 ｜ 每轮开头删除 + 原子写」——风险写了，判据没写 |
 
 ### 9.4 逐题回答（对应本轮五个审查问题）
 
 | 问 | 结论 | 依据 |
 |---|---|---|
-| 1 接口契约是否让用例可判定 | **部分不可判定**：4 个脚本里 `check-input-contract` 的首行缺逐类分母（P1-06），`check-type-boundary` 首行缺 `builders`（P0-03），`check-statement` 的 `--report` 退出码未定（P1-11），`check-waivers` 无首行与陈旧判据（P1-09）；`accepts` 词表本身可判，但名字与 `ValueBase` 冲突（P1-01）、`INPUT_TYPE_MISMATCH` 段落形态与用例冲突（P0-01） | `spec:74`、`spec:84`、`spec:97`、`spec:110`、`spec:153`、`spec:193` |
-| 2 状态与失败面是否画全 | **四类失败面齐**（undefined / 数组混型 / NaN / record 收数组，`spec:140`）；**缺三处**：`null`（P1-02）、finding→退出码的归属（P1-03）、`findings.json` 损坏/半截（P2-09）；`findings.json` 缺失面已画全且与 TC-034 对齐（`spec:104`「无 `findings.json`（未跑生产门）→ 判据失能 exit 1」） | `spec:140`、`spec:104`、`spec:155` |
+| 1 接口契约是否让用例可判定 | **部分不可判定**：4 个脚本里 `check-input-contract` 的首行缺逐类分母（P1-06），`check-type-boundary` 首行缺 `builders`（P0-03），`check-statement` 的 `--report` 退出码未定（P1-11），`check-waivers` 无首行与陈旧判据（P1-09）；`accepts` 词表本身可判，但名字与 `ValueBase` 冲突（P1-01）、`INPUT_TYPE_MISMATCH` 段落形态与用例冲突（P0-01） | `spec §6.2`、`spec §6.2`、`spec §6.3`、`spec §6.5`、`spec §9.1`、`spec §6.1` |
+| 2 状态与失败面是否画全 | **四类失败面齐**（undefined / 数组混型 / NaN / record 收数组，`spec §8.3`）；**缺三处**：`null`（P1-02）、finding→退出码的归属（P1-03）、`findings.json` 损坏/半截（P2-09）；`findings.json` 缺失面已画全且与 TC-034 对齐（`spec §9.1`「无 `findings.json`（未跑生产门）→ 判据失能 exit 1」） | `spec §8.3`、`spec §9.1`、`spec §9.1` |
 | 3 spec 漏承接哪些 TC | **TC-013**（无码，P1-04）、**TC-017**（三列无产物载体，P1-05）、**TC-020**（文件数轴未定，P1-07）、**TC-022**（别名无判据，P1-08）、**TC-032**（陈旧清单无判据，P1-09）、**TC-037**（未进 `--root` 点名列表，P1-10）、**TC-029**（A-10 反向，P1-12）；另 TC-016 分工未写（P2-08）、TC-048 的 22 无落点（P2-06） | 见 §9.1～§9.3 各行 spec 落点列 |
-| 4 哪些假设让用例变成「无法判定」 | **仅 A-10**（`spec:230`）直接使 TC-029 无法判定 → P1-12。其余：A-09 属「半承接」（改造范围写了、批次与出口没写 → 用例变「不可执行」，但不是判不出，P1-10）；A-01（`spec:221`，AST 基线 4）与本文件 Q-08 一致、TC-038 已拆两段，**不冲突**；A-02（44/176/44）与 TC-051 一致；A-03 / A-05 / A-08 / A-11 均与本文件 Q-09 / A-05 / Q-13 / Q-12 对齐；A-04（人工确认入库）只影响施工过程，不影响任何用例判据；A-06 / A-07 对应的 G-1 / G-2 本就无用例，记 **不适用**（na） | `spec:221`、`spec:222`、`spec:223`、`spec:224`、`spec:225`、`spec:226`、`spec:229`、`spec:230`、`spec:231` |
+| 4 哪些假设让用例变成「无法判定」 | **仅 A-10**（`spec §16`）直接使 TC-029 无法判定 → P1-12。其余：A-09 属「半承接」（改造范围写了、批次与出口没写 → 用例变「不可执行」，但不是判不出，P1-10）；A-01（`spec §16`，AST 基线 4）与本文件 Q-08 一致、TC-038 已拆两段，**不冲突**；A-02（44/176/44）与 TC-051 一致；A-03 / A-05 / A-08 / A-11 均与本文件 Q-09 / A-05 / Q-13 / Q-12 对齐；A-04（人工确认入库）只影响施工过程，不影响任何用例判据；A-06 / A-07 对应的 G-1 / G-2 本就无用例，记 **不适用**（na） | `spec §16`、`spec §16`、`spec §16`、`spec §16`、`spec §16`、`spec §16`、`spec §16`、`spec §16`、`spec §16` |
 | 5 输出形态 | 本节 P0 3 / P1 12 / P2 9，每条带「触发用例 + spec 落点 + 原文锚 + 后果 + 改法」；未改 spec / PRD / 代码 | 本节各表、文首边界声明 |
 
 ### 9.5 本席本轮自查（角色卡「一定会」五项 + 禁止三项）
 
 | # | 检查项 | 结论 | 依据 |
 |---|---|---|---|
-| 1 | 正文依据充分、来源多源：依据锚 ≥ 2 项、来自 ≥ 2 个不同文件 | 成立：锚来自 `spec`（`spec:63`～`spec:230` 多处）、本 testcase（TC 与 D/P 编号）、`PRD:197`，另含两条命令锚（Grep `"of":` → 「Found 649 total occurrences across 37 files」；Glob `_baseline.json` → 18 文件） | §9.1～§9.4 |
+| 1 | 正文依据充分、来源多源：依据锚 ≥ 2 项、来自 ≥ 2 个不同文件 | 成立：锚来自 `spec`（`spec §6.1`～`spec §16` 多处）、本 testcase（TC 与 D/P 编号）、`PRD:197`，另含两条命令锚（Grep `"of":` → 「Found 649 total occurrences across 37 files」；Glob `_baseline.json` → 18 文件） | §9.1～§9.4 |
 | 2 | 结论行各带依据锚 | 成立：P0 3 条、P1 12 条、P2 9 条，每行「依据锚」列或「依据」列非空且含 `spec:行号` 原文子串 | §9.1、§9.2、§9.3、§9.4 |
 | 3 | 术语有中文解释 | 成立：§9.0 新增 4 条（可判定 / 承接口径 / 口径冲突 / 失能红），中文解释非空 | §9.0 |
 | 4 | 正文问题项为空时须写「全过、无问题」 | **不适用**：正文问题项非空（P0 3 + P1 12 + P2 9 = 24 条），已逐条列出，故不写该行 | §9.1～§9.3 |
@@ -885,10 +885,10 @@
 
 | 问 | 结论 | 依据锚（原文子串） | 用例侧影响 |
 |---|---|---|---|
-| 1 P0-01（`<point>` 与 agent 侧 `<field>`） | **闭合** | `spec:69`「`<point>` 取**物理落点字符串** `schema.ts:212` 或 `walk.ts:160`（与 TC-002/003 一致）；`<field>`：rule 侧 = `c.field`，agent 侧 = `of` 的第 3 段（两段形态时取第 2 段记录 id）」；落点原文可核：`src/docgen/models/rules/types/schema.ts:212`「return spec.fn(input[c.field as string], c, input)」、`src/docgen/models/shared/walk.ts:160`「verdict = spec.judge(resolveValue(args, ctx.input), args as never, ctx.input)」 | TC-002 前缀 `INPUT_TYPE_MISMATCH:schema.ts:212:`、TC-003 前缀 `walk.ts:160` 均可判 ✅；**残留 1 条**：TC-003 的夹具 `{ "op": "permissionTier", "args": … }` 不含 `of`，`spec:69` 的 `of` 第 3 段规则对该夹具给不出值 → 记 **P2-17**（不阻塞定稿） |
-| 2 P0-02 与 P1-12 | **P0-02 闭合·附条件；P1-12 闭合** | P0-02：`spec:80`「agent 模型 `"of":`…**分母只数源模型 = 255 处 / 19 文件**；`_baseline.json` 快照单列 394 处 / 18 文件，**不参与判据**（TC-009 需同步该口径）」+ `spec:83`「`input-contract points <29+255+54=338> / unresolved <n>`」+ `spec:231` A-13 + `spec:241` §17 待决第 6 条「A-13 TC-009 分母是否改为 255（需 SDET 改用例）」。数字已复跑核到（§9.6.4 N-1～N-3）。P1-12：`spec:111`「### 6.6 R4 的机器判据（`VOCAB_NO_ANCHOR`）」、`spec:113`「新增码：`VOCAB_NO_ANCHOR:<file>:<line>`」 | P0-02：spec 侧算术自洽（29+255+54=338），**但 TC-009 仍写 `d > 0（= 29 + 649 + 54 = 732）`** → 正确实现打印 338、用例断言 732，TC-009 必红；本轮禁改用例 → 记「闭合·附条件」。`_shared.json` 归属留 **P2-11**。P1-12：TC-029 有落点 ✅；残留 `spec:228` A-10 未从 §16 删除（**P2-15**） |
-| 3 P0-03（`builders`） | **未完全闭合 → TC-024 恒红** | `spec:96`「首行固定：`type-boundary models <n>/<f> infra <n>/<f> builders <n>/<f> record <n>/<f> as <n>/<f>`」——已含 `builders`（TC-023 可判 ✅），但仍是**一行固定串、两档共用**；`spec:94` 未给 `--baseline` 的独立首行形态，`spec:95` 也未写「`--baseline` 不打印 `builders`」 | TC-024 预期「目录轴只含 `models` 与 `infra`；`builders` 不出现在 `--baseline` 输出里」；按 `spec:96` 实现，`--baseline` 首行必含 `builders` → **对正确实现判红**。第 1 轮给的改法是「两档两形」，本轮只落了「含 `builders`」这一半 |
-| 4 A-10 是否升正文 | **已升，§6.6 存在** | `spec:111`～`spec:114` 三行；`spec:114`「载体：「规范句 ↔ finding 码」对照表落在 `model-contract.md` 的「值域契约」小节；无表时该检查报「缺载体」并不记通过（TC-029）」 | TC-029 的「判据缺载体」现在有 spec 落点 ✅；残留：正文与假设双源（P2-15）、「缺载体」无码/无退出码/无通道（P2-16） |
+| 1 P0-01（`<point>` 与 agent 侧 `<field>`） | **闭合（2026-12-03 二次改签）** | `spec §6.1` 已改为「`<point>` 取**稳定校验点标识** `<模块>.<函数>`：`schema.evalCond`（rule，`evalCond` 里的 `guardValue` 调用点）/ `walk.visit`（agent，`visit` 里的同一守卫），不随行号漂移（原 `file:line` 口径退役）；`<field>`：rule 侧 = `c.field`，agent 侧 = `of` 的第 3 段（两段形态时取第 2 段记录 id）」；实现侧两个值是 `operators.ts` 的 `GUARD_POINT_RULE` / `GUARD_POINT_AGENT` 常量 | TC-002 前缀 `INPUT_TYPE_MISMATCH:schema.evalCond:`、TC-003 前缀 `walk.visit` 均可判 ✅；**残留 1 条**：TC-003 的夹具 `{ "op": "permissionTier", "args": … }` 不含 `of`，`spec §6.1` 的 `of` 第 3 段规则对该夹具给不出值 → 记 **P2-17**（不阻塞定稿） |
+| 2 P0-02 与 P1-12 | **P0-02 闭合·附条件；P1-12 闭合** | P0-02：`spec §6.2`「agent 模型 `"of":`…**分母只数源模型 = 255 处 / 19 文件**；`_baseline.json` 快照单列 394 处 / 18 文件，**不参与判据**（TC-009 需同步该口径）」+ `spec §6.2`「`input-contract points <29+255+54=338> / unresolved <n>`」+ `spec §16` A-13 + `spec §17` §17 待决第 6 条「A-13 TC-009 分母是否改为 255（需 SDET 改用例）」。数字已复跑核到（§9.6.4 N-1～N-3）。P1-12：`spec §6.6`「### 6.6 R4 的机器判据（`VOCAB_NO_ANCHOR`）」、`spec §6.7`「新增码：`VOCAB_NO_ANCHOR:<file>:<line>`」 | P0-02：spec 侧算术自洽（29+255+54=338），**但 TC-009 仍写 `d > 0（= 29 + 649 + 54 = 732）`** → 正确实现打印 338、用例断言 732，TC-009 必红；本轮禁改用例 → 记「闭合·附条件」。`_shared.json` 归属留 **P2-11**。P1-12：TC-029 有落点 ✅；残留 `spec §16` A-10 未从 §16 删除（**P2-15**） |
+| 3 P0-03（`builders`） | **未完全闭合 → TC-024 恒红** | `spec §6.3`「首行固定：`type-boundary models <n>/<f> infra <n>/<f> builders <n>/<f> record <n>/<f> as <n>/<f>`」——已含 `builders`（TC-023 可判 ✅），但仍是**一行固定串、两档共用**；`spec §6.3` 未给 `--baseline` 的独立首行形态，`spec §6.3` 也未写「`--baseline` 不打印 `builders`」 | TC-024 预期「目录轴只含 `models` 与 `infra`；`builders` 不出现在 `--baseline` 输出里」；按 `spec §6.3` 实现，`--baseline` 首行必含 `builders` → **对正确实现判红**。第 1 轮给的改法是「两档两形」，本轮只落了「含 `builders`」这一半 |
+| 4 A-10 是否升正文 | **已升，§6.6 存在** | `spec §6.6`～`spec §6.6` 三行；`spec §6.6`「载体：「规范句 ↔ finding 码」对照表落在 `model-contract.md` 的「值域契约」小节；无表时该检查报「缺载体」并不记通过（TC-029）」 | TC-029 的「判据缺载体」现在有 spec 落点 ✅；残留：正文与假设双源（P2-15）、「缺载体」无码/无退出码/无通道（P2-16） |
 | 5 其余 P1 未闭合 | **未闭合 8 / 闭合 3 / 闭合·附条件 1 / 升级为 P0 1** | 逐条见 §9.6.2 | 见 §9.6.2「用例侧残留」列 |
 | 6 新引入的不可判定问题 | **有 3 条：P0-04（新）、P0-05（由 P1-08 升级）、P1-13（新）** | 见 §9.6.3 | 见 §9.6.3「触发用例」列 |
 
@@ -896,26 +896,26 @@
 
 | # | 第 1 轮意见（摘要） | 本轮 spec 落点与原文锚 | 状态 | 用例侧残留 |
 |---|---|---|---|---|
-| P1-01 | `ValueBase` 与 `Accepts` 双名并存 | `spec:62`「export type ValueBase = string \| number \| boolean \| string[] \| number[] \| Record<string, ValueBase>」；`spec:63`「export type AcceptForm = 'string' \| 'number' \| 'boolean' \| 'string[]' \| 'number[]' \| 'record'」；`spec:198`「单一来源：`ValueBase` / `AcceptForm` 只在 `operators.ts` 定义」 | **闭合** | 无。小口子：`spec:68` 的 `DOMAIN_TO_ACCEPTS` 未写元素类型（建议 `AcceptForm[]`），不影响任何用例判据 |
-| P1-02 | `null` 失败面缺失 | `spec:70`「`undefined` / `null`：均判 `INPUT_TYPE_MISMATCH`（见 A-12，需 PRD 确认）」；`spec:145`「失败面四种：`undefined`/`null`、数组混型、`NaN`、`record` 收到数组（TC-002～TC-005）」 | **闭合·附条件** | TC-005 判据仍写「三次全报同码且 `<field>` 段一致 → 判『口径未定』」；按 `spec:70` 已裁定同码，TC-005 须下轮改二值（同码 = 过）。A-12（`spec:230`）仍待 PRD 确认 |
-| P1-03 | finding → 退出码无人承接 | `spec:143`「`guardValue(v, spec.accepts, point, field)`；不匹配抛 `InputTypeError`」 vs `spec:144`「rule 侧在 `anyOf` / `oneOf` 分支内失败 → 该分支记 `false` 并记 finding，不整条中断」；一处「抛」一处「记并继续」，且全文无一句说谁把 finding 变成进程退出码；`spec:137` M3 出口只有「`INPUT_TYPE_MISMATCH` 夹具红转绿」 | **未闭合** | TC-002 / TC-003 的「进程退出码 1」半段仍对任何实现可争；需 spec 绑具名命令或改为断言 thrown code |
-| P1-04 | TC-013 的码；码表计数 | `spec:82` 只有解析规则，无「testcase 自带 `inputSchema`」检查项；`spec:29` 把 TC-013 承接到「§7.1 结尾」，而 `spec:126` 结尾只有陈述「testcase `input` 的声明源就是本字段，不另建第二份（A-05）」，无码；同时 `spec:68` 新增 `ACCEPTS_DOMAIN_MISMATCH:<op>`、`spec:113` 新增 `VOCAB_NO_ANCHOR` → 正文共 **7 码**，而 `spec:136`「`accepts` 加到 **48 条 L1**；`exitCodes.ts` 登记 6 个新码」、`spec:212`「M1 登记 6 码」仍写 6，TC-028 只检索 5 码 | **未闭合（且恶化）** | TC-013「报某『类 finding』」不可判；TC-028 的封闭集合断言在 7 / 6 / 5 三套数字下无法落判 |
-| P1-05 | 三元组产物 schema | `spec:84` 只定首行与「未解析逐条 `INPUT_CONTRACT_UNRESOLVED:<point>:<path>`」；`spec:191`「结果同时写 `output/registry/*.json`」（通配，无键名） | **未闭合** | TC-017「任一键缺失或为空串 → 红」无比对对象（声明源 / 字段 / 类型三键在 spec 无载体形状） |
-| P1-06 | 首行缺逐类分母与 `n/d` | `spec:83`「输出首行：`input-contract points <29+255+54=338> / unresolved <n>`」——聚合一个数、无逐类、无 `unresolved <n>/<分母>` | **未闭合** | TC-009（要求逐类 29/255/54）、TC-015（要求另打 `unresolved <n>/<denominator>`）对正确实现仍红；首行内嵌算式 `<29+255+54=338>` 易被照抄成字面量 |
-| P1-07 | 「超基线」比几轴 | `spec:95`「`--baseline`：读 `docs/reports/baseline/type-boundary.json`（models 301/41、infra 59/11、Record 147/40、as 16/10），任一项增长 → exit 1」——「项」仍可读成 4 指标或 4 二元组；另 `spec:29` 把 TC-020 记成「TC-020（`unknown` 改名伪装）→ §6.3 `--zero` 判据」，而「改名伪装」是 TC-022 的内容 | **未闭合** | TC-020（处数不变、文件数 41→42）两读结论相反；承接表该行本身错配（另记 P2-14） |
-| P1-08 | 别名链判据 | `spec:95`「`--zero`：三项均为 0；`Json` / `ValueBase` 等具名类型不计入（TC-022）」 | **升级为 P0-05（§9.6.3）** | TC-022 |
-| P1-09 | 陈旧清单判据 | `spec:157`「清空：`check-all` 开跑前删除；`check-waivers` 校验存在且 `run` 为本次（`--run <id>` 由 `check-all` 透传）」；`spec:158`「单门直跑：`check-waivers` 必须带 `--findings <path> --run <id>`，缺则失能 exit 1（防陈旧清单假绿，TC-032）」 | **闭合** | TC-032 的「第二轮 exit 0 → 红」可判 ✅。建议下轮把「要么 `WAIVER_ORPHAN` 要么时间戳不符」收紧为单一「exit 1 + stderr 失能」（该判据无专用码，属 P2 级） |
-| P1-10 | 可注入批次 + 点名 | `spec:211`「4 个脚本无 `--root` 注入 ｜ 各批改造；用例已标「当前不可执行」」——**四个脚本名被删**（上一版点过 `check-waivers` / `operator-audit` / `system-selfcheck` / `check-skill-single-source`）；`spec:135-138` 的 M1/M2/M3 无 `--root` 批；`spec:227`「**A-09**：`--root` 注入属本次范围」无出口判据 | **未闭合（且退步）** | TC-031 / TC-032 / TC-035 / TC-037 的可执行前置在 spec 无落点；施工完成后仍只能记「不可执行」，等于该四条判据未被验收 |
-| P1-11 | `--report` 与退出码 | `spec:109`「首行：`statement passthrough <n> / incomplete <n>`；`--report` 期不阻断（S1），终态阻断」（开关语义已写 ✅）；但 `spec:52`「注册新检查；开跑前删 `findings.json`；waivers 排最后」要求注册，与 TC-046 ②「S1 期 `check-all` 里没有这 5 个脚本的 `runCheck`」相反；且全文无 S1 批定义（只有 `spec:186` 提到 S2/S3/S4） | **未闭合（残留注册冲突）** | TC-046 ② 无落点且与 `spec:52` 相反；TC-047 ② 可判 ✅ |
-| P1-12 | A-10 升正文 | 见 §9.6.1 第 4 问（`spec:111`～`spec:114`） | **闭合** | 残留 P2-15、P2-16 |
-| P1-13（新） | 「整句直通」计数口径退化 | `spec:186`「`JUDGE_TEXT_PASSTHROUGH` 计数 8→4→3→0」；`spec:220`「**A-01**：`JUDGE_TEXT_PASSTHROUGH` 基线 = 4（B 类）；8 是自述口径（testcase Q-08）」；`spec:107`「`JUDGE_TEXT_PASSTHROUGH:<op>`：AST 判 `judge` 函数体内 `a.text` / `o.text`」；`spec:173` B 类「降级 `kind:'text'`」 | **未闭合（新）** | B 类降为 `kind:'text'` 后不再被 AST 扫到 → S2 后 n 应为 **0**；TC-043 / TC-044 / TC-045 期望 4 / 3 / 0。两口径互斥，TC-043 在 A-01 口径下恒红 |
+| P1-01 | `ValueBase` 与 `Accepts` 双名并存 | `spec §6.1`「export type ValueBase = string \| number \| boolean \| string[] \| number[] \| Record<string, ValueBase>」；`spec §6.1`「export type AcceptForm = 'string' \| 'number' \| 'boolean' \| 'string[]' \| 'number[]' \| 'record'」；`spec §13`「单一来源：`ValueBase` / `AcceptForm` 只在 `operators.ts` 定义」 | **闭合** | 无。小口子：`spec §6.1` 的 `DOMAIN_TO_ACCEPTS` 未写元素类型（建议 `AcceptForm[]`），不影响任何用例判据 |
+| P1-02 | `null` 失败面缺失 | `spec §6.1`「`undefined` / `null`：均判 `INPUT_TYPE_MISMATCH`（见 A-12，需 PRD 确认）」；`spec §8.3`「失败面四种：`undefined`/`null`、数组混型、`NaN`、`record` 收到数组（TC-002～TC-005）」 | **闭合·附条件** | TC-005 判据仍写「三次全报同码且 `<field>` 段一致 → 判『口径未定』」；按 `spec §6.1` 已裁定同码，TC-005 须下轮改二值（同码 = 过）。A-12（`spec §16`）仍待 PRD 确认 |
+| P1-03 | finding → 退出码无人承接 | `spec §8.1`「`guardValue(v, spec.accepts, point, field)`；不匹配抛 `InputTypeError`」 vs `spec §8.2`「rule 侧在 `anyOf` / `oneOf` 分支内失败 → 该分支记 `false` 并记 finding，不整条中断」；一处「抛」一处「记并继续」，且全文无一句说谁把 finding 变成进程退出码；`spec §7.3` M3 出口只有「`INPUT_TYPE_MISMATCH` 夹具红转绿」 | **未闭合** | TC-002 / TC-003 的「进程退出码 1」半段仍对任何实现可争；需 spec 绑具名命令或改为断言 thrown code |
+| P1-04 | TC-013 的码；码表计数 | `spec §6.2` 只有解析规则，无「testcase 自带 `inputSchema`」检查项；`spec §7.1` 把 TC-013 承接到「§7.1 结尾」，而 `spec §7.1` 结尾只有陈述「testcase `input` 的声明源就是本字段，不另建第二份（A-05）」，无码；同时 `spec §6.1` 新增 `ACCEPTS_DOMAIN_MISMATCH:<op>`、`spec §6.7` 新增 `VOCAB_NO_ANCHOR` → 正文共 **7 码**，而 `spec §7.3`「`accepts` 加到 **48 条 L1**；`exitCodes.ts` 登记 6 个新码」、`spec §6.4`「M1 登记 6 码」仍写 6，TC-028 只检索 5 码 | **未闭合（且恶化）** | TC-013「报某『类 finding』」不可判；TC-028 的封闭集合断言在 7 / 6 / 5 三套数字下无法落判 |
+| P1-05 | 三元组产物 schema | `spec §6.2` 只定首行与「未解析逐条 `INPUT_CONTRACT_UNRESOLVED:<point>:<path>`」；`spec §6.2`「结果同时写 `output/registry/*.json`」（通配，无键名） | **未闭合** | TC-017「任一键缺失或为空串 → 红」无比对对象（声明源 / 字段 / 类型三键在 spec 无载体形状） |
+| P1-06 | 首行缺逐类分母与 `n/d` | `spec §6.2`「输出首行：`input-contract points <29+255+54=338> / unresolved <n>`」——聚合一个数、无逐类、无 `unresolved <n>/<分母>` | **未闭合** | TC-009（要求逐类 29/255/54）、TC-015（要求另打 `unresolved <n>/<denominator>`）对正确实现仍红；首行内嵌算式 `<29+255+54=338>` 易被照抄成字面量 |
+| P1-07 | 「超基线」比几轴 | `spec §6.3`「`--baseline`：读 `docs/reports/baseline/type-boundary.json`（models 301/41、infra 59/11、Record 147/40、as 16/10），任一项增长 → exit 1」——「项」仍可读成 4 指标或 4 二元组；另 `spec §7.1` 把 TC-020 记成「TC-020（`unknown` 改名伪装）→ §6.3 `--zero` 判据」，而「改名伪装」是 TC-022 的内容 | **未闭合** | TC-020（处数不变、文件数 41→42）两读结论相反；承接表该行本身错配（另记 P2-14） |
+| P1-08 | 别名链判据 | `spec §6.3`「`--zero`：三项均为 0；`Json` / `ValueBase` 等具名类型不计入（TC-022）」 | **升级为 P0-05（§9.6.3）** | TC-022 |
+| P1-09 | 陈旧清单判据 | `spec §9.1`「清空：`check-all` 开跑前删除；`check-waivers` 校验存在且 `run` 为本次（`--run <id>` 由 `check-all` 透传）」；`spec §9.1`「单门直跑：`check-waivers` 必须带 `--findings <path> --run <id>`，缺则失能 exit 1（防陈旧清单假绿，TC-032）」 | **闭合** | TC-032 的「第二轮 exit 0 → 红」可判 ✅。建议下轮把「要么 `WAIVER_ORPHAN` 要么时间戳不符」收紧为单一「exit 1 + stderr 失能」（该判据无专用码，属 P2 级） |
+| P1-10 | 可注入批次 + 点名 | `spec §15`「4 个脚本无 `--root` 注入 ｜ 各批改造；用例已标「当前不可执行」」——**四个脚本名被删**（上一版点过 `check-waivers` / `operator-audit` / `system-selfcheck` / `check-skill-single-source`）；`spec §15` 的 M1/M2/M3 无 `--root` 批；`spec §16`「**A-09**：`--root` 注入属本次范围」无出口判据 | **未闭合（且退步）** | TC-031 / TC-032 / TC-035 / TC-037 的可执行前置在 spec 无落点；施工完成后仍只能记「不可执行」，等于该四条判据未被验收 |
+| P1-11 | `--report` 与退出码 | `spec §6.5`「首行：`statement passthrough <n> / incomplete <n>`；`--report` 期不阻断（S1），终态阻断」（开关语义已写 ✅）；但 `spec §12.2`「注册新检查；开跑前删 `findings.json`；waivers 排最后」要求注册，与 TC-046 ②「S1 期 `check-all` 里没有这 5 个脚本的 `runCheck`」相反；且全文无 S1 批定义（只有 `spec §10.2` 提到 S2/S3/S4） | **未闭合（残留注册冲突）** | TC-046 ② 无落点且与 `spec §12.2` 相反；TC-047 ② 可判 ✅ |
+| P1-12 | A-10 升正文 | 见 §9.6.1 第 4 问（`spec §6.6`～`spec §6.6`） | **闭合** | 残留 P2-15、P2-16 |
+| P1-13（新） | 「整句直通」计数口径退化 | `spec §10.2`「`JUDGE_TEXT_PASSTHROUGH` 计数 8→4→3→0」；`spec §16`「**A-01**：`JUDGE_TEXT_PASSTHROUGH` 基线 = 4（B 类）；8 是自述口径（testcase Q-08）」；`spec §10.2`「`JUDGE_TEXT_PASSTHROUGH:<op>`：AST 判 `judge` 函数体内 `a.text` / `o.text`」；`spec §10.1` B 类「降级 `kind:'text'`」 | **未闭合（新）** | B 类降为 `kind:'text'` 后不再被 AST 扫到 → S2 后 n 应为 **0**；TC-043 / TC-044 / TC-045 期望 4 / 3 / 0。两口径互斥，TC-043 在 A-01 口径下恒红 |
 
 #### 9.6.3 新引入 / 升级的问题（3 条）
 
 | # | 问题 | 依据锚（原文子串） | 触发用例 | 为什么让用例无法判定 |
 |---|---|---|---|---|
-| P0-04（新） | `accepts` 的声明对象被缩窄为「L1 48 条（`kind==='judge' && group==='judge' && !compose`），组合算子不声明」，而 TC-001 的枚举条件是 `kind === 'judge'` 全覆盖 | `spec:67`「声明对象：**只要求 L1 算子**（`kind === 'judge' && group === 'judge' && !compose`），当前 48 条。组合算子（4 条）与 text（24 条）不声明……算子总数 76 = 48 L1 + 4 组合 + 24 text」；`src/docgen/models/shared/operators.ts:995` 原文「id, kind: 'judge', domain: 'array', context: 'flow', form: id, args, family: 'both',」（`composeOp` 工厂，`:1008`～`:1015` 为 `allOf` / `anyOf` / `oneOf` / `not` 四条调用）→ 实际 `kind:'judge'` 算子 = 48 + 4 = **52**（取数见 §9.6.4 N-4） | TC-001 | TC-001 预期「`kind:'judge'` 且无 `accepts` 的算子数 = 0；judge 分母 = 48」。按 spec 实现，4 条组合算子无 `accepts` → 该计数 = 4 → **正确实现被判红**。改法：TC-001 的枚举谓词改为 `kind==='judge' && group==='judge' && !compose`（与 `spec:67` 同源）；或 spec 明写组合算子的 `accepts` 由子节点推导 |
-| P0-05（升自 P1-08） | 别名链反模式被写成**合规** | `spec:95`「`--zero`：三项均为 0；`Json` / `ValueBase` 等具名类型不计入（TC-022）」；`spec:94` 三类计数仍为「`Record<string, unknown>`、`as unknown as`、裸 `unknown`」字面量匹配，全文无别名链判据与对应码 | TC-022 | TC-022 判据「`type Json = unknown` 后把 5 处改名 → `--zero` 变绿 → 红」。spec 明写具名类型不计入且无别名判据 → 按 spec 实现 `--zero` 必绿 → **TC-022 恒红**（R3 唯一的反别名探针失效）。改法：补别名判据（`type X = unknown` 链、指向 `unknown` 的索引签名）并登记码；或 spec 明写「接受该假绿」，TC-022 降为记录型缺口 |
+| P0-04（新） | `accepts` 的声明对象被缩窄为「L1 48 条（`kind==='judge' && group==='judge' && !compose`），组合算子不声明」，而 TC-001 的枚举条件是 `kind === 'judge'` 全覆盖 | `spec §6.1`「声明对象：**只要求 L1 算子**（`kind === 'judge' && group === 'judge' && !compose`），当前 48 条。组合算子（4 条）与 text（24 条）不声明……算子总数 76 = 48 L1 + 4 组合 + 24 text」；`src/docgen/models/shared/operators.ts:995` 原文「id, kind: 'judge', domain: 'array', context: 'flow', form: id, args, family: 'both',」（`composeOp` 工厂，`:1008`～`:1015` 为 `allOf` / `anyOf` / `oneOf` / `not` 四条调用）→ 实际 `kind:'judge'` 算子 = 48 + 4 = **52**（取数见 §9.6.4 N-4） | TC-001 | TC-001 预期「`kind:'judge'` 且无 `accepts` 的算子数 = 0；judge 分母 = 48」。按 spec 实现，4 条组合算子无 `accepts` → 该计数 = 4 → **正确实现被判红**。改法：TC-001 的枚举谓词改为 `kind==='judge' && group==='judge' && !compose`（与 `spec §6.1` 同源）；或 spec 明写组合算子的 `accepts` 由子节点推导 |
+| P0-05（升自 P1-08） | 别名链反模式被写成**合规** | `spec §6.3`「`--zero`：三项均为 0；`Json` / `ValueBase` 等具名类型不计入（TC-022）」；`spec §6.3` 三类计数仍为「`Record<string, unknown>`、`as unknown as`、裸 `unknown`」字面量匹配，全文无别名链判据与对应码 | TC-022 | TC-022 判据「`type Json = unknown` 后把 5 处改名 → `--zero` 变绿 → 红」。spec 明写具名类型不计入且无别名判据 → 按 spec 实现 `--zero` 必绿 → **TC-022 恒红**（R3 唯一的反别名探针失效）。改法：补别名判据（`type X = unknown` 链、指向 `unknown` 的索引签名）并登记码；或 spec 明写「接受该假绿」，TC-022 降为记录型缺口 |
 | P1-13（新） | 见 §9.6.2 末行 | 见 §9.6.2 末行 | TC-043 / TC-044 / TC-045 | 见 §9.6.2 末行 |
 
 #### 9.6.4 本节数字的取数行（pattern + 范围 + 输出）
@@ -924,7 +924,7 @@
 |---|---|---|---|
 | N-1 | agent `of` 全量 649 处 / 37 文件 | Grep `"of":`，路径 `data/docgen/models/agents/jsons`，glob `*.json` | 末行「Found 649 total occurrences across 37 files」 |
 | N-2 | `_baseline.json` 快照 394 处 / 18 文件 | 同 N-1 结果里 18 个 `_baseline.json` 行求和：10+23+22+23+23+24+24+22+24+24+23+28+27+24+15+16+22+20 = 394 | 18 行、合计 394 |
-| N-3 | 源侧 255 处 / 19 文件 | 649 − 394 = 255；37 − 18 = 19（这 19 个文件里含 `data/docgen/models/agents/jsons/_shared.json` 的 23 处） | 与 `spec:80` 的 255 / 19 一致 |
+| N-3 | 源侧 255 处 / 19 文件 | 649 − 394 = 255；37 − 18 = 19（这 19 个文件里含 `data/docgen/models/agents/jsons/_shared.json` 的 23 处） | 与 `spec §6.2` 的 255 / 19 一致 |
 | N-4 | `kind:'judge'` 49 处、`kind:'text'` 24 处 | Grep `kind: 'judge'` 与 Grep `kind: 'text'`，路径 `src/docgen/models/shared/operators.ts` | 两条各得「Found 49 total occurrences across 1 file」「Found 24 total occurrences across 1 file」；49 处中 1 处在 `:995`（`composeOp` 工厂，供 4 条组合算子），故 judge 算子 = 48 + 4 = 52，52 + 24 = 76，与 D-4 的 `total 76` 相等 |
 | N-5 | 「`compose: true`」0 处（查无记录） | Grep `compose: true`，路径 `src/docgen/models/shared/operators.ts` | 「No matches found」；范围 = 该文件，方式 = 该 pattern，结果 = 0 处 → 组合算子不用 `compose: true` 字面登记，而由 `operators.ts:988` 的形参「compose: ComposeKind」传入 |
 
@@ -934,7 +934,7 @@
 |---|---|---|
 | P0 | 5 条 | 闭合 1（P0-01）/ 闭合·附条件 1（P0-02）/ **未闭合 3（P0-03、P0-04、P0-05）** |
 | P1 | 12 条 | 闭合 3（P1-01、P1-09、P1-12）/ 闭合·附条件 1（P1-02）/ **未闭合 8（P1-03、P1-04、P1-05、P1-06、P1-07、P1-10、P1-11、P1-13）** |
-| P2 | 17 条 | 闭合 2（P2-01 映射名统一于 `spec:68` 的 `DOMAIN_TO_ACCEPTS`；P2-05 分母 48→44 写于 `spec:178`）/ **未闭合 15（P2-02、P2-03、P2-04、P2-06、P2-07、P2-08、P2-09、P2-10、P2-11、P2-12、P2-13、P2-14、P2-15、P2-16、P2-17）** |
+| P2 | 17 条 | 闭合 2（P2-01 映射名统一于 `spec §6.1` 的 `DOMAIN_TO_ACCEPTS`；P2-05 分母 48→44 写于 `spec §6.1`）/ **未闭合 15（P2-02、P2-03、P2-04、P2-06、P2-07、P2-08、P2-09、P2-10、P2-11、P2-12、P2-13、P2-14、P2-15、P2-16、P2-17）** |
 | 未闭合合计 | 26 条 | 3（P0）+ 8（P1）+ 15（P2） |
 
 **是否认可「可进入 spec 定稿」：不认可。** 依据：
@@ -942,14 +942,14 @@
 1. 未闭合的 P0 三条都属「正确实现被判红」：`P0-03`（`--baseline` 首行含 `builders` → TC-024 恒红）、`P0-04`（L1 缩窄 → TC-001 恒红）、`P0-05`（具名类型不计入 → TC-022 恒红）。三条都只需在正文补一句，成本低。
 2. 未闭合的 P1 八条中，`P1-04`、`P1-05`、`P1-06`、`P1-07` 是「契约没写死 → 用例拿不到唯一判定」；`P1-03`、`P1-10`、`P1-11`、`P1-13` 是批次与口径问题，同样只需落字。
 3. 建议的定稿门槛（本席下一轮只读复）：**P0 三条 + P1 八条全部落字**，即可认可进入定稿。P2 十五条不挡定稿。
-4. 已认可的部分（不要求返工）：`P0-01`、`P0-02`、`P1-01`、`P1-09`、`P1-12`、`P2-01`、`P2-05` 的处理是对的；`spec:80` 的 255/19 + 394/18 已复跑核到与实测一致。
+4. 已认可的部分（不要求返工）：`P0-01`、`P0-02`、`P1-01`、`P1-09`、`P1-12`、`P2-01`、`P2-05` 的处理是对的；`spec §6.2` 的 255/19 + 394/18 已复跑核到与实测一致。
 
 **用例侧待改清单（本轮禁改，落下一轮 SDET）**：
 
 | 用例 | 要改成 | 依赖 |
 |---|---|---|
 | TC-001 | 枚举谓词改 `kind==='judge' && group==='judge' && !compose`；分母仍 48 | P0-04 |
-| TC-005 | 改为二值：三次同码即过（`spec:70` 已裁定） | P1-02 / A-12 |
+| TC-005 | 改为二值：三次同码即过（`spec §6.1` 已裁定） | P1-02 / A-12 |
 | TC-009 | 分母 649 → 255、合计 338，并要求门把快照 394 单列 | P0-02 / A-13 |
 | TC-017 | 断言三键（声明源 / 字段 / 类型）前先要求 spec 给键名 | P1-05 |
 | TC-020 / TC-024 | 依赖 spec 写明「两轴」与「两档两形首行」 | P1-07 / P0-03 |
@@ -961,7 +961,7 @@
 
 | # | 检查项 | 结论 | 依据 |
 |---|---|---|---|
-| 1 | 正文依据充分、来源多源：依据锚 ≥ 2 项且来自 ≥ 2 个文件 | 成立：锚来自 `spec`（`spec:29`、`52`、`62`、`63`、`67`、`68`、`69`、`70`、`80`、`82`、`83`、`84`、`94`、`95`、`96`、`107`、`109`、`111`～`114`、`126`、`135`～`138`、`143`、`145`、`157`、`158`、`173`、`178`、`186`、`191`、`198`、`211`、`220`、`227`、`228`、`230`、`231`、`241`）、源码（`schema.ts:212`、`walk.ts:160`、`operators.ts:988`、`operators.ts:995`、`operators.ts:1008-1015`）、本文件 TC 与 D/P/Q 编号，共 3 类来源 | §9.6.1～§9.6.4 |
+| 1 | 正文依据充分、来源多源：依据锚 ≥ 2 项且来自 ≥ 2 个文件 | 成立：锚来自 `spec`（`spec §7.1`、`52`、`62`、`63`、`67`、`68`、`69`、`70`、`80`、`82`、`83`、`84`、`94`、`95`、`96`、`107`、`109`、`111`～`114`、`126`、`135`～`138`、`143`、`145`、`157`、`158`、`173`、`178`、`186`、`191`、`198`、`211`、`220`、`227`、`228`、`230`、`231`、`241`）、源码（`schema.ts:212`、`walk.ts:160`、`operators.ts:988`、`operators.ts:995`、`operators.ts:1008-1015`）、本文件 TC 与 D/P/Q 编号，共 3 类来源 | §9.6.1～§9.6.4 |
 | 2 | 结论行各带依据锚 | 成立：§9.6.1 六行、§9.6.2 十三行、§9.6.3 三行、§9.6.4 五行、§9.6.5 判定四条，每行「依据锚 / 取数方式」列非空且含 `spec:行号` 原文子串或「pattern + 范围 + 输出」 | §9.6.1～§9.6.5 |
 | 3 | 术语有中文解释且非空 | 成立：§9.6.0 新增 4 条（闭合·附条件 / 恒红 / 口径退化 / 码集合不一致），中文解释非空 | §9.6.0 |
 | 4 | 正文问题项为空时须写「全过、无问题」 | **不适用**：正文问题项非空（未闭合 26 条，已逐条列出） | §9.6.2、§9.6.3、§9.6.5 |
@@ -998,16 +998,16 @@
 
 | # | 作者自述修法 | spec 落点与原文锚（原文子串） | 结论 | 残留（触发 TC） |
 |---|---|---|---|---|
-| 1 | P0-03 两档两形首行 | `spec:90`「`--baseline` 首行（**不含** builders）：`type-boundary-baseline record <n>/<f> as <n>/<f> models <n>/<f> infra <n>/<f>`」；`spec:91`「`--zero` 首行（**含** builders）：`type-boundary-zero record 0/0 as 0/0 models 0/0 infra 0/0 builders 0/0`」；`spec:92`「两档两形写死，避免「一行固定串两档共用」导致的恒红（上一轮 P0-03）」 | **已闭合** | TC-024（`testcase:359`「目录轴只含 `models` 与 `infra`；`builders` 不出现在 `--baseline` 输出里」）与 `spec:90` 一致 ✅；TC-023 有 P2-2 |
-| 2 | P0-04 分母 48 = L1，组合 4 条不计 | `spec:60`「声明面 = **L1 算子 48 条**（`kind==='judge' && group==='judge' && !compose`）……判据分母一律用 48（**不含** `kind==='judge'` 的 4 条组合算子；TC-001 的谓词需加 `!compose`，见待决 6）」 | **已闭合** | TC-001（`testcase:125`）仍写旧谓词，属 TC 侧待改，已在 `spec:249` 登记 |
-| 3 | P0-05 `Record<string, Json>` / `[k: string]: Json` 计入 record | `spec:89`「索引签名规则：`Record<string, Json>`、`Record<string, ValueBase>`、`[k: string]: Json` **计入** `record` 项（防「改名伪装」，TC-022）；`Json` / `ValueBase` 作具名别名本身不计入」 | **部分闭合** | 裸别名 `x: Json` 仍不命中三项字面量 → P1-1（TC-022） |
-| 4 | P1-04 九码表 + testcase 自带 schema 检查 | `spec:113`「### 6.7 新 finding 码总表（9 个，登记 `exitCodes.ts:35-37`）」；`spec:80`「testcase 自带 `inputSchema` 字段即报 `INPUT_CONTRACT_UNRESOLVED:<path>:duplicate-schema`」；`spec:138`「`exitCodes.ts` 登记 9 码」；`spec:233` D-2 记 9 码 | **已闭合**（码集 9 与正文 9 个逐一可数：`spec:63`、`:62`、`:78`、`:90`、`:98`、`:103`、`:104`、`:105`、`:110`） | TC-028（`testcase:400`）仍检索 5 码，已在 `spec:250` 登记 |
-| 5 | P1-05 写死 `input-contract.json` 三键 | `spec:78`「另写 `output/registry/input-contract.json`（三键：`points` / `unresolved` / `rows`）」 | **部分闭合** | 顶层三键 ✅；`rows` 元素内的「声明源 / 字段 / 类型」三列未写 → P1-2（TC-017，`testcase:288`） |
-| 6 | P1-06 首行含目录逐类分子/分母 | `spec:75-77` 只写「枚举（写死，含逐类分子）」；`spec:78`「输出首行：`input-contract points 338 / unresolved <n> / 338`（分子分母都打）」——首行**无逐类** | **未闭合**（自述与 spec 原文不符） | P1-3（TC-009，`testcase:208`）。子项已闭合：`unresolved <n>/<分母>` 形态落地，TC-015（`testcase:267`）可判 ✅ |
-| 7 | P1-07 四计数项逐项 | `spec:88`「计数项（四项，逐项比对，禁止「任一项」含糊）：`record`（`Record<string, unknown>`）、`as`（`as unknown as`）、`models-unknown`、`infra-unknown`」 | **部分闭合**（换成了另一个缺口：本轮补的是「四项」，上轮问的是「比几轴」） | `spec:90`「超基线 exit 1」未写文件数轴 → P1-4（TC-020，`testcase:320`） |
-| 8 | P1-10 M0 批补 `--root`，脚本名回列 | `spec:137`「M0 \| 四个检查脚本加 `--root` 注入（`check-waivers` / `operator-audit` / `system-selfcheck` / `check-skill-single-source`） \| 四个脚本能指向副本」 | **部分闭合** | `operator-audit` 的 `main()` 注入未写 → P1-5（TC-035，`testcase:471`）；TC-032 的 worktree 隔离未写（P2-11） |
-| 9 | P1-11 §12.2 注册时点 | `spec:213`「**12.2 注册时点**：新检查在 M 批以 `--report` 或独立脚本运行，**不进 `check-all`**；P4 收口时才注册并转阻断（保证 S1 批允许红，TC-046）」；`spec:47` 交叉引用 §12.2 | **已闭合**（TC-046 ②、TC-047 ② 均可判） | **但引入 P0-1**：与 TC-043 ③ 互斥 |
-| 10 | P1-13 三轴分离 | `spec:190`「自述轴：`statement: true` 条数 \| 字段计数 \| 8 →（S2）4 →（S3）3 →（S4）0」；`spec:191`「AST 轴：`JUDGE_TEXT_PASSTHROUGH` \| `judge` 读 `a.text` \| **4**（B 类）→（S2）**0**」；`spec:192` 结构轴；`spec:194`「S4 验收必须三条同时满足：自述 0、AST 0、结构 0」 | **已闭合（spec 侧）** | TC-043/044/045 的 8→4→3→0 数值与 `spec:190` 自述轴一致 ✅；但 TC-038 判据跨 S2 窗口未分段 → P1-6；轴名未标 → P2-5 |
+| 1 | P0-03 两档两形首行 | `spec §6.3`「`--baseline` 首行（**不含** builders）：`type-boundary-baseline record <n>/<f> as <n>/<f> models <n>/<f> infra <n>/<f>`」；`spec §6.3`「`--zero` 首行（**含** builders）：`type-boundary-zero record 0/0 as 0/0 models 0/0 infra 0/0 builders 0/0`」；`spec §6.3`「两档两形写死，避免「一行固定串两档共用」导致的恒红（上一轮 P0-03）」 | **已闭合** | TC-024（`testcase:359`「目录轴只含 `models` 与 `infra`；`builders` 不出现在 `--baseline` 输出里」）与 `spec §6.3` 一致 ✅；TC-023 有 P2-2 |
+| 2 | P0-04 分母 48 = L1，组合 4 条不计 | `spec §6.1`「声明面 = **L1 算子 48 条**（`kind==='judge' && group==='judge' && !compose`）……判据分母一律用 48（**不含** `kind==='judge'` 的 4 条组合算子；TC-001 的谓词需加 `!compose`，见待决 6）」 | **已闭合** | TC-001（`testcase:125`）仍写旧谓词，属 TC 侧待改，已在 `spec §17` 登记 |
+| 3 | P0-05 `Record<string, Json>` / `[k: string]: Json` 计入 record | `spec §6.3`「索引签名规则：`Record<string, Json>`、`Record<string, ValueBase>`、`[k: string]: Json` **计入** `record` 项（防「改名伪装」，TC-022）；`Json` / `ValueBase` 作具名别名本身不计入」 | **部分闭合** | 裸别名 `x: Json` 仍不命中三项字面量 → P1-1（TC-022） |
+| 4 | P1-04 九码表 + testcase 自带 schema 检查 | `spec §6.7`「### 6.7 新 finding 码总表（9 个，登记 `exitCodes.ts:35-37`）」；`spec §6.2`「testcase 自带 `inputSchema` 字段即报 `INPUT_CONTRACT_UNRESOLVED:<path>:duplicate-schema`」；`spec §7.3`「`exitCodes.ts` 登记 9 码」；`spec §6.7` D-2 记 9 码 | **已闭合**（码集 9 与正文 9 个逐一可数：`spec §6.1`、`:62`、`:78`、`:90`、`:98`、`:103`、`:104`、`:105`、`:110`） | TC-028（`testcase:400`）仍检索 5 码，已在 `spec §17` 登记 |
+| 5 | P1-05 写死 `input-contract.json` 三键 | `spec §6.2`「另写 `output/registry/input-contract.json`（三键：`points` / `unresolved` / `rows`）」 | **部分闭合** | 顶层三键 ✅；`rows` 元素内的「声明源 / 字段 / 类型」三列未写 → P1-2（TC-017，`testcase:288`） |
+| 6 | P1-06 首行含目录逐类分子/分母 | `spec §6.2` 只写「枚举（写死，含逐类分子）」；`spec §6.2`「输出首行：`input-contract points 338 / unresolved <n> / 338`（分子分母都打）」——首行**无逐类** | **未闭合**（自述与 spec 原文不符） | P1-3（TC-009，`testcase:208`）。子项已闭合：`unresolved <n>/<分母>` 形态落地，TC-015（`testcase:267`）可判 ✅ |
+| 7 | P1-07 四计数项逐项 | `spec §6.3`「计数项（四项，逐项比对，禁止「任一项」含糊）：`record`（`Record<string, unknown>`）、`as`（`as unknown as`）、`models-unknown`、`infra-unknown`」 | **部分闭合**（换成了另一个缺口：本轮补的是「四项」，上轮问的是「比几轴」） | `spec §6.3`「超基线 exit 1」未写文件数轴 → P1-4（TC-020，`testcase:320`） |
+| 8 | P1-10 M0 批补 `--root`，脚本名回列 | `spec §7.3`「M0 \| 四个检查脚本加 `--root` 注入（`check-waivers` / `operator-audit` / `system-selfcheck` / `check-skill-single-source`） \| 四个脚本能指向副本」 | **部分闭合** | `operator-audit` 的 `main()` 注入未写 → P1-5（TC-035，`testcase:471`）；TC-032 的 worktree 隔离未写（P2-11） |
+| 9 | P1-11 §12.2 注册时点 | `spec §12.2`「**12.2 注册时点**：新检查在 M 批以 `--report` 或独立脚本运行，**不进 `check-all`**；P4 收口时才注册并转阻断（保证 S1 批允许红，TC-046）」；`spec §12.2` 交叉引用 §12.2 | **已闭合**（TC-046 ②、TC-047 ② 均可判） | **但引入 P0-1**：与 TC-043 ③ 互斥 |
+| 10 | P1-13 三轴分离 | `spec §10.2`「自述轴：`statement: true` 条数 \| 字段计数 \| 8 →（S2）4 →（S3）3 →（S4）0」；`spec §6.2`「AST 轴：`JUDGE_TEXT_PASSTHROUGH` \| `judge` 读 `a.text` \| **4**（B 类）→（S2）**0**」；`spec §10.2` 结构轴；`spec §10.2`「S4 验收必须三条同时满足：自述 0、AST 0、结构 0」 | **已闭合（spec 侧）** | TC-043/044/045 的 8→4→3→0 数值与 `spec §10.2` 自述轴一致 ✅；但 TC-038 判据跨 S2 窗口未分段 → P1-6；轴名未标 → P2-5 |
 
 统计：**已闭合 5 条（#1、#2、#4、#9、#10）／部分闭合 4 条（#3、#5、#7、#8）／未闭合 1 条（#6）**。
 
@@ -1015,26 +1015,26 @@
 
 | 级别 | # | 问题 | 触发用例 | 依据锚（原文子串） | 为什么恒红 / 无法判定 | 给开发（或 TC）的改法 |
 |---|---|---|---|---|---|---|
-| **P0** | P0-1 | `STATEMENT_INCOMPLETE` 宿主门的注册时点互斥 | TC-043（并牵 TC-046） | `spec:213`「新检查在 M 批以 `--report` 或独立脚本运行，**不进 `check-all`**；P4 收口时才注册并转阻断」；`spec:43`「`check-statement.mjs`（新） \| 两条 AST/结构判据 + `STATEMENT_INCOMPLETE`」；`testcase:555`「`STATEMENT_INCOMPLETE` 有计数（4 条各 1）且**有门接着**（`check-all` 里能找到该行的 `runCheck`）」；`testcase:556`「4 条降级后 `STATEMENT_INCOMPLETE` 无宿主门……→ 红」 | TC-043 的前置是「S2 批落地后」；按 `spec:213`，S2 时 check-statement **未注册**，故「`check-all` 里能找到 `runCheck`」必不成立 → 正确实现被判红；若为满足 TC-043 提前注册，则违 `spec:213`，且与 TC-046 ② 的「S1 不注册」在批次边界上打架 | 二选一（各一行）：① `spec:213` 补例外「`STATEMENT_INCOMPLETE` 宿主门自 S2 起注册，其余新检查 P4 收口」；② TC-043 ③ 改为「独立脚本 `--report` 跑出 `STATEMENT_INCOMPLETE` 计数 = 4」，注册时点留给 P4 |
-| P1 | P1-1 | 裸别名仍可绕过；TC-022 夹具未限定形态 | TC-022 | `spec:89`「`Json` / `ValueBase` 作具名别名本身不计入」；`testcase:338`「在副本里加 `type Json = unknown`，并把 5 处 `unknown` 改成 `Json`」；`testcase:340`「`--zero` 变绿 → 红」 | 若那 5 处是裸标注（`x: unknown` → `x: Json`），既不命中 `Record<string, unknown>`、也不命中 `as unknown as`、也不命中裸 `unknown` → `--zero` 必绿 → TC-022 恒红。`spec:89` 只兜住 `Record<…>` / `[k: string]` 两种形态 | TC 侧一行：夹具写死「把 5 处 `Record<string, unknown>` 改成 `Record<string, Json>`」（`spec:89` 已计入）；若坚持裸别名也要红，则 spec 需补别名链判据与其码 |
-| P1 | P1-2 | `rows` 行内三列未写死 | TC-017 | `spec:78`「（三键：`points` / `unresolved` / `rows`）」；`testcase:288`「每条含三个非空键：声明源……字段……类型……任一键缺失或为空串 → 红」 | `rows` 只给了键名、未给元素形状：按 spec 实现可写数组行，TC-017 的「三键」断言无对象可比对 | `spec:78` 补一句「`rows: [{ source, field, type }]`，三键必填非空」 |
-| P1 | P1-3 | 首行无逐类分母 | TC-009 | `spec:78`「输出首行：`input-contract points 338 / unresolved <n> / 338`」；`spec:75-77` 的 29/5、255/19、54/6 属「枚举」段而非输出段；`testcase:208`「三类分母须**逐类打印**（29 / 649 / 54），只报总和 → 红」 | 按 `spec:78` 实现只打总和 → TC-009 对正确实现判红（另叠加 `testcase:207` 的 732 旧数，已由 `spec:251` 待决 8 登记） | 首行扩为 `input-contract points rule 29/5 agent 255/19 testcase 54/6 total 338 / unresolved <n>/338`；TC-009 按此断言 |
-| P1 | P1-4 | 「超基线」比几轴未写 | TC-020 | `spec:88`「四项，逐项比对」；`spec:90`「超基线 exit 1，码 `TYPE_BOUNDARY_OVER_BASELINE`」；`testcase:320`「若门只比处数而静默忽略文件数 → 判「口径未定」」 | 处数同、文件数 41→42 时：「逐项比对二元组」读法判红，「只比处数」读法判绿，两读皆通 → TC-020 永不落判 | `spec:90` 写死一轴或两轴（建议「处数或文件数任一增长 → exit 1」），TC-020 改二值判据 |
-| P1 | P1-5 | `operator-audit` 的注入出口未写 | TC-035 | `spec:137`「四个脚本能指向副本」；`testcase:471`「`--root` 只换 waivers 与产出路径……**换不掉算子表**。可执行路径 = 单测里调 `auditOperators(fakeOps, …)`；退出码那半段需 `main()` 也接受注入」 | M0 只加 `--root` → TC-035 的退出码半段仍记「不可执行」，判据未被验收 | `spec:137` 的 M0 出口补「`operator-audit` 的 `main()` 接受注入，`auditOperators(fakeOps)` 能跑出 `red=1` → exit 1」 |
-| P1 | P1-6 | AST 轴判据跨 S2 未分段 | TC-038 | `spec:191`「AST 轴……**4**（B 类）→（S2）**0**」；`testcase:506`「**S1 后**：条数 ≠ 基线 → 红；S4 后 ≠ 0 → 红」 | S2 起正确实现为 0，但 TC 说「S1 后条数 = 基线 4」，S2/S3 窗口内恒红 | TC 侧一行：改三段「S1～S2 前 = 4；S2 后 = 0；S4 后 = 0」 |
-| P1 | P1-7 | `statement` 三字段（owner/expiresAt/accepts）漏承接，且 `accepts` 无载体 | TC-040 | `spec:176-198`（§10 只写 A/B/C 处置与三轴，无 statement 条目字段要求）；`spec:97`「命中三件（对齐 `check-waivers.mjs:64-70`）」（六字段无 `accepts`）；`testcase:525`「8 条各报一条「`statement` 缺 owner / expiresAt / accepts」」 | 「缺 `accepts`」在 waiver 结构里没有字段、也没有码 → 「8 条各报一条」不可判 | 二选一：spec 写「statement 条目登记进 `waivers.json`，字段集 = 六字段 + `accepts`，缺一报 `WAIVER_INCOMPLETE`」；或 TC-040 删「缺 `accepts`」一项并指明码 |
-| P2 | P2-1 | 标签漂移 | TC-018 | `testcase:299`「`Record<string, unknown> 147/40`、`as unknown as 16/10`」vs `spec:90` 首行标签 `record` / `as` | 逐字比对时四组里两组对不上 | TC 侧按 `spec:90` 标签断言，或 spec:90 标签写全名 |
-| P2 | P2-2 | 九格 vs 五段 | TC-023 | `testcase:349`「三类计数 × 三目录全 0」vs `spec:91` 五段 | 口径措辞不一，数字可对但会争论缺 4 格 | TC 侧改「五段全 0」 |
-| P2 | P2-3 | TC-005 判据未改二值 | TC-005 | `spec:64`「`undefined` / `null` 均判 `INPUT_TYPE_MISMATCH`（A-12）」；`testcase:166`「若三次全报 `INPUT_TYPE_MISMATCH` 且 `<field>` 段完全一致 → 判「口径未定」」 | spec 已裁定同码同 field → TC 必落「口径未定」，永不绿 | TC 侧改「三者同码即过」；A-12 仍待 PRD 确认 |
-| P2 | P2-4 | 无 `of` 时 `<field>` 取值未写 | TC-003 | `spec:63`「`<field>`：rule 侧 `c.field`，agent 侧 `of` 第 3 段（两段时取第 2 段记录 id）」；`testcase:144` 夹具 `{ "op": "permissionTier", "args": … }` 不含 `of` | 前缀 `walk.ts:160` 可判，但「含字段名」半段对该夹具无值 | TC 侧夹具补 `of`，或 spec 补「无 `of` 时 field 取 op 名」 |
-| P2 | P2-5 | 轴名未标 | TC-043/044/045 | `spec:190` 自述轴 8→4→3→0；`testcase:555`「整句直通 4」 | 数值对，用语「整句直通」与 `spec:191` AST 轴同名，易被读成 AST 轴 | TC 侧加「（自述轴）」限定 |
-| P2 | P2-6 | 基线文件键集合未写 | TC-025 | `spec:49`「`docs/reports/baseline/{type-boundary.json,output-hash.txt}`」；`testcase:368`「断言顶层键只有目录名与三类计数」 | 无文件结构契约 | spec 补键集合（四条二元组 + 禁 `allow`/`whitelist`/`files`） |
-| P2 | P2-7 | 失能红的通道与字样未写 | TC-014 | `spec:79`「`points===0` 失能 exit 1」；`testcase:257`「stderr 含「判据失能」类字样；stdout 不得出现 `ok` 开头行」 | 通道未定 | spec 补「失能一律 stderr，stdout 不打 `ok`」 |
-| P2 | P2-8 | 引擎开关缺失 | TC-039 | `spec:103` 只写 AST 判据与正则退路，无开关；`testcase:514`「同一批算子跑两遍：AST 版与正则版」 | 两遍无执行面 | spec 或脚本补 `--engine ast\|regex` |
-| P2 | P2-9 | 与既有 `checkTestcase` 分工未写 | TC-016 | `spec:82` 枚举/解析段未提既有检查；`testcase:278`「同一处错因被两个门各报一条 → 判红」 | 一错两红风险无契约 | spec 补「`rule` 悬空归既有检查、`input` 键悬空归新门」 |
+| **P0** | P0-1 | `STATEMENT_INCOMPLETE` 宿主门的注册时点互斥 | TC-043（并牵 TC-046） | `spec §12.2`「新检查在 M 批以 `--report` 或独立脚本运行，**不进 `check-all`**；P4 收口时才注册并转阻断」；`spec §5`「`check-statement.mjs`（新） \| 两条 AST/结构判据 + `STATEMENT_INCOMPLETE`」；`testcase:555`「`STATEMENT_INCOMPLETE` 有计数（4 条各 1）且**有门接着**（`check-all` 里能找到该行的 `runCheck`）」；`testcase:556`「4 条降级后 `STATEMENT_INCOMPLETE` 无宿主门……→ 红」 | TC-043 的前置是「S2 批落地后」；按 `spec §12.2`，S2 时 check-statement **未注册**，故「`check-all` 里能找到 `runCheck`」必不成立 → 正确实现被判红；若为满足 TC-043 提前注册，则违 `spec §12.2`，且与 TC-046 ② 的「S1 不注册」在批次边界上打架 | 二选一（各一行）：① `spec §12.2` 补例外「`STATEMENT_INCOMPLETE` 宿主门自 S2 起注册，其余新检查 P4 收口」；② TC-043 ③ 改为「独立脚本 `--report` 跑出 `STATEMENT_INCOMPLETE` 计数 = 4」，注册时点留给 P4 |
+| P1 | P1-1 | 裸别名仍可绕过；TC-022 夹具未限定形态 | TC-022 | `spec §6.3`「`Json` / `ValueBase` 作具名别名本身不计入」；`testcase:338`「在副本里加 `type Json = unknown`，并把 5 处 `unknown` 改成 `Json`」；`testcase:340`「`--zero` 变绿 → 红」 | 若那 5 处是裸标注（`x: unknown` → `x: Json`），既不命中 `Record<string, unknown>`、也不命中 `as unknown as`、也不命中裸 `unknown` → `--zero` 必绿 → TC-022 恒红。`spec §6.3` 只兜住 `Record<…>` / `[k: string]` 两种形态 | TC 侧一行：夹具写死「把 5 处 `Record<string, unknown>` 改成 `Record<string, Json>`」（`spec §6.3` 已计入）；若坚持裸别名也要红，则 spec 需补别名链判据与其码 |
+| P1 | P1-2 | `rows` 行内三列未写死 | TC-017 | `spec §6.2`「（三键：`points` / `unresolved` / `rows`）」；`testcase:288`「每条含三个非空键：声明源……字段……类型……任一键缺失或为空串 → 红」 | `rows` 只给了键名、未给元素形状：按 spec 实现可写数组行，TC-017 的「三键」断言无对象可比对 | `spec §6.2` 补一句「`rows: [{ source, field, type }]`，三键必填非空」 |
+| P1 | P1-3 | 首行无逐类分母 | TC-009 | `spec §6.2`「输出首行：`input-contract points 338 / unresolved <n> / 338`」；`spec §6.2` 的 29/5、255/19、54/6 属「枚举」段而非输出段；`testcase:208`「三类分母须**逐类打印**（29 / 649 / 54），只报总和 → 红」 | 按 `spec §6.2` 实现只打总和 → TC-009 对正确实现判红（另叠加 `testcase:207` 的 732 旧数，已由 `spec §17` 待决 8 登记） | 首行扩为 `input-contract points rule 29/5 agent 255/19 testcase 54/6 total 338 / unresolved <n>/338`；TC-009 按此断言 |
+| P1 | P1-4 | 「超基线」比几轴未写 | TC-020 | `spec §6.3`「四项，逐项比对」；`spec §6.3`「超基线 exit 1，码 `TYPE_BOUNDARY_OVER_BASELINE`」；`testcase:320`「若门只比处数而静默忽略文件数 → 判「口径未定」」 | 处数同、文件数 41→42 时：「逐项比对二元组」读法判红，「只比处数」读法判绿，两读皆通 → TC-020 永不落判 | `spec §6.3` 写死一轴或两轴（建议「处数或文件数任一增长 → exit 1」），TC-020 改二值判据 |
+| P1 | P1-5 | `operator-audit` 的注入出口未写 | TC-035 | `spec §7.3`「四个脚本能指向副本」；`testcase:471`「`--root` 只换 waivers 与产出路径……**换不掉算子表**。可执行路径 = 单测里调 `auditOperators(fakeOps, …)`；退出码那半段需 `main()` 也接受注入」 | M0 只加 `--root` → TC-035 的退出码半段仍记「不可执行」，判据未被验收 | `spec §7.3` 的 M0 出口补「`operator-audit` 的 `main()` 接受注入，`auditOperators(fakeOps)` 能跑出 `red=1` → exit 1」 |
+| P1 | P1-6 | AST 轴判据跨 S2 未分段 | TC-038 | `spec §6.2`「AST 轴……**4**（B 类）→（S2）**0**」；`testcase:506`「**S1 后**：条数 ≠ 基线 → 红；S4 后 ≠ 0 → 红」 | S2 起正确实现为 0，但 TC 说「S1 后条数 = 基线 4」，S2/S3 窗口内恒红 | TC 侧一行：改三段「S1～S2 前 = 4；S2 后 = 0；S4 后 = 0」 |
+| P1 | P1-7 | `statement` 三字段（owner/expiresAt/accepts）漏承接，且 `accepts` 无载体 | TC-040 | `spec §10.1`（§10 只写 A/B/C 处置与三轴，无 statement 条目字段要求）；`spec §6.4`「命中三件（对齐 `check-waivers.mjs:64-70`）」（六字段无 `accepts`）；`testcase:525`「8 条各报一条「`statement` 缺 owner / expiresAt / accepts」」 | 「缺 `accepts`」在 waiver 结构里没有字段、也没有码 → 「8 条各报一条」不可判 | 二选一：spec 写「statement 条目登记进 `waivers.json`，字段集 = 六字段 + `accepts`，缺一报 `WAIVER_INCOMPLETE`」；或 TC-040 删「缺 `accepts`」一项并指明码 |
+| P2 | P2-1 | 标签漂移 | TC-018 | `testcase:299`「`Record<string, unknown> 147/40`、`as unknown as 16/10`」vs `spec §6.3` 首行标签 `record` / `as` | 逐字比对时四组里两组对不上 | TC 侧按 `spec §6.3` 标签断言，或 spec §6.3 标签写全名 |
+| P2 | P2-2 | 九格 vs 五段 | TC-023 | `testcase:349`「三类计数 × 三目录全 0」vs `spec §6.3` 五段 | 口径措辞不一，数字可对但会争论缺 4 格 | TC 侧改「五段全 0」 |
+| P2 | P2-3 | TC-005 判据未改二值 | TC-005 | `spec §6.1`「`undefined` / `null` 均判 `INPUT_TYPE_MISMATCH`（A-12）」；`testcase:166`「若三次全报 `INPUT_TYPE_MISMATCH` 且 `<field>` 段完全一致 → 判「口径未定」」 | spec 已裁定同码同 field → TC 必落「口径未定」，永不绿 | TC 侧改「三者同码即过」；A-12 仍待 PRD 确认 |
+| P2 | P2-4 | 无 `of` 时 `<field>` 取值未写 | TC-003 | `spec §6.1`「`<field>`：rule 侧 `c.field`，agent 侧 `of` 第 3 段（两段时取第 2 段记录 id）」；`testcase:144` 夹具 `{ "op": "permissionTier", "args": … }` 不含 `of` | 前缀 `walk.visit` 可判，但「含字段名」半段对该夹具无值 | TC 侧夹具补 `of`，或 spec 补「无 `of` 时 field 取 op 名」 |
+| P2 | P2-5 | 轴名未标 | TC-043/044/045 | `spec §10.2` 自述轴 8→4→3→0；`testcase:555`「整句直通 4」 | 数值对，用语「整句直通」与 `spec §6.2` AST 轴同名，易被读成 AST 轴 | TC 侧加「（自述轴）」限定 |
+| P2 | P2-6 | 基线文件键集合未写 | TC-025 | `spec §5`「`docs/reports/baseline/{type-boundary.json,output-hash.txt}`」；`testcase:368`「断言顶层键只有目录名与三类计数」 | 无文件结构契约 | spec 补键集合（四条二元组 + 禁 `allow`/`whitelist`/`files`） |
+| P2 | P2-7 | 失能红的通道与字样未写 | TC-014 | `spec §6.2`「`points===0` 失能 exit 1」；`testcase:257`「stderr 含「判据失能」类字样；stdout 不得出现 `ok` 开头行」 | 通道未定 | spec 补「失能一律 stderr，stdout 不打 `ok`」 |
+| P2 | P2-8 | 引擎开关缺失 | TC-039 | `spec §6.5` 只写 AST 判据与正则退路，无开关；`testcase:514`「同一批算子跑两遍：AST 版与正则版」 | 两遍无执行面 | spec 或脚本补 `--engine ast\|regex` |
+| P2 | P2-9 | 与既有 `checkTestcase` 分工未写 | TC-016 | `spec §6.2` 枚举/解析段未提既有检查；`testcase:278`「同一处错因被两个门各报一条 → 判红」 | 一错两红风险无契约 | spec 补「`rule` 悬空归既有检查、`input` 键悬空归新门」 |
 | P2 | P2-10 | 脚本数目不一致 | TC-046 | `testcase:584`「这 5 个脚本的 `runCheck`」vs `testcase:45` P-4「待新建检查脚本 4 个」 | 5 是 S 判据条数、4 是脚本体数，措辞混 | TC 侧改「这 4 个新脚本」 |
-| P2 | P2-11 | `output/` 写入隔离未写 | TC-032 | `spec:217`「注入只写 `tmp/`、`.session/tmp/`，不碰 `data/`」；`testcase:441` 要求独立 worktree | 写 `output/` 的用例归属未定 | spec 补「需写 `output/` 的用例走独立 worktree/副本」 |
-| P2 | P2-12 | 待决 6/7/8 的执行归属 | TC-001/TC-028/TC-009 | `spec:249-251` 三条均写「属 SDET 侧改动」但列在「§17 待决（交用户）」 | 是「SDET 执行」还是「需用户批准」不明 | spec 侧加一列「执行方 = SDET，用户仅知会」 |
+| P2 | P2-11 | `output/` 写入隔离未写 | TC-032 | `spec §13`「注入只写 `tmp/`、`.session/tmp/`，不碰 `data/`」；`testcase:441` 要求独立 worktree | 写 `output/` 的用例归属未定 | spec 补「需写 `output/` 的用例走独立 worktree/副本」 |
+| P2 | P2-12 | 待决 6/7/8 的执行归属 | TC-001/TC-028/TC-009 | `spec §17` 三条均写「属 SDET 侧改动」但列在「§17 待决（交用户）」 | 是「SDET 执行」还是「需用户批准」不明 | spec 侧加一列「执行方 = SDET，用户仅知会」 |
 
 #### 9.7.3 计数汇总与 plan 结论
 
@@ -1049,24 +1049,24 @@
 
 **是否认可进入 plan：不认可（P0 = 1）。** 依据：
 
-1. P0-1 属「正确实现被判红」：TC-043 的前置是 S2，而 `spec:213` 明写新检查 P4 才注册；两条要求在同一条用例上互斥，实现方无处可依。
+1. P0-1 属「正确实现被判红」：TC-043 的前置是 S2，而 `spec §12.2` 明写新检查 P4 才注册；两条要求在同一条用例上互斥，实现方无处可依。
 2. P1 七条均为「用例拿不到唯一判定 / 判据未被验收」，其中 5 条只需在 spec 补一句（P1-2、P1-3、P1-4、P1-5、P1-7），2 条只需改 TC 一行（P1-1、P1-6）。
-3. 本席认可的部分（**不要求返工**）：P0-03 两档两形、P0-04 分母 48、P1-04 九码表与 `duplicate-schema`、P1-11 的 `§12.2`（除与 TC-043 的那处冲突）、P1-13 的三轴分离，写法与数字均可核；`spec:76` 的 338 = 29+255+54 与本文件 `testcase:205-208` 的逐类数（29/255/54）算术自洽。
+3. 本席认可的部分（**不要求返工**）：P0-03 两档两形、P0-04 分母 48、P1-04 九码表与 `duplicate-schema`、P1-11 的 `§12.2`（除与 TC-043 的那处冲突）、P1-13 的三轴分离，写法与数字均可核；`spec §6.2` 的 338 = 29+255+54 与本文件 `testcase:205-208` 的逐类数（29/255/54）算术自洽。
 4. 定稿门槛（本席下一轮只读复）：**P0-1 + P1 七条落字**即可进入 plan；P2 十二条不挡。因 8 条全是一句级改动，建议不限轮次、由 spec 作者一次性补丁 + 本席同步改 3 条已登记的 TC 断言，不必再开一轮议会。
 
 **第 3 问核对（3 条 TC 侧改动是否入 §17 待决 6/7/8）：已写入，逐字一致。**
 
 | 待决 | spec 行 | 原文子串 | 与本席上轮 §9.6.5 待改清单是否一致 |
 |---|---|---|---|
-| 6 | `spec:249` | 「**TC-001 谓词需加 `!compose`**（分母 48 而非 52），属 SDET 侧改动」 | 一致（`testcase:124` 仍为旧谓词，属预期） |
-| 7 | `spec:250` | 「**TC-028 检索码数 5 → 9**，属 SDET 侧改动」 | 一致（`testcase:400` 仍列 5 码，属预期） |
-| 8 | `spec:251` | 「**TC-009 分母 649 → 255 + 快照 394 单列**，属 SDET 侧改动」 | 一致（`testcase:207` 仍写 732，属预期） |
+| 6 | `spec §17` | 「**TC-001 谓词需加 `!compose`**（分母 48 而非 52），属 SDET 侧改动」 | 一致（`testcase:124` 仍为旧谓词，属预期） |
+| 7 | `spec §17` | 「**TC-028 检索码数 5 → 9**，属 SDET 侧改动」 | 一致（`testcase:400` 仍列 5 码，属预期） |
+| 8 | `spec §17` | 「**TC-009 分母 649 → 255 + 快照 394 单列**，属 SDET 侧改动」 | 一致（`testcase:207` 仍写 732，属预期） |
 
 #### 9.7.4 本节自查（角色卡「一定会」五项 + 禁止三项）
 
 | # | 检查项 | 结论 | 依据 |
 |---|---|---|---|
-| 1 | 正文依据锚 ≥ 2 项、来自 ≥ 2 个不同文件 | 成立：锚来自 spec（`spec:43`、`49`、`60`、`63`、`64`、`75`、`78`、`80`、`82`、`88`、`89`、`90`、`91`、`92`、`97`、`103`、`113`、`137`、`138`、`176-198`、`190`、`191`、`192`、`194`、`213`、`217`、`249`、`250`、`251`）与本 testcase（`testcase:45`、`124`、`125`、`144`、`166`、`205-208`、`288`、`299`、`320`、`338`、`340`、`349`、`359`、`368`、`400`、`441`、`471`、`506`、`525`、`555`、`556`、`584`），共 2 个文件 | §9.7.1～§9.7.3 |
+| 1 | 正文依据锚 ≥ 2 项、来自 ≥ 2 个不同文件 | 成立：锚来自 spec（`spec §5`、`49`、`60`、`63`、`64`、`75`、`78`、`80`、`82`、`88`、`89`、`90`、`91`、`92`、`97`、`103`、`113`、`137`、`138`、`176-198`、`190`、`191`、`192`、`194`、`213`、`217`、`249`、`250`、`251`）与本 testcase（`testcase:45`、`124`、`125`、`144`、`166`、`205-208`、`288`、`299`、`320`、`338`、`340`、`349`、`359`、`368`、`400`、`441`、`471`、`506`、`525`、`555`、`556`、`584`），共 2 个文件 | §9.7.1～§9.7.3 |
 | 2 | 结论行各带依据锚 | 成立：§9.7.1 十行、§9.7.2 二十行、§9.7.3 四条，每行「spec 落点与原文锚 / 依据锚」列非空且含 `spec:行号` 原文子串 | §9.7.1～§9.7.3 |
 | 3 | 术语有中文解释且非空 | 成立：§9.7.0 新增 3 条（互斥恒红 / 标签漂移 / 不可执行），解释非空 | §9.7.0 |
 | 4 | 正文问题项为空时须写「全过、无问题」 | **不适用**：正文问题项非空（P0-1 + P1 七条 + P2 十二条 = 20 条），已逐条列出 | §9.7.2、§9.7.3 |

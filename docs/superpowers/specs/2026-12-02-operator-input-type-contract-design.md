@@ -7,7 +7,7 @@
 
 ## 1 背景与目标
 
-算子被测值 `v` 类型上是 `unknown`，来自 `input[c.field]`（rule，`schema.ts:212`）或 `resolveValue(args.of, input)`（agent，`walk.ts:160`）。系统只固定「读哪个名字」，不固定「值是什么类型」；`OpDomain`（`operators.ts:16`）只用于分桶与查重（`system-selfcheck.mjs:54`、`operator-audit.mjs:74`）。目标见 PRD §3.1 六条（R1–R6）。
+算子被测值 `v` 类型上是 `unknown`，来自 `input[c.field]`（rule，`schema.evalCond`）或 `resolveValue(args.of, input)`（agent，`walk.visit`）。系统只固定「读哪个名字」，不固定「值是什么类型」；`OpDomain`（`operators.ts:16`）只用于分桶与查重（`system-selfcheck.mjs:54`、`operator-audit.mjs:74`）。目标见 PRD §3.1 六条（R1–R6）。
 
 ## 2 范围与非目标
 
@@ -37,7 +37,7 @@
 |---|---|---|
 | 类型 | `src/docgen/models/shared/operators.ts` | 增 `accepts`；P4 删 `statement?: boolean` |
 | 类型（rule 模型） | `rules/jsons/*/index.json` | 增 `inputSchema`；同步加入 `schema.ts:10` 允许键 |
-| 运行时 | `schema.ts`（`evalCond` 及其分支）、`walk.ts:160` | 插 `guardValue` + try/catch（§8.2） |
+| 运行时 | `schema.ts`（`evalCond` 及其分支）、`walk.ts`（`visit`） | 插 `guardValue` + try/catch（§8.2）；finding 的 `<point>` 记 `schema.evalCond` / `walk.visit` |
 | 检查 | `check-input-contract.mjs`（新） | 枚举 + 解析 + `accepts/domain` 一致性 |
 | 检查 | `check-type-boundary.mjs`（新） | 两档计数 |
 | 检查 | `check-statement.mjs`（新） | 两条 AST/结构判据 + `STATEMENT_INCOMPLETE` |
@@ -65,7 +65,7 @@ export type Accepts = AcceptForm | readonly AcceptForm[]
 - `record` 形态校验按 `ValueBase` 递归：对象每层值须为 `ValueBase`（数组内元素同）。
 - 映射与码：`DOMAIN_TO_ACCEPTS`（**桶级宽松**，2026-12-03 按实测 v 类型裁决：scalar→三标量；array→两种数组 + `record[]` + 单值标量/记录；record→任意 `ValueBase`（`of` 取到的是字段值）；command→string）；违规 `ACCEPTS_DOMAIN_MISMATCH:<op>` → exit 1（在 `check-input-contract` 判据内）。
 - 并列形态的实测修正（M4 运行时守卫暴露）：`containsAny` / `notContains` / `startsWithAny` 声明 `['string', 'string[]']`——rule 侧实际收到的是 `command` / `anchor` 的**命令串与锚串**（标量），`startsWithAny` 对单值按 `norm()` 归一；两者都在 `array` 桶内，`ACCEPTS_DOMAIN_MISMATCH` 仍为 0。
-- 运行时码：`INPUT_TYPE_MISMATCH:<point>:<field>`；`<point>` = `schema.ts:212` / `walk.ts:160`；`<field>`：rule 侧 `c.field`，agent 侧 `of` 第 3 段（两段时取第 2 段记录 id）。
+- 运行时码：`INPUT_TYPE_MISMATCH:<point>:<field>`；`<point>` = 稳定校验点标识 `schema.evalCond`（rule）/ `walk.visit`（agent）——`<模块>.<函数>`，不随行号漂移（原 `file:line` 口径 2026-12-03 退役，两个值仍是并列的两个校验点，不是同一处）；`<field>`：rule 侧 `c.field`，agent 侧 `of` 第 3 段（两段时取第 2 段记录 id）。
 - `undefined` / `null` 均判 `INPUT_TYPE_MISMATCH`（A-12）。
 
 ### 6.2 `check-input-contract.mjs`
@@ -160,7 +160,7 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 
 ### 8.1 位置与判定
 
-仅 `evalCond`（rule）与 `walk.ts:160`（agent）。`guardValue(v, spec.accepts, point, field)` 按 §6.1 判定，失败抛 `InputTypeError`（携带 finding 码）。
+仅 `evalCond`（rule）与 `visit`（agent）两处；`<point>` 分别记 `schema.evalCond` / `walk.visit`。`guardValue(v, spec.accepts, point, field)` 按 §6.1 判定，失败抛 `InputTypeError`（携带 finding 码）。
 
 ### 8.2 catch 落点与 finding 通道
 

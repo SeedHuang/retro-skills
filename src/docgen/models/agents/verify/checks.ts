@@ -8,7 +8,8 @@ import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.t
 import { BaseModel } from '../types/base.ts'
 import { assertKnownOps } from './operators.ts'
 import { expand, shared as defaultShared, skillsRoot } from './expand.ts'
-import { AGENT_OPS, type ValueBase, type ValueRecord, type InputRecord } from '../../shared/operators.ts'
+import { AGENT_OPS, GUARD_POINT_AGENT, type ValueBase, type ValueRecord, type InputRecord, type RenderCtx } from '../../shared/operators.ts'
+import { visit, type WalkCtx } from '../../shared/walk.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 // 代码在 src/、模型数据在 data/docgen/（B2b-2）
@@ -350,6 +351,33 @@ const pick = (r: RuleEntry, id: string) => r.appliesWhen === '*' || (Array.isArr
 const policyOf = (id: string) => (Object.hasOwn(SEAT_POLICY, id) ? POLICY_TABLE[id] : SEAT_POLICY.__default__)
 const baseName = (p: string | undefined) => String(p || '').split('/').pop()
 
+/**
+ * 观测点判定上下文：判定走 `walk` 的唯一入口（不再直调 `spec.judge`），
+ * `input` 交给运行时入参守卫（spec §8.1）——否则 agent 侧的入参类型失败面在真实运行里永不触发。
+ * 句面只借四个标签面（`AgentOpCtx`），不参与判定。
+ */
+function walkCtxOf(input: InputRecord): WalkCtx {
+  const renderCtx: Partial<RenderCtx> = {
+    recLabel: (id) => String(id ?? ''),
+    fieldLabel: (_rec, f) => String(f ?? ''),
+    vocab: (_t, k) => k,
+  }
+  const ctx: WalkCtx = {
+    knownOp: (id) => !!AGENT_OPS[id],
+    opSchema: (id) => AGENT_OPS[id]?.args,
+    vocab: (_t, k) => k,
+    refs: {},
+    input,
+    renderCtx,
+  }
+  // 嵌套观测点（`whenEq.then` / `whenEmpty.then`）仍走同一个 `visit`
+  renderCtx.renderObs = (o) => {
+    const { op, ...args } = o
+    return visit({ op, args } as never, ctx).text
+  }
+  return ctx
+}
+
 /** 富报告：键集合与旧 verify() 一致（CLI / 测试按此取数） */
 export function report(name: string, opts: ReportOptions = {}): ReportView {
   const sh = opts.shared || DEFAULT_SHARED
@@ -533,14 +561,12 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
           const pool = (input[within[1] ?? ''] as ValueRecord[] | undefined) ?? []
           args.values = pool.map((x) => x[String(o.withinField)] as string)
         }
-        // 观测值：`of` 三段取字段；记录是数组（如 signature[*]）时逐项映射，由 judge 判每项
-        const of = typeof o.of === 'string' ? o.of.split('.') : []
-        const rec = input[of[1] ?? '']
-        const field = of[2] ?? ''
-        const v = field === '' ? rec
-          : Array.isArray(rec) ? rec.map((x) => (x as ValueRecord)[field])
-          : (rec as ValueRecord | undefined)?.[field]
-        return Boolean(spec.judge!(v as ValueBase, args, input))
+        // 判定过 `visit`（唯一入口）：取值与入参守卫都在那一处，观测值由 `args.of` 解析
+        const res = visit({ op: String(o.op), args } as never, walkCtxOf(input))
+        // 守卫 finding 带 agent 侧 point 标识，按标识识别（本处只转发，不复制 finding 码）
+        const guarded = `:${GUARD_POINT_AGENT}:`
+        for (const f of res.findings) if (f.includes(guarded)) noCase.push(`${k}:${String(o.op)}:${f}`)
+        return res.verdict === true
       })
       if (!ok) noCase.push(`${k}:${String(o.op)}:no-case`)
     }

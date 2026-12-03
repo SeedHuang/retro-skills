@@ -34,11 +34,11 @@ test('type-coverage：缺审计行 → 判据失能（不再 0 缺口报绿）',
   assert.throws(() => runTable('type-coverage', root), /判据失能/)
 })
 
-test('statement-passthrough：S4 后整句直通应为 0（判据仍可数）', () => {
+test('statement-passthrough：S4 后整句直通应为 0（AST 轴，判据仍可数）', () => {
   const r = runTable('statement-passthrough', rootWithAudit()).result
-  assert.equal(r.statement, 0)
-  assert.equal(r.rows.length, r.statement)
-  assert.ok(r.denominator >= r.statement)
+  assert.equal(r.passthrough, 0)
+  assert.equal(r.rows.length, r.passthrough)
+  assert.ok(r.denominator >= r.passthrough)
 })
 
 test('type-coverage：八类分母 + 有语义无算子 = 0（现网）', () => {

@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
 import { loadWaivers } from '../checks/check-waivers.mjs'
+import { scanStatement } from '../checks/check-statement.mjs'
 import { appendFindings, parseRun } from '../lib/findings-log.mjs'
 import { PRIMITIVES } from './operator-audit.mjs'
 import { REPO } from '../lib/repo-root.mjs'
@@ -97,18 +98,18 @@ export function sayableTable(ops = OPERATORS) {
 
 /**
  * statement-passthrough（报告项）：两处「逻辑仍由文字承载」的缺口计数。
- * - `statement`：`kind:'judge'` 却整句直通 `args.text` 的算子（S4 起应为 0）；
+ * - `passthrough`：AST 轴（PRD S-5「分子不用 `statement` 字段」）——`judge` 源码仍读 `a.text` / `o.text` 的算子数；
  * - `layoutFallback`：产物里被归属表的 layout 兜底掩盖的散文句（`--check` 看不到的缺口）。
  */
 export function statementPassthroughTable(ops = OPERATORS, audit = {}) {
   const l1 = Object.entries(ops).filter(([, o]) => isL1(o))
-  const statement = l1.filter(([, o]) => o.statement === true).map(([id]) => id)
+  const passthrough = scanStatement(ops).passthrough
   return {
     table: 'statement-passthrough',
     denominator: l1.length,
-    statement: statement.length,
+    passthrough: passthrough.length,
     layoutFallback: Number(audit?.layoutFallback ?? 0),
-    rows: statement.map((id) => ({ op: id, statement: true })),
+    rows: passthrough.map((id) => ({ op: id, passthrough: true })),
   }
 }
 
@@ -151,7 +152,7 @@ export function runTable(table, root = REPO) {
   if (table === 'statement-passthrough') {
     const r = statementPassthroughTable(ops, loadAudit(root))
     if (r.denominator === 0) throw new Error('statement-passthrough 判据失能：L1 算子为 0')
-    return { table, result: r, line: `${table} L1 ${r.denominator} / 整句直通 ${r.statement} / 排版兜底 ${r.layoutFallback}` }
+    return { table, result: r, line: `${table} L1 ${r.denominator} / 整句直通 ${r.passthrough} / 排版兜底 ${r.layoutFallback}` }
   }
   throw new Error(`UnsupportedTable：${table}（可用：${TABLES.join(' / ')}）`)
 }

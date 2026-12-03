@@ -25,8 +25,9 @@ test('主干读数：passthrough 0 / holds 0 / incomplete 0（S4 后三轴归零
   assert.deepEqual(r.holds, [])
   assert.equal(r.incomplete.length, 0)
   assert.deepEqual(r.astVsRegex, [])
-  assert.equal(r.noExpiry.length, 0)
-  assert.equal(r.gate3Excluded.length, 0)
+  // S-2 到期 / S-3 门 3 排除两条读数随 `statement` 字段在 S4 删除，已退役（不再由本门产出）
+  assert.equal('noExpiry' in r, false)
+  assert.equal('gate3Excluded' in r, false)
   // 两轴同归零：任一非 0 都说明拆除没做净
   assert.equal(r.passthrough.length, 0)
   assert.equal(r.holds.length, 0)

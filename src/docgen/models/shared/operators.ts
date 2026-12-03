@@ -67,8 +67,11 @@ const VALUE_FORMS: readonly AcceptForm[] = ['string', 'number', 'boolean', 'stri
 // 形参一律用 `ValueBase | null | undefined`（PRD §4.4「入口声明，不做无类型扩散」）：
 // 校验点把 `input[field]` 断言成本族后传入，运行时按实际值判形态，不符即抛。
 const isFiniteNumber = (v: ValueBase | null | undefined): boolean => typeof v === 'number' && Number.isFinite(v)
+// 记录内的 `null` / `undefined` 是模型里的空值形态（见 `ValueRecord` 的声明），不参与形态判定：
+// 否则「记录当成值」的算子（`fieldMissing` / `quoteInLine` 等）会把含空字段的合法记录误判成类型不符。
 const isRecord = (v: ValueBase | null | undefined): boolean =>
-  !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((x) => VALUE_FORMS.some((f) => matchesForm(x, f)))
+  !!v && typeof v === 'object' && !Array.isArray(v) &&
+  Object.values(v).every((x) => x === null || x === undefined || VALUE_FORMS.some((f) => matchesForm(x, f)))
 
 /** 形态判定：细到标量内部、记录值递归；`undefined` / `null` / `NaN` / 混型数组一律不符（spec §8.3） */
 export function matchesForm(v: ValueBase | null | undefined, form: AcceptForm): boolean {
@@ -90,6 +93,13 @@ const formOf = (v: ValueBase | null | undefined): string => {
   if (typeof v === 'object') return 'record'
   return typeof v
 }
+
+/**
+ * `finding` 的 `<point>` 段：两个**稳定校验点标识**（`<模块>.<函数>`），
+ * 用来区分 rule / agent 两处并列的校验点——不随代码行号漂移（原 `file:line` 口径 2026-12-03 退役）。
+ */
+export const GUARD_POINT_RULE = 'schema.evalCond'
+export const GUARD_POINT_AGENT = 'walk.visit'
 
 /**
  * 运行时守卫（spec §8.1）：声明与实际值不符即抛 `InputTypeError`。
@@ -118,7 +128,7 @@ export interface OpSystemMeta {
   group: OpGroup
   /** 仅 `kind==='judge' && group==='judge'`；`group==='compose'` 显式置空 */
   primitive?: PrimitiveType
-  /** 取值入口参数名（如 `of`）；无入口者必须登记 `data/docgen/registry/waivers.json` */
+  /** 取值入口参数名（如 `of`）：只是登记信息，不再作为判定或豁免依据（P4 起改判 `accepts` 声明） */
   entry?: string
   /** 仅 text：承载物是名词还是逻辑 */
   carries?: 'noun' | 'logic'
@@ -257,12 +267,12 @@ const RULE_TABLE: Record<string, OpSpec> = {
     kind: 'judge', domain: 'array', form: 'includesAll', context: 'value',
     group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
-  }, (a) => `包含全部：${a.values!.join(' / ')}`, (v, a) => a.values!.every((x) => Array.isArray(v) && v.some((e) => String(e) === x))),
+  }, (a) => `包含全部：${a.values!.join(' / ')}`, (v, a) => a.values!.every((x) => Array.isArray(v) && v.some((e) => e === x))),
   includesAny: ruleOp('includesAny', {
     kind: 'judge', domain: 'array', form: 'includesAny', context: 'value',
     group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
-  }, (a) => `包含任一：${a.values!.join(' / ')}`, (v, a) => a.values!.some((x) => Array.isArray(v) && v.some((e) => String(e) === x))),
+  }, (a) => `包含任一：${a.values!.join(' / ')}`, (v, a) => a.values!.some((x) => Array.isArray(v) && v.some((e) => e === x))),
   notForbiddenCommand: ruleOp('notForbiddenCommand', {
     kind: 'judge', domain: 'command', form: 'notForbiddenCommand', context: 'value',
     group: 'judge', primitive: 'scope',

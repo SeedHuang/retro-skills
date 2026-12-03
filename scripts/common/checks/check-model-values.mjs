@@ -130,13 +130,15 @@ function main(argv = process.argv.slice(2)) {
   const waived = r.findings.length - modelKept.length
   const all = [...modelKept.map((f) => `${f.file}: ${f.text}`), ...defFindings, ...out.findings]
 
-  // findings.jsonl 写方（spec §9.1）：模型侧 finding 带文件身份；定义 / 产物侧无文件身份时记 null
+  // findings.jsonl 写方（spec §9.1 / §6.4）：清单记**过滤前**原始 finding 全集（被豁免吞掉的也算存在过的问题），
+  // 且 `code` 写完整 finding 文本——与 `waivers.json` 的 `CODE:detail` 口径一致，截成裸码前缀会让孤儿对账永远对不上。
+  // 定义 / 产物侧 finding 无文件身份，记 `file: null`（不可豁免）。
   appendFindings(REPO, {
     gate: 'check-model-values',
     run: parseRun(argv),
     findings: [
-      ...modelKept.map((f) => ({ code: String(f.text).split(':')[0], file: f.file })),
-      ...[...defFindings, ...out.findings].map((t) => ({ code: String(t).split(':')[0], file: null })),
+      ...r.findings.map((f) => ({ code: f.text, file: f.file })),
+      ...[...defFindings, ...out.findings].map((t) => ({ code: String(t), file: null })),
     ],
   })
 

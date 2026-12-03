@@ -1,4 +1,4 @@
-// 运行时入参守卫（spec §6.1 / §8）：两处校验点 = `schema.ts` 的 `evalCond` 与 `walk.ts` 的 `visit`。
+// 运行时入参守卫（spec §6.1 / §8）：两处校验点 = `schema.evalCond`（`evalCond`）与 `walk.visit`（`visit`）。
 // 失败面：值缺失（undefined / null 同码，A-12）、标量不细（'5' 喂 gte 也红）、数组混型、NaN、record 收数组；
 // 正常值零误报；缺 `accepts` 不得放行（TC-007）。
 import test from 'node:test'
@@ -16,7 +16,7 @@ test('标量不细：gte 声明 number，喂 "abc" 与 "5" 都红（Number 强�
   for (const v of ['abc', '5']) {
     const findings: string[] = []
     assert.equal(gte(v, findings), false, JSON.stringify(v))
-    assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.ts:212:score'])
+    assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.evalCond:score'])
   }
 })
 
@@ -25,7 +25,7 @@ test('值缺失：undefined 与 null 同码同 field（A-12）；正常值零误
   assert.equal(gte(undefined, miss), false)
   const nil: string[] = []
   assert.equal(gte(null, nil), false)
-  assert.deepEqual(miss, ['INPUT_TYPE_MISMATCH:schema.ts:212:score'])
+  assert.deepEqual(miss, ['INPUT_TYPE_MISMATCH:schema.evalCond:score'])
   assert.deepEqual(nil, miss)
 
   const ok: string[] = []
@@ -36,13 +36,13 @@ test('值缺失：undefined 与 null 同码同 field（A-12）；正常值零误
 test('数组混型：countEq 声明三种数组，["a", 1] 谁都不符 → 红', () => {
   const findings: string[] = []
   assert.equal(evalCond({ field: 'xs', op: 'countEq', value: 2 }, { xs: ['a', 1] }, { findings }), false)
-  assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.ts:212:xs'])
+  assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.evalCond:xs'])
 })
 
 test('NaN：gte 声明 number，NaN 不是 number → 红', () => {
   const findings: string[] = []
   assert.equal(gte(Number.NaN, findings), false)
-  assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.ts:212:score'])
+  assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.evalCond:score'])
 })
 
 test('record 收数组 → 红；记录与记录内数组 → 过', () => {
@@ -59,10 +59,10 @@ test('分支级：anyOf 一支不符不中断另一支', () => {
   const findings: string[] = []
   const node = { anyOf: [{ field: 'score', op: 'gte', value: 1 }, { field: 'flag', op: 'eq', value: true }] }
   assert.equal(evalCond(node, { score: 'abc', flag: true }, { findings }), true)
-  assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.ts:212:score'])
+  assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.evalCond:score'])
 })
 
-test('agent 侧 walk.ts:160：of 第 3 段进 field，观测点记 false', () => {
+test('agent 侧 walk.visit：of 第 3 段进 field，观测点记 false', () => {
   const ctx = (input: InputRecord) => ({
     knownOp: (id: string) => !!OPERATORS[id],
     opSchema: (id: string) => OPERATORS[id]?.args,
@@ -77,7 +77,7 @@ test('agent 侧 walk.ts:160：of 第 3 段进 field，观测点记 false', () =>
   })
   const bad = visit({ op: 'fieldNonEmpty', args: { of: 'record.r.f' } }, ctx({ r: { f: 42 } }))
   assert.equal(bad.verdict, false)
-  assert.deepEqual(bad.findings, ['INPUT_TYPE_MISMATCH:walk.ts:160:f'])
+  assert.deepEqual(bad.findings, ['INPUT_TYPE_MISMATCH:walk.visit:f'])
 
   const good = visit({ op: 'fieldNonEmpty', args: { of: 'record.r.f' } }, ctx({ r: { f: 'x' } }))
   assert.equal(good.verdict, true)
@@ -91,7 +91,7 @@ test('judge 只经 ctx 收集 finding，出口仍是 pass / fail', () => {
   }
   const findings: string[] = []
   assert.equal(judge(rule as never, { score: 'abc' }, { findings }), 'fail')
-  assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.ts:212:score'])
+  assert.deepEqual(findings, ['INPUT_TYPE_MISMATCH:schema.evalCond:score'])
   const ok: string[] = []
   assert.equal(judge(rule as never, { score: 2 }, { findings: ok }), 'pass')
   assert.deepEqual(ok, [])

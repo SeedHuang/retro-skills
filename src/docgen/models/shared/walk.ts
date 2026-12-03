@@ -3,7 +3,7 @@
 // 算子文本只有一个出口：`visit` 直查 `OPERATORS[op].render`，不存在 `ctx.opRender` 注入，也不存在第二套调用路径。
 import { checkArgs, MAX_DEPTH, type RefCtx, type ArgSchema } from './args.ts'
 import {
-  OPERATORS, guardValue, InputTypeError,
+  OPERATORS, guardValue, InputTypeError, GUARD_POINT_AGENT,
   type ValueBase, type ValueRecord, type InputRecord, type InputSlot, type OpArg, type RenderCtx,
 } from './operators.ts'
 import { LAYOUTS, CHILD_RULES, type DocNode, type LayoutNode, type LayoutSpec } from './layouts.ts'
@@ -73,6 +73,10 @@ function childAllowed(
   return k === 'layout' && mode.only.includes((child as LayoutNode).layout)
 }
 
+/** 记录数组的字段投影：`record.items.field` 逐项取字段（模型里 `signature[*]` 这类形态） */
+const project = (arr: ValueBase[], k: string): ValueBase[] =>
+  arr.flatMap((x) => (isObj(x) ? [x[k]].filter((y): y is ValueBase => y !== null && y !== undefined) : []))
+
 /** 引用取值：`record.a` / `record.a.b` 这类引用按段解析到 `input`；命名空间前缀不是输入对象的键 */
 function resolveValue(args: OpArg, input: InputRecord): ValueBase | null | undefined {
   const ref = typeof args.of === 'string' ? args.of : undefined
@@ -80,7 +84,11 @@ function resolveValue(args: OpArg, input: InputRecord): ValueBase | null | undef
   const [ns, ...rest] = ref.split('.')
   const seat = input.seat
   const root = (ns === 'seat' && isObj(seat) ? seat : input) as ValueRecord
-  return rest.reduce<ValueBase | null | undefined>((o, k) => (isObj(o) ? o[k] : undefined), root)
+  return rest.reduce<ValueBase | null | undefined>(
+    // 中间段落在记录数组上时逐项投影（与旧 `report` 的取法一致，否则 `record.xs.field` 会取成 undefined）
+    (o, k) => (Array.isArray(o) ? project(o, k) as ValueBase : isObj(o) ? o[k] : undefined),
+    root,
+  )
 }
 
 /**
@@ -176,7 +184,7 @@ export function visit(node: DocNode, ctx: WalkCtx, path = '$', depth = 1): Visit
     // 运行时守卫（spec §8.1）：入参类型不符 → 该观测点 false + finding，不中断其余节点
     const value = resolveValue(args, ctx.input)
     try {
-      guardValue(value, spec.accepts, 'walk.ts:160', ofField(args))
+      guardValue(value, spec.accepts, GUARD_POINT_AGENT, ofField(args))
       verdict = spec.judge(value as ValueBase, args, ctx.input)
     } catch (e) {
       if (!(e instanceof InputTypeError)) throw e

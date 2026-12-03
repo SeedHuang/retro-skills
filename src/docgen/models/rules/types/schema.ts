@@ -5,7 +5,7 @@
 import { renderClause, validateClause, type Clause } from '../../shared/clause.ts'
 import { isProseValue } from '../../shared/prose.ts'
 import {
-  RULE_OPS, guardValue, InputTypeError,
+  RULE_OPS, guardValue, InputTypeError, GUARD_POINT_RULE,
   type AcceptForm, type OpSpec, type ValueBase, type ValueRecord, type InputRecord, type OpArg, type OpArgValue,
 } from '../../shared/operators.ts'
 
@@ -231,7 +231,7 @@ export function evalCond(c: CondNode | null | undefined, input: InputRecord, ctx
   // `input[field]` 在静态签名上无类型：此处的断言只是边界声明，形态仍由守卫按实际值判
   const field = c.field as string
   try {
-    guardValue(input[field] as ValueBase, spec.accepts, 'schema.ts:212', field)
+    guardValue(input[field] as ValueBase, spec.accepts, GUARD_POINT_RULE, field)
     return spec.fn(input[field] as ValueBase, opArgOf(c), input)
   } catch (e) {
     if (!(e instanceof InputTypeError)) throw e
