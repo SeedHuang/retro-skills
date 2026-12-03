@@ -1,7 +1,7 @@
 # agent 卡「0 散文」收口 PRD（Task 8 重启与门重建）
 
 > 状态：**待评审**。本文只定义问题、标准与方案，不改代码、不改 plan。
-> 范围：`data/docgen/models/agents/`、`src/docgen/models/agents/`、`src/docgen/builders/agents/policy/`、`output/agents/*.md`。
+> 范围：`data/docgen/models/agents/`、`src/docgen/models/agents/`、`src/docgen/builders/agents/policy/`、`scripts/common/{checks,tools}/`、`output/agents/*.md` 与 `output/rules/*.md`（后者只作哈希比对，不改内容）。
 > 上游：`docs/prd/20261203162000-agent-trigger-capability-model.md`（触发/能力/维度）、`docs/prd/20261202185404-operator-input-type-contract.md`（P5 入参契约）、`docs/prd/20261202093627-logic-vs-noun/index.md`（逻辑 vs 名词）。
 > 来源：Task 8 plan 与 gate-record 复盘（2026-12-03）。
 
@@ -27,7 +27,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 | # | 遗漏 | 证据 | 后果 |
 |---|---|---|---|
 | 1 | Task 1 取消后 `Consumes` 链未改，Task 2 仍写依赖 Task 1 | plan:107 `## Task 2: \`duty\` 段` 的 `Consumes: Task 1` | 按现 plan 执行会在第一步卡住 |
-| 2 | 行号锚点整体漂移（Task 0 接线后约 +20 行） | plan 写 `sections.ts:500/501/502`，实际 duty 在 460–489 | 照锚点找会指错函数 |
+| 2 | 行号锚点整体漂移（Task 0 接线后约 −17 行） | plan 写 `sections.ts:500/501/502`，实际 duty 三句在 483–485 | 照锚点找会指错函数 |
 | 3 | 验收口径「`legacy=0` + 产物逐字节不变」不覆盖政策层与算子透传 | plan:5 Goal 只提「6 个段」 | 段全迁完也不等于 0 散文 |
 | 4 | Task 7 的门只验「句子是否在归属表里」，不验承载者是谁；`statementText*` 把多句当一段 `text` 透传，照样算「有承载者」 | 门输出 `UNATTRIBUTED_SENTENCE=0`；`attribution.json` 实测 1347 句中 279 句只由 `statementText*` 承载 | 四计数全 0，但 20.7% 句子是散文透传 → 门形同虚设（**已复核**，见 §10 第 2 条） |
 | 5 | `agents:baseline:check` 只覆盖 `must/never/predicates/records` | plan:58 原文 `fields` 只含 `must/never/predicates/records` | `sections` 漂移无基线可查 |
@@ -39,16 +39,16 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 |---|---|---|---|
 | 1 | 写作用域散文 | `writeScopes.ts:9-11/17-19/27-29` | `label` 三条、`location` 三条、`hostRule` 三条整句，占位符 `{host}` |
 | 2 | 席级散文 | `seats.ts:8-40` | `clause` 三条整句（如 `不改别人的判定：…`）、`hostNoun` |
-| 3 | 边界规则散文 | `boundaryRules.ts:11-48` | `write.form`、`fixedProhibitions[].form`、`detection.form`、`escalation.forms` 四条 |
+| 3 | 边界规则散文 | `boundaryRules.ts:10-48` | `write.form`、`fixedProhibitions[].form`、`detection.form`、`escalation.forms` 四条 |
 | 4 | 命令组散文 | `commands.ts:13-98` | 每个命令组的 `purpose` 一句 |
 | 5 | 路径/产物散文 | `paths.ts:56-67`、`artifacts.ts:9-10` | `reason` 两条、`note` 两条 |
 | 6 | 渲染层硬编码句 | `renderBoundary.ts:168/183` | `本席未授任何命令…`、`兜底：凡…` |
 | 7 | 算子 text 透传 | `operators.ts:848`、`:1074` | `statementTextEscalation` 的 `render` 是 `String(o.text)`；`sdetBrief` 的「不用于：…」是整句内容 |
 | 8 | 模型 JSON 内整句 | `_shared.json:153-180` | `globalRules` 两条整句；全文件 `"text"` 共 33 处 |
-| 9 | 可派生字段作第二真相 | `reviewer-ui/index.json:579-580` + `tier: readOnly` | `boundary.kind` 与 `tier` 一一对应：policy ⇔ sdet/producer、default ⇔ readOnly，18 席无一例外 |
+| 9 | 可派生字段作第二真相 | `reviewer-ui/index.json:579-580` + `tier: readOnly` | `boundary.kind` 与 `tier` 在 18 席**实测**一致（policy ⇔ sdet/producer、default ⇔ readOnly），但这是样本巧合、不作派生依据；派生式取 `writes(m)`（§10 第 3 条） |
 | 10 | 渲染不到的树 | 18 席都有 `sections.escalation`，但非 policy 席直接 `return []`（`sections.ts:629`） | 9 棵死树 |
 | 11 | 审计视图未建 | gate-record §5.5 | `output/registry/operator-audit.json` 标「待建」 |
-| 12 | 新标准返工点 | 上游 PRD §11 第 1/2 条未签 | `capabilities[]` 将替换 `duty.action`；现在迁 `duty` 必返工 |
+| 12 | 新标准返工点 | 上游 PRD §11 第 1/2/3 条未签 | `capabilities[]` 将替换 `duty.action`；现在迁 `duty` 必返工 |
 
 ## 3 根因
 
@@ -77,9 +77,9 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 
 | 标准 | 判据形态 | 反例 |
 |---|---|---|
-| S1 零散文 | 政策层字段值含 `。`/`；`/`，`，或长度 > 24，或含 markdown 反引号 → 红 | `hostRule: '不得写 \`progress.md\`（只由{host}写…）'` |
-| S2 结构派生 | 承载者 op 不得是 `text` 透传：若 `OPERATORS[carrier.op].args.text` 存在且调用点传了字符串 → `TEXT_PASSTHROUGH`；只验「有 carriers」不算 | `statementTextSequence({ text: 三句.join('\n') })`、`statementTextBan({ text: renderBan(...) })` |
-| S3 单一源 | 可派生字段（`boundary.kind`）与源字段（`tier`）同现 → 红 | `kind: "default"` + `tier: "readOnly"` |
+| S1 零散文 | **按字段白名单判**（`label` / `location` / `hostRule` / `clause` / `purpose` / `reason` / `note` / `form` / `forms.*`）：含 `。`/`；`/`，`、长度 > 24、或含反引号 → 红；`commands.verbs` 显式豁免 | `hostRule: '不得写 \`progress.md\`（只由{host}写…）'`、`escalation.forms` 四条 |
+| S2 结构派生 | 该句的 carriers **只含** `text` 透传算子（声明 `args.text` 且实际传了字符串）→ `TEXT_PASSTHROUGH`；**只含** `layout:text`（含 `fallback:true`）→ `NO_CARRIER`；只验「有 carriers」不算 | `statementTextSequence({ text: 三句.join('\n') })`、`statementTextBan({ text: renderBan(...) })` |
+| S3 单一源 | `boundary.kind` 存在且 ≠ `writes(m)` 派生值 → 红；**不以 `tier` 作判据**（`tier` 只反映工具授予） | `kind: "default"` 但 `writes(m)` 为真 |
 | S4 零 any | 新算子声明 `accepts`；不得出现 `any` / `as unknown as` | 见 P5 入参契约 |
 | S5 唯一出口 | 段只能走 `sectionOf` 或算子；段函数内不得出现中文句面 | `sections.ts:484` 的 `动作：对…做…` |
 
@@ -97,7 +97,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 
 | 现状字段 | 目标结构 | 出句方式 |
 |---|---|---|
-| `writeScopes.hostRule` | `{ artifact: 'progress.md', owner: 'host', rule: 'transcribe-from-owners' }` | 句式算子按 `owner` 取席位显示名 |
+| `writeScopes.hostRule` | `{ artifact: 'progress.md', owner: 'host', mode: 'transcribe-from-owners' }` | 句式算子按 `owner` 取席位显示名 |
 | `writeScopes.label` | 由 `forms[].path` + 席位产物派生 | 拼接，不存整句 |
 | `seats.clause` | `seat.clause: { kind, artifact? }` 或并入模型 JSON | 句式算子 |
 | `boundaryRules.forms` | `obligations[]`（已有 `actor`/`when`） | `actor`/`when` → 句式算子；句子不再存 `forms` |
@@ -120,8 +120,8 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 | 码 | 判据 | 阻断级别 |
 |---|---|---|
 | `POLICY_PROSE` | S1：政策层字段含整句 | 红 |
-| `NO_CARRIER` | S2：句子在归属表里 `carriers` 为空（实测当前 0 行；防段级回退） | 红 |
-| `TEXT_PASSTHROUGH` | S2：carrier op 声明 `args.text` 且调用点传了字符串（实测 279 句） | 红（P5 后） |
+| `NO_CARRIER` | S2：该句 carriers 全为 `layout:text`（含 `fallback:true`）→ 红 | 红 |
+| `TEXT_PASSTHROUGH` | S2：该句 carriers 只含 text 透传算子（树侧 `args.text` + 渲染侧 `attribution.json` 两路，实测 279 句） | 红（P5 后） |
 | `DERIVABLE_FIELD` | S3：可派生字段与源字段同现 | 红 |
 | `SECTION_PROSE` | S5：段函数内有中文句面 | 红 |
 | `DEAD_SECTION_TREE` | 有 `sections.<段>` 但该席永不渲染该段 | warning |
@@ -129,11 +129,12 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 
 `DEAD_SECTION_TREE` 与 `LEGACY_SECTION` 可由现有 `coverage-matrix.mjs` 的 `rendered` / `consumed` 口径派生，不另建第二套统计。
 
-**`NO_CARRIER` 与 `TEXT_PASSTHROUGH` 必须分开**：实测「无承载者」0 行，「透传承载」279 句，混成一条会让门在真实数据上恒绿（复核见 §12）。`UNATTRIBUTED_SENTENCE` / `STALE_ATTRIBUTION` 四计数不得作为「已结构派生」的验收依据。
+**`NO_CARRIER` 与 `TEXT_PASSTHROUGH` 必须分开**：原判「carriers 为空」会被归属表的 `layout:text` 兜底恒绿（`attribution.mjs:64`），故改判「全为 `layout:text`」；透传承载实测 279 句，另走 `TEXT_PASSTHROUGH`（复核见 §12）。`UNATTRIBUTED_SENTENCE` / `STALE_ATTRIBUTION` 四计数不得作为「已结构派生」的验收依据。
 
 ### 6.5 数据清理
 
-- 删 `boundary.kind`，派生式为 `writes(m)` 四条件（`checks.ts:510-511`），不是 `tier`；
+- 删 `boundary.kind`，派生式为 `writes(m)` 四条件（`src/docgen/models/agents/verify/checks.ts:510-511`），不是 `tier`；
+- **联动点清单**（删除前必须同批改）：3 处 gating（`sections.ts:603` / `:618` / `:629` 改 `writesOf(M)`）+ 7 处测试断言（`boundary-source.test.ts:52/67/75/82`、`render-sections.test.ts:65`、`command-single-source.test.ts:17`、`boundary-write-policy.test.ts:21`）；`writes` 从 `checks.ts` 提到共享导出，禁止在 `.mjs` 写第三份；
 - 删非 policy 席的 9 棵 `sections.escalation` 死树，或在门里以 `DEAD_SECTION_TREE` 告警；
 - 确认 `boundaryText`、`DEFAULT_BOUNDARY` 无残留（均已 0 命中）。
 
@@ -178,7 +179,14 @@ export type SeatClause =
   | { kind: 'transcribe'; artifact: string }        // 你在 `round-check.md` 核转录是否逐字一致
   | { kind: 'no-signoff' }                          // 本席不核签
   | { kind: 'no-replace-verdict' }                  // 不改别人的判定
-export interface SeatFacts { display: string; roleKind?: string; clause?: SeatClause; hostNoun?: string }
+export interface SeatFacts {
+  display: string
+  roleKind?: string
+  clause?: SeatClause
+  hostNoun?: string
+  writeScope?: string                                   // 保留：非散文，指向 WriteScopeFacts 键
+  escalationWriter?: { slug: string; artifact: string } // 保留：决定越界处置的「由谁写」句
+}
 ```
 
 #### 6.7.3 边界规则
@@ -193,9 +201,11 @@ export interface EscalationObligation {
 }
 export interface BoundaryRules {
   write: { policy: 'denyByDefault'; allowSource: string; denySources: string[] }
+  command: { allowSource: string; denySource: string; envGroup: string; match: 'longestPrefix' }
   detection: { states: { id: string; label: string; visible: boolean }[] }
   escalation: { recordFields: string[]; obligations: EscalationObligation[] }
   fixedProhibitions: { id: string; say: 'not-do' | 'no-power' }[]   // 标签取 permissionGroups[id].label
+  permissionLabelFallback: Record<string, string>
 }
 ```
 
@@ -217,7 +227,7 @@ export interface BoundaryRules {
 
 | 算子 | args（结构化） | 出句示例 |
 |---|---|---|
-| `writeOwnerRule` | `{ artifact, ownerSeat, mode }` | `不得写 \`progress.md\`（只由议长写，内容由议长从责任席的产出转录）` |
+| `writeOwnerRule` | `{ artifact, owner, mode }` | `不得写 \`progress.md\`（只由议长写，内容由议长从责任席的产出转录）` |
 | `fixedProhibition` | `{ id }` | `不裁决他人分歧` / `无中断评审的权力` |
 | `detectionBlindText` | `{ hidden: string[] }` | `被 gitignore 的路径、已提交写与写后还原都看不见——检测门强化留待后续任务。` |
 | `escalationObligation` | `{ obligationId, recordFields }` | 按 `actor` / `when` 选句式，不存整句 |
@@ -231,6 +241,8 @@ export interface BoundaryRules {
 | `mustTiming` / `mustRule` / `mustLanding` | `{ scene, moment, repeat }` / `{ criterion }` / `{ landing }` | 时机、规则、写回三句 |
 
 登记要求：`operator-cases.json` 至少 3 个案例、`npm run ops:freeze`、`npm run index:write`。
+
+**与现有注册表的关系（施工前必须逐条标状态）**：`permissionTier`（现 `{ tier, tools }`）、`mustTiming`（现 `args.text`）、`writeForbid` / `writeFallback` / `escalationObligation`（现为 `renderBoundary.ts` / `boundaryInterpreter.ts` 的函数）**不是新增**，是**改造或取代**；`dutyConstraint` 为示意名，未进注册表前不得施工。
 
 ### 6.9 段迁移的数据示例
 
@@ -250,36 +262,54 @@ export interface BoundaryRules {
     "props": { "title": "禁止事项" },
     "children": [
       { "layout": "bold", "children": [{ "layout": "term", "props": { "id": "ban.write" } }] },
-      { "layout": "para", "children": [{ "op": "writeForbid", "args": { "pathGroups": "policy.pathGroups" } }] }
+      { "layout": "para", "children": [{ "op": "writeForbid" }] }
     ]
   }
 }
 ```
 
-`term` 只取共享词表短标签（默认 `vocab` 表），不承载句子。示例中的 `capabilityId` 与 `term.id` 为示意，落地时以 `capabilities[]` 实际 id 与 `_shared.vocab` 键为准。
+`term` 只取共享词表短标签（默认 `vocab` 表），不承载句子。策略层清单由调用点注入（同 `sections.ts:609` 的 label 注入方式），**树里不写 `policy.*` 字符串**。示例中的 `capabilityId`、`term.id` 与算子名（如 `dutyConstraint`）均为示意，落地时以 `capabilities[]` 实际 id、`_shared.vocab` 键与 `OPERATORS` 注册表为准。
 
 ### 6.10 门实现（静态扫描）
 
-新增 `scripts/common/checks/prose-scan.mjs`，一个文件三条判据，全部读结构化数据、不解析 Markdown（`walkNodes` / `walkFacts` / `writesOf` 为示意函数名）：
+新增 `scripts/common/checks/prose-scan.mjs`，一个文件四条判据，全部读结构化数据、不解析 Markdown（`walkNodes` / `walkFacts` / `writesOf` 为示意函数名）：
 
 ```ts
-// 1) TEXT_PASSTHROUGH：树里的算子节点若声明 args.text 且传了字符串
+// 1) TEXT_PASSTHROUGH：两个面都扫（模型树 + 渲染期归属表）
+//    279 句的基线来自渲染期，树侧单独扫恒为 0（评审核对 BE-1-01 / AI-1-01）
+const TEXT_OPS = new Set(Object.entries(OPERATORS).filter(([, s]) => 'text' in s.args).map(([id]) => id))
+
+// 1a) 树侧：节点 args.text 是字符串
 walkNodes(sections, (node) => {
-  const spec = OPERATORS[node.op]
-  if (spec && 'text' in spec.args && typeof node.args?.text === 'string') {
+  if (TEXT_OPS.has(node.op) && typeof node.args?.text === 'string') {
     findings.push(`TEXT_PASSTHROUGH:${seat}:${node.op}`)
   }
 })
 
-// 2) POLICY_PROSE：白名单字段 + verbs 豁免
-const PROSE_FIELDS = ['label', 'location', 'hostRule', 'clause', 'purpose', 'reason', 'note', 'form']
+// 1b) 渲染侧：该句 carriers 全是 text 透传算子
+for (const row of attributionRows) {
+  if (row.carriers.length && row.carriers.every((c) => TEXT_OPS.has(c.op))) {
+    findings.push(`TEXT_PASSTHROUGH:${file}:${row.sentence}`)
+  }
+}
+
+// 2) NO_CARRIER：carriers 全是 layout:text（含 fallback），不再判「为空」
+for (const row of attributionRows) {
+  if (row.carriers.length && row.carriers.every((c) => c.op === 'layout:text')) {
+    findings.push(`NO_CARRIER:${file}:${row.sentence}`)
+  }
+}
+
+// 3) POLICY_PROSE：路径前缀匹配（不能用 lastKey，嵌套 forms.* 会漏）
+const PROSE_FIELDS = new Set(['label', 'location', 'hostRule', 'clause', 'purpose', 'reason', 'note', 'form'])
 const isProse = (s: string) => [...s].length > 24 || /[。；，]/.test(s) || s.includes('`')
 walkFacts(POLICY_FACTS, (path, value) => {
-  if (!PROSE_FIELDS.includes(lastKey(path)) || lastKey(path) === 'verbs') return
-  if (typeof value === 'string' && isProse(value)) findings.push(`POLICY_PROSE:${path}`)
+  if (path.includes('verbs')) return                        // commands.verbs 显式豁免
+  if (!(path.includes('forms') || PROSE_FIELDS.has(lastKey(path)))) return
+  if (typeof value === 'string' && isProse(value)) findings.push(`POLICY_PROSE:${path.join('.')}`)
 })
 
-// 3) DERIVABLE_FIELD：boundary.kind 与 writes(m) 不一致
+// 4) DERIVABLE_FIELD：boundary.kind 与 writes(m) 不一致
 if (has(model.boundary, 'kind') && model.boundary.kind !== (writesOf(model) ? 'policy' : 'default')) {
   findings.push(`DERIVABLE_FIELD:${seat}:boundary.kind`)
 }
@@ -291,10 +321,10 @@ if (has(model.boundary, 'kind') && model.boundary.kind !== (writesOf(model) ? 'p
 
 | 步 | 命令 | 判据 |
 |---|---|---|
-| 先取证 | `Get-FileHash output/agents/*.md` → `tmp/hashes/<批>-before.json` | 19 份齐全 |
-| 跑扫描 | `node scripts/common/checks/prose-scan.mjs --report` | 记录本批目标计数 |
+| 先取证 | `Get-ChildItem output/agents,output/rules -Filter *.md \| Get-FileHash` → `tmp/hashes/<批>-before.json` | 19 份齐全（18 agent + 1 rule） |
+| 跑扫描 | `node scripts/common/checks/prose-scan.mjs --report` | 记录本批目标计数（`TEXT_PASSTHROUGH` / `POLICY_PROSE` / `NO_CARRIER` / `DERIVABLE_FIELD`） |
 | 生成 | `npm run agents:generate` | 产物写入 |
-| 比对 | 再取哈希 → `Compare-Object` | 零 diff 批必须为空；改文案批逐行记入 gate-record |
+| 比对 | 再取哈希 → `Compare-Object` | 零 diff 批必须为空；改文案批须附「逐句 before/after + 每个 carrier 前后变化」并逐行记入 gate-record |
 | 基线 | `npm run agents:baseline:update --seat <席>` | 只重签本批改动席 |
 | 门 | `npm run check` | 末行 `check 全部通过` |
 | 回滚 | `git revert <本批 commit>` | 产物与基线一起回退 |
@@ -337,8 +367,8 @@ if (has(model.boundary, 'kind') && model.boundary.kind !== (writesOf(model) ? 'p
 |---|---|---|---|
 | 1 | S1 的阈值与判据形态 | **已复核，判据要改**：长度 > 24 **或** 含 `。；，` **或** 含反引号 → 红，但**必须按字段白名单判**（`label` / `location` / `hostRule` / `clause` / `purpose` / `reason` / `note` / `form` / `forms.*`），并**豁免 `commands.verbs`**：全文件扫描会把 5 条命令字面（如 `scs ledger numbers <评审目录>`）误判成散文 | 纯长度会漏短句，纯标点会漏无标点长句；文件级扫描已实测有误伤 |
 | 2 | `attribution` 到底是段级还是算子级 | **已复核（结论见 §12）**：数据是算子级，门 L3 只做「句子是否在表里」的集合比对，不看 `carriers`；S2 改判「承载者 op 不得是 text 透传」 | 实测 1347 句中 279 句仅由 `statementText*` 承载，门仍报 0 |
-| 3 | `boundary.kind` 删除还是改名 | **删除**，但派生式不是 `tier`：是 `writes(m)` 四条件（`seat.artifacts` / `permissions.write.allow` / `defaultLanding` / `duty.action.landingMode==='file'`，已在 `checks.ts:510-511` 与 `boundary-source.test.ts:40-44` 各写一份）；`tier` 只是充分不必要——`senior-sdet` 是反例（`writeAllow=0` 但 `landingMode: "file"` 仍为 policy） | 18 席 kind 与 `writes` 全一致；与 `write.allow` 单条不一致（1 席反例） |
-| 4 | 政策层字段留在 TS 还是搬进模型 JSON | **留在 TS 定义层**，但只存结构字段与短标签 | 已复核：`src` 内 12 个文件引用 `policy/definitions`（含运行时 `decideWrite`、`validatePolicy` 的模型↔策略对账）；搬进 JSON 会让「对账」变成拿同一份数据自证 |
+| 3 | `boundary.kind` 删除还是改名 | **删除**，派生式是 `writes(m)` 四条件（`seat.artifacts` / `permissions.write.allow` / `defaultLanding` / `duty.action.landingMode==='file'`，见 `src/docgen/models/agents/verify/checks.ts:510-511` 与 `boundary-source.test.ts:40-44`）；`tier` 只反映工具授予，与写落点无因果 | 18 席 kind 与 `writes` 全一致；`write.allow` 单条不一致（1 席），说明四条件不可简化 |
+| 4 | 政策层字段留在 TS 还是搬进模型 JSON | **留在 TS 定义层**，但只存结构字段与短标签 | 已复核：`rg -l "policy/definitions" src` → 11 个文件（含运行时 `decideWrite`、`validatePolicy` 的模型↔策略对账）；搬进 JSON 会让「对账」变成拿同一份数据自证 |
 | 5 | Task 编号延续还是另立 plan | **另立 `2026-12-03-...` 新 plan**，旧 plan 标「被取代」，gate-record 保留；**新 plan 必须登记进 `docs/superpowers/plans/current.json`（status 进行中）** | 旧 plan 的 Task 1 已取消，编号链断裂；且旧 plan 从未登记，`check:plans` 对它 0 覆盖 |
 
 ## 11 证据索引
@@ -346,7 +376,7 @@ if (has(model.boundary, 'kind') && model.boundary.kind !== (writesOf(model) ? 'p
 | 路径:行 | 原文（子串） |
 |---|---|
 | `docs/devworkflows/20261202082906-task8-section-migration/gate-record.md:5` | `> 状态：Task 0 已完成；Task 1～7 待执行。` |
-| `docs/superpowers/plans/2026-12-01-task8-agent-data-migration.md:5` | `把 18 席里仍由代码硬拼的 6 个段` |
+| `docs/superpowers/plans/2026-12-01-task8-agent-data-migration.md:6` | `把 18 席里仍由代码硬拼的 6 个段` |
 | `docs/superpowers/plans/2026-12-01-task8-agent-data-migration.md:25` | `L3 四计数是恒真值` |
 | `docs/superpowers/plans/2026-12-01-task8-agent-data-migration.md:58` | `fields` 只含 `must/never/predicates/records` |
 | `src/docgen/models/agents/render/sections.ts:484` | `动作：对${a.objects.join('与')}做${a.scope}${a.verb}` |
@@ -354,7 +384,7 @@ if (has(model.boundary, 'kind') && model.boundary.kind !== (writesOf(model) ? 'p
 | `src/docgen/models/agents/render/sections.ts:624` | `opText('statementTextBan', { text: renderBan(M.seat.id, M) })` |
 | `src/docgen/models/agents/render/sections.ts:629` | `if (M.boundary?.kind !== 'policy') return []` |
 | `src/docgen/builders/agents/policy/definitions/writeScopes.ts:11` | `hostRule: '不得写 \`progress.md\`（只由{host}写` |
-| `src/docgen/builders/agents/policy/definitions/boundaryRules.ts:11` | `form: '除「权限」段所列落点外` |
+| `src/docgen/builders/agents/policy/definitions/boundaryRules.ts:10` | `form: '除「权限」段所列落点外` |
 | `src/docgen/builders/agents/policy/definitions/seats.ts:22` | `clause: '不改别人的判定：` |
 | `src/docgen/builders/agents/policy/definitions/commands.ts:13` | `purpose: '本仓提交前自检` |
 | `src/docgen/models/shared/operators.ts:848` | `render: (o) => String(o.text ?? '')` |
@@ -403,9 +433,9 @@ node scripts/common/checks/check-expressiveness.mjs --report
 
 | # | 待签项 | 复核结论 | 证据（命令 → 结果） |
 |---|---|---|---|
-| 1 | S1 阈值与判据形态 | 判据可用，但必须**字段级 + 排除 verbs**：文件级扫字符串实测 56 处命中，其中 5 条是命令字面（`scs ledger gate <评审目录>/progress.md` 等），属误伤；散文侧命中项与 §2.2 清单一致，另补 `writeScopes.location` 三条 | 扫描脚本：policy 定义层 7 文件 + `renderBoundary.ts` + `boundaryInterpreter.ts`，单引号字面量含中文且 `len>24 / [。；，] / 反引号` → 56 条；逐条看 5 条为 verbs |
-| 2 | `boundary.kind` 去留 | 可删，派生式 = `writes(m)` 四条件，不是 `tier`；`tier` 充分不必要 | `node -e` 比对 18 席：kind 与 `writes` 全一致；与 `permissions.write.allow` 不一致 1 席（`senior-sdet`：`writeAllow=0`、`landingMode="file"`、`kind="policy"`） |
-| 3 | 政策层留 TS 还是搬 JSON | 留 TS；搬走会让「模型↔策略对账」失去独立性 | `rg -l "policy/definitions" src` → 12 个文件（含 `decideWrite` 运行时与 `validatePolicy` 对账） |
+| 1 | S1 阈值与判据形态 | 判据可用，但必须**字段级 + 排除 verbs**：文件级扫字符串实测 56 处命中，其中 5 条是命令字面（`scs ledger gate <评审目录>/progress.md` 等），属误伤；散文侧命中项与 §2.2 清单一致，另补 `writeScopes.location` 三条 | 扫描脚本：policy 定义层 8 文件 + `renderBoundary.ts` + `boundaryInterpreter.ts`，单引号字面量含中文且 `len>24 / [。；，] / 反引号` → 56 条；逐条看 5 条为 verbs |
+| 2 | `boundary.kind` 去留 | 可删，派生式 = `writes(m)` 四条件；`tier` 与写落点无因果，不作判据 | `node -e` 比对 18 席：kind 与 `writes` 全一致；与 `permissions.write.allow` 不一致 1 席（`senior-sdet`：`writeAllow=0`、`landingMode="file"`、`kind="policy"`） |
+| 3 | 政策层留 TS 还是搬 JSON | 留 TS；搬走会让「模型↔策略对账」失去独立性 | `rg -l "policy/definitions" src` → 11 个文件（含 `decideWrite` 运行时与 `validatePolicy` 对账） |
 | 4 | 旧 plan 延续还是另立 | 另立，并**登记 `current.json`**；旧 plan 从未登记 | `rg "task8\|agent-data-migration" docs/superpowers/plans/current.json` → 0 命中；`check-current-plans.mjs:5-19` 只校验清单内条目 |
 
 仍待用户拍板的是「采用哪条」而不是「事实是什么」：四条的建议均未被推翻，只修正了判据形态与派生式。
