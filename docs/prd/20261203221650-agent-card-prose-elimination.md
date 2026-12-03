@@ -133,9 +133,175 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 
 ### 6.5 数据清理
 
-- 删 `boundary.kind`（由 `tier` 派生），或改名 `renderProfile` 并保留单一源判据；
+- 删 `boundary.kind`，派生式为 `writes(m)` 四条件（`checks.ts:510-511`），不是 `tier`；
 - 删非 policy 席的 9 棵 `sections.escalation` 死树，或在门里以 `DEAD_SECTION_TREE` 告警；
 - 确认 `boundaryText`、`DEFAULT_BOUNDARY` 无残留（均已 0 命中）。
+
+### 6.6 技术方案总览
+
+三条不变式，所有改动都归到这三层之一：
+
+| 层 | 只许放什么 | 不许放什么 | 落点 |
+|---|---|---|---|
+| 模型 JSON（`data/.../index.json`） | `sections.<段>` 节点树；树里只放取值/判定/出句算子 | 整句、`**`、标点排版 | `sectionOf` 唯一出口 |
+| 政策定义层（`policy/definitions/*.ts`） | 结构字段 + 短标签（≤ 12 字） | 整句、占位句子模板 | 新增 `policyFacts.ts` 导出归一视图供门扫描 |
+| 出句算子（`shared/operators.ts`） | 固定句式 + 结构化 `args` | `args.text` 自由文本 | `OPERATORS` 登记 + `operator-cases.json` |
+
+流程固定为：**结构字段 → 出句算子 → 节点树引用**。任何一步出现「把整句存起来再搬」，都判 `TEXT_PASSTHROUGH` 或 `POLICY_PROSE`。
+
+### 6.7 数据结构（目标形态）
+
+#### 6.7.1 写作用域
+
+```ts
+// policy/definitions/writeScopes.ts
+export interface WriteScopeFacts {
+  roleKind: string                       // 短标签：评审席 / 测试设计 / 程序主持
+  location: { kind: 'reviewLedger' | 'specDir' | 'hostLedger' }
+  hostRule?: {                           // 句子由 writeOwnerRule 出，不存整句
+    artifact: string                     // 'progress.md'
+    owner: 'host' | string               // 'host' → 取 hostNoun
+    mode: 'transcribe-from-owners' | 'owner-only'
+  }
+  excludePathItems: string[]
+  hostNoun?: string
+}
+```
+
+`label` 不再存整句：产物名由 `permissions.write.allow` + `forms[].path` 派生，目录描述由 `location.kind` 出句。
+
+#### 6.7.2 席级子句
+
+```ts
+// policy/definitions/seats.ts
+export type SeatClause =
+  | { kind: 'transcribe'; artifact: string }        // 你在 `round-check.md` 核转录是否逐字一致
+  | { kind: 'no-signoff' }                          // 本席不核签
+  | { kind: 'no-replace-verdict' }                  // 不改别人的判定
+export interface SeatFacts { display: string; roleKind?: string; clause?: SeatClause; hostNoun?: string }
+```
+
+#### 6.7.3 边界规则
+
+```ts
+// policy/definitions/boundaryRules.ts —— 删掉 form / forms，只留结构
+export interface EscalationObligation {
+  id: 'record' | 'recompute' | 'restore' | 'baseline'
+  actor: 'violator' | 'independent' | 'user'
+  when: 'always' | 'recoverable' | 'unrecoverable'
+  agentForbiddenVerbs?: string[]
+}
+export interface BoundaryRules {
+  write: { policy: 'denyByDefault'; allowSource: string; denySources: string[] }
+  detection: { states: { id: string; label: string; visible: boolean }[] }
+  escalation: { recordFields: string[]; obligations: EscalationObligation[] }
+  fixedProhibitions: { id: string; say: 'not-do' | 'no-power' }[]   // 标签取 permissionGroups[id].label
+}
+```
+
+#### 6.7.4 命令、路径、产物
+
+| 现状 | 目标 |
+|---|---|
+| `commands.purpose`（整句） | 短标签 ≤ 12 字，进共享词表；`verbs` 保持命令字面不动 |
+| `paths.SIGNOFF_LEDGER.reason` / `DATA_ROOT.reason`（整句） | `reasonId` 枚举 + 短标签；句子由 `writeForbid` 算子拼 |
+| `artifacts.note`（整句） | `share: 'same-section'` 枚举 |
+
+#### 6.7.5 渲染层硬编码
+
+`sections.ts` 里所有中文句面（`动作：对…做…`、`时机：…。`、`出现即违反。`、`判断与本席冲突时…`）改为算子调用；`renderBoundary.ts:168/183` 两句改为 `detectionCmd({hasCommand})` 与 `writeFallback({exceptions})`。
+
+### 6.8 出句算子（命名与契约）
+
+新增算子一律遵守 P5：声明 `accepts`、零 `any`、禁止 `args.text`。
+
+| 算子 | args（结构化） | 出句示例 |
+|---|---|---|
+| `writeOwnerRule` | `{ artifact, ownerSeat, mode }` | `不得写 \`progress.md\`（只由议长写，内容由议长从责任席的产出转录）` |
+| `fixedProhibition` | `{ id }` | `不裁决他人分歧` / `无中断评审的权力` |
+| `detectionBlindText` | `{ hidden: string[] }` | `被 gitignore 的路径、已提交写与写后还原都看不见——检测门强化留待后续任务。` |
+| `escalationObligation` | `{ obligationId, recordFields }` | 按 `actor` / `when` 选句式，不存整句 |
+| `writeForbid` | `{ pathGroups }` | 由禁写项逐条拼 `不得写 X（Y）。` |
+| `writeFallback` | `{ exceptions: string[] }` | `兜底：凡 …一律视为禁止写入` + 例外子句 |
+| `capabilityAction` | `{ capabilityId }` | 按 `capabilities[]` 六槽出句（依赖上游 PRD 签字） |
+| `conflictPriority` | `{ order: string[] }` | `优先级：A > B > C。` |
+| `conflictCase` | `{ result }` | `…判断与本席冲突时…，并写明…。` |
+| `permissionTier` | `{ tier, capabilities }` | `档位事实：本卡实际权限 = \`sdet\` 档：… **整档授予**。` |
+| `banWriteSources` / `banCommands` / `banDenyDefault` | `{ groups }` / `{ allow }` | 四组各一算子，句子由组名与清单拼 |
+| `mustTiming` / `mustRule` / `mustLanding` | `{ scene, moment, repeat }` / `{ criterion }` / `{ landing }` | 时机、规则、写回三句 |
+
+登记要求：`operator-cases.json` 至少 3 个案例、`npm run ops:freeze`、`npm run index:write`。
+
+### 6.9 段迁移的数据示例
+
+```json
+"sections": {
+  "duty": {
+    "layout": "section",
+    "props": { "title": "职责" },
+    "children": [
+      { "layout": "sentence", "children": [{ "op": "seatDescription" }] },
+      { "layout": "sentence", "children": [{ "op": "capabilityAction", "args": { "capabilityId": "review-issue-card" } }] },
+      { "layout": "sentence", "children": [{ "op": "dutyConstraint" }] }
+    ]
+  },
+  "ban": {
+    "layout": "section",
+    "props": { "title": "禁止事项" },
+    "children": [
+      { "layout": "bold", "children": [{ "layout": "term", "props": { "id": "ban.write" } }] },
+      { "layout": "para", "children": [{ "op": "writeForbid", "args": { "pathGroups": "policy.pathGroups" } }] }
+    ]
+  }
+}
+```
+
+`term` 只取共享词表短标签（默认 `vocab` 表），不承载句子。示例中的 `capabilityId` 与 `term.id` 为示意，落地时以 `capabilities[]` 实际 id 与 `_shared.vocab` 键为准。
+
+### 6.10 门实现（静态扫描）
+
+新增 `scripts/common/checks/prose-scan.mjs`，一个文件三条判据，全部读结构化数据、不解析 Markdown（`walkNodes` / `walkFacts` / `writesOf` 为示意函数名）：
+
+```ts
+// 1) TEXT_PASSTHROUGH：树里的算子节点若声明 args.text 且传了字符串
+walkNodes(sections, (node) => {
+  const spec = OPERATORS[node.op]
+  if (spec && 'text' in spec.args && typeof node.args?.text === 'string') {
+    findings.push(`TEXT_PASSTHROUGH:${seat}:${node.op}`)
+  }
+})
+
+// 2) POLICY_PROSE：白名单字段 + verbs 豁免
+const PROSE_FIELDS = ['label', 'location', 'hostRule', 'clause', 'purpose', 'reason', 'note', 'form']
+const isProse = (s: string) => [...s].length > 24 || /[。；，]/.test(s) || s.includes('`')
+walkFacts(POLICY_FACTS, (path, value) => {
+  if (!PROSE_FIELDS.includes(lastKey(path)) || lastKey(path) === 'verbs') return
+  if (typeof value === 'string' && isProse(value)) findings.push(`POLICY_PROSE:${path}`)
+})
+
+// 3) DERIVABLE_FIELD：boundary.kind 与 writes(m) 不一致
+if (has(model.boundary, 'kind') && model.boundary.kind !== (writesOf(model) ? 'policy' : 'default')) {
+  findings.push(`DERIVABLE_FIELD:${seat}:boundary.kind`)
+}
+```
+
+落点：`check-expressiveness.mjs` 的 findings 合并；`--check` 模式阻断。`LEGACY_SECTION` / `DEAD_SECTION_TREE` 复用 `coverage-matrix.mjs` 的 `rendered` / `consumed`，不另建统计。
+
+### 6.11 批内验证与回滚
+
+| 步 | 命令 | 判据 |
+|---|---|---|
+| 先取证 | `Get-FileHash output/agents/*.md` → `tmp/hashes/<批>-before.json` | 19 份齐全 |
+| 跑扫描 | `node scripts/common/checks/prose-scan.mjs --report` | 记录本批目标计数 |
+| 生成 | `npm run agents:generate` | 产物写入 |
+| 比对 | 再取哈希 → `Compare-Object` | 零 diff 批必须为空；改文案批逐行记入 gate-record |
+| 基线 | `npm run agents:baseline:update --seat <席>` | 只重签本批改动席 |
+| 门 | `npm run check` | 末行 `check 全部通过` |
+| 回滚 | `git revert <本批 commit>` | 产物与基线一起回退 |
+
+### 6.12 与旧 plan 的对应
+
+新 plan 任务编号重排（T0 扫描器 / T1 写作用域·命令·路径 / T2 边界规则·permissions·ban / T3 duty·conflict / T4 must / T5 收口），旧 plan 标「被取代」，其 Task 0 的接线成果在新 plan 中作为现有基线引用，不重复实施。
 
 ## 7 分片
 
