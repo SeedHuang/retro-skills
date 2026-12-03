@@ -33,8 +33,7 @@ export function typeCoverage(ops = OPERATORS, rows = []) {
 
 /**
  * shape：有算子的类；同类（primitive + domain + context）必填参数名集合差异数；空类按判据失能记 red。
- * `statement`（L3 陈述整句）不进同类比较——它们已由 `statement-passthrough` 单列，
- * 且句面是自拼还是直通 `text` 本来就该不同形。
+ * S4 起不再排除任何算子：`statement` 字段已删，整句直通由 `statement-passthrough` 单列读数。
  */
 export function shapeTable(ops = OPERATORS, waivers = []) {
   const waived = new Set(waivers.map((w) => String(w?.id ?? '')))
@@ -49,7 +48,7 @@ export function shapeTable(ops = OPERATORS, waivers = []) {
       if (!ok) empty += 1
       continue
     }
-    const members = all.filter(([, o]) => o.statement !== true)
+    const members = all
     const buckets = new Map()
     for (const [id, o] of members) {
       const key = `${o.domain}|${o.context}`
@@ -98,7 +97,7 @@ export function sayableTable(ops = OPERATORS) {
 
 /**
  * statement-passthrough（报告项）：两处「逻辑仍由文字承载」的缺口计数。
- * - `statement`：`kind:'judge'` 却整句直通 `args.text` 的算子（PRD L1 不得陈述整句，待拆）；
+ * - `statement`：`kind:'judge'` 却整句直通 `args.text` 的算子（S4 起应为 0）；
  * - `layoutFallback`：产物里被归属表的 layout 兜底掩盖的散文句（`--check` 看不到的缺口）。
  */
 export function statementPassthroughTable(ops = OPERATORS, audit = {}) {

@@ -1,4 +1,4 @@
-// 陈述通道门（spec §6.5）：report 模式，**不注册 `check-all`**（S2 批起以 `--report` 注册，S4 转阻断）。
+// 陈述通道门（spec §6.5）：S1–S3 以 `--report` 注册，S4 起转阻断（findings 非空即退出 1）。
 // 三条判据 + 两条读数（S-2 到期 / S-3 门 3 排除），两轴分离、禁止互相代入：
 //   passthrough = AST 轴：`judge` 函数体读 `a.text` / `o.text`（含下标与从 a/o 解构）
 //   holds       = 结构轴：`kind==='judge'` 的算子 `args` 里仍有 `text` 键

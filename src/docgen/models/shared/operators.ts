@@ -123,12 +123,6 @@ export interface OpSystemMeta {
   judgedBy?: string[]
   /** 陈述路径：该判定被说成话时所用的算子 id（门 5 用） */
   sayBy?: string
-  /**
-   * L3 陈述整句：`render` 直接吐回 `args.text`，`judge` 只能自校同一段文本（无模型取值面）。
-   * 按 PRD「L1 不得陈述整句」这类算子本不该以 judge 登记，但段内散文尚未拆成算子，
-   * 故先显式打标：自检表 `statement-passthrough` 计数可见（不阻断），勿在新算子沿用。
-   */
-  statement?: boolean
   /** 参数 > 3 时的拆分声明：子算子必须存在且自身参数 ≤ 3 */
   jobSplit?: { reason: string; subOps: string[] }
   /** 入参基类声明（仅 L1 48 条必填；text / compose 不声明） */
@@ -658,19 +652,19 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     judge: (v) => v === 'readonly',
     render: () => '只读评审',
   },
-  // ── X4 批 1：「权限」段由判定算子出句（scope 类；render 逐字保持旧文案，产物由「删职责句」单独记差） ──
+  // ── X4 批 1：「权限」段由判定算子出句（scope 类）──
   permissionTier: {
     id: 'permissionTier', kind: 'judge', domain: 'record', form: 'permissionTier', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope', statement: true,
+    group: 'judge', primitive: 'scope',
+    // S4：删 `args.text` / `render`，句面交出句算子；参数全可选（required=[]，与 permissionWrite 同形）
     args: {
-      text: { type: 'string', required: true },
       tier: { type: 'string' },
       tools: { type: 'string[]' },
     },
+    sayBy: 'statementTextPermissionTier',
     // 判「该工具是否在本席档位内」：档位整档授予，超出即越权
     judge: (v, a) => ((a.tools as string[]) ?? []).includes(String(v)),
-    render: (o) => String(o.text ?? ''),
   },
   permissionWrite: {
     id: 'permissionWrite', kind: 'judge', domain: 'record', form: 'permissionWrite', context: 'value',
@@ -707,18 +701,18 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       return allow.length ? `- 跑命令：只许跑\n${allow.map((x) => `  - ${x}`).join('\n')}` : '- 跑命令：不跑任何命令'
     },
   },
-  // ── X4 批 2：「禁止事项」段由判定算子出句（scope 类；render 逐字保持旧文案） ──
+  // ── X4 批 2：「禁止事项」段由判定算子出句（scope 类）──
   banStatement: {
     id: 'banStatement', kind: 'judge', domain: 'record', form: 'banStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope', statement: true,
+    group: 'judge', primitive: 'scope',
+    // S4：删 `args.text` / `render`，句面交出句算子；参数全可选（required=[]）
     args: {
-      text: { type: 'string', required: true },
       forbid: { type: 'string[]' },
     },
+    sayBy: 'statementTextBan',
     // 判「该动作/路径是否落在禁止面」：命中任一禁写/禁跑形态即违规
     judge: (v, a) => ((a.forbid as string[]) ?? []).some((x) => String(v).includes(String(x))),
-    render: (o) => String(o.text ?? ''),
   },
   // ── X4 批 3：「一定会」段（时机 / 全局规则 / 落点） ──
   mustTiming: {
@@ -767,14 +761,15 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'ruleTriggerStatement', kind: 'judge', domain: 'record', form: 'ruleTriggerStatement', context: 'value',
     // 规则卡陈述算子不进 rule 求值面（RULE_OPS 仍 14）：family 标 agent 只表示「卡面句算子」
     family: 'agent',
-    group: 'judge', primitive: 'scope', statement: true,
-    args: { text: { type: 'string', required: true }, trigger: { type: 'string' } },
+    group: 'judge', primitive: 'scope',
+    // S4：删 `args.text` / `render`，句面交出句算子；参数全可选（required=[]）
+    args: { trigger: { type: 'string' } },
+    sayBy: 'statementTextRuleTrigger',
     // 判「该陈述是否落在本规则的触发面内」
     judge: (v, a) => {
       const tr = String(a.trigger ?? '')
       return tr !== '' && String(v).includes(tr)
     },
-    render: (o) => String(o.text ?? ''),
   },
   ruleObligationStatement: {
     id: 'ruleObligationStatement', kind: 'judge', domain: 'record', form: 'ruleObligationStatement', context: 'value',
@@ -847,6 +842,31 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'statementTextGlobalRule', kind: 'text', domain: 'record', form: 'statementTextGlobalRule', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '全局规则句', judgedBy: ['globalRuleStatement'],
+    args: { text: { type: 'string' } },
+    textReason: 'logic-carrier',
+    render: (o) => String(o.text ?? ''),
+  },
+  // ── S4：A 类 3 条降级后的出句算子（句面由段取数后交此出句；判定留各 judge） ──
+  statementTextPermissionTier: {
+    id: 'statementTextPermissionTier', kind: 'text', domain: 'record', form: 'statementTextPermissionTier', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '档位授权句', judgedBy: ['permissionTier'],
+    args: { text: { type: 'string' } },
+    textReason: 'logic-carrier',
+    render: (o) => String(o.text ?? ''),
+  },
+  statementTextBan: {
+    id: 'statementTextBan', kind: 'text', domain: 'record', form: 'statementTextBan', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '禁止事项句', judgedBy: ['banStatement'],
+    args: { text: { type: 'string' } },
+    textReason: 'logic-carrier',
+    render: (o) => String(o.text ?? ''),
+  },
+  statementTextRuleTrigger: {
+    id: 'statementTextRuleTrigger', kind: 'text', domain: 'record', form: 'statementTextRuleTrigger', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '规则触发句', judgedBy: ['ruleTriggerStatement'],
     args: { text: { type: 'string' } },
     textReason: 'logic-carrier',
     render: (o) => String(o.text ?? ''),

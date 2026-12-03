@@ -45,9 +45,8 @@ export function renderBody(M: Record<string, unknown>): Block[] {
     const text = sectionOf(M as never, {}, tree as never, {
       ruleTitle: () => rule.title,
       // X4：触发与义务由陈述算子出句（attribution 记 judge carrier）
-      ruleTriggerLine: () => opText('ruleTriggerStatement', {
+      ruleTriggerLine: () => opText('statementTextRuleTrigger', {
         text: `触发：${renderTrigger(rule as never)}`,
-        trigger: renderTrigger(rule as never),
       }),
       ruleObligationsBlock: () => opText('statementTextObligation', {
         text: ['义务（全部成立才合规；缺一件 = 不合格）：', ...rule.assert.map((a, i) => renderObligation(a as never, i))].join('\n'),

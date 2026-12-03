@@ -781,7 +781,7 @@ runCheck('semantic-map', 'common/tools/semantic-map.mjs', /^rows \d+\/\d+$/, ['-
 // 门 12/12 已全绿（X4 批 6 后）：接入十二门与产物句审计（spec §9 A-4 / A-5）
 runCheck('operator-system', 'common/checks/check-operator-system.mjs', /^ok\s+PRIMITIVE_ENTRY /)
 // 陈述通道（spec §6.5 / §12.2 唯一例外）：S2 起注册但**带 `--report`**（B 类降级需可见性），S4 才转阻断
-runCheck('statement', 'common/checks/check-statement.mjs', /^statement passthrough \d+ holds \d+ incomplete \d+$/, ['--report'])
+runCheck('statement', 'common/checks/check-statement.mjs', /^statement passthrough \d+ holds \d+ incomplete \d+$/)
 // 句审计必须先跑：`output/registry/sentence-audit.json` 是 type-coverage / statement-passthrough 的唯一输入
 runCheck('sentence-audit', 'common/tools/sentence-audit.mjs', /^sentences \d+\/\d+ files \d+\/\d+$/, ['--check'])
 runCheck('selfcheck-type-coverage', 'common/tools/system-selfcheck.mjs', /^type-coverage /, ['--table', 'type-coverage', '--run', RUN_ID])

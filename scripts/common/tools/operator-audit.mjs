@@ -77,12 +77,12 @@ export function verdictOf(id, o, ops, waivers = []) {
 /**
  * 同类形状偏差（spec §6 门 3）：同类（primitive + domain + context）的必填参数名集合必须一致。
  * 以该类桶内出现最多的签名作基准（并列取先出现者），其余成员记 `primitive-shape-drift`。
- * `statement`（L3 陈述整句）不参与比较：它们不是判定原语的形状，已由自检表 `statement-passthrough` 单列。
+ * S4 起不再排除任何算子：`statement` 字段已删。
  */
 export function shapeDrift(rows) {
   const buckets = new Map()
   for (const r of rows) {
-    if (!r.primitive || r.group !== 'judge' || r.statement === true) continue
+    if (!r.primitive || r.group !== 'judge') continue
     const key = `${r.primitive}|${r.domain}|${r.context}`
     if (!buckets.has(key)) buckets.set(key, [])
     buckets.get(key).push(r)

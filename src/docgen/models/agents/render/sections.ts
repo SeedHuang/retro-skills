@@ -627,10 +627,8 @@ export const sections = {
     const out: string[] = []
     // 三段化（2026-11-13）：policy 席的身份 / 档位 / 平台限制归「权限」段首
     if (M.boundary?.kind === 'policy') {
-      out.push(opText('permissionTier', {
+      out.push(opText('statementTextPermissionTier', {
         text: renderAuthority(M.seat.id, M),
-        tier: M.seat.tier,
-        tools: TIER_TABLE[M.seat.tier] || [],
       }), '')
     }
     const writeLabels = pm.write.allow.map((id) => h.F[id].text)
@@ -649,11 +647,7 @@ export const sections = {
       const text = sectionOf(M as never, shared as never, tree as never)
       return [...text.split('\n'), '']
     }
-    const forbid = [
-      ...((M.permissions?.write as { forbidForms?: string[] } | undefined)?.forbidForms ?? []),
-      ...((M.permissions?.command as { forbidForms?: string[] } | undefined)?.forbidForms ?? []),
-    ]
-    return ['## 禁止事项', opText('banStatement', { text: renderBan(M.seat.id, M), forbid }), '']
+    return ['## 禁止事项', opText('statementTextBan', { text: renderBan(M.seat.id, M) }), '']
   },
 
   escalation(M: ModelView, shared: SharedView, h: Helpers) {

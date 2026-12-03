@@ -168,14 +168,29 @@ B0（基线载体）
 
 ## 11 S4 —— A 类 3 条 + 删 `statement` 字段
 
-- [ ] 删 3 条 `args.text` 与 `render`，句面交段模板 / `sayBy`；**三条各落一个 `sayBy` 字面量指向出句算子**（门 5 只认 `render` 函数或 `sayBy` 字符串，段模板不算）
-- [ ] 删 `operators.ts:50` 的 `statement?: boolean`
-- [ ] **删两处 `statement` 排除**（放本步：此时 scope 类 judge 的 `required` 已统一为空，drift 归 0）：`system-selfcheck.mjs:51` 的 `filter(([, o]) => o.statement !== true)` 与 `operator-audit.mjs:73` 的 `r.statement === true) continue`
-- [ ] `check-statement` 转阻断
+- [x] 删 3 条 `args.text` 与 `render`，句面交段模板 / `sayBy`；**三条各落一个 `sayBy` 字面量指向出句算子**（门 5 只认 `render` 函数或 `sayBy` 字符串，段模板不算）
+- [x] 删 `operators.ts` 的 `statement?: boolean` 类型字段
+- [x] **删两处 `statement` 排除**：`system-selfcheck.mjs` 的 `filter(([, o]) => o.statement !== true)` 与 `operator-audit.mjs` 的 `r.statement === true) continue`
+- [x] `check-statement` 转阻断
 - 完成判据：三轴同时 0（自述 0 / AST 0 / 结构 0），且 `Grep "statement\?:" operators.ts` = 0、`Grep "statement: true" operators.ts` = 0、`Grep "statement !== true"` = 0、**门 3 drift = 0**（A 类删 `text` 后 `required=[]`，与 `permissionWrite`/`permissionCommand` 对齐）、`gates 12/12`；产物 hash 无 diff
 - 验证：`check-statement` → `passthrough 0 holds 0 incomplete 0`；`Compare-Object`
 - 风险：文案字节变化 → 逐字节比对，diff 即回滚
 - 回滚：整批回退
+- 实跑（2026-12-03）：
+  - `node scripts/common/checks/check-statement.mjs`（无 `--report`，阻断模式）→ `statement passthrough 0 holds 0 incomplete 0`；`statement-expiry missing 0 / total 0`；`statement-gate3 excluded 0`；`statement-ast-regex diff 0`；退出 0
+  - `node scripts/common/checks/check-operator-system.mjs` → 门 1 `0/48`、门 3 `0/7`、门 4 `0/192`、门 5 `0/48`、门 7/8/9 `0/32`、门 11 `0/1318`、`gates 12/12`
+  - `system-selfcheck --table statement-passthrough` → `L1 48 / 整句直通 0 / 排版兜底 23`
+  - 三路检索均 0 命中：`Grep "statement\?:|statement: true"` 于 `operators.ts`、`Grep "statement !== true"` 于 `scripts/`
+  - `sentence-audit --check`（重跑 `attribution:write`）→ `unattributed=0 logic-by-text=0`
+  - `check-input-contract` → `unresolved 0`；`accepts L1 48`
+  - 产物零 diff：19 份 `.md` hash 与 `output-hash.txt` 基线一致；23 份 `_baseline.json` 变更 0 份
+  - `npm run check` → `check 全部通过`（`operators 84/84`、`statement passthrough 0 holds 0`）；`npm run typecheck` 通过；单测 699 过 / 2 跳过 / 0 失败
+- 口径裁定（需留痕）：
+  - A 类 3 条（`permissionTier` / `banStatement` / `ruleTriggerStatement`）删 `args.text` + `render`，各加 `sayBy` 指向新出句算子（`statementTextPermissionTier` / `statementTextBan` / `statementTextRuleTrigger`），参数全可选（`required=[]`，门 3 drift 归 0）
+  - 三条 `judge` 行为不变（仍读 `v` 与各自结构化参数）；`operator-cases.json` 案例的 `expect` 无需改，fingerprint 随案例内容不变（`ops:freeze` 复算通过）
+  - 三处调用点改走新出句算子：`sections.ts` 的权限段 / 禁止段、`rules/render/body.ts` 的 `ruleTriggerLine`；删除不再使用的 `forbid` 局部变量
+  - text 侧 29→32、总算子 81→84；三处单测硬编码计数 81→84（出句 5→8）
+  - `check-statement` 去 `--report` 转阻断；`system-selfcheck.test.mjs` 的 `statement >= 1` 断言改为 `statement === 0`（S4 目标态）
 
 ## 12 P4 —— 收口
 

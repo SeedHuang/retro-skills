@@ -34,9 +34,9 @@ test('type-coverage：缺审计行 → 判据失能（不再 0 缺口报绿）',
   assert.throws(() => runTable('type-coverage', root), /判据失能/)
 })
 
-test('statement-passthrough：计 judge 整句直通 args.text 的算子数（报告项）', () => {
+test('statement-passthrough：S4 后整句直通应为 0（判据仍可数）', () => {
   const r = runTable('statement-passthrough', rootWithAudit()).result
-  assert.ok(r.statement >= 1)
+  assert.equal(r.statement, 0)
   assert.equal(r.rows.length, r.statement)
   assert.ok(r.denominator >= r.statement)
 })

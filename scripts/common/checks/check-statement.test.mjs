@@ -18,17 +18,18 @@ test('正则退路只抓 a.text；与词法扫描做差集（TC-039 口径）', 
   assert.equal(stripNonCode('"a.text" + a.text'), '  + a.text')
 })
 
-test('主干读数：passthrough 0 / holds 3 / incomplete 0（两轴不互相代入）', () => {
+test('主干读数：passthrough 0 / holds 0 / incomplete 0（S4 后三轴归零）', () => {
   const r = scanStatement()
   assert.deepEqual(r.passthrough, [])
-  // 结构轴只剩余 A 类 3 条；B 类 4 条（S2）与 C 类 1 条（S3）的 `text` 已删
-  assert.deepEqual(r.holds.sort(), ['banStatement', 'permissionTier', 'ruleTriggerStatement'])
+  // 结构轴：A 类 3 条（S4）、B 类 4 条（S2）、C 类 1 条（S3）的 `text` 均已删
+  assert.deepEqual(r.holds, [])
   assert.equal(r.incomplete.length, 0)
   assert.deepEqual(r.astVsRegex, [])
-  assert.equal(r.noExpiry.length, 3)
-  assert.equal(r.gate3Excluded.length, 3)
-  // 两轴分离：AST 0 与结构 3 不得相等，否则说明判据串了
-  assert.notEqual(r.passthrough.length, r.holds.length)
+  assert.equal(r.noExpiry.length, 0)
+  assert.equal(r.gate3Excluded.length, 0)
+  // 两轴同归零：任一非 0 都说明拆除没做净
+  assert.equal(r.passthrough.length, 0)
+  assert.equal(r.holds.length, 0)
 })
 
 test('incomplete 三种缺法（注入夹具）', () => {
