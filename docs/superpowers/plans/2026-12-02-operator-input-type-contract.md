@@ -101,10 +101,18 @@ B0（基线载体）
 
 ## 8 S1 —— 判据基线（全 report，允许红）
 
-- [ ] 新建 `check-type-boundary.mjs`（`--baseline` / `--zero`）、`check-statement.mjs`（`--report`）；两者**均不注册 `check-all`**。`check-statement` 须输出五项：`passthrough` / `holds` / `incomplete` / `no-expiry`（S-2 读数）/ `gate3-excluded`（S-3 读数）——S-2/S-3 的产出方就是它，不依赖 `system-selfcheck` 的过滤计数
-- [ ] 取基线：`unresolved <n>`、`JUDGE_TEXT_PASSTHROUGH 4`、`JUDGE_HOLDS_TEXT 8`、**S-2 读数（`statement` 缺 `owner`/`expiresAt` 的条目数 = 8）**、**S-3 读数（门 3 是否仍排除 `statement`：`excluded=8`）**、豁免 27 条（26 entry + 1 range）
+- [x] 新建 `check-type-boundary.mjs`（`--baseline` / `--zero`）、`check-statement.mjs`（`--report`）；两者**均不注册 `check-all`**。`check-statement` 须输出五项：`passthrough` / `holds` / `incomplete` / `no-expiry`（S-2 读数）/ `gate3-excluded`（S-3 读数）——S-2/S-3 的产出方就是它，不依赖 `system-selfcheck` 的过滤计数
+- [x] 取基线：`unresolved <n>`、`JUDGE_TEXT_PASSTHROUGH 4`、`JUDGE_HOLDS_TEXT 8`、**S-2 读数（`statement` 缺 `owner`/`expiresAt` 的条目数 = 8）**、**S-3 读数（门 3 是否仍排除 `statement`：`excluded=8`）**、豁免 27 条（26 entry + 1 range）
+- 实跑（2026-12-03）：
+  - `node scripts/common/checks/check-input-contract.mjs` → `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved 0`
+  - `node scripts/common/checks/check-statement.mjs --report` → `statement passthrough 4 holds 8 incomplete 0`；`statement-expiry missing 8 / total 8`；`statement-gate3 excluded 8`；`statement-ast-regex diff 0`
+  - `node scripts/common/checks/check-type-boundary.mjs --baseline` → `type-boundary-baseline record 147/40 as 16/10 models 301/41 infra 59/11`（与 B0 载体逐项相等，exit 0）
+  - `node scripts/common/checks/check-type-boundary.mjs --zero` → 五项全非 0（record 147/40、as 16/10、models 301/41、infra 59/11、builders 32/11），按设计红
+  - 豁免：`waivers.json` 27 条 = 26 `PRIMITIVE_ENTRY` + 1 `PRIMITIVE_SHAPE`
+- 口径裁定（写进 spec §6.3 / §6.5）：① 基线档 `record` 只数字面 `Record<string, unknown>`（与 B0 载体同口径），`Record<string, Json|ValueBase>`、索引签名与裸别名 `type X = unknown` 归 `--zero`；② AST 轴改用词法扫描（`typescript@7` 的 JS 包无 `createSourceFile`），与正则 `\ba\.text\b` 差集为 0。
+- 顺带收口（M4 守住棘轮）：M4 新增的 8 处 `unknown` 与 2 处 `Record<string, unknown>` 全部改回既有别名词汇（`ValueBase` 族 + 边界断言），四项计数回到 B0 基线原值。
 - 完成判据：**五条**基线数字均有输出；`_baseline.json` 无 diff
-- 验证：三个脚本各跑；`git diff --stat -- '**/_baseline.json'`
+- 验证：三个脚本各跑；`git diff --stat -- '**/_baseline.json'`；单测 `check-type-boundary.test.mjs` / `check-statement.test.mjs` 共 10 条
 - 风险：与 TC 口径不一致 → 先对 TC-009/017/028
 - 回滚：删两个新脚本
 

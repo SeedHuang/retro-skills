@@ -58,12 +58,14 @@ export class InputTypeError extends Error {
 }
 
 const VALUE_FORMS: readonly AcceptForm[] = ['string', 'number', 'boolean', 'string[]', 'number[]', 'record', 'record[]']
-const isFiniteNumber = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v)
-const isRecord = (v: unknown): boolean =>
+// 形参一律用 `ValueBase | null | undefined`（PRD §4.4「入口声明，不做无类型扩散」）：
+// 校验点把 `input[field]` 断言成本族后传入，运行时按实际值判形态，不符即抛。
+const isFiniteNumber = (v: ValueBase | null | undefined): boolean => typeof v === 'number' && Number.isFinite(v)
+const isRecord = (v: ValueBase | null | undefined): boolean =>
   !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((x) => VALUE_FORMS.some((f) => matchesForm(x, f)))
 
 /** 形态判定：细到标量内部、记录值递归；`undefined` / `null` / `NaN` / 混型数组一律不符（spec §8.3） */
-export function matchesForm(v: unknown, form: AcceptForm): boolean {
+export function matchesForm(v: ValueBase | null | undefined, form: AcceptForm): boolean {
   if (form === 'string') return typeof v === 'string'
   if (form === 'number') return isFiniteNumber(v)
   if (form === 'boolean') return typeof v === 'boolean'
@@ -74,7 +76,7 @@ export function matchesForm(v: unknown, form: AcceptForm): boolean {
 }
 
 /** 实得形态（只进 message，不进码） */
-const formOf = (v: unknown): string => {
+const formOf = (v: ValueBase | null | undefined): string => {
   if (v === null) return 'null'
   if (v === undefined) return 'undefined'
   if (typeof v === 'number') return Number.isFinite(v) ? 'number' : 'NaN'
@@ -87,7 +89,7 @@ const formOf = (v: unknown): string => {
  * 运行时守卫（spec §8.1）：声明与实际值不符即抛 `InputTypeError`。
  * 缺 `accepts` 不得放行（TC-007：删声明后运行时仍须红），归同一种失败。
  */
-export function guardValue(v: unknown, accepts: Accepts | undefined, point: string, field: string): void {
+export function guardValue(v: ValueBase | null | undefined, accepts: Accepts | undefined, point: string, field: string): void {
   const forms = acceptsOf({ accepts })
   if (forms.length === 0) throw new InputTypeError(point, field, '缺 accepts 声明')
   if (!forms.some((f) => matchesForm(v, f))) throw new InputTypeError(point, field, `期望 ${forms.join(' / ')}，实得 ${formOf(v)}`)

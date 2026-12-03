@@ -92,7 +92,7 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 ```
 
 - 计数项（四项，逐项比对，禁止「任一项」含糊）：`record`（`Record<string, unknown>`）、`as`（`as unknown as`）、`models-unknown`、`infra-unknown`；`builders-unknown` 只在 `--zero` 档判。
-- 索引签名规则：`Record<string, Json>`、`Record<string, ValueBase>`、`[k: string]: Json` **计入** `record` 项（防「改名伪装」，TC-022）；`Json` / `ValueBase` 作具名别名本身不计入。
+- 索引签名规则：`Record<string, Json>`、`Record<string, ValueBase>`、`[k: string]: Json` 与裸别名 `type X = unknown` **只在 `--zero` 档计入**（2026-12-03 口径裁定：`--baseline` 的 147/40 是 B0 按字面 `Record<string, unknown>` 量的，若把别名与注释里的同串也算进来，基线当场变成 150 且不可复跑；防改名伪装由终态零判承担，两档各自可复跑）。
 - `--baseline` 首行（**不含** builders）：`type-boundary-baseline record <n>/<f> as <n>/<f> models <n>/<f> infra <n>/<f>`；超基线 exit 1，码 `TYPE_BOUNDARY_OVER_BASELINE`。
 - 首轮基线（2026-12-03 生成，载体 `docs/reports/baseline/type-boundary.json`）：`record 147/40 as 16/10 models 301/41 infra 59/11`；只存全局计数，不含任何文件 / 目录白名单（R-1）。
 - `--zero` 首行（**含** builders）：`type-boundary-zero record 0/0 as 0/0 models 0/0 infra 0/0 builders 0/0`；非 0 exit 1。
@@ -108,7 +108,7 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 
 ### 6.5 `check-statement.mjs`
 
-- `JUDGE_TEXT_PASSTHROUGH:<op>`：AST 判 `judge` 函数体读 `a.text`/`o.text`（含解构、下标、二跳 helper）。
+- `JUDGE_TEXT_PASSTHROUGH:<op>`：AST 判 `judge` 函数体读 `a.text`/`o.text`（含解构、下标、二跳 helper）。**实现口径（2026-12-03）**：本地 `typescript@7` 的 JS 包只导出 `version`（无 `createSourceFile`），故按 spec 的退路口径做**词法扫描**——剥注释与字符串后按标识符边界找 `[ao].text` / `[ao]['text']` / `{ text } = a|o`，并与正则 `\ba\.text\b` 做差集（TC-039 要求差集为空）。
 - `JUDGE_HOLDS_TEXT:<op>`：结构判 `kind==='judge'` 的算子 `args` 里仍有 `text` 键（防「judge 不读但持有」，覆盖 A 类拆除验收）。
 - `STATEMENT_INCOMPLETE:<op>:<file>:<missingMode>`：text 出句算子缺 `judgedBy`、`judgedBy` 指向不存在的算子、或所指 judge 不覆盖该句（方案① 下的新职责）。
 - 首行：`statement passthrough <n> holds <n> incomplete <n>`。

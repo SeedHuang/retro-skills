@@ -6,10 +6,10 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { evalCond, judge } from '../../rules/types/schema.ts'
-import { OPERATORS, guardValue, InputTypeError } from '../operators.ts'
+import { OPERATORS, guardValue, InputTypeError, type ValueBase } from '../operators.ts'
 import { visit } from '../walk.ts'
 
-const gte = (v: unknown, findings: string[]) =>
+const gte = (v: ValueBase | null | undefined, findings: string[]) =>
   evalCond({ field: 'score', op: 'gte', value: 1 }, { score: v }, { findings })
 
 test('标量不细：gte 声明 number，喂 "abc" 与 "5" 都红（Number 强转过关不算过）', () => {
@@ -63,7 +63,7 @@ test('分支级：anyOf 一支不符不中断另一支', () => {
 })
 
 test('agent 侧 walk.ts:160：of 第 3 段进 field，观测点记 false', () => {
-  const ctx = (input: Record<string, unknown>) => ({
+  const ctx = (input: Record<string, ValueBase>) => ({
     knownOp: (id: string) => !!OPERATORS[id],
     opSchema: (id: string) => OPERATORS[id]?.args,
     vocab: (_t: string, k: string) => k,

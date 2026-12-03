@@ -4,7 +4,7 @@
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
 import { renderClause, validateClause, type Clause } from '../../shared/clause.ts'
 import { isProseValue } from '../../shared/prose.ts'
-import { RULE_OPS, guardValue, InputTypeError, type AcceptForm, type OpSpec } from '../../shared/operators.ts'
+import { RULE_OPS, guardValue, InputTypeError, type AcceptForm, type OpSpec, type ValueBase } from '../../shared/operators.ts'
 
 // `sections`：P4 段节点树（只装 Markdown 呈现结构，不装判据；判据仍只许写在 when/assert）
 export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing', 'sections', 'inputSchema']
@@ -215,9 +215,10 @@ export function evalCond(c: CondNode | null | undefined, input: Record<string, u
     throw e
   }
   // 运行时守卫（spec §8.2）：入参类型不符 → 该分支记 false + finding，不中断组合层其它分支
+  // `input[field]` 在静态签名上无类型：此处的断言只是边界声明，形态仍由守卫按实际值判
   const field = c.field as string
   try {
-    guardValue(input[field], spec.accepts, 'schema.ts:212', field)
+    guardValue(input[field] as ValueBase | null | undefined, spec.accepts, 'schema.ts:212', field)
     return spec.fn(input[field], c, input)
   } catch (e) {
     if (!(e instanceof InputTypeError)) throw e
