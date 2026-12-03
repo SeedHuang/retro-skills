@@ -267,3 +267,85 @@ A-01 AST 基线 4（8 是自述口径）｜A-02 门账 48/192/48，text 侧 28�
 7. ~~TC-028 检索码数 5 → 9~~（已裁决，交 SDET 落字）。
 8. ~~TC-009 分母 649 → 255 + 快照 394 单列~~（已裁决，交 SDET 落字）。
 9. ~~U-3 待定~~（**已裁决**，2026-12-03）：`type Json = unknown` 这类裸别名**计入** `--zero`。口径 = 「AST 解析别名链（②）为主 + 正则抓 `type X = unknown`（①）兜底」，裸别名的使用点与直接使用同等计数；不留白名单。PRD Q-9 已落字。
+
+## 18 P5 清零迁移设计（2026-12-03）
+
+> 状态：**设计稿，代码未动**。P5 一旦开工即改引擎核心类型，须先签字 §18.4 的 D-P5-1。
+
+### 18.1 现状缺口（可复跑）
+
+取数命令：`node scripts/common/checks/check-type-boundary.mjs --zero`（首两行）。
+
+| 计数项 | 现值 | 文件数 | 主要落点 |
+|---|---|---|---|
+| `record`（`Record<string, unknown>`） | 140 | 40 | infra/render 16、operators 15、verify/checks 11、infra/load 11 |
+| `as`（`as unknown as`） | 16 | 10 | operators 2、sections 2、schema 2、verify/checks 1 |
+| `models` 的 `unknown` | 293 | 41 | verify/checks 53、operators 52、sections 38、schema 15、walk 12 |
+| `infra` 的 `unknown` | 59 | 11 | infra/render 21、load 11、baseline 8、verify 7 |
+| `builders` 的 `unknown` | 32 | 11 | compare 17、validatePolicy 4、ledger 2 |
+| `disguise` | 3 | 2 | `ValueRecord` 索引签名等 |
+| `bareAlias` | 1 | 1 | `type Json = Record<string, unknown>` 一类 |
+
+### 18.2 目标分层（单向，不回流）
+
+| 层 | 载体 | 规则 |
+|---|---|---|
+| L0 值域 | `Scalar = string \| number \| boolean`、`ScalarList` | 不设索引签名；不出现 `unknown` |
+| L1 算子参数 | `OpArg`（具名键 + `OpArgValue` 联合） | 去 `[key: string]: unknown`；条件节点用具名 `OpNode` |
+| L2 模型 JSON 视图 | 每个 kind 一个具名 View（`ModelView` / `SharedView` / `RuleView` / `SharedView` of verify） | 载入即定型，视图内字段全具体类型 |
+| L3 节点树 | `DocNode` / `LayoutNode`（已存在） | `op` / `args` 取 L1 类型 |
+| L4 注入上下文 | `WalkCtx` / `AgentOpCtx` / `PilotCtx` | 去 `renderCtx?: Record<string, unknown>`，改具名 `RenderCtx` |
+
+### 18.3 映射规则（逐类，按触点归类）
+
+| # | 现状形态 | 目标写法 | 触点数 |
+|---|---|---|---|
+| M1 | `Record<string, unknown>` 作模型视图 | 换成该目录已有具名 View（如 `ModelView` / `RuleView` / `SharedView`） | ~90 |
+| M2 | `Record<string, unknown>` 作 JSON 袋（`infra/render.ts:87` 的 `type Json`） | 换具名 `ModelJson` / `SharedJson`（逐 kind 声明字段，缺省键用可选） | ~30 |
+| M3 | `Record<string, unknown>` 作算子参数/渲染上下文 | 换 `OpArg` / `RenderCtx` | ~20 |
+| M4 | `as unknown as X` | 删双重断言，改「运行时守卫函数返回 `x is X`」或直接构造具名对象 | 16 |
+| M5 | `v: unknown`（judge 形参） | `ValueBase`（§18.4 收窄后） | ~40 |
+| M6 | `input?: Record<string, unknown>` | 具名 `InputRecord`（record id → `RecordItem`） | ~20 |
+| M7 | 局部 `unknown`（`catch (e: unknown)`、临时变量） | 捕获取 `Error`，临时变量给具体联合 | ~60 |
+| M8 | 测试夹具的 `unknown` | 用对应生产接口构造夹具 | ~150 |
+| M9 | 裸别名 `type X = unknown` / `type Json = Record<string, unknown>` | 删别名，落具体类型 | 4 |
+
+### 18.4 关键决策 D-P5-1（**需签字**）：三个索引签名与零档 `disguise` 互斥
+
+零档把 `Record<string, Json|ValueBase>`、`[k: string]: Json|ValueBase`、裸别名都计入（`check-type-boundary.mjs:22-24`）。当前有三处正面冲突：
+
+1. `ValueRecord { [key: string]: ValueBase }`（`operators.ts:25`）——`ValueBase` 的 record 臂。
+2. `OpArg { [key: string]: unknown; ... }`（`operators.ts:141-154`）——算子参数袋。
+3. `type Json = Record<string, unknown>`（`infra/render.ts:87`）——渲染侧 JSON 袋。
+
+三选一：
+
+- **A（推荐）删通用袋，落具名记录**：`ValueBase` 去掉 record 臂；为 record 型算子建有限具名接口——`RoundCheck`（`eachCarries` / `quoteInLine` / `distinctGte` / `countGte`）、`ConditionNode`（`globalRuleStatement` 的 `allOf` 子节点）、`EscalationRecord`、`ObligationRecord`、`FieldPair`（`fieldsEq` / `fieldNeq`）、`RecordShape`。代价：`guardValue` 的 record 校验从「递归 JSON」改为「逐接口键校验」，是运行时语义变更，须补夹具。
+- B 保留袋但改别名（`Json` → 其它名）：被 `disguise` 语义穿透，属改名伪装，违背 Q-9 裁决精神，**不建议**。
+- C 零档退役，改为「基线不升」：与 PRD §4.5 第 3 条「终态三类均为 0」冲突。
+
+A 的影响面有限：record 型算子只有 6 个（`fieldsEq` / `eachCarries` / `quoteInLine` / `distinctGte` / `countGte` / `fieldNeq` / `fieldMissing`），数据形状在 `_shared.json` 里可枚举。
+
+### 18.5 分片与验收（每片独立可回滚）
+
+| 片 | 范围 | 出口 |
+|---|---|---|
+| P5-1 | `models/`（293 + 41 文件的 `unknown`；含 `operators.ts` 的 L0/L1） | `models` 计数 0；`typecheck` 绿；单测全过；产物 19 份 hash 零 diff |
+| P5-2 | `infra/`（59 + 11 文件） | `infra` 计数 0；同上 |
+| P5-3 | `builders/`（32 + 11 文件） | `builders` 计数 0；同上 |
+| P5-4 | 收口：`record` / `as` / `disguise` / `bareAlias` 全 0 | `--zero` 首行全 0；删 `docs/reports/baseline/type-boundary.json`；`check-all` 把 `type-boundary` 从 `--baseline` 切 `--zero` |
+
+每片红线与 S1–P4 相同：`npm run check` 绿、19 份产物 `.md` hash 与 `output-hash.txt` 一致、23 份 `_baseline.json` 零 diff。
+
+### 18.6 风险与回滚
+
+- **类型设计漂移**：66 个文件各造临时类型 → 先在 P5-1 建立 `models/shared/types.ts` 单一类型源，后续只引用。
+- **运行时语义变更**：`guardValue` 的 record 校验改法会动 `INPUT_TYPE_MISMATCH` 的判定面 → P5-1 同批补正反夹具。
+- **产物字节变化**：全程只改类型、不改取值逻辑；每片逐字节比对，diff 即回滚。
+- 回滚粒度 = 一片；P5-4 回滚需恢复基线文件与 `--baseline` 注册。
+
+### 18.7 不做
+
+- 不删具名类型（`ModelView` / `RuleView` / `OpSpec` 等）；只删字面量 `unknown` 与双重断言。
+- 不改 `data/` 模型数据与 `output/` 产物。
+- 不引入 `any`（`check-type-boundary` 之外另有人工审，但 `any` 不在零档计数，属自欺，禁）。

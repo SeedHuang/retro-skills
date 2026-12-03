@@ -229,6 +229,7 @@ B0（基线载体）
 - 验证：`node scripts/common/checks/check-type-boundary.mjs --zero`；`npm run check`
 - 风险：误删具名类型 → 只删字面量与双重断言
 - 回滚：整批回退（基线文件恢复）
+- 迁移设计与分片：见 spec §18（2026-12-03）；**代码未动**，待签 §18.4 的 D-P5-1（三个索引签名与零档 `disguise` 互斥，建议 A：删通用袋、落 6 个具名记录接口）
 
 ## 14 未决与风险
 
