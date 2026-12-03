@@ -64,6 +64,7 @@ export type Accepts = AcceptForm | readonly AcceptForm[]
 - 声明面 = **L1 算子 48 条**（`kind==='judge' && group==='judge' && !compose`）。组合算子 4 条与 text 24 条不声明；总数 76 = 48 + 4 + 24。判据分母一律用 48（**不含** `kind==='judge'` 的 4 条组合算子；TC-001 的谓词需加 `!compose`，见待决 6）。
 - `record` 形态校验按 `ValueBase` 递归：对象每层值须为 `ValueBase`（数组内元素同）。
 - 映射与码：`DOMAIN_TO_ACCEPTS`（**桶级宽松**，2026-12-03 按实测 v 类型裁决：scalar→三标量；array→两种数组 + `record[]` + 单值标量/记录；record→任意 `ValueBase`（`of` 取到的是字段值）；command→string）；违规 `ACCEPTS_DOMAIN_MISMATCH:<op>` → exit 1（在 `check-input-contract` 判据内）。
+- 并列形态的实测修正（M4 运行时守卫暴露）：`containsAny` / `notContains` / `startsWithAny` 声明 `['string', 'string[]']`——rule 侧实际收到的是 `command` / `anchor` 的**命令串与锚串**（标量），`startsWithAny` 对单值按 `norm()` 归一；两者都在 `array` 桶内，`ACCEPTS_DOMAIN_MISMATCH` 仍为 0。
 - 运行时码：`INPUT_TYPE_MISMATCH:<point>:<field>`；`<point>` = `schema.ts:212` / `walk.ts:160`；`<field>`：rule 侧 `c.field`，agent 侧 `of` 第 3 段（两段时取第 2 段记录 id）。
 - `undefined` / `null` 均判 `INPUT_TYPE_MISMATCH`（A-12）。
 

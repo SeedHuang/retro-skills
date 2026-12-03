@@ -42,6 +42,57 @@ export const DOMAIN_TO_ACCEPTS: Readonly<Record<OpDomain, readonly AcceptForm[]>
 export const acceptsOf = (o: { accepts?: Accepts }): AcceptForm[] =>
   (o.accepts === undefined ? [] : Array.isArray(o.accepts) ? [...o.accepts] : [o.accepts as AcceptForm])
 
+/**
+ * 运行时入参不符（spec §6.1 / §8.1）：只装「校验点 + 字段」，
+ * finding 码由两个校验点各记一处（TC-006：`INPUT_TYPE_MISMATCH` 的抛出/记录点恰 2 处）。
+ */
+export class InputTypeError extends Error {
+  readonly point: string
+  readonly field: string
+  constructor(point: string, field: string, detail: string) {
+    super(`${point}:${field} ${detail}`)
+    this.name = 'InputTypeError'
+    this.point = point
+    this.field = field
+  }
+}
+
+const VALUE_FORMS: readonly AcceptForm[] = ['string', 'number', 'boolean', 'string[]', 'number[]', 'record', 'record[]']
+const isFiniteNumber = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v)
+const isRecord = (v: unknown): boolean =>
+  !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((x) => VALUE_FORMS.some((f) => matchesForm(x, f)))
+
+/** 形态判定：细到标量内部、记录值递归；`undefined` / `null` / `NaN` / 混型数组一律不符（spec §8.3） */
+export function matchesForm(v: unknown, form: AcceptForm): boolean {
+  if (form === 'string') return typeof v === 'string'
+  if (form === 'number') return isFiniteNumber(v)
+  if (form === 'boolean') return typeof v === 'boolean'
+  if (form === 'string[]') return Array.isArray(v) && v.every((x) => typeof x === 'string')
+  if (form === 'number[]') return Array.isArray(v) && v.every(isFiniteNumber)
+  if (form === 'record') return isRecord(v)
+  return Array.isArray(v) && v.every(isRecord)
+}
+
+/** 实得形态（只进 message，不进码） */
+const formOf = (v: unknown): string => {
+  if (v === null) return 'null'
+  if (v === undefined) return 'undefined'
+  if (typeof v === 'number') return Number.isFinite(v) ? 'number' : 'NaN'
+  if (Array.isArray(v)) return `array(${v.length})`
+  if (typeof v === 'object') return 'record'
+  return typeof v
+}
+
+/**
+ * 运行时守卫（spec §8.1）：声明与实际值不符即抛 `InputTypeError`。
+ * 缺 `accepts` 不得放行（TC-007：删声明后运行时仍须红），归同一种失败。
+ */
+export function guardValue(v: unknown, accepts: Accepts | undefined, point: string, field: string): void {
+  const forms = acceptsOf({ accepts })
+  if (forms.length === 0) throw new InputTypeError(point, field, '缺 accepts 声明')
+  if (!forms.some((f) => matchesForm(v, f))) throw new InputTypeError(point, field, `期望 ${forms.join(' / ')}，实得 ${formOf(v)}`)
+}
+
 export type OpContext = 'value' | 'record' | 'flow'
 /** 算子归属（spec §8.3 判据 1 的派生视图）：`both` = 两族共用同一实现（现只有 `eq`） */
 export type OpFamily = 'rule' | 'agent' | 'both'
@@ -1067,9 +1118,11 @@ export const ACCEPTS_BY_OP: Readonly<Record<string, Accepts>> = {
   // rule 侧 14
   eq: ['string', 'number', 'boolean'],
   nonEmpty: 'string',
-  containsAny: 'string[]',
-  notContains: 'string[]',
-  startsWithAny: 'string[]',
+  // rule 侧实测 v 类型：`containsAny` / `notContains` 收的是命令串与锚串（标量），
+  // `startsWithAny` 对单值按 `norm()` 归一，故三种并列声明（M4 运行时守卫按此判）。
+  containsAny: ['string', 'string[]'],
+  notContains: ['string', 'string[]'],
+  startsWithAny: ['string', 'string[]'],
   matches: 'string',
   gt: 'number',
   gte: 'number',

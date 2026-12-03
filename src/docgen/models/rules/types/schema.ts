@@ -4,7 +4,7 @@
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
 import { renderClause, validateClause, type Clause } from '../../shared/clause.ts'
 import { isProseValue } from '../../shared/prose.ts'
-import { RULE_OPS, type AcceptForm, type OpSpec } from '../../shared/operators.ts'
+import { RULE_OPS, guardValue, InputTypeError, type AcceptForm, type OpSpec } from '../../shared/operators.ts'
 
 // `sections`：P4 段节点树（只装 Markdown 呈现结构，不装判据；判据仍只许写在 when/assert）
 export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing', 'sections', 'inputSchema']
@@ -195,14 +195,17 @@ const comboKeysOf = (n: CondNode): string[] => (n && typeof n === 'object' ? COM
 const comboTypeOf = (n: CondNode): string => comboKeysOf(n)[0]
 const isCombo = (n: CondNode): boolean => comboKeysOf(n).length > 0
 
+/** 判定上下文：只装运行时 finding（spec §8.2）；不传则不收集，`judge()` 出口不变 */
+export interface EvalCtx { findings: string[] }
+
 // 判定：唯一实现。when 不成立 = 不触发 = pass；when 成立则 assert 全部成立才 pass
-export function evalCond(c: CondNode | null | undefined, input: Record<string, unknown>): boolean {
+export function evalCond(c: CondNode | null | undefined, input: Record<string, unknown>, ctx?: EvalCtx): boolean {
   if (!c || typeof c !== 'object') return false
-  if (c.unless && evalCond(c.unless, input)) return true
-  if (Array.isArray(c.anyOf) && c.anyOf.length) return c.anyOf.some((x) => evalCond(x, input))
-  if (Array.isArray(c.allOf) && c.allOf.length) return c.allOf.every((x) => evalCond(x, input))
-  if (Array.isArray(c.oneOf) && c.oneOf.length) return c.oneOf.filter((x) => evalCond(x, input)).length === 1
-  if (c.not !== undefined) return !evalCond(c.not, input)
+  if (c.unless && evalCond(c.unless, input, ctx)) return true
+  if (Array.isArray(c.anyOf) && c.anyOf.length) return c.anyOf.some((x) => evalCond(x, input, ctx))
+  if (Array.isArray(c.allOf) && c.allOf.length) return c.allOf.every((x) => evalCond(x, input, ctx))
+  if (Array.isArray(c.oneOf) && c.oneOf.length) return c.oneOf.filter((x) => evalCond(x, input, ctx)).length === 1
+  if (c.not !== undefined) return !evalCond(c.not, input, ctx)
   if (c.always === true) return true
   // 未知算子：判定期硬失败（spec §5「未知项一律红，不设默认放行」），不得静默 return false
   const spec = OPS[c.op as string]
@@ -211,12 +214,21 @@ export function evalCond(c: CondNode | null | undefined, input: Record<string, u
     e.code = 'UNKNOWN_OPERATOR'
     throw e
   }
-  return spec.fn(input[c.field as string], c, input)
+  // 运行时守卫（spec §8.2）：入参类型不符 → 该分支记 false + finding，不中断组合层其它分支
+  const field = c.field as string
+  try {
+    guardValue(input[field], spec.accepts, 'schema.ts:212', field)
+    return spec.fn(input[field], c, input)
+  } catch (e) {
+    if (!(e instanceof InputTypeError)) throw e
+    ctx?.findings.push(`INPUT_TYPE_MISMATCH:${e.point}:${e.field}`)
+    return false
+  }
 }
 
-export function judge(rule: Rule, input: Record<string, unknown>): 'pass' | 'fail' {
-  if (!evalCond(rule.when, input)) return 'pass'
-  for (const a of rule.assert ?? []) if (!evalCond(a, input)) return 'fail'
+export function judge(rule: Rule, input: Record<string, unknown>, ctx?: EvalCtx): 'pass' | 'fail' {
+  if (!evalCond(rule.when, input, ctx)) return 'pass'
+  for (const a of rule.assert ?? []) if (!evalCond(a, input, ctx)) return 'fail'
   return 'pass'
 }
 

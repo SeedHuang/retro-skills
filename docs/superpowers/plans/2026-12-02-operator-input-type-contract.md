@@ -90,10 +90,12 @@ B0（基线载体）
 
 ## 7 M4 —— 运行时守卫
 
-- [ ] `evalCond` 每分支 try/catch → `EvalCtx.findings`；`judge()` 出口不变
-- [ ] `walk.ts:160` 捕获 → 观测点 `false` + finding
-- 完成判据：四失败面各 1 红例——`undefined` 与 `null` **同码同 field**（spec A-12，可合并 1 例并断言两者码相同）、数组混型、`NaN`、`record` 收数组；正常值零误报
-- 验证：`node --test src/docgen/models/shared/test/operators-semantics.test.ts`；`node --test src/docgen/models/rules/test/`
+- [x] `evalCond` 每分支 try/catch → `EvalCtx.findings`；`judge()` 出口不变
+- [x] `walk.ts:160` 捕获 → 观测点 `false` + finding
+- 实跑（2026-12-03）：新守卫落 `operators.ts`（`guardValue` / `matchesForm` / `InputTypeError`），两处校验点只记录码、类本身不带码；单测 `src/docgen/models/shared/test/input-guard.test.ts` 10 条全过（标量不细 `'abc'`/`'5'`、`undefined`/`null` 同码、混型数组、`NaN`、`record` 收数组、缺 `accepts` 不放行、`anyOf` 分支级不中断、`walk.ts:160` 的 `of` 第 3 段进 field、`judge` 出口不变、码点恰 2 处）。
+- 声明修正（守卫暴露的口径冲突）：`containsAny` / `notContains` / `startsWithAny` 由 `'string[]'` 改为 `['string','string[]']`——rule 侧实测 v 是 `command` 与 `anchor` 的命令串/锚串（标量），`startsWithAny` 对单值按 `norm()` 归一；仍在 `DOMAIN_TO_ACCEPTS.array` 桶内，`ACCEPTS_DOMAIN_MISMATCH` 仍为 0。
+- 完成判据：四失败面各 1 红例——`undefined` 与 `null` **同码同 field**（spec A-12）、数组混型、`NaN`、`record` 收数组；正常值零误报
+- 验证：`node --test "src/docgen/models/shared/test/**/*.test.ts" "src/docgen/models/rules/test/**/*.test.ts"` → 120 条全过；`npm run check` 全部通过；`npm run typecheck` 通过；`output/` hash diff 0；23 份 `_baseline.json` 零 diff（判定结果未变）
 - 风险：`anyOf` 被整条中断 → 分支级用例
 - 回滚：整批回退
 
