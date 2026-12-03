@@ -503,7 +503,7 @@
 | 前置 | P-4（`check-statement.mjs` 待新建）；D-2（`statement: true` 基线 8 条）。**窗口按批写死**：S1 之前**没有**任何计数基线（PRD:229 自认「AST 口径基线在 S1 出」），故 S1 前只判下界；S1 出基线、S2 起按批判等值 |
 | 步骤 | 对 `OPERATORS` 全部 L1 算子做 AST 扫描：找 `judge` 函数体里的 `MemberExpression`，其 object 标识符为 `a` 或 `o`、property 为 `text`；输出 `JUDGE_TEXT_PASSTHROUGH` 集合；另取结构轴 `JUDGE_HOLDS_TEXT`（judge 的 `args` 仍含 `text` 键）作对照 |
 | 预期 | **S1 前**：`JUDGE_TEXT_PASSTHROUGH` ⊇ B 类 4 条（`escalationStatement` / `ruleObligationStatement` / `sequenceStatement` / `seatRoleStatement`），条数 **≥ 4** 即算过下界（不比对不存在的基线）。**S2 后**：`JUDGE_TEXT_PASSTHROUGH` = **0**（不是 4；`spec:194` 原文「AST 轴：`JUDGE_TEXT_PASSTHROUGH` … **4**（B 类）→（S2）**0**」）。**两轴分离**（`spec:189` 标题「两条计数轴（分离，禁止混用）」）：结构轴 `JUDGE_HOLDS_TEXT` 在 S2 后为 **4**，S3 后为 **3**（8 条持 `text` 的 judge − B 类 4 − C 类 1 = A 类 3；A 类要到 S4 才删 `args.text`），S4 后为 **0**（`spec:195` 原文「**8** →（S2）4 →（S3）**3** →（S4）0」） |
-| 判据 | **S1 前**：4 条里漏一条 → 红；集合为空 → 判据失能红；**不得**以「与不存在的基线不符」判红或判绿。**S2 后**：AST 轴 ≠ 0 → 红（本条要抓的正是「S2 做完了却还停在 4」）。**禁止两轴混用**：用结构轴 4 去判 AST 轴 → 红（`spec:189`）；两轴取值互相代入 → 红。**逐条可核**：`escalationStatement` 的 `judge` 原文含 `const t = String(a.text ?? '')`（`operators.ts:695`）、`ruleObligationStatement` 同（`:722`）、`sequenceStatement` 含 `const text = String(a.text ?? '')`（`:739`）、`seatRoleStatement` 同（`:760`） |
+| 判据 | **S1 前**：4 条里漏一条 → 红；集合为空 → 判据失能红；**不得**以「与不存在的基线不符」判红或判绿。**S2 后**：AST 轴 ≠ 0 → 红（本条要抓的正是「S2 做完了却还停在 4」）。**禁止两轴混用**：用结构轴 4 去判 AST 轴 → 红（`spec:189`）；两轴取值互相代入 → 红。**逐条可核（S1 前状态，基线提交 `54b4f0e1`）**：`escalationStatement` / `ruleObligationStatement` / `sequenceStatement` / `seatRoleStatement` 的 `judge` 均含 `String(a.text ?? '')` 或 `const t = String(a.text ?? '')`；S2 提交后四处全部删除，集合归 0（见 TC-043 ①） |
 
 ### TC-039 边界｜AST 口径与正则退路 `\ba\.text\b` 口径一致
 
@@ -545,15 +545,15 @@
 | 预期 | 命中集合 = `{ globalRuleStatement }`（1 条）；S3 之后该集合为空 |
 | 判据 | 命中 ≠ 1（S3 前）→ 红；S3 后 ≠ 0 → 红。**判别点**：只查 `JSON.parse` 会误伤（有些算子解析参数是合法的），只查 `OPERATORS[` 也会误伤（组合算子可能查表）；两条件必须**同时**成立 |
 
-### TC-043 正例｜B 类 4 条拆解验收：去 `kind:'judge'`、留 `render`，整句直通 8 → 4
+### TC-043 正例｜B 类 4 条降级验收：保留 `judge`、判结构、句面交出句算子，整句直通 8 → 4
 
 | 要素 | 内容 |
 |---|---|
 | 覆盖 | R6（PRD:233、PRD:243 S2、PRD:252 G-3 的宿主问题）｜产物层 + 计数层 |
 | 前置 | P-3；P-5；D-2；D-3（整句直通 8） |
-| 步骤 | S2 批落地后：① 断言 4 条的 `kind` 不再是 `judge`；② 断言其 `render` 仍在且被识别为 `kind:'text'` + `textReason ∈ {noun-only, logic-carrier}`；③ 跑 `system-selfcheck.mjs --table statement-passthrough` 与 `STATEMENT_INCOMPLETE` 宿主门；④ **查注册时点**：`check-statement` 自 S2 起已注册进 `check-all` 且以 `--report` 运行 |
-| 预期 | ① 4 条 `kind !== 'judge'`；② `render` 非空、`textReason` 合法；③ 打印行 `整句直通 4`；`STATEMENT_INCOMPLETE` 有计数（4 条各 1）且**有门接着**；④ `check-all.mjs` 中能找到 `check-statement` 的 `runCheck` 行，且该行参数含 `--report`（`spec:216` 原文「除 §6.5 的 `check-statement` 在 S2 即注册（`--report`）外……」，即 **S2 起注册、S4 转阻断**） |
-| 判据 | ③ 整句直通仍为 8 → 红；4 条降级后 `STATEMENT_INCOMPLETE` 无宿主门（红了没人接，PRD:252 的风险）→ 红；④ **S2 起 `check-all` 里找不到 `check-statement` 行 → 红**（U-1 裁决①：S2 即注册，不得等到 P4）；④ 该行缺 `--report`（S2 就直接阻断）→ 红（会让 S1/S2 期间「允许红」失效）；S4 后仍带 `--report` → 红（应收口为阻断）；`render` 被一并删掉导致产物变 → 红（须过 TC-050） |
+| 步骤 | S2 批落地后：① 断言 4 条**仍是** `kind: 'judge'` 且 `group: 'judge'`，`args` 无 `text`、无 `render`、`sayBy` 指向已登记 text 算子；② 断言 4 条新增 text 出句算子（`statementText*`）：`carries: 'logic'`、`judgedBy` 指向对应 judge、`textReason: 'logic-carrier'`、无 `primitive`、`required` 为空；③ 跑 `system-selfcheck.mjs --table statement-passthrough` 与 `check-statement.mjs --report`；④ **查注册时点**：`check-statement` 自 S2 起已注册进 `check-all` 且以 `--report` 运行 |
+| 预期 | ① 4 条 `kind === 'judge'`、`args` 无 `text`、无 `render`、`sayBy` 可解析；② 4 条出句算子字段齐、`judgedBy` 所指 id 都是 judge；③ 打印行 `整句直通 4`；`statement passthrough 0 holds 4 incomplete 0`；④ `check-all.mjs` 中能找到 `check-statement` 的 `runCheck` 行，且该行参数含 `--report`（`spec:216` 原文「除 §6.5 的 `check-statement` 在 S2 即注册（`--report`）外……」，即 **S2 起注册、S4 转阻断**） |
+| 判据 | ① 4 条 `kind` 被改成 `text`（旧方案② 残留）→ 红；`judge` 被删成空壳 → 红（与方案① 冲突，见 PRD §4.6.3）；② 出句算子缺 `judgedBy` / `textReason` → 红；③ 整句直通仍为 8 → 红；`incomplete ≠ 0` → 红（`statementText*` 的 `judgedBy` 指错即无宿主门）；④ **S2 起 `check-all` 里找不到 `check-statement` 行 → 红**（U-1 裁决①：S2 即注册，不得等到 P4）；该行缺 `--report`（S2 就直接阻断）→ 红（会让 S1/S2 期间「允许红」失效）；S4 后仍带 `--report` → 红（应收口为阻断）；**产物 hash 非零 diff → 红**（须过 TC-050） |
 
 ### TC-044 正例｜C 类 1 条改走 `evalCond`：`OPERATORS[` 在 `judge` 内 = 0，整句直通 4 → 3
 

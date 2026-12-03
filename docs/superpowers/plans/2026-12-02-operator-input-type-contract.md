@@ -120,11 +120,25 @@ B0（基线载体）
 
 ## 9 S2 —— B 类 4 条降级
 
-- [ ] 4 条**保留 judge**：`judge` 改判结构化参数（`modes`/`steps`/`markers`），**全部 optional**，使 `required=[]` 与 `permissionWrite`/`permissionCommand` 对齐；删 `args.text` 与 `render`
-- [ ] **B 类 4 条各落 `sayBy` 字面量**指向对应出句算子（门 5 只认 `render` 函数或算子自身的 `sayBy` 字符串，`statementText` 名不算）
-- [ ] 新增 **4 条** text 出句算子（一句一算子，命名如 `statementText:escalation`），字段写死：`group` 落 `TEXT_GROUPS`、`carries: 'logic'`、`carriesWhat: '<该句承载的判定内容>'`、`judgedBy: ['<对应 judge id>']`、`textReason: 'logic-carrier'`；**不带 `primitive`、不设必填 `args`**（否则门 3 漂移），`render` 不得含判定词（门 7）；使 text 侧 7/8/9 的 24→28。**门 11 口径扩**（spec §6.8）：carrier 全为 text 但 `judgedBy` 指向存在且 `kind==='judge'` 的算子时记 `ok`
-- [ ] `check-statement` 注册 `check-all` 并带 `--report`
-- [ ] 门账：门 1/4/5 **不变**（48 / 192 / 48——B 类仍是 judge）；text 侧 24→28；豁免 26 条**不变**（P4 一次归零）
+- [x] 4 条**保留 judge**：`judge` 改判结构化参数（`modes`/`steps`/`markers`），**全部 optional**，使 `required=[]` 与 `permissionWrite`/`permissionCommand` 对齐；删 `args.text` 与 `render`
+- [x] **B 类 4 条各落 `sayBy` 字面量**指向对应出句算子（门 5 只认 `render` 函数或算子自身的 `sayBy` 字符串，`statementText` 名不算）
+- [x] 新增 **4 条** text 出句算子（一句一算子；落名 `statementTextEscalation` / `statementTextObligation` / `statementTextSequence` / `statementTextSeatRole`——colon-free camelCase，避免 `check-statement` 的 `judgedBy` 路径口径把 id 当路径跳过），字段写死：`group` 落 `TEXT_GROUPS`、`carries: 'logic'`、`carriesWhat`、`judgedBy: ['<对应 judge id>']`、`textReason: 'logic-carrier'`；**不带 `primitive`、不设必填 `args`**（`text` 与结构参数均 optional，否则门 3 漂移），`render` 不含判定词（门 7）；text 侧 7/8/9 的 24→28。**门 11 口径扩**（spec §6.8）：carrier 全为 text 但 `judgedBy` 指向存在且 `kind==='judge'` 的算子时记 `ok`（多载体任一成立）
+- [x] `check-statement` 注册 `check-all` 并带 `--report`
+- [x] 门账：门 1/4/5 **不变**（48 / 192 / 48——B 类仍是 judge）；text 侧 24→28；豁免 26 条**不变**（P4 一次归零）
+- 实跑（2026-12-03）：
+  - `node scripts/common/checks/check-statement.mjs --report` → `statement passthrough 0 holds 4 incomplete 0`；`statement-expiry missing 4 / total 4`；`statement-gate3 excluded 4`；`statement-ast-regex diff 0`
+  - `node scripts/common/checks/check-operator-system.mjs` → 门 1 `0/48`、门 4 `0/192`、门 5 `0/48`、门 7/8/9 `0/28`、门 11 `0/1318`、`gates 12/12`
+  - `system-selfcheck --table statement-passthrough` → `L1 48 / 整句直通 4 / 排版兜底 23`
+  - `node scripts/common/tools/sentence-audit.mjs --check`（重跑 `npm run attribution:write` 后）→ `unattributed=0 logic-by-text=0`；新出句算子载体 108 句全部 `ok`
+  - `npm run check` → `check 全部通过`；`npm run typecheck` 通过；`node --test "src/**/*.test.ts"` 699 过 / 2 跳过 / 0 失败
+  - 产物零 diff：`output-hash.txt` `diff=0`；23 份 `_baseline.json` 零 diff
+- 口径裁定（需留痕）：
+  - 门 11 多载体：`seatDescription` 句的载体是 `respondentBrief` + `statementTextSeatRole` + `seatDescription`，其中两条 `judgedBy` 是历史路径（`duty:action` / `seat:description`）；按「任一载体成立即 `ok`」实现，已写回 spec §6.8 与 PRD §4.6.3
+  - `operator-cases.json`：4 条 judge 改判结构后原案例的 `expect` 失效（`ops:freeze` 报「案例与 judge 不一致」），按新判定重写 3 例/条并重算 fingerprint；judge 语义变化属本批预期
+  - 算子总数 76 → 80（text 24 → 28），三处单测的硬编码计数与 `render` 断言（改为 `render` 或 `sayBy` 二者之一）同步
+  - `walk.ts` 的 `spec.render` 调用加 `typeof === 'function'` 守卫：无 `render` 的 judge 只判不出句
+  - `check-all` 新增 `statement` 行（`--report`，spec §12.2 唯一例外，注释写明 S4 转阻断）
+  - TC-043 按方案① 重写（原「去 `kind:'judge'`」是旧方案② 残留）；TC-038 的旧行号锚改为「S1 前状态 + 基线提交」
 - 完成判据：自述 8→4、AST 4→**0**、结构 8→4；门 3 `drift = 0` 且 `empty = 0`、**门 5 = 0**、**门 7 = 0**、**门 8 = 0**、**门 9 = 0**（新算子五字段齐）、门 11 = 0、`gates 12/12`；本步暂不删 `statement` 排除（留 S4 与 A 类同批删）
 - 验证：`check-statement` 首行；`node scripts/common/checks/check-operator-system.mjs`
 - 风险：`carries` 填错触发门 8/9 → 按 TC-043 逐条核

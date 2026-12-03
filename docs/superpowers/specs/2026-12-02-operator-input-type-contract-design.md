@@ -125,7 +125,8 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 ### 6.8 门 11 口径扩（方案① 的必要条件）
 
 - 现状：`sentence-audit` 只看 carrier 的 kind——句子全由 text 算子吐出即记 `logic-by-text`（`sentence-audit.mjs:53`），不读 `judgedBy`。
-- 扩为：carrier 全为 text 时，若该 text 算子的 `judgedBy` 非空、每个 id 都存在于 `OPERATORS` 且 `kind === 'judge'`，该句记 `ok`；否则仍记 `logic-by-text`（红）。
+- 扩为：carrier 全为 text 时，若该 text 算子的 `judgedBy` 非空、每个 id 都存在于 `OPERATORS` 且 `kind === 'judge'`，该句记 `ok`；否则仍记 `logic-by-text`（红）。**多载体**（如 `seatDescription` 外层再包一条出句算子）时，任一载体成立即记 `ok`——外层包装句不改变「该句背后有判定」这一事实（S2 实测：`seatDescription` 句的载体是 `respondentBrief` / `statementTextSeatRole` / `seatDescription`）。
+- 实现落点：`sentence-audit.mjs` 的 `judgedByJudge(op, ops)`，`judgeRow` 以 `content.some(judgedByJudge)` 判 `ok`。
 - 依据：`judgedBy` 的类型注释本就是「逻辑承载者由哪些判定负责」（`operators.ts` 的 `OpSystemMeta.judgedBy`），方案① 把它从元数据升级为门 11 的判定输入。
 - 同步项：`check-operator-system.mjs` 门 11 注释、PRD 门 11 表述、TC-041。
 

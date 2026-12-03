@@ -115,7 +115,7 @@ export function pilotCtxOf(model: Json, shared: Json, extra: Record<string, unkn
     fieldLabel: (rec: string, f?: string) => records[rec]?.shape?.find((x) => x.id === f)?.label ?? f,
     recLabel: (id: string) => records[id]?.label ?? id,
     model: () => model,
-    seatDescription: () => opText('seatRoleStatement', {
+    seatDescription: () => opText('statementTextSeatRole', {
       text: descriptionOf(model, shared),
       markers: ['当', '不用于'],
     }),

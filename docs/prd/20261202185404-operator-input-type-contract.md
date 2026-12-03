@@ -230,7 +230,7 @@ render: (o) => String(o.text ?? ''),
 
 #### 4.6.3 分类修复动作（每批产物零 diff）
 
-- **B 类 4 条 → 保留 `judge`，改判结构化参数（方案①）。** `judge` 改判 `modes` / `steps` / `markers` 等结构化参数且全部 optional，使 `required=[]` 与 `permissionWrite` / `permissionCommand` 对齐；删 `args.text` 与 `render`；句面由新增的 text 出句算子承担（一句一算子，`judgedBy` 指回各自 judge，`carries: 'logic'` + `carriesWhat` + `textReason: 'logic-carrier'`），门 5 由 judge 侧的 `sayBy` 指向该出句算子。收益：`judge` 不再读 `a.text`（AST 轴 4 → 0），整句不再寄生在判定算子里；门 1/4/5 分母**不变**（仍为 judge），26 条豁免不变（P4 一次归零）。门 11 口径按 spec §6.8 扩：carrier 全为 text 但 `judgedBy` 指向存在且 `kind==='judge'` 的算子时记 `ok`。
+- **B 类 4 条 → 保留 `judge`，改判结构化参数（方案①）。** `judge` 改判 `modes` / `steps` / `markers` 等结构化参数且全部 optional，使 `required=[]` 与 `permissionWrite` / `permissionCommand` 对齐；删 `args.text` 与 `render`；句面由新增的 text 出句算子承担（一句一算子，`judgedBy` 指回各自 judge，`carries: 'logic'` + `carriesWhat` + `textReason: 'logic-carrier'`），门 5 由 judge 侧的 `sayBy` 指向该出句算子。收益：`judge` 不再读 `a.text`（AST 轴 4 → 0），整句不再寄生在判定算子里；门 1/4/5 分母**不变**（仍为 judge），26 条豁免不变（P4 一次归零）。门 11 口径按 spec §6.8 扩：carrier 全为 text 但 `judgedBy` 指向存在且 `kind==='judge'` 的算子时记 `ok`（多载体任一成立即 `ok`）。
 - **C 类 1 条 → 走 `evalCond`。** 把 `checksJson` 字符串拆成模型里的条件节点数组（`allOf`），删掉手写 `JSON.parse` 与路径解析，复用 `evalCond` + `compose`。收益：求值入口回到唯一一份。
 - **A 类 3 条 → 拆「判定 / 出句」。** 判定留 `judge(v, a)`，`render` 与 `args.text` 删除；句面由段模板拼（`fieldValue` / `dispatch` / 布局已有能力），或改由 `sayBy` 指向的 text 算子承担。收益：判定算子不再持有整句。
 - **收尾**：`statement` 字段整体删除（含类型 `operators.ts:50`），门 3 的排除逻辑一并删。

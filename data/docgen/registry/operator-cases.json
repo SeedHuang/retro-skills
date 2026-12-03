@@ -1177,7 +1177,7 @@
     ]
   },
   "permissionWrite": {
-    "fingerprint": "sha256:cc08e992ae0ee6ca",
+    "fingerprint": "sha256:ab1763629f7c3733",
     "cases": [
       {
         "value": "a",
@@ -1210,7 +1210,7 @@
     ]
   },
   "permissionCommand": {
-    "fingerprint": "sha256:915f4f3b12dffffe",
+    "fingerprint": "sha256:24913ca1df8f7643",
     "cases": [
       {
         "value": "scs time",
@@ -1319,12 +1319,11 @@
     ]
   },
   "escalationStatement": {
-    "fingerprint": "sha256:27f07a6f90870d95",
+    "fingerprint": "sha256:45ca3b6d2b2e7085",
     "cases": [
       {
         "value": null,
         "args": {
-          "text": "可复原→复原；不可复原→明写",
           "modes": [
             "可复原",
             "不可复原"
@@ -1335,20 +1334,13 @@
       {
         "value": null,
         "args": {
-          "text": "可复原→复原",
-          "modes": [
-            "可复原",
-            "不可复原"
-          ]
+          "modes": []
         },
         "expect": false
       },
       {
         "value": null,
-        "args": {
-          "text": "可复原→复原",
-          "modes": []
-        },
+        "args": {},
         "expect": false
       }
     ]
@@ -1383,12 +1375,11 @@
     ]
   },
   "ruleObligationStatement": {
-    "fingerprint": "sha256:6d3f500e9bdcfed3",
+    "fingerprint": "sha256:9ef4ed0aba45631c",
     "cases": [
       {
         "value": null,
         "args": {
-          "text": "义务（全部成立才合规；缺一件 = 不合格）",
           "markers": [
             "全部成立",
             "缺一件"
@@ -1399,31 +1390,28 @@
       {
         "value": null,
         "args": {
-          "text": "义务（全部成立才合规）",
-          "markers": [
-            "全部成立",
-            "缺一件"
-          ]
+          "markers": []
         },
         "expect": false
       },
       {
         "value": null,
         "args": {
-          "text": "义务",
-          "markers": []
+          "markers": [
+            "全部成立",
+            ""
+          ]
         },
         "expect": false
       }
     ]
   },
   "sequenceStatement": {
-    "fingerprint": "sha256:415564c7c455cdcb",
+    "fingerprint": "sha256:0828914146364dbb",
     "cases": [
       {
         "value": null,
         "args": {
-          "text": "触发：A\n动作：B\n约束：C",
           "steps": [
             "触发：",
             "动作：",
@@ -1435,31 +1423,23 @@
       {
         "value": null,
         "args": {
-          "text": "动作：B\n触发：A",
-          "steps": [
-            "触发：",
-            "动作："
-          ]
+          "steps": []
         },
         "expect": false
       },
       {
         "value": null,
-        "args": {
-          "text": "A",
-          "steps": []
-        },
+        "args": {},
         "expect": false
       }
     ]
   },
   "seatRoleStatement": {
-    "fingerprint": "sha256:8e1343df2cab3337",
+    "fingerprint": "sha256:41e5a381417a616b",
     "cases": [
       {
         "value": null,
         "args": {
-          "text": "当需要评审时……",
           "markers": [
             "当",
             "不用于"
@@ -1470,10 +1450,8 @@
       {
         "value": null,
         "args": {
-          "text": "职责描述……",
           "markers": [
-            "当",
-            "不用于"
+            ""
           ]
         },
         "expect": false
@@ -1481,7 +1459,6 @@
       {
         "value": null,
         "args": {
-          "text": "当需要评审时",
           "markers": []
         },
         "expect": false

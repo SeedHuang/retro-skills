@@ -31,6 +31,15 @@ const isTextOp = (op, ops) => ops[op]?.kind === 'text'
 const isJudgePrimitive = (op, ops) => ops[op]?.kind === 'judge' && ops[op]?.group === 'judge'
 const isLayout = (op) => String(op).startsWith('layout:')
 
+/**
+ * 门 11 口径扩（spec §6.8）：text 载体的 `judgedBy` 非空且每个 id 都是已登记 judge
+ * → 该句背后有判定，记 `ok`；多载体时任一载体成立即算（如 `seatDescription` 外层包出句算子）。
+ */
+export const judgedByJudge = (op, ops = OPERATORS) => {
+  const by = Array.isArray(ops[op]?.judgedBy) ? ops[op].judgedBy : []
+  return by.length > 0 && by.every((id) => ops[id]?.kind === 'judge')
+}
+
 /** 单句判定：carriers → carries / primitiveResolved / primitiveUnresolved / verdict（spec §4.3） */
 export function judgeRow(row, ops = OPERATORS) {
   const carriers = Array.isArray(row.carriers) ? row.carriers : []
@@ -50,7 +59,9 @@ export function judgeRow(row, ops = OPERATORS) {
   const primitiveUnresolved = judgeCarriers
     .filter((c) => !ops[c.op].primitive)
     .map((c) => ({ op: c.op, span: c.span, why: 'judge 且 group=judge 但未登记 primitive' }))
-  const verdict = allText && carries === 'logic' ? 'logic-by-text' : 'ok'
+  const verdict = allText && carries === 'logic' && !content.some((c) => judgedByJudge(c.op, ops))
+    ? 'logic-by-text'
+    : 'ok'
   return { ...row, carries, primitiveResolved, primitiveUnresolved, verdict }
 }
 

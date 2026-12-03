@@ -8,15 +8,16 @@ const DOMAINS = ['scalar', 'array', 'record', 'command']
 const CONTEXTS = ['value', 'record', 'flow']
 const TEXT_REASONS = ['no-input', 'no-truth-source', 'noun-only', 'logic-carrier']
 
-test('P1b：76 个算子字段齐备且枚举合法', () => {
+test('P1b：80 个算子字段齐备且枚举合法', () => {
   const all = Object.values(OPERATORS)
-  assert.equal(all.length, 76)
+  assert.equal(all.length, 80)
   for (const o of all) {
     assert.ok(KINDS.includes(o.kind), o.id)
     assert.ok(DOMAINS.includes(o.domain), o.id)
     assert.ok(CONTEXTS.includes(o.context), o.id)
     assert.equal(typeof o.form, 'string', o.id)
-    assert.equal(typeof o.render, 'function', o.id)
+    // S2：B 类降级后 judge 不再自带 render，句面由 `sayBy` 指向的出句算子承担（门 5 认两者之一）
+    assert.ok(typeof o.render === 'function' || typeof o.sayBy === 'string', o.id)
     assert.ok(o.args && typeof o.args === 'object', o.id)
   }
 })

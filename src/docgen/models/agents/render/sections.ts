@@ -503,8 +503,8 @@ export const sections = {
     const pm = M.permissions
     const allow = pm.action.allow.map((x) => shared.actions[x]).join('、')
     const forbids = pm.action.forbid.map((x) => '不' + (M.permissionGroups[x]?.label || shared.actions[x] || x)).join('，')
-    // X4 批 5：职责三句由 `sequenceStatement`（order 类）出句，判定「触发 → 动作 → 约束」的先后
-    const body = opText('sequenceStatement', {
+    // X4 批 5：职责三句由 `statementTextSequence` 出句，判定在 `sequenceStatement`（order 类）
+    const body = opText('statementTextSequence', {
       text: [
         `触发：${h.seatDesc}`,
         `动作：对${a.objects.join('与')}做${a.scope}${a.verb}，逐条给出${a.emit.join('与')}，${subject}写回 ${landingText}。`,
@@ -571,7 +571,7 @@ export const sections = {
       const p = M.conflict.phrases[c.result]
       lines.push(`- ${p.label}：${p.direction}判断与本席冲突时${p.verb}，并写明${h.recLabel(p.mustCarry.record)}。`)
     }
-    const body = opText('sequenceStatement', { text: lines.join('\n'), steps: ranks })
+    const body = opText('statementTextSequence', { text: lines.join('\n'), steps: ranks })
     return ['## 冲突裁决', ...body.split('\n'), '']
   },
 
@@ -663,8 +663,8 @@ export const sections = {
     if (tree) {
       const text = sectionOf(M as never, shared as never, tree as never, {
         escalationSteps: () => escalationStepsOf(M, h),
-        // X4：后处理正文由 `escalationStatement` 出句（判据：两条复原口径都须声明）
-        escalationAftermath: () => opText('escalationStatement', {
+        // X4：后处理正文由 `statementTextEscalation` 出句（判定在 `escalationStatement`：两条复原口径都须声明）
+        escalationAftermath: () => opText('statementTextEscalation', {
           text: renderAftermath(M.seat.id, M),
           modes: ['可复原', '不可复原'],
         }),
@@ -673,7 +673,7 @@ export const sections = {
     }
     const out = ['## 越界处置']
     for (const [i, line] of escalationStepsOf(M, h).entries()) out.push(`${i + 1}. ${line}`)
-    out.push(opText('escalationStatement', {
+    out.push(opText('statementTextEscalation', {
       text: renderAftermath(M.seat.id, M),
       modes: ['可复原', '不可复原'],
     }), '')

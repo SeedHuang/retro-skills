@@ -149,7 +149,8 @@ export function visit(node: DocNode, ctx: WalkCtx, path = '$', depth = 1): Visit
   if (!spec) return { text: '', origin: path, findings: [...findings, `UNKNOWN_OPERATOR:${op}`] }
   let text = ''
   try {
-    const out = spec.render(args as never, { ...(ctx.renderCtx ?? {}), kids } as never)
+    // 无 `render` = 该算子只判不出句（句面已交 `sayBy` 指向的出句算子）
+    const out = typeof spec.render === 'function' ? spec.render(args as never, { ...(ctx.renderCtx ?? {}), kids } as never) : ''
     text = typeof out === 'string' ? out : ''
   } catch (e) {
     if ((e as { code?: string }).code === 'BAD_ARG') findings.push((e as Error).message)

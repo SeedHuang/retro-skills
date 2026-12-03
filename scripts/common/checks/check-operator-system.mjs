@@ -129,7 +129,10 @@ export function gate10(map) {
   return done('SEMANTIC_MAP_COMPLETE', rows.filter((r) => validateRow(r, batches) !== null).length, rows.length)
 }
 
-/** 门 11 LOGIC_NOT_BY_TEXT:unattributed + logic-by-text = 0（同一分母：产物句） */
+/**
+ * 门 11 LOGIC_NOT_BY_TEXT:unattributed + logic-by-text = 0（同一分母：产物句）。
+ * `logic-by-text` 的口径含 §6.8 扩展：text 载体的 `judgedBy` 全指向已登记 judge 时不算红（见 sentence-audit）。
+ */
 export function gate11(rows = []) {
   const red = rows.filter((r) => r.verdict === 'unattributed' || r.verdict === 'logic-by-text').length
   return done('LOGIC_NOT_BY_TEXT', red, rows.length)

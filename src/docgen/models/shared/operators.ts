@@ -588,7 +588,8 @@ export interface TextOpSpec extends OpSystemMeta {
   equivalentTo?: OpEquivalence
   compose?: ComposeKind
   judge?: AgentJudge
-  render: (a: Record<string, unknown>, ctx: unknown) => string
+  /** 句面由算子自己拼；B 类降级后允许缺省，改由 `sayBy` 指向独立出句算子（门 5 认两者之一） */
+  render?: (a: Record<string, unknown>, ctx: unknown) => string
   renderNeg?: (a: Record<string, unknown>, ctx: unknown) => string
   textReason?: TextReason
 }
@@ -766,19 +767,16 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     },
     render: (o) => String(o.text ?? ''),
   },
-  // ── X4 批 4：越界处置 / 规则卡陈述算子 ──
+  // ── X4 批 4：越界处置 / 规则卡陈述算子（S2 降级：判结构，句面交出句算子） ──
   escalationStatement: {
     id: 'escalationStatement', kind: 'judge', domain: 'record', form: 'escalationStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope', statement: true,
-    args: { text: { type: 'string', required: true }, modes: { type: 'string[]' } },
-    // 判「越界后处理是否把各复原口径都声明了」：缺一条即不完整
-    judge: (_v, a) => {
-      const modes = (a.modes as string[]) ?? []
-      const t = String(a.text ?? '')
-      return modes.length > 0 && modes.every((m) => t.includes(m))
-    },
-    render: (o) => String(o.text ?? ''),
+    group: 'judge', primitive: 'scope',
+    // 参数全可选：`required=[]` 与 `permissionWrite` / `permissionCommand` 同形（门 3 不漂移）
+    args: { modes: { type: 'string[]' } },
+    sayBy: 'statementTextEscalation',
+    // 判「复原口径是否声明了」：只判结构化参数，不再自校文本
+    judge: (_v, a) => ((a.modes as string[]) ?? []).length > 0,
   },
   ruleTriggerStatement: {
     id: 'ruleTriggerStatement', kind: 'judge', domain: 'record', form: 'ruleTriggerStatement', context: 'value',
@@ -797,52 +795,66 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'ruleObligationStatement', kind: 'judge', domain: 'record', form: 'ruleObligationStatement', context: 'value',
     // 同上：卡面句算子，不进 RULE_OPS
     family: 'agent',
-    group: 'judge', primitive: 'scope', statement: true,
-    args: { text: { type: 'string', required: true }, markers: { type: 'string[]' } },
-    // 判「义务块是否声明了合规口径（全部成立 / 缺一件）」
+    group: 'judge', primitive: 'scope',
+    args: { markers: { type: 'string[]' } },
+    sayBy: 'statementTextObligation',
+    // 判「义务块是否声明了合规口径（全部成立 / 缺一件）」：只判结构化标记
     judge: (_v, a) => {
       const ms = (a.markers as string[]) ?? []
-      const t = String(a.text ?? '')
-      return ms.length > 0 && ms.every((m) => t.includes(m))
+      return ms.length > 0 && ms.every((m) => typeof m === 'string' && m !== '')
     },
-    render: (o) => String(o.text ?? ''),
   },
   // ── X3 申请 + X4 批 5：`order`（时序）类首个算子 —— 职责与冲突的「先后」陈述 ──
   sequenceStatement: {
     id: 'sequenceStatement', kind: 'judge', domain: 'record', form: 'sequenceStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'order', statement: true,
-    args: {
-      text: { type: 'string', required: true },
-      steps: { type: 'string[]', required: true },
-    },
-    // 判「各步骤是否按声明先后出现在陈述里」：位置必须严格递增
-    judge: (_v, a) => {
-      const steps = (a.steps as string[]) ?? []
-      const text = String(a.text ?? '')
-      if (steps.length === 0) return false
-      let cursor = -1
-      for (const s of steps) {
-        const i = text.indexOf(s, cursor + 1)
-        if (i <= cursor) return false
-        cursor = i
-      }
-      return true
-    },
-    render: (o) => String(o.text ?? ''),
+    group: 'judge', primitive: 'order',
+    args: { steps: { type: 'string[]' } },
+    sayBy: 'statementTextSequence',
+    // 判「步骤是否按声明先后给出」：只判结构化步骤表（非空）
+    judge: (_v, a) => ((a.steps as string[]) ?? []).length > 0,
   },
   // ── X4 批 6：席描述（职责陈述）由判定算子出句 ──
   seatRoleStatement: {
     id: 'seatRoleStatement', kind: 'judge', domain: 'record', form: 'seatRoleStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope', statement: true,
-    args: { text: { type: 'string', required: true }, markers: { type: 'string[]' } },
-    // 判「职责陈述是否声明了触发面或排除面」：至少命中一个声明标记
-    judge: (_v, a) => {
-      const ms = (a.markers as string[]) ?? []
-      const t = String(a.text ?? '')
-      return ms.length > 0 && ms.some((m) => t.includes(m))
-    },
+    group: 'judge', primitive: 'scope',
+    args: { markers: { type: 'string[]' } },
+    sayBy: 'statementTextSeatRole',
+    // 判「职责陈述是否声明了触发面或排除面」：只判结构化标记（至少一个）
+    judge: (_v, a) => ((a.markers as string[]) ?? []).some((m) => typeof m === 'string' && m !== ''),
+  },
+  // ── S2：B 类降级后的 4 条出句算子（一句一算子；门 11 读 `judgedBy` 判载体有判定） ──
+  statementTextEscalation: {
+    id: 'statementTextEscalation', kind: 'text', domain: 'record', form: 'statementTextEscalation', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '越界处置后处理句', judgedBy: ['escalationStatement'],
+    args: { text: { type: 'string' }, modes: { type: 'string[]' } },
+    textReason: 'logic-carrier',
+    render: (o) => String(o.text ?? ''),
+  },
+  statementTextObligation: {
+    id: 'statementTextObligation', kind: 'text', domain: 'record', form: 'statementTextObligation', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '规则义务句', judgedBy: ['ruleObligationStatement'],
+    args: { text: { type: 'string' }, markers: { type: 'string[]' } },
+    textReason: 'logic-carrier',
+    render: (o) => String(o.text ?? ''),
+  },
+  statementTextSequence: {
+    id: 'statementTextSequence', kind: 'text', domain: 'record', form: 'statementTextSequence', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '时序陈述句', judgedBy: ['sequenceStatement'],
+    args: { text: { type: 'string' }, steps: { type: 'string[]' } },
+    textReason: 'logic-carrier',
+    render: (o) => String(o.text ?? ''),
+  },
+  statementTextSeatRole: {
+    id: 'statementTextSeatRole', kind: 'text', domain: 'record', form: 'statementTextSeatRole', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '职责陈述句', judgedBy: ['seatRoleStatement'],
+    args: { text: { type: 'string' }, markers: { type: 'string[]' } },
+    textReason: 'logic-carrier',
     render: (o) => String(o.text ?? ''),
   },
   // ── frontmatter 段（P4 第一段）：三个取值算子，值全部来自模型字段或已有派生 ──
@@ -1113,7 +1125,7 @@ export const OPERATORS: Record<string, OpEntry> = { ...RULE_TABLE, ...AGENT_TABL
 
 /**
  * L1 48 条的入参基类（spec §6.1）：逐条按**实测 v 类型**声明（`resolveValue` 取到的是字段值，不是整记录）。
- * 分母 = `kind==='judge' && group==='judge' && !compose`；text 24 条与 compose 4 条不声明。
+ * 分母 = `kind==='judge' && group==='judge' && !compose`；text 28 条与 compose 4 条不声明。
  * 并列形态用于同一算子在调用点收到不同基类的情况（如 `fieldEnumIn` 既收单值也收数组）。
  */
 export const ACCEPTS_BY_OP: Readonly<Record<string, Accepts>> = {

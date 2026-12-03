@@ -49,7 +49,7 @@ export function renderBody(M: Record<string, unknown>): Block[] {
         text: `触发：${renderTrigger(rule as never)}`,
         trigger: renderTrigger(rule as never),
       }),
-      ruleObligationsBlock: () => opText('ruleObligationStatement', {
+      ruleObligationsBlock: () => opText('statementTextObligation', {
         text: ['义务（全部成立才合规；缺一件 = 不合格）：', ...rule.assert.map((a, i) => renderObligation(a as never, i))].join('\n'),
         markers: ['全部成立', '缺一件'],
       }),
