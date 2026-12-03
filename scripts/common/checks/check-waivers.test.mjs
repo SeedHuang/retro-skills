@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { scanWaivers, applyWaivers, parseArgs } from './check-waivers.mjs'
+import { scanWaivers, applyWaivers, parseArgs, scanOrphans } from './check-waivers.mjs'
 
 const FILE = 'data/docgen/models/agents/jsons/x/index.json'
 /** 合法豁免的最小面：六字段齐、未过期、id 是完整 finding、file 指向当前模型 */
@@ -46,7 +46,15 @@ test('同 id 跨文件不生效；路径分隔符差异不影响命中；缺 fil
   assert.deepEqual(applyWaivers(['UNKNOWN_NODE:seat.description'], waivers), ['UNKNOWN_NODE:seat.description'])
 })
 
-// M0：三个注入参数（--root / --findings / --run）可解析；缺值即退出码 2，不静默吞
+// P4 孤儿对账（spec §6.4 / TC-031 / TC-033 / TC-037）：`(code,file)` 不在过滤前全集 → WAIVER_ORPHAN
+test('孤儿豁免：全集里找不到同 id 同 file → WAIVER_ORPHAN', () => {
+  const ws = [w({ id: 'UNKNOWN_KEY:a' })]
+  assert.deepEqual(scanOrphans(ws, []), ['WAIVER_ORPHAN:UNKNOWN_KEY:a'])
+  assert.deepEqual(scanOrphans(ws, [{ code: 'UNKNOWN_KEY:a', file: FILE }]), [])
+  // file 不符也算孤儿（与 applyWaivers 三件同一口径）
+  assert.deepEqual(scanOrphans(ws, [{ code: 'UNKNOWN_KEY:a', file: 'other/x.json' }]), ['WAIVER_ORPHAN:UNKNOWN_KEY:a'])
+})
+
 test('M0 参数：--root / --findings / --run 解析与缺值拒绝', () => {
   assert.deepEqual(parseArgs(['--root', 'tmp/copy', '--findings', 'tmp/f.jsonl', '--run', 'r-1']), {
     root: 'tmp/copy', findings: 'tmp/f.jsonl', run: 'r-1',

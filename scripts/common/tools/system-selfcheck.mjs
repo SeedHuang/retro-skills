@@ -210,9 +210,13 @@ function main(argv = process.argv.slice(2)) {
   const prev = existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {}
   prev[table] = out.result
   writeFileSync(p, `${JSON.stringify(prev, null, 2)}\n`)
-  appendFindings(root, { gate: `system-selfcheck:${table}`, run: parseRun(argv), findings: tableFindings(table, out.result) })
+  // 门判用「生效豁免后」的结果；findings.jsonl 记「过滤前」原始行（WAIVER_ORPHAN 对账需要，spec §6.4）
+  const gateFindings = tableFindings(table, out.result)
+  const logFindings = table === 'shape' ? tableFindings('shape', shapeTable()) : gateFindings
+  appendFindings(root, { gate: `system-selfcheck:${table}`, run: parseRun(argv), findings: logFindings })
   console.log(out.line)
-  return 0
+  // P4：退出码由判据决定（原先恒 0 是报告项口径）
+  return gateFindings.length === 0 ? 0 : 1
 }
 
 if (isMainModule(import.meta.url)) {

@@ -767,9 +767,10 @@ const RUN_ID = `r-${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}
 rmSync(join(root, 'output/registry/findings.jsonl'), { force: true })
 // 值形态（spec §5 整句散文）+ 未知类型/节点/布局 + 产物差集：模型契约的静态面
 runCheck('model-values', 'common/checks/check-model-values.mjs', /^check-model-values ok/, ['--run', RUN_ID])
-// 豁免登记（spec §3.2 / §5）：六字段齐 + 未过期，缺件或过期即红
-runCheck('waivers', 'common/checks/check-waivers.mjs', /^check-waivers ok/)
-// 技能单一来源（spec §5）：跨技能复制判据 / 悬空指针 / 术语未登记
+// 入参类型契约（spec §6.1 / §6.2 / §6.3）：M 批以独立脚本跑，P4 起接入主干并阻断
+runCheck('input-contract', 'common/checks/check-input-contract.mjs', /^input-contract rule \d+ \/ agent \d+ \/ testcase \d+ \/ points \d+ \/ unresolved 0$/)
+runCheck('type-boundary', 'common/checks/check-type-boundary.mjs', /^type-boundary-baseline record \d+\/\d+ as \d+\/\d+ models \d+\/\d+ infra \d+\/\d+$/, ['--baseline'])
+// 技能单一来源（spec §5）：跨技能复制判据 / 悬空指针 / 术语未登记 / 值域术语无锚
 runCheck('skill-single-source', 'common/checks/check-skill-single-source.mjs', /^check-skill-single-source ok/)
 // 结构化门（spec §7.4 / §8.1）：形态 / 登记 / 参数 / 裸串 / 覆盖 / 双源 / 正交
 runCheck('doc-nodes', 'common/checks/check-doc-nodes.mjs', /^check-doc-nodes ok/)
@@ -790,6 +791,8 @@ runCheck('selfcheck-orthogonal', 'common/tools/system-selfcheck.mjs', /^orthogon
 runCheck('selfcheck-sayable', 'common/tools/system-selfcheck.mjs', /^sayable /, ['--table', 'sayable', '--run', RUN_ID])
 // 报告项（不阻断）：judge 整句直通 args.text 的算子数 / 排版兜底掩盖的散文句数
 runCheck('selfcheck-statement', 'common/tools/system-selfcheck.mjs', /^statement-passthrough /, ['--table', 'statement-passthrough', '--run', RUN_ID])
+// 豁免登记（spec §3.2 / §6.4）：**最后跑**——孤儿对账要读本轮 findings.jsonl 的过滤前全集（各 finding 门已写）
+runCheck('waivers', 'common/checks/check-waivers.mjs', /^check-waivers ok/, ['--findings', 'output/registry/findings.jsonl', '--run', RUN_ID])
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 // 布局守卫（spec §6.2）：旧目录复活 / 跨 skill 私有 import / common 反向依赖 / 层级推根 一律红

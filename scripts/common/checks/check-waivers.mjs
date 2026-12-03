@@ -1,5 +1,6 @@
-// 豁免登记检查（spec §3.2 / §5）：`data/docgen/registry/waivers.json`。
+// 豁免登记检查（spec §3.2 / §5 / §6.4）：`data/docgen/registry/waivers.json`。
 // 判据：六字段齐（id、rule、file、reason、owner、expiresAt）；过期即红（spec §5「豁免必须带 reason、owner、期限；过期即红」）。
+// 孤儿：给了 `--findings` 时，豁免 `(code,file)` 必须在**过滤前**原始 finding 全集里，否则 `WAIVER_ORPHAN`。
 // applyWaivers 只让「三要素齐且未过期」的条目生效：过期/缺件的豁免不得吞掉 finding。
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -42,6 +43,29 @@ export function scanWaivers(waivers) {
   return out
 }
 
+/**
+ * 读本轮 finding 清单（JSONL）：丢掉「存活行」（`code:null` 的占位行）。
+ * 清单是 `check-all` 在开跑时删、各门按序追加的**过滤前**原始 finding（spec §6.4）。
+ */
+export function readFindings(file) {
+  const rows = readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => l.trim() !== '')
+  return rows.map((l) => JSON.parse(l)).filter((r) => r && r.code)
+}
+
+/**
+ * 孤儿豁免（spec §6.4 / Q-3）：`(id,file)` 在过滤前的原始 finding 全集里找不到 → `WAIVER_ORPHAN:<id>`。
+ * 集合取「过滤前」不是「过滤后」：被豁免吞掉的 finding 依然是存在过的问题（TC-033 的判别点）。
+ */
+export function scanOrphans(waivers, findings) {
+  const have = new Set((findings ?? []).map((f) => `${String(f.code)}|${normPath(f.file)}`))
+  const out = []
+  for (const w of Array.isArray(waivers) ? waivers : []) {
+    if (!isFullFinding(w?.id)) continue
+    if (!have.has(`${w.id}|${normPath(w.file)}`)) out.push(`WAIVER_ORPHAN:${w.id}`)
+  }
+  return out
+}
+
 /** 生效判定：三要素齐且未过期 */
 const live = (w) => LIVE_FIELDS.every((k) => filled(w?.[k])) && !Number.isNaN(Date.parse(w.expiresAt)) && !expired(w.expiresAt)
 
@@ -79,8 +103,7 @@ export function loadWaivers(root = REPO) {
 
 /**
  * 参数解析（M0）：`--root <dir>` / `--findings <file>` / `--run <id>`。
- * `--findings` / `--run` 是 P4 `WAIVER_ORPHAN` 的读入位；本步只做解析与清单存在性校验，
- * 孤儿判定（`(code,file)` 差集）在 P4 落地。
+ * `--findings` / `--run` 是 P4 `WAIVER_ORPHAN` 的读入位：给了 `--findings` 才做孤儿差集。
  */
 export function parseArgs(argv = []) {
   const out = { root: REPO, findings: null, run: null }
@@ -100,7 +123,7 @@ export function parseArgs(argv = []) {
 }
 
 export function main(argv = process.argv.slice(2)) {
-  const { root, findings } = parseArgs(argv)
+  const { root, findings, run } = parseArgs(argv)
   if (findings !== null && !existsSync(findings)) {
     console.error(`check-waivers fail：--findings 指向的清单不存在（${findings}）；孤儿对账必须读同轮写出的清单`)
     return 1
@@ -111,12 +134,21 @@ export function main(argv = process.argv.slice(2)) {
     return 1
   }
   const findingsList = scanWaivers(waivers)
+  // 孤儿对账（P4）：只在给了 `--findings` 时做；清单必须是本轮（run 不符即失能，不按绿）
+  if (findings !== null) {
+    const rows = readFindings(findings)
+    if (run !== null && rows.some((r) => String(r.run) !== String(run))) {
+      console.error(`check-waivers fail：findings 清单不是本轮（--run ${run}）；陈旧清单不得用于孤儿对账`)
+      return 1
+    }
+    findingsList.push(...scanOrphans(waivers, rows))
+  }
   if (findingsList.length > 0) {
     for (const f of findingsList) console.error(f)
     console.error(`check-waivers 未通过：${findingsList.length} 处（${waivers.length} 条豁免）`)
     return 1
   }
-  console.log(`check-waivers ok（${waivers.length} 条豁免 / 0 过期）`)
+  console.log(`check-waivers ok（${waivers.length} 条豁免 / 0 过期${findings !== null ? ' / 孤儿 0' : ''}）`)
   return 0
 }
 

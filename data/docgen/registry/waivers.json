@@ -1,31 +1,5 @@
 {
   "waivers": [
-    { "id": "PRIMITIVE_ENTRY:eq", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:nonEmpty", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:containsAny", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:notContains", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:startsWithAny", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:matches", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:gt", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:gte", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:lt", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:lte", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:countEq", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:includesAll", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:includesAny", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:notForbiddenCommand", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "阈值由判定入口传入，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:workKind", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "试点判定算子无字段引用参数，输入由判定入口传入（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:reviewKind", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "试点判定算子无字段引用参数，输入由判定入口传入（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_SHAPE:range", "rule": "PRIMITIVE_SHAPE", "file": "src/docgen/models/shared/operators.ts", "reason": "该类尚无算子（PRD P-4 区间类缺口）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:permissionTier", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "权限段陈述算子由模型策略取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:permissionWrite", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "权限段陈述算子由模型策略取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:permissionCommand", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "权限段陈述算子由模型策略取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:banStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "禁止段陈述算子由策略模板取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:globalRuleStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "全局规则陈述算子的取值在子判定 checks 内，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:escalationStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "越界处置陈述算子由策略模板取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:ruleTriggerStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "规则触发陈述算子由规则数据取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:ruleObligationStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "规则义务陈述算子由规则数据取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:sequenceStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "时序陈述算子由段内文本取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" },
-    { "id": "PRIMITIVE_ENTRY:seatRoleStatement", "rule": "PRIMITIVE_ENTRY", "file": "src/docgen/models/shared/operators.ts", "reason": "职责陈述算子由席描述取数，参数里无字段引用（spec §6 门 1 豁免通道）", "owner": "主 agent", "expiresAt": "2027-06-30" }
+    { "id": "PRIMITIVE_SHAPE:range", "rule": "PRIMITIVE_SHAPE", "file": "src/docgen/models/shared/operators.ts", "reason": "该类尚无算子（PRD P-4 区间类缺口）", "owner": "主 agent", "expiresAt": "2027-06-30" }
   ]
 }

@@ -14,16 +14,15 @@ test('A-1：扫描自证——scanned === total === 登记条数', () => {
   assert.equal(out.rows.length, out.total)
 })
 
-test('PRIMITIVE_ENTRY：gt 无取值入口且空豁免 → primitive-entry-missing', () => {
-  const out = auditOperators(OPERATORS, { waivers: [] })
-  const row = out.rows.find((r) => r.id === 'gt')
-  assert.equal(row.verdict, 'primitive-entry-missing')
+test('PRIMITIVE_ENTRY：L1 缺 accepts 声明且空豁免 → primitive-entry-missing', () => {
+  const probe = { ...OPERATORS.gt, accepts: undefined }
+  const out = auditOperators({ gt: probe }, { waivers: [] })
+  assert.equal(out.rows[0].verdict, 'primitive-entry-missing')
   assert.ok(out.rows.filter((r) => r.verdict === 'primitive-entry-missing').length >= 1)
 })
 
-test('PRIMITIVE_ENTRY：同一算子登记 PRIMITIVE_ENTRY:<id> 豁免后不再判红', () => {
-  const v = verdictOf('gt', OPERATORS.gt, OPERATORS, [{ id: 'PRIMITIVE_ENTRY:gt' }])
-  assert.equal(v, 'ok')
+test('PRIMITIVE_ENTRY：声明 accepts 后不再判红（P4 删 entry 判据）', () => {
+  assert.equal(verdictOf('gt', OPERATORS.gt, OPERATORS), 'ok')
 })
 
 test('PRIMITIVE_ONE_JOB：参数 > 3 且无合法 jobSplit → primitive-multi-job', () => {

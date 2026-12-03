@@ -39,6 +39,28 @@
 - 节点树里只许登记过的布局与算子：裸字符串（节点外写字面串）→ `PROSE_VALUE`；越界子节点 → `UNKNOWN_NODE`
 - 短名词（`label` / `name` / `term`）≤ 12 字符；超限视为复合概念，必须定义或改名
 
+## 值域契约
+
+- 值域基类与形态词表（`ValueBase` / `AcceptForm`）只在 `src/docgen/models/shared/operators.ts` 定义，见 `operators.ts`；本文件只写规范与判据对照，不重复定义。
+- L1 算子（`kind==='judge' && group==='judge' && !compose`）必须声明入参基类 `accepts`；`of` / `field` 的解析目标必须存在——这是门 1 的「值域可解析」判据（`entry` 自述字段已删除）。
+- 规范句 ↔ finding 码对照表：
+
+| 规范句 | finding 码 |
+|---|---|
+| 入参实到值与该算子声明的基类不符（`undefined` / `null` / 混合数组都算不符） | `INPUT_TYPE_MISMATCH` |
+| `of` / `field` 的解析目标在模型里查不到，或 L1 缺 `accepts` 声明 | `INPUT_CONTRACT_UNRESOLVED` |
+| 声明的 `accepts` 形态不在该类 `domain` 允许的集合内 | `ACCEPTS_DOMAIN_MISMATCH` |
+| 类型边界计数超过基线（`--baseline`）或终态非 0（`--zero`） | `TYPE_BOUNDARY_OVER_BASELINE` |
+| 豁免登记了本轮原始 finding 全集里不存在的 `(code,file)` | `WAIVER_ORPHAN` |
+| `judge` 函数体读了 `a.text` / `o.text` | `JUDGE_TEXT_PASSTHROUGH` |
+| `kind==='judge'` 的算子 `args` 里仍持有 `text` 键 | `JUDGE_HOLDS_TEXT` |
+| text 出句算子缺 `judgedBy`，或所指不是已登记 judge | `STATEMENT_INCOMPLETE` |
+| 技能正文出现值域术语字面量却无指向 operators.ts 的锚点，或本小节对照表缺码 | `VOCAB_NO_ANCHOR` |
+
+- 一正一反判例（PRD §4.5）：
+  - 正例：`fieldNonEmpty` 的 `of: record.<id>.<field>` 指向已声明字段、`accepts` 为 `record`，取值可解析到「声明 + 字段 + 类型」——不需要豁免。
+  - 反例：`gt` 拿 `judge(v: unknown)`，字段名由条件节点临时给、无声明可核，类型靠 `Number()` 兜——这是要修掉的形态；登记豁免不算修。
+
 ## 席描述（`seat.description`）与段树（`sections`）
 
 - 单一引擎：`schemaVersion` 一律 `2`，`description` 是节点树（`layout` / `props` / `children` / `op` / `args`）；`1` 的 `parts` 模板已随 P4 收口删除，缺该键（按 1 处理）即 `UNKNOWN_VERSION`

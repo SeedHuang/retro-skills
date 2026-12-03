@@ -8,8 +8,9 @@ import {
 
 const only = (id) => ({ [id]: OPERATORS[id] })
 
-test('PRIMITIVE_ENTRY：gt 无取值入口且空豁免 → 红', () => {
-  const g = gate1(only('gt'), [])
+test('PRIMITIVE_ENTRY：L1 缺 accepts 声明 → 红', () => {
+  const probe = { ...OPERATORS.gt, accepts: undefined }
+  const g = gate1({ gt: probe }, [])
   assert.ok(g.red >= 1)
   assert.equal(g.ok, false)
 })

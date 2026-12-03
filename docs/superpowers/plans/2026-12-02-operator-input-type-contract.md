@@ -194,17 +194,32 @@ B0（基线载体）
 
 ## 12 P4 —— 收口
 
-- [ ] 门 1 判据改「值域可解析」，删 `entry` 判据
-- [ ] 删失效豁免：删 `entry` 判据后 **26 条全部失效**（B 类仍是 judge，S2 不减少），删后只留 `range` 1 条
-- [ ] `check-waivers` 新增 `WAIVER_ORPHAN`（`(code,file)` 对账，读 `findings.jsonl`）
-- [ ] 实现 `VOCAB_NO_ANCHOR`，并在 `model-contract.md` 增「值域契约」小节（含「规范句 ↔ finding 码」对照表，§6.6 载体）
-- [ ] `check-waivers` 在 `check-all` 中重排到 `:775/:778` 之后（现状在 `:767`）
-- [ ] 删 `operator-audit.mjs:151`、`system-selfcheck.mjs:182` 的 `return 0`
-- [ ] 新检查全部注册并转阻断
+- [x] 门 1 判据改「值域可解析」，删 `entry` 判据
+- [x] 删失效豁免：删 `entry` 判据后 **26 条全部失效**（B 类仍是 judge，S2 不减少），删后只留 `range` 1 条
+- [x] `check-waivers` 新增 `WAIVER_ORPHAN`（`(code,file)` 对账，读 `findings.jsonl`）
+- [x] 实现 `VOCAB_NO_ANCHOR`，并在 `model-contract.md` 增「值域契约」小节（含「规范句 ↔ finding 码」对照表，§6.6 载体）
+- [x] `check-waivers` 在 `check-all` 中重排到最后（各 finding 门之后）
+- [x] 删 `operator-audit.mjs`、`system-selfcheck.mjs` 的 `return 0`（退出码由判据决定）
+- [x] 新检查全部注册并转阻断
 - 完成判据：`npm run check` 绿；豁免只剩 `range`；孤儿 0；`JUDGE_TEXT_PASSTHROUGH` 0
 - 验证：`node scripts/common/checks/check-waivers.mjs`；`npm run check`
 - 风险：顺序错 → `check-all` 注释固定顺序 + 一条顺序单测
 - 回滚：整批回退
+- 实跑（2026-12-03）：
+  - `node scripts/common/checks/check-operator-system.mjs` → `PRIMITIVE_ENTRY 0/48`（新判据：L1 缺 `accepts` 才红）、`PRIMITIVE_SHAPE 0/7`、`gates 12/12`
+  - `node scripts/common/checks/check-waivers.mjs` → `check-waivers ok（1 条豁免 / 0 过期）`
+  - `npm run check` 内的 `waivers` 行 → `check-waivers ok（1 条豁免 / 0 过期 / 孤儿 0）`
+  - `node scripts/common/checks/check-skill-single-source.mjs` → `check-skill-single-source ok（55 个技能文件）`（VOCAB_NO_ANCHOR 0）
+  - `node scripts/common/checks/check-input-contract.mjs` → `unresolved 0`；`node .../check-type-boundary.mjs --baseline` → `record 140/40 as 16/10 models 293/41 infra 59/11`（低于基线 147/40）
+  - `check-statement` → `statement passthrough 0 holds 0 incomplete 0`
+  - `npm run check` → `check 全部通过`；`node --test "scripts/**/*.test.mjs"` 1032 过 / 0 失败
+- 口径裁定（需留痕）：
+  - 门 1 语义：`verdictOf` 删 `entry` 自述判据，改判 `acceptsOf(o).length === 0`（值域声明可得）；verdict 码 `primitive-entry-missing` 与门名 `PRIMITIVE_ENTRY` 保留（判据换血不改码，豁免按码对账）
+  - 豁免从 27 条删到 1 条（只留 `PRIMITIVE_SHAPE:range`）；26 条 `PRIMITIVE_ENTRY` 一次归零
+  - `WAIVER_ORPHAN` 的「全集」取**过滤前**原始 finding：`operator-audit` 的 verdict 已不读豁免；`system-selfcheck` 的 shape 表另算一份 `shapeTable()`（无豁免）写 `findings.jsonl`，门判仍用生效豁免后的结果
+  - `check-all` 的 `waivers` 移到**最后一个 finding 门之后**（`selfcheck-statement` 之后），而非只挪到 `operator-system` 后——`selfcheck-shape` 也是 finding 产点，早于它会让 `PRIMITIVE_SHAPE:range` 变孤儿
+  - `input-contract` 与 `type-boundary --baseline` 此前**从未进 `check-all`**，本批补注册并阻断
+  - `jobSplitBad` 里读取已删字段 `statement` 的死分支一并删除（等价化简，行为不变）
 
 ## 13 P5 —— 清零
 

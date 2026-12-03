@@ -2,6 +2,7 @@
 // - SKILL_COPY:<file>：同一段判据（≥3 行连续、含判据词、够长）出现在两个技能里
 // - SKILL_POINTER:<name>：正文里「按 <x> 执行 / 走 <x>」指向不存在的技能
 // - TERM_UNREGISTERED:<term>：给了术语登记表时，正文里「xxx」引号术语必须已登记
+// - VOCAB_NO_ANCHOR:<file>:<line>：值域术语字面量同行无 `operators.ts` 指针（spec §6.6 / R4）
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
@@ -59,7 +60,37 @@ export function scanSkills(files, opts = {}) {
     }
   }
 
+  // 4) 值域术语无锚（spec §6.6 / R4）：出现 ValueBase / AcceptForm 字面量的行必须同行给出 operators.ts 指针
+  for (const [file, text] of entries) {
+    String(text).split(/\r?\n/).forEach((line, i) => {
+      if (VOCAB_RE.test(line) && !ANCHOR_RE.test(line)) out.push(`VOCAB_NO_ANCHOR:${file}:${i + 1}`)
+    })
+  }
+
   return [...new Set(out)]
+}
+
+const VOCAB_RE = /\b(ValueBase|AcceptForm)\b/
+const ANCHOR_RE = /operators\.ts/
+
+/** 值域契约载体必须覆盖的 9 个 finding 码（spec §6.7） */
+export const VOCAB_ANCHOR_CODES = [
+  'INPUT_TYPE_MISMATCH', 'INPUT_CONTRACT_UNRESOLVED', 'ACCEPTS_DOMAIN_MISMATCH',
+  'TYPE_BOUNDARY_OVER_BASELINE', 'WAIVER_ORPHAN', 'JUDGE_TEXT_PASSTHROUGH',
+  'JUDGE_HOLDS_TEXT', 'STATEMENT_INCOMPLETE', 'VOCAB_NO_ANCHOR',
+]
+
+/**
+ * 载体门（spec §6.6 / TC-029）：`model-contract.md` 必须有「值域契约」小节，
+ * 且「规范句 ↔ finding 码」对照表覆盖 9 个码；无表 = 缺载体，exit 1（不以人工通过代替）。
+ */
+export function checkAnchorTable(files) {
+  const hit = Object.entries(files).find(([p]) => /(^|\/)model-contract\.md$/.test(p))
+  if (!hit) return ['VOCAB_NO_ANCHOR:model-contract.md:missing-anchor-table']
+  const text = String(hit[1])
+  const hasSection = /^##\s+值域契约/m.test(text)
+  const missing = VOCAB_ANCHOR_CODES.filter((c) => !text.includes(c))
+  return hasSection && missing.length === 0 ? [] : [`VOCAB_NO_ANCHOR:${hit[0]}:missing-anchor-table`]
 }
 
 /** 读仓库内全部技能正文（SKILL.md + references/*.md） */
@@ -122,7 +153,8 @@ function main(argv = process.argv.slice(2)) {
     return 1
   }
   const terms = loadTerms(root)
-  const findings = scanSkills(files, terms === null ? {} : { terms })
+  const findings = terms === null ? scanSkills(files) : scanSkills(files, { terms })
+  findings.push(...checkAnchorTable(files))
   if (findings.length > 0) {
     for (const f of findings) console.error(f)
     console.error(`check-skill-single-source 未通过：${findings.length} 处`)

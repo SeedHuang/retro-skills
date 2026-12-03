@@ -1,5 +1,5 @@
 // 算子体系扫描（spec §4.1 数据结构 / §4.2 `operator-audit.json` / §9 A-1）。
-// 枚举 `OPERATORS`（禁止白名单），由元数据推导 group / primitive / entry / carries / jobSplit 五类判据；
+// 枚举 `OPERATORS`（禁止白名单），由元数据推导 group / primitive / accepts / carries / jobSplit 五类判据；
 // 首行自报 `operators <scanned>/<total>`，两数不等或扫 0 条即判据失能（exit 1），不得报绿。
 //
 // 用法：`node scripts/common/tools/operator-audit.mjs [--root <dir>] [--ops <fixture.json>] [--group <g>] [--primitive <p>] [--search <kw>]`
@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
-import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
+import { OPERATORS, acceptsOf } from '../../../src/docgen/models/shared/operators.ts'
 import { loadWaivers } from '../checks/check-waivers.mjs'
 import { appendFindings, parseRun } from '../lib/findings-log.mjs'
 import { REPO } from '../lib/repo-root.mjs'
@@ -33,8 +33,6 @@ export const TEXT_GROUPS = ['value', 'process', 'render']
 /** 旧值：四值口径迁移前用过；出现即记 missing-meta（spec §4.1 枚举四值行） */
 const LEGACY_REASONS = ['formatting-only']
 
-const waiverIds = (waivers) => new Set((waivers ?? []).map((w) => String(w?.id ?? '')))
-
 /** 参数数：`args` 自有键数（嵌套不算第二个参数） */
 export const argCount = (o) => Object.keys(o.args ?? {}).length
 const argNames = (o) => Object.keys(o.args ?? {}).sort()
@@ -42,25 +40,23 @@ const requiredNames = (o) => Object.entries(o.args ?? {}).filter(([, v]) => v?.r
 
 /**
  * 拆分声明是否可核：子算子存在、自身参数 ≤ 3、且不是自己。
- * 另拒「拿陈述算子冒充拆分」：`subOps` 全是 `statement`（L3 陈述整句）时，拆分没有分解判定职责。
  */
 export function jobSplitBad(id, o, ops) {
   const sub = o.jobSplit?.subOps
   if (!Array.isArray(sub) || sub.length === 0) return true
-  if (sub.every((sid) => ops[sid]?.statement === true)) return true
   return sub.some((sid) => sid === id || !ops[sid] || argCount(ops[sid]) > 3)
 }
 
 /** 单条判据（优先级：group-invalid > missing-meta > primitive-multi-job > primitive-entry-missing > ok） */
-export function verdictOf(id, o, ops, waivers = []) {
-  const waived = waiverIds(waivers)
+export function verdictOf(id, o, ops) {
   if (!GROUPS.includes(o.group)) return 'group-invalid'
   if (o.kind === 'judge' && o.group === 'compose') return o.primitive ? 'group-invalid' : 'ok'
   if (o.kind === 'judge' && o.group === 'judge') {
     if (!PRIMITIVES.includes(o.primitive)) return 'missing-meta'
     // 多职责优先于「无入口」：参数 > 3 且拆分声明不合格时，先判职责不唯一（spec §8 F-8）
     if (argCount(o) > 3 && jobSplitBad(id, o, ops)) return 'primitive-multi-job'
-    if (!o.entry && !waived.has(`PRIMITIVE_ENTRY:${id}`)) return 'primitive-entry-missing'
+    // P4：`entry` 自述判据删除，改判「值域可解析」——L1 必须声明入参基类（`accepts`）
+    if (acceptsOf(o).length === 0) return 'primitive-entry-missing'
     return 'ok'
   }
   if (o.kind === 'judge') return 'group-invalid'
@@ -193,7 +189,8 @@ function main(argv = process.argv.slice(2)) {
       .filter((r) => r.verdict !== 'ok')
       .map((r) => ({ code: `${VERDICT_CODES[r.verdict] ?? r.verdict}:${r.id}`, file: OPS_FILE })),
   })
-  return 0
+  // P4：退出码由判据决定（原先恒 0 是报告项口径）
+  return red === 0 ? 0 : 1
 }
 
 if (isMainModule(import.meta.url)) {

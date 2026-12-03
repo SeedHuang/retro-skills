@@ -1,7 +1,7 @@
 // 技能单一来源：复制判据 / 悬空指针 / 术语未登记
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { scanSkills, parseArgs } from './check-skill-single-source.mjs'
+import { scanSkills, parseArgs, checkAnchorTable, VOCAB_ANCHOR_CODES } from './check-skill-single-source.mjs'
 
 test('悬空指针即红', () => {
   const r = scanSkills({ 'a/SKILL.md': '按 missing-skill 执行', 'b/SKILL.md': '同一段判据' })
@@ -27,6 +27,20 @@ test('术语未登记（给了登记表才检查）', () => {
   const r = scanSkills({ 'a/SKILL.md': '这里用了「幽灵术语」' }, { terms: ['已登记'] })
   assert.ok(r.some((x) => x.startsWith('TERM_UNREGISTERED:幽灵术语')), `实得：${r.join('; ')}`)
   assert.deepEqual(scanSkills({ 'a/SKILL.md': '这里用了「已登记」' }, { terms: ['已登记'] }), [])
+})
+
+// P4 R4（spec §6.6 / TC-029）：值域术语无锚 → VOCAB_NO_ANCHOR；载体缺表 → missing-anchor-table
+test('VOCAB_NO_ANCHOR：值域术语同行无 operators.ts 指针 → 红', () => {
+  const r = scanSkills({ 'a/SKILL.md': '值域基类 ValueBase 未给锚点' })
+  assert.ok(r.some((x) => x.startsWith('VOCAB_NO_ANCHOR:a/SKILL.md:1')), `实得：${r.join('; ')}`)
+  assert.deepEqual(scanSkills({ 'a/SKILL.md': 'ValueBase 见 shared/operators.ts' }), [])
+})
+
+test('VOCAB_NO_ANCHOR：载体缺「值域契约」小节或 9 个码不齐 → missing-anchor-table', () => {
+  assert.equal(checkAnchorTable({}).length, 1)
+  assert.equal(checkAnchorTable({ 'x/references/model-contract.md': '## 值域契约\n' }).length, 1)
+  const full = `## 值域契约\n${VOCAB_ANCHOR_CODES.join('\n')}`
+  assert.deepEqual(checkAnchorTable({ 'x/references/model-contract.md': full }), [])
 })
 
 // M0：--root 注入；缺值即退出码 2
