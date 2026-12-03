@@ -1,5 +1,7 @@
 # 18 席代码硬拼段迁移（Task 8）：实施计划
 
+> **状态：已被取代（2026-12-04）。** 由 `docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md` 承接（Task 0 接线成果作为基线引用；Task 1 的 `boundary` 段因「删段」裁定取消，不再实施）。本文保留为历史记录，不再更新。
+
 > **For agentic workers:** 按任务顺序执行，每步用 `- [ ]` 跟踪。**本文件只是 plan，立 plan 时不执行任何步骤、不 commit。** 执行阶段才按各任务末尾的 Commit 步骤提交。
 > **批间纪律**：Task 0 是唯一的前置代码批；Task 1～6 一段一个提交；某段若必须改文案，该段单独成批并重签基线，不与其它段混提交。
 

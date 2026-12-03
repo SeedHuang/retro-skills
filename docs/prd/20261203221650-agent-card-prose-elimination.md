@@ -369,13 +369,15 @@ if (has(model.boundary, 'kind') && model.boundary.kind !== (writesOf(model) ? 'p
 
 ## 10 待决与建议（待签字）
 
+> 签字状态（2026-12-04）：第 2 条已关闭；第 1/3/4 条已复核、具备签字条件；第 5 条已按实际 plan 修正后具备条件。
+
 | # | 问题 | 建议 | 理由 |
 |---|---|---|---|
-| 1 | S1 的阈值与判据形态 | **已复核，判据要改**：长度 > 24 **或** 含 `。；，` **或** 含反引号 → 红，但**必须按字段白名单判**（`label` / `location` / `hostRule` / `clause` / `purpose` / `reason` / `note` / `form` / `forms.*`），并**豁免 `commands.verbs`**：全文件扫描会把 5 条命令字面（如 `scs ledger numbers <评审目录>`）误判成散文 | 纯长度会漏短句，纯标点会漏无标点长句；文件级扫描已实测有误伤 |
+| 1 | S1 的阈值与判据形态 | **已复核，判据要改**：长度 > 24 **或** 含 `。；，` **或** 含反引号 → 红，但**必须按字段白名单判**（`label` / `location` / `hostRule` / `clause` / `purpose` / `reason` / `note` / `form` / `forms.*`），并**豁免 `commands.verbs`**：全文件扫描会把 5 条命令字面（如 `scs ledger numbers <评审目录>`）误判成散文。**12 字只作短标签建议、不进门**（2026-12-04 确认）；承接见 spec §6、§11.2，基线改「首次 `--report` 实测」（A13） | 纯长度会漏短句，纯标点会漏无标点长句；文件级扫描已实测有误伤 |
 | 2 | `attribution` 到底是段级还是算子级 | **已复核（结论见 §12）**：数据是算子级，门 L3 只做「句子是否在表里」的集合比对，不看 `carriers`；S2 改判「承载者 op 不得是 text 透传」 | 实测 1347 句中 279 句仅由 `statementText*` 承载，门仍报 0 |
-| 3 | `boundary.kind` 删除还是改名 | **删除**，派生式是 `writes(m)` 四条件（`seat.artifacts` / `permissions.write.allow` / `defaultLanding` / `duty.action.landingMode==='file'`，见 `src/docgen/models/agents/verify/checks.ts:510-511` 与 `boundary-source.test.ts:40-44`）；`tier` 只反映工具授予，与写落点无因果 | 18 席 kind 与 `writes` 全一致；`write.allow` 单条不一致（1 席），说明四条件不可简化 |
-| 4 | 政策层字段留在 TS 还是搬进模型 JSON | **留在 TS 定义层**，但只存结构字段与短标签 | 已复核：`rg -l "policy/definitions" src` → 11 个文件（含运行时 `decideWrite`、`validatePolicy` 的模型↔策略对账）；搬进 JSON 会让「对账」变成拿同一份数据自证 |
-| 5 | Task 编号延续还是另立 plan | **另立 `2026-12-03-...` 新 plan**，旧 plan 标「被取代」，gate-record 保留；**新 plan 必须登记进 `docs/superpowers/plans/current.json`（status 进行中）** | 旧 plan 的 Task 1 已取消，编号链断裂；且旧 plan 从未登记，`check:plans` 对它 0 覆盖 |
+| 3 | `boundary.kind` 删除还是改名 | **删除**，派生式是 `writes(m)` 四条件（`seat.artifacts` / `permissions.write.allow` / `defaultLanding` / `duty.action.landingMode==='file'`，见 `src/docgen/models/agents/verify/checks.ts:510-511` 与 `boundary-source.test.ts:40-44`）；`tier` 只反映工具授予，与写落点无因果。**联动点见 spec §11.4 与 plan T5**（3 处 gating + 7 处测试断言 + `writes` 单源） | 18 席 kind 与 `writes` 全一致；`write.allow` 单条不一致（1 席），说明四条件不可简化 |
+| 4 | 政策层字段留在 TS 还是搬进模型 JSON | **留在 TS 定义层**，但只存结构字段与短标签；落点 `src/docgen/builders/agents/policy/facts.ts`（spec §11.1、plan T1 Step 1） | 已复核：`rg -l "policy/definitions" src` → 11 个文件（含运行时 `decideWrite`、`validatePolicy` 的模型↔策略对账）；搬进 JSON 会让「对账」变成拿同一份数据自证 |
+| 5 | Task 编号延续还是另立 plan | **另立 `2026-12-04-agent-card-prose-elimination.md`**（已建）；旧 plan（`2026-12-01-task8-agent-data-migration.md`）头部已标「已被取代」；gate-record 保留；**新 plan 在 T0 Step 4b 登记进 `docs/superpowers/plans/current.json`（`status: 进行中`）** | 旧 plan 的 Task 1 已取消、编号链断裂，且它从未登记，`check:plans` 对它 0 覆盖 |
 
 ## 11 证据索引
 
