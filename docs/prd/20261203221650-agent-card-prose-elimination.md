@@ -120,13 +120,16 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 | 码 | 判据 | 阻断级别 |
 |---|---|---|
 | `POLICY_PROSE` | S1：政策层字段含整句 | 红 |
-| `NO_CARRIER` | S2：句子无 op 承载者，或承载者入参是 `text` 透传 | 红 |
+| `NO_CARRIER` | S2：句子在归属表里 `carriers` 为空（实测当前 0 行；防段级回退） | 红 |
+| `TEXT_PASSTHROUGH` | S2：carrier op 声明 `args.text` 且调用点传了字符串（实测 279 句） | 红（P5 后） |
 | `DERIVABLE_FIELD` | S3：可派生字段与源字段同现 | 红 |
 | `SECTION_PROSE` | S5：段函数内有中文句面 | 红 |
 | `DEAD_SECTION_TREE` | 有 `sections.<段>` 但该席永不渲染该段 | warning |
 | `LEGACY_SECTION` | `sections.<段>` 缺失且该段有产出 | 红（Task 7 v2 切） |
 
 `DEAD_SECTION_TREE` 与 `LEGACY_SECTION` 可由现有 `coverage-matrix.mjs` 的 `rendered` / `consumed` 口径派生，不另建第二套统计。
+
+**`NO_CARRIER` 与 `TEXT_PASSTHROUGH` 必须分开**：实测「无承载者」0 行，「透传承载」279 句，混成一条会让门在真实数据上恒绿（复核见 §12）。`UNATTRIBUTED_SENTENCE` / `STALE_ATTRIBUTION` 四计数不得作为「已结构派生」的验收依据。
 
 ### 6.5 数据清理
 
@@ -138,14 +141,14 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 
 | 片 | 内容 | 产物影响 |
 |---|---|---|
-| P0 | 只读扫描器：`POLICY_PROSE` / `NO_CARRIER` 原型，产出存量清单（不改代码路径） | 零 |
+| P0 | 只读扫描器：`POLICY_PROSE` / `NO_CARRIER` / `TEXT_PASSTHROUGH` 原型，产出存量清单（不改代码路径） | 零 |
 | P1 | 政策层结构化（写作用域 + 命令 `purpose` + 路径 `reason`） | 卡面文案可能变，单独批次重签基线 |
 | P2 | 边界规则结构化 + `permissions` / `ban` 迁移 | 9 席文案变 |
 | P3 | `duty` / `conflict` 迁移（等 `capabilities` 签字） | 18 席文案变 |
 | P4 | `must` 迁移 + `globalRules` 拆条 | 18 席文案变 |
 | P5 | 收口：切阻断、删残留、建 `operator-audit.json` | 零 |
 
-每片验收：`npm run typecheck`、`npm run check`、19 份产物哈希比对、`coverage-matrix.mjs` 对应行达标。
+每片验收：`npm run typecheck`、`npm run check`、19 份产物哈希比对、`coverage-matrix.mjs` 对应行达标；结构化批次另加 `TEXT_PASSTHROUGH` 计数下降（目标 0）。四计数只作旁证，不作验收依据（§12）。
 
 ## 8 产物与基线影响
 
