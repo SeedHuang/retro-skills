@@ -65,7 +65,7 @@
 | D-5 | 门 1 分母 48 的构成 | 22 条带 `entry: 'of'` + 26 条无 entry（= 26 条豁免） | Grep `entry:` 于 `operators.ts` → 22 行（`operators.ts:305` 原文 `group: 'judge', primitive: 'exist', entry: 'of',`）；48 − 22 = 26 |
 | D-6 | 三类 `unknown` 基线（迁移期上限） | models 301 处 / 41 文件；infra 59 处 / 11 文件；`Record<string, unknown>` 147 处 / 40 文件；`as unknown as` 16 处 / 10 文件 | `PRD:51-54` 表格 + `PRD:64-66` 取数命令 |
 | D-7 | rule 模型 `"field":` 取值点 | 29 处 / 5 文件 | Grep `"field":`，范围 `data/docgen/models/rules/jsons`，glob `index.json` → 29（分布 `no-unverified-number` 3 / `observable-criteria` 1 / `evidence-before-conclusion` 17 / `import-guard` 5 / `no-git-write` 3）；与 `PRD:55` 一致 |
-| D-8 | agent 模型 `"of":` 取值点（**分源模型 / 快照两段**） | 计数口径 = **源模型 255 处 / 19 文件**；`_baseline.json` 快照 **394 处 / 18 文件**单列、**不计入分母**。两段相加即 `PRD:56` 的 649 / 37（255 + 394 = 649，19 + 18 = 37） | 分母口径见 `spec:74`（原文「agent `"of":` → 源模型 **255 / 19**（`_baseline.json` 快照 394 / 18 单列，不计入）」）；`PRD:56` 表格行 + `PRD:68` 命令给的是**两段合计** 649/37，故 TC-009 的分母必须用 255 而不是 649 |
+| D-8 | agent 模型 `"of":` 取值点（**分源模型 / 快照两段**） | 计数口径 = **源模型 254 处 / 19 文件**；`_baseline.json` 快照 **394 处 / 18 文件**单列、**不计入分母**。两段相加即 `PRD:56` 的 648 / 37（254 + 394 = 648，19 + 18 = 37） | 分母口径见 `spec:74`；2026-12-03 删掉 `senior-sdet` 未使用的 predicate `issue-without-solution`（其 `of` 指向不存在的 `record.issueCardFull`），源模型由 255 降为 254、合计由 649 降为 648（只减不增）。`PRD:68` 命令给的是**两段合计** 648/37，故 TC-009 的分母必须用 254 而不是 648 |
 | D-9 | testcase 输入声明现状 | `interface Testcase { rule: string; cases?: { expect?: string; input?: unknown }[] }` | `src/docgen/models/rules/types/schema.ts:95`（原文同上）；`input?: unknown` 即「无独立载体」的现状证据（`PRD:356`） |
 | D-10 | testcase 指错 rule 的既有检查 | 有，但产出是字符串 message 不是 finding code | `schema.ts:600`（`if (!ruleIds.has(tc.rule)) errors.push(`${file}: 引用的 rule 不存在 → ${tc.rule}`)`） |
 | D-11 | 运行时校验点的现状代码 | rule 侧 `return spec.fn(input[c.field as string], c, input)`；agent 侧 `verdict = spec.judge(resolveValue(args, ctx.input), args as never, ctx.input)` | `schema.ts:212`、`walk.ts:160`；`CondNode.field?: string`（`schema.ts:43`）；`resolveValue(...): unknown`（`walk.ts:73`） |
@@ -77,7 +77,7 @@
 | D-17 | `output/` 已被忽略 | `output/` | `.gitignore:33`（原文 `output/`） |
 | D-18 | 每批零 diff 的比对方式 | hash 快照，因 `output/` 不进 git，`git diff` 看不见 | `PRD:321-328` |
 | D-19 | 已落地的正例样板（A 类改造目标形态） | `permissionWrite` 的 `args` 为 `allow` / `canWrite` / `scope` 三件，无 `text`，`render` 自行拼句 | `operators.ts:596-609`（`:597` `allow: { type: 'string[]' },`；`:604` `render: (o) => {`）；同类样板 `permissionCommand`（`operators.ts:616-624`） |
-| D-20 | testcase 取值点（分母第三项）的取数锚 | `"input":` 共 **54 处 / 6 文件**（两段相加） | **两段两命令**（文件名形态不同，故不能用同一条 glob）：① `data/docgen/models/rules/jsons`，glob `**/testcase.json` → **39 处 / 5 文件**（`evidence-before-conclusion` 18 / `observable-criteria` 3 / `no-git-write` 7 / `import-guard` 7 / `no-unverified-number` 4）；② `data/docgen`，glob `*.testcase.json` → **15 处 / 1 文件**（`models/skills/docs-placement.testcase.json`）。两段合计 39 + 15 = 54，文件 5 + 1 = 6。**为何分两条**：rule 侧文件名是 `testcase.json`（无前缀），skills 侧是 `<id>.testcase.json`，任何单条 glob 都只能覆盖一段。**口径**：54 是 `"input":` 出现次数；若实现按「`input` 对象内的键」计取值点，分母会更大，此时门必须同时打印两个数（对象数 / 键数） |
+| D-20 | testcase 取值点（分母第三项）的取数锚 | `"input":` 共 **39 处 / 5 文件**（只计 rule 侧） | `data/docgen/models/rules/jsons`，glob `**/testcase.json` → **39 处 / 5 文件**（`evidence-before-conclusion` 18 / `observable-criteria` 3 / `no-git-write` 7 / `import-guard` 7 / `no-unverified-number` 4）。**skill 侧 15 条不计入**（2026-12-03 裁决）：`models/skills/docs-placement.testcase.json` 只写 `skill` + `criterion`、无 `rule`，而 skill 尚未模型化（不在 PRD 范围，`check-doc-nodes` 的 23 个模型 = 5 rule + 18 agent），没有可声明的类型载体；硬给它加 `inputSchema` 等于在范围外新建模型契约。**口径**：39 是 `"input":` 出现次数；若实现按「`input` 对象内的键」计取值点，分母会更大，此时门必须同时打印两个数（对象数 / 键数） |
 
 ## 3 覆盖总表（R 编号 → 用例号）
 
@@ -202,10 +202,10 @@
 | 要素 | 内容 |
 |---|---|
 | 覆盖 | R2（PRD:124）；**§4.1 检测行的判红口径**（PRD:146 原文含「**未解析点数 > 0 即红**」）；§6.1 行 2（PRD:296）；**PRD:4 的出口分层**；**分母与首行格式**（`spec:73-78`）｜计数层 + 退出码层 |
-| 前置 | P-4（`check-input-contract.mjs` 待新建）；D-7（rule `field` 29/5）、D-8（agent `of` 源模型 **255/19**；快照 394/18 单列不计入）、D-20（testcase 取值点 54/6） |
+| 前置 | P-4（`check-input-contract.mjs` 待新建）；D-7（rule `field` 29/5）、D-8（agent `of` 源模型 **254/19**；快照 394/18 单列不计入）、D-20（testcase 取值点 39/5） |
 | 步骤 | ① **门本体**：在副本注入 1 个未解析点，跑 `node scripts/common/checks/check-input-contract.mjs --root <副本>`，读退出码；② **首行逐类核对**：对主干跑同一命令，逐类读分母；③ **定稿前出口核对**（PRD:4）：只核两件事——命令可跑、打印数字可与 §2.3 对上 |
-| 预期 | ① 注入后**退出码 ≠ 0**（门按 PRD:146 无条件判红，不因处于定稿前而放行）；② 首行须**逐类**打出（`spec:78` 原文 `input-contract rule 29 / agent 255 / testcase 54 / points 338 / unresolved <n>`）：rule **29**、agent **255**、testcase **54**、points **338**（= 29 + 255 + 54）、`unresolved <n>`；③ 定稿前出口**不要求该门绿**——`n > 0` 时门本来就红，出口只要求「命令跑得起来 + 数字对得上」。**agent 分母口径**：255 / 19 文件是**源模型**；`_baseline.json` 快照 394 / 18 文件**单列、不计入 338**（649 = 255 + 394，37 = 19 + 18） |
-| 判据 | ① 注入后 exit 0 → 红（等于没实现 PRD:146）；② `points = 0` → 判据失能红（P-12，`spec:80`）；首行缺任一类、或 agent 打成 649、或把快照 394 计入 `points` → 红（338 必须 = 29 + 255 + 54；打 987 说明把快照并进来了）；快照 394/18 未单列 → 红（不可复查哪部分被排除）；③ **两层不矛盾**：门永远按「`n > 0` 即红」判；「定稿前出口」是**对门输出的读数核对**（PRD:4），不是对门的放行。若把两者混成「基线档要求 `n = 0`」或「基线档允许门绿」→ 记口径混淆红。终态档（P4 施工出口）另要求 `n = 0` 且 exit 0 |
+| 预期 | ① 注入后**退出码 ≠ 0**（门按 PRD:146 无条件判红，不因处于定稿前而放行）；② 首行须**逐类**打出（`spec:78` 原文 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved <n>`）：rule **29**、agent **254**、testcase **39**、points **322**（= 29 + 254 + 39）、`unresolved <n>`；③ 定稿前出口**不要求该门绿**——`n > 0` 时门本来就红，出口只要求「命令跑得起来 + 数字对得上」。**agent 分母口径**：254 / 19 文件是**源模型**；`_baseline.json` 快照 394 / 18 文件**单列、不计入 322**（648 = 254 + 394，37 = 19 + 18）；**testcase 只计 rule 侧 39/5**，skill 用例 15/1 不在覆盖内（D-20） |
+| 判据 | ① 注入后 exit 0 → 红（等于没实现 PRD:146）；② `points = 0` → 判据失能红（P-12，`spec:80`）；首行缺任一类、或 agent 打成 648、或把快照 394 计入 `points` → 红（322 必须 = 29 + 254 + 39；打 971 说明把快照并进来了）；快照 394/18 未单列 → 红（不可复查哪部分被排除）；把 skill 用例 15 条计入 → 红（D-20 已裁决排除）。③ **两层不矛盾**：门永远按「`n > 0` 即红」判；「定稿前出口」是**对门输出的读数核对**（PRD:4），不是对门的放行。若把两者混成「基线档要求 `n = 0`」或「基线档允许门绿」→ 记口径混淆红。终态档（P4 施工出口）另要求 `n = 0` 且 exit 0 |
 
 ### TC-010 负例｜rule 模型 `field` 拼错 → `INPUT_CONTRACT_UNRESOLVED:<point>`
 

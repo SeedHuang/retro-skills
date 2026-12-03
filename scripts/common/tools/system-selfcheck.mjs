@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
 import { loadWaivers } from '../checks/check-waivers.mjs'
+import { appendFindings, parseRun } from '../lib/findings-log.mjs'
 import { PRIMITIVES } from './operator-audit.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
@@ -174,6 +175,24 @@ export function parseArgs(argv = []) {
   return out
 }
 
+/** 单表 finding（spec §9.1）：把本表的红项翻成 `(code,file)`，供 findings.jsonl 对账 */
+export function tableFindings(table, result) {
+  if (table === 'shape') {
+    return (result.rows ?? []).filter((r) => r.drift > 0 || r.emptyClass).map((r) => ({ code: `PRIMITIVE_SHAPE:${r.type}`, file: 'src/docgen/models/shared/operators.ts' }))
+  }
+  if (table === 'sayable') {
+    return (result.rows ?? []).map((r) => ({ code: `PRIMITIVE_SAYABLE:${r.op}`, file: 'src/docgen/models/shared/operators.ts' }))
+  }
+  if (table === 'type-coverage') {
+    return (result.rows ?? []).filter((r) => r.gap).map((r) => ({ code: `TYPE_COVERAGE_GAP:${r.type}`, file: null }))
+  }
+  if (table === 'orthogonal') {
+    return result.dup > 0 ? [{ code: 'PRIMITIVE_ORTHOGONAL:all', file: 'src/docgen/models/shared/operators.ts' }] : []
+  }
+  // statement-passthrough 是报告项：只写存活行，不产 finding
+  return []
+}
+
 function main(argv = process.argv.slice(2)) {
   const { table, root } = parseArgs(argv)
   if (!table) {
@@ -192,6 +211,7 @@ function main(argv = process.argv.slice(2)) {
   const prev = existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {}
   prev[table] = out.result
   writeFileSync(p, `${JSON.stringify(prev, null, 2)}\n`)
+  appendFindings(root, { gate: `system-selfcheck:${table}`, run: parseRun(argv), findings: tableFindings(table, out.result) })
   console.log(out.line)
   return 0
 }

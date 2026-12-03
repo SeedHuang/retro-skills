@@ -4,6 +4,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
+import { appendFindings, parseRun } from '../lib/findings-log.mjs'
 import { loadDefinitions, validateDefinitions } from '../../../src/docgen/models/shared/definitions.ts'
 import { isProseSentence } from '../../../src/docgen/models/shared/prose.ts'
 import { kind as ruleKind } from '../../../src/docgen/models/rules/kind.ts'
@@ -108,7 +109,7 @@ export function collectDefinitionRefs(root = REPO) {
   return refs
 }
 
-function main() {
+function main(argv = process.argv.slice(2)) {
   const r = scanModels(REPO)
   if (r.scanned === 0) {
     console.error('check-model-values 扫描 0 个模型（判据失能）')
@@ -128,6 +129,16 @@ function main() {
   const modelKept = r.findings.filter(({ file, text }) => applyWaivers([text], waivers, { file }).length > 0)
   const waived = r.findings.length - modelKept.length
   const all = [...modelKept.map((f) => `${f.file}: ${f.text}`), ...defFindings, ...out.findings]
+
+  // findings.jsonl 写方（spec §9.1）：模型侧 finding 带文件身份；定义 / 产物侧无文件身份时记 null
+  appendFindings(REPO, {
+    gate: 'check-model-values',
+    run: parseRun(argv),
+    findings: [
+      ...modelKept.map((f) => ({ code: String(f.text).split(':')[0], file: f.file })),
+      ...[...defFindings, ...out.findings].map((t) => ({ code: String(t).split(':')[0], file: null })),
+    ],
+  })
 
   if (all.length > 0) {
     for (const f of all) console.error(f)

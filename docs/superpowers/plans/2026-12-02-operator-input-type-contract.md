@@ -53,13 +53,16 @@ B0（基线载体）
 
 ## 4 M1 —— 建 `check-input-contract` + `findings.jsonl` 写方
 
-- [ ] 新建 `check-input-contract.mjs`（report 模式，不入 `check-all`），实现 spec §6.2 首行与 `input-contract.json`
-- [ ] 约定写方：`operator-audit` / `system-selfcheck` / `check-model-values` 在产出 finding 时 `appendFileSync` 写 `output/registry/findings.jsonl`（存活行 `code:null`）
-- [ ] `check-all` 开跑前删除该文件并生成 `run` id
-- 完成判据：一条命令能出 `input-contract rule 29 / agent 255 / testcase 54 / points 338 / unresolved <n>`；`findings.jsonl` 有存活行
+- [x] 新建 `check-input-contract.mjs`（report 模式，不入 `check-all`），实现 spec §6.2 首行与 `input-contract.json`
+- [x] 约定写方：`operator-audit` / `system-selfcheck` / `check-model-values` 在产出 finding 时 `appendFileSync` 写 `output/registry/findings.jsonl`（存活行 `code:null`）
+- [x] `check-all` 开跑前删除该文件并生成 `run` id
+- 实跑（2026-12-03）：首行 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved 68`（= 29 rule + 39 testcase；agent 0）；`findings.jsonl` 7 条存活行、同一 `run`；单测 7 条（`check-input-contract.test.mjs`）；
+- 分母变更（用户 2026-12-03 裁决）：testcase 只计 rule 侧 39/5（skill 用例 15/1 排除——skill 未模型化，无类型载体）；删 `senior-sdet` 未使用 predicate 后 agent `of` 源模型 255 → 254（合计 649 → 648）
+- 基线例外（需留痕）：`senior-sdet/_baseline.json` 变更 1 份（predicates 删空，-10 行），其余 17 份零 diff；`output/` hash diff = 0
+- 完成判据：一条命令能出 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved <n>`；`findings.jsonl` 有存活行
 - 验证：`node scripts/common/checks/check-input-contract.mjs`；`Get-Content output/registry/findings.jsonl | Measure-Object -Line`
 - 风险：喂给 M2/M3 的验收工具缺失（上一版 P0-1）→ 本步先行，M2/M3 才可验收
-- 回滚：删两处写入 + 新脚本
+- 回滚：删三处写入 + 新脚本
 
 ## 5 M2 —— `accepts` 48 条 + 九码登记（两件分两提交）
 

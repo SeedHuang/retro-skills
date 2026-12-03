@@ -71,11 +71,11 @@ node scripts/common/checks/check-input-contract.mjs [--root <dir>]
 
 - 枚举（写死，含逐类分子）：
   1. rule `"field":` → 29 / 5；
-  2. agent `"of":` → 源模型 **255 / 19**（`_baseline.json` 快照 394 / 18 单列，不计入）；
-  3. testcase `input` → 54 / 6（`rules/jsons/**/testcase.json` 39/5 + `data/docgen/**/*.testcase.json` 15/1）。
-- 分母：338（= 29 + 255 + 54），非 0 即有效。
+  2. agent `"of":` → 源模型 **254 / 19**（`_baseline.json` 快照 394 / 18 单列，不计入）；
+  3. testcase `input` → **39 / 5**（只计 `rules/jsons/**/testcase.json`；skill 用例 15/1 不计入——skill 未模型化，无可声明的类型载体，2026-12-03 裁决）。
+- 分母：322（= 29 + 254 + 39），非 0 即有效。
 - 解析：rule → `inputSchema`；agent 两段=整记录、三段=字段 → `records.<id>.shape`；testcase → 所指向 rule 的 `inputSchema`（不另建，TC-013）。
-- 输出首行（逐类 + 分子分母）：`input-contract rule 29 / agent 255 / testcase 54 / points 338 / unresolved <n>`；逐条 `INPUT_CONTRACT_UNRESOLVED:<point>:<path>`。
+- 输出首行（逐类 + 分子分母）：`input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved <n>`；逐条 `INPUT_CONTRACT_UNRESOLVED:<point>:<path>`。
 - `output/registry/input-contract.json`：三键 `points` / `unresolved` / `rows`；`rows[]` 每行三列 `{ point: 'rule'|'agent'|'testcase', source: '<path>#<field|of|input>', declaredType: <AcceptForm|null> }`（U-5-1，供 TC-017 核）。
 - 判据：`points===0` 失能 exit 1；`unresolved>0` exit 1；`ACCEPTS_DOMAIN_MISMATCH>0` exit 1。
 - 附加项：testcase 自带 `inputSchema` 字段即报 `INPUT_CONTRACT_UNRESOLVED:<path>:duplicate-schema`（防第二份真相）。
@@ -226,7 +226,7 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 
 - 只读仓库；注入只写 `tmp/`、`.session/tmp/`，不碰 `data/`。
 - 单一来源：`ValueBase`/`AcceptForm` 只在 `operators.ts`（§6.6 有机器判据）。
-- 性能：枚举 338 处 < 2s；全仓文本扫描 < 3s；守卫 O(1)。
+- 性能：枚举 322 处 < 2s；全仓文本扫描 < 3s；守卫 O(1)。
 
 ## 14 测试
 
@@ -247,7 +247,7 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 
 ## 16 假设
 
-A-01 AST 基线 4（8 是自述口径）｜A-02 门账 48/192/48，text 侧 28（B 类仍为 judge，分母不变；44/176/44 为旧方案残留，2026-12-03 废弃）｜A-03 宿主 `check-statement.mjs`｜A-04 `inputSchema` 人工确认｜A-05 testcase 声明源｜A-06/A-07 G-1/G-2 不立判据｜A-08 「缺 accepts」归 `INPUT_CONTRACT_UNRESOLVED`｜A-09 `--root` 属本次范围｜A-10 R4 = `VOCAB_NO_ANCHOR` + 句↔码表（已升正文 §6.6）｜A-11 门永远红、定稿前出口只读数｜A-12 `undefined`/`null` 判 mismatch｜A-13 agent 分母 255/19，快照 394/18 单列。
+A-01 AST 基线 4（8 是自述口径）｜A-02 门账 48/192/48，text 侧 28（B 类仍为 judge，分母不变；44/176/44 为旧方案残留，2026-12-03 废弃）｜A-03 宿主 `check-statement.mjs`｜A-04 `inputSchema` 人工确认｜A-05 testcase 声明源｜A-06/A-07 G-1/G-2 不立判据｜A-08 「缺 accepts」归 `INPUT_CONTRACT_UNRESOLVED`｜A-09 `--root` 属本次范围｜A-10 R4 = `VOCAB_NO_ANCHOR` + 句↔码表（已升正文 §6.6）｜A-11 门永远红、定稿前出口只读数｜A-12 `undefined`/`null` 判 mismatch｜A-13 agent 分母 254/19，快照 394/18 单列。
 
 ## 17 待决（交用户）
 

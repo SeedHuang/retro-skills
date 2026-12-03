@@ -9,10 +9,22 @@ import { dirname, join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
 import { loadWaivers } from '../checks/check-waivers.mjs'
+import { appendFindings, parseRun } from '../lib/findings-log.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
 /** 产出路径（相对仓库根） */
 export const AUDIT_OUT = 'output/registry/operator-audit.json'
+/** 本门 finding 的 file 身份（豁免按 `(code,file)` 对账） */
+export const OPS_FILE = 'src/docgen/models/shared/operators.ts'
+/** verdict → finding 码（与各门判据同名，供 findings.jsonl 对账） */
+const VERDICT_CODES = {
+  'primitive-entry-missing': 'PRIMITIVE_ENTRY',
+  'primitive-shape-drift': 'PRIMITIVE_SHAPE',
+  'primitive-multi-job': 'PRIMITIVE_ONE_JOB',
+  'group-invalid': 'GROUP_VALID',
+  'logic-no-judge': 'LOGIC_HAS_JUDGE',
+  'missing-meta': 'MISSING_META',
+}
 
 export const GROUPS = ['value', 'judge', 'compose', 'process', 'render']
 export const PRIMITIVES = ['compare', 'range', 'set', 'exist', 'count', 'enum', 'order', 'scope']
@@ -174,6 +186,13 @@ function main(argv = process.argv.slice(2)) {
   if (group || primitive || search) console.log(`matched ${rows.length}`)
   const red = out.rows.filter((r) => r.verdict !== 'ok').length
   console.log(`verdicts ok=${out.rows.length - red} red=${red}`)
+  appendFindings(root, {
+    gate: 'operator-audit',
+    run: parseRun(argv),
+    findings: out.rows
+      .filter((r) => r.verdict !== 'ok')
+      .map((r) => ({ code: `${VERDICT_CODES[r.verdict] ?? r.verdict}:${r.id}`, file: OPS_FILE })),
+  })
   return 0
 }
 

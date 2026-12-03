@@ -769,16 +769,6 @@
           "of": "record.signature"
         }
       ]
-    },
-    "issue-without-solution": {
-      "ok": "建议解法栏非空",
-      "bad": "留空建议解法栏",
-      "slots": [
-        {
-          "op": "fieldEmpty",
-          "of": "record.issueCardFull.suggestion"
-        }
-      ]
     }
   },
   "records": {

@@ -53,7 +53,7 @@
 | `unknown` 出现在 `models/` | 136 处 / 20 文件 | **301 处 / 41 文件** |
 | `unknown` 出现在 `infra/` | 59 处 / 11 文件 | 59 处 / 11 文件 |
 | rule 模型 `"field":` 引用 | 29 处 / 5 文件 | 29 处 / 5 文件 |
-| agent 模型 `"of":` 引用 | 649 处 / 37 文件 | 649 处 / 37 文件 |
+| agent 模型 `"of":` 引用 | 649 处 / 37 文件 | **648 处 / 37 文件**（2026-12-03 删 `senior-sdet` 未使用的 predicate，其中 1 处悬空 `of` 一并消失） |
 
 `models/` 的 `unknown` 从 136 涨到 301，是 X4 一次性补了 40 余条算子与新测试的直接结果：**新代码继续用 `unknown` 当默认口径**。
 
@@ -65,7 +65,7 @@
 | `as unknown as` 16/10 | Grep `as unknown as`，范围 `src/docgen` |
 | `models/` 301/41、`infra/` 59/11 | Grep `\bunknown\b`，范围分别为 `src/docgen/models`、`src/docgen/infra` |
 | rule `"field":` 29/5 | Grep `"field":`，范围 `data/docgen/models/rules/jsons`，glob `index.json` |
-| agent `"of":` 649/37 | Grep `"of":`，范围 `data/docgen/models/agents/jsons`，glob `*.json` |
+| agent `"of":` 648/37 | Grep `"of":`，范围 `data/docgen/models/agents/jsons`，glob `*.json` |
 | 算子 76 / judge 48 | `node scripts/common/tools/operator-audit.mjs` → 首行 `operators 76/76`；`node scripts/common/checks/check-operator-system.mjs` → `PRIMITIVE_ENTRY 0/48` |
 
 典型反例：算子注册表自己就在绕过类型系统——

@@ -5,7 +5,7 @@
 //       ④ markdown 机械检查（围栏配对 / 表格列数 / BOM / SKILL.md frontmatter）
 //       ⑤ .session 结构守卫（一级只许封闭清单档位 / tmp 收尾必须为空；无该目录则跳过）
 // 零外部依赖：只用 Node 内置模块。失败任一 → 非零退出（供脚本化调用拿失败信号）。
-import { readdirSync, readFileSync, existsSync, openSync, readSync, closeSync } from 'node:fs'
+import { readdirSync, readFileSync, existsSync, openSync, readSync, closeSync, rmSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -761,8 +761,12 @@ runCheck('a6-wording', 'common/checks/check-a6-wording.mjs', /^a6-wording ok/)
 runCheck('baseline-note', 'common/checks/check-baseline-note.mjs', /^baseline-note ok/)
 // 索引新鲜度（spec §3 / §4）：索引与源表不一致 / 缺文件 / 空家族都红
 runCheck('registry-index', 'common/tools/registry-index.mjs', /^index ok/, ['--check'])
+// findings.jsonl（spec §9.1）：开跑前删上轮清单，生成本轮 run 并透传给各产 finding 的门；
+// 无 finding 的门也写存活行，供 P4 的 WAIVER_ORPHAN 做 `(code,file)` 差集。
+const RUN_ID = `r-${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}`
+rmSync(join(root, 'output/registry/findings.jsonl'), { force: true })
 // 值形态（spec §5 整句散文）+ 未知类型/节点/布局 + 产物差集：模型契约的静态面
-runCheck('model-values', 'common/checks/check-model-values.mjs', /^check-model-values ok/)
+runCheck('model-values', 'common/checks/check-model-values.mjs', /^check-model-values ok/, ['--run', RUN_ID])
 // 豁免登记（spec §3.2 / §5）：六字段齐 + 未过期，缺件或过期即红
 runCheck('waivers', 'common/checks/check-waivers.mjs', /^check-waivers ok/)
 // 技能单一来源（spec §5）：跨技能复制判据 / 悬空指针 / 术语未登记
@@ -772,18 +776,18 @@ runCheck('doc-nodes', 'common/checks/check-doc-nodes.mjs', /^check-doc-nodes ok/
 // 表达能力覆盖门 L1 / L2（spec §7.1 / §7.2）：产物结构无布局可表达 / 算子无判定理由 → 计数可见；report 模式不阻断
 runCheck('expressiveness', 'common/checks/check-expressiveness.mjs', /^expressiveness ok/)
 // 算子体系（spec §9 A-1 / A-3 / A-6）：元数据自证、自检表、语义映射校验。
-runCheck('operator-audit', 'common/tools/operator-audit.mjs', /^operators \d+\/\d+$/)
+runCheck('operator-audit', 'common/tools/operator-audit.mjs', /^operators \d+\/\d+$/, ['--run', RUN_ID])
 runCheck('semantic-map', 'common/tools/semantic-map.mjs', /^rows \d+\/\d+$/, ['--check'])
 // 门 12/12 已全绿（X4 批 6 后）：接入十二门与产物句审计（spec §9 A-4 / A-5）
 runCheck('operator-system', 'common/checks/check-operator-system.mjs', /^ok\s+PRIMITIVE_ENTRY /)
 // 句审计必须先跑：`output/registry/sentence-audit.json` 是 type-coverage / statement-passthrough 的唯一输入
 runCheck('sentence-audit', 'common/tools/sentence-audit.mjs', /^sentences \d+\/\d+ files \d+\/\d+$/, ['--check'])
-runCheck('selfcheck-type-coverage', 'common/tools/system-selfcheck.mjs', /^type-coverage /, ['--table', 'type-coverage'])
-runCheck('selfcheck-shape', 'common/tools/system-selfcheck.mjs', /^shape /, ['--table', 'shape'])
-runCheck('selfcheck-orthogonal', 'common/tools/system-selfcheck.mjs', /^orthogonal /, ['--table', 'orthogonal'])
-runCheck('selfcheck-sayable', 'common/tools/system-selfcheck.mjs', /^sayable /, ['--table', 'sayable'])
+runCheck('selfcheck-type-coverage', 'common/tools/system-selfcheck.mjs', /^type-coverage /, ['--table', 'type-coverage', '--run', RUN_ID])
+runCheck('selfcheck-shape', 'common/tools/system-selfcheck.mjs', /^shape /, ['--table', 'shape', '--run', RUN_ID])
+runCheck('selfcheck-orthogonal', 'common/tools/system-selfcheck.mjs', /^orthogonal /, ['--table', 'orthogonal', '--run', RUN_ID])
+runCheck('selfcheck-sayable', 'common/tools/system-selfcheck.mjs', /^sayable /, ['--table', 'sayable', '--run', RUN_ID])
 // 报告项（不阻断）：judge 整句直通 args.text 的算子数 / 排版兜底掩盖的散文句数
-runCheck('selfcheck-statement', 'common/tools/system-selfcheck.mjs', /^statement-passthrough /, ['--table', 'statement-passthrough'])
+runCheck('selfcheck-statement', 'common/tools/system-selfcheck.mjs', /^statement-passthrough /, ['--table', 'statement-passthrough', '--run', RUN_ID])
 // 执行侧提交留痕一致性守卫（提交留痕 spec §3.2）：run ↔ accepted 提交账双向闭合；legacy run 不追溯。
 runCheck('exec-submissions', 'rule-eval/checks/check-exec-submissions.mjs', /^exec-submissions ok（\d+ run \/ \d+ accepted；legacy \d+）$/)
 // 布局守卫（spec §6.2）：旧目录复活 / 跨 skill 私有 import / common 反向依赖 / 层级推根 一律红
