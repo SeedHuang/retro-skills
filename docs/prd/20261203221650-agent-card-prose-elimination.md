@@ -78,7 +78,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 | 标准 | 判据形态 | 反例 |
 |---|---|---|
 | S1 零散文 | **按字段白名单判**（`label` / `location` / `hostRule` / `clause` / `purpose` / `reason` / `note` / `form` / `forms.*`）：含 `。`/`；`/`，`、长度 > 24、或含反引号 → 红；`commands.verbs` 显式豁免 | `hostRule: '不得写 \`progress.md\`（只由{host}写…）'`、`escalation.forms` 四条 |
-| S2 结构派生 | 该句的 carriers **只含** `text` 透传算子（声明 `args.text` 且实际传了字符串）→ `TEXT_PASSTHROUGH`；**只含** `layout:text`（含 `fallback:true`）→ `NO_CARRIER`；只验「有 carriers」不算 | `statementTextSequence({ text: 三句.join('\n') })`、`statementTextBan({ text: renderBan(...) })` |
+| S2 结构派生 | 该句的 carriers **只含** `text` 透传算子（声明 `args.text` 且 `textReason==='logic-carrier'`，实际传了字符串）→ `TEXT_PASSTHROUGH`；**只含带 `fallback:true` 的 `layout:text`** → `NO_CARRIER`；合法排版句（无 fallback）不判红 | `statementTextSequence({ text: 三句.join('\n') })`、`statementTextBan({ text: renderBan(...) })` |
 | S3 单一源 | `boundary.kind` 存在且 ≠ `writes(m)` 派生值 → 红；**不以 `tier` 作判据**（`tier` 只反映工具授予） | `kind: "default"` 但 `writes(m)` 为真 |
 | S4 零 any | 新算子声明 `accepts`；不得出现 `any` / `as unknown as` | 见 P5 入参契约 |
 | S5 唯一出口 | 段只能走 `sectionOf` 或算子；段函数内不得出现中文句面 | `sections.ts:484` 的 `动作：对…做…` |
@@ -120,7 +120,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 | 码 | 判据 | 阻断级别 |
 |---|---|---|
 | `POLICY_PROSE` | S1：政策层字段含整句 | 红 |
-| `NO_CARRIER` | S2：该句 carriers 全为 `layout:text`（含 `fallback:true`）→ 红 | 红 |
+| `NO_CARRIER` | S2：该句 carriers 全为**带 `fallback:true`** 的 `layout:text`（合法排版句不判红）| 红 |
 | `TEXT_PASSTHROUGH` | S2：该句 carriers 只含 text 透传算子（树侧 `args.text` + 渲染侧 `attribution.json` 两路，实测 279 句） | 红（P5 后） |
 | `DERIVABLE_FIELD` | S3：可派生字段与源字段同现 | 红 |
 | `SECTION_PROSE` | S5：段函数内有中文句面 | 红 |
@@ -129,7 +129,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 
 `DEAD_SECTION_TREE` 与 `LEGACY_SECTION` 可由现有 `coverage-matrix.mjs` 的 `rendered` / `consumed` 口径派生，不另建第二套统计。
 
-**`NO_CARRIER` 与 `TEXT_PASSTHROUGH` 必须分开**：原判「carriers 为空」会被归属表的 `layout:text` 兜底恒绿（`attribution.mjs:64`），故改判「全为 `layout:text`」；透传承载实测 279 句，另走 `TEXT_PASSTHROUGH`（复核见 §12）。`UNATTRIBUTED_SENTENCE` / `STALE_ATTRIBUTION` 四计数不得作为「已结构派生」的验收依据。
+**`NO_CARRIER` 与 `TEXT_PASSTHROUGH` 必须分开**：原判「carriers 为空」会被归属表的 `layout:text` 兜底恒绿（`attribution.mjs:64`），故改判「全为**带 fallback** 的 `layout:text`」（不带 fallback 的是标题/表头等合法排版句，不能判红）；透传承载实测 279 句，另走 `TEXT_PASSTHROUGH`，且只收 `textReason==='logic-carrier'` 的算子（复核见 §12）。`UNATTRIBUTED_SENTENCE` / `STALE_ATTRIBUTION` 四计数不得作为「已结构派生」的验收依据。
 
 ### 6.5 数据清理
 
@@ -277,7 +277,12 @@ export interface BoundaryRules {
 ```ts
 // 1) TEXT_PASSTHROUGH：两个面都扫（模型树 + 渲染期归属表）
 //    279 句的基线来自渲染期，树侧单独扫恒为 0（评审核对 BE-1-01 / AI-1-01）
-const TEXT_OPS = new Set(Object.entries(OPERATORS).filter(([, s]) => 'text' in s.args).map(([id]) => id))
+//    只收「逻辑承载 + text 透传」的算子：noun-only 的 args.text（如 landingNote）是标签，不是散文，计入会把 279 撑大
+const TEXT_OPS = new Set(
+  Object.entries(OPERATORS)
+    .filter(([, s]) => 'text' in s.args && s.textReason === 'logic-carrier')
+    .map(([id]) => id),
+)
 
 // 1a) 树侧：节点 args.text 是字符串
 walkNodes(sections, (node) => {
@@ -293,9 +298,10 @@ for (const row of attributionRows) {
   }
 }
 
-// 2) NO_CARRIER：carriers 全是 layout:text（含 fallback），不再判「为空」
+// 2) NO_CARRIER：carriers 全为「带 fallback 的 layout:text」
+//    不带 fallback 的 layout:text 是合法排版句（标题 / 表头 / 短标签），不能判红
 for (const row of attributionRows) {
-  if (row.carriers.length && row.carriers.every((c) => c.op === 'layout:text')) {
+  if (row.carriers.length && row.carriers.every((c) => c.op === 'layout:text' && c.fallback === true)) {
     findings.push(`NO_CARRIER:${file}:${row.sentence}`)
   }
 }
@@ -426,7 +432,7 @@ node scripts/common/checks/check-expressiveness.mjs --report
 
 - **不是文档与代码打架，是「数据粒度」与「判据粒度」被混谈**。plan 的结论成立：四计数证明不了算子级完备。
 - 但真正的缺口不是「无承载者」，而是「承载者是 `text` 透传」：`statementText*` 一个算子承载 3–4 句、文本由段函数拼装，L3 仍判通过。
-- 因此 §5 的 S2 已改为可机判形态：**carrier op 若声明 `args.text` 且调用点传了字符串 → `TEXT_PASSTHROUGH`**；`NO_CARRIER` 只用于 carriers 为空。
+- 因此 §5 的 S2 已改为可机判形态：**carrier op 若声明 `args.text`（`textReason==='logic-carrier'`）且调用点传了字符串 → `TEXT_PASSTHROUGH`**；`NO_CARRIER` 只用于「全为带 `fallback:true` 的 `layout:text`」。
 - 复核前不得把 `UNATTRIBUTED_SENTENCE=0` 当作「已结构派生」的证据——这条现在写进 §2.1 第 4 条。
 
 ## 13 复核记录：§10 剩余四条（2026-12-03）
