@@ -300,6 +300,70 @@ speaker：
 - 只做 `trim` + 空白压缩；不做同义词、简繁、大小写归并（`PRD` 这类缩写保持原样）。
 - 「同义不同词」（如 `过程标准核对` vs `核对评审过程`）机器判不了，不假装能兜住：靠评审，或约定「条件词必须取自共享表」。列入 §11 未决。
 
+### 6.9 TypeScript 类型与运行期校验
+
+新增 `src/docgen/models/agents/types/capability.ts`，从 `types/index.ts` 再导出：
+
+```ts
+export type TriggerKind = 'dispatch' | 'need' | 'occasion' | 'moment'
+
+export interface Trigger {
+  id: string
+  kind: TriggerKind
+  text?: string
+  objects?: string[]
+  perspective?: string
+  keywords?: string[]
+}
+
+export type MannerRefId = 'checklist' | `template:${string}` | `criteria:${string}`
+export type MannerSpec = { ref: MannerRefId } | { steps: string[] }
+export type DegreeSpec = { ref: `criteria:${string}` }
+
+export interface Capability {
+  conditions: string[]
+  for?: string[]
+  manner?: MannerSpec
+  verb: string
+  object: string
+  degree?: DegreeSpec
+}
+
+export interface CapabilitySet {
+  triggers: Trigger[]
+  capabilities?: Capability[]
+}
+
+export interface TriggerWords {
+  words: string[]
+  findings: string[]
+}
+
+export function triggerWords(
+  seat: CapabilitySet,
+  shared: { triggerPhrases?: Record<string, string> },
+): TriggerWords
+
+export function checkCapabilities(seat: CapabilitySet): string[]
+```
+
+规则：
+
+- 类型只表达形状；模型是 JSON，落盘后仍须 `checkCapabilities` 运行期校验（与 `base.ts` 的 `VALUE_CHECKS` 同口径）。
+- `MannerRefId` 用模板字面量类型约束前缀：`template:` / `criteria:` 必须带 id；`'checklist'` 是唯一直引用。
+- `Capability.conditions` 非空数组；`verb` / `object` 非空字符串。
+- `triggerWords().findings` 直接产出 §7 的码（`TRIGGER_WORD_DUP` / `TRIGGER_LABEL_MISSING`），渲染与门共用一份判定，不另建第二套。
+- 受 P5 约束：不引入 `any` / `as unknown as`；`Record<string, string>` 允许（不含 `unknown`）。
+
+落点：
+
+| 文件 | 内容 |
+|---|---|
+| `src/docgen/models/agents/types/capability.ts` | 上述类型 + `triggerWords` / `checkCapabilities` |
+| `src/docgen/models/agents/types/index.ts` | re-export |
+| `src/docgen/models/agents/types/base.ts` | `VALUE_CHECKS` 增加 `Capability` / `MannerSpec` / `DegreeSpec` |
+| `src/docgen/models/agents/render/sections.ts` | 用 `triggerWords()` 出触发句，替换手拼 |
+
 ## 7 判据与门
 
 | 码 | 判据 |
