@@ -1,0 +1,196 @@
+# agent 卡「0 散文」收口 PRD（Task 8 重启与门重建）
+
+> 状态：**待评审**。本文只定义问题、标准与方案，不改代码、不改 plan。
+> 范围：`data/docgen/models/agents/`、`src/docgen/models/agents/`、`src/docgen/builders/agents/policy/`、`output/agents/*.md`。
+> 上游：`docs/prd/20261203162000-agent-trigger-capability-model.md`（触发/能力/维度）、`docs/prd/20261202185404-operator-input-type-contract.md`（P5 入参契约）、`docs/prd/20261202093627-logic-vs-noun/index.md`（逻辑 vs 名词）。
+> 来源：Task 8 plan 与 gate-record 复盘（2026-12-03）。
+
+## 1 背景：Task 8 停摆，散文仍在
+
+Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / `conflict` / `permissions` / `ban` / `boundary`）逐个迁到节点树。实际状态（`docs/devworkflows/20261202082906-task8-section-migration/gate-record.md:5` 原文 `> 状态：Task 0 已完成；Task 1～7 待执行。`）：
+
+| 任务 | 状态 | 结果 |
+|---|---|---|
+| Task 0 接线与度量 | 完成 | 六段加了「有树就走树」分流 |
+| Task 1 `boundary` | 取消并回滚 | 按「删段」裁定；`boundaryText` 在 `src` 0 命中，产物 `## 边界` 0 命中 |
+| Task 2–6 | 未执行 | 五段仍由 `sections.ts` 拼句 |
+| Task 7 收口 | 未执行 | 无阻断门，新散文可继续流入 |
+
+现状可核：18 席的 `sections` 只有 6 个键（`frontmatter / checklist / never / outputs / outputFormat / escalation`），`duty` / `must` / `conflict` / `permissions` / `ban` 五段 0 命中。
+
+## 2 遗漏清单
+
+分两部分：plan 自身范围内的遗漏，与 plan 从未收录的遗漏。
+
+### 2.1 plan 内遗漏（范围内没做对）
+
+| # | 遗漏 | 证据 | 后果 |
+|---|---|---|---|
+| 1 | Task 1 取消后 `Consumes` 链未改，Task 2 仍写依赖 Task 1 | plan:107 `## Task 2: \`duty\` 段` 的 `Consumes: Task 1` | 按现 plan 执行会在第一步卡住 |
+| 2 | 行号锚点整体漂移（Task 0 接线后约 +20 行） | plan 写 `sections.ts:500/501/502`，实际 duty 在 460–489 | 照锚点找会指错函数 |
+| 3 | 验收口径「`legacy=0` + 产物逐字节不变」不覆盖政策层与算子透传 | plan:5 Goal 只提「6 个段」 | 段全迁完也不等于 0 散文 |
+| 4 | Task 7 的门依赖四计数，而 plan 自述它是段级恒真；`scripts/common/tools/attribution.mjs:3` 现行注释却写「归属粒度 = 算子」 | plan:25 原文 `L3 四计数是恒真值` vs attribution.mjs:3 原文 `归属粒度 = 算子` | 口径自相矛盾，门可能形同虚设（列入待决） |
+| 5 | `agents:baseline:check` 只覆盖 `must/never/predicates/records` | plan:58 原文 `fields` 只含 `must/never/predicates/records` | `sections` 漂移无基线可查 |
+| 6 | Task 4/5 判定表没有「能否由结构字段派生」一列 | plan:139 / :151 只写「逐句填四列」 | `renderAuthority` / `renderBan` 会被整句搬进树，散文换个地方住 |
+
+### 2.2 plan 外遗漏（从未收录）
+
+| # | 遗漏 | 位置 | 形态 |
+|---|---|---|---|
+| 1 | 写作用域散文 | `writeScopes.ts:9/11/17/19/27` | `label` 三条、`hostRule` 三条整句，占位符 `{host}` |
+| 2 | 席级散文 | `seats.ts:8-40` | `clause` 三条整句（如 `不改别人的判定：…`）、`hostNoun` |
+| 3 | 边界规则散文 | `boundaryRules.ts:11-48` | `write.form`、`fixedProhibitions[].form`、`detection.form`、`escalation.forms` 四条 |
+| 4 | 命令组散文 | `commands.ts:13-98` | 每个命令组的 `purpose` 一句 |
+| 5 | 路径/产物散文 | `paths.ts:56-67`、`artifacts.ts:9-10` | `reason` 两条、`note` 两条 |
+| 6 | 渲染层硬编码句 | `renderBoundary.ts:168/183` | `本席未授任何命令…`、`兜底：凡…` |
+| 7 | 算子 text 透传 | `operators.ts:848`、`:1074` | `statementTextEscalation` 的 `render` 是 `String(o.text)`；`sdetBrief` 的「不用于：…」是整句内容 |
+| 8 | 模型 JSON 内整句 | `_shared.json:153-180` | `globalRules` 两条整句；全文件 `"text"` 共 33 处 |
+| 9 | 可派生字段作第二真相 | `reviewer-ui/index.json:579-580` + `tier: readOnly` | `boundary.kind` 与 `tier` 一一对应：policy ⇔ sdet/producer、default ⇔ readOnly，18 席无一例外 |
+| 10 | 渲染不到的树 | 18 席都有 `sections.escalation`，但非 policy 席直接 `return []`（`sections.ts:629`） | 9 棵死树 |
+| 11 | 审计视图未建 | gate-record §5.5 | `output/registry/operator-audit.json` 标「待建」 |
+| 12 | 新标准返工点 | 上游 PRD §11 第 1/2 条未签 | `capabilities[]` 将替换 `duty.action`；现在迁 `duty` 必返工 |
+
+## 3 根因
+
+1. **迁移粒度停在「段」，没到「句」**：段迁完只证明段函数不再拼字符串，不证明句子由结构派生。
+2. **真相有三层**：模型 JSON、政策 TS 定义层、模板槽；Task 8 只管第一层。
+3. **门只验形态**：槽集合一致、必填键、产物哈希；没有「这句话是否可判」的门。
+4. **用「产物不变」代替「结构派生」**：只要字节不变，把整句从段函数搬进算子也算通过。
+
+## 4 目标与非目标
+
+### 4.1 目标
+
+1. **每句可判**：句子由结构字段 + 固定句式算子产出；政策层字段不得存整句。
+2. **单一源**：可派生字段（如 `boundary.kind`）删除；同一语义只有一处。
+3. **门可阻断**：散文门与结构派生门进 `npm run check`，不是报告。
+4. **与上游对齐**：`capabilities` / `dimension` 先定稿，再迁 `duty`。
+
+### 4.2 非目标
+
+- 不改产物文案（除明确标注的批次，单独提交并重签基线）。
+- 不引入外部 schema 库。
+- 不在本期处理 rule 卡与 skill 正文（各自另立项）。
+- 不做「自动改写散文」的 LLM 方案；全部静态。
+
+## 5 新标准（每条都要有可观察形态）
+
+| 标准 | 判据形态 | 反例 |
+|---|---|---|
+| S1 零散文 | 政策层字段值含 `。`/`；`/`，`，或长度 > 24，或含 markdown 反引号 → 红 | `hostRule: '不得写 \`progress.md\`（只由{host}写…）'` |
+| S2 结构派生 | 归属表中该句有 op 承载者，且该 op 的入参不含 `text` 字符串透传 → 否则 `NO_CARRIER` | `statementTextEscalation({ text: renderAftermath(...) })` |
+| S3 单一源 | 可派生字段（`boundary.kind`）与源字段（`tier`）同现 → 红 | `kind: "default"` + `tier: "readOnly"` |
+| S4 零 any | 新算子声明 `accepts`；不得出现 `any` / `as unknown as` | 见 P5 入参契约 |
+| S5 唯一出口 | 段只能走 `sectionOf` 或算子；段函数内不得出现中文句面 | `sections.ts:484` 的 `动作：对…做…` |
+
+## 6 方案
+
+### 6.1 执行顺序（不可颠倒）
+
+```
+签上游 PRD §11 第 1/2/3 条  →  政策层结构化（S1）  →  段迁移（Task 2–6 v2）  →  门切阻断（Task 7 v2）
+```
+
+理由：`capabilities[]` 决定 `duty` 的目标形状；政策层不先结构化，`permissions`/`ban` 迁移只是把散文搬进树。
+
+### 6.2 政策层结构化（plan 从未覆盖的部分）
+
+| 现状字段 | 目标结构 | 出句方式 |
+|---|---|---|
+| `writeScopes.hostRule` | `{ artifact: 'progress.md', owner: 'host', rule: 'transcribe-from-owners' }` | 句式算子按 `owner` 取席位显示名 |
+| `writeScopes.label` | 由 `forms[].path` + 席位产物派生 | 拼接，不存整句 |
+| `seats.clause` | `seat.clause: { kind, artifact? }` 或并入模型 JSON | 句式算子 |
+| `boundaryRules.forms` | `obligations[]`（已有 `actor`/`when`） | `actor`/`when` → 句式算子；句子不再存 `forms` |
+| `commands.purpose` | 短标签（≤ 12 字，进共享词表） | 标签直出 |
+| `paths.reason` / `artifacts.note` | 短标签 + `owner` 引用 | 标签直出 |
+| `renderBoundary.ts:168/183` | 算子参数（`hasCommand` / `hasIgnored`） | 算子内固定句式 |
+
+### 6.3 段迁移 v2（Task 2–6 的改法）
+
+| 段 | 依赖 | v1 做法 | v2 要求 |
+|---|---|---|---|
+| `duty` | 上游 PRD §11 第 1/2 条签字 | 三行 `para` | 按 `capabilities[]` 六槽出句；不得整句塞 `para` |
+| `conflict` | 无 | `bullets` | `order` + `cases[].result` 结构化；禁止 `statementTextSequence({ text })` |
+| `permissions` | 6.2 的写作用域结构化 | `bold` + `bullets` | 档位事实由 `tier` + `writeScope` 派生；禁止 `renderAuthority` 整句 |
+| `ban` | 6.2 的边界规则结构化 | `bold` + `para` | 四组由 `pathGroups` / `forbiddenGroups` 派生；禁止 `renderBan` 整句 |
+| `must` | `globalRules` 拆条 | `bullets` | `globalRules` 每条须带 `criterion`，句子由算子出 |
+
+### 6.4 门（新增/替换）
+
+| 码 | 判据 | 阻断级别 |
+|---|---|---|
+| `POLICY_PROSE` | S1：政策层字段含整句 | 红 |
+| `NO_CARRIER` | S2：句子无 op 承载者，或承载者入参是 `text` 透传 | 红 |
+| `DERIVABLE_FIELD` | S3：可派生字段与源字段同现 | 红 |
+| `SECTION_PROSE` | S5：段函数内有中文句面 | 红 |
+| `DEAD_SECTION_TREE` | 有 `sections.<段>` 但该席永不渲染该段 | warning |
+| `LEGACY_SECTION` | `sections.<段>` 缺失且该段有产出 | 红（Task 7 v2 切） |
+
+`DEAD_SECTION_TREE` 与 `LEGACY_SECTION` 可由现有 `coverage-matrix.mjs` 的 `rendered` / `consumed` 口径派生，不另建第二套统计。
+
+### 6.5 数据清理
+
+- 删 `boundary.kind`（由 `tier` 派生），或改名 `renderProfile` 并保留单一源判据；
+- 删非 policy 席的 9 棵 `sections.escalation` 死树，或在门里以 `DEAD_SECTION_TREE` 告警；
+- 确认 `boundaryText`、`DEFAULT_BOUNDARY` 无残留（均已 0 命中）。
+
+## 7 分片
+
+| 片 | 内容 | 产物影响 |
+|---|---|---|
+| P0 | 只读扫描器：`POLICY_PROSE` / `NO_CARRIER` 原型，产出存量清单（不改代码路径） | 零 |
+| P1 | 政策层结构化（写作用域 + 命令 `purpose` + 路径 `reason`） | 卡面文案可能变，单独批次重签基线 |
+| P2 | 边界规则结构化 + `permissions` / `ban` 迁移 | 9 席文案变 |
+| P3 | `duty` / `conflict` 迁移（等 `capabilities` 签字） | 18 席文案变 |
+| P4 | `must` 迁移 + `globalRules` 拆条 | 18 席文案变 |
+| P5 | 收口：切阻断、删残留、建 `operator-audit.json` | 零 |
+
+每片验收：`npm run typecheck`、`npm run check`、19 份产物哈希比对、`coverage-matrix.mjs` 对应行达标。
+
+## 8 产物与基线影响
+
+- P1–P4 会改产物：每片单独提交，`gate-record` 逐行写明变更，`agents:baseline:update --seat` 逐席重签。
+- 基线口径有洞（§2.1 第 5 条）：`sections` 不在 `_baseline.json` 的比对字段内，必须依赖产物哈希，不能只跑 `baseline:check`。
+- 回滚按片 `git revert`。
+
+## 9 风险
+
+| 风险 | 处置 |
+|---|---|
+| 政策层结构化导致文案全变 | P1 单独成批；先出「改前/改后」逐句对照再落地 |
+| `capabilities` 未签就迁 `duty` | 顺序锁死：P3 在签字后 |
+| 门误报（中文标点判定过粗） | S1 先以 warning 跑一轮，存量清零后转红 |
+| `attribution` 口径未复核 | 列为待决第 2 条，复核前不把四计数当验收依据 |
+
+## 10 待决与建议（待签字）
+
+| # | 问题 | 建议 | 理由 |
+|---|---|---|---|
+| 1 | S1 的阈值与判据形态 | 长度 > 24 **或** 含 `。；，` **或** 含反引号 → 红；先 warning 后红 | 纯长度会漏短句，纯标点会漏无标点长句 |
+| 2 | `attribution` 到底是段级还是算子级 | 先复核 `collectOpTexts` 是否真按算子回切；复核前四计数不作验收 | plan 与代码注释互相矛盾 |
+| 3 | `boundary.kind` 删除还是改名 | **删除**，由 `tier` 派生 | 18 席映射无一例外 |
+| 4 | 政策层字段留在 TS 还是搬进模型 JSON | **留在 TS 定义层**，但只存结构字段与短标签 | 搬进 JSON 会把 policy 语义塞进卡模型 |
+| 5 | Task 编号延续还是另立 plan | **另立 `2026-12-03-...` 新 plan**，旧 plan 标「被取代」，gate-record 保留 | 旧 plan 的 Task 1 已取消，编号链断裂 |
+
+## 11 证据索引
+
+| 路径:行 | 原文（子串） |
+|---|---|
+| `docs/devworkflows/20261202082906-task8-section-migration/gate-record.md:5` | `> 状态：Task 0 已完成；Task 1～7 待执行。` |
+| `docs/superpowers/plans/2026-12-01-task8-agent-data-migration.md:5` | `把 18 席里仍由代码硬拼的 6 个段` |
+| `docs/superpowers/plans/2026-12-01-task8-agent-data-migration.md:25` | `L3 四计数是恒真值` |
+| `docs/superpowers/plans/2026-12-01-task8-agent-data-migration.md:58` | `fields` 只含 `must/never/predicates/records` |
+| `src/docgen/models/agents/render/sections.ts:484` | `动作：对${a.objects.join('与')}做${a.scope}${a.verb}` |
+| `src/docgen/models/agents/render/sections.ts:605` | `text: renderAuthority(M.seat.id, M),` |
+| `src/docgen/models/agents/render/sections.ts:624` | `opText('statementTextBan', { text: renderBan(M.seat.id, M) })` |
+| `src/docgen/models/agents/render/sections.ts:629` | `if (M.boundary?.kind !== 'policy') return []` |
+| `src/docgen/builders/agents/policy/definitions/writeScopes.ts:11` | `hostRule: '不得写 \`progress.md\`（只由{host}写` |
+| `src/docgen/builders/agents/policy/definitions/boundaryRules.ts:11` | `form: '除「权限」段所列落点外` |
+| `src/docgen/builders/agents/policy/definitions/seats.ts:22` | `clause: '不改别人的判定：` |
+| `src/docgen/builders/agents/policy/definitions/commands.ts:13` | `purpose: '本仓提交前自检` |
+| `src/docgen/models/shared/operators.ts:848` | `render: (o) => String(o.text ?? '')` |
+| `src/docgen/models/shared/operators.ts:1074` | `；不用于：修改业务代码、写实现方案` |
+| `data/docgen/models/agents/jsons/_shared.json:153` | `"globalRules": [` |
+| `data/docgen/models/agents/jsons/reviewer-ui/index.json:580` | `"kind": "default"` |
+| `src/docgen/models/agents/render/index.ts:7` | `ReviewerModel: ['frontmatter', 'duty', 'must', 'never',` |
+| `scripts/common/tools/attribution.mjs:3` | `归属粒度 = 算子` |
