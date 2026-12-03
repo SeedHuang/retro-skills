@@ -1279,13 +1279,19 @@
     ]
   },
   "globalRuleStatement": {
-    "fingerprint": "sha256:88c668dd2fa67325",
+    "fingerprint": "sha256:f3893ead97621802",
     "cases": [
       {
         "value": null,
         "args": {
-          "text": "x",
-          "checksJson": "[{\"op\":\"fieldNonEmpty\",\"of\":\"record.r.a\"}]"
+          "checks": [
+            {
+              "op": "fieldNonEmpty",
+              "args": {
+                "of": "record.r.a"
+              }
+            }
+          ]
         },
         "input": {
           "r": {
@@ -1297,21 +1303,29 @@
       {
         "value": null,
         "args": {
-          "text": "x",
-          "checksJson": "[{\"op\":\"fieldNonEmpty\",\"of\":\"record.r.a\"}]"
+          "checks": []
         },
-        "input": {
-          "r": {
-            "a": ""
-          }
-        },
+        "input": {},
         "expect": false
       },
       {
         "value": null,
         "args": {
-          "text": "x",
-          "checksJson": "[]"
+          "checks": [
+            {
+              "op": ""
+            }
+          ]
+        },
+        "input": {},
+        "expect": false
+      },
+      {
+        "value": null,
+        "args": {
+          "checks": [
+            {}
+          ]
         },
         "input": {},
         "expect": false

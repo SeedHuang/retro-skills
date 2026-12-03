@@ -146,11 +146,25 @@ B0（基线载体）
 
 ## 10 S3 —— C 类 1 条改 `evalCond`
 
-- [ ] `checksJson` 拆条件节点走 `allOf`；顺带删 `args.text` 与 `statement`
+- [x] `checksJson` 拆条件节点走 `allOf`；顺带删 `args.text` 与 `statement`
 - 完成判据：自述 4→3；结构 4→**3**；`judge` 内无 `JSON.parse` + `OPERATORS[`
 - 验证：`check-statement` 首行 `passthrough 0 holds 3`（**不看 `operator-audit` 退出码**，其 `return 0` 到 P4 才删）
 - 风险：条件节点表达力不足 → 先扩 `evalCond`
 - 回滚：整批回退
+- 实跑（2026-12-03）：
+  - `node scripts/common/checks/check-statement.mjs --report` → `statement passthrough 0 holds 3 incomplete 0`；`statement-expiry missing 3 / total 3`；`statement-gate3 excluded 3`；`statement-ast-regex diff 0`；holds = `[permissionTier, banStatement, ruleTriggerStatement]`
+  - `node scripts/common/checks/check-operator-system.mjs` → 门 1 `0/48`、门 4 `0/192`、门 5 `0/48`、门 7/8/9 `0/29`、门 11 `0/1318`、`PRIMITIVE_SHAPE 0/7`、`gates 12/12`
+  - `node scripts/common/checks/check-input-contract.mjs` → `agent 254 / unresolved 0`；`accepts L1 48`
+  - `globalRuleStatement.judge` 源码 `JSON.parse` / `OPERATORS[` 均 0 命中；`checksJson` 键在 src/data 0 命中（仅 plan/spec 文档留痕）
+  - 产物零 diff：19 份 `.md` hash 与 `output-hash.txt` 基线一致；23 份 `_baseline.json` 变更 0 份
+  - `npm run check` → `check 全部通过`；`npm run typecheck` 通过；`node --test "src/**/*.test.ts"` 699 过 / 2 跳过 / 0 失败
+- 口径裁定（需留痕）：
+  - `globalRuleStatement` 保留为 L1 judge（门 1/4/5 分母 48 / 192 / 48 不变）；删 `statement` / `args.text` / `args.checksJson` / `render`，加 `sayBy: 'statementTextGlobalRule'`（text 侧 28→29，总算子 80→81）
+  - `judge` 改判结构（`checks` 非空且每项含非空 `op` 字符串），求值走共享 `visit`；`checks` 改住模型为 `{ allOf: [...] }`（对齐 `permissionGroups.signal` 样板），删掉自起 `JSON.parse` + `OPERATORS[` 的第二求值入口（S-4 / R2：`of` 路径解析只剩 `walk.ts` 一份）
+  - `args.checks` 设为全可选（`required=[]`）：与 `permissionWrite` / `permissionCommand` / B 类同形，门 3 `PRIMITIVE_SHAPE` 不漂移（S2 先例口径）
+  - 三处单测硬编码计数 80→81（`operators-{registry,demo,orthogonality}.test.ts`）；`check-statement.test.mjs` 的 holds / noExpiry / gate3Excluded 4→3
+  - `operator-cases.json` 重写 `globalRuleStatement` 案例（结构判定 4 例）并 `npm run ops:freeze` 重算 fingerprint
+  - 未扩 `evalCond`：`globalRules[*].checks` 当前无生产调用方带 `input` 触发求值（与 `permissionGroups.signal` 同属声明式条件树，由 `check-input-contract` 校验 `of` 解析、`collectOps` 校验 op 名）；S-4 仅要求去重入口，未新增求值器，故 TC-044 ③ 不触发红
 
 ## 11 S4 —— A 类 3 条 + 删 `statement` 字段
 

@@ -154,14 +154,16 @@
     {
       "id": "must.all-rows",
       "text": "每行必答，缺答 = 不合格；答过也要写明结论。",
-      "checks": [
-        {
-          "op": "eachCarries",
-          "values": ["verdict"],
-          "count": 1,
-          "of": "record.roundCheck"
-        }
-      ],
+      "checks": {
+        "allOf": [
+          {
+            "op": "eachCarries",
+            "values": ["verdict"],
+            "count": 1,
+            "of": "record.roundCheck"
+          }
+        ]
+      },
       "residual": {
         "sample": 3,
         "fields": [
@@ -176,20 +178,22 @@
     {
       "id": "must.recomputable-evidence",
       "text": "每行证据栏须含文件:行号。",
-      "checks": [
-        {
-          "op": "eachCarries",
-          "values": ["evidence"],
-          "count": 1,
-          "of": "record.roundCheck"
-        },
-        {
-          "op": "eachHas",
-          "pattern": "\\S+:\\d+",
-          "hint": "path:line",
-          "of": "record.roundCheck.evidence"
-        }
-      ],
+      "checks": {
+        "allOf": [
+          {
+            "op": "eachCarries",
+            "values": ["evidence"],
+            "count": 1,
+            "of": "record.roundCheck"
+          },
+          {
+            "op": "eachHas",
+            "pattern": "\\S+:\\d+",
+            "hint": "path:line",
+            "of": "record.roundCheck.evidence"
+          }
+        ]
+      },
       "residual": {
         "sample": 3,
         "fields": [

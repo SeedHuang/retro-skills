@@ -524,8 +524,9 @@ export const sections = {
     if (!M.must?.length) return []
     const blocks = [h2('一定会'), notes(opText('mustTiming', { text: `时机：${h.timingText}。` }))]
     for (const g of M.globalRules) {
-      const checks = (g as { checks?: Record<string, unknown>[] }).checks ?? []
-      blocks.push(notes(opText('globalRuleStatement', { text: g.text, checksJson: JSON.stringify(checks) })))
+      // S3：checks 已是模型里的 allOf 条件节点数组（_shared.json globalRules[*].checks），
+      // 句面由出句算子出（判定在 globalRuleStatement）；不再 JSON.stringify 成第二求值入口
+      blocks.push(notes(opText('statementTextGlobalRule', { text: g.text })))
     }
     const land = landingOf(M, h)
     blocks.push(notes(opText('landingNote', {

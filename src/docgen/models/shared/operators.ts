@@ -737,35 +737,20 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     textReason: 'noun-only',
     render: (o) => String(o.text ?? ''),
   },
+  // ── X4：全局规则陈述算子（S3 降级：原 JSON 串入参拆成模型里的 allOf 条件节点数组，走 visit/compose 唯一求值入口；删 args.text / statement） ──
   globalRuleStatement: {
     id: 'globalRuleStatement', kind: 'judge', domain: 'record', form: 'globalRuleStatement', context: 'value',
     family: 'agent',
-    group: 'judge', primitive: 'scope', statement: true,
-    args: {
-      text: { type: 'string', required: true },
-      // 子判定以 JSON 串存放：不让 walk 把它当 compose 的 `args.of` 递归渲染（
-      // 那些判定需要各自句境，由 judge 自己求值）
-      checksJson: { type: 'string' },
+    group: 'judge', primitive: 'scope',
+    // checks 以 `{ allOf: [...] }` 住在模型（_shared.json globalRules[*].checks），求值走共享 visit；
+    // 这里只判「子判定是否声明」的结构，不再自起 JSON.parse + OPERATORS[ 第二求值入口（S-4 / R2）。
+    // 参数全可选：required=[] 与 permissionWrite / permissionCommand / B 类同形（门 3 PRIMITIVE_SHAPE 不漂移）
+    args: { checks: { type: 'opNodeList' } },
+    sayBy: 'statementTextGlobalRule',
+    judge: (_v, a) => {
+      const checks = (a.checks as Array<{ op?: unknown }> | undefined) ?? []
+      return checks.length > 0 && checks.every((c) => !!c && typeof c.op === 'string' && c.op !== '')
     },
-    // 判「该条全局规则是否成立」：逐个子判定按 `of` 取值后求合取（规则本身就是它的 checks）
-    judge: (_v, a, input) => {
-      let checks: Record<string, unknown>[] = []
-      try { checks = JSON.parse(String(a.checksJson ?? '[]')) as Record<string, unknown>[] } catch { return false }
-      if (checks.length === 0) return false
-      return checks.every((c) => {
-        const { op, ...rest } = c
-        const spec = OPERATORS[String(op)]
-        if (!spec?.judge) return false
-        const of = typeof rest.of === 'string' ? rest.of : ''
-        const [ns, ...path] = of.split('.')
-        const root = ns === 'seat' && input && typeof input.seat === 'object'
-          ? (input.seat as Record<string, unknown>)
-          : (input ?? {})
-        const val = path.reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), root)
-        return Boolean((spec.judge as (v: unknown, x: Record<string, unknown>, i?: Record<string, unknown>) => boolean)(val, rest, input))
-      })
-    },
-    render: (o) => String(o.text ?? ''),
   },
   // ── X4 批 4：越界处置 / 规则卡陈述算子（S2 降级：判结构，句面交出句算子） ──
   escalationStatement: {
@@ -854,6 +839,15 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '职责陈述句', judgedBy: ['seatRoleStatement'],
     args: { text: { type: 'string' }, markers: { type: 'string[]' } },
+    textReason: 'logic-carrier',
+    render: (o) => String(o.text ?? ''),
+  },
+  // ── S3：C 类降级后的出句算子（全局规则句；判定在 globalRuleStatement，checks 走模型 allOf） ──
+  statementTextGlobalRule: {
+    id: 'statementTextGlobalRule', kind: 'text', domain: 'record', form: 'statementTextGlobalRule', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '全局规则句', judgedBy: ['globalRuleStatement'],
+    args: { text: { type: 'string' } },
     textReason: 'logic-carrier',
     render: (o) => String(o.text ?? ''),
   },

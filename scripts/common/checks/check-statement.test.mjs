@@ -18,16 +18,16 @@ test('正则退路只抓 a.text；与词法扫描做差集（TC-039 口径）', 
   assert.equal(stripNonCode('"a.text" + a.text'), '  + a.text')
 })
 
-test('主干读数：passthrough 0 / holds 4 / incomplete 0（两轴不互相代入）', () => {
+test('主干读数：passthrough 0 / holds 3 / incomplete 0（两轴不互相代入）', () => {
   const r = scanStatement()
   assert.deepEqual(r.passthrough, [])
-  // 结构轴只剩余 A 类 3 条 + C 类 1 条；B 类 4 条的 `text` 已在 S2 删除
-  assert.deepEqual(r.holds.sort(), ['banStatement', 'globalRuleStatement', 'permissionTier', 'ruleTriggerStatement'])
+  // 结构轴只剩余 A 类 3 条；B 类 4 条（S2）与 C 类 1 条（S3）的 `text` 已删
+  assert.deepEqual(r.holds.sort(), ['banStatement', 'permissionTier', 'ruleTriggerStatement'])
   assert.equal(r.incomplete.length, 0)
   assert.deepEqual(r.astVsRegex, [])
-  assert.equal(r.noExpiry.length, 4)
-  assert.equal(r.gate3Excluded.length, 4)
-  // 两轴分离：AST 0 与结构 4 不得相等，否则说明判据串了
+  assert.equal(r.noExpiry.length, 3)
+  assert.equal(r.gate3Excluded.length, 3)
+  // 两轴分离：AST 0 与结构 3 不得相等，否则说明判据串了
   assert.notEqual(r.passthrough.length, r.holds.length)
 })
 
