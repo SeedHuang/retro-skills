@@ -57,7 +57,7 @@ B0（基线载体）
 - [x] 约定写方：`operator-audit` / `system-selfcheck` / `check-model-values` 在产出 finding 时 `appendFileSync` 写 `output/registry/findings.jsonl`（存活行 `code:null`）
 - [x] `check-all` 开跑前删除该文件并生成 `run` id
 - 实跑（2026-12-03）：首行 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved 68`（= 29 rule + 39 testcase；agent 0）；`findings.jsonl` 7 条存活行、同一 `run`；单测 7 条（`check-input-contract.test.mjs`）；
-- 分母变更（用户 2026-12-03 裁决）：testcase 只计 rule 侧 39/5（skill 用例 15/1 排除——skill 未模型化，无类型载体）；删 `senior-sdet` 未使用 predicate 后 agent `of` 源模型 255 → 254（合计 649 → 648）
+- 分母变更（用户 2026-12-03 裁决）：testcase 只计 rule 侧 39/5（skill 用例 15/1 排除——skill 未模型化，无类型载体）；删 `senior-sdet` 未使用 predicate 后 agent `of` 源模型 255 → 254、快照 394 → 393（合计 649 → 647）
 - 基线例外（需留痕）：`senior-sdet/_baseline.json` 变更 1 份（predicates 删空，-10 行），其余 17 份零 diff；`output/` hash diff = 0
 - 完成判据：一条命令能出 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved <n>`；`findings.jsonl` 有存活行
 - 验证：`node scripts/common/checks/check-input-contract.mjs`；`Get-Content output/registry/findings.jsonl | Measure-Object -Line`
@@ -66,7 +66,9 @@ B0（基线载体）
 
 ## 5 M2 —— `accepts` 48 条 + 九码登记（两件分两提交）
 
-- [ ] M2a：`operators.ts` 增 `AcceptForm` / `DOMAIN_TO_ACCEPTS`；48 条 L1 逐条声明（分母 = `kind==='judge' && group==='judge' && !compose`）
+- [x] M2a：`operators.ts` 增 `AcceptForm` / `DOMAIN_TO_ACCEPTS`；48 条 L1 逐条声明（分母 = `kind==='judge' && group==='judge' && !compose`）
+- 实跑（2026-12-03）：`accepts L1 48 / missing 0 / domain-mismatch 0`；`npm run typecheck` 通过；`npm run check` 全部通过；产物 hash diff 0。
+- 声明口径（用户 2026-12-03 裁决）：按**实测 v 类型**逐条声明（`of` 取到的是字段值，不是整记录）；`DOMAIN_TO_ACCEPTS` 改桶级宽松（array 域允许单值与 `record[]`；record 域允许任意 `ValueBase`）。48 条声明集中在 `ACCEPTS_BY_OP` 表，装配时写回算子自身（`AGENT_OPS[id] === OPERATORS[id]` 不变）
 - [ ] M2b：`exitCodes.ts:35-37` 登记 9 码（spec §6.7）
 - 完成判据：`accepts/domain` 违规 0；九码各可 grep 到
 - 验证：`node scripts/common/checks/check-input-contract.mjs`（`ACCEPTS_DOMAIN_MISMATCH` 0）；Grep 九个码名 → 各 1 处

@@ -53,13 +53,17 @@
 ### 6.1 `accepts`
 
 ```ts
-export type ValueBase = string | number | boolean | string[] | number[] | Record<string, ValueBase>
-export type AcceptForm = 'string' | 'number' | 'boolean' | 'string[]' | 'number[]' | 'record'
+export interface ValueRecord { [key: string]: ValueBase }
+export type ValueBase = string | number | boolean | string[] | number[] | ValueRecord | ValueRecord[]
+export type AcceptForm = 'string' | 'number' | 'boolean' | 'string[]' | 'number[]' | 'record' | 'record[]'
+export type Accepts = AcceptForm | readonly AcceptForm[]
 ```
+- 并列形态（`Accepts` 数组）用于同一算子在调用点收到不同基类：`fieldEnumIn` 单值/数组都收、`countEq` 收三种数组。
+- `record[]` 与 `ValueRecord` 是实测补充（2026-12-03）：`eachCarries` / `distinctGte` 收到的是记录数组。
 
 - 声明面 = **L1 算子 48 条**（`kind==='judge' && group==='judge' && !compose`）。组合算子 4 条与 text 24 条不声明；总数 76 = 48 + 4 + 24。判据分母一律用 48（**不含** `kind==='judge'` 的 4 条组合算子；TC-001 的谓词需加 `!compose`，见待决 6）。
 - `record` 形态校验按 `ValueBase` 递归：对象每层值须为 `ValueBase`（数组内元素同）。
-- 映射与码：`DOMAIN_TO_ACCEPTS`（scalar→string/number/boolean；array→string[]/number[]；record→record；command→string）；违规 `ACCEPTS_DOMAIN_MISMATCH:<op>` → exit 1（在 `check-input-contract` 判据内）。
+- 映射与码：`DOMAIN_TO_ACCEPTS`（**桶级宽松**，2026-12-03 按实测 v 类型裁决：scalar→三标量；array→两种数组 + `record[]` + 单值标量/记录；record→任意 `ValueBase`（`of` 取到的是字段值）；command→string）；违规 `ACCEPTS_DOMAIN_MISMATCH:<op>` → exit 1（在 `check-input-contract` 判据内）。
 - 运行时码：`INPUT_TYPE_MISMATCH:<point>:<field>`；`<point>` = `schema.ts:212` / `walk.ts:160`；`<field>`：rule 侧 `c.field`，agent 侧 `of` 第 3 段（两段时取第 2 段记录 id）。
 - `undefined` / `null` 均判 `INPUT_TYPE_MISMATCH`（A-12）。
 
@@ -71,7 +75,7 @@ node scripts/common/checks/check-input-contract.mjs [--root <dir>]
 
 - 枚举（写死，含逐类分子）：
   1. rule `"field":` → 29 / 5；
-  2. agent `"of":` → 源模型 **254 / 19**（`_baseline.json` 快照 394 / 18 单列，不计入）；
+  2. agent `"of":` → 源模型 **254 / 19**（`_baseline.json` 快照 393 / 18 单列，不计入）；
   3. testcase `input` → **39 / 5**（只计 `rules/jsons/**/testcase.json`；skill 用例 15/1 不计入——skill 未模型化，无可声明的类型载体，2026-12-03 裁决）。
 - 分母：322（= 29 + 254 + 39），非 0 即有效。
 - 解析：rule → `inputSchema`；agent 两段=整记录、三段=字段 → `records.<id>.shape`；testcase → 所指向 rule 的 `inputSchema`（不另建，TC-013）。
@@ -247,7 +251,7 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 
 ## 16 假设
 
-A-01 AST 基线 4（8 是自述口径）｜A-02 门账 48/192/48，text 侧 28（B 类仍为 judge，分母不变；44/176/44 为旧方案残留，2026-12-03 废弃）｜A-03 宿主 `check-statement.mjs`｜A-04 `inputSchema` 人工确认｜A-05 testcase 声明源｜A-06/A-07 G-1/G-2 不立判据｜A-08 「缺 accepts」归 `INPUT_CONTRACT_UNRESOLVED`｜A-09 `--root` 属本次范围｜A-10 R4 = `VOCAB_NO_ANCHOR` + 句↔码表（已升正文 §6.6）｜A-11 门永远红、定稿前出口只读数｜A-12 `undefined`/`null` 判 mismatch｜A-13 agent 分母 254/19，快照 394/18 单列。
+A-01 AST 基线 4（8 是自述口径）｜A-02 门账 48/192/48，text 侧 28（B 类仍为 judge，分母不变；44/176/44 为旧方案残留，2026-12-03 废弃）｜A-03 宿主 `check-statement.mjs`｜A-04 `inputSchema` 人工确认｜A-05 testcase 声明源｜A-06/A-07 G-1/G-2 不立判据｜A-08 「缺 accepts」归 `INPUT_CONTRACT_UNRESOLVED`｜A-09 `--root` 属本次范围｜A-10 R4 = `VOCAB_NO_ANCHOR` + 句↔码表（已升正文 §6.6）｜A-11 门永远红、定稿前出口只读数｜A-12 `undefined`/`null` 判 mismatch｜A-13 agent 分母 254/19，快照 393/18 单列。
 
 ## 17 待决（交用户）
 

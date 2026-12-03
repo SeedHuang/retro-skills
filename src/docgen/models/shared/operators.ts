@@ -14,6 +14,34 @@ import { verifyCases, type CaseTable } from './operator-cases.ts'
 
 export type OpKind = 'judge' | 'text'
 export type OpDomain = 'scalar' | 'array' | 'record' | 'command'
+
+/**
+ * 入参基类（spec §6.1 / PRD §3.1）：`judge` 实际收到的值必须落在这一族的形态里。
+ * 细到标量内部（`gte('5')` 与 `gte('abc')` 只声明 `scalar` 拦不住）；不细到 int/float。
+ * `Record<string, ValueBase>[]` 是实测补充：`eachCarries` / `distinctGte` 收到的是记录数组。
+ */
+export type ValueBase = string | number | boolean | string[] | number[] | ValueRecord | ValueRecord[]
+/** 记录基类：值仍须是 `ValueBase`（递归校验在运行时守卫里做） */
+export interface ValueRecord { [key: string]: ValueBase }
+/** `accepts` 的可声明形态（与 `ValueBase` 一一对应） */
+export type AcceptForm = 'string' | 'number' | 'boolean' | 'string[]' | 'number[]' | 'record' | 'record[]'
+/** 单条声明：单值，或并列（同一算子在调用点收到不同基类时用） */
+export type Accepts = AcceptForm | readonly AcceptForm[]
+/**
+ * `domain` → 允许的 `accepts`（桶级宽松，2026-12-03 按实测 v 类型裁决）：
+ * `domain` 只做分类与分桶（PRD §3.1），`record` 域算子实际收到的是字段值，可以是任意 `ValueBase`。
+ */
+export const DOMAIN_TO_ACCEPTS: Readonly<Record<OpDomain, readonly AcceptForm[]>> = {
+  scalar: ['string', 'number', 'boolean'],
+  // array 域允许标量形态：`fieldEnumIn` / `eachHas` 等把单值按一元数组处理（`Array.isArray(v) ? v : [v]`）
+  array: ['string[]', 'number[]', 'record[]', 'string', 'number', 'record'],
+  record: ['string', 'number', 'boolean', 'string[]', 'number[]', 'record', 'record[]'],
+  command: ['string'],
+}
+/** 归一成数组：未声明返回 `[]`（由门判「缺 accepts」） */
+export const acceptsOf = (o: { accepts?: Accepts }): AcceptForm[] =>
+  (o.accepts === undefined ? [] : Array.isArray(o.accepts) ? [...o.accepts] : [o.accepts as AcceptForm])
+
 export type OpContext = 'value' | 'record' | 'flow'
 /** 算子归属（spec §8.3 判据 1 的派生视图）：`both` = 两族共用同一实现（现只有 `eq`） */
 export type OpFamily = 'rule' | 'agent' | 'both'
@@ -50,6 +78,8 @@ export interface OpSystemMeta {
   statement?: boolean
   /** 参数 > 3 时的拆分声明：子算子必须存在且自身参数 ≤ 3 */
   jobSplit?: { reason: string; subOps: string[] }
+  /** 入参基类声明（仅 L1 48 条必填；text / compose 不声明） */
+  accepts?: Accepts
 }
 
 
@@ -112,7 +142,7 @@ const num = (v: unknown): number => {
 const cmp = (v: unknown, a: OpArg, ok: (n: number, x: number) => boolean): boolean =>
   Number.isFinite(num(v)) && ok(num(v), a.value as number)
 
-type RuleMeta = Pick<OpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args' | 'group' | 'primitive' | 'entry' | 'jobSplit'>
+type RuleMeta = Pick<OpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args' | 'group' | 'primitive' | 'entry' | 'jobSplit' | 'accepts'>
   & { family?: OpFamily; equivalentTo?: OpEquivalence; renderNeg?: (a: OpArg, ctx?: unknown) => string }
 const ruleOp = (id: string, meta: RuleMeta, label: (a: OpArg) => string, fn: RuleJudge): OpSpec =>
   ({ id, family: 'rule', ...meta, label, fn, judge: fn, render: label })
@@ -290,7 +320,7 @@ const evalNested = (then: unknown, input?: Record<string, unknown>): boolean => 
   return AGENT_OPS[t.op].judge!(v, a, input)
 }
 
-type AgentMeta = Pick<AgentOpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args' | 'group' | 'primitive' | 'entry' | 'jobSplit'> & {
+type AgentMeta = Pick<AgentOpSpec, 'kind' | 'domain' | 'form' | 'context' | 'args' | 'group' | 'primitive' | 'entry' | 'jobSplit' | 'accepts'> & {
   judge: AgentJudge
   textReason?: TextReason
   equivalentTo?: OpEquivalence
@@ -1027,6 +1057,70 @@ export type OpEntry = OpSpec | AgentOpSpec | TextOpSpec
 
 /** 唯一算子表：`eq` 标 `both`，其余各归一族 */
 export const OPERATORS: Record<string, OpEntry> = { ...RULE_TABLE, ...AGENT_TABLE, ...PILOT_TABLE, ...COMPOSE_TABLE }
+
+/**
+ * L1 48 条的入参基类（spec §6.1）：逐条按**实测 v 类型**声明（`resolveValue` 取到的是字段值，不是整记录）。
+ * 分母 = `kind==='judge' && group==='judge' && !compose`；text 24 条与 compose 4 条不声明。
+ * 并列形态用于同一算子在调用点收到不同基类的情况（如 `fieldEnumIn` 既收单值也收数组）。
+ */
+export const ACCEPTS_BY_OP: Readonly<Record<string, Accepts>> = {
+  // rule 侧 14
+  eq: ['string', 'number', 'boolean'],
+  nonEmpty: 'string',
+  containsAny: 'string[]',
+  notContains: 'string[]',
+  startsWithAny: 'string[]',
+  matches: 'string',
+  gt: 'number',
+  gte: 'number',
+  lt: 'number',
+  lte: 'number',
+  countEq: ['string[]', 'number[]', 'record[]'],
+  includesAll: ['string[]', 'number[]'],
+  includesAny: ['string[]', 'number[]'],
+  notForbiddenCommand: 'string',
+  // agent 侧 34
+  fieldNonEmpty: 'string',
+  fieldEmpty: 'string',
+  fieldEnumIn: ['string', 'string[]'],
+  fieldsEq: 'record',
+  eachCarries: 'record[]',
+  allExist: 'string[]',
+  coversAll: 'string[]',
+  setSubset: 'string[]',
+  lineExists: 'string',
+  lineAbsent: 'string',
+  quoteInLine: 'record',
+  countGte: ['string[]', 'number[]', 'record[]'],
+  distinctGte: 'record[]',
+  whenEq: ['string', 'number', 'boolean'],
+  whenEmpty: 'string',
+  eachHas: ['string', 'string[]'],
+  fieldMissing: ['string', 'number', 'boolean', 'record'],
+  fieldNeq: 'record',
+  fieldTrue: 'boolean',
+  fieldNotIn: ['string', 'number', 'boolean'],
+  textMatches: 'string',
+  refExists: 'string',
+  workKind: 'string',
+  reviewKind: 'string',
+  permissionTier: 'string',
+  permissionWrite: 'string',
+  permissionCommand: 'string',
+  banStatement: 'string',
+  globalRuleStatement: 'record',
+  escalationStatement: 'record',
+  ruleTriggerStatement: 'string',
+  ruleObligationStatement: 'record',
+  sequenceStatement: 'record',
+  seatRoleStatement: 'record',
+}
+
+// 装配：写回算子自身（保持 agent 侧仍可直接调用；`AGENT_OPS[id] === OPERATORS[id]` 不变）
+for (const [id, form] of Object.entries(ACCEPTS_BY_OP)) {
+  const spec = OPERATORS[id]
+  if (spec) spec.accepts = form
+}
 
 const pickOps = <T>(f: (o: OpEntry) => boolean): Record<string, T> =>
   Object.fromEntries(Object.entries(OPERATORS).filter(([, o]) => f(o))) as Record<string, T>

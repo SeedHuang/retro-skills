@@ -53,7 +53,7 @@
 | `unknown` 出现在 `models/` | 136 处 / 20 文件 | **301 处 / 41 文件** |
 | `unknown` 出现在 `infra/` | 59 处 / 11 文件 | 59 处 / 11 文件 |
 | rule 模型 `"field":` 引用 | 29 处 / 5 文件 | 29 处 / 5 文件 |
-| agent 模型 `"of":` 引用 | 649 处 / 37 文件 | **648 处 / 37 文件**（2026-12-03 删 `senior-sdet` 未使用的 predicate，其中 1 处悬空 `of` 一并消失） |
+| agent 模型 `"of":` 引用 | 649 处 / 37 文件 | **647 处 / 37 文件**（2026-12-03 删 `senior-sdet` 未使用的 predicate：源模型 −1、其 `_baseline.json` 快照同步 −1） |
 
 `models/` 的 `unknown` 从 136 涨到 301，是 X4 一次性补了 40 余条算子与新测试的直接结果：**新代码继续用 `unknown` 当默认口径**。
 
@@ -65,7 +65,7 @@
 | `as unknown as` 16/10 | Grep `as unknown as`，范围 `src/docgen` |
 | `models/` 301/41、`infra/` 59/11 | Grep `\bunknown\b`，范围分别为 `src/docgen/models`、`src/docgen/infra` |
 | rule `"field":` 29/5 | Grep `"field":`，范围 `data/docgen/models/rules/jsons`，glob `index.json` |
-| agent `"of":` 648/37 | Grep `"of":`，范围 `data/docgen/models/agents/jsons`，glob `*.json` |
+| agent `"of":` 647/37 | Grep `"of":`，范围 `data/docgen/models/agents/jsons`，glob `*.json` |
 | 算子 76 / judge 48 | `node scripts/common/tools/operator-audit.mjs` → 首行 `operators 76/76`；`node scripts/common/checks/check-operator-system.mjs` → `PRIMITIVE_ENTRY 0/48` |
 
 典型反例：算子注册表自己就在绕过类型系统——
@@ -120,7 +120,7 @@ render: (o) => String(o.text ?? ''),
 
 1. 每个算子的入参有一个**声明的基类**，且这个基类**参与运行时校验**。基类分两套，各管一件事：
    - `domain`（`scalar` / `array` / `record` / `command`）：分类与分桶，门 3 用；
-   - `accepts`（`ValueBase = string | number | boolean | string[] | number[] | Record<string, ValueBase>`）：实际校验用，**必须细到标量内部**。理由：`gte('5')` 经 `Number()` 能过、`gte('abc')` 静默 `false`，只声明 `scalar` 两者都拦不住。不细到 `int/float`——当前无算子需要。声明与实际值不符即 `INPUT_TYPE_MISMATCH:<point>:<field>`，校验点只有两处：`src/docgen/models/rules/types/schema.ts:212` 与 `src/docgen/models/shared/walk.ts:160`。
+   - `accepts`（`ValueBase = string | number | boolean | string[] | number[] | ValueRecord | ValueRecord[]`，`ValueRecord` 为递归记录；2026-12-03 按实测补记录数组，见 spec §6.1）：实际校验用，**必须细到标量内部**。理由：`gte('5')` 经 `Number()` 能过、`gte('abc')` 静默 `false`，只声明 `scalar` 两者都拦不住。不细到 `int/float`——当前无算子需要。声明与实际值不符即 `INPUT_TYPE_MISMATCH:<point>:<field>`，校验点只有两处：`src/docgen/models/rules/types/schema.ts:212` 与 `src/docgen/models/shared/walk.ts:160`。
 2. 每次取值都能解析到三元组「来源声明 + 字段 + 类型」；解析不到即红。
 3. 类型信息只在一处入口产生，之后一路具体类型。**归零集合** = 三类计数 × 目录：`Record<string, unknown>`、`as unknown as`、裸 `unknown`；目录 = `models/`、`infra/`、`builders/`。迁移期「只降不升」（基线：models 301/41、infra 59/11、全仓 `Record<string, unknown>` 147/40、`as unknown as` 16/10）；终态 P5 三类计数均为 0。
 4. 规范与检测同源同步：规范给指导思想与正反判例，检测给最低底线，两边词表同源。

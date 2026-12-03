@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
+import { DOMAIN_TO_ACCEPTS, OPERATORS, acceptsOf } from '../../../src/docgen/models/shared/operators.ts'
 import { REPO } from '../lib/repo-root.mjs'
 
 export const CONTRACT_OUT = 'output/registry/input-contract.json'
@@ -147,10 +148,32 @@ export function scanInputContract(root = REPO) {
   return { points, unresolved: findings.length, rows, findings, nums }
 }
 
+/**
+ * `accepts` 与 `domain` 的声明面核对（spec §6.1）：分母 = L1（`judge`/`judge`/非 compose）。
+ * 缺声明归 `INPUT_CONTRACT_UNRESOLVED:operator:<id>`（U-5-6）；形态不在 `DOMAIN_TO_ACCEPTS[domain]` 内归
+ * `ACCEPTS_DOMAIN_MISMATCH:<id>`。
+ */
+export function scanAccepts(ops = OPERATORS) {
+  const l1 = Object.entries(ops).filter(([, o]) => o?.kind === 'judge' && o?.group === 'judge' && !o?.compose)
+  const missing = []
+  const mismatches = []
+  for (const [id, o] of l1) {
+    const forms = acceptsOf(o)
+    if (forms.length === 0) {
+      missing.push(id)
+      continue
+    }
+    const allowed = DOMAIN_TO_ACCEPTS[o.domain] ?? []
+    if (!forms.every((f) => allowed.includes(f))) mismatches.push(`${id}（${forms.join('/')} ∉ ${o.domain}）`)
+  }
+  return { l1: l1.length, missing, mismatches }
+}
+
 function main(argv = process.argv.slice(2)) {
   const ri = argv.indexOf('--root')
   const root = ri >= 0 ? argv[ri + 1] : REPO
   const r = scanInputContract(root)
+  const acc = scanAccepts()
   const head = `input-contract rule ${r.nums.rule} / agent ${r.nums.agent} / testcase ${r.nums.testcase} / points ${r.points} / unresolved ${r.unresolved}`
   const p = join(root, CONTRACT_OUT)
   mkdirSync(dirname(p), { recursive: true })
@@ -162,9 +185,12 @@ function main(argv = process.argv.slice(2)) {
   }
   console.log(head)
   console.log(`文件数 rule ${r.nums.ruleFiles} / agent ${r.nums.agentFiles} / testcase ${r.nums.testcaseFiles}；agent 快照单列 ${r.nums.agentSnapshot}（不计入 points）`)
+  console.log(`accepts L1 ${acc.l1} / missing ${acc.missing.length} / domain-mismatch ${acc.mismatches.length}`)
+  for (const id of acc.missing) console.error(`INPUT_CONTRACT_UNRESOLVED:operator:${id}（缺 accepts 声明）`)
+  for (const m of acc.mismatches) console.error(`ACCEPTS_DOMAIN_MISMATCH:${m}`)
   for (const f of r.findings) console.error(f)
   // 判据恒按 `unresolved > 0` 判红（PRD §4.1）；定稿前出口只核读数，不要求门绿
-  return r.unresolved > 0 ? 1 : 0
+  return r.unresolved > 0 || acc.missing.length > 0 || acc.mismatches.length > 0 ? 1 : 0
 }
 
 if (isMainModule(import.meta.url)) {

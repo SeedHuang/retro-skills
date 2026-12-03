@@ -65,7 +65,7 @@
 | D-5 | 门 1 分母 48 的构成 | 22 条带 `entry: 'of'` + 26 条无 entry（= 26 条豁免） | Grep `entry:` 于 `operators.ts` → 22 行（`operators.ts:305` 原文 `group: 'judge', primitive: 'exist', entry: 'of',`）；48 − 22 = 26 |
 | D-6 | 三类 `unknown` 基线（迁移期上限） | models 301 处 / 41 文件；infra 59 处 / 11 文件；`Record<string, unknown>` 147 处 / 40 文件；`as unknown as` 16 处 / 10 文件 | `PRD:51-54` 表格 + `PRD:64-66` 取数命令 |
 | D-7 | rule 模型 `"field":` 取值点 | 29 处 / 5 文件 | Grep `"field":`，范围 `data/docgen/models/rules/jsons`，glob `index.json` → 29（分布 `no-unverified-number` 3 / `observable-criteria` 1 / `evidence-before-conclusion` 17 / `import-guard` 5 / `no-git-write` 3）；与 `PRD:55` 一致 |
-| D-8 | agent 模型 `"of":` 取值点（**分源模型 / 快照两段**） | 计数口径 = **源模型 254 处 / 19 文件**；`_baseline.json` 快照 **394 处 / 18 文件**单列、**不计入分母**。两段相加即 `PRD:56` 的 648 / 37（254 + 394 = 648，19 + 18 = 37） | 分母口径见 `spec:74`；2026-12-03 删掉 `senior-sdet` 未使用的 predicate `issue-without-solution`（其 `of` 指向不存在的 `record.issueCardFull`），源模型由 255 降为 254、合计由 649 降为 648（只减不增）。`PRD:68` 命令给的是**两段合计** 648/37，故 TC-009 的分母必须用 254 而不是 648 |
+| D-8 | agent 模型 `"of":` 取值点（**分源模型 / 快照两段**） | 计数口径 = **源模型 254 处 / 19 文件**；`_baseline.json` 快照 **393 处 / 18 文件**单列、**不计入分母**。两段相加即 `PRD:56` 的 647 / 37（254 + 393 = 647，19 + 18 = 37） | 分母口径见 `spec:74`；2026-12-03 删掉 `senior-sdet` 未使用的 predicate `issue-without-solution`（其 `of` 指向不存在的 `record.issueCardFull`），源模型由 255 降为 254、快照由 394 降为 393、合计由 649 降为 647（只减不增）。`PRD:68` 命令给的是**两段合计** 647/37，故 TC-009 的分母必须用 254 而不是 647 |
 | D-9 | testcase 输入声明现状 | `interface Testcase { rule: string; cases?: { expect?: string; input?: unknown }[] }` | `src/docgen/models/rules/types/schema.ts:95`（原文同上）；`input?: unknown` 即「无独立载体」的现状证据（`PRD:356`） |
 | D-10 | testcase 指错 rule 的既有检查 | 有，但产出是字符串 message 不是 finding code | `schema.ts:600`（`if (!ruleIds.has(tc.rule)) errors.push(`${file}: 引用的 rule 不存在 → ${tc.rule}`)`） |
 | D-11 | 运行时校验点的现状代码 | rule 侧 `return spec.fn(input[c.field as string], c, input)`；agent 侧 `verdict = spec.judge(resolveValue(args, ctx.input), args as never, ctx.input)` | `schema.ts:212`、`walk.ts:160`；`CondNode.field?: string`（`schema.ts:43`）；`resolveValue(...): unknown`（`walk.ts:73`） |
@@ -202,10 +202,10 @@
 | 要素 | 内容 |
 |---|---|
 | 覆盖 | R2（PRD:124）；**§4.1 检测行的判红口径**（PRD:146 原文含「**未解析点数 > 0 即红**」）；§6.1 行 2（PRD:296）；**PRD:4 的出口分层**；**分母与首行格式**（`spec:73-78`）｜计数层 + 退出码层 |
-| 前置 | P-4（`check-input-contract.mjs` 待新建）；D-7（rule `field` 29/5）、D-8（agent `of` 源模型 **254/19**；快照 394/18 单列不计入）、D-20（testcase 取值点 39/5） |
+| 前置 | P-4（`check-input-contract.mjs` 待新建）；D-7（rule `field` 29/5）、D-8（agent `of` 源模型 **254/19**；快照 393/18 单列不计入）、D-20（testcase 取值点 39/5） |
 | 步骤 | ① **门本体**：在副本注入 1 个未解析点，跑 `node scripts/common/checks/check-input-contract.mjs --root <副本>`，读退出码；② **首行逐类核对**：对主干跑同一命令，逐类读分母；③ **定稿前出口核对**（PRD:4）：只核两件事——命令可跑、打印数字可与 §2.3 对上 |
-| 预期 | ① 注入后**退出码 ≠ 0**（门按 PRD:146 无条件判红，不因处于定稿前而放行）；② 首行须**逐类**打出（`spec:78` 原文 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved <n>`）：rule **29**、agent **254**、testcase **39**、points **322**（= 29 + 254 + 39）、`unresolved <n>`；③ 定稿前出口**不要求该门绿**——`n > 0` 时门本来就红，出口只要求「命令跑得起来 + 数字对得上」。**agent 分母口径**：254 / 19 文件是**源模型**；`_baseline.json` 快照 394 / 18 文件**单列、不计入 322**（648 = 254 + 394，37 = 19 + 18）；**testcase 只计 rule 侧 39/5**，skill 用例 15/1 不在覆盖内（D-20） |
-| 判据 | ① 注入后 exit 0 → 红（等于没实现 PRD:146）；② `points = 0` → 判据失能红（P-12，`spec:80`）；首行缺任一类、或 agent 打成 648、或把快照 394 计入 `points` → 红（322 必须 = 29 + 254 + 39；打 971 说明把快照并进来了）；快照 394/18 未单列 → 红（不可复查哪部分被排除）；把 skill 用例 15 条计入 → 红（D-20 已裁决排除）。③ **两层不矛盾**：门永远按「`n > 0` 即红」判；「定稿前出口」是**对门输出的读数核对**（PRD:4），不是对门的放行。若把两者混成「基线档要求 `n = 0`」或「基线档允许门绿」→ 记口径混淆红。终态档（P4 施工出口）另要求 `n = 0` 且 exit 0 |
+| 预期 | ① 注入后**退出码 ≠ 0**（门按 PRD:146 无条件判红，不因处于定稿前而放行）；② 首行须**逐类**打出（`spec:78` 原文 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved <n>`）：rule **29**、agent **254**、testcase **39**、points **322**（= 29 + 254 + 39）、`unresolved <n>`；③ 定稿前出口**不要求该门绿**——`n > 0` 时门本来就红，出口只要求「命令跑得起来 + 数字对得上」。**agent 分母口径**：254 / 19 文件是**源模型**；`_baseline.json` 快照 393 / 18 文件**单列、不计入 322**（647 = 254 + 393，37 = 19 + 18）；**testcase 只计 rule 侧 39/5**，skill 用例 15/1 不在覆盖内（D-20） |
+| 判据 | ① 注入后 exit 0 → 红（等于没实现 PRD:146）；② `points = 0` → 判据失能红（P-12，`spec:80`）；首行缺任一类、或 agent 打成 647、或把快照 393 计入 `points` → 红（322 必须 = 29 + 254 + 39；打 715 说明把快照并进来了）；快照 393/18 未单列 → 红（不可复查哪部分被排除）；把 skill 用例 15 条计入 → 红（D-20 已裁决排除）。③ **两层不矛盾**：门永远按「`n > 0` 即红」判；「定稿前出口」是**对门输出的读数核对**（PRD:4），不是对门的放行。若把两者混成「基线档要求 `n = 0`」或「基线档允许门绿」→ 记口径混淆红。终态档（P4 施工出口）另要求 `n = 0` 且 exit 0 |
 
 ### TC-010 负例｜rule 模型 `field` 拼错 → `INPUT_CONTRACT_UNRESOLVED:<point>`
 
