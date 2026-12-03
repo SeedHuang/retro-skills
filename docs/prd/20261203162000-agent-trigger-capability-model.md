@@ -1,6 +1,7 @@
 # 触发短语与能力权限模型（PRD）
 
 > 状态：**待评审**。本文只定义问题、模型与方案，不改代码；落地需另立 plan 与 spec。
+> 签字：§11 第 6、7 条已于 2026-12-03 签字，正文相应段落已同步；第 1–5 条待签。
 > 范围：`data/docgen/models/agents/` 的模型数据、`src/docgen/models/agents/` 的渲染与校验、`output/agents/*.md` 的产物。
 > 来源：2026-12-03 关于 `_shared.json` `triggerPhrases` 与 `reviewer-audit.md` 两处触发句的讨论。
 
@@ -80,26 +81,31 @@
 `seat.triggers[]` 的条目统一为：
 
 ```json
-{ "id": "process-check", "kind": "occasion", "text": "过程标准核对" }
+{ "id": "process-check", "kind": "occasion" }
 ```
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
-| `id` | 是 | 判定只认它（`trigger:id`） |
+| `id` | 是 | 判定只认它（`trigger:id`），同时是共享词表的键 |
 | `kind` | 是 | `dispatch` / `need` / `occasion` / `moment` |
-| `text` | 否 | 席位专属短标签；**渲染已支持**，四个算子均先读 `x.text`（`operators.ts:999/1036/1055/1070`） |
-| `objects` / `perspective` | 否 | dispatch 已有结构化客体与视角（`reviewer-qa/index.json:11-18`） |
+| `objects` | 否 | dispatch 的结构化客体（`reviewer-qa/index.json:11-18`） |
 | `keywords` | 否 | 召回词（后续项，需引擎支持） |
 
-约束：`text` 只能是**短标签**，不得含 `，` / `或` / `、` 串联的多动作，不得含方式/程度。
+约束：
+
+- **条件词只来自共享表**：`_shared.json` 的 `triggerPhrases[id]`，单席也登记；不设 `triggers[].text`（§11 第 6 条已签字）。
+- 词只能是小标签，不得含 `，` / `或` / `、` 串联的多动作，不得含方式/程度。
+- 维度不挂触发器，挂席：`seat.dimension`（§6.10）。
 
 ### 6.2 共享词表规则
 
-- 引用 ≥ 2 席 → 放 `_shared.json` 的共享表；
-- 引用 = 1 席 → 内联到该席 `triggers[].text`，共享表不留；
-- 长句/多动作/含方式 → **任何位置都不放**，拆回 `duty.action` / `checklist`。
+- **所有条件词一律登记 `_shared.json` 的 `triggerPhrases`**，引用几席都登记（单席也登记）；
+- 不再按「引用 ≥ 2 才进共享表」分流，也不内联到 `triggers[].text`；
+- 长句/多动作/含方式 → **任何位置都不放**，拆回 `capabilities[]` / `checklist`。
 
-现状：7 条全部单席，应收敛为「共享表清空 + 7 条内联」。
+理由：词表是「条件词字典」，不是「复用池」。只有一份词源，同义不同词（`过程标准核对` vs `核对评审过程`）才有唯一的登记处可比对。原 `TRIGGER_SHARED_SINGLE_USE` 从红降为 warning（§7）。
+
+现状：7 条全部单席，按新规则**留在共享表**，不迁出。
 
 ### 6.3 触发侧唯一出口
 
@@ -152,7 +158,7 @@ YAML frontmatter **不支持文件引用**：frontmatter 仅有 `name/descriptio
 
 | 表 | 唯一源 | 内容 |
 |---|---|---|
-| `seat.triggers[]` | 情况 | `id` / `kind` / `text` |
+| `seat.triggers[]` | 情况 | `id` / `kind` / `objects` |
 | `seat.capabilities[]` | 动作 | `conditions[]` / `for[]` / `manner` / `verb` / `object` / `degree` |
 
 `capability.conditions[]` 指向 `triggers[].id`，多对多：一个条件可挂多条能力，一条能力可挂多个条件。所以**不能把动作嵌进 trigger**，否则同一动作在多条件下要抄多份。
@@ -161,7 +167,7 @@ YAML frontmatter **不支持文件引用**：frontmatter 仅有 `name/descriptio
 
 | 转化 | 时机 | 输入 → 输出 | 落点 |
 |---|---|---|---|
-| T1 迁移 | 一次性（P0/P1） | 旧 `triggerPhrases` + `duty.action` → `triggers[].text` + `capabilities[]` | 迁移脚本 / 手工改模型 |
+| T1 迁移 | 一次性（P0/P1） | 旧 `triggerPhrases` + `duty.action` → `capabilities[]`（条件词留在共享表） | 迁移脚本 / 手工改模型 |
 | T2 渲染 | 每次 `generate` | 模型 → 产物文本 | `expandModel` → `renderModelFrom` → `descriptionOf` / 新 `capabilityList` 算子 |
 | T3 校验 | 每次 `check` / `gate` | 模型 → findings | `check-doc-nodes` / `check-model-values` / 新增门 |
 
@@ -173,8 +179,8 @@ for cap of seat.capabilities ?? []:
   conds = cap.conditions.map(id => triggers[id] ?? DANGLING(id))
   // 外键解析失败 → CAPABILITY_CONDITION_DANGLING，不静默跳过
 
-// 触发侧：只由 triggers 派生，不读 capabilities
-description = join(uniq(triggers.map(t => t.text)), '、')
+// 触发侧：只由 triggers 派生（标签查共享表），不读 capabilities
+description = join(uniq(triggers.map(t => label(t.id))), '、')
 
 // 执行侧：只由 capabilities 派生，不读 triggers.text
 capText = capabilities.map(renderCapability).join('；')
@@ -216,25 +222,25 @@ speaker/index.json: triggers = [{ "id": "speaker-round", "kind": "dispatch" }]
 新：
 
 ```
-speaker/index.json: triggers = [{ "id": "speaker-round", "kind": "dispatch", "text": "一轮议会评审" }]
+_shared.json:      "speaker-round": "一轮议会评审"          // 条件词留在共享表
+speaker/index.json: triggers = [{ "id": "speaker-round", "kind": "dispatch" }]
                     capabilities = []        // 动作是有序程序，留在 checklist
 ```
 
-### 6.8 三源合并方案（共享表 / `triggers[].text` / `capabilities` 词）
+### 6.8 两源合并方案（共享表 / `capabilities` 词）
 
-#### 6.8.1 三个源与优先级
+#### 6.8.1 两个源与顺序
 
-| 源 | 取什么 | 遍历顺序 | 优先级 |
-|---|---|---|---|
-| S1 `_shared.json` 共享表 | `triggerPhrases[id]` | 按 `seat.triggers` 顺序 | 兜底：仅当该 trigger 无 `text` |
-| S2 `seat.triggers[].text` | 席位条件词 | 按 `seat.triggers` 顺序 | 高于 S1（内联优先） |
-| S3 `seat.capabilities[]` | `for[]` + `object` | 按 `capabilities` 顺序，`for` 在前、`object` 在后 | 动作召回词，追加在条件词之后 |
+| 源 | 取什么 | 遍历顺序 |
+|---|---|---|
+| S1 `_shared.json` 共享表 | `triggerPhrases[id]` | 按 `seat.triggers` 顺序 |
+| S2 `seat.capabilities[]` | `for[]` + `object` | 按 `capabilities` 顺序，`for` 在前、`object` 在后 |
 
 硬规则：
 
 - 条件词在前、动作词在后；
 - 同一个词只保留**首次出现**；
-- 同 id 的标签在 S1/S2 只允许一处（两处即红），渲染时若仍两处则取 S2。
+- 条件词只有 S1 一个源（`triggers[].text` 已取消），不存在两处争同一 id。
 
 #### 6.8.2 合并伪代码
 
@@ -255,9 +261,9 @@ triggerWords(seat, shared):
     seen[k] = true
     words.push(trim(w))
 
-  // 1) 条件词：按 seat.triggers 顺序
+  // 1) 条件词：按 seat.triggers 顺序，只查共享表
   for t in seat.triggers (按数组顺序):
-    label = t.text ?? shared.triggerPhrases[t.id]
+    label = shared.triggerPhrases[t.id]
     if label == "":
       findings.push(TRIGGER_LABEL_MISSING: t.id)
       continue
@@ -278,27 +284,27 @@ description = triggerWords(...).words.join('、')
 1. **输出确定**：条件词按 `triggers` 顺序、动作词按 `capabilities` 顺序，同一模型每次生成字节一致。
 2. **展示去重**：`seen` 只保证「不重复显示」，不代表数据层允许重复。
 3. **数据层重复另判**：`TRIGGER_WORD_DUP` 在数据层报红，不因展示去重而放过。
-4. **三源全空**：返回空数组，`description` 不渲染该行，同时报 `TRIGGER_LABEL_MISSING`（每个缺标签的 trigger 一条）。
+4. **两源全空**：返回空数组，`description` 不渲染该行，同时报 `TRIGGER_LABEL_MISSING`（每个缺标签的 trigger 一条）。
 5. **不截断**：词多时不静默丢弃；长度超阈值另由门告警（不删词）。
 
 #### 6.8.4 输出示例
 
 reviewer-audit：
 
-- S2（3 个 triggers）：`过程标准核对`、`轮际对账`、`交付审计`
-- S3（capabilities 的 `for`/`object`）：`评审过程`、`交付物`
+- S1（3 个 triggers）：`过程标准核对`、`轮际对账`、`交付审计`
+- S2（capabilities 的 `for`/`object`）：`评审过程`、`交付物`
 - 合并结果：`过程标准核对、轮际对账、交付审计、评审过程、交付物`
 
 speaker：
 
-- S2：`一轮议会评审`
-- S3：空
+- S1：`一轮议会评审`
+- S2：空
 - 合并结果：`一轮议会评审`
 
 #### 6.8.5 归一化的边界
 
 - 只做 `trim` + 空白压缩；不做同义词、简繁、大小写归并（`PRD` 这类缩写保持原样）。
-- 「同义不同词」（如 `过程标准核对` vs `核对评审过程`）机器判不了，不假装能兜住：靠评审，或约定「条件词必须取自共享表」。列入 §11 未决。
+- 「同义不同词」（如 `过程标准核对` vs `核对评审过程`）机器判不了，不假装能兜住：靠「条件词必须取自共享表」这条硬约束（§11 第 6 条已签字）把候选收在一处，再由评审裁决。
 
 ### 6.9 TypeScript 类型与运行期校验
 
@@ -310,9 +316,7 @@ export type TriggerKind = 'dispatch' | 'need' | 'occasion' | 'moment'
 export interface Trigger {
   id: string
   kind: TriggerKind
-  text?: string
   objects?: string[]
-  perspective?: string
   keywords?: string[]
 }
 
@@ -330,6 +334,9 @@ export interface Capability {
 }
 
 export interface CapabilitySet {
+  /** 席的维度（§6.10）：键指向 `shared.dimensions`；一席多维度时用 `dimensions` */
+  dimension?: string
+  dimensions?: string[]
   triggers: Trigger[]
   capabilities?: Capability[]
 }
@@ -435,12 +442,12 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 |---|---|
 | `DESCRIPTION_SINGLE_SOURCE` | `duty.trigger.from` 不在白名单，或存在自定义触发文案 → 红 |
 | `DESCRIPTION_DERIVED` | `seat.description` 非节点树 / 含裸字符串 → 红 |
-| `TRIGGER_LABEL_ENUM` | `triggers[].text` 或共享标签含 `，`/`或`/`、` 串多动作，或复述 `checklist.category` → 红 |
-| `TRIGGER_SHARED_SINGLE_USE` | 共享表条目引用席数 < 2 → 红 |
-| `TRIGGER_LABEL_MISSING` | trigger 既无 `text`，共享表也无该 id → 红 |
+| `TRIGGER_LABEL_ENUM` | 共享表标签含 `，`/`或`/`、` 串多动作，或复述 `checklist.category` → 红 |
+| `TRIGGER_SHARED_SINGLE_USE` | 共享表条目引用席数 < 2 → **warning**（词表是字典，不是复用池） |
+| `TRIGGER_LABEL_MISSING` | trigger 的 id 在共享表无登记 → 红 |
 | `DIMENSION_TAUTOLOGY` | `dimension` 归一化后等于 `seat.display`，或包含 `seat.display` → 红 |
-| `DIMENSION_MISSING` | 席有 `triggers` 却未声明 `dimension` → 红 |
-| `TRIGGER_LABEL_DUP` | 同 id 在共享表与 `triggers[].text` 两处定义 → 红 |
+| `DIMENSION_MISSING` | `seat.description` 引用 `seat.dimension`（`dispatchReview`）但席未声明 → 红 |
+| `DIMENSION_UNREGISTERED` | `seat.dimension` 不在 `shared.dimensions` → 红 |
 | `TRIGGER_WORD_DUP` | 同一词（normalize 后）跨条件词/动作召回词出现 → 红 |
 | `ALLOW_FORBID_CONFLICT` | `allow ∩ forbid ≠ ∅` → 红 |
 | `FORBID_NEVER_CLOSURE` | `forbid` 与带 `action` 的 `never` 不双向闭合 → 红 |
@@ -453,18 +460,19 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 
 | 片 | 动作 | 产物影响 |
 |---|---|---|
-| P0 | 7 条标签从共享表搬到各席 `triggers[].text`，共享表清空 | **零 diff**（渲染先读 `x.text`，文本不变） |
+| P0 | 词源统一：7 条标签留在共享表；取消 `triggers[].text` 分支（四个算子不再读 `x.text`），`TRIGGER_SHARED_SINGLE_USE` 降 warning | **零 diff**（现无席使用 `text`，文本不变） |
 | P1 | 改写两条长句：`speaker-round` → `一轮议会评审`；`testcase-design` → `测试设计`；动作回 `duty.action` | speaker / senior-sdet 产物变，需 hash 与 `_baseline` 更新 |
 | P2 | 引入 `capabilities[]` + `manner`/`degree` 外键 | 引擎改动，需补算子与夹具 |
 | P3 | 权限闭合（`action` 外键 + 两条门） | 数据补外键，产物不变 |
-| P4 | 召回词派生（从 `checklist.category` 生成 `keywords`） | 引擎改动，可后置 |
+| P4 | 维度改名：`triggers[].perspective` → `seat.dimension`、`perspectives` → `dimensions`、词去「视角」后缀、补 `DIMENSION_TAUTOLOGY` / `DIMENSION_MISSING` / `DIMENSION_UNREGISTERED` | 11 席文案变，需 hash 与 `_baseline` 更新 |
+| P5 | 召回词派生（从 `checklist.category` 生成 `keywords`） | 引擎改动，可后置 |
 
-每片验收：`npm run typecheck`、`npm run check`、19 份产物 hash 比对（P0 零 diff；P1 只变两席）。
+每片验收：`npm run typecheck`、`npm run check`、19 份产物 hash 比对（P0 零 diff；P1 只变两席；P4 变 11 席评审句）。
 
 ## 9 产物与基线影响
 
 - P0 不产生 hash 变化；`_baseline.json` 不含短语文本（`speaker/_baseline.json:10-18` 仅快照 `triggers` 的 `id`/`kind`），故 P0 不需 `baseline:update`。
-- P1/P2 会改产物：需更新 `docs/reports/baseline/output-hash.txt` 对应行，并在 gate-record 记基线变更。
+- P1/P2/P4 会改产物：需更新 `docs/reports/baseline/output-hash.txt` 对应行，并在 gate-record 记基线变更。
 - 回滚按片：每片一条 commit，`git revert` 即回。
 
 ## 10 风险
@@ -478,7 +486,7 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 
 ## 11 待决与建议（待签字）
 
-> 以下为建议方案；签字前正文 §6.1 / §6.2 仍按现写法，签字后一次性同步。
+> 签字状态：**第 6、7 条已签字（2026-12-03），§6.1 / §6.2 / §6.8 / §6.9 / §7 / §8 已按签字同步**；第 1–5 条待签，正文暂按现写法。
 
 | # | 问题 | 建议 | 理由 | 需同步 |
 |---|---|---|---|---|
@@ -490,7 +498,7 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 | 6 | 同义不同词怎么防 | **条件词统一登记 `triggerPhrases`（单席也登记），取消 `triggers[].text`**；`TRIGGER_SHARED_SINGLE_USE` 从红降为 warning | 词表应是「条件词字典」而非「共享才放」；只有一份词源，同义漂移才可控 | §6.1、§6.2、§6.8，需较大修订 |
 | 7 | `perspective` 命名与归属 | **`perspective` → `seat.dimension`，`perspectives` → `dimensions`，值去「视角」后缀；`dimension` 必须是维度、不得等于角色；加 `DIMENSION_TAUTOLOGY` / `DIMENSION_MISSING`** | 「AI 从 AI 工程维度」是同义反复；「视角」与 `perspective` 都歧义 | §6.10、§7；11 席产物文案全变 |
 
-第 6、7 条会推翻/重命名现有写法：第 6 条把 §6.2 的「引用 ≥ 2 才进共享表、否则内联」改为「所有条件词都在共享表」；第 7 条把 `perspective` 改名 `dimension`，并把维度值从「角色+视角」改成维度词。合并算法随之简化为：
+第 6、7 条已落地到正文：第 6 条把 §6.2 的「引用 ≥ 2 才进共享表、否则内联」改为「所有条件词都在共享表」，删掉 `triggers[].text`；第 7 条把 `perspective` 改名 `dimension` 并上移到席级，维度值从「角色+视角」改成维度词。合并算法据此简化为：
 
 ```
 条件词 = 查表(triggers[].id)      // 只从共享表取
@@ -498,7 +506,7 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 description = uniq(条件词 + 动作词).join('、')
 ```
 
-签字顺序建议：先定 6/7（决定词源与命名），再定 1/3（决定字段），最后 2/4/5（决定替换节奏与边界）。
+签字顺序：6/7（词源与命名）已签；接着定 1/3（决定字段），最后 2/4/5（决定替换节奏与边界）。
 
 ## 12 证据索引
 
