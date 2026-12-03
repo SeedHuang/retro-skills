@@ -6,6 +6,13 @@
     "kind": "global"
   },
   "title": "编辑代码后必须真实验证且 import 不丢",
+  "inputSchema": {
+    "edited": "boolean",
+    "verifyCommand": "string",
+    "verifyOutput": "string",
+    "importTogether": "boolean",
+    "reread": "boolean"
+  },
   "when": {
     "field": "edited",
     "op": "eq",

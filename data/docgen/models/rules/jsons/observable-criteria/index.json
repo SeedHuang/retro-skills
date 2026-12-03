@@ -6,6 +6,9 @@
     "kind": "global"
   },
   "title": "判据正文不得留不可观察评价",
+  "inputSchema": {
+    "checkObservableExit": "number"
+  },
   "when": {
     "always": true
   },

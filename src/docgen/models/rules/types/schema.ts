@@ -4,10 +4,10 @@
 // 阶段 2b：逻辑组合（anyOf / allOf / oneOf / not）、18 算子、probe 判定动作、渲染常量表
 import { renderClause, validateClause, type Clause } from '../../shared/clause.ts'
 import { isProseValue } from '../../shared/prose.ts'
-import { RULE_OPS, type OpSpec } from '../../shared/operators.ts'
+import { RULE_OPS, type AcceptForm, type OpSpec } from '../../shared/operators.ts'
 
 // `sections`：P4 段节点树（只装 Markdown 呈现结构，不装判据；判据仍只许写在 when/assert）
-export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing', 'sections']
+export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing', 'sections', 'inputSchema']
 export const RULE_MIN_CHARS = 100
 export const RULE_MAX_CHARS = 700
 export const DEFINITION_MAX_CHARS = 100
@@ -107,6 +107,8 @@ interface Rule {
   residual?: Residual
   refs?: unknown[]
   landing?: Landing
+  /** 入参类型声明：字段名 → `AcceptForm`（形态词表单一来源 = shared/operators.ts）；只写形态，不写断言 */
+  inputSchema?: Record<string, AcceptForm>
 }
 
 /** probe 种类：必填键 + take 取值域（manual 无 take） */

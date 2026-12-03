@@ -133,10 +133,10 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 ### 7.1 rule 模型 `inputSchema`
 
 ```json
-"inputSchema": { "edited": "boolean", "verifyCommand": "string", "verifyOutput": "string[]" }
+"inputSchema": { "edited": "boolean", "verifyCommand": "string", "verifyOutput": "string" }
 ```
 
-- 只写 `AcceptForm`，不写 `nonEmpty` 等断言（`PRD:202`）。
+- 只写 `AcceptForm`，不写 `nonEmpty` 等断言（`PRD:202`）；形态取**实际收到值的类型**（`verifyOutput` 实测为字符串，与 `nonEmpty` 的 `accepts: 'string'` 一致）。
 - 前置：`inputSchema` 必须加入 `schema.ts:10` 允许键，否则 `schema.ts:481` 报 `UNKNOWN_KEY`。
 - testcase 的 `input` 声明源就是它（A-05）；testcase 自己再写一份即 §6.2 的 `duplicate-schema`。
 
@@ -149,9 +149,10 @@ node scripts/common/checks/check-type-boundary.mjs --baseline|--zero [--root <di
 | 批 | 内容 | 出口 |
 |---|---|---|
 | M0 | 四个脚本加 `--root` 注入，且 `operator-audit.main()` 支持注入算子表（TC-035 靠它） | 四个脚本能指向副本；`operator-audit` 能换算子表 |
-| M1 | `accepts` × 48 L1；`exitCodes.ts` 登记 9 码 | `check-input-contract` 可跑，`unresolved` 记基线 |
-| M2 | `ALLOWED_KEYS` + 5 个 rule 模型 `inputSchema` | rule `field` 全部解析 |
-| M3 | 两处运行时守卫 + try/catch | `INPUT_TYPE_MISMATCH` 夹具红转绿 |
+| M1 | `check-input-contract.mjs` + `findings.jsonl` 写方（`appendFindings` / `--run`） | 首行 `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved <n>` 可跑，记基线 |
+| M2 | `accepts` × 48 L1；`exitCodes.ts` 登记 9 码 | `accepts` 违规 0；九码各可解析为 exit 1 |
+| M3 | `ALLOWED_KEYS` + 5 个 rule 模型 `inputSchema` | rule `field` 29 处与 testcase 39 处全部解析（`unresolved 0`） |
+| M4 | 两处运行时守卫 + try/catch | `INPUT_TYPE_MISMATCH` 夹具红转绿 |
 
 ## 8 运行时守卫
 

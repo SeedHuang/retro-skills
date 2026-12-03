@@ -6,6 +6,10 @@
     "kind": "global"
   },
   "title": "项目统计数字必须附取数命令",
+  "inputSchema": {
+    "hasStatistic": "boolean",
+    "command": "string"
+  },
   "when": {
     "field": "hasStatistic",
     "op": "eq",

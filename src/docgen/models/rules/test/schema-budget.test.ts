@@ -81,6 +81,10 @@ test('顶层 definitions 不再允许（不重复建同领域模型）', () => {
   assert.ok(codes({ ...model(), definitions: [] }).includes('UNKNOWN_KEY'))
 })
 
+test('inputSchema 是已登记键（入参类型声明）', () => {
+  assert.ok(!codes({ ...model(), inputSchema: { a: 'string' } }).includes('UNKNOWN_KEY'))
+})
+
 test('术语文案由结构派生（scope 形态）', () => {
   const g = { term: '适用范围', kind: 'scope', accepts: ['仓库', '分支', '目录'], rejects: ['文件对象名', '命令或锚里的路径'] }
   assert.equal(renderGloss(g, 2), '写明仓库、分支或目录；文件对象名不算，命令或锚里的路径不算。')

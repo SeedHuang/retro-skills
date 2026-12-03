@@ -6,6 +6,10 @@
     "kind": "global"
   },
   "title": "Git 写操作必须用户当面点名",
+  "inputSchema": {
+    "command": "string",
+    "userNamed": "boolean"
+  },
   "when": {
     "field": "command",
     "op": "nonEmpty",

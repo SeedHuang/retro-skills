@@ -2,7 +2,7 @@
 
 > 状态：**执行中（第 11 版，方案① + 出句算子字段写死）**｜日期：2026-12-02｜开工：2026-12-03（B0 ✓ / S0 ✓）
 > 上游 spec：`docs/superpowers/specs/2026-12-02-operator-input-type-contract-design.md`｜testcase：`docs/superpowers/specs/2026-12-02-operator-input-type-contract-testcase.md`（51 条：正 14 / 负 25 / 边界 12）
-> 总原则：每步一批提交；产物零 diff（`output/` hash + 18 份 `_baseline.json`）；回滚粒度 = 一批；不通过不进下一步。
+> 总原则：每步一批提交；产物零 diff（`output/` hash + 23 份 `_baseline.json`：18 agent + 5 rule）；回滚粒度 = 一批；不通过不进下一步。
 > 前置裁决：U-1①/U-2①/U-4/U-5 已定；**U-3 已裁决 = 计入**（2026-12-03，见 §14 与 PRD Q-9）。
 > 复选框按批勾选；已完成批在条目下附实跑证据。
 
@@ -78,10 +78,13 @@ B0（基线载体）
 
 ## 6 M3 —— `inputSchema`（5 个 rule 模型）
 
-- [ ] `schema.ts:10` 允许键加 `inputSchema`（否则 `schema.ts:481` 报 `UNKNOWN_KEY`）
-- [ ] 5 个模型：`observable-criteria`、`no-unverified-number`、`no-git-write`、`import-guard`、`evidence-before-conclusion`
-- 完成判据：rule `field` 29 处全解析；testcase 54 处可解析
-- 验证：`check-input-contract` → `unresolved 0`（或记录基线）
+- [x] `schema.ts:10` 允许键加 `inputSchema`（否则 `schema.ts:481` 报 `UNKNOWN_KEY`）
+- [x] 5 个模型：`observable-criteria`、`no-unverified-number`、`no-git-write`、`import-guard`、`evidence-before-conclusion`
+- 实跑（2026-12-03）：`node scripts/common/checks/check-input-contract.mjs` → `input-contract rule 29 / agent 254 / testcase 39 / points 322 / unresolved 0`（rule 29 处、testcase 39 处全部解析，分母 322 不变）；`npm run check` 全部通过；`npm run typecheck` 通过；`output/` hash diff 0。
+- 声明口径（用户 2026-12-03 裁决「按实际 v 类型」）：`import-guard.verifyOutput` 实测为字符串（testcase 传 `"Found 0 errors"`，算子 `nonEmpty` 的 `accepts: 'string'`），故声明 `string`；spec §7.1 示例同步由 `string[]` 改为 `string`。
+- 基线例外（需留痕）：5 份 rule `_baseline.json` 变更（`rule` 字段 = 模型文件 sha256，加 `inputSchema` 必变），agent 18 份零 diff。
+- 完成判据：rule `field` 29 处全解析；testcase 39 处可解析
+- 验证：`check-input-contract` → `unresolved 0`；单测 `schema-budget.test.ts`（`inputSchema` 是已登记键）、`check-input-contract.test.mjs`（主干 `unresolved === 0`）
 - 风险：把 `nonEmpty` 等断言写进 schema → 复核词表
 - 回滚：整批回退
 
@@ -192,6 +195,6 @@ B0（基线载体）
 | 检查 | 命令 | 频次 |
 |---|---|---|
 | 产物零 diff | `Compare-Object (Get-Content docs/reports/baseline/output-hash.txt) (当前快照)`，快照排除 `output/registry/**` | 每批 |
-| 18 份基线未漂 | `git diff --stat -- '**/_baseline.json'` | 每批 |
+| 23 份基线未漂 | `git diff --stat -- '**/_baseline.json'`（允许本批声明的 rule 5 份，需在条目内留痕） | 每批 |
 | 全量门 | `npm run check` | 每批（S1 例外） |
 | 命名 | `npm run doc:name` | 文档批 |
