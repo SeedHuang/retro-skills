@@ -364,16 +364,16 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 | `src/docgen/models/agents/types/base.ts` | `VALUE_CHECKS` 增加 `Capability` / `MannerSpec` / `DegreeSpec` |
 | `src/docgen/models/agents/render/sections.ts` | 用 `triggerWords()` 出触发句，替换手拼 |
 
-### 6.10 lens（角度）命名与归属
+### 6.10 dimension（维度）命名与归属
 
 #### 6.10.1 背景：`perspectives` 表混了两类词
 
-`_shared.json:1511-1521` 的 11 条，把「主体」和「角度」混在同一层：
+`_shared.json:1511-1521` 的 11 条，把「主体」和「维度」混在同一层：
 
-| 类型 | 例子 | 代入「<席> 从 <X> 角度」 |
+| 类型 | 例子 | 代入「<席> 从 <X> 维度」 |
 |---|---|---|
-| 真角度 | `cost-benefit` → 成本与收益 | 「精算 从 成本与收益 角度」通顺 |
-| 角色复述 | `ai-engineering` → AI 工程 | 「AI 从 AI 工程 角度」同义反复 |
+| 真维度 | `cost-benefit` → 成本与收益 | 「精算 从 成本与收益 维度」通顺 |
+| 角色复述 | `ai-engineering` → AI 工程 | 「AI 从 AI 工程 维度」同义反复 |
 | 角色复述 | `product` / `interaction` / `ui` / `frontend` / `backend` / `reader` / `qa` / `ops` | 同上，基本是角色名换说法 |
 
 另有术语问题：「视角」同时能指「谁在看」和「看什么」。英文 `perspective` 同样有这个歧义。
@@ -383,28 +383,28 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 | 中文 | 英文 | 指什么 | 是否作字段名 |
 |---|---|---|---|
 | 主体 | subject / seat | 谁在看（精算师） | 是（`seat`） |
-| 角度 | lens | 看什么维度（成本与收益） | 是（`lens`） |
-| 视角 | perspective | 主体 × 角度的结果 | **否**，仅自然语言描述 |
+| 维度 | dimension | 看什么方面（成本与收益） | 是（`dimension`） |
+| 视角 | perspective | 主体 × 维度的结果 | **否**，仅自然语言描述 |
 
 #### 6.10.3 解法原因
 
-1. 视角是「主体 × 角度」的结果，不是配置项；拿它作字段名，会把「谁在看」和「看什么」混为一谈。
-2. 角度必须是**维度**，不能是角色复述；否则句子空洞，且无法机判是否合格。
-3. 当前 11 个角度与 11 个席 1:1、无跨席复用，共享表只是角色名的第二份写法 → 应收敛。
+1. 视角是「主体 × 维度」的结果，不是配置项；拿它作字段名，会把「谁在看」和「看什么」混为一谈。
+2. 维度必须是具体分析面向，不能是角色复述；否则句子空洞，且无法机判是否合格。
+3. 当前 11 个维度与 11 个席 1:1、无跨席复用，共享表只是角色名的第二份写法 → 应收敛。
 
 #### 6.10.4 技术方案
 
 | 项 | 现状 | 目标 |
 |---|---|---|
-| 字段 | `triggers[].perspective` | `seat.lens`（预留 `seat.lenses: string[]` 支持一席多角度） |
-| 词表 | `perspectives` | `lenses`，值去掉「视角」后缀 |
-| 渲染 | `做<X>视角评审` | `做<lens>评审`（`dispatchReview` 模板） |
-| 归属 | 挂在触发器上 | 挂在席上（角度属于主体） |
-| 判据路径 | `judgedBy: ['trigger:perspective']` | `judgedBy: ['seat:lens']` |
+| 字段 | `triggers[].perspective` | `seat.dimension`（预留 `seat.dimensions: string[]` 支持一席多维度） |
+| 词表 | `perspectives` | `dimensions`，值去掉「视角」后缀 |
+| 渲染 | `做<X>视角评审` | `做<dimension>评审`（`dispatchReview` 模板） |
+| 归属 | 挂在触发器上 | 挂在席上（维度属于主体） |
+| 判据路径 | `judgedBy: ['trigger:perspective']` | `judgedBy: ['seat:dimension']` |
 
-建议的角度词（维度型，非角色复述）：
+建议的维度词（维度型，非角色复述）：
 
-| 席 | 建议 lens |
+| 席 | 建议 dimension |
 |---|---|
 | 精算 reviewer-actuary | 成本与收益 |
 | 安全 reviewer-security | 安全风险 |
@@ -420,8 +420,8 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 
 #### 6.10.5 判例（一正一反）
 
-- 正例：精算席 `display: "精算"` + `lens: "cost-benefit"` → 「精算 从 成本与收益 角度」通顺，过。
-- 反例：AI 席 `display: "AI"` + `lens: "ai-engineering"` → 「AI 从 AI 工程 角度」同义反复，`LENS_TAUTOLOGY` 红。
+- 正例：精算席 `display: "精算"` + `dimension: "cost-benefit"` → 「精算 从 成本与收益 维度」通顺，过。
+- 反例：AI 席 `display: "AI"` + `dimension: "ai-engineering"` → 「AI 从 AI 工程 维度」同义反复，`DIMENSION_TAUTOLOGY` 红。
 
 #### 6.10.6 影响
 
@@ -438,8 +438,8 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 | `TRIGGER_LABEL_ENUM` | `triggers[].text` 或共享标签含 `，`/`或`/`、` 串多动作，或复述 `checklist.category` → 红 |
 | `TRIGGER_SHARED_SINGLE_USE` | 共享表条目引用席数 < 2 → 红 |
 | `TRIGGER_LABEL_MISSING` | trigger 既无 `text`，共享表也无该 id → 红 |
-| `LENS_TAUTOLOGY` | `lens` 归一化后等于 `seat.display`，或包含 `seat.display` → 红 |
-| `LENS_MISSING` | 席有 `triggers` 却未声明 `lens` → 红 |
+| `DIMENSION_TAUTOLOGY` | `dimension` 归一化后等于 `seat.display`，或包含 `seat.display` → 红 |
+| `DIMENSION_MISSING` | 席有 `triggers` 却未声明 `dimension` → 红 |
 | `TRIGGER_LABEL_DUP` | 同 id 在共享表与 `triggers[].text` 两处定义 → 红 |
 | `TRIGGER_WORD_DUP` | 同一词（normalize 后）跨条件词/动作召回词出现 → 红 |
 | `ALLOW_FORBID_CONFLICT` | `allow ∩ forbid ≠ ∅` → 红 |
@@ -488,9 +488,9 @@ export function checkCapabilities(seat: CapabilitySet): string[]
 | 4 | 是否禁 `sections.duty` 自定义触发文案 | **禁止**：`sections.duty` 只允许排版，不得产触发文案 | 保证 `descriptionOf` 唯一出口 | §6.3；门 `DESCRIPTION_SINGLE_SOURCE` |
 | 5 | `capabilities` 与 `checklist` 边界 | 判据 = **有序/逐步判定 → `checklist`；离散可穷举 → `capabilities`**；同一动作只许一处 | speaker 点名/收卡/判结束（有序）留清单；senior-sdet 写用例/出题/找边界（离散）进能力表 | §6.7.5；门 `CAPABILITY_CHECKLIST_DUP` |
 | 6 | 同义不同词怎么防 | **条件词统一登记 `triggerPhrases`（单席也登记），取消 `triggers[].text`**；`TRIGGER_SHARED_SINGLE_USE` 从红降为 warning | 词表应是「条件词字典」而非「共享才放」；只有一份词源，同义漂移才可控 | §6.1、§6.2、§6.8，需较大修订 |
-| 7 | `perspective` 命名与归属 | **`perspective` → `seat.lens`，`perspectives` → `lenses`，值去「视角」后缀；`lens` 必须是维度、不得等于角色；加 `LENS_TAUTOLOGY` / `LENS_MISSING`** | 「AI 从 AI 工程角度」是同义反复；「视角」与 `perspective` 都歧义 | §6.10、§7；11 席产物文案全变 |
+| 7 | `perspective` 命名与归属 | **`perspective` → `seat.dimension`，`perspectives` → `dimensions`，值去「视角」后缀；`dimension` 必须是维度、不得等于角色；加 `DIMENSION_TAUTOLOGY` / `DIMENSION_MISSING`** | 「AI 从 AI 工程维度」是同义反复；「视角」与 `perspective` 都歧义 | §6.10、§7；11 席产物文案全变 |
 
-第 6、7 条会推翻/重命名现有写法：第 6 条把 §6.2 的「引用 ≥ 2 才进共享表、否则内联」改为「所有条件词都在共享表」；第 7 条把 `perspective` 改名 `lens`，并把角度值从「角色+视角」改成维度词。合并算法随之简化为：
+第 6、7 条会推翻/重命名现有写法：第 6 条把 §6.2 的「引用 ≥ 2 才进共享表、否则内联」改为「所有条件词都在共享表」；第 7 条把 `perspective` 改名 `dimension`，并把维度值从「角色+视角」改成维度词。合并算法随之简化为：
 
 ```
 条件词 = 查表(triggers[].id)      // 只从共享表取
