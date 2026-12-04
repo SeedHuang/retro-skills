@@ -82,7 +82,8 @@ prose-scan ok（POLICY_PROSE=27 TEXT_PASSTHROUGH=279 TEXT_PASSTHROUGH_TREE=0 NO_
 
 | 判据 | 实测 |
 |---|---|
-| 产物哈希 | 本批只加 `scripts/` 与 `src/docgen/models/agents/verify/writes.ts`，不跑生成器；`git show --stat ab215448` 无 `data/`、`output/` 变更 |
+| 产物哈希 | 重生成前后 19 份全等：`tmp/hashes/t0-prose-scan-before.json` 与 `-after.json` 逐条 `Compare-Object` 空输出（`same files: 19`）；`git show --stat ab215448` 无 `data/`、`output/` 变更 |
+| 生成器 | `npm run agents:generate` 末行 `baseline 19/19`；`npm run rules:generate` 末行 `baseline 19/19`（零 diff 批不重签基线） |
 | `npm run typecheck` | 无输出（0 错误） |
 | `npm run check` | 末行 `check 全部通过`（`scripts-layout ok（166 个文件）`、`expressiveness ok`） |
 | `check-expressiveness` 合并入口 | `expressiveness ok（report）… POLICY_PROSE=27 TEXT_PASSTHROUGH=279 NO_CARRIER=23 DERIVABLE_FIELD=0`，与独立 CLI 四值逐一相等 |
