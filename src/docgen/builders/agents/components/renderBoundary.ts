@@ -75,7 +75,7 @@ export const SLOTS = ['SEAT', 'TIER', 'CAPABILITIES', 'ACTION_FORBID',
 // 结构性文本白名单（§3.4 纯度规则 3）：只登记**非清单类**成员；登记清单类成员本身即违规（不变量 6）
 // S-B §11.2.3：4 个策略符号名（指针句里出现的反引号项）不是定义层单点成员，必须登记；
 // 它们都不是清单类成员（组 ID / verb / 路径项），故不触发末尾的 `ALLOWED_LITERALS:` 自检。
-export const TEMPLATE_ALLOWED_LITERALS = new Set([
+const TEMPLATE_ALLOWED_LITERALS = new Set([
   '.gitignore',
   'DOCGEN_*',
   '检测限度',
@@ -271,7 +271,7 @@ export function assertTemplatePure(tpl: string = TPL): void {
 }
 
 // 原始渲染：保留三段标记（供 `boundaryParts` 切分）；对外输出一律走 `renderBoundary`
-export function renderRaw(seat: string, M: BoundaryModel | null = null): string {
+function renderRaw(seat: string, M: BoundaryModel | null = null): string {
   // 模板纯度**不在此校验**：唯一发射点是 `validatePolicy`（它已调 `assertTemplatePure`），
   // 否则本函数在 `patternRegistry` 导入期被调用，模板非法会先崩、CLI 发不出 `TemplateImpure` 码
   const values = slotValues(seat, M);

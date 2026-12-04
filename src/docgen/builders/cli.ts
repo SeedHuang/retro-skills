@@ -319,7 +319,7 @@ export function gateChecks() {
 
 // 只读子命令（spec §5）：先跑 validatePolicy（五码唯一发射点），再输出 dumpPolicy 的 JSON，**不写盘**。
 // 接受的旗标只有 `--dump`；`--write` / `--out` / `--apply` 与任何未知旗标一律 InvalidArgs（exit 2）。
-export function cmdPolicy() {
+function cmdPolicy() {
   validatePolicy();
   console.log(JSON.stringify(dumpPolicy(process.cwd()).json, null, 2));
   return 0;
@@ -390,7 +390,7 @@ export function cmdGate(args: GateArgs = {}) {
 }
 
 // `dump`（spec §5 `:117`）：合并后全量 JSON，**只 stdout**——不落盘、不进门禁、不调 writeAll（S4-TC-B07）
-export function cmdDump(args: DumpArgs) {
+function cmdDump(args: DumpArgs) {
   assertAgentName(args.name);
   if (!isSeat(args.name)) fail('MissingComponentData', { name: args.name, reason: '模型目录无此席' });
   console.log(JSON.stringify(modelWithShared(args.name), null, 2));
@@ -408,7 +408,7 @@ export function cmdCheckAgents() {
   return 0;
 }
 
-export function cmdBaselineWrite() {
+function cmdBaselineWrite() {
   // 原子写：`writeFileSync` 先截断后写入，并发读方（另一个进程的 gate）会在窗口里看到空文件 → 误报 BaselineDrift。
   // 实现单源 = atomicWrite.mjs。
   writeFileAtomic(baselinePath(), renderBaseline());
@@ -416,7 +416,7 @@ export function cmdBaselineWrite() {
   return 0;
 }
 
-export function cmdBaselineCheck() {
+function cmdBaselineCheck() {
   const p = baselinePath();
   if (!existsSync(p)) fail('DanglingBaselineEntry', { message: 'baseline.json 缺失', path: p });
   if (readFileSync(p, 'utf8') !== renderBaseline()) fail('BaselineDrift', { message: 'baseline.json 与清单不一致', path: p });
@@ -424,7 +424,7 @@ export function cmdBaselineCheck() {
   return 0;
 }
 
-export function cmdRuleBaseline(name: string | undefined, write: boolean) {
+function cmdRuleBaseline(name: string | undefined, write: boolean) {
   const ids = name ? [name] : listIds(ruleKind);
   if (write) {
     for (const id of ids) baselineWrite(ruleKind, id);
@@ -437,7 +437,7 @@ export function cmdRuleBaseline(name: string | undefined, write: boolean) {
   return 0;
 }
 
-export function assertAgentName(name: string) { if (!/^[a-z][a-z0-9-]{0,49}$/.test(name)) fail('InvalidName', { name }); }
+function assertAgentName(name: string) { if (!/^[a-z][a-z0-9-]{0,49}$/.test(name)) fail('InvalidName', { name }); }
 
 // ── diff 单点（spec §3.2 / §4 步 1）：给人看的差异与写盘判的字节必须同一套算法 ──
 // 行数口径（唯一）：按 `\n` 切分后的元素个数（以换行结尾的文件，末尾空串计入）。
@@ -481,7 +481,7 @@ export function formatDiff(name: string, oldText: string, newText: string) {
   return out;
 }
 
-export function cmdDiff(args: DiffArgs) {
+function cmdDiff(args: DiffArgs) {
   if (args.kind !== 'agent') {
     fail('UnsupportedKind', { kind: args.kind, sub: 'diff', message: `UnsupportedKind: sub=diff kind=${args.kind}（diff 只支持 --kind agent）` });
   }
