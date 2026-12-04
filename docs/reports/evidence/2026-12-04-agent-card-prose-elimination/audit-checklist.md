@@ -17,6 +17,14 @@ T0–T5 的中间读数属 B：终值是七码全 0，单批读数（如 `POLICY
 
 ## 1 签前机器门（7 条全 PASS 才可签字）
 
+一条命令跑完本节 + §2 的 A 类项：
+
+```powershell
+node docs/reports/evidence/2026-12-04-agent-card-prose-elimination/audit-check.mjs --full
+```
+
+逐项打 `[PASS]` / `[FAIL]` / `[SKIP]`，末行 `audit ok（n 项全过；SKIP m）`；任一 `FAIL` 退出 1，用法错 / `--root` 指错退出 2。`SKIP` 只出现在 `tmp/` 证据缺失时（对应 §3），不算通过。
+
 | # | 命令 | 期望输出（实测） |
 |---|---|---|
 | 1 | `node scripts/dev-workflow/checks/check-gate-record.mjs` | `tasks 15 rows 97 bad 0` 与 `gate-record ok（tasks 15；R1/R2/R3/R6/R9 + 上限全过）` |
