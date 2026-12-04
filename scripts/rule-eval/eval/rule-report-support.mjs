@@ -11,6 +11,18 @@ import { spawnSync } from 'node:child_process'
 import { locateConfig, assertReady, loadInputs, buildTables, renderReport, buildExecutionSection, buildUnderstandingSection, locateReviewData, extractJsonObject, semanticGate, performanceStats, batchSuspect, renderFactBlock, stabilityCount, perfScopeText, p99Note, factGate, overallStatus, answerTokenStats, replaySlimStats, roundMetaOf, roundDurationOf, independenceSummary, statusWithGates, segmentSpans, collectIndependence, roundGates, renderPerfRows, roundPeakOf } from './rule-report.mjs'
 import { migrateRule } from './rule-run.mjs'
 
+// 中断兜底清扫：本组夹具用 mkdtempSync(tmpdir(), 'rule-report-*' / 'rule-slim-*')，
+// 进程被中断（Ctrl+C / 超时）时走不到 finally，实测残留累积到 406 个目录 / 8 MB。
+// 这些目录名不带 pid、无法判活，故只按年龄清（两小时前的）：活跃夹具都是秒级，不会误删。
+const TMP_STALE_MS = 2 * 60 * 60 * 1000
+for (const ent of readdirSync(tmpdir(), { withFileTypes: true })) {
+  if (!/^rule-(report|slim)-/.test(ent.name)) continue
+  const p = join(tmpdir(), ent.name)
+  try {
+    if (Date.now() - statSync(p).mtimeMs > TMP_STALE_MS) rmSync(p, { recursive: true, force: true })
+  } catch { /* 并发用例可能刚删掉，忽略 */ }
+}
+
 export const TEMPLATE = readFileSync(fileURLToPath(new URL('../../../skills/rule-eval/assets/report-template.md', import.meta.url)), 'utf8')
 
 
