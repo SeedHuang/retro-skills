@@ -15,7 +15,7 @@ import { listSeats, renderSeatText, modelWithShared } from '../../models/agents/
 /** 带码错误：渲染异常可能带 code */
 export interface CodedError extends Error { code?: string }
 /** 判红条目 */
-export interface BadEntry { seat: string; why: string }
+interface BadEntry { seat: string; why: string }
 /** 三态取值项：本守卫只读 `id` 与 `label` */
 export interface VerdictView { id: string; label: string }
 /** 一次全席检查的结果 */

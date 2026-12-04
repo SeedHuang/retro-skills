@@ -16,24 +16,24 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { listSeats, expandModel, NON_PARL_SEATS } from '../../models/agents/source.ts'
 
-export const KIND_ORDER = ['dispatch', 'occasion', 'moment', 'need'] as const
+const KIND_ORDER = ['dispatch', 'occasion', 'moment', 'need'] as const
 const WHEN_HEAD = 12
 
 // ── 类型面：只描述本守卫读的模型面与输出形状（判据与文案一字不动）──
 /** 带码错误：模型读取异常可能带 code */
-export interface CodedError extends Error { code?: string }
+interface CodedError extends Error { code?: string }
 /** 触发条目：本守卫只读 `kind` */
-export type TriggerRead = { kind: string }[]
+type TriggerRead = { kind: string }[]
 /** 描述段：本守卫只读 `template` */
-export type DescriptionRead = { template?: string }
+type DescriptionRead = { template?: string }
 /** 判红条目 */
-export interface BadEntry { seat: string; kind: string; why: string }
+interface BadEntry { seat: string; kind: string; why: string }
 /** 模型视图：`expandModel` 的返回（`seat` 段按松散模型面取用，取用处按消费侧收窄） */
-export type ModelView = ReturnType<typeof expandModel>
+type ModelView = ReturnType<typeof expandModel>
 /** 逐席输出行 */
-export interface TriggerRow { seat: string; kinds: string; when: string }
+interface TriggerRow { seat: string; kinds: string; when: string }
 /** 一次全席检查的结果 */
-export interface TriggerResult { seats: string[]; counts: Record<string, number>; bad: BadEntry[]; rows: TriggerRow[] }
+interface TriggerResult { seats: string[]; counts: Record<string, number>; bad: BadEntry[]; rows: TriggerRow[] }
 
 /** 同席触发 kind 去重（保持声明顺序）；无触发 → [] */
 export function uniqKinds(triggers: TriggerRead | undefined): string[] {
@@ -55,7 +55,7 @@ export function formatKinds(counts: Record<string, number>): string {
 }
 
 /** 全席检查（不打印、不改退出码） */
-export function checkTriggerKind(): TriggerResult {
+function checkTriggerKind(): TriggerResult {
   const seats = listSeats()
   const counts: Record<string, number> = Object.fromEntries(KIND_ORDER.map((k) => [k, 0]))
   const bad: BadEntry[] = []
