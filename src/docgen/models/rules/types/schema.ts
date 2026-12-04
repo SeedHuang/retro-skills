@@ -13,16 +13,16 @@ import {
 const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing', 'sections', 'inputSchema']
 export const RULE_MIN_CHARS = 100
 export const RULE_MAX_CHARS = 700
-export const DEFINITION_MAX_CHARS = 100
-export const GLOSS_KINDS = ['exempt', 'report', 'scope', 'reportMethod', 'exemptState']
-export const GLOSS_KEYS_BY_KIND: Record<string, string[]> = {
+const DEFINITION_MAX_CHARS = 100
+const GLOSS_KINDS = ['exempt', 'report', 'scope', 'reportMethod', 'exemptState']
+const GLOSS_KEYS_BY_KIND: Record<string, string[]> = {
   exempt: ['term', 'kind', 'examples'],
   report: ['term', 'kind', 'parts', 'zeroCountsAsReport'],
   scope: ['term', 'kind', 'accepts', 'rejects'],
   reportMethod: ['term', 'kind', 'accepts', 'rejects'],
   exemptState: ['term', 'kind', 'state', 'wrongClaim'],
 }
-export const CRITERION_TYPES = ['持续适用', '条件触发', '模式门控']
+const CRITERION_TYPES = ['持续适用', '条件触发', '模式门控']
 
 // ---------- 类型面（只描述 rule json 的形状；判定与文案一字不动） ----------
 // 值来自 rule json，故节点的键按「可缺」声明；读处已由控制流 / 算子表白名单保证存在，
@@ -149,14 +149,14 @@ export const FACT_CLAIM_FIELDS = ['claimSubject']
 // 事实字段是字符串：只接受字符串类算子（数组算子/数值算子在这里无意义）
 const FACT_CLAIM_OPS = ['eq', 'nonEmpty', 'containsAny', 'notContains', 'startsWithAny', 'matches', 'notMatches']
 
-export const LOGIC_LABELS: Record<string, { head: string; sep?: string }> = {
+const LOGIC_LABELS: Record<string, { head: string; sep?: string }> = {
   anyOf: { head: '以下任一', sep: ' 或 ' },
   allOf: { head: '全部满足', sep: ' 且 ' },
   oneOf: { head: '恰好一个', sep: ' 或 ' },
   not: { head: '不得' },
 }
 
-export const PREDICATE: Record<string, (a: CondNode) => string> = {
+const PREDICATE: Record<string, (a: CondNode) => string> = {
   eq: (a) => (a.value === true ? '必须成立' : a.value === false ? '必须不成立' : `必须等于 ${JSON.stringify(a.value)}`),
   nonEmpty: () => '必须非空',
   empty: () => '必须为空',
@@ -182,7 +182,7 @@ export const PREDICATE: Record<string, (a: CondNode) => string> = {
         : '必须不在禁止清单内',
 }
 
-export const PROBE_TEXT: Record<string, (p: Probe) => string> = {
+const PROBE_TEXT: Record<string, (p: Probe) => string> = {
   'command:exit': (p) => `运行 \`${p.run}\`，取退出码`,
   'command:stdout': (p) => `运行 \`${p.run}\`，取输出首行`,
   'file:exists': (p) => `检查 \`${p.path}\` 是否存在`,
@@ -209,7 +209,7 @@ const comboTypeOf = (n: CondNode): ComboKey => comboKeysOf(n)[0]
 const isCombo = (n: CondNode): boolean => comboKeysOf(n).length > 0
 
 /** 判定上下文：只装运行时 finding（spec §8.2）；不传则不收集，`judge()` 出口不变 */
-export interface EvalCtx { findings: string[] }
+interface EvalCtx { findings: string[] }
 
 // 判定：唯一实现。when 不成立 = 不触发 = pass；when 成立则 assert 全部成立才 pass
 export function evalCond(c: CondNode | null | undefined, input: InputRecord, ctx?: EvalCtx): boolean {
@@ -638,7 +638,7 @@ export function checkTestcase(tc: Testcase, file: string, ruleIds: ReadonlySet<s
  * 门面：schema 判定 + testcase 校验，统一返回 Finding[]，不抛。
  * checkTestcase 产字符串，这里包成 {code:'Testcase'}；无 testcase 追加 MissingTestcase。
  */
-export function validate(rule: Rule, { testcase, ruleIds }: ValidateOptions = {}): Finding[] {
+function validate(rule: Rule, { testcase, ruleIds }: ValidateOptions = {}): Finding[] {
   const findings: Finding[] = []
   const name = rule?.id ?? 'rule'
   check(rule, name, findings)
@@ -652,7 +652,7 @@ export function validate(rule: Rule, { testcase, ruleIds }: ValidateOptions = {}
   return findings
 }
 
-export const RuleModel = {
+const RuleModel = {
   typeName: 'RuleModel',
   fields: ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'residual', 'refs', 'landing'],
   validate,
