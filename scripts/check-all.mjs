@@ -333,6 +333,19 @@ for (const rel of ['src/docgen/builders/agents/check-tristate-header.ts', 'src/d
   }
 }
 
+// ②.8 未使用导出（观察期：只打印，不判红；转正另开任务加 --strict）
+{
+  const scanner = join(root, 'scripts/common/checks/check-unused-exports.mjs')
+  const r = spawnSync(process.execPath, [scanner], { cwd: root, encoding: 'utf8' })
+  if (r.status !== 0) {
+    failed = true
+    console.error(`[未使用导出] 扫描器退出码 ${r.status}`)
+    if (r.stderr) console.error(r.stderr.trim())
+  } else {
+    for (const line of (r.stdout || '').split(/\r?\n/).filter(Boolean)) console.log(line)
+  }
+}
+
 // ③ 技能守卫（2026-11-09 迁公共 CLI）：`scs check skills`——仓内副本已删除（spec R13）
 const c = spawnSync('scs check skills --root . --manifest skilldependencies/manifest.json', { cwd: root, encoding: 'utf8', shell: true })
 console.log(c.stdout)

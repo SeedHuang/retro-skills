@@ -25,7 +25,7 @@ function argError(msg) {
 }
 
 export function parseArgs(argv) {
-  const o = parseFlags(argv, { '--root': 'root', '--baseline': 'baseline', '--out': 'out' }, argError, { bool: ['--strict'] })
+  const o = parseFlags(argv, { '--root': 'root', '--baseline': 'baseline', '--out': 'out', '--strict': 'strict' }, argError, { bool: ['--strict'] })
   return {
     root: resolve(o.root ?? REPO),
     baseline: resolve(o.baseline ?? DEFAULT_BASELINE),
