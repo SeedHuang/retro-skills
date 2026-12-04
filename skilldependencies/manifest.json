@@ -1,4 +1,4 @@
 {
   "schemaVersion": 1,
-  "skills": ["parliament", "parliament-ledger", "prd-to-specs", "dev-workflow", "dry-refactor-newadd", "rule-modeling", "rule-eval", "skill-inspector", "carrier-conventions", "assertion-quality", "plain-language", "docs-placement", "agent-modeling", "modeling-conventions", "spec-testcase-gate"]
+  "skills": ["parliament", "parliament-ledger", "prd-to-specs", "dev-workflow", "dry-refactor-newadd", "rule-modeling", "rule-eval", "skill-inspector", "carrier-conventions", "assertion-quality", "plain-language", "docs-placement", "agent-modeling", "modeling-conventions", "spec-testcase-gate", "writing-prd"]
 }

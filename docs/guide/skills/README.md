@@ -71,7 +71,7 @@ flowchart TB
 
 | 套系 | 成员 | 共同点 | 入口 / 主流程 |
 |---|---|---|---|
-| 流程主干 | `dev-workflow`、`parliament`、`prd-to-specs`、`spec-testcase-gate` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现 | `dev-workflow` 的五段主干；`prd-to-specs` 在其前做拆分；`spec-testcase-gate` 管 spec 送审前的配对 |
+| 流程主干 | `dev-workflow`、`parliament`、`prd-to-specs`、`spec-testcase-gate`、`writing-prd` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现 | `dev-workflow` 的五段主干；`writing-prd` 起草 PRD，`prd-to-specs` 在其后拆分；`spec-testcase-gate` 管 spec 送审前的配对 |
 | 规则 | `rule-modeling`、`rule-eval`、`modeling-conventions` | 规则需求文档 → 模型 → 正文；再对规则/agent 做能力评测 | `modeling-conventions` 给共用建模自查，`rule-modeling` 写，`rule-eval` 评 |
 | 载体写作底座 | `carrier-conventions`、`assertion-quality`、`plain-language`、`docs-placement` | 管文件/文字的「写对、说真、讲人话、放对位置」 | 无统一入口，按任务被其他技能引用 |
 | 质检 | `skill-inspector` | 体检技能形态，不自动触发 | 独立触发 |
@@ -98,6 +98,8 @@ flowchart TB
 | `rule-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/rule-modeling/SKILL.md:26` |
 | `agent-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/agent-modeling/SKILL.md:54` |
 | `rule-modeling` | `tools/docgen/models/rules/` | 调用模型渲染与校验，不复制实现 | `skills/rule-modeling/SKILL.md:29` |
+| `writing-prd` | `docs-placement` | 划界：目录与命名归 docs-placement | `skills/writing-prd/SKILL.md:54` |
+| `writing-prd` | `prd-to-specs` | 划界：拆分归 prd-to-specs | `skills/writing-prd/SKILL.md:55` |
 
 ### 被共同调用的底座
 
@@ -216,3 +218,9 @@ flowchart TB
 - **什么时候用**：写或修改 spec、把 spec 送议会、或让 spec 进入 plan 之前。
 - **做什么**：五条判据（文件存在 / 编写者独立 / 用例合格 / spec 外链 / 一起送审）+ 正反例、降级口径、例外与冲突裁决；读完须产出「五条判据已核清单」。
 - **不做什么**：写 spec 内容（走 `prd-to-specs`）；议会评审流程（走 `parliament`）；质量与交付审计（走 `dev-workflow`）。
+
+### 16. `writing-prd` — 按固定格式起草 PRD
+
+- **什么时候用**：需要新建一份 PRD（需求文档），或用户说「写 PRD」「起草 PRD」「生成固定格式 PRD」「把这个需求落成 PRD」。
+- **做什么**：按固定骨架建 `docs/prd/<YYYYMMDDHHmmss>-<英文短名>/index.md`；先填头部六栏与 §0 待裁表，再逐节填 §1 事实基线 至 §7 已裁结论与遗留，每节写完向用户确认；最后跑 `npm run doc:name` 与 `npm run check` 自检。
+- **不做什么**：不拆 spec（走 `prd-to-specs`）、不判文档目录（走 `docs-placement`）、不做议会评审（走 `parliament`）、不建段①签字账（走 `dev-workflow`）、不代签「已定稿」。
