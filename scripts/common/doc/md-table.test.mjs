@@ -53,3 +53,9 @@ test('CLI：stdout 输出；--out 写文件；坏输入 exit 2', () => {
     assert.equal(spawnSync(process.execPath, [CLI], { encoding: 'utf8' }).status, 2)
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+test('--json 缺值 → exit 2 且文案逐字保留', () => {
+  const r = spawnSync(process.execPath, [CLI, '--json', '--out', 'x'], { encoding: 'utf8' })
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /--json 缺值/)
+})

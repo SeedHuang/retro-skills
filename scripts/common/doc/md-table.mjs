@@ -10,20 +10,10 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { readJsonDoc } from '../lib/intake.mjs'
 import { renderTable } from '../lib/md-table.mjs'
+import { parseFlags } from '../lib/cli-args.mjs'
 import { fail, isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 function parseArgs(argv) {
-  const o = { json: null, out: null }
-  const valueOf = (i, flag) => {
-    const v = argv[i + 1]
-    if (v === undefined || v === '' || v.startsWith('--')) throw fail(2, `${flag} 缺值`)
-    return v
-  }
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (a === '--json') o.json = valueOf(i++, '--json')
-    else if (a === '--out') o.out = valueOf(i++, '--out')
-    else throw fail(2, `未知参数：${a}`)
-  }
+  const o = parseFlags(argv, { '--json': 'json', '--out': 'out' }, (msg) => fail(2, msg))
   if (!o.json) throw fail(2, '必须给 --json <文件>')
   return o
 }
