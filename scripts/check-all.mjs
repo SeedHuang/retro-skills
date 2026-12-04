@@ -37,6 +37,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 let failed = false
 
+// `--skip-tests`：L2 档用法（按影响面自检）——只跳 ② 测试段，其余段照跑。
+// 跳过时结尾打「部分通过」而不是「全部通过」，避免把「没跑」当成「通过」。
+const skipTests = process.argv.includes('--skip-tests')
+
 // 生成前置门（Task 12 / TC-053）：`output/` 不进 git（Q-1 = ignored），fresh clone 必须先生成。
 // 缺目录时不开跑其余检查——否则 ②⑤ 段会拿空目录给出误导性的通过/失败。
 {
@@ -175,7 +179,14 @@ if (budgetCfg) {
 // maxBuffer 要给足：下面要回读 "# tests N" 判定测试是否真跑，输出被截断会误报成「解析不出用例总数」
 const testEnv = { ...process.env, DOCGEN_CHECK_ACTIVE: '1' }
 for (const key of ['DOCGEN_TMP_ROOT', 'DOCGEN_RULES_DIR', 'DOCGEN_AGENTS_DIR', 'DOCGEN_BASELINE_PATH', 'DOCGEN_BUILD_DATA_DIR', 'DOCGEN_BUILD_OUT_DIR', 'DOCGEN_BUILD_RULES_DIR', 'DOCGEN_TEST_MODE', 'DOCGEN_NESTED', 'NODE_TEST_CONTEXT']) delete testEnv[key]
-const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', '**/*.test.mjs', '**/*.test.ts'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: testEnv })
+// 测试并发度：默认 16。实测 31 并发（Node 默认）峰值内存 5.4 GB、16 并发 3.0 GB，墙钟只差约 9%。
+// 30 多个测试进程同时各开 git/node 子进程会打满磁盘与内存（风扇狂转），不是免费的并行。
+// 用 CHECK_TEST_CONCURRENCY 覆盖；设 0 表示交回 Node 默认。
+const testConcurrency = process.env.CHECK_TEST_CONCURRENCY ?? '16'
+const concurrencyArgs = testConcurrency && testConcurrency !== '0' ? [`--test-concurrency=${testConcurrency}`] : []
+const t = skipTests
+  ? { stdout: '', status: 0, error: null }
+  : spawnSync(process.execPath, ['--test', ...concurrencyArgs, '--test-reporter=tap', '**/*.test.mjs', '**/*.test.ts'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: testEnv })
 // ② 段输出：默认只打失败块 + 汇总（全量 TAP 上千行会刷屏）；CHECK_VERBOSE=1 打全量。
 // 解析（# tests / skip / todo 守卫）仍读完整 t.stdout，与是否打印无关。
 const TAP_SUMMARY = /^\s*#\s*(tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\s+\d/
@@ -201,23 +212,27 @@ const printTestOutput = (stdout = '') => {
   }
   if (hasFail) console.log('[测试] 以上仅失败用例；全量输出设 CHECK_VERBOSE=1')
 }
-printTestOutput(t.stdout)
-if (t.error) {
-  failed = true
-  console.error('[测试] 进程启动失败：' + t.error.message)
+if (skipTests) {
+  console.log('[L2] 测试段已跳过（--skip-tests：本次未执行任何用例，不得据此认定测试通过）')
 } else {
-  if (t.status !== 0) {
+  printTestOutput(t.stdout)
+  if (t.error) {
     failed = true
-    if (t.stderr) console.error(t.stderr)
-  }
-  // 零匹配时 node --test 仍 exit 0（# tests 0），故必须回读用例总数，失能即失败
-  const testsLine = /^\s*#\s*tests\s+(\d+)\s*$/m.exec(t.stdout || '')
-  if (!testsLine) {
-    failed = true
-    console.error('[测试] 无法从 node --test 输出解析出用例总数（缺少 "# tests N" 行）')
-  } else if (Number(testsLine[1]) === 0) {
-    failed = true
-    console.error('[测试] 用例总数为 0，测试未实际执行（glob 零匹配？）')
+    console.error('[测试] 进程启动失败：' + t.error.message)
+  } else {
+    if (t.status !== 0) {
+      failed = true
+      if (t.stderr) console.error(t.stderr)
+    }
+    // 零匹配时 node --test 仍 exit 0（# tests 0），故必须回读用例总数，失能即失败
+    const testsLine = /^\s*#\s*tests\s+(\d+)\s*$/m.exec(t.stdout || '')
+    if (!testsLine) {
+      failed = true
+      console.error('[测试] 无法从 node --test 输出解析出用例总数（缺少 "# tests N" 行）')
+    } else if (Number(testsLine[1]) === 0) {
+      failed = true
+      console.error('[测试] 用例总数为 0，测试未实际执行（glob 零匹配？）')
+    }
   }
 }
 
@@ -245,7 +260,7 @@ if (!Number.isInteger(srcTestBaseline)) {
 
 // ② 段续：静默 skip / todo 守卫（R9）——只按用例名白名单核，不比较条数。
 // 解析形态定死为 TAP 内联指令（名字取第 1 捕获组、reason 丢弃）；不存在独立的 `# SKIP <名>` 行。
-if (!t.error && t.stdout) {
+if (!skipTests && !t.error && t.stdout) {
   const TAP_DIRECTIVE = /^\s*(?:not )?ok\s+\d+\s+-\s+(.*?)\s+#\s+(SKIP|TODO)\b/
   const parsed = { SKIP: [], TODO: [] }
   for (const line of t.stdout.split(/\r?\n/)) {
@@ -823,5 +838,5 @@ if (failed) {
   console.error('check 未通过')
   process.exitCode = 1          // 不要 process.exit(1)：管道/CI 下会截断 stdout，正好隐藏要报的 findings
 } else {
-  console.log('check 全部通过')
+  console.log(skipTests ? 'check 部分通过（测试段已跳过：本次未执行任何用例）' : 'check 全部通过')
 }

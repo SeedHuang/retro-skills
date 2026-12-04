@@ -1,0 +1,219 @@
+// check-impact.mjs —— L2 档自检：按「改动面」决定跑哪些检查，而不是每次都跑全量。
+// 用法：
+//   node scripts/common/tools/check-impact.mjs               # 用 git 改动推断（HEAD 对比 + 未跟踪文件）
+//   node scripts/common/tools/check-impact.mjs --files a b    # 显式指定改动文件
+//   node scripts/common/tools/check-impact.mjs --full         # 直接跑全量 npm run check
+//
+// 判据（宁可多跑，不可少跑）：
+//   ① 全局输入（package.json / tsconfig* / data/** / scripts/common/lib/** 等）→ 升级全量
+//   ② 无法归类的路径 → 升级全量
+//   ③ 改了 src/ 或 scripts/ 下的文件，却找不到任何测试依赖它 → 升级全量（疑似发现面缺口）
+//   ④ 其余：跑「非测试段」（check-all --skip-tests）+ 受影响的测试文件
+//
+// 受影响的判定（两条取并集，都只增不减）：
+//   A. 静态 import 闭包：测试文件（含其传递依赖）是否 import 了改动文件
+//   B. 源码文本命中：测试源码里是否出现改动文件的 basename（兜住「直接读仓内文件」的测试，
+//      本仓有大量此类用例，例如 readFileSync('scripts/check-all.mjs')）
+//
+// 退出码：任一段失败 → 1。本档通过不等于交付许可，交付仍以 `npm run check` 全量为准。
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { dirname, join, relative, resolve, sep } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { REPO } from '../lib/repo-root.mjs'
+
+const toPosix = (p) => String(p).split(sep).join('/')
+const relToRepo = (abs) => toPosix(relative(REPO, abs))
+
+const argv = process.argv.slice(2)
+const fullIdx = argv.indexOf('--full')
+const filesIdx = argv.indexOf('--files')
+const quick = argv.includes('--quick')
+const planOnly = argv.includes('--plan')
+const explicitFiles = filesIdx >= 0 ? argv.slice(filesIdx + 1).filter((a) => !a.startsWith('--')) : null
+
+// ── 改动文件 ────────────────────────────────────────────────────────────────
+const git = (args) => spawnSync('git', args, { cwd: REPO, encoding: 'utf8' })
+function changedFiles() {
+  if (explicitFiles && explicitFiles.length > 0) return explicitFiles.map(toPosix)
+  const diff = git(['diff', '--name-only', '--diff-filter=ACMR', 'HEAD'])
+  if (diff.error || diff.status !== 0) return null
+  const untracked = git(['ls-files', '--others', '--exclude-standard'])
+  if (untracked.error || untracked.status !== 0) return null
+  const all = `${diff.stdout}\n${untracked.stdout}`.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+  return [...new Set(all.map(toPosix))]
+}
+
+// ── 全局输入与可归类根 ──────────────────────────────────────────────────────
+const GLOBAL_FILES = new Set([
+  'package.json',
+  'package-lock.json',
+  'tsconfig.json',
+  'tsconfig.build.json',
+  '.dev-workflow.json',
+  'scripts/check-all.mjs',
+  'scripts/common/tools/check-impact.mjs',
+])
+const GLOBAL_PREFIXES = ['data/', 'scripts/common/lib/']
+const KNOWN_PREFIXES = ['skills/', 'src/', 'scripts/', 'docs/', 'skilldependencies/']
+
+function classify(file) {
+  if (GLOBAL_FILES.has(file)) return 'global'
+  if (GLOBAL_PREFIXES.some((p) => file.startsWith(p))) return 'global'
+  if (KNOWN_PREFIXES.some((p) => file.startsWith(p))) return 'scoped'
+  return 'unknown'
+}
+
+// ── 测试发现面与依赖闭包 ────────────────────────────────────────────────────
+const SKIP_DIRS = new Set(['node_modules', '.git', '.session', 'tmp', 'output', 'docs'])
+function walk(dir, out = []) {
+  let entries
+  try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return out }
+  for (const e of entries) {
+    if (SKIP_DIRS.has(e.name)) continue
+    const p = join(dir, e.name)
+    if (e.isDirectory()) walk(p, out)
+    else if (/\.test\.(mjs|ts)$/.test(e.name)) out.push(p)
+  }
+  return out
+}
+
+const readCache = new Map()
+const read = (p) => {
+  if (!readCache.has(p)) readCache.set(p, readFileSync(p, 'utf8'))
+  return readCache.get(p)
+}
+
+const IMPORT_RE = /(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g
+function resolveLocal(fromFile, spec) {
+  const base = resolve(dirname(fromFile), spec)
+  const candidates = [base, `${base}.mjs`, `${base}.ts`, `${base}.js`, join(base, 'index.mjs'), join(base, 'index.ts')]
+  return candidates.find((c) => existsSync(c)) ?? null
+}
+
+function closureOf(testFile) {
+  const seen = new Set()
+  const stack = [testFile]
+  while (stack.length > 0) {
+    const cur = stack.pop()
+    if (seen.has(cur)) continue
+    seen.add(cur)
+    let text
+    try { text = read(cur) } catch { continue }
+    IMPORT_RE.lastIndex = 0
+    let m
+    while ((m = IMPORT_RE.exec(text)) !== null) {
+      const target = resolveLocal(cur, m[1])
+      if (target && !seen.has(target)) stack.push(target)
+    }
+  }
+  seen.delete(testFile)
+  return seen
+}
+
+// ── 主流程 ──────────────────────────────────────────────────────────────────
+function runFull(reason) {
+  if (planOnly) {
+    console.log(`[impact] --plan：本会升级全量（${reason}），预览模式不执行`)
+    process.exit(0)
+  }
+  console.log(`[impact] 升级全量：${reason}`)
+  const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'check-all.mjs')], { cwd: REPO, stdio: 'inherit' })
+  process.exit(r.status ?? 1)
+}
+
+if (fullIdx >= 0) runFull('显式 --full')
+
+const changed = changedFiles()
+if (changed === null) runFull('git 不可用，无法确定改动面')
+if (changed.length === 0) {
+  console.log('[impact] 没有检测到改动文件：跑非测试段 + 不跑用例（改了文件但未提交也会被检出，这里确实是空）')
+}
+
+const globalHit = changed.filter((f) => classify(f) === 'global')
+if (globalHit.length > 0) runFull(`改动命中全局输入：${globalHit.join(', ')}`)
+const unknown = changed.filter((f) => classify(f) === 'unknown')
+if (unknown.length > 0) runFull(`无法归类的改动路径：${unknown.join(', ')}`)
+
+// 受影响的测试：import 闭包 ∪ 源码文本命中
+// 文本命中词：src/scripts 用文件名，skills 用技能名（SKILL.md 这类通用名不参与，
+// 否则每个技能改动都会命中所有测试，等于没筛）
+const tests = walk(REPO)
+const changedAbs = changed.map((f) => resolve(REPO, f))
+const codeChanged = changed.filter((f) => f.startsWith('src/') || f.startsWith('scripts/'))
+const skillChanged = changed.filter((f) => f.startsWith('skills/'))
+const tokens = new Set()
+for (const f of codeChanged) tokens.add(f.split('/').pop())
+for (const f of skillChanged) {
+  const m = f.match(/^skills\/([^/]+)\//)
+  if (m) tokens.add(m[1])
+}
+tokens.delete('SKILL.md')
+tokens.delete('index.ts')
+const needles = [...tokens].filter(Boolean)
+// 技能改动额外加两个哨兵词：本仓有 11 个测试是「遍历所有技能」的（不出现具体技能名），
+// 只按技能名筛会漏掉它们。实测这 11 个文件合计不到 2 秒，多跑换不漏。
+if (skillChanged.length > 0) needles.push('SKILL.md', 'listSkillDirs')
+
+const affected = []
+for (const t of tests) {
+  const deps = closureOf(t)
+  if (changedAbs.some((c) => deps.has(c))) { affected.push(t); continue }
+  if (needles.length > 0) {
+    let text = ''
+    try { text = read(t) } catch { /* 读不到就跳过文本命中 */ }
+    if (needles.some((n) => text.includes(n))) affected.push(t)
+  }
+}
+
+if (codeChanged.length > 0 && affected.length === 0) {
+  runFull(`改动了 ${codeChanged.length} 个 src/scripts 文件，但没有任何测试依赖它们（疑似发现面缺口）`)
+}
+
+console.log(`[impact] 改动 ${changed.length} 个文件（src/scripts ${codeChanged.length} 个）`)
+console.log(`[impact] 受影响测试 ${affected.length} / ${tests.length} 个文件`)
+for (const f of changed.slice(0, 12)) console.log(`[impact]   改动：${f}`)
+if (changed.length > 12) console.log(`[impact]   改动：…另有 ${changed.length - 12} 个`)
+
+// 第一段：非测试段（tsc / 语法 / markdown / 各门禁），语义与全量一致
+if (planOnly) {
+  console.log('[impact] --plan：只列计划，不执行任何检查')
+  for (const t of affected) console.log(`[impact]   将跑测试：${relToRepo(t)}`)
+  process.exit(0)
+}
+
+if (quick) {
+  console.log('[impact] ── L1（--quick）：跳过非测试段，只查改动文件的语法 + 受影响测试')
+  let syntaxBad = 0
+  for (const f of changed.filter((x) => /\.mjs$/.test(x))) {
+    const r = spawnSync(process.execPath, ['--check', resolve(REPO, f)], { cwd: REPO, encoding: 'utf8' })
+    if (r.status !== 0) { syntaxBad += 1; console.error(`[impact] 语法失败：${f}\n${r.stderr}`) }
+  }
+  if (syntaxBad > 0) process.exit(1)
+} else {
+  console.log('[impact] ── 段 1/2：非测试段（check-all --skip-tests）')
+  const gate = spawnSync(process.execPath, [join(REPO, 'scripts', 'check-all.mjs'), '--skip-tests'], { cwd: REPO, stdio: 'inherit' })
+  if (gate.status !== 0) {
+    console.error('[impact] 非测试段未通过')
+    process.exit(gate.status ?? 1)
+  }
+}
+
+// 第二段：受影响的测试
+let testStatus = 0
+if (affected.length > 0) {
+  console.log(`[impact] ── 段 2/2：受影响测试 ${affected.length} 个文件`)
+  // 与 check-all 同口径：默认 16 并发，避免 30+ 测试进程同时抢内存与磁盘
+  const conc = process.env.CHECK_TEST_CONCURRENCY ?? '16'
+  const concArgs = conc && conc !== '0' ? [`--test-concurrency=${conc}`] : []
+  const r = spawnSync(process.execPath, ['--test', ...concArgs, '--test-reporter=tap', ...affected.map(relToRepo)], { cwd: REPO, stdio: 'inherit' })
+  testStatus = r.status ?? 1
+} else {
+  console.log('[impact] ── 段 2/2：无需跑测试（没有任何测试依赖本次改动）')
+}
+
+if (testStatus !== 0) {
+  console.error('impact 未通过（受影响测试有失败）')
+  process.exit(testStatus)
+}
+const laneName = quick ? 'L1：仅改动文件语法 + 受影响测试' : 'L2：非测试段全跑 + 受影响测试'
+console.log(`impact 通过（${laneName} ${affected.length} 个测试文件；交付请以 npm run check 全量为准）`)
