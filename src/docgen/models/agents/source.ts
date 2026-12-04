@@ -12,7 +12,7 @@ import { expand, verify, anyError } from './verify-models.ts'
 export const MODELS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../data/docgen/models/agents/jsons')
 
 // 席序 = 旧 `seatLoader.SEAT_ORDER` 的人工策划序（agents/ 产物与 A 组检查都按此序读，保持稳定）
-export const SEAT_ORDER = ['reviewer-audit', 'reviewer-product', 'reviewer-interaction', 'reviewer-ui',
+const SEAT_ORDER = ['reviewer-audit', 'reviewer-product', 'reviewer-interaction', 'reviewer-ui',
   'reviewer-frontend', 'reviewer-backend', 'reviewer-ops', 'reviewer-qa', 'reviewer-ai', 'reviewer-security',
   'reviewer-actuary', 'reviewer-reader', 'detective-observer', 'evidence-reader', 'senior-sdet',
   'speaker', 'respondent-architect', 'respondent-dev']

@@ -3,14 +3,14 @@
 // defaultLanding 为真 / duty.action.landingMode === 'file'。
 // 反例：senior-sdet 的 write.allow 为空，但 landingMode === 'file' → 仍是 policy 席。
 // 不得以 seat.tier 派生：tier 只反映工具授予，与写落点无因果（PRD:443）。
-export interface WritesView {
+interface WritesView {
   seat?: { artifacts?: string[] | null }
   permissions?: { write?: { allow?: string[] | null } }
   defaultLanding?: string | null
   duty?: { action?: { landingMode?: string } }
 }
 
-export interface WritesDetail { policy: boolean; footprint: string }
+interface WritesDetail { policy: boolean; footprint: string }
 
 /** 四条件派生 + footprint 四路明细（`WRITE_TIER_MISMATCH` 文案零变更） */
 export function writesDetail(model: WritesView): WritesDetail {

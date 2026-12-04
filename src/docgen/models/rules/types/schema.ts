@@ -10,7 +10,7 @@ import {
 } from '../../shared/operators.ts'
 
 // `sections`：P4 段节点树（只装 Markdown 呈现结构，不装判据；判据仍只许写在 when/assert）
-export const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing', 'sections', 'inputSchema']
+const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 'renderMeta', 'residual', 'refs', 'landing', 'sections', 'inputSchema']
 export const RULE_MIN_CHARS = 100
 export const RULE_MAX_CHARS = 700
 export const DEFINITION_MAX_CHARS = 100

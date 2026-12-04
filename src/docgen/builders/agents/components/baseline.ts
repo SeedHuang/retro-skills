@@ -16,7 +16,7 @@ export const BASELINE_RULES = publishedIds(ruleKind).map((id) => ruleDocPath(id)
 
 // 单席角色卡路径的唯一派生式（`agentPaths()` 与 `collectCardFindings` 的 `finding.file` 共用；
 // 形态与 `observation-check/card-exempt.mjs` 的 `EXEMPT_CARDS` 同域——改路径方案只改这一处）。
-export function cardPathOfSeat(name: string) {
+function cardPathOfSeat(name: string) {
   return agentCardPath(name);
 }
 

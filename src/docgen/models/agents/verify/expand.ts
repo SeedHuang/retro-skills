@@ -12,7 +12,7 @@ const models = resolve(here, '../../../../../data/docgen/models/agents/jsons')
  * 共享层 / 单席模型里的规则与谓词条目：`appliesWhen` 标明适用席（`'*'` = 全部）。
  * 用类型别名（不是 interface）：JSON 视图要能按松散模型面透传（隐式索引签名）。
  */
-export type SharedEntry = { appliesWhen?: string | string[]; id?: string }
+type SharedEntry = { appliesWhen?: string | string[]; id?: string }
 
 /** 共享层（`_shared.json`）的最小面：展开只读这几段（T2 起含 `sections`：共享段树与本席合并） */
 type SharedModel = {

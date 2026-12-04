@@ -17,4 +17,4 @@ export const POLICY_FACTS = {
   artifacts,
 }
 
-export const POLICY_FACT_KEYS = ['writeScopes', 'seats', 'boundaryRules', 'commands', 'paths', 'artifacts']
+const POLICY_FACT_KEYS = ['writeScopes', 'seats', 'boundaryRules', 'commands', 'paths', 'artifacts']

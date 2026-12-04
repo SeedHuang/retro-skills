@@ -13,7 +13,7 @@ import { SEATS } from '../builders/agents/policy/definitions/seats.ts'
 import { TIERS } from '../builders/agents/policy/definitions/tiers.ts'
 
 /** 段函数返回面：已迁段给 `Block[]`，未迁段给行数组；两条形态共用同一条装配路径 */
-export type SectionReturn = Block[] | string[]
+type SectionReturn = Block[] | string[]
 
 // kind 声明的最小面（本模块只读这几项；`name` / `dir` / `dataDir` 供 load 侧定位数据根）
 // 模型 / 共享层 / 辅助三面的具体形状由各领域给出：本模块只把三者原样转发给段函数，

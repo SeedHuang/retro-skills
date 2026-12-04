@@ -8,7 +8,7 @@ import { outputFormats, kinds } from './components/outputFormats.ts'
 import { h1, h2, para, notes, bullets, blank, raw, renderBlocks, tableLines, type Block } from '@seedhuang/retro-skills-utils/markdown'
 
 const DIR = path.dirname(fileURLToPath(import.meta.url))
-export const ROOT = path.resolve(DIR, '..', '..', '..', '..')
+const ROOT = path.resolve(DIR, '..', '..', '..', '..')
 export const OUT = path.join(ROOT, 'skills', 'parliament-ledger', 'assets')
 
 /** 合法块键：每个 block 必须且只能含其中 1 个；写错键 = 抛错，不静默丢段 */
