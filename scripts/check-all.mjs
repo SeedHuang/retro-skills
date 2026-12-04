@@ -179,10 +179,10 @@ if (budgetCfg) {
 // maxBuffer 要给足：下面要回读 "# tests N" 判定测试是否真跑，输出被截断会误报成「解析不出用例总数」
 const testEnv = { ...process.env, DOCGEN_CHECK_ACTIVE: '1' }
 for (const key of ['DOCGEN_TMP_ROOT', 'DOCGEN_RULES_DIR', 'DOCGEN_AGENTS_DIR', 'DOCGEN_BASELINE_PATH', 'DOCGEN_BUILD_DATA_DIR', 'DOCGEN_BUILD_OUT_DIR', 'DOCGEN_BUILD_RULES_DIR', 'DOCGEN_TEST_MODE', 'DOCGEN_NESTED', 'NODE_TEST_CONTEXT']) delete testEnv[key]
-// 测试并发度：默认 16。实测 31 并发（Node 默认）峰值内存 5.4 GB、16 并发 3.0 GB，墙钟只差约 9%。
-// 30 多个测试进程同时各开 git/node 子进程会打满磁盘与内存（风扇狂转），不是免费的并行。
-// 用 CHECK_TEST_CONCURRENCY 覆盖；设 0 表示交回 Node 默认。
-const testConcurrency = process.env.CHECK_TEST_CONCURRENCY ?? '16'
+// 测试并发度：默认 8。实测（本机 32 逻辑处理器）31 并发峰值内存 5.4 GB / 16 并发 3.2 GB / 8 并发 1.9 GB，
+// 全量墙钟分别约 46 s / 55.7 s / 72.7 s。30 多个测试进程同时各开 git/node 子进程会打满磁盘与内存（风扇狂转），
+// 实测 8 并发下噪音明显更小，故取 8 为默认。用 CHECK_TEST_CONCURRENCY 覆盖；设 0 表示交回 Node 默认。
+const testConcurrency = process.env.CHECK_TEST_CONCURRENCY ?? '8'
 const concurrencyArgs = testConcurrency && testConcurrency !== '0' ? [`--test-concurrency=${testConcurrency}`] : []
 const t = skipTests
   ? { stdout: '', status: 0, error: null }

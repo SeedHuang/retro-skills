@@ -202,8 +202,8 @@ if (quick) {
 let testStatus = 0
 if (affected.length > 0) {
   console.log(`[impact] ── 段 2/2：受影响测试 ${affected.length} 个文件`)
-  // 与 check-all 同口径：默认 16 并发，避免 30+ 测试进程同时抢内存与磁盘
-  const conc = process.env.CHECK_TEST_CONCURRENCY ?? '16'
+  // 与 check-all 同口径：默认 8 并发（实测噪音与内存明显更低），见 check-all 里的取值说明
+  const conc = process.env.CHECK_TEST_CONCURRENCY ?? '8'
   const concArgs = conc && conc !== '0' ? [`--test-concurrency=${conc}`] : []
   const r = spawnSync(process.execPath, ['--test', ...concArgs, '--test-reporter=tap', ...affected.map(relToRepo)], { cwd: REPO, stdio: 'inherit' })
   testStatus = r.status ?? 1
