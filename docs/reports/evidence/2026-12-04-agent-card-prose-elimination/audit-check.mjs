@@ -243,9 +243,10 @@ const hashCompare = (left, right) => {
 
 {
   const r = nodeRun('scripts/dev-workflow/checks/check-current-plans.mjs')
-  const line = String(r.stdout ?? '').split(/\r?\n/).find((l) => l.includes('[agent-card-prose-elimination] deps')) ?? ''
-  if (r.status === 0) pass('check:plans（本计划 deps ok）', line.trim())
-  else fail('check:plans（本计划 deps ok）', `退出 ${r.status}；末行「${lastLine(r.stdout)}」`)
+  // 计划收口前后行文不同：进行中打印 `deps …`，已完成打印 `已完成（跳过判据）`——两者都算在册
+  const line = String(r.stdout ?? '').split(/\r?\n/).find((l) => l.includes('[agent-card-prose-elimination]')) ?? ''
+  if (r.status === 0 && line) pass('check:plans（本计划在册且全清单通过）', line.trim())
+  else fail('check:plans（本计划在册且全清单通过）', `退出 ${r.status}；末行「${lastLine(r.stdout)}」`)
 }
 
 if (FULL) {
