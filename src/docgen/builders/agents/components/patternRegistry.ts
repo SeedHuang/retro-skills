@@ -26,7 +26,7 @@ const POLICY_TABLE: Record<string, SeatPolicyEntry> = SEAT_POLICY;
 // 而 capabilities 是配置层的唯一事实（档位是它算出来的，不是另一份输入）。
 // 非数组一律按「无写」处理——值域错由 validatePolicy 判红，这里不静默兜底成 writer。
 // 席文件不得再自带 `boundary`（S6-G03）：手抄句既不可测，也会盖掉这里的派生值。
-export const boundaryBySeat = Object.fromEntries(
+const boundaryBySeat = Object.fromEntries(
   SEAT_NAMES
     .filter((s) => {
       const caps = POLICY_TABLE[s]?.capabilities;
@@ -37,11 +37,11 @@ export const boundaryBySeat = Object.fromEntries(
 
 // 席名 → 档位名（唯一来源 = `SEAT_POLICY` 的 capabilities，spec §3.6）：由 `SEAT_NAMES` 逐席派生，
 // **不含 `__default__`**（未登记的席仍走 defaultTier）。不再手写第二份映射。
-export const tierBySeat: Record<string, string | undefined> = Object.fromEntries(
+const tierBySeat: Record<string, string | undefined> = Object.fromEntries(
   SEAT_NAMES.map((s) => [s, tierOfCapabilities(POLICY_TABLE[s].capabilities)]),
 );
 
-export const patternRegistry: PatternRegistry = {
+const patternRegistry: PatternRegistry = {
   // 档位表 = `tiers.mjs` 的**同一对象引用**（spec §3.2：re-export，不深拷贝、不改名）
   tools: TIERS,
   // 席名 → 档位名（派生，spec §3.6）
@@ -52,7 +52,7 @@ export const patternRegistry: PatternRegistry = {
 
 // 按席取档位名：必须用 Object.hasOwn 判自有键——`constructor` 能过 NAME_RE，
 // 直接取值会命中原型链，令 toolsForSeat 返回 undefined（spec §3.2）
-export function tierOf(name: string): string | undefined {
+function tierOf(name: string): string | undefined {
   return Object.hasOwn(patternRegistry.tierBySeat, name)
     ? patternRegistry.tierBySeat[name]
     : patternRegistry.defaultTier;

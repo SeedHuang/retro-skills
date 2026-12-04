@@ -43,7 +43,7 @@ function safeRealpath(path: string): string {
  * kind = 'input' → InvalidInputPath；kind = 'output' → InvalidOutputPath。
  * 返回解析后的绝对路径；越界直接抛错（exitCode 2）。
  */
-export function assertInside(root: string, input: string, kind: 'input' | 'output' = 'input'): string {
+function assertInside(root: string, input: string, kind: 'input' | 'output' = 'input'): string {
   const code = kind === 'output' ? 'InvalidOutputPath' : 'InvalidInputPath';
   const abs = resolve(input);
   const resolvedRoot = resolve(root);
@@ -134,7 +134,7 @@ const PATCHED_FS = ['readFileSync', 'openSync', 'readFile', 'open', 'createReadS
  * spec §5.5：在 fn 执行期间替换 fs 读取 API；命中 forbiddenPaths → ImpureRender。
  * finally 恢复原函数（探针只包住 render，不包模板读取与比较）。
  */
-export async function withReadProbe<T>(fn: () => T | Promise<T>, forbiddenPaths: string[] = [], pureSources: string[] = []): Promise<T> {
+async function withReadProbe<T>(fn: () => T | Promise<T>, forbiddenPaths: string[] = [], pureSources: string[] = []): Promise<T> {
   // 静态扫描先行：模块图的 fs 导入无法被运行时 patch 拦截（node:fs/promises 命名导出只读）。
   for (const source of pureSources) {
     if (FS_IMPORT_RE.test(source)) {

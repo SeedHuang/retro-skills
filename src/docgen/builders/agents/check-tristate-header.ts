@@ -13,13 +13,13 @@ import { listSeats, renderSeatText, modelWithShared } from '../../models/agents/
 
 // ── 类型面：判红条目与三态取值项的形状（判据与文案一字不动）──
 /** 带码错误：渲染异常可能带 code */
-export interface CodedError extends Error { code?: string }
+interface CodedError extends Error { code?: string }
 /** 判红条目 */
 interface BadEntry { seat: string; why: string }
 /** 三态取值项：本守卫只读 `id` 与 `label` */
-export interface VerdictView { id: string; label: string }
+interface VerdictView { id: string; label: string }
 /** 一次全席检查的结果 */
-export interface TristateResult { seats: string[]; ok: number; bad: BadEntry[] }
+interface TristateResult { seats: string[]; ok: number; bad: BadEntry[] }
 
 const SECTION_RE = /^## 本席清单\s*$/m
 
@@ -36,7 +36,7 @@ export function firstTableHeader(text: string): string {
 }
 
 /** 全席检查（不打印、不改退出码）：判红项进 `bad`，通过计数进 `ok` */
-export function checkTristateHeader(): TristateResult {
+function checkTristateHeader(): TristateResult {
   const seats = listSeats()
   const bad: BadEntry[] = []
   let ok = 0
