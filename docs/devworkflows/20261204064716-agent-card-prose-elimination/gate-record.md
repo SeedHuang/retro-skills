@@ -162,6 +162,8 @@ prose-scan ok（POLICY_PROSE=27 TEXT_PASSTHROUGH=279 TEXT_PASSTHROUGH_TREE=0 NO_
 | 3 | `escalation.forms` 未删 | plan Step 5 未给承接算子；强行删会丢四段义务句。本批保留，故 `POLICY_PROSE` 终值 4（=4 条 forms）。**去向：T2 或补算子时一并处置** |
 | 4 | `--facts` 扫描器改读 `POLICY_FACTS` | 单一来源落地（spec §11.1）；`--facts` 仍是整份替换，语义不变 |
 | 5 | A2 未裁决（text 算子不强制 `accepts`） | 本批新增均为 `kind==='judge'`，天然在 `accepts` 分母内；TC-020/021 的 text 分支仍记「待裁决」 |
+| 6 | T1 的 7 行文案改写未进 `semantic-map.json` | 句仍在原位、载体仍是 `permissionWrite`（只把 `scope` 参数从长句换成短标签），不是「逻辑失承载」。本批以 §6.3 逐句对照记账；若审计要求机器可读，T2 补 7 行 `rewrite` 并新建批次（需 base 重建取行号） |
+| 7 | §0 体系必填项仍登记 T0 批次 | T0 为零 diff 批（0 行）；T1 的改文案行未进语义映射（见上条），故不改批次号，避免「有批次无行」的假账 |
 
 ### 6.5 验收证据
 
@@ -179,3 +181,4 @@ check 全部通过
 - 算子体系：`operators 90/90`、`gates 12/12`、`PRIMITIVE_ENTRY 0/54`、`shape 同类差异 0`、`orthogonal 三维重复 0`。
 - 句侧：`sentences 1318/1318 files 19/19`、`unattributed 0 / logic-by-text 0`。
 - 索引：`npm run index:write` → `index ok（3 个家族 / 111 条）`（算子 84→90 后重生成）。
+- 提交：`bd25b31c`（`refactor(policy): structure prose fields`）。
