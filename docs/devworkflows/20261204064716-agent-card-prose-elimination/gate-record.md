@@ -32,7 +32,7 @@
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
 |---|---|---|---|---|---|
-| ① | 开工基线：工作树干净、`npm run typecheck` 0 错误、`npm run check` 末行通过 | `git status --short` 空输出；`npm run typecheck` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 用户（2026-12-04 授权） | 通过 |
+| ① | 开工基线：工作树干净、`npm run typecheck` 0 错误、`npm run check` 末行通过 | `git status --short` 空输出；`npm run typecheck` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 用户（2026-12-04 对话授权） | 通过 |
 | ② | T0 为零 diff 批：只加扫描器与单测，不改 `data/`、`output/` | `git show --stat ab215448` 5 个文件无 `data/`、`output/` 变更；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（用户授权代签） | 通过 |
 | ③@T0 | T0：七码可出数且 `--report` 退出 0；14 条单测全过；产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=27 … DEAD_SECTION_TREE=9`；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（用户授权代签） | 通过 |
 | ③@T1 | T1：五组字段结构化 + 6 个固定句式算子；`POLICY_PROSE` 27→4；两句硬编码句归零 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=4 TEXT_PASSTHROUGH=252`；`rg -c "本席未授任何命令\|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户授权代签） | 通过 |
