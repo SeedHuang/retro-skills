@@ -32,6 +32,7 @@ import { EXEMPT_CARDS, EXPIRY_EVENT, EXPIRY_LANDED, disposeCardFindings } from '
 import { collectModelFindings } from '../src/docgen/models/agents/source.ts'
 import { SKIP_ALLOWLIST } from './common/checks/test-skip-allowlist.mjs'
 import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from './common/lib/scan.mjs'
+import { testConcurrencyArgs } from './common/lib/test-concurrency.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -179,11 +180,15 @@ if (budgetCfg) {
 // maxBuffer 要给足：下面要回读 "# tests N" 判定测试是否真跑，输出被截断会误报成「解析不出用例总数」
 const testEnv = { ...process.env, DOCGEN_CHECK_ACTIVE: '1' }
 for (const key of ['DOCGEN_TMP_ROOT', 'DOCGEN_RULES_DIR', 'DOCGEN_AGENTS_DIR', 'DOCGEN_BASELINE_PATH', 'DOCGEN_BUILD_DATA_DIR', 'DOCGEN_BUILD_OUT_DIR', 'DOCGEN_BUILD_RULES_DIR', 'DOCGEN_TEST_MODE', 'DOCGEN_NESTED', 'NODE_TEST_CONTEXT']) delete testEnv[key]
-// 测试并发度：默认 8。实测（本机 32 逻辑处理器）31 并发峰值内存 5.4 GB / 16 并发 3.2 GB / 8 并发 1.9 GB，
-// 全量墙钟分别约 46 s / 55.7 s / 72.7 s。30 多个测试进程同时各开 git/node 子进程会打满磁盘与内存（风扇狂转），
-// 实测 8 并发下噪音明显更小，故取 8 为默认。用 CHECK_TEST_CONCURRENCY 覆盖；设 0 表示交回 Node 默认。
-const testConcurrency = process.env.CHECK_TEST_CONCURRENCY ?? '8'
-const concurrencyArgs = testConcurrency && testConcurrency !== '0' ? [`--test-concurrency=${testConcurrency}`] : []
+// 测试并发度：解析规则与非法值报错的单源在 scripts/common/lib/test-concurrency.mjs
+// （默认 8；实测 31 并发峰值内存 5.4 GB / 16 并发 3.2 GB / 8 并发 1.9 GB，全量约 46 s / 56 s / 73 s）。
+const concResolved = testConcurrencyArgs()
+if (concResolved.error) {
+  console.error(`[配置] ${concResolved.error}`)
+  process.exit(2)          // 配置错在开跑前退出，此时无 stdout 可截断
+}
+if (concResolved.note) console.log(`[配置] ${concResolved.note}`)
+const concurrencyArgs = concResolved.args
 const t = skipTests
   ? { stdout: '', status: 0, error: null }
   : spawnSync(process.execPath, ['--test', ...concurrencyArgs, '--test-reporter=tap', '**/*.test.mjs', '**/*.test.ts'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: testEnv })
@@ -255,6 +260,36 @@ if (!Number.isInteger(srcTestBaseline)) {
   if (srcTestFiles < srcTestBaseline) {
     failed = true
     console.error(`[测试] src/ 测试文件数 ${srcTestFiles} < 基线 ${srcTestBaseline}（测试发现面缩水，glob 可能没匹配到新后缀）`)
+  }
+}
+
+// ② 段续：全仓测试发现面不得缩水（拆分后的分片也算）——上面的 src/ 基线只覆盖 src/**，
+// 而拆分把 1 个文件变成 24 个分片（scripts/ 侧），误删任意一个都不会让任何断言变红。
+// 故补一条全仓口径：测试文件数与会话总数都不得低于 data/test-discovery.json 的基线（单一来源）。
+// 口径与 ② 的 glob 一致：全仓 .test.mjs / .test.ts，跳过 DEFAULT_SKIP_DIRS 里的过程目录。
+let discovery = null
+try {
+  discovery = JSON.parse(readFileSync(join(root, 'data', 'test-discovery.json'), 'utf8'))
+} catch (e) {
+  failed = true
+  console.error(`[测试] 无法读取 data/test-discovery.json：${e.message}`)
+}
+const discoveryFiles = walkFiles(root, { include: /\.test\.(mjs|ts)$/ }).length
+if (!Number.isInteger(discovery?.testFiles) || !Number.isInteger(discovery?.cases)) {
+  failed = true
+  console.error(`[测试] test-discovery 基线缺失或非整数（当前值 ${JSON.stringify(discovery)}）：全仓发现面判据未生效`)
+} else {
+  console.log(`[测试] 全仓测试文件 ${discoveryFiles} 个（基线 ${discovery.testFiles}）`)
+  if (discoveryFiles < discovery.testFiles) {
+    failed = true
+    console.error(`[测试] 全仓测试文件数 ${discoveryFiles} < 基线 ${discovery.testFiles}（用例发现面缩水：分片被删或 glob 失配）`)
+  }
+  if (!skipTests) {
+    const total = Number((/^\s*#\s*tests\s+(\d+)\s*$/m.exec(t.stdout || '') ?? [])[1])
+    if (Number.isInteger(total) && total < discovery.cases) {
+      failed = true
+      console.error(`[测试] 用例总数 ${total} < 基线 ${discovery.cases}（用例被删：确认是故意删除后同步更新 data/test-discovery.json）`)
+    }
   }
 }
 

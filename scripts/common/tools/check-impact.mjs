@@ -20,6 +20,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { REPO } from '../lib/repo-root.mjs'
+import { testConcurrencyArgs } from '../lib/test-concurrency.mjs'
 
 const toPosix = (p) => String(p).split(sep).join('/')
 const relToRepo = (abs) => toPosix(relative(REPO, abs))
@@ -126,7 +127,9 @@ if (fullIdx >= 0) runFull('显式 --full')
 const changed = changedFiles()
 if (changed === null) runFull('git 不可用，无法确定改动面')
 if (changed.length === 0) {
-  console.log('[impact] 没有检测到改动文件：跑非测试段 + 不跑用例（改了文件但未提交也会被检出，这里确实是空）')
+  // 没有改动就没有「影响面」可判：不跑任何检查，也不用「通过」措辞——否则会被读成「测试已通过」
+  console.log('impact 未执行（没有检测到改动文件；要验证请跑 npm run check）')
+  process.exit(0)
 }
 
 const globalHit = changed.filter((f) => classify(f) === 'global')
@@ -182,13 +185,22 @@ if (planOnly) {
 }
 
 if (quick) {
-  console.log('[impact] ── L1（--quick）：跳过非测试段，只查改动文件的语法 + 受影响测试')
+  console.log('[impact] ── L1（--quick）：跳过非测试段，只查改动文件语法 + 类型 + 受影响测试')
   let syntaxBad = 0
   for (const f of changed.filter((x) => /\.mjs$/.test(x))) {
     const r = spawnSync(process.execPath, ['--check', resolve(REPO, f)], { cwd: REPO, encoding: 'utf8' })
     if (r.status !== 0) { syntaxBad += 1; console.error(`[impact] 语法失败：${f}\n${r.stderr}`) }
   }
   if (syntaxBad > 0) process.exit(1)
+  // 只查 .mjs 会漏掉 .ts 类型错误（本仓 src/ 全量是 TS），所以 L1 也要过一遍 tsc：实测约 0.2 秒。
+  const tsc = spawnSync(process.execPath, [join(REPO, 'node_modules', 'typescript', 'bin', 'tsc'), '--noEmit'], {
+    cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+  })
+  if (tsc.status !== 0) {
+    const diag = `${tsc.stdout ?? ''}${tsc.stderr ?? ''}`.split(/\r?\n/).filter((l) => /error TS/.test(l)).slice(0, 20)
+    console.error(`[impact] 类型检查未通过（tsc --noEmit）\n${diag.join('\n') || '(tsc 未打印 error TS 行)'}`)
+    process.exit(1)
+  }
 } else {
   console.log('[impact] ── 段 1/2：非测试段（check-all --skip-tests）')
   const gate = spawnSync(process.execPath, [join(REPO, 'scripts', 'check-all.mjs'), '--skip-tests'], { cwd: REPO, stdio: 'inherit' })
@@ -202,10 +214,14 @@ if (quick) {
 let testStatus = 0
 if (affected.length > 0) {
   console.log(`[impact] ── 段 2/2：受影响测试 ${affected.length} 个文件`)
-  // 与 check-all 同口径：默认 8 并发（实测噪音与内存明显更低），见 check-all 里的取值说明
-  const conc = process.env.CHECK_TEST_CONCURRENCY ?? '8'
-  const concArgs = conc && conc !== '0' ? [`--test-concurrency=${conc}`] : []
-  const r = spawnSync(process.execPath, ['--test', ...concArgs, '--test-reporter=tap', ...affected.map(relToRepo)], { cwd: REPO, stdio: 'inherit' })
+  // 与 check-all 同口径：并发度解析与非法值报错的单源在 ../lib/test-concurrency.mjs
+  const conc = testConcurrencyArgs()
+  if (conc.error) {
+    console.error(`[impact] ${conc.error}`)
+    process.exit(2)
+  }
+  if (conc.note) console.log(`[impact] ${conc.note}`)
+  const r = spawnSync(process.execPath, ['--test', ...conc.args, '--test-reporter=tap', ...affected.map(relToRepo)], { cwd: REPO, stdio: 'inherit' })
   testStatus = r.status ?? 1
 } else {
   console.log('[impact] ── 段 2/2：无需跑测试（没有任何测试依赖本次改动）')
