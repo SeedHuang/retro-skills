@@ -96,10 +96,10 @@
 
 ## T6 终验与回滚演练
 
-- [ ] Step 1 19 份哈希与阶段起点一致（无未声明 diff）。
-- [ ] Step 2 回滚演练（分批性质不同，分别演）：①T0（只加扫描器，不阻断）revert 后 `npm run check` 仍通过；②T5（门 + `boundary.kind` 删除 + 死树删除同批）revert 后 `npm run check` 仍通过且产物回到批前哈希；③T1–T4 是增量数据批且门未切红，任一批 revert 后 `npm run check` 仍通过，但 `POLICY_PROSE`/`TEXT_PASSTHROUGH` 计数回升属预期，须在初始基线内。
-- [ ] Step 3 未承接可判面验收：`--root` 穿越退出 2、两次 `--report` 输出逐字节相同、`check` 增量 ≤10%。
-- [ ] Step 4 把七码终值与「上批实际」写进 `gate-record` 终局行。
+- [x] Step 1 19 份哈希与阶段起点一致（无未声明 diff）。
+- [x] Step 2 回滚演练（分批性质不同，分别演）：①T0（只加扫描器，不阻断）revert 后 `npm run check` 仍通过；②T5（门 + `boundary.kind` 删除 + 死树删除同批）revert 后 `npm run check` 仍通过且产物回到批前哈希；③T1–T4 是增量数据批且门未切红，任一批 revert 后 `npm run check` 仍通过，但 `POLICY_PROSE`/`TEXT_PASSTHROUGH` 计数回升属预期，须在初始基线内。
+- [x] Step 3 未承接可判面验收：`--root` 穿越退出 2、两次 `--report` 输出逐字节相同、`check` 增量 ≤10%。
+- [x] Step 4 把七码终值与「上批实际」写进 `gate-record` 终局行。
 
 ## 风险与回滚
 

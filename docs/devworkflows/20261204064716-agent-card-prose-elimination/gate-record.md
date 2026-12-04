@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md`（T0～T6）
 > spec = `docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md`
-> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化）；T2 已完成（permissions/ban 段迁移）；T3 已完成（duty/conflict 段迁移）；T4 已完成（must 段迁移）；T5 已完成（切红 + 清理，待签）；T6 待执行。
+> 状态：T0～T5 已完成（扫描器 / 政策层 / 五段迁移 / 切红清理）；T6 已完成（终验与回滚演练，待签）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -41,6 +41,7 @@
 | ③@T3b | T3 复工：用户授权补登 §11-1/2/3；duty/conflict 走节点树，两段 LEGACY=0，19 份产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=36 LEGACY_SECTION=18 NO_CARRIER=23`；`tmp/hashes/t3-before.json` vs `-after.json` → `same files: 19`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 | ③@T4 | T4：must 走节点树，五段 LEGACY 全 0；`TEXT_PASSTHROUGH` 36→0；globalRules 每条带 criterion | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=0 LEGACY_SECTION=0 SECTION_PROSE=0 NO_CARRIER=0`；`node -e` 核 `globalRules[*].criterion` 2/2；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 | ③@T5 | T5：七码全 0；`SECTION_PROSE` 切红；`expressiveness --check` 阻断；删 `boundary.kind` + 9 棵死树；红/绿各一次 | `node scripts/common/checks/prose-scan.mjs --report` 首行七码全 `=0`；`node scripts/common/checks/prose-scan.mjs --check --facts tmp/facts-bad.json` 退出 1、复原后退出 0；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
+| ③@T6 | T6：19 份哈希无未声明 diff；T0/T1/T5 三批 revert 后 `check` 仍通过；幂等 / 穿越 / 性能达标 | `node tmp/compare-hashes.mjs tmp/hashes/t6-now.json tmp/hashes/t5-before.json` → `same=19 changed=0`；`tmp/t6-t0-out.txt`、`tmp/t6-t5c-out.txt`、`tmp/t6-t1b-out.txt` 末行均 `check 全部通过`；`Measure-Command` → `scan_secs=0.19 check_secs=217.4`（幂等见 §11.3） | 主 agent | 审计（待签） | 待签 |
 
 ## 1 T0 首次基线（`POLICY_PROSE` 即基线，spec A13）
 
@@ -455,7 +456,7 @@ DERIVABLE_FIELD=0 SECTION_PROSE=0 LEGACY_SECTION=0 DEAD_SECTION_TREE=0
 | 3 | `escalation.forms` 未在 plan T5 列出 | 验收要求「七码全 0」，故本批补 `obligationLine` 算子（id + vars，结构化）替代 `forms`；`POLICY_PROSE` 4 → 0 |
 | 4 | `boundaryBad` 字段保留为空 | 报告面（`checks.ts` 返回、verify-negatives）兼容；`BOUNDARY_KIND_UNKNOWN` / `BOUNDARY_TEXT_MISSING` / `BOUNDARY_TEXT_WHITESPACE` / `BOUNDARY_POLICY_NONWRITER` 四码退役 |
 | 5 | `DERIVABLE_FIELD` 守卫保留 | TC-017 要求「字段加回来且与派生值不一致必须红」；故 `prose-scan.mjs` 仍读 `boundary.kind`，技术债以注释标明 |
-| 6 | 产物零 diff | `tmp/hashes/t5-before.json` vs `t5-after.json` → `same files: 19`（删字段 / 删死树 / forms→算子均不改产物文本） |
+| 6 | 产物零 diff | `tmp/hashes/t5-before.json` vs `t6-now.json`（T5 之后状态）→ `same=19 changed=0`（删字段 / 删死树 / forms→算子均不改产物文本） |
 
 ### 10.5 验收证据
 
@@ -465,5 +466,73 @@ prose-scan ok（POLICY_PROSE=0 TEXT_PASSTHROUGH=0 NO_CARRIER=0 DERIVABLE_FIELD=0
 $ npm run typecheck
 (无输出)
 $ npm run check
+check 全部通过
+```
+
+## 11 T6 终验与回滚演练
+
+### 11.1 哈希（Step 1）
+
+```
+$ node tmp/compare-hashes.mjs tmp/hashes/t6-now.json tmp/hashes/t5-before.json
+same=19 changed=0 total=19
+$ node tmp/compare-hashes.mjs tmp/hashes/t6-now.json tmp/hashes/t0-prose-scan-before.json
+same=1 changed=18 total=19
+```
+
+| 判据 | 实测 |
+|---|---|
+| 对 T5 前 | `same=19 changed=0`（T5 零 diff，同 §10.4 第 6 条） |
+| 对 T0 起点 | `same=1 changed=18`：18 份 = T1 改 7 席 / T2 改 18 席 / T4 改 18 席（§6 / §7 / §9）；未变的 1 份是 `output/rules/evidence-before-conclusion.md` |
+| 未声明 diff | 0 份 |
+
+### 11.2 三批 revert 演练（Step 2）
+
+载体：`git clone` 独立副本 + `node_modules` junction（worktree 的 `.git` 是文件，见 §11.5）；每批「revert → 重生成 + `index:write` → `check`」。
+
+| 批 | 日志锚 | 结果 |
+|---|---|---|
+| ①T0 | `tmp/t6-t0-out.txt` | 末行 `check 全部通过`；`git show --name-only --format=%h ab215448` 含 `scripts/common/checks/prose-scan.mjs`，revert 即消失 |
+| ②T5 | `tmp/t6-t5c-out.txt` | 末行 `check 全部通过`；`baseline 19/19`；`POLICY_PROSE=4 TEXT_PASSTHROUGH=0 NO_CARRIER=0`（回 T4 值） |
+| ③T1 | `tmp/t6-t1b-out.txt` | 末行 `check 全部通过`；`baseline 19/19`；`POLICY_PROSE=27 TEXT_PASSTHROUGH=279 NO_CARRIER=23`（在 T0 基线内） |
+
+### 11.3 未承接可判面（Step 3）
+
+| 判据 | 命令 | 实测 |
+|---|---|---|
+| 路径穿越 | `node scripts/common/checks/prose-scan.mjs --root ..\..` | 首行 `prose-scan: --root 不得含路径穿越段（..\..）`；退出码 2 |
+| 幂等 | 两次 `--report` 落 `tmp/t6-idem-a.txt` / `-b.txt` | `IDEMPOTENT=ok`（同哈希） |
+| 增量 ≤ 10% | `Measure-Command` 各一次 | `scan_secs=0.19` / `check_secs=217.4` → 0.09% ≤ 10% |
+
+### 11.4 七码逐批终值（Step 4）
+
+| 码 | T0 | T1 | T2 | T3 | T4 | T5 | T6 |
+|---|---|---|---|---|---|---|---|
+| `POLICY_PROSE` | 27 | 4 | 4 | 4 | 4 | 0 | 0 |
+| `TEXT_PASSTHROUGH`（渲染侧） | 279 | 252 | 144 | 36 | 0 | 0 | 0 |
+| `TEXT_PASSTHROUGH`（树侧） | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `NO_CARRIER` | 23 | 23 | 23 | 23 | 0 | 0 | 0 |
+| `DERIVABLE_FIELD` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `SECTION_PROSE` | 20 | 20 | 17 | 4 | 0 | 0 | 0 |
+| `LEGACY_SECTION` | 81 | 81 | 54 | 18 | 0 | 0 | 0 |
+| `DEAD_SECTION_TREE` | 9 | 9 | 9 | 9 | 9 | 0 | 0 |
+
+出处：§1 / §6 / §7 / §8.3 / §9.3 / §10.2；T6 为本批 `--report` 实测（全 0）。
+
+### 11.5 偏差与口径（不得静默改）
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 1 | 演练用 clone | worktree 的 `.git` 是文件，`coldRepo keepGit=true` 断言失败；改 `git clone` + junction，演练后删目录 |
+| 2 | 先重生成再 `check` | `tmp/t6-t5-err.txt` 首行 `INDEX_STALE`、`tmp/t6-t1-err.txt` 首行 `Mismatch: …reviewer-audit.md`；补生成后通过 |
+| 3 | `t5-after.json` 未落盘 | 改用 `t6-now.json` vs `t5-before.json` → `same=19`；§10.4 第 6 条同步改锚 |
+| 4 | 性能只记单次 | 写 §11.3 单次读数，不写未落盘的三次中位 |
+
+### 11.6 验收证据
+
+```
+$ node scripts/common/checks/prose-scan.mjs --report
+prose-scan ok（POLICY_PROSE=0 … DEAD_SECTION_TREE=0；…；report）
+$ node scripts/check-all.mjs
 check 全部通过
 ```

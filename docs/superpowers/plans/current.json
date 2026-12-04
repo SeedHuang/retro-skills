@@ -78,7 +78,7 @@
       "prd": "docs/prd/20261203221650-agent-card-prose-elimination.md",
       "spec": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md",
       "testcase": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-testcase.md",
-      "next": ["T6 终验与回滚演练（19 份哈希 / 分批 revert / 幂等与性能）"]
+      "next": ["待审计对 ③@T0～T6 逐行签字；签字后本计划方可改「已完成」"]
     }
   ]
 }
