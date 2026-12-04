@@ -13,6 +13,13 @@
       "gateRecord": "docs/devworkflows/20261202093627-primitive-operator-system/gate-record.md",
       "base": "ea6cadcf",
       "tip": "8639f402"
+    },
+    {
+      "id": "T0-prose-scan",
+      "date": "2026-12-04",
+      "gateRecord": "docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md",
+      "base": "9218bbf9",
+      "tip": "ab215448"
     }
   ],
   "rows": [
