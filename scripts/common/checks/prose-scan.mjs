@@ -298,21 +298,34 @@ export function scanSectionProse(src, names = PROSE_SECTIONS) {
 }
 
 /**
- * 覆盖矩阵口径（与 `coverage-matrix.mjs` 同源，不另建第二套统计）：
- * `rendered && legacy` = 缺树；`tree && !rendered` = 死树。
- * 范围收窄到五段 + `escalation`：这是本任务要迁移 / 删除的段（spec §11.4 第 4 条「删 9 棵 `sections.escalation`」），
- * 其余段的「数据为空导致不渲染」不属死树处置面（基线 9 即 `escalation`，见 TC-032）。
+ * 覆盖矩阵口径（与 `coverage-matrix.mjs` 同源，不另建第二套统计）。
+ * T5 起五段只剩树分支：`rendered && mode === 'legacy'` 永不成立（缺树时函数直接返回空），
+ * 故判据改为「**该席该段有数据却没树**」——与旧 legacy 分支的入口条件同源，缺树即红。
+ * 范围仍收窄到五段 + `escalation`（spec §11.4 第 4 条「删 9 棵 `sections.escalation`」，基线 9）。
  */
 export const TREE_SCOPE_SECTIONS = [...PROSE_SECTIONS, 'escalation']
 
-export function scanCoverage(matrix, scope = TREE_SCOPE_SECTIONS) {
+/** 段「应有树」判据：谁能出这段内容（旧 legacy 分支的入口条件），谁就必须有树 */
+function shouldHaveTree(section, model) {
+  switch (section) {
+    case 'must': return Array.isArray(model.must) && model.must.length > 0
+    case 'ban': return writesOf(model)
+    case 'escalation': return writesOf(model)
+    case 'duty': case 'conflict': case 'permissions': return true
+    default: return false
+  }
+}
+
+export function scanCoverage(matrix, models, scope = TREE_SCOPE_SECTIONS) {
   const allow = new Set(scope)
+  const bySeat = new Map((models ?? []).map((m) => [m.seat, m.model]))
   const legacy = []
   const dead = []
   for (const { seat, cells } of matrix.agents) {
+    const model = bySeat.get(seat)
     for (const c of cells) {
       if (!allow.has(c.section)) continue
-      if (c.rendered && c.mode === 'legacy') legacy.push({ seat, section: c.section })
+      if (c.mode === 'legacy' && model && shouldHaveTree(c.section, model)) legacy.push({ seat, section: c.section })
       if (!c.rendered && c.mode === 'tree') dead.push({ seat, section: c.section })
     }
   }
@@ -391,7 +404,7 @@ export function scan(opts = {}) {
   const noCarrier = scanNoCarrier(table)
   const derivable = scanDerivableField(models)
   const sectionProse = scanSectionProse(readFileSync(repoSource(root, SECTION_SRC), 'utf8'))
-  const coverage = scanCoverage(buildMatrix())
+  const coverage = scanCoverage(buildMatrix(), models)
 
   const findings = [
     ...scanPolicyProse(facts),
@@ -405,7 +418,7 @@ export function scan(opts = {}) {
     counts[code] = findings.filter((f) => f.code === code).length
   }
   // 树侧与渲染侧不跨单位相加（spec §6）：TEXT_PASSTHROUGH 记渲染侧，树侧单列
-  counts.TEXT_PASSTHROUGH = renderFindings.length
+  counts.TEXT_PASSTHROUGH = renderFindings.length + drift.length
   counts.LEGACY_SECTION = coverage.legacy.length
   counts.DEAD_SECTION_TREE = coverage.dead.length
 

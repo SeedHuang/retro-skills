@@ -18,9 +18,10 @@ import { REPO } from '../lib/repo-root.mjs'
 
 /**
  * 在整段文本里按出现顺序定位算子文本；优先取 cursor 之后的出现。
- * 找不到时只接受一种回退：命中位置**与已归属的区间重叠**——
- * 那说明这层算子说的是同一句（如 `seatDescription` 外层再包 `seatRoleStatement`，
- * 两者的文本是同一串），而不是把载体挪到别的句子上去。其余情况一律不产生 carrier。
+ * 找不到时回退到从头找：叶子的记录顺序是 visit 顺序、不等于文本顺序（外层句可能出现在文本更前），
+ * 若只认 cursor 之后会把外层句漏成「无承载者」（T4 实测：整批 NO_CARRIER 23 即由此而来）。
+ * 代价：同一段里出现两遍完全相同的一句时，两个叶子会指向第一次出现处——实测未归属句数不高于
+ * 旧「只接受重叠命中」口径（20k 随机对照 newOnlyUncov=0），故按「重复句只归首次出现」处理。
  */
 export function carrierSpans(text, leaves) {
   const spans = []
