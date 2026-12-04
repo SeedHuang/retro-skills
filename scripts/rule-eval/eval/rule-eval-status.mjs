@@ -10,38 +10,29 @@ import { fail, isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { readJsonSafe } from '@seedhuang/retro-skills-utils/fs/json'
 import { evalRunPointer, rulesJsonsDir } from '../lib/paths.mjs'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { parseFlags } from '../../common/lib/cli-args.mjs'
 import { rulesDir } from '../../../src/layout.ts'
 
 function parseArgs(argv) {
-  const o = { root: REPO, rules: null, json: false, staleness: 'mtime' }
-  let ruleArg = null
-  let rulesArg = null
-  const valueOf = (i, flag) => {
-    const v = argv[i + 1]
-    if (v === undefined || v === '' || v.startsWith('--')) throw fail(2, `${flag} 缺值`, 'bad_arg')
-    return v
+  const flags = parseFlags(argv, {
+    '--rule': 'rule',
+    '--rules': 'rules',
+    '--json': 'json',
+    '--root': 'root',
+    '--current-model': 'currentModel',
+    '--report-staleness': 'staleness',
+  }, (msg) => fail(2, msg, 'bad_arg'), { bool: ['--json'], equals: ['--report-staleness'] })
+  const o = { root: REPO, rules: null, json: false, staleness: 'mtime', ...flags }
+  if (flags.root !== undefined) o.root = resolve(flags.root)
+  if (flags.currentModel !== undefined && !/^[A-Za-z0-9._-]{1,64}$/.test(flags.currentModel)) {
+    throw fail(2, `--current-model 非法：需匹配 [A-Za-z0-9._-]{1,64}（收到 ${JSON.stringify(flags.currentModel)}）`, 'bad_arg')
   }
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (a === '--rule') ruleArg = valueOf(i++, '--rule')
-    else if (a === '--rules') rulesArg = valueOf(i++, '--rules')
-    else if (a === '--json') o.json = true
-    else if (a === '--root') o.root = resolve(valueOf(i++, '--root'))
-    else if (a === '--current-model') {
-      const v = valueOf(i++, '--current-model')
-      if (!/^[A-Za-z0-9._-]{1,64}$/.test(v)) throw fail(2, `--current-model 非法：需匹配 [A-Za-z0-9._-]{1,64}（收到 ${JSON.stringify(v)}）`, 'bad_arg')
-      o.currentModel = v
-    }
-    else if (a === '--report-staleness') o.staleness = valueOf(i++, '--report-staleness')
-    else if (a.startsWith('--report-staleness=')) o.staleness = a.slice('--report-staleness='.length)
-    else throw fail(2, `未知参数：${a}`, 'bad_arg')
-  }
-  if (ruleArg !== null && rulesArg !== null) throw fail(2, '--rule 与 --rules 不能同时给', 'conflict')
-  if (ruleArg !== null) {
-    o.rules = [ruleArg]
-  } else if (rulesArg !== null) {
-    if (!rulesArg.trim()) throw fail(2, '--rules 不能为空', 'empty_rules')
-    const parts = rulesArg.split(',').map((s) => s.trim())
+  if (flags.rule !== undefined && flags.rules !== undefined) throw fail(2, '--rule 与 --rules 不能同时给', 'conflict')
+  if (flags.rule !== undefined) {
+    o.rules = [flags.rule]
+  } else if (flags.rules !== undefined) {
+    if (!flags.rules.trim()) throw fail(2, '--rules 不能为空', 'empty_rules')
+    const parts = flags.rules.split(',').map((s) => s.trim())
     if (parts.some((s) => s === '')) throw fail(2, '--rules 不能含空项', 'empty_rules')
     o.rules = [...new Set(parts)]
   } else {

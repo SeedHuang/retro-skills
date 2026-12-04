@@ -370,3 +370,20 @@ test('G0-D：authored/locked → unknown', () => {
     assert.equal(JSON.parse(r.stdout).rules[0].modelGate, 'unknown') // TC-G0-06
   } finally { rmSync(locked.root, { recursive: true, force: true }) }
 })
+
+test('--report-staleness= 形态 + 专属码', () => {
+  const bad = runCli(['--rule', 'evidence-before-conclusion', '--report-staleness=bogus', '--json'])
+  assert.equal(bad.status, 2)
+  assert.equal(JSON.parse(bad.stdout).error.code, 'bad_staleness')
+  const ok = runCli(['--rule', 'evidence-before-conclusion', '--report-staleness=existence', '--json'])
+  assert.equal(ok.status, 0)
+})
+
+test('--rule 与 --rules 互斥 → conflict；空项 → empty_rules', () => {
+  const a = runCli(['--rule', 'evidence-before-conclusion', '--rules', 'evidence-before-conclusion', '--json'])
+  assert.equal(a.status, 2)
+  assert.equal(JSON.parse(a.stdout).error.code, 'conflict')
+  const b = runCli(['--rules', 'a,,b', '--json'])
+  assert.equal(b.status, 2)
+  assert.equal(JSON.parse(b.stdout).error.code, 'empty_rules')
+})
