@@ -12,8 +12,8 @@ import { createHash } from 'node:crypto'
 import type { ArgSchema } from './args.ts'
 import { verifyCases, type CaseTable } from './operator-cases.ts'
 
-export type OpKind = 'judge' | 'text'
-export type OpDomain = 'scalar' | 'array' | 'record' | 'command'
+type OpKind = 'judge' | 'text'
+type OpDomain = 'scalar' | 'array' | 'record' | 'command'
 
 /**
  * 入参基类（spec §6.1 / PRD §3.1）：`judge` 实际收到的值必须落在这一族的形态里。
@@ -111,17 +111,17 @@ export function guardValue(v: ValueBase | null | undefined, accepts: Accepts | u
   if (!forms.some((f) => matchesForm(v, f))) throw new InputTypeError(point, field, `期望 ${forms.join(' / ')}，实得 ${formOf(v)}`)
 }
 
-export type OpContext = 'value' | 'record' | 'flow'
+type OpContext = 'value' | 'record' | 'flow'
 /** 算子归属（spec §8.3 判据 1 的派生视图）：`both` = 两族共用同一实现（现只有 `eq`） */
-export type OpFamily = 'rule' | 'agent' | 'both'
+type OpFamily = 'rule' | 'agent' | 'both'
 /** 算子功能组（PRD Q5 五组）：取值 / 判定 / 组合 / 过程 / 呈现 */
-export type OpGroup = 'value' | 'judge' | 'compose' | 'process' | 'render'
+type OpGroup = 'value' | 'judge' | 'compose' | 'process' | 'render'
 /** 基础原语八类（PRD §3.2）：仅 `kind:'judge' && group==='judge'` 必填；`group==='compose'` 必须为空 */
 export type PrimitiveType = 'compare' | 'range' | 'set' | 'exist' | 'count' | 'enum' | 'order' | 'scope'
 /** `kind:'text'` 的理由枚举（无 judge 时必须给，见 spec §8.3 判据 4；四值口径见本 spec §4.1） */
 export type TextReason = 'no-input' | 'no-truth-source' | 'noun-only' | 'logic-carrier'
 /** 已声明的重复：指向保留的那一份 + 理由 + 冻结集 id（spec §8.3 判据 2） */
-export interface OpEquivalence { id: string; reason: string; cases: string }
+interface OpEquivalence { id: string; reason: string; cases: string }
 
 /** 体系维度（spec §4.1）：每条登记项必带，扫描器由 `OPERATORS` 推导，不由人工写产物 */
 export interface OpSystemMeta {
@@ -150,7 +150,7 @@ export interface OpSystemMeta {
  * 判定输入：值域基类 + 组合层的子真值数组（`walk` 对 `compose` 算子传 `kids.map(verdict)`，
  * 那一路没有模型值可给，故单独并入这一族；不进 `accepts` 的可声明形态）。
  */
-export type JudgeInput = ValueBase | boolean[]
+type JudgeInput = ValueBase | boolean[]
 /** rule 侧判定：`input` 供算子按需取整份输入 */
 export type RuleJudge = (v: JudgeInput, a: OpArg, input?: InputRecord) => boolean
 /** agent 侧判定：`v` 是被测值，`a` 是观测点自身，`input` 是 positive 夹具的整份输入 */
@@ -177,7 +177,7 @@ export interface OpArg {
 }
 
 /** 组合种类（spec §4.5）：四个组合算子靠它声明「聚合语义」，`visit` 据此收 `kids` 并判 `JUDGE_MISSING` */
-export type ComposeKind = 'all' | 'any' | 'one' | 'not'
+type ComposeKind = 'all' | 'any' | 'one' | 'not'
 
 /** rule 算子：`label` 只服务触发条件的紧凑渲染，`fn` 是判定语义（唯一实现） */
 export interface OpSpec extends OpSystemMeta {
@@ -314,7 +314,7 @@ const RULE_TABLE: Record<string, OpSpec> = {
 // ── agent 侧：观测点渲染算子（判定见 Task 5 / spec §8.2 J1） ──
 
 /** 观测点值：标量 / 标量数组 / 嵌套观测点（P5：去无类型袋） */
-export type ObservableValue = Scalar | ScalarList | Observable | Observable[] | undefined
+type ObservableValue = Scalar | ScalarList | Observable | Observable[] | undefined
 /** 观测点（observable / slot / guard）：`op` 决定读哪些参数；`op` + `of` 由基础模型强制齐备 */
 export interface Observable {
   [key: string]: ObservableValue
@@ -661,7 +661,7 @@ export interface PilotCtx {
 }
 
 /** 组合算子注入的子节点（`visit` 把 kids 附在渲染上下文上，组合层只做连接） */
-export interface Kid { text: string; verdict?: boolean }
+interface Kid { text: string; verdict?: boolean }
 
 /**
  * 算子渲染上下文（`render` / `renderNeg` 的第二参）：`visit` 注入的 `kids`
