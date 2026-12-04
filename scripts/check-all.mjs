@@ -337,7 +337,10 @@ for (const rel of ['src/docgen/builders/agents/check-tristate-header.ts', 'src/d
 {
   const scanner = join(root, 'scripts/common/checks/check-unused-exports.mjs')
   const r = spawnSync(process.execPath, [scanner], { cwd: root, encoding: 'utf8' })
-  if (r.status !== 0) {
+  if (r.error) {
+    failed = true
+    console.error(`[未使用导出] 进程启动失败：${r.error.message}`)
+  } else if (r.status !== 0) {
     failed = true
     console.error(`[未使用导出] 扫描器退出码 ${r.status}`)
     if (r.stderr) console.error(r.stderr.trim())

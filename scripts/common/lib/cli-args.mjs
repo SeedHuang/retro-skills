@@ -11,7 +11,9 @@ export function parseFlags(argv, spec, onError, { bool = [], equals = [] } = {})
     const a = argv[i]
     const eqFlag = equals.find((f) => a.startsWith(`${f}=`))
     if (eqFlag) {
-      out[spec[eqFlag]] = a.slice(eqFlag.length + 1)
+      const key = spec[eqFlag]
+      if (!key) throw onError(`未知参数：${a}`)
+      out[key] = a.slice(eqFlag.length + 1)
       continue
     }
     const key = spec[a]

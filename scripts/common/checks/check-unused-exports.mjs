@@ -196,7 +196,8 @@ function readNamedList(toks, start, mode) {
   return { names, end: toks.length - 1 }
 }
 
-// const/let/var 之后的声明符名；类型注解段（`:` 到 `=`）里的逗号不算声明符分隔
+// const/let/var 之后的声明符名；类型注解段（`:` 到 `=`）里的逗号不算声明符分隔。
+// 关键字（enum/const…）在词法层也是 k:'id'，取名字时要排除，否则 `export const enum E` 会得到 `enum`。
 function readVarNames(toks, start) {
   const names = []
   let depth = 0
@@ -211,10 +212,17 @@ function readVarNames(toks, start) {
     }
     if (x.v === '(' || x.v === '[' || x.v === '{') { depth += 1; continue }
     if (x.v === ')' || x.v === ']' || x.v === '}') return names
+    if (expect && !inType && STATEMENT_START.has(x.v)) continue
     if (expect && !inType && isId(x)) { names.push(x.v); expect = false; continue }
     if (x.v === ':') { inType = true; continue }
     if (x.v === '=') { inType = false; continue }
     if (x.v === ';') return names
+    // 无初始值的多声明符 `export let a: T, b: U`：类型注解段的逗号后面若像新声明符，仍要收
+    if (x.v === ',' && inType && isId(toks[k + 1]) && [':', '=', ','].includes(toks[k + 2]?.v)) {
+      inType = false
+      expect = true
+      continue
+    }
     if (x.v === ',') { if (!inType) expect = true; continue }
     if (k > start && x.lb && (x.v === 'export' || x.v === 'import' || STATEMENT_START.has(x.v))) return names
   }
@@ -308,17 +316,7 @@ function collectTsRefs(text) {
   return { refs, barrels, dynamic }
 }
 
-const LITERAL_RE = /(?:import|export)[\s\S]*?from\s*['"]([^'"]+)['"]|import\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g
-const DYNAMIC_RE = /import\(\s*(?!['"])/
 const STRING_RE = /['"]([^'"]+)['"]/g
-
-function collectMjsRefs(text) {
-  const refs = []
-  LITERAL_RE.lastIndex = 0
-  let m
-  while ((m = LITERAL_RE.exec(text))) refs.push({ spec: m[1] ?? m[2] ?? m[3], names: ['*'] })
-  return { refs, dynamic: DYNAMIC_RE.test(text) }
-}
 
 function resolveSpec(fromAbs, spec) {
   if (!spec.startsWith('.')) return null
@@ -380,21 +378,17 @@ export function scan({ root }) {
   walkExt(join(root, 'scripts'), '.mjs', mjsFiles)
   const scriptTs = []
   walkExt(join(root, 'scripts'), '.ts', scriptTs)
+  // .mjs 与 .ts 共用同一套 token 解析：只把 import 从句里的命名绑定记为引用，
+  // 只有 `import * as ns` 才升级为整文件 wild（否则被脚本 import 的 src 模块会整块隐身）。
   for (const abs of [...mjsFiles, ...scriptTs]) {
     const text = readFileSync(abs, 'utf8')
-    if (abs.endsWith('.ts')) {
-      const r = collectTsRefs(text)
-      for (const it of r.refs) addRef(abs, it.spec, it.names)
-      for (const b of r.barrels) {
-        const t = resolveSpec(abs, b)
-        if (t) barrelEdges.push([abs, t])
-      }
-      if (r.dynamic) markDynamic(text, abs)
-    } else {
-      const r = collectMjsRefs(text)
-      for (const it of r.refs) addRef(abs, it.spec, it.names)
-      if (r.dynamic) markDynamic(text, abs)
+    const r = collectTsRefs(text)
+    for (const it of r.refs) addRef(abs, it.spec, it.names)
+    for (const b of r.barrels) {
+      const t = resolveSpec(abs, b)
+      if (t) barrelEdges.push([abs, t])
     }
+    if (r.dynamic) markDynamic(text, abs)
   }
   // barrel 穿透：只有 barrel 自己被引用时，才把它再导出的模块视为被引用；
   // 链式 barrel 用不动点迭代，避免「barrel → barrel → 模块」漏穿透。
@@ -427,8 +421,10 @@ export function scan({ root }) {
   }
 }
 
-const byFileSymbol = (a, b) => (a.file === b.file ? a.symbol.localeCompare(b.symbol) : a.file.localeCompare(b.file))
-const byPath = (a, b) => byFileSymbol(a, b)
+// 排序不依赖 localeCompare：后者随 ICU/locale 变，跨环境会破坏「输出逐字节稳定」
+const cmpText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
+const byFileSymbol = (a, b) => cmpText(a.file, b.file) || cmpText(a.symbol, b.symbol)
+const byPath = byFileSymbol
 
 function run(argv) {
   const o = parseArgs(argv)
