@@ -17,7 +17,7 @@ interface VisitResult {
 }
 
 /** 段内文本片段：`origin` 为该片段的节点路径（归属下沉用），`[start, end)` 是在整段文本中的区间 */
-export interface WalkPart { text: string; origin: string; start: number; end: number }
+interface WalkPart { text: string; origin: string; start: number; end: number }
 
 export interface WalkCtx {
   knownOp: (id: string) => boolean

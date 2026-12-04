@@ -14,7 +14,7 @@ interface KindLike {
 }
 
 /** 条件节点的已登记键（与 rules/types/schema.ts 的 CondNode 同源）：封闭集，键不在其中即未知节点 */
-export const COND_NODE_KEYS = new Set([
+const COND_NODE_KEYS = new Set([
   'anyOf', 'allOf', 'oneOf', 'not', 'always', 'unless',
   'field', 'op', 'name', 'label', 'value', 'values', 'pattern',
   'allow', 'forbid', 'mode', 'conflict', 'default', 'precedence',

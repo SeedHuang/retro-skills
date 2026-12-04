@@ -53,7 +53,7 @@ function sectionText(section: Section) {
 // 表格块（连续以 | 开头的行）；块首行 = 表头
 // ⚠ 必须跳过代码围栏内部：卡里常有 ```markdown 示例块内嵌示例表格（如 agents/senior-sdet.md:63-66），
 //   若把示例表当真实表格，A3「必答清单存在」会被示例表假通过（卡里其实没有真实清单）。
-export function tableBlocks(text: string) {
+function tableBlocks(text: string) {
   const lines = text.split(/\r?\n/);
   const { mask } = fenceMask(lines);
   const blocks: string[][] = [];
@@ -112,7 +112,7 @@ function isFixedListSection(section: Section) {
 //   ① 先在目标节内匹配判定词（节内优先，收紧精度）；② 未命中再退回全卡搜索（整卡兜底，防误伤——
 //      senior-sdet 的闭环字样就写在「自由探索」节内，严格限节内会把合规卡判红）；③ 命中位置记进 notes。
 //   下方 A4/A5 两段代码严格按 ①②③ 顺序执行，勿调换。
-export function checkStruct(card: string) {
+function checkStruct(card: string) {
   const findings: Finding[] = [];
   const notes: string[] = [];
   const sections = splitSections(card);
