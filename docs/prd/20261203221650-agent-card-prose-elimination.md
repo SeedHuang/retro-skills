@@ -26,7 +26,7 @@ Task 8 的目标是把 18 席里由代码硬拼的 6 个段（`duty` / `must` / 
 
 | # | 遗漏 | 证据 | 后果 |
 |---|---|---|---|
-| 1 | Task 1 取消后 `Consumes` 链未改，Task 2 仍写依赖 Task 1 | plan:107 `## Task 2: \`duty\` 段` 的 `Consumes: Task 1` | 按现 plan 执行会在第一步卡住 |
+| 1 | Task 1 取消后 `Consumes` 链未改，Task 2 仍写依赖 Task 1 | plan:107 的 Task 2 条目仍写 `Consumes: Task 1` | 按现 plan 执行会在第一步卡住 |
 | 2 | 行号锚点整体漂移（Task 0 接线后约 −17 行） | plan 写 `sections.ts:500/501/502`，实际 duty 三句在 483–485 | 照锚点找会指错函数 |
 | 3 | 验收口径「`legacy=0` + 产物逐字节不变」不覆盖政策层与算子透传 | plan:5 Goal 只提「6 个段」 | 段全迁完也不等于 0 散文 |
 | 4 | Task 7 的门只验「句子是否在归属表里」，不验承载者是谁；`statementText*` 把多句当一段 `text` 透传，照样算「有承载者」 | 门输出 `UNATTRIBUTED_SENTENCE=0`；`attribution.json` 实测 1347 句中 279 句只由 `statementText*` 承载 | 四计数全 0，但 20.7% 句子是散文透传 → 门形同虚设（**已复核**，见 §10 第 2 条） |
