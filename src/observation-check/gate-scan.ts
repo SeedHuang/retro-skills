@@ -16,7 +16,7 @@ export const STOCK_DIR_WHITELIST = new Set([
 export const ALLOWED_FILE_RE = /^(progress\.md|cards\.md|problems\.md|submission\.md|impact-sheet\.md|detective\.md|round-check\.md|delivery-audit\.md)$/;
 
 // 仓外证据快照层（PRD §5.2 C-15）：attachments/<file> 仅一层、文件名不限 8 类
-export const ATTACHMENT_RE = /^attachments\/[^/]+$/;
+const ATTACHMENT_RE = /^attachments\/[^/]+$/;
 
 // 非产物文件白名单（精确相对路径，一次性；9 个）
 const STOCK_PREFIX = '2026-10-25-1723-s6-eval/';

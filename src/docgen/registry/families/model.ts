@@ -7,7 +7,7 @@ import { ReviewerModel, AuditorModel, RespondentModel } from '../../models/agent
 const fieldNames = (f: readonly string[] | object): string[] =>
   Array.isArray(f) ? f.map(String) : Object.keys(f)
 
-export interface ModelEntry {
+interface ModelEntry {
   id: string
   fields: string[]
   family: 'model'

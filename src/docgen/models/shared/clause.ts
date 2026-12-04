@@ -5,8 +5,8 @@
 import { isProseValue } from './prose.ts'
 import type { OpArgValue, ValueBase } from './operators.ts'
 
-export const CONNECTORS = ['because', 'therefore', 'unless', 'if', 'and', 'or'] as const
-export type ConnectorId = (typeof CONNECTORS)[number]
+const CONNECTORS = ['because', 'therefore', 'unless', 'if', 'and', 'or'] as const
+type ConnectorId = (typeof CONNECTORS)[number]
 
 /** 节点公共面：组合键与叶子键同住一型；未登记键由 validateNode 比对 */
 interface ClauseNodeBase {
@@ -24,13 +24,13 @@ interface ClauseNodeBase {
   not?: Node
 }
 
-export type Node =
+type Node =
   | (ClauseNodeBase & { op: string })
   | (ClauseNodeBase & { anyOf: Node[] })
   | (ClauseNodeBase & { allOf: Node[] })
   | (ClauseNodeBase & { not: Node })
 
-export type ClauseSubject = Node | { ref: string } | string
+type ClauseSubject = Node | { ref: string } | string
 
 export interface Clause {
   kind: 'clause'
@@ -39,7 +39,7 @@ export interface Clause {
   object?: ClauseSubject
 }
 
-export interface ClauseRenderOptions {
+interface ClauseRenderOptions {
   /** 定义引用渲染：默认直接用 id；接入定义库后传术语文案 */
   renderRef?: (id: string) => string
   /** 节点渲染：由调用方给现有渲染函数；未传时抛错，不静默兜底 */
