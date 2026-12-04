@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.ts'
+import { writesOf } from '../verify/writes.ts'
 import { renderBoundary } from '../../../builders/agents/components/renderBoundary.ts'
 import { DATA_ROOT, SIGNOFF_LEDGER } from '../../../builders/agents/policy/definitions/paths.ts'
 import { ignoredArtifacts, matchesPattern } from '../../../builders/agents/components/ignoredPaths.ts'
@@ -18,7 +19,7 @@ const TPL = readFileSync(join(ROOT, 'src/docgen/builders/agents/templates/bounda
 const seats = readdirSync(MODELS, { withFileTypes: true })
   .filter((e) => e.isDirectory() && !e.name.startsWith('_'))
   .map((e) => e.name)
-  .filter((seat) => modelWithShared(seat).boundary?.kind === 'policy')
+  .filter((seat) => writesOf(modelWithShared(seat)))
 
 const globRe = (p: string) => new RegExp('^' + p
   .replace(/[.+^${}()|[\]\\]/g, '\\$&')

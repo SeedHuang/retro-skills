@@ -7,6 +7,7 @@ import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
 import { ReviewerModel, AuditorModel, RespondentModel } from '../types/derived.ts'
 import { BaseModel } from '../types/base.ts'
 import { assertKnownOps } from './operators.ts'
+import { writesDetail } from './writes.ts'
 import { expand, shared as defaultShared, skillsRoot } from './expand.ts'
 import { AGENT_OPS, GUARD_POINT_AGENT, type ValueBase, type ValueRecord, type InputRecord, type RenderCtx } from '../../shared/operators.ts'
 import { visit, type WalkCtx } from '../../shared/walk.ts'
@@ -420,13 +421,8 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
   const tier = tierOfCapabilities(policy.capabilities)
   const modelTier = exp.seat?.tier
   const tierBad = modelTier === tier ? '' : `TIER_MISMATCH model=${modelTier} policy=${tier}`
-  const b = exp.boundary || {}
-  const boundaryBad =
-    !['policy', 'literal', 'default'].includes(b.kind as string) ? `BOUNDARY_KIND_UNKNOWN ${b.kind}`
-    : b.kind === 'literal' && (typeof b.text !== 'string' || b.text.trim() === '') ? 'BOUNDARY_TEXT_MISSING'
-    : b.kind === 'literal' && b.text !== b.text!.trim() ? 'BOUNDARY_TEXT_WHITESPACE'
-    : b.kind === 'policy' && !(TIER_TOOLS[tier as string] || []).includes('Write') ? 'BOUNDARY_POLICY_NONWRITER'
-    : ''
+  // T5：`boundary.kind` 已删；分型由 `writesOf` 四条件派生（见 verify/writes.ts），本字段保留为空以兼容报告面
+  const boundaryBad = ''
   const pathUndefined: string[] = []
   const modelFiles = [...own].map((id) => {
     const p = exp.forms[id]?.path
@@ -507,10 +503,9 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
   const writeScopeBad = JSON.stringify(writeAllow) === JSON.stringify(seatArts) ? '' : `WRITE_SCOPE_MISMATCH model=[${writeAllow.join(',')}] seat=[${seatArts.join(',')}]`
   const outputUnwritable = (exp.outputs?.items || []).filter((i) => !writeAllow.includes(i.artifact)).map((i) => i.artifact)
   // 有写落点就必须真有 Write 工具：否则「结论写回 X」是空头承诺，边界也无法由 policy 派生
-  const writes = seatArts.length > 0 || writeAllow.length > 0 || Boolean(exp.defaultLanding) ||
-    exp.duty?.action?.landingMode === 'file'
-  const writeTierBad = writes && !(TIER_TOOLS[tier as string] || []).includes('Write')
-    ? `WRITE_TIER_MISMATCH tier=${tier} footprint=${[seatArts.length ? `art=${seatArts.length}` : '', writeAllow.length ? `write=${writeAllow.length}` : '', exp.defaultLanding ? 'landing' : '', exp.duty?.action?.landingMode === 'file' ? 'file' : ''].filter(Boolean).join('+')}`
+  const wd = writesDetail(exp)
+  const writeTierBad = wd.policy && !(TIER_TOOLS[tier as string] || []).includes('Write')
+    ? `WRITE_TIER_MISMATCH tier=${tier} footprint=${wd.footprint}`
     : ''
 
   const hitClasses = MODEL_CLASSES.filter((C) => C.matches(exp))

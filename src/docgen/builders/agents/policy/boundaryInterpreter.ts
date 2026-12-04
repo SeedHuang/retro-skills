@@ -56,7 +56,6 @@ const SEAT_POLICY_TABLE: Record<string, SeatPolicyEntry> = SEAT_POLICY;
 const SEATS_TABLE: Record<string, SeatEntry> = SEATS.SEATS;
 const WRITE_SCOPES: Record<string, WriteScopeEntry> = writeScopes;
 const COMMAND_GROUPS: Record<string, CommandGroupDef> = CMD.commandGroups;
-const ESCALATION_FORMS: Record<string, string> = boundaryRules.escalation.forms;
 const PERMISSION_LABEL_FALLBACK: Record<string, string> = boundaryRules.permissionLabelFallback;
 
 const hasOwn = (o: object, k: PropertyKey): boolean => Object.hasOwn(o, k);
@@ -219,12 +218,10 @@ function agentForbiddenVerbsOf(o: Obligation): string[] {
 }
 
 function obligationText(o: Obligation, seat: string | null): string {
-  const forms = boundaryRules.escalation.forms;
-  if (o.id === 'record') {
-    return fill(forms.record, { fields: boundaryRules.escalation.recordFields.join(' + '), writer: seat ? escalationWriterOf(seat) : '' });
-  }
-  if (o.id === 'restore') return fill(forms.restore, { verbs: agentForbiddenVerbsOf(o).map(code).join(' / ') });
-  return ESCALATION_FORMS[o.id];
+  const vars = o.id === 'record'
+    ? [boundaryRules.escalation.recordFields.join(' + '), seat ? escalationWriterOf(seat) : '']
+    : o.id === 'restore' ? agentForbiddenVerbsOf(o) : [];
+  return opText('obligationLine', { id: o.id, vars });
 }
 
 /** 越权处置义务：可复原 / 不可复原场景 → 适用义务清单（文本同卡面口径） */

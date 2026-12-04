@@ -1855,6 +1855,49 @@
       }
     ]
   },
+  "obligationLine": {
+    "fingerprint": "sha256:bec115c6cc407057",
+    "cases": [
+      {
+        "value": "",
+        "args": {
+          "id": "record",
+          "vars": [
+            "文件 + 命令原文",
+            "交审计在 round-check.md 独立复算。"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "id": "restore",
+          "vars": [
+            "checkout",
+            "restore"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "id": "recompute",
+          "vars": []
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "id": "ghost",
+          "vars": []
+        },
+        "expect": false
+      }
+    ]
+  },
   "sequenceStatement": {
     "fingerprint": "sha256:0828914146364dbb",
     "cases": [

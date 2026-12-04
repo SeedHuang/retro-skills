@@ -78,7 +78,7 @@
       "prd": "docs/prd/20261203221650-agent-card-prose-elimination.md",
       "spec": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md",
       "testcase": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-testcase.md",
-      "next": ["T5 收口（SECTION_PROSE 切红 + 删 boundary.kind + 死树 + operator-audit）"]
+      "next": ["T6 终验与回滚演练（19 份哈希 / 分批 revert / 幂等与性能）"]
     }
   ]
 }

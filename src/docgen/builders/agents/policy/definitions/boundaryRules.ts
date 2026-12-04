@@ -35,7 +35,7 @@ export const boundaryRules = {
       { id: 'ignored', label: '被 gitignore 的路径', visible: false },
     ],
   },
-  // 越权处置：义务按场景适用；四段句面暂留（承接算子待下一批定）
+  // 越权处置：义务按场景适用；四段句面由 `obligationLine` 出（T5），本文件只留 actor / when / 禁用 verb
   escalation: {
     recordFields: ['文件', '改前/改后 sha256', '是否可复原', '命令原文'],
     obligations: [
@@ -44,11 +44,5 @@ export const boundaryRules = {
       { id: 'restore', actor: 'user', when: 'recoverable', agentForbiddenVerbs: ['checkout', 'restore'] },
       { id: 'baseline', actor: 'violator', when: 'unrecoverable' },
     ],
-    forms: {
-      record: '越权清单（{fields}）**由越权者写进本人产物**（只限「权限」段所列产物）。{writer}',
-      recompute: '复算由独立于越权者的另一席完成（不得自证），复算结论随该席产物一并留档。',
-      restore: '可复原（tracked）→ 复原命令由你给出、用户执行（禁 agent 自跑 {verbs}）。',
-      baseline: '不可复原（gitignored）→ 以轮初快照（本轮开始时记录的原文）为基线，能比对就比对，不能就明写「不可复原 + 缺失基线」。',
-    },
   },
 };

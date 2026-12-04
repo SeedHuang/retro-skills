@@ -37,9 +37,8 @@ test('verify：18 席真实模型全无错误码', () => {
   for (const seat of listSeats()) assert.equal(Boolean(anyError(verify(seat))), false, seat)
 })
 
-test('verify：TIER_MISMATCH / BOUNDARY_KIND_UNKNOWN', () => {
+test('verify：TIER_MISMATCH（boundary.kind 已删，不再发 BOUNDARY_KIND_UNKNOWN）', () => {
   assert.match(run('reviewer-backend', (m) => { m.seat.tier = 'bogus' }).tierBad, /TIER_MISMATCH/)
-  assert.match(run('reviewer-backend', (m) => { m.boundary = { kind: 'x' } }).boundaryBad, /BOUNDARY_KIND_UNKNOWN/)
 })
 
 test('verify：WRITE_TIER_MISMATCH / OUTPUT_UNWRITABLE', () => {

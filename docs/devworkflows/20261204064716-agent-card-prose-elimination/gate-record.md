@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md`（T0～T6）
 > spec = `docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md`
-> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化）；T2 已完成（permissions/ban 段迁移）；T3 已完成（duty/conflict 段迁移）；T4 已完成（must 段迁移，待签）；T5～T6 待执行。
+> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化）；T2 已完成（permissions/ban 段迁移）；T3 已完成（duty/conflict 段迁移）；T4 已完成（must 段迁移）；T5 已完成（切红 + 清理，待签）；T6 待执行。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -40,6 +40,7 @@
 | ③@T3 | T3 Step 0 前置签字检查：`§11 第 1/2/3` 三条签字行均缺 → 停工（T4～T6 连带挂起） | `rg -n "§11 第 1" docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md` 无输出（exit 1）；未决已写 `docs/after/20261204105547-agent-card-prose-elimination-t3-blocked-open-items.md` | 主 agent | 审计（待签） | 停工（未签） |
 | ③@T3b | T3 复工：用户授权补登 §11-1/2/3；duty/conflict 走节点树，两段 LEGACY=0，19 份产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=36 LEGACY_SECTION=18 NO_CARRIER=23`；`tmp/hashes/t3-before.json` vs `-after.json` → `same files: 19`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 | ③@T4 | T4：must 走节点树，五段 LEGACY 全 0；`TEXT_PASSTHROUGH` 36→0；globalRules 每条带 criterion | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=0 LEGACY_SECTION=0 SECTION_PROSE=0 NO_CARRIER=0`；`node -e` 核 `globalRules[*].criterion` 2/2；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
+| ③@T5 | T5：七码全 0；`SECTION_PROSE` 切红；`expressiveness --check` 阻断；删 `boundary.kind` + 9 棵死树；红/绿各一次 | `node scripts/common/checks/prose-scan.mjs --report` 首行七码全 `=0`；`node scripts/common/checks/prose-scan.mjs --check --facts tmp/facts-bad.json` 退出 1、复原后退出 0；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 
 ## 1 T0 首次基线（`POLICY_PROSE` 即基线，spec A13）
 
@@ -405,4 +406,64 @@ $ npm run check
 check 全部通过
 $ node scripts/common/checks/check-operator-system.mjs
 gates 12/12
+```
+
+## 10 T5 收口（切红 + 清理）
+
+### 10.1 步骤与结果（Step 1–6）
+
+| 步 | 改动 | 结果 |
+|---|---|---|
+| 1 | `SECTION_PROSE` 的 finding `level` 改 `red`；`check-expressiveness.run()` 把散文 findings 并入 `findings`（唯一合并点）；`check-all` 的 `expressiveness` 改为 `--check` 调用 | `npm run check` 中 expressiveness `ok（check）`，七码任一非 0 即阻断 |
+| 2 | 删 `boundary.kind`：`sections.ts` 的 ban / escalation 两处 gating 改 `writesOf(M)`；`checks.ts` 的局部 `const writes` 删除、改 `writesDetail()`（保留 footprint 四路明细）；`boundaryBad` 只留空字段（`BOUNDARY_*` 码退役）；18 份模型删 `boundary` 键 | `rg '"kind": "(policy\|default)"' data/.../jsons` 无输出；`rg "const writes = seatArts" src` 无输出（单源在 `verify/writes.ts`） |
+| 3 | 删 9 棵非 policy 席 `sections.escalation`（reviewer-backend / frontend / interaction / ops / product / qa / reader / security / ui） | `DEAD_SECTION_TREE` 9 → **0** |
+| 4 | `operator-audit.json`（`total / scanned / rows` 三键，最小化） | 由 `scripts/common/tools/operator-audit.mjs` 已产出（`check-all` 每次重写），本批只核字段 |
+| 5 | 红/绿各一次 | 见 §10.3 |
+| 6 | Commit | `feat(gate): block on prose findings at exit` |
+
+### 10.2 七码终值与可核面
+
+出处：`node scripts/common/checks/prose-scan.mjs --report` 首行原文：
+
+```
+POLICY_PROSE=0 TEXT_PASSTHROUGH=0 TEXT_PASSTHROUGH_TREE=0 NO_CARRIER=0
+DERIVABLE_FIELD=0 SECTION_PROSE=0 LEGACY_SECTION=0 DEAD_SECTION_TREE=0
+```
+
+| 判据 | 实测 |
+|---|---|
+| `boundary.kind` 数据残留 | `rg -c '"kind": "(policy\|default)"' data/docgen/models/agents/jsons` → 无输出（0） |
+| 代码残留 | 仅 `prose-scan.mjs` 的 `DERIVABLE_FIELD` 守卫读 `model.boundary?.kind`（TC-017 要求「加回来要红」，故意保留）；其余命中均为注释 / 测试名 |
+| `boundaryText` / `DEFAULT_BOUNDARY` | `rg -c "boundaryText\|DEFAULT_BOUNDARY" src scripts output` → 无输出（0） |
+| `writes` 单源 | `rg "const writes = seatArts" src` → 无输出；`verify/writes.ts` 导出 `writesOf` / `writesDetail` |
+| `operator-audit.json` | 键 `total,scanned,rows` |
+
+### 10.3 红 / 绿各一次（Step 5）
+
+| 场景 | 命令 | 实测 |
+|---|---|---|
+| 红：注入一条长句 | `node scripts/common/checks/prose-scan.mjs --check --facts tmp/facts-bad.json`（`review.ledger.hostRule` 换成整句） | 首行 `POLICY_PROSE=1 …`；退出码 **1** |
+| 绿：复原 | `node scripts/common/checks/prose-scan.mjs --check` | 七码全 0；退出码 **0** |
+| 合并入口 | `node scripts/common/checks/check-expressiveness.mjs --check` | `ok（check）… POLICY_PROSE=0 …`；退出码 **0** |
+
+### 10.4 偏差与口径（不得静默改）
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 1 | plan 写「3 处 gating」 | 实为 **2 处**：`permissions` 的 gating 已在 T2 随段迁移删除，只剩 `ban` / `escalation`；两处均改 `writesOf(M)` |
+| 2 | plan 写「7 处测试断言」 | 实改 **5 个文件**（boundary-source / render-sections / command-single-source / boundary-write-policy / verify-negatives）；T2/T3 已提前改掉部分断言 |
+| 3 | `escalation.forms` 未在 plan T5 列出 | 验收要求「七码全 0」，故本批补 `obligationLine` 算子（id + vars，结构化）替代 `forms`；`POLICY_PROSE` 4 → 0 |
+| 4 | `boundaryBad` 字段保留为空 | 报告面（`checks.ts` 返回、verify-negatives）兼容；`BOUNDARY_KIND_UNKNOWN` / `BOUNDARY_TEXT_MISSING` / `BOUNDARY_TEXT_WHITESPACE` / `BOUNDARY_POLICY_NONWRITER` 四码退役 |
+| 5 | `DERIVABLE_FIELD` 守卫保留 | TC-017 要求「字段加回来且与派生值不一致必须红」；故 `prose-scan.mjs` 仍读 `boundary.kind`，技术债以注释标明 |
+| 6 | 产物零 diff | `tmp/hashes/t5-before.json` vs `t5-after.json` → `same files: 19`（删字段 / 删死树 / forms→算子均不改产物文本） |
+
+### 10.5 验收证据
+
+```
+$ node scripts/common/checks/prose-scan.mjs --report
+prose-scan ok（POLICY_PROSE=0 TEXT_PASSTHROUGH=0 NO_CARRIER=0 DERIVABLE_FIELD=0 SECTION_PROSE=0 LEGACY_SECTION=0 DEAD_SECTION_TREE=0 …）
+$ npm run typecheck
+(无输出)
+$ npm run check
+check 全部通过
 ```

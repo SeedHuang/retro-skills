@@ -131,14 +131,14 @@ export function run(root = REPO, mode = 'report') {
     throw new Error('expressiveness: 扫描 0 句（判据失能，归属表没有可核对对象）')
   }
   const findings = [...struct, ...unjudged, ...crossCheck(unjudged, ortho), ...l3.findings]
-  // 散文七码：唯一实现在 `prose-scan.mjs` 的 `scan()`；本处只合并计数（TC-015：两入口计数逐一相等）。
-  // findings 单独存放：T0 只记账不阻断，T5 切 `--check` 阻断时把它并入上面的 findings。
+  // 散文七码：唯一实现在 `prose-scan.mjs` 的 `scan()`；本处是唯一合并点（TC-015：两入口计数逐一相等）。
+  // T5 起并入 `findings`：`--check` 有 red 即阻断（`check-all` 以 `--check` 调用本脚本）。
   const prose = scanProse({ root })
   const proseFindings = prose.findings.map(proseFindingLine)
+  findings.push(...proseFindings)
   const n = (k) => findings.filter((f) => f.startsWith(`${k}:`)).length
   // report 模式：findings 逐条打到 stderr（便于看缺口），ok 行照打；是否阻断由 main 决定
   for (const f of findings) console.error(f)
-  if (mode === 'check') for (const f of proseFindings) console.error(f)
   return {
     products: products.length,
     findings,

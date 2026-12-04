@@ -6,6 +6,7 @@ import { OPERATORS, type Observable, type AgentOpCtx, type DutyView as DutyFacts
 import { visit, type WalkCtx } from '../../shared/walk.ts'
 import type { DocNode } from '../../shared/layouts.ts'
 import { descriptionOf, sectionOf } from '../../../infra/render.ts'
+import { writesOf } from '../verify/writes.ts'
 
 // ── 类型面：只描述 agent 模型 / 共享层的形状（数据来自 jsons/*.json 与 _shared.json），渲染文案一字不动 ──
 /** 观测点（observable / slot / guard）：接口定义已迁 `shared/operators.ts`（与算子表同源） */
@@ -104,12 +105,13 @@ interface DescriptionView {
   lastJoiner?: string
 }
 
-/** 席（`seat`）：本模块读 id / tier / triggers / description */
+/** 席（`seat`）：本模块读 id / tier / triggers / description / artifacts（T5：写落点派生用） */
 interface SeatView {
   id: string
   tier: string
   triggers: TriggerView[]
   description: DescriptionView
+  artifacts?: string[]
 }
 
 /** 职责动作（`duty.action`）：`landingSubject` 是字段名或 emit 下标 */
@@ -587,7 +589,8 @@ export const sections = {
   },
 
   ban(M: ModelView, shared: SharedView) {
-    if (M.boundary?.kind !== 'policy') return []
+    // T5：分型由写落点四条件派生（`boundary.kind` 已删）
+    if (!writesOf(M)) return []
     const tree = M.sections?.ban
     if (!tree) return []
     const text = sectionOf(M as never, shared as never, tree as never, {
@@ -598,7 +601,7 @@ export const sections = {
 
   escalation(M: ModelView, shared: SharedView, h: Helpers) {
     // 三段化（2026-11-13）：policy 恒出「越界处置」= 模型步骤（有则加）+ 边界后处理正文
-    if (M.boundary?.kind !== 'policy') return []
+    if (!writesOf(M)) return []
     const esc = M.escalation
     const tree = M.sections?.escalation
     if (tree) {

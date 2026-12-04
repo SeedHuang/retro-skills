@@ -446,9 +446,6 @@
       "forbidForms": []
     }
   },
-  "boundary": {
-    "kind": "policy"
-  },
   "must": [
     {
       "id": "speaker.allpass-appendix",

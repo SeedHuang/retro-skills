@@ -138,7 +138,7 @@ test('SECTION_PROSE：注释豁免、五段内句面命中、段外不算', () =
   assert.equal(findings.length, 1)
   assert.equal(findings[0].sentence, '职责')
   assert.equal(findings[0].detail, 'section:duty:4')
-  assert.equal(findings[0].level, 'warn')
+  assert.equal(findings[0].level, 'red')
 })
 
 test('整句阈值：24 字绿 / 25 字红 / 含句号红 / 含反引号红', () => {

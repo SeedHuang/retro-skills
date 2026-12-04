@@ -1184,6 +1184,31 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       return (v?.items ?? []).map((t, i) => `${i + 1}｜${t}。`).join('\n')
     },
   },
+  // ── T5：越权处置义务句（结构化 id + vars；替代 `boundaryRules.escalation.forms`） ──
+  obligationLine: {
+    id: 'obligationLine', kind: 'judge', domain: 'record', form: 'obligationLine', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { id: { type: 'enum', of: ['record', 'recompute', 'restore', 'baseline'] }, vars: { type: 'string[]' } },
+    // 判「义务 id 合法，且 record / restore 两式带齐变量」
+    judge: (_v, a) => ['record', 'recompute', 'restore', 'baseline'].includes(String(a.id ?? ''))
+      && (a.id === 'recompute' || a.id === 'baseline' || ((a.vars as string[]) ?? []).length > 0),
+    render: (o) => {
+      const vars = (o.vars as string[]) ?? []
+      switch (String(o.id ?? '')) {
+        case 'record':
+          return `越权清单（${vars[0] ?? ''}）**由越权者写进本人产物**（只限「权限」段所列产物）。${vars[1] ?? ''}`
+        case 'recompute':
+          return '复算由独立于越权者的另一席完成（不得自证），复算结论随该席产物一并留档。'
+        case 'restore':
+          return `可复原（tracked）→ 复原命令由你给出、用户执行（禁 agent 自跑 ${vars.map((v) => `\`${v}\``).join(' / ')}）。`
+        case 'baseline':
+          return '不可复原（gitignored）→ 以轮初快照（本轮开始时记录的原文）为基线，能比对就比对，不能就明写「不可复原 + 缺失基线」。'
+        default:
+          return ''
+      }
+    },
+  },
   // ── X3 申请 + X4 批 5：`order`（时序）类首个算子 —— 职责与冲突的「先后」陈述 ──
   sequenceStatement: {
     id: 'sequenceStatement', kind: 'judge', domain: 'record', form: 'sequenceStatement', context: 'value',
@@ -1605,6 +1630,7 @@ export const ACCEPTS_BY_OP: Readonly<Record<string, Accepts>> = {
   globalRuleLine: 'string',
   landingLine: 'string',
   mustItems: 'string',
+  obligationLine: 'string',
 }
 
 // 装配：写回算子自身（保持 agent 侧仍可直接调用；`AGENT_OPS[id] === OPERATORS[id]` 不变）

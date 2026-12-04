@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.ts'
+import { writesOf } from '../verify/writes.ts'
 import { commandGroupsOfModel, renderBoundary } from '../../../builders/agents/components/renderBoundary.ts'
 import { SEAT_POLICY } from '../../../builders/agents/policy/seat-policy.ts'
 
@@ -14,7 +15,7 @@ const MODELS = join(ROOT, 'data', 'docgen', 'models', 'agents', 'jsons')
 const seats = readdirSync(MODELS, { withFileTypes: true })
   .filter((e) => e.isDirectory() && !e.name.startsWith('_'))
   .map((e) => e.name)
-  .filter((seat) => modelWithShared(seat).boundary?.kind === 'policy')
+  .filter((seat) => writesOf(modelWithShared(seat)))
 
 // 席策略索引视图（先例 `renderBoundary` 的 POLICY_TABLE）：运行期按席 slug 取用
 interface SeatPolicyEntry { allowGroups: string[] }

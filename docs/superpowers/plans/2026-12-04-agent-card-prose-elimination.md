@@ -85,12 +85,12 @@
 
 **Depends:** T4
 
-- [ ] Step 1 `SECTION_PROSE` 切 `red`；`POLICY_PROSE` / `TEXT_PASSTHROUGH` / `NO_CARRIER` / `DERIVABLE_FIELD` 切 `--check` 阻断（在 `check-expressiveness.mjs` 合并点生效，`check-all.mjs` 不另加调用）。
-- [ ] Step 2 删 `boundary.kind`：3 处 gating 改 `writesOf(M)`（`sections.ts:603/618/629`）；`writes` 提为 `verify/writes.ts` 单源（同批删 `checks.ts:510-511` 局部与 `boundary-source.test.ts:40-44` 第三份），保留 `WRITE_TIER_MISMATCH` footprint 明细；**同批改 7 处测试断言**：`boundary-source.test.ts:52/67/75/82`、`render-sections.test.ts:65`、`command-single-source.test.ts:17`、`boundary-write-policy.test.ts:21`。
-- [ ] Step 3 删 9 棵非 policy 席的 `sections.escalation`（`DEAD_SECTION_TREE` → 0）。
-- [ ] Step 4 建 `output/registry/operator-audit.json`（算子清单视图，字段最小化）。
-- [ ] Step 5 红/绿各一次：注入一条长句确认 `--check` 退出 1；复原后退出 0。
-- [ ] Step 6 Commit：`feat(gate): block on prose findings at exit`
+- [x] Step 1 `SECTION_PROSE` 切 `red`；`POLICY_PROSE` / `TEXT_PASSTHROUGH` / `NO_CARRIER` / `DERIVABLE_FIELD` 切 `--check` 阻断（在 `check-expressiveness.mjs` 合并点生效，`check-all.mjs` 不另加调用）。
+- [x] Step 2 删 `boundary.kind`：3 处 gating 改 `writesOf(M)`（`sections.ts:603/618/629`）；`writes` 提为 `verify/writes.ts` 单源（同批删 `checks.ts:510-511` 局部与 `boundary-source.test.ts:40-44` 第三份），保留 `WRITE_TIER_MISMATCH` footprint 明细；**同批改 7 处测试断言**：`boundary-source.test.ts:52/67/75/82`、`render-sections.test.ts:65`、`command-single-source.test.ts:17`、`boundary-write-policy.test.ts:21`。
+- [x] Step 3 删 9 棵非 policy 席的 `sections.escalation`（`DEAD_SECTION_TREE` → 0）。
+- [x] Step 4 建 `output/registry/operator-audit.json`（算子清单视图，字段最小化）。
+- [x] Step 5 红/绿各一次：注入一条长句确认 `--check` 退出 1；复原后退出 0。
+- [x] Step 6 Commit：`feat(gate): block on prose findings at exit`
 
 **验收：** 七码在真实数据上全 0（`DEAD_SECTION_TREE` 若保留则 0）；`--check` exit 0；`npm run check` 末行通过。
 

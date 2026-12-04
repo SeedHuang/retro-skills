@@ -13,7 +13,7 @@ test('试点算子 5 条已登记且不破坏正交', () => {
   for (const id of ['timingPhrase', 'dispatch', 'dispatchReview', 'workKind', 'reviewKind']) {
     assert.ok(OPERATORS[id], id)
   }
-  assert.equal(Object.keys(OPERATORS).length, 101)
+  assert.equal(Object.keys(OPERATORS).length, 102)
   assert.deepEqual(assertOrthogonal(OPERATORS, CASES), [])
 })
 

@@ -775,8 +775,9 @@ runCheck('type-boundary', 'common/checks/check-type-boundary.mjs', /^type-bounda
 runCheck('skill-single-source', 'common/checks/check-skill-single-source.mjs', /^check-skill-single-source ok/)
 // 结构化门（spec §7.4 / §8.1）：形态 / 登记 / 参数 / 裸串 / 覆盖 / 双源 / 正交
 runCheck('doc-nodes', 'common/checks/check-doc-nodes.mjs', /^check-doc-nodes ok/)
-// 表达能力覆盖门 L1 / L2（spec §7.1 / §7.2）：产物结构无布局可表达 / 算子无判定理由 → 计数可见；report 模式不阻断
-runCheck('expressiveness', 'common/checks/check-expressiveness.mjs', /^expressiveness ok/)
+// 表达能力覆盖门 L1 / L2（spec §7.1 / §7.2）：产物结构无布局可表达 / 算子无判定理由 → 计数可见；
+// T5 起以 `--check` 调用：散文七码（prose-scan）已并入该门，七码全 0 才放行
+runCheck('expressiveness', 'common/checks/check-expressiveness.mjs', /^expressiveness ok/, ['--check'])
 // 算子体系（spec §9 A-1 / A-3 / A-6）：元数据自证、自检表、语义映射校验。
 runCheck('operator-audit', 'common/tools/operator-audit.mjs', /^operators \d+\/\d+$/, ['--run', RUN_ID])
 runCheck('semantic-map', 'common/tools/semantic-map.mjs', /^rows \d+\/\d+$/, ['--check'])

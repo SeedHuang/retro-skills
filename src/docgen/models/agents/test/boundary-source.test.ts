@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.ts'
+import { writesOf } from '../verify/writes.ts'
 import { renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { splitSections } from '../../../../../src/execution-matrix/check-agent.ts'
@@ -15,7 +16,6 @@ interface SeatModelJson {
   permissions?: { write?: { allow?: string[] } }
   defaultLanding?: string | null
   duty?: { action?: { landingMode?: string } }
-  boundary: { kind: string; text?: string }
   escalation?: { steps?: ValueBase[] }
 }
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -36,12 +36,6 @@ function headingSection(secs: ReturnType<typeof splitSections>, name: string) {
 }
 const bodyText = (s: { lines: string[] }) => s.lines.join('\n').trim()
 
-// 写落点 = 模型自己声明要写盘（artifact / 写白名单 / 默认落点 / 真写盘模式），与 SEAT_POLICY 的 capability 无关
-const writes = (m: SeatModelJson) =>
-  (m.seat.artifacts || []).length > 0 ||
-  (m.permissions?.write?.allow || []).length > 0 ||
-  Boolean(m.defaultLanding) ||
-  m.duty?.action?.landingMode === 'file'
 // 档位表的索引视图：键在数据侧是档位字符串
 const TIERS_TABLE: Record<string, string[]> = TIERS
 
@@ -49,7 +43,7 @@ const models = seats.map((f: string) => ({ f, m: JSON.parse(readFileSync(join(MO
 
 test('边界来源（policy）：卡面「禁止事项」来自节点树四组，「越界处置」== 模型步骤 + renderAftermath，且无「边界」节', () => {
   for (const { m } of models) {
-    if (m.boundary.kind !== 'policy') continue
+    if (!writesOf(m)) continue
     const seat = m.seat.id
     const secs = cardSections(seat)
     assert.equal(secs.filter((s) => s.level === 2 && s.heading.trim() === '边界').length, 0, `${seat}: policy 卡不得保留「边界」节`)
@@ -64,24 +58,22 @@ test('边界来源（policy）：卡面「禁止事项」来自节点树四组�
   }
 })
 
-test('有写落点的席必须 policy 派生，且档位必须含 Write', () => {
+test('有写落点的席必须出「禁止事项 / 越界处置」段，且档位必须含 Write', () => {
   for (const { m } of models) {
-    if (!writes(m)) continue
-    assert.equal(m.boundary.kind, 'policy', `${m.seat.id} 声明写落点，边界必须 policy，不得 literal/default`)
+    if (!writesOf(m)) continue
     assert.ok((TIERS_TABLE[m.seat.tier] || []).includes('Write'), `${m.seat.id} 声明写落点但档位 ${m.seat.tier} 不含 Write`)
   }
 })
 
-test('无写落点的席必须 default，且卡面无「边界」节（Q1 删段）', () => {
+test('无写落点的席不出两段，且卡面无「边界」节（Q1 删段）', () => {
   for (const { m } of models) {
-    if (writes(m)) continue
-    assert.equal(m.boundary.kind, 'default', `${m.seat.id} 无写落点，边界必须 default（只能由常量派生）`)
+    if (writesOf(m)) continue
     assert.equal(cardSections(m.seat.id).filter((s) => s.level === 2 && s.heading.trim() === '边界').length, 0, m.seat.id)
   }
 })
 
 test('模型不得声明 literal：手抄卡面散文不可核，等于用「不可测的散文」换「字节一致」', () => {
   for (const { m } of models) {
-    assert.notEqual(m.boundary.kind, 'literal', `${m.seat.id} 用 literal 手抄卡面：请改为 policy（有写落点）或 default`)
+    assert.equal('boundary' in m, false, `${m.seat.id} 仍保留 boundary.kind（T5 已删）`)
   }
 })

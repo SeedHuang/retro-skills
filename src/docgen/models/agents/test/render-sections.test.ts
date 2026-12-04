@@ -62,12 +62,11 @@ test('render/sections：空段一律返回 []（不留空标题）', () => {
   assert.deepEqual(sections.escalation(viewModel({ escalation: null }), shared, NO_HELPERS), [])
 })
 
-test('render/sections：escalation 按 boundary.kind 分型（default + null → []，policy + null → 越界处置）', () => {
-  assert.deepEqual(sections.escalation(viewModel({ escalation: null, boundary: { kind: 'default' } }), shared, NO_HELPERS), [])
+test('render/sections：escalation 按写落点分型（无写落点 + null → []，有写落点 + null → 越界处置）', () => {
+  assert.deepEqual(sections.escalation(viewModel({ escalation: null, seat: { id: 'reviewer-qa' }, permissions: { write: { allow: [] } } }), shared, NO_HELPERS), [])
   const out = sections.escalation(viewModel({
     escalation: null,
-    boundary: { kind: 'policy' },
-    seat: { id: 'reviewer-audit' },
+    seat: { id: 'reviewer-audit', artifacts: ['round-check.md'] },
   }), shared, NO_HELPERS)
   assert.equal(out[0], '## 越界处置')
 })

@@ -640,9 +640,6 @@
       "forbidForms": []
     }
   },
-  "boundary": {
-    "kind": "policy"
-  },
   "sections": {
     "ban": {
       "layout": "section",

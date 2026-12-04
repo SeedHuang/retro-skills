@@ -289,7 +289,7 @@ export function scanSectionProse(src, names = PROSE_SECTIONS) {
       if (!/[\u3400-\u9fff]/.test(lit.text)) continue
       const line = lineAt(src, lit.start)
       findings.push({
-        code: 'SECTION_PROSE', level: 'warn',
+        code: 'SECTION_PROSE', level: 'red',
         artifact: `${SECTION_SRC}:${line}`, sentence: lit.text, detail: `section:${name}:${line}`,
       })
     }
