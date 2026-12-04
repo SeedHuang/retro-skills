@@ -1673,6 +1673,106 @@
       }
     ]
   },
+  "dutyTrigger": {
+    "fingerprint": "sha256:ebcc561431a0a0ed",
+    "cases": [
+      {
+        "value": "触发：当需要评审时",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "动作：对 PRD 做核对",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "capabilityAction": {
+    "fingerprint": "sha256:d870cecce78346a3",
+    "cases": [
+      {
+        "value": "动作：对 PRD 做核对",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "约束：只核对",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "dutyConstraint": {
+    "fingerprint": "sha256:a6b6c198d3d141ff",
+    "cases": [
+      {
+        "value": "约束：只核对，不裁决。",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "动作：对 PRD 做核对",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "conflictPriority": {
+    "fingerprint": "sha256:c3712c4cd908e50f",
+    "cases": [
+      {
+        "value": "优先级：A > B。",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "排序：A",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "conflictCase": {
+    "fingerprint": "sha256:574413d112d31d75",
+    "cases": [
+      {
+        "value": "冲突：按 A 处理。",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "无冒号",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
   "sequenceStatement": {
     "fingerprint": "sha256:0828914146364dbb",
     "cases": [

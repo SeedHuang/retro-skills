@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md`（T0～T6）
 > spec = `docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md`
-> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化）；T2 已完成（permissions/ban 段迁移，待签）；T3～T6 待执行。
+> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化）；T2 已完成（permissions/ban 段迁移）；T3 已完成（duty/conflict 段迁移，待签）；T4～T6 待执行。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -18,6 +18,16 @@
 
 > T0 为零 diff 批（只加扫描器，产物 19 份哈希不变），故映射行数为 0：`data/docgen/registry/semantic-map.json` 的 `T0-prose-scan` 批次下无行，与实算一致。
 
+## 0.1 上游签字（T3 前置）
+
+> 授权出处：用户 2026-12-04 对话「好的，执行吧」+ AskUserQuestion 选择「视为已签，直接开工 T3」。
+> 上游正文未同步（`docs/prd/20261203162000-agent-trigger-capability-model.md:490` 仍写「第 1–5 条待签，正文暂按现写法」），本任务按现写法执行。
+> §11 第 7 条（`perspective` → `dimension`）另立批，不阻塞 T3；TC-044 现状（`dimension:` 0 席 / `perspective` 22 处）记偏差。
+
+§11-1 已签 2026-12-04
+§11-2 已签 2026-12-04
+§11-3 已签 2026-12-04
+
 ## 出口签字表
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
@@ -28,6 +38,7 @@
 | ③@T1 | T1：五组字段结构化 + 6 个固定句式算子；`POLICY_PROSE` 27→4；两句硬编码句归零 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=4 TEXT_PASSTHROUGH=252`；`rg -c "本席未授任何命令\|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 | ③@T2 | T2：permissions/ban 走节点树；两段 `LEGACY_SECTION=0`；`renderAuthority`/`renderBan` 退场 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=144 LEGACY_SECTION=54`；`node scripts/common/tools/coverage-matrix.mjs` 行 `permissions 0 18 …`、`ban 0 9 …`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 | ③@T3 | T3 Step 0 前置签字检查：`§11 第 1/2/3` 三条签字行均缺 → 停工（T4～T6 连带挂起） | `rg -n "§11 第 1" docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md` 无输出（exit 1）；未决已写 `docs/after/20261204105547-agent-card-prose-elimination-t3-blocked-open-items.md` | 主 agent | 审计（待签） | 停工（未签） |
+| ③@T3b | T3 复工：用户授权补登 §11-1/2/3；duty/conflict 走节点树，两段 LEGACY=0，19 份产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=36 LEGACY_SECTION=18 NO_CARRIER=23`；`tmp/hashes/t3-before.json` vs `-after.json` → `same files: 19`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 
 ## 1 T0 首次基线（`POLICY_PROSE` 即基线，spec A13）
 
@@ -260,3 +271,72 @@ check 全部通过
 | 4 | `bold` 空子树返回空串 | 通用修正：readOnly 席的档位事实子树为空，旧实现会输出 `****` |
 | 5 | 模板 `{{HOST_RULE}}。` → `{{HOST_RULE}}` | 「。」移进 `writeOwnerRule` 的 render，使树与模板两处共用同一句式且不重复标点；`boundary-baseline.json` 9 席金样逐字节不变可证 |
 | 6 | A2 未裁决 | 本批新增均为 judge，仍在 `accepts` 分母内；TC-020/021 text 分支仍记「待裁决」 |
+
+## 8 T3 duty / conflict 迁移（零 diff 批）
+
+### 8.1 判定表（Step 1）
+
+| 段 | 句块 | 结构字段（视图） | 算子 | 结论 |
+|---|---|---|---|---|
+| duty | 触发句 | `seat.description`（`h.seatDesc`） | `dutyTrigger` | 可派生 |
+| duty | 动作句 | `duty.action` 六槽（objects/scope/verb/emit/landingSubject）+ 落点三态 + outputs 列表 | `capabilityAction` | 可派生 |
+| duty | 约束句 | `permissions.action.allow` / `forbid` + `permissionGroups.label` | `dutyConstraint` | 可派生 |
+| conflict | 优先级链 | `conflict.order` + `rankLabels` | `conflictPriority` | 可派生 |
+| conflict | 裁决条目 | `decision.cases[].result` + `phrases[c]` + `mustCarry.record` | `conflictCase`（按 `index` 逐条引用） | 可派生 |
+
+### 8.2 树与取数（Step 2）
+
+- `sections.duty`：`_shared.json` 一份（18 席同构），`section` + 3 `para`，每个 `para` 只放一个算子节点（TC-030：实测 `duty paras: 3 bad: 0`）。
+- `sections.conflict`：`section` + 3 个 `bullets`（优先级 + 每案一节点 `conflictCase{index:0/1}`）；`gap:'none'` 保持与原排版逐字节相同。
+- 取数：`PilotCtx` 新增 `dutyView()` / `conflictView()`，由 `sections.ts` 的 `dutyViewOf()` / `conflictViewOf()` 注入（只产结构化值，不产整句）。
+- 新增 5 个算子：`dutyTrigger` / `capabilityAction` / `dutyConstraint` / `conflictPriority` / `conflictCase`；算子总数 92→97，`ops:freeze ok（65 个判定算子）`。
+
+### 8.3 读数（本批 / 上批）
+
+| 码 | 上批（T2） | 本批（T3） | 结论 |
+|---|---|---|---|
+| `LEGACY_SECTION` | 54 | **18** | duty / conflict 两段均 0（余 `must` 18，属 T4） |
+| `TEXT_PASSTHROUGH`（渲染侧） | 144 | **36** | 下降（`statementTextSequence` 载体被 5 个 judge 载体取代） |
+| `TEXT_PASSTHROUGH`（树侧） | 0 | 0 | 不变 |
+| `SECTION_PROSE` | 17 | **4** | 仍 `warn`（余 4 在 `must` 段方法体） |
+| `NO_CARRIER` | 23 | 23 | 不上升（返工见 §8.6 第 2 条） |
+| `POLICY_PROSE` / `DERIVABLE_FIELD` / `DEAD_SECTION_TREE` | 4 / 0 / 9 | 4 / 0 / 9 | 不变 |
+
+覆盖矩阵：`duty 0 18`、`conflict 0 18`（legacy 0 / tree 18）。
+
+### 8.4 产物与逐句对照（零 diff）
+
+| 判据 | 实测 |
+|---|---|
+| 19 份哈希 | `tmp/hashes/t3-before.json` vs `t3-after.json` 逐条 `Compare-Object` → `same files: 19` |
+| 逐句文本 | 与迁移前逐字相同（`gap:'none'` + 三个 `para` / 三条 bullet 保持原换行）；变化只在**载体**：`statementTextSequence` ×1 → `dutyTrigger` + `capabilityAction` + `dutyConstraint`；`statementTextSequence` ×1 → `conflictPriority` + `conflictCase`×2 |
+| 归属表 | `attribution ok（23 份产物 / 1329 句 / 1329 句有承载者）` |
+| 基线 | 零 diff 批：`_baseline.json` 未改（`update-baseline --check --all` 仍 `18 席一致`） |
+
+### 8.5 上游签字（补登）
+
+见 §0.1：用户 2026-12-04 对话授权「视为已签，直接开工 T3」，`§11-1/2/3 已签 2026-12-04` 三条逐条落账；上游正文未同步，按现写法执行。
+
+### 8.6 偏差与返工记录（不得静默改）
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 1 | plan 名 `seatDescription` → 实际 `dutyTrigger` | `seatDescription` 已被 frontmatter 段占用（无「触发：」前缀）；复用会污染 `description:` 行，故新增 `dutyTrigger` 承载「触发：」句式 |
+| 2 | `conflict` 由「单算子多行」改为「每案一节点（index 0/1）」 | 初版 `conflictCase` 一次返回多行；`bullets` 逐行加 `- ` 后多行 op 文本在归属表里无法逐句定位 → `NO_CARRIER` 23→59（+36 = 2 句 × 18 席）。改为每案一节点（18 席实测均 2 条裁决）后回到 23；未改 `attribution.mjs` |
+| 3 | `- ` 前缀由 `bullets` 布局给 | 初版把 `- ` 写进算子 render，被 `markdown-generation` 的 `bullet-splice` 判红（`operators.ts:1113`）；已改回布局给 |
+| 4 | 树落 `_shared.json` | 与 T2 同机制（`expandOwn` 合并 sections），避免 18 份同构树 |
+| 5 | TC-044 未满足 | `dimension:` 键形态 0 席 / `perspective` 22 处；§11 第 7 条（改名）另立批，按用户裁决不阻塞 T3 |
+
+### 8.7 验收证据
+
+```
+$ node scripts/common/checks/prose-scan.mjs --report
+prose-scan ok（TEXT_PASSTHROUGH=36 LEGACY_SECTION=18 SECTION_PROSE=4 NO_CARRIER=23 …）
+$ node scripts/common/tools/coverage-matrix.mjs
+duty	0	18	72	0	0
+conflict	0	18	72	0	0
+$ npm run typecheck
+(无输出)
+$ npm run check
+check 全部通过
+```

@@ -63,10 +63,10 @@
 **Depends:** T2；上游 PRD §11 第 1/2/3 条签字
 
 - [x] Step 0 签字检查（逐条，缺一停工）：`rg "§11 第 1" <gate-record>`、`rg "§11 第 2"`、`rg "§11 第 3"` 三条**全部命中**才放行；任一缺 → 本任务停工并把未决写进 `docs/after/`。同时核 `rg -c '"dimension":' data/docgen/models/agents/jsons/*/index.json` = 11 且 `perspective` = 0（TC-044）。
-- [ ] Step 1 判定表：`duty` 三句 → `seatDescription` / `capabilityAction` / `dutyConstraint`；`conflict` 两类 → `conflictPriority` / `conflictCase`。
-- [ ] Step 2 写 `sections.duty`（`section` + 3 `para`；**每个 `para` 只放算子调用**，不得写字面量整句，对齐 TC-030）与 `sections.conflict`（`section` + `bullets`）。
-- [ ] Step 3 删 `statementTextSequence` 在 `duty`/`conflict` 的调用；`TEXT_PASSTHROUGH` 相应下降。
-- [ ] Step 4 哈希 + 逐句对照 + `npm run agents:baseline:update -- --seat <改动席>` + `npm run check` + Commit：`refactor(render): migrate duty and conflict`
+- [x] Step 1 判定表：`duty` 三句 → `seatDescription` / `capabilityAction` / `dutyConstraint`；`conflict` 两类 → `conflictPriority` / `conflictCase`。
+- [x] Step 2 写 `sections.duty`（`section` + 3 `para`；**每个 `para` 只放算子调用**，不得写字面量整句，对齐 TC-030）与 `sections.conflict`（`section` + `bullets`）。
+- [x] Step 3 删 `statementTextSequence` 在 `duty`/`conflict` 的调用；`TEXT_PASSTHROUGH` 相应下降。
+- [x] Step 4 哈希 + 逐句对照 + `npm run agents:baseline:update -- --seat <改动席>` + `npm run check` + Commit：`refactor(render): migrate duty and conflict`
 
 **验收（可跑）：** `node scripts/common/checks/prose-scan.mjs --report` 的 `LEGACY_SECTION` 在 `duty`/`conflict` 为 0；`node -e` 遍历 `sections.duty`：`para.children` 只允许算子节点，出现字符串节点即红（TC-030 替代判据）；`capabilityAction` 的六槽来源与上游 §6.4 一致；基线变动份数 = 改动席数。
 

@@ -1,5 +1,77 @@
 {
   "sections": {
+    "duty": {
+      "layout": "section",
+      "props": {
+        "title": "职责",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "dutyTrigger"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "capabilityAction"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "dutyConstraint"
+            }
+          ]
+        }
+      ]
+    },
+    "conflict": {
+      "layout": "section",
+      "props": {
+        "title": "冲突裁决",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "conflictPriority"
+            }
+          ]
+        },
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "conflictCase",
+              "args": {
+                "index": 0
+              }
+            }
+          ]
+        },
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "conflictCase",
+              "args": {
+                "index": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
     "permissions": {
       "layout": "section",
       "props": {
@@ -409,7 +481,9 @@
       "输出格式": "输出格式",
       "越界处置": "越界处置",
       "权限": "权限",
-      "禁止事项": "禁止事项"
+      "禁止事项": "禁止事项",
+      "职责": "职责",
+      "冲突裁决": "冲突裁决"
     }
   },
   "checklistColumns": [

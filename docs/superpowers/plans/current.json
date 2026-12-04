@@ -73,12 +73,12 @@
     {
       "id": "agent-card-prose-elimination",
       "title": "agent 卡 0 散文收口（prose-scan 七码 + 五段迁移）",
-      "status": "受阻",
+      "status": "进行中",
       "plan": "docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md",
       "prd": "docs/prd/20261203221650-agent-card-prose-elimination.md",
       "spec": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md",
       "testcase": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-testcase.md",
-      "next": ["等上游 PRD §11 第 1/2/3 条签字（逐条落 gate-record）后复工 T3；未决见 docs/after/20261204105547-agent-card-prose-elimination-t3-blocked-open-items.md"]
+      "next": ["T4 must 迁移（globalRules 补 criterion + sections.must 树）"]
     }
   ]
 }

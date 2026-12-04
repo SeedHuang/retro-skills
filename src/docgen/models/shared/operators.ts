@@ -591,6 +591,31 @@ export interface BanView {
   hasAllowGroups: boolean
 }
 
+/** 「职责」段结构化视图（T3）：三句全部由段函数注入的可判值拼装 */
+export interface DutyView {
+  trigger: string
+  action: {
+    objects: string[]
+    scope: string
+    verb: string
+    emit: string[]
+    subject: string
+    landing: {
+      kind: 'outputs' | 'artifact' | 'file' | 'ledger'
+      text?: string
+      items?: { text: string; phase: string }[]
+      joiner?: string
+    }
+  }
+  constraint: { allow: string[]; forbid: string[] }
+}
+
+/** 「冲突裁决」段结构化视图（T3）：优先级链 + 每条裁决的结构化片段 */
+export interface ConflictView {
+  ranks: string[]
+  cases: { label: string; direction: string; verb: string; record: string }[]
+}
+
 export interface PilotCtx {
   resolve: (p: string) => ValueBase | undefined
   vocab: (t: string, k: string) => string
@@ -614,6 +639,9 @@ export interface PilotCtx {
   /** 权限 / 禁止事项两段的结构化视图（T2）：零参算子取数面，由段函数注入 */
   permissionView?: () => PermissionView
   banView?: () => BanView
+  /** 职责 / 冲突裁决两段的结构化视图（T3）：同上 */
+  dutyView?: () => DutyView
+  conflictView?: () => ConflictView
   /** rule 卡面（`sections.body`）：标题 / 触发行 / 义务块 / 定义块 / 另见落点块 */
   ruleTitle?: () => string
   ruleTriggerLine?: () => string
@@ -1013,6 +1041,84 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
           : '只跑本席策略 `commandGroups`（无白名单组 = 无白名单命令），逐条命令见「权限」段。'
         default: return ''
       }
+    },
+  },
+  // ── T3：「职责」「冲突裁决」两段的固定句式（零参；取数面 = 段函数注入的结构化视图） ──
+  dutyTrigger: {
+    id: 'dutyTrigger', kind: 'judge', domain: 'record', form: 'dutyTrigger', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {},
+    // 判「陈述句是否以触发标记开头」：句子由视图出，判定只看陈述形态
+    judge: (v) => String(v).startsWith('触发：') && String(v).trim().length > 3,
+    render: (_o, ctx) => {
+      const v = ctx?.dutyView?.() ?? null
+      return v && v.trigger !== '' ? `触发：${v.trigger}` : ''
+    },
+  },
+  capabilityAction: {
+    id: 'capabilityAction', kind: 'judge', domain: 'record', form: 'capabilityAction', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {},
+    // 判「陈述句是否以动作标记开头」
+    judge: (v) => String(v).startsWith('动作：'),
+    render: (_o, ctx) => {
+      const v = ctx?.dutyView?.() ?? null
+      if (!v || v.action.objects.length === 0) return ''
+      const a = v.action
+      const land = a.landing
+      const landing = land.kind === 'outputs'
+        ? (land.items ?? []).map((i) => `${i.text}（${i.phase}）`).join(land.joiner || '与 ')
+        : land.kind === 'ledger' ? `${land.text ?? ''}（只记入评审账本，不写文件）` : String(land.text ?? '')
+      return `动作：对${a.objects.join('与')}做${a.scope}${a.verb}，逐条给出${a.emit.join('与')}，${a.subject}写回 ${landing}。`
+    },
+  },
+  dutyConstraint: {
+    id: 'dutyConstraint', kind: 'judge', domain: 'record', form: 'dutyConstraint', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {},
+    // 判「陈述句是否以约束标记开头」
+    judge: (v) => String(v).startsWith('约束：'),
+    render: (_o, ctx) => {
+      const v = ctx?.dutyView?.() ?? null
+      if (!v) return ''
+      const allow = v.constraint.allow.join('、')
+      const forbid = v.constraint.forbid.map((x) => `不${x}`).join('，')
+      return `约束：只${allow}，${forbid}。`
+    },
+  },
+  conflictPriority: {
+    id: 'conflictPriority', kind: 'judge', domain: 'record', form: 'conflictPriority', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {},
+    // 判「陈述句是否以优先级标记开头」
+    judge: (v) => String(v).startsWith('优先级：'),
+    render: (_o, ctx) => {
+      const v = ctx?.conflictView?.() ?? null
+      return v && v.ranks.length > 0 ? `优先级：${v.ranks.join(' > ')}。` : ''
+    },
+  },
+  conflictCase: {
+    id: 'conflictCase', kind: 'judge', domain: 'record', form: 'conflictCase', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    // `index` 让树按条引用（一条一算子节点，归属表才能逐句记 carrier）；缺省时输出全部（兼容旧调用）
+    args: { index: { type: 'number' } },
+    // 判「裁决句是否带标签与内容」
+    judge: (v) => String(v).includes('：'),
+    render: (o, ctx) => {
+      const v = ctx?.conflictView?.() ?? null
+      const one = (c: { label: string; direction: string; verb: string; record: string }) =>
+        `${c.label}：${c.direction}判断与本席冲突时${c.verb}，并写明${c.record}。`
+      const cases = v?.cases ?? []
+      if (typeof o.index === 'number') {
+        const c = cases[o.index]
+        return c ? one(c) : ''
+      }
+      return cases.map(one).join('\n')
     },
   },
   // ── X3 申请 + X4 批 5：`order`（时序）类首个算子 —— 职责与冲突的「先后」陈述 ──
@@ -1427,6 +1533,11 @@ export const ACCEPTS_BY_OP: Readonly<Record<string, Accepts>> = {
   detectionCmd: 'string',
   permissionPart: 'string',
   banPart: 'string',
+  dutyTrigger: 'string',
+  capabilityAction: 'string',
+  dutyConstraint: 'string',
+  conflictPriority: 'string',
+  conflictCase: 'string',
 }
 
 // 装配：写回算子自身（保持 agent 侧仍可直接调用；`AGENT_OPS[id] === OPERATORS[id]` 不变）

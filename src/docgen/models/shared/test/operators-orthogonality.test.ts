@@ -13,7 +13,7 @@ const CASES = Object.fromEntries(
 )
 
 test('合并后 92 条（36 + 试点 5 + 段级 13 + 席描述 5 + 组合 4 + 段级 1 + 权限 3 + 禁止 1 + 一定会 3 + 越界/规则 3 + 时序 1 + 职责 1 + 出句 8 + 政策句 6 + 段句式 2），派生视图是同引用子集', () => {
-  assert.equal(Object.keys(OPERATORS).length, 92)
+  assert.equal(Object.keys(OPERATORS).length, 97)
   assert.equal(Object.keys(RULE_OPS).length, 14)
   // agent 视图只含可渲染的 22 条；`eq`（family: 'both'）留在 rule 视图，agent 校验走 `OPERATORS`
   assert.equal(Object.keys(AGENT_OPS).length, 22)

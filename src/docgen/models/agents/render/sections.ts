@@ -2,7 +2,7 @@ import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { permissionViewOf, banViewOf } from '../../../builders/agents/policy/boundaryInterpreter.ts'
 import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
-import { OPERATORS, type Observable, type AgentOpCtx } from '../../shared/operators.ts'
+import { OPERATORS, type Observable, type AgentOpCtx, type DutyView as DutyFacts, type ConflictView as ConflictFacts } from '../../shared/operators.ts'
 import { visit, type WalkCtx } from '../../shared/walk.ts'
 import type { DocNode } from '../../shared/layouts.ts'
 import { descriptionOf, sectionOf } from '../../../infra/render.ts'
@@ -292,6 +292,43 @@ function landingOf(M: ModelView, h: Helpers, subject = '判定') {
   return { kind: a.landingMode === 'file' ? 'file' : 'ledger', text: label }
 }
 
+/** 「职责」段视图（T3）：只产结构化值（六槽 + 落点 + 约束两面），整句由算子出 */
+function dutyViewOf(M: ModelView, shared: SharedView, h: Helpers): DutyFacts {
+  const a = M.duty.action
+  const subject = typeof a.landingSubject === 'string' ? a.landingSubject : a.emit[a.landingSubject.index]
+  const land = landingOf(M, h, subject)
+  const items = M.outputs.items
+  return {
+    trigger: h.seatDesc,
+    action: {
+      objects: a.objects,
+      scope: a.scope,
+      verb: a.verb,
+      emit: a.emit,
+      subject,
+      landing: items.length
+        ? { kind: 'outputs', items: items.map((i) => ({ text: h.F[i.artifact].text, phase: i.phase })), joiner: a.landingJoiner }
+        : { kind: land.kind === 'file' ? 'file' : land.kind === 'artifact' ? 'artifact' : 'ledger', text: land.text },
+    },
+    constraint: {
+      allow: M.permissions.action.allow.map((x) => shared.actions[x]),
+      forbid: M.permissions.action.forbid.map((x) => M.permissionGroups[x]?.label || shared.actions[x] || x),
+    },
+  }
+}
+
+/** 「冲突裁决」段视图（T3）：优先级链 + 每条裁决的结构化片段 */
+function conflictViewOf(M: ModelView, h: Helpers): ConflictFacts {
+  const ranks = M.conflict.order.map((r) => M.conflict.rankLabels[r])
+  const cases = M.conflict.decision.cases
+    .filter((c): c is { result: string } => typeof c.result === 'string' && c.result !== '')
+    .map((c) => {
+      const p = M.conflict.phrases[c.result]
+      return { label: p.label, direction: p.direction, verb: p.verb, record: h.recLabel(p.mustCarry.record) }
+    })
+  return { ranks, cases }
+}
+
 export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
   const R = M.records
   const F = M.forms
@@ -447,31 +484,12 @@ export const sections = {
 
   duty(M: ModelView, shared: SharedView, h: Helpers) {
     const tree = M.sections?.duty
-    if (tree) {
-      const text = sectionOf(M as never, shared as never, tree as never)
-      // `duty` 属 BLOCK_SECTIONS：树分支返回 Block[]（与 never 同形）
-      return [raw(text.split('\n')), blank()]
-    }
-    const a = M.duty.action
-    const subject = typeof a.landingSubject === 'string' ? a.landingSubject : a.emit[a.landingSubject.index]
-    // 有 outputs 时按 artifact 列表；无 outputs 时走 landingOf（file = 真写盘，ledger = 只记入账本）
-    const land = landingOf(M, h, subject)
-    const landingText = M.outputs.items.length
-      ? M.outputs.items.map((i) => `${h.F[i.artifact].text}（${i.phase}）`).join(a.landingJoiner || '与 ')
-      : land.kind === 'ledger' ? `${land.text}（只记入评审账本，不写文件）` : land.text
-    const pm = M.permissions
-    const allow = pm.action.allow.map((x) => shared.actions[x]).join('、')
-    const forbids = pm.action.forbid.map((x) => '不' + (M.permissionGroups[x]?.label || shared.actions[x] || x)).join('，')
-    // X4 批 5：职责三句由 `statementTextSequence` 出句，判定在 `sequenceStatement`（order 类）
-    const body = opText('statementTextSequence', {
-      text: [
-        `触发：${h.seatDesc}`,
-        `动作：对${a.objects.join('与')}做${a.scope}${a.verb}，逐条给出${a.emit.join('与')}，${subject}写回 ${landingText}。`,
-        `约束：只${allow}，${forbids}。`,
-      ].join('\n'),
-      steps: ['触发：', '动作：', '约束：'],
+    if (!tree) return []
+    const text = sectionOf(M as never, shared as never, tree as never, {
+      dutyView: () => dutyViewOf(M, shared, h),
     })
-    return [h2('职责'), raw(body.split('\n')), blank()]
+    // `duty` 属 BLOCK_SECTIONS：树分支返回 Block[]（与 never 同形）
+    return [raw(text.split('\n')), blank()]
   },
 
   must(M: ModelView, shared: SharedView, h: Helpers) {
@@ -518,21 +536,12 @@ export const sections = {
 
   conflict(M: ModelView, shared: SharedView, h: Helpers) {
     const tree = M.sections?.conflict
-    if (tree) {
-      const text = sectionOf(M as never, shared as never, tree as never)
-      // 不在 BLOCK_SECTIONS：返回行数组，由适配层包 raw
-      return [...text.split('\n'), '']
-    }
-    // X4 批 5：优先级链与裁决句由 `sequenceStatement`（order 类）出句
-    const ranks = M.conflict.order.map((r) => M.conflict.rankLabels[r])
-    const lines = [`- 优先级：${ranks.join(' > ')}。`]
-    for (const c of M.conflict.decision.cases) {
-      if (!c.result) continue
-      const p = M.conflict.phrases[c.result]
-      lines.push(`- ${p.label}：${p.direction}判断与本席冲突时${p.verb}，并写明${h.recLabel(p.mustCarry.record)}。`)
-    }
-    const body = opText('statementTextSequence', { text: lines.join('\n'), steps: ranks })
-    return ['## 冲突裁决', ...body.split('\n'), '']
+    if (!tree) return []
+    const text = sectionOf(M as never, shared as never, tree as never, {
+      conflictView: () => conflictViewOf(M, h),
+    })
+    // 不在 BLOCK_SECTIONS：返回行数组，由适配层包 raw
+    return [...text.split('\n'), '']
   },
 
   checklist(M: ModelView, shared: SharedView, h: Helpers) {
