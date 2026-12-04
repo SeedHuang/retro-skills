@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md`（T0～T6）
 > spec = `docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md`
-> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化，待签）；T2～T6 待执行。
+> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化）；T2 已完成（permissions/ban 段迁移，待签）；T3～T6 待执行。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -26,6 +26,7 @@
 | ② | T0 为零 diff 批：只加扫描器与单测，不改 `data/`、`output/` | `git show --stat ab215448` 5 个文件无 `data/`、`output/` 变更；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（待签） | 待签 |
 | ③@T0 | T0：七码可出数且 `--report` 退出 0；14 条单测全过；产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=27 … DEAD_SECTION_TREE=9`；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（待签） | 待签 |
 | ③@T1 | T1：五组字段结构化 + 6 个固定句式算子；`POLICY_PROSE` 27→4；两句硬编码句归零 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=4 TEXT_PASSTHROUGH=252`；`rg -c "本席未授任何命令\|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
+| ③@T2 | T2：permissions/ban 走节点树；两段 `LEGACY_SECTION=0`；`renderAuthority`/`renderBan` 退场 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=144 LEGACY_SECTION=54`；`node scripts/common/tools/coverage-matrix.mjs` 行 `permissions 0 18 …`、`ban 0 9 …`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 
 ## 1 T0 首次基线（`POLICY_PROSE` 即基线，spec A13）
 
@@ -182,3 +183,79 @@ check 全部通过
 - 句侧：`sentences 1318/1318 files 19/19`、`unattributed 0 / logic-by-text 0`。
 - 索引：`npm run index:write` → `index ok（3 个家族 / 111 条）`（算子 84→90 后重生成）。
 - 提交：`bd25b31c`（`refactor(policy): structure prose fields`）。
+
+## 7 T2 permissions / ban 迁移（改文案批，用户裁决「文本可不同、语义一致」）
+
+### 7.1 判定表（Step 1）
+
+| 段 | 句块 | 结构字段（视图） | 算子 | 结论 |
+|---|---|---|---|---|
+| permissions | 身份行 | `seat.id` → roleKind / display | `permissionPart(role)` | 可派生 |
+| permissions | 档位事实 | `seat.tier` + tier 工具表 | `permissionPart(tier-head/tier-body)` | 可派生（非写席不出） |
+| permissions | 平台限制 | 固定陈述（与会话无关） | `permissionPart(platform-head/body)` | 固定句式 |
+| permissions | 写文件行 | `permissions.write.allow` + 档位 Write + 作用域短标签 | `permissionWrite`（无 args 取视图） | 可派生 |
+| permissions | 跑命令行 | `permissions.command.allow` 短名 | `permissionCommand`（无 args 取视图） | 可派生 |
+| ban | 固定禁令 | `fixedProhibitions` + `permissionGroups.label` | `fixedProhibition`（无 args 取视图） | 可派生 |
+| ban | 禁止写（所有者） | 写作用域 `{ artifact, mode }` + hostNoun | `writeOwnerRule`（无 args 取视图） | 可派生 |
+| ban | 禁止写（签字账 / 数据源） | `PROTECTED_WRITE_PATHS` 的 `template` | `writeForbid({ mode })` | 可派生 |
+| ban | 禁止写（默认拒绝） | `pathGroups` / `spec / plan` / 本席排除项 | `writeForbid({ mode: 'deny-by-default' })` | 可派生 |
+| ban | 兜底 | `ignoredArtifacts(model).length > 0` | `writeFallback`（无 args 取视图） | 可派生 |
+| ban | 禁止命令 | `forbiddenGroups` 指针 | `banPart(denied-groups / env-assign)` | 固定指针句 |
+| ban | 命令默认拒绝 | `commandGroupsOfModel` → run 组白名单 | `banPart(allow-groups)` | 可派生 |
+
+### 7.2 树落点与取数机制（Step 2）
+
+- `sections.permissions`：写 **`_shared.json`** 一份（18 席同构），由 `expandOwn` 新增的 `sections` 合并下发（同键本席优先）。
+- `sections.ban`：只写 **9 个 policy 席** 的 `index.json`（不给 default 席造死树，TC-027）。
+- 零参算子 + 结构化视图：`PilotCtx` 新增 `permissionView()` / `banView()`，由段函数注入；
+  `permissionViewOf()` / `banViewOf()`（`boundaryInterpreter.ts`）只产 id / 路径 / 短标签，**不产整句**；固定句式住算子。
+- `**` 只由 `bold` 布局给；`bold` 空子树返回空串（避免 readOnly 席出现 `****`）。
+- 新增 2 个算子：`permissionPart` / `banPart`（单枚举参）；并给 `permissionWrite` / `permissionCommand` /
+  `writeOwnerRule` / `fixedProhibition` / `writeForbid` / `writeFallback` 加「无 args 时取视图」的回退（同一句式不复制）。
+
+### 7.3 读数（本批目标 / 上批实际）
+
+| 码 | 上批（T1） | 本批（T2） | 结论 |
+|---|---|---|---|
+| `LEGACY_SECTION` | 81 | **54** | permissions/ban 两段均为 0（余 duty/must/conflict 各 18，属 T3/T4） |
+| `TEXT_PASSTHROUGH`（渲染侧） | 252 | **144** | 下降（两段改由 judge 载体） |
+| `TEXT_PASSTHROUGH`（树侧） | 0 | 0 | 不变 |
+| `SECTION_PROSE` | 20 | **17** | 仍 `warn`（两段方法体内已无 CJK 字面量，余 17 在 duty/must/conflict） |
+| `POLICY_PROSE` / `NO_CARRIER` / `DERIVABLE_FIELD` / `DEAD_SECTION_TREE` | 4 / 23 / 0 / 9 | 4 / 23 / 0 / 9 | 不变 |
+
+覆盖矩阵（`node scripts/common/tools/coverage-matrix.mjs`）：`permissions 0 18`、`ban 0 9`（legacy 0 / tree 18 / 9）。
+
+### 7.4 逐句 before/after（代表样例，语义逐条对照）
+
+| 段 | before | after |
+|---|---|---|
+| permissions 档位 | 档位事实：本卡实际权限 = producer 档：Read / … 整档授予。 | 档位事实：本卡实际权限 = producer 档（Read / … 整档授予）。 |
+| permissions 命令 | 跑命令：只许跑 + 缩进子列表 9 行 | 跑命令：只许跑 scs time / scs ledger gate / …（同一清单，内联分隔） |
+| ban 标题 | 禁止写（后接全角冒号） | 禁止写（加粗由 bold 布局给，冒号随句去掉） |
+| ban 禁止写 | 5 行段落（所有者 / 签字账 / 数据源 / 默认拒绝 / 兜底） | 5 条 bullet，文字逐条不变 |
+| ban 禁止命令 | 2 行段落 | 2 条 bullet（指针句 + env 形态句，文字不变） |
+| ban 默认拒绝 | 1 行段落 | 1 条 bullet（文字不变，组序不变） |
+
+语义对照：固定禁令 2 条、禁止写 5 条、禁止命令 2 条、默认拒绝 1 条、档位事实 3 行、权限 2 行——条数与内容一一对应，只有版式（段→bullet、子列表→内联）变化。
+
+### 7.5 产物、基线与索引
+
+| 判据 | 实测 |
+|---|---|
+| 产物哈希 | `tmp/hashes/t2-before.json` vs `t2-after.json` → `changed: 18 / total 19`（18 席权限段版式变；9 个 policy 席另加 ban 段；rule 1 份不变） |
+| 归属表 | `npm run attribution:write` → `attribution ok（23 份产物 / 1329 句 / 1329 句有承载者）`（1347→1329：两段改 bullet 后句数减少） |
+| 基线 | 9 个 policy 席 `_baseline.json` 重签（`update-baseline: 写入 1 席` ×9）；`--check --all` → `update-baseline: 18 席一致` |
+| 重签 id | `reviewer-audit` / `detective-observer` / `speaker` / `respondent-architect` / `respondent-dev` / `evidence-reader` / `reviewer-actuary` / `reviewer-ai` / `senior-sdet` |
+| 索引 | `npm run index:write` → `index ok（3 个家族 / 113 条）` |
+| 全量 | `npm run typecheck` 无输出；`npm run check` 末行 `check 全部通过` |
+
+### 7.6 偏差与裁决记录（不得静默改）
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 1 | 文本允许变化 | 用户 2026-12-04 裁决：「可以允许文字不同，但是语义要保持一致」——§7.4 逐条对照 |
+| 2 | `sections.permissions` 落 `_shared.json` | 用户裁决「permissions 共享、ban 逐席」；`expandOwn` 新增 `sections` 合并（同键本席优先），避免 18 份同构树 |
+| 3 | 新增 2 个零参/枚举算子 | plan 未点名，但段迁移必需（树里不能写 per-seat 值）；`permissionPart` / `banPart`，算子总数 90→92，`ops:freeze ok（60 个判定算子）` |
+| 4 | `bold` 空子树返回空串 | 通用修正：readOnly 席的档位事实子树为空，旧实现会输出 `****` |
+| 5 | 模板 `{{HOST_RULE}}。` → `{{HOST_RULE}}` | 「。」移进 `writeOwnerRule` 的 render，使树与模板两处共用同一句式且不重复标点；`boundary-baseline.json` 9 席金样逐字节不变可证 |
+| 6 | A2 未裁决 | 本批新增均为 judge，仍在 `accepts` 分母内；TC-020/021 text 分支仍记「待裁决」 |

@@ -78,7 +78,7 @@
       "prd": "docs/prd/20261203221650-agent-card-prose-elimination.md",
       "spec": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md",
       "testcase": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-testcase.md",
-      "next": ["T2 边界规则结构化 + permissions/ban 迁移"]
+      "next": ["T3 duty/conflict 迁移（前置：上游 PRD §11 第 1/2/3 条签字）"]
     }
   ]
 }

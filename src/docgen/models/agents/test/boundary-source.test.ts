@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { modelWithShared } from '../source.ts'
-import { renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
+import { renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { splitSections } from '../../../../../src/execution-matrix/check-agent.ts'
 import type { ValueBase, ValueRecord } from '../../shared/operators.ts'
@@ -47,13 +47,16 @@ const TIERS_TABLE: Record<string, string[]> = TIERS
 
 const models = seats.map((f: string) => ({ f, m: JSON.parse(readFileSync(join(MODELS, f, 'index.json'), 'utf8')) as SeatModelJson }))
 
-test('边界来源（policy）：卡面「禁止事项」== renderBan，「越界处置」== 模型步骤 + renderAftermath，且无「边界」节', () => {
+test('边界来源（policy）：卡面「禁止事项」来自节点树四组，「越界处置」== 模型步骤 + renderAftermath，且无「边界」节', () => {
   for (const { m } of models) {
     if (m.boundary.kind !== 'policy') continue
     const seat = m.seat.id
     const secs = cardSections(seat)
     assert.equal(secs.filter((s) => s.level === 2 && s.heading.trim() === '边界').length, 0, `${seat}: policy 卡不得保留「边界」节`)
-    assert.equal(bodyText(headingSection(secs, '禁止事项')), renderBan(seat, modelWithShared(seat)), seat)
+    // T2：禁止事项由 `sections.ban` 树出句（renderBan 退场）——四组标题与写规则行必须在位
+    const ban = bodyText(headingSection(secs, '禁止事项'))
+    for (const head of ['**禁止写**', '**禁止命令**', '**命令默认拒绝**']) assert.ok(ban.includes(head), `${seat}: 缺 ${head}`)
+    assert.ok(ban.startsWith('不裁决他人分歧；无中断评审的权力。'), `${seat}: 固定禁令句缺失`)
     const esc = headingSection(secs, '越界处置')
     const steps = m.escalation?.steps?.length ?? 0
     for (let i = 0; i < steps; i += 1) assert.match(esc.lines[i], /^\d+\. /, `${seat}: 第 ${i + 1} 步缺失`)

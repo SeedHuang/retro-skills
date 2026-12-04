@@ -89,9 +89,9 @@ test('findings.jsonl 写方：有 run 才写；无 finding 写存活行', () => 
   assert.throws(() => parseRun(['--run']), (e) => e.exitCode === 2)
 })
 
-test('accepts：L1 54 条全声明、domain 全相容；声明表不多不少', () => {
+test('accepts：L1 56 条全声明、domain 全相容；声明表不多不少', () => {
   const acc = scanAccepts()
-  assert.equal(acc.l1, 54)
+  assert.equal(acc.l1, 56)
   assert.deepEqual(acc.missing, [])
   assert.deepEqual(acc.mismatches, [])
 

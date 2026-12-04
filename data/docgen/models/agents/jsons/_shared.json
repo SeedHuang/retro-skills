@@ -1,4 +1,110 @@
 {
+  "sections": {
+    "permissions": {
+      "layout": "section",
+      "props": {
+        "title": "权限"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "permissionPart",
+              "args": {
+                "part": "role"
+              }
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "layout": "bold",
+              "children": [
+                {
+                  "layout": "sentence",
+                  "children": [
+                    {
+                      "op": "permissionPart",
+                      "args": {
+                        "part": "tier-head"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionPart",
+                  "args": {
+                    "part": "tier-body"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "layout": "bold",
+              "children": [
+                {
+                  "layout": "sentence",
+                  "children": [
+                    {
+                      "op": "permissionPart",
+                      "args": {
+                        "part": "platform-head"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionPart",
+                  "args": {
+                    "part": "platform-body"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "list",
+          "children": [
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionWrite"
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionCommand"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
   "timing": {
     "default": {
       "scene": "deliverable",
@@ -301,7 +407,9 @@
       "禁止": "禁止",
       "产出": "产出",
       "输出格式": "输出格式",
-      "越界处置": "越界处置"
+      "越界处置": "越界处置",
+      "权限": "权限",
+      "禁止事项": "禁止事项"
     }
   },
   "checklistColumns": [

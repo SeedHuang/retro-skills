@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { ValueBase } from '../../shared/operators.ts'
+import type { ValueBase, ValueRecord } from '../../shared/operators.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 // 代码在 src/、模型数据在 data/docgen/（B2b-2）
@@ -14,13 +14,14 @@ const models = resolve(here, '../../../../../data/docgen/models/agents/jsons')
  */
 export type SharedEntry = { appliesWhen?: string | string[]; id?: string }
 
-/** 共享层（`_shared.json`）的最小面：展开只读这几段 */
+/** 共享层（`_shared.json`）的最小面：展开只读这几段（T2 起含 `sections`：共享段树与本席合并） */
 type SharedModel = {
   rules: { must: SharedEntry[]; never: SharedEntry[] }
   predicates: Record<string, SharedEntry>
   records: Record<string, SharedEntry>
   forms: Record<string, SharedEntry>
   timing: { default: Record<string, SharedEntry> }
+  sections?: Record<string, ValueRecord>
 }
 
 /** 单席模型（`jsons/<seat>/index.json`）的最小面；其余键原样透传 */
@@ -54,7 +55,13 @@ export function expandOwn(own: SeatModel, sh: object = shared) {
   for (const [k, r] of Object.entries(own.records || {})) records[k] = { ...(sharedModel.records[k] || {}), ...r }
   const forms = { ...sharedModel.forms, ...(own.forms || {}) }
   const timing = { ...sharedModel.timing.default, ...(own.timing || {}) }
-  return { ...own, must, never, predicates, records, forms, timing }
+  // T2：段树合并——共享层给同构段（permissions），本席给专属段（ban 只有 policy 9 席）；同键本席优先
+  const ownSections = (own as { sections?: Record<string, ValueRecord> }).sections
+  const sharedSections = sharedModel.sections
+  const sections = sharedSections || ownSections
+    ? { ...(sharedSections || {}), ...(ownSections || {}) }
+    : undefined
+  return { ...own, must, never, predicates, records, forms, timing, ...(sections ? { sections } : {}) }
 }
 
 /** 本席展开（默认返回展开后的松散视图；调用方可按消费侧视图收窄） */

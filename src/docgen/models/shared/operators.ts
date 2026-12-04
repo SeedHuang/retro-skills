@@ -567,6 +567,30 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
 // ── P3 试点算子（spec §7.3 / Task 11A）：布局/句子位的 text 与两条标量 judge ──
 
 /** 试点算子的出句上下文：由 `infra/render.ts` 的 `opRenderOf` 注入 */
+/** 「权限」段结构化视图（T2）：零参算子按它出句，视图由 `sections.permissions` 注入（无整句） */
+export interface PermissionView {
+  policy: boolean
+  roleKind: string
+  display: string
+  tier: string
+  tools: string[]
+  writeAllow: string[]
+  canWrite: boolean
+  scopeLabel: string
+  commandLabels: string[]
+}
+
+/** 「禁止事项」段结构化视图（T2）：同上；四组只拿 id / 路径 / 短标签 */
+export interface BanView {
+  fixed: { id: string; label: string }[]
+  hostRule: { artifact: string; mode: string; hostNoun: string }
+  protectedPaths: { mode: 'signoff-ledger' | 'data-root'; template: string }[]
+  deny: { exclusions: string[] }
+  fallbackExceptions: boolean
+  allowGroups: string[]
+  hasAllowGroups: boolean
+}
+
 export interface PilotCtx {
   resolve: (p: string) => ValueBase | undefined
   vocab: (t: string, k: string) => string
@@ -587,6 +611,9 @@ export interface PilotCtx {
   /** 越界处置：有序步骤（每行一步，序号由 `steps` 布局给）与边界后处理正文 */
   escalationSteps?: () => string[]
   escalationAftermath?: () => string
+  /** 权限 / 禁止事项两段的结构化视图（T2）：零参算子取数面，由段函数注入 */
+  permissionView?: () => PermissionView
+  banView?: () => BanView
   /** rule 卡面（`sections.body`）：标题 / 触发行 / 义务块 / 定义块 / 另见落点块 */
   ruleTitle?: () => string
   ruleTriggerLine?: () => string
@@ -621,6 +648,11 @@ export interface TextOpSpec extends OpSystemMeta {
   renderNeg?: (a: OpArg, ctx: RenderCtx) => string
   textReason?: TextReason
 }
+
+/** 禁写源指针句（T2）：`pathGroups` + spec / plan + 本席排除项；供 `writeForbid` 的零参形态用 */
+const denySourcesText = (b: BanView | null): string => (b
+  ? `\`pathGroups\` 与 spec / plan 的写法项${b.deny.exclusions.length ? `（本席按写作用域排除${b.deny.exclusions.map((t) => `「${t}」`).join('、')}）` : ''}`
+  : '')
 
 const PILOT_TABLE: Record<string, TextOpSpec> = {
   timingPhrase: {
@@ -713,11 +745,14 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     // 判「该写落点是否被本席允许」：`canWrite=false` 时任何写都越权；`allow` 为空 = 只限本席作用域
     judge: (v, a) => a.canWrite !== false
       && (!((a.allow as string[]) ?? []).length || (a.allow as string[]).includes(String(v))),
-    render: (o) => {
-      const allow = (o.allow as string[]) ?? []
-      const scope = String(o.scope ?? '本轮账本目录')
-      if (allow.length) return `- 写文件：只许 ${allow.join('、')}（落点：${scope}）`
-      return o.canWrite === false ? '- 写文件：不得写任何文件' : `- 写文件：只限${scope}`
+    // T2：树里可零参调用（取 `permissionView`）；args 仍优先，供夹具与旧调用点
+    render: (o, ctx) => {
+      const v = ctx?.permissionView?.() ?? null
+      const allow = Array.isArray(o.allow) ? o.allow as string[] : (v?.writeAllow ?? [])
+      const canWrite = o.canWrite === false ? false : (o.canWrite === true ? true : (v?.canWrite ?? true))
+      const scope = String(o.scope ?? v?.scopeLabel ?? '本轮账本目录')
+      if (allow.length) return `写文件：只许 ${allow.join('、')}（落点：${scope}）`
+      return canWrite ? `写文件：只限${scope}` : '写文件：不得写任何文件'
     },
   },
   permissionCommand: {
@@ -730,9 +765,11 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     },
     // 判「该命令是否在白名单内」：按前缀命中（命令清单本身就是前缀组）
     judge: (v, a) => ((a.allow as string[]) ?? []).some((x) => String(v).startsWith(String(x))),
-    render: (o) => {
-      const allow = (o.allow as string[]) ?? []
-      return allow.length ? `- 跑命令：只许跑\n${allow.map((x) => `  - ${x}`).join('\n')}` : '- 跑命令：不跑任何命令'
+    // T2：零参调用取 `permissionView.commandLabels`；单行输出（`- ` 由 bullets 布局给）
+    render: (o, ctx) => {
+      const v = ctx?.permissionView?.() ?? null
+      const allow = Array.isArray(o.allow) ? o.allow as string[] : (v?.commandLabels ?? [])
+      return allow.length ? `跑命令：只许跑 ${allow.join(' / ')}` : '跑命令：不跑任何命令'
     },
   },
   // ── X4 批 2：「禁止事项」段由判定算子出句（scope 类）──
@@ -839,13 +876,14 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       if (mode === 'host-transcript') return String(a.hostNoun ?? '') !== ''
       return mode === 'no-fill-others'
     },
-    render: (o) => {
-      const art = String(o.artifact ?? '')
-      const host = String(o.hostNoun ?? '')
-      const mode = String(o.mode ?? '')
-      if (mode === 'main-agent') return `不得写 \`${art}\`（只由主 agent 写）`
-      if (mode === 'no-fill-others') return `不得替他席填写${art}（${art}只由${host}填写）`
-      return `不得写 \`${art}\`（只由${host}写，内容由${host}从责任席的产出转录）`
+    render: (o, ctx) => {
+      const b = ctx?.banView?.() ?? null
+      const art = String(o.artifact ?? b?.hostRule.artifact ?? '')
+      const host = String(o.hostNoun ?? b?.hostRule.hostNoun ?? '')
+      const mode = String(o.mode ?? b?.hostRule.mode ?? '')
+      if (mode === 'main-agent') return `不得写 \`${art}\`（只由主 agent 写）。`
+      if (mode === 'no-fill-others') return `不得替他席填写${art}（${art}只由${host}填写）。`
+      return `不得写 \`${art}\`（只由${host}写，内容由${host}从责任席的产出转录）。`
     },
   },
   fixedProhibition: {
@@ -855,7 +893,13 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: { id: { type: 'enum', of: ['adjudicate', 'interrupt'] }, label: { type: 'string' } },
     // 判「固定禁令的两件参数是否齐备」：id 决定句式，label 是唯一的可变量
     judge: (_v, a) => (a.id === 'adjudicate' || a.id === 'interrupt') && String(a.label ?? '') !== '',
-    render: (o) => (o.id === 'interrupt' ? `无${String(o.label ?? '')}的权力` : `不${String(o.label ?? '')}`),
+    // T2：零参调用输出全部固定禁令（以 `；` 连接）；带 id 时只出一条
+    render: (o, ctx) => {
+      const b = ctx?.banView?.() ?? null
+      const one = (id: string, label: string) => (id === 'interrupt' ? `无${label}的权力` : `不${label}`)
+      if (o.id === undefined || o.id === null) return b ? `${b.fixed.map((p) => one(p.id, p.label)).join('；')}。` : ''
+      return one(String(o.id), String(o.label ?? ''))
+    },
   },
   detectionBlindText: {
     id: 'detectionBlindText', kind: 'judge', domain: 'record', form: 'detectionBlindText', context: 'value',
@@ -886,11 +930,17 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       if (mode === 'signoff-ledger' || mode === 'data-root') return String(a.template ?? '') !== ''
       return false
     },
-    render: (o) => {
+    render: (o, ctx) => {
+      const b = ctx?.banView?.() ?? null
       const mode = String(o.mode ?? '')
-      if (mode === 'signoff-ledger') return `不得写 \`${String(o.template ?? '')}\`（签字原文由申报人转录）。`
-      if (mode === 'data-root') return `不得写 \`${String(o.template ?? '')}\`（只经 docgen 生成流程改，手改即与单一源漂移）。`
-      return `除「权限」段所列落点外，任何写文件或重定向一律禁止（禁写集合 = 策略源 ${String(o.sources ?? '')}）。`
+      if (mode === 'signoff-ledger' || mode === 'data-root') {
+        const tpl = String(o.template ?? b?.protectedPaths.find((p) => p.mode === mode)?.template ?? '')
+        return mode === 'signoff-ledger'
+          ? `不得写 \`${tpl}\`（签字原文由申报人转录）。`
+          : `不得写 \`${tpl}\`（只经 docgen 生成流程改，手改即与单一源漂移）。`
+      }
+      const sources = String(o.sources ?? denySourcesText(b))
+      return `除「权限」段所列落点外，任何写文件或重定向一律禁止（禁写集合 = 策略源 ${sources}）。`
     },
   },
   writeFallback: {
@@ -900,7 +950,12 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     args: { exceptions: { type: 'boolean' } },
     // 判「是否声明了例外分支」：布尔即够，句面由 render 给
     judge: (_v, a) => typeof a.exceptions === 'boolean',
-    render: (o) => `兜底：凡 \`.gitignore\` 覆盖的路径一律视为禁止写入${o.exceptions === true ? '（「权限」段允许的产物除外）。' : '。'}`,
+    // T2：零参调用取 `banView.fallbackExceptions`
+    render: (o, ctx) => {
+      const b = ctx?.banView?.() ?? null
+      const exceptions = typeof o.exceptions === 'boolean' ? o.exceptions : Boolean(b?.fallbackExceptions)
+      return `兜底：凡 \`.gitignore\` 覆盖的路径一律视为禁止写入${exceptions ? '（「权限」段允许的产物除外）。' : '。'}`
+    },
   },
   // spec §11.3：检测手段两句改由本算子出（有命令 → 指明 `git status` 的可见面；无命令 → 明写读不到）
   detectionCmd: {
@@ -914,6 +969,51 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     render: (o) => (o.hasCommand === true
       ? `\`${String(o.command ?? '')}\` 只能看 tracked 工作区。`
       : '本席未授任何命令，无法读取 tracked 工作区。'),
+  },
+  // ── T2：「权限」「禁止事项」两段的固定句式（零参 / 单枚举参；取数面 = 段函数注入的结构化视图） ──
+  permissionPart: {
+    id: 'permissionPart', kind: 'judge', domain: 'record', form: 'permissionPart', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { part: { type: 'enum', of: ['role', 'tier-head', 'tier-body', 'platform-head', 'platform-body'] } },
+    // 判「part 是否在枚举内」：句面切换唯一依据
+    judge: (_v, a) => ['role', 'tier-head', 'tier-body', 'platform-head', 'platform-body'].includes(String(a.part ?? '')),
+    // 非写落点席（readOnly）不出档位事实三行
+    render: (o, ctx) => {
+      const v = ctx?.permissionView?.() ?? null
+      if (!v || !v.policy) return ''
+      switch (String(o.part ?? '')) {
+        case 'role': return `你是${v.roleKind}（${v.display}）。`
+        case 'tier-head': return '档位事实'
+        case 'tier-body': return `：本卡实际权限 = \`${v.tier}\` 档（${v.tools.join(' / ')} 整档授予）。`
+        case 'platform-head': return '平台无参数级授权，不假装白名单'
+        case 'platform-body': return '；写入范围以「权限」段为准。'
+        default: return ''
+      }
+    },
+  },
+  banPart: {
+    id: 'banPart', kind: 'judge', domain: 'record', form: 'banPart', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { part: { type: 'enum', of: ['write-head', 'command-head', 'default-head', 'denied-groups', 'env-assign', 'allow-groups'] } },
+    // 判「part 是否在枚举内」
+    judge: (_v, a) => ['write-head', 'command-head', 'default-head', 'denied-groups', 'env-assign', 'allow-groups'].includes(String(a.part ?? '')),
+    render: (o, ctx) => {
+      const b = ctx?.banView?.() ?? null
+      if (!b) return ''
+      switch (String(o.part ?? '')) {
+        case 'write-head': return '禁止写'
+        case 'command-head': return '禁止命令'
+        case 'default-head': return '命令默认拒绝'
+        case 'denied-groups': return '策略源 `forbiddenGroups` 的全部命令组。'
+        case 'env-assign': return '任何形式的环境变量赋值（该组内的 env 形态项；`DOCGEN_*` 只是举例）。'
+        case 'allow-groups': return b.hasAllowGroups
+          ? `只跑本席策略 \`commandGroups\` 的 ${b.allowGroups.map((g) => `\`${g}\``).join(' / ')} 白名单组，逐条命令见「权限」段。`
+          : '只跑本席策略 `commandGroups`（无白名单组 = 无白名单命令），逐条命令见「权限」段。'
+        default: return ''
+      }
+    },
   },
   // ── X3 申请 + X4 批 5：`order`（时序）类首个算子 —— 职责与冲突的「先后」陈述 ──
   sequenceStatement: {
@@ -1325,6 +1425,8 @@ export const ACCEPTS_BY_OP: Readonly<Record<string, Accepts>> = {
   writeForbid: 'string',
   writeFallback: 'boolean',
   detectionCmd: 'string',
+  permissionPart: 'string',
+  banPart: 'string',
 }
 
 // 装配：写回算子自身（保持 agent 侧仍可直接调用；`AGENT_OPS[id] === OPERATORS[id]` 不变）

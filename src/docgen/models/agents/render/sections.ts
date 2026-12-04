@@ -1,7 +1,6 @@
 import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
-import { SEATS } from '../../../builders/agents/policy/definitions/seats.ts'
-import { writeScopes } from '../../../builders/agents/policy/definitions/writeScopes.ts'
-import { renderAuthority, renderBan, renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
+import { renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
+import { permissionViewOf, banViewOf } from '../../../builders/agents/policy/boundaryInterpreter.ts'
 import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
 import { OPERATORS, type Observable, type AgentOpCtx } from '../../shared/operators.ts'
 import { visit, type WalkCtx } from '../../shared/walk.ts'
@@ -217,18 +216,6 @@ interface BoundaryView {
   text?: string
 }
 
-/** 席级声明（`SEATS`）：本模块读 writeScope / clause，其余键原样不看 */
-interface SeatMeta {
-  display?: string
-  writeScope?: string
-  clause?: string
-}
-
-/** 写作用域（`writeScopes`）：本模块只读 location */
-interface WriteScopeView {
-  location?: string
-}
-
 /** 共享层（`_shared.json`）的最小面：文案映射 + 词表 */
 type SharedView = {
   actions: Record<string, string>
@@ -289,9 +276,7 @@ interface Helpers {
   tools: string[]
 }
 
-// 索引视图：三张表的键在数据侧是字面量，运行期按席 slug / 档名 / scope 名（字符串）取用
-const SEAT_TABLE: Record<string, SeatMeta> = SEATS
-const SCOPE_TABLE: Record<string, WriteScopeView> = writeScopes
+// 索引视图：表的键在数据侧是字面量，运行期按席 slug / 组名 / 能力名（字符串）取用
 const TIER_TABLE: Record<string, string[]> = TIERS
 
 const cn = (a: string, b: string) => (/[A-Za-z0-9)]$/.test(a) ? a + ' ' + b : a + b)
@@ -587,41 +572,23 @@ export const sections = {
   },
 
   permissions(M: ModelView, shared: SharedView, h: Helpers) {
+    // T2：树是唯一出口；视图只给结构化值（档位 / 白名单 / 短标签），句面由算子出
     const tree = M.sections?.permissions
-    if (tree) {
-      const text = sectionOf(M as never, shared as never, tree as never)
-      return [...text.split('\n'), '']
-    }
-    const pm = M.permissions
-    // 事实归属（2026-11-12）：允许写什么、允许跑什么只在「权限」段展开；边界段只给指针。
-    const meta = SEAT_TABLE[M.seat.id] ?? {}
-    const scope = SCOPE_TABLE[meta.writeScope ?? 'review.ledger'] ?? {}
-    const loc = scope.location ?? '本轮账本目录'
-    const canWrite = (TIER_TABLE[M.seat.tier] || []).includes('Write')
-    const out: string[] = []
-    // 三段化（2026-11-13）：policy 席的身份 / 档位 / 平台限制归「权限」段首
-    if (M.boundary?.kind === 'policy') {
-      out.push(opText('statementTextPermissionTier', {
-        text: renderAuthority(M.seat.id, M),
-      }), '')
-    }
-    const writeLabels = pm.write.allow.map((id) => h.F[id].text)
-    out.push(opText('permissionWrite', { allow: writeLabels, canWrite, scope: loc }))
-    // 「职责」句按 PRD §5「删重复优先」删除：内容已由本席清单 / 记录承载
-    const cmdLabels = pm.command.allow.map((id) => h.F[id].text)
-    out.push(opText('permissionCommand', { allow: cmdLabels }))
-    out.push('')
-    return ['## 权限', ...out]
+    if (!tree) return []
+    const text = sectionOf(M as never, shared as never, tree as never, {
+      permissionView: () => permissionViewOf(M as never, h.F),
+    })
+    return [...text.split('\n'), '']
   },
 
   ban(M: ModelView, shared: SharedView) {
     if (M.boundary?.kind !== 'policy') return []
     const tree = M.sections?.ban
-    if (tree) {
-      const text = sectionOf(M as never, shared as never, tree as never)
-      return [...text.split('\n'), '']
-    }
-    return ['## 禁止事项', opText('statementTextBan', { text: renderBan(M.seat.id, M) }), '']
+    if (!tree) return []
+    const text = sectionOf(M as never, shared as never, tree as never, {
+      banView: () => banViewOf(M as never),
+    })
+    return [...text.split('\n'), '']
   },
 
   escalation(M: ModelView, shared: SharedView, h: Helpers) {

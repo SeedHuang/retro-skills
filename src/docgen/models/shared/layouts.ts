@@ -70,6 +70,7 @@ export const LAYOUTS: Record<LayoutId, LayoutSpec> = {
   },
   sentence: { id: 'sentence', props: {}, children: 'inline', render: (c) => c.join('') },
   // 行内加粗：`**` 由布局给，文字由内联子节点给（L1 结构对账里 `**` 映射到本条）
-  bold: { id: 'bold', props: {}, children: 'inline', render: (c) => `**${c.join('')}**` },
+  // 空子节点不产出 `****`（条件性子句在无内容席上会返回空串，交给段级空块过滤）
+  bold: { id: 'bold', props: {}, children: 'inline', render: (c) => (c.join('') === '' ? '' : `**${c.join('')}**`) },
   'not-for': { id: 'not-for', props: {}, children: 'inline', render: (c) => `；不用于：${c.join('、')}` },
 }

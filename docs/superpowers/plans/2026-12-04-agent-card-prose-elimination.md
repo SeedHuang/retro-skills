@@ -51,10 +51,10 @@
 
 **Depends:** T1
 
-- [ ] Step 1 判定表：`permissions` 三块（档位事实 / 写文件行 / 跑命令行）与 `ban` 四组逐句填「结构字段 / 算子 / 结论」。
-- [ ] Step 2 写 `sections.permissions` 树（`bold` + `bullets`，`**` 只由布局给）与 `sections.ban` 树（policy 9 席）。
-- [ ] Step 3 删段函数拼句：`renderAuthority` / `renderBan` 退场；`statementTextBan` 不再落树。
-- [ ] Step 4 哈希比对 + 逐句对照入 `gate-record` → `npm run agents:baseline:update -- --seat <改动席>` → `npm run check` → Commit：`refactor(render): migrate permissions and ban to node trees`
+- [x] Step 1 判定表：`permissions` 三块（档位事实 / 写文件行 / 跑命令行）与 `ban` 四组逐句填「结构字段 / 算子 / 结论」。
+- [x] Step 2 写 `sections.permissions` 树（`bold` + `bullets`，`**` 只由布局给）与 `sections.ban` 树（policy 9 席）。
+- [x] Step 3 删段函数拼句：`renderAuthority` / `renderBan` 退场；`statementTextBan` 不再落树。
+- [x] Step 4 哈希比对 + 逐句对照入 `gate-record` → `npm run agents:baseline:update -- --seat <改动席>` → `npm run check` → Commit：`refactor(render): migrate permissions and ban to node trees`
 
 **验收（可跑）：** `node scripts/common/checks/prose-scan.mjs --report` 的 `LEGACY_SECTION` 在 `permissions`/`ban` 两段为 0；`TEXT_PASSTHROUGH` 低于上批；`Get-ChildItem output/agents,output/rules -Filter *.md | Get-FileHash` 与批前 `Compare-Object` 的差异逐行记入 `gate-record`；基线变动份数 = 9 个 policy 席。
 

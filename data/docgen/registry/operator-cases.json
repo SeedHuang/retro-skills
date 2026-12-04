@@ -1611,6 +1611,68 @@
       }
     ]
   },
+  "permissionPart": {
+    "fingerprint": "sha256:44a02d7369732531",
+    "cases": [
+      {
+        "value": "",
+        "args": {
+          "part": "role"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "part": "tier-body"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "part": "ghost"
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "banPart": {
+    "fingerprint": "sha256:5dffe9733e65c23b",
+    "cases": [
+      {
+        "value": "",
+        "args": {
+          "part": "write-head"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "part": "allow-groups"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "part": "ghost"
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
   "sequenceStatement": {
     "fingerprint": "sha256:0828914146364dbb",
     "cases": [

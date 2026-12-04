@@ -12,7 +12,7 @@ import * as ART from '../policy/definitions/artifacts.ts';
 import * as SEATS from '../policy/definitions/seats.ts';
 import { writeScopes } from '../policy/definitions/writeScopes.ts';
 import { SEAT_POLICY } from '../policy/seat-policy.ts';
-import { boundaryFacts, commandGroupsOfModel } from '../policy/boundaryInterpreter.ts';
+import { boundaryFacts, commandGroupsOfModel, allowGroupIds } from '../policy/boundaryInterpreter.ts';
 import { opText } from '../../../models/shared/op-text.ts';
 import type { ValueRecord } from '../../../models/shared/operators.ts';
 import { ignoredArtifacts } from './ignoredPaths.ts';
@@ -129,14 +129,7 @@ export function allowGroups(groups: string[]): string {
 export { commandGroupsOfModel };
 // 展示顺序优先沿用策略清单顺序（保持既有卡面稳定），策略未列出的组按定义层顺序补在后面。
 function allowGroupsFor(seat: string, M: BoundaryModel | null): string {
-  const derived = commandGroupsOfModel(M);
-  if (derived === null) return allowGroups(slotSource(policyOf(seat), 'allowGroups', 'ALLOW_GROUPS', []));
-  const policyOrder = Array.isArray(policyOf(seat).allowGroups) ? policyOf(seat).allowGroups : [];
-  const ordered = [
-    ...policyOrder.filter((g) => derived.includes(g)),
-    ...Object.keys(CMD.commandGroups).filter((g) => derived.includes(g) && !policyOrder.includes(g)),
-  ];
-  return allowGroups(ordered);
+  return allowGroups(allowGroupIds(seat, M));
 }
 
 // 槽 8 = 指针句：禁止命令不再逐条落卡（清单归定义层 `forbiddenGroups`）
@@ -305,14 +298,6 @@ export function boundaryParts(seat: string, M: BoundaryModel | null = null): Rec
     parts[h[1]] = raw.slice(start, end).trim();
   });
   return parts;
-}
-
-export function renderAuthority(seat: string, M: BoundaryModel | null = null): string {
-  return boundaryParts(seat, M).authority;
-}
-
-export function renderBan(seat: string, M: BoundaryModel | null = null): string {
-  return boundaryParts(seat, M).ban;
 }
 
 export function renderAftermath(seat: string, M: BoundaryModel | null = null): string {

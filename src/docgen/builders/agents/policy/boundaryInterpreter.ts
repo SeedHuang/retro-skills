@@ -7,9 +7,11 @@ import { writeScopes } from './definitions/writeScopes.ts';
 import * as PTH from './definitions/paths.ts';
 import * as CMD from './definitions/commands.ts';
 import * as SEATS from './definitions/seats.ts';
-import { isIgnored, matchesPattern } from '../components/ignoredPaths.ts';
+import { TIERS } from './definitions/tiers.ts';
+import { isIgnored, matchesPattern, ignoredArtifacts } from '../components/ignoredPaths.ts';
 import { opText } from '../../../models/shared/op-text.ts';
-import type { ValueBase } from '../../../models/shared/operators.ts';
+import { writesOf } from '../../../models/agents/verify/writes.ts';
+import type { BanView, PermissionView, ValueBase } from '../../../models/shared/operators.ts';
 
 // ── 类型面：只描述入参与数据形状；判定顺序、文案、码值一字不动 ──────────────────
 interface SeatPolicyEntry { capabilities: string[]; allowGroups: string[]; artifacts: string[] }
@@ -35,9 +37,12 @@ interface WriteScopeEntry {
 interface ModelForm { path?: string; prefix?: string }
 interface PermissionSlot { allow?: string[] }
 interface BoundaryModel {
+  seat?: { id?: string; tier?: string; artifacts?: string[] }
   permissions?: { write?: PermissionSlot; command?: PermissionSlot }
   forms?: Record<string, ModelForm>
   permissionGroups?: Record<string, { label?: string }>
+  defaultLanding?: string | null
+  duty?: { action?: { landingMode?: string } }
 }
 interface StateEntry { id: string; label: string; visible: boolean }
 interface Obligation { id: string; actor: string; when: string; agentForbiddenVerbs?: string[] }
@@ -269,11 +274,13 @@ function stateLabel(id: string): string {
   return s.label;
 }
 
+/** 固定禁令标签的唯一取法：模型 `permissionGroups` 优先，其次定义层 fallback */
+const permissionLabelOf = (model: BoundaryModel | null) => (id: string): string =>
+  model?.permissionGroups?.[id]?.label ?? PERMISSION_LABEL_FALLBACK[id] ?? id;
+
 /** 渲染层取用的四个槽值（模型可省略：patternRegistry 导入期无模型，标签走 fallback） */
 export function boundaryFacts(seat: string, model: BoundaryModel | null = null) {
-  const labelOf = (id: string): string => model?.permissionGroups?.[id]?.label
-    ?? PERMISSION_LABEL_FALLBACK[id]
-    ?? id;
+  const labelOf = permissionLabelOf(model);
   const ACTION_FORBID = `${boundaryRules.fixedProhibitions
     .map((p) => opText('fixedProhibition', { id: p.id, label: labelOf(p.id) })).join('；')}。`;
   const WRITE_DEFAULT = opText('writeForbid', { mode: 'deny-by-default', sources: forbiddenPathsOf(seat) });
@@ -284,4 +291,71 @@ export function boundaryFacts(seat: string, model: BoundaryModel | null = null) 
     restored: stateLabel('restored'),
   });
   return { ACTION_FORBID, WRITE_DEFAULT, ESCALATION_OBLIGATIONS, DETECTION_LIMIT };
+}
+
+// ── T2：段树的结构化视图（零参算子的取数面；这里只产 id / 路径 / 短标签，不产整句） ──
+
+/** 表单标签（`h.F` 的最小面）：产物 / 命令 id → 卡面短名 */
+type FormLabels = Record<string, { text?: string }>
+
+/** 命令白名单组（唯一实现）：席序优先，未列出的组按定义层顺序补后；只收 run 组与席级组 */
+export function allowGroupIds(seat: string, model: BoundaryModel | null): string[] {
+  const derived = commandGroupsOfModel(model)
+  const policyOrder = Array.isArray(policyOf(seat).allowGroups) ? policyOf(seat).allowGroups : []
+  if (derived === null) {
+    return policyOrder.filter((g) => COMMAND_GROUPS[g]?.layer === 'run' || hasOwn(CMD.seatGroups ?? {}, g))
+  }
+  return [
+    ...policyOrder.filter((g) => derived.includes(g)),
+    ...Object.keys(COMMAND_GROUPS).filter((g) => derived.includes(g) && !policyOrder.includes(g)),
+  ]
+}
+
+/** 「权限」段视图：档位事实 + 写文件行 + 跑命令行所需的全部可判值 */
+export function permissionViewOf(model: BoundaryModel | null, F: FormLabels): PermissionView {
+  const seat = String(model?.seat?.id ?? '')
+  const s = seatOf(seat)
+  const scope = scopeOfSeat(seat)
+  const tier = String(model?.seat?.tier ?? '')
+  const tools = (TIERS as Record<string, string[]>)[tier] ?? []
+  const writeAllow = (model?.permissions?.write?.allow ?? []).map((id) => F[id]?.text ?? id)
+  const commandLabels = (model?.permissions?.command?.allow ?? []).map((id) => F[id]?.text ?? id)
+  const roleKind = hasOwn(s, 'roleKind') && typeof s.roleKind === 'string' ? s.roleKind : (scope?.roleKind ?? '')
+  return {
+    policy: writesOf(model ?? {}),
+    roleKind,
+    display: s.display,
+    tier,
+    tools,
+    writeAllow,
+    canWrite: tools.includes('Write'),
+    scopeLabel: scope?.location ?? '本轮账本目录',
+    commandLabels,
+  }
+}
+
+/** 「禁止事项」段视图：四组所需的结构化值（固定禁令 / 禁止写 / 禁止命令 / 命令默认拒绝） */
+export function banViewOf(model: BoundaryModel | null): BanView {
+  const seat = String(model?.seat?.id ?? '')
+  const s = seatOf(seat)
+  const scope = scopeOfSeat(seat)
+  const hostNoun = hasOwn(s, 'hostNoun') && typeof s.hostNoun === 'string' && s.hostNoun !== ''
+    ? s.hostNoun
+    : (scope?.hostNoun ?? '')
+  const exclusions = (scope?.excludePathItems ?? [])
+    .map((id) => PATH_ITEM_TEXT.get(id))
+    .filter((t): t is string => typeof t === 'string' && t !== '')
+  const groups = allowGroupIds(seat, model)
+  return {
+    fixed: boundaryRules.fixedProhibitions.map((p) => ({ id: p.id, label: permissionLabelOf(model)(p.id) })),
+    hostRule: { artifact: scope?.hostRule.artifact ?? '', mode: scope?.hostRule.mode ?? '', hostNoun },
+    protectedPaths: PTH.PROTECTED_WRITE_PATHS.map((t) => ({
+      mode: t.reasonKind === 'transcript' ? 'signoff-ledger' as const : 'data-root' as const,
+      template: t.template,
+    })),
+    deny: { exclusions },
+    fallbackExceptions: ignoredArtifacts(model ?? {}).length > 0,
+    allowGroups: groups,
+    hasAllowGroups: groups.length > 0,
+  }
 }

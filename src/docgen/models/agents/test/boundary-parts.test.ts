@@ -30,7 +30,7 @@ test('renderBoundary 不含标记；boundaryParts 三段齐全且非空', () => 
   }
 })
 
-test('块级映射：渲染后卡面按标题切节，三段与 boundaryParts 精确一致', () => {
+test('块级映射：渲染后卡面按标题切节，权限/禁止事项与越界后处理各就各位', () => {
   const withSteps = policySeats.filter((seat) => (modelWithShared(seat).escalation?.steps?.length ?? 0) > 0)
   assert.equal(withSteps.length, 2, '当前模型应恰有 2 席带越界步骤')
   for (const seat of policySeats) {
@@ -43,11 +43,8 @@ test('块级映射：渲染后卡面按标题切节，三段与 boundaryParts �
       return at(name)[0]
     }
     assert.equal(at('边界').length, 0, `${seat}: policy 卡不得保留「边界」节`)
-    const perm = one('权限')
-    const firstBullet = perm.lines.findIndex((l) => /^- /.test(l))
-    assert.ok(firstBullet > 0, `${seat}: 权限段缺 authority 段或白名单 bullet`)
-    assert.equal(perm.lines.slice(0, firstBullet).join('\n').trim(), parts.authority, `${seat}: authority 段不一致`)
-    assert.equal(one('禁止事项').lines.join('\n').trim(), parts.ban, `${seat}: 禁止事项不一致`)
+    // T2：权限 / 禁止事项走节点树（不再等于 boundaryParts 的 authority / ban）
+    assertPolicyCard(renderSeatText(seat), seat)
     const esc = one('越界处置')
     const steps = M.escalation?.steps?.length ?? 0
     for (let i = 0; i < steps; i += 1) assert.match(esc.lines[i], /^\d+\. /, `${seat}: 越界步骤 ${i + 1} 缺失`)
@@ -55,7 +52,7 @@ test('块级映射：渲染后卡面按标题切节，三段与 boundaryParts �
   }
 })
 
-// 卡面结构断言（负例用同一判据直接判，不写盘）
+// 卡面结构断言（负例用同一判据直接判，不写盘）：T2 后判「树的四组 + 两条权限行」在位
 function assertPolicyCard(text: string, seat: string) {
   const M = modelWithShared(seat)
   const parts = boundaryParts(seat, M)
@@ -67,10 +64,35 @@ function assertPolicyCard(text: string, seat: string) {
   }
   assert.equal(at('边界').length, 0, `${seat}: policy 卡不得保留「边界」节`)
   const perm = one('权限')
-  const firstBullet = perm.lines.findIndex((l) => /^- /.test(l))
-  assert.ok(firstBullet >= 0, `${seat}: 权限段缺白名单 bullet`)
-  assert.equal(perm.lines.slice(0, firstBullet).join('\n').trim(), parts.authority, `${seat}: authority 段被改动`)
-  assert.equal(one('禁止事项').lines.join('\n').trim(), parts.ban, `${seat}: 禁止事项被改动`)
+  const permText = perm.lines.join('\n')
+  // 权限：档位事实与平台限制各 1 处（加粗由 bold 布局给）+ 两条 bullet
+  assert.equal((permText.match(/^\*\*档位事实\*\*/gm) ?? []).length, 1, `${seat}: 档位事实缺或多`)
+  assert.equal((permText.match(/^\*\*平台无参数级授权，不假装白名单\*\*/gm) ?? []).length, 1, `${seat}: 平台限制句缺或多`)
+  const permBullets = perm.lines.filter((l) => /^- /.test(l))
+  assert.equal(permBullets.length, 2, `${seat}: 权限段必须恰 2 条 bullet`)
+  assert.ok(permBullets[0].startsWith('- 写文件：'), `${seat}: 写文件行缺失`)
+  assert.ok(permBullets[1].startsWith('- 跑命令：'), `${seat}: 跑命令行缺失`)
+
+  // 禁止事项：四组标题各 1 处；写规则 5 条 / 禁止命令 2 条 / 默认拒绝 1 条
+  const ban = one('禁止事项')
+  const banText = ban.lines.join('\n')
+  for (const head of ['**禁止写**', '**禁止命令**', '**命令默认拒绝**']) {
+    assert.equal((banText.match(new RegExp(`^${head.replace(/[*]/g, '\\*')}$`, 'gm')) ?? []).length, 1, `${seat}: ${head} 缺或多`)
+  }
+  const group = (head: string) => {
+    const start = ban.lines.indexOf(head)
+    assert.ok(start >= 0, `${seat}: 缺 ${head}`)
+    const out: string[] = []
+    for (let i = start + 1; i < ban.lines.length; i += 1) {
+      if (ban.lines[i].startsWith('**') || ban.lines[i].startsWith('## ')) break
+      if (ban.lines[i].startsWith('- ')) out.push(ban.lines[i])
+    }
+    return out
+  }
+  assert.equal(group('**禁止写**').length, 5, `${seat}: 禁止写组必须 5 条`)
+  assert.equal(group('**禁止命令**').length, 2, `${seat}: 禁止命令组必须 2 条`)
+  assert.equal(group('**命令默认拒绝**').length, 1, `${seat}: 命令默认拒绝组必须 1 条`)
+
   const esc = one('越界处置')
   const steps = M.escalation?.steps?.length ?? 0
   for (let i = 0; i < steps; i += 1) assert.match(esc.lines[i], /^\d+\. /, `${seat}: 越界处置步骤缺失`)
@@ -84,39 +106,38 @@ test('负例：policy 卡结构走样必须判红', () => {
   const base = renderSeatText(seat)
   assert.doesNotThrow(() => assertPolicyCard(base, seat), '基线卡必须判绿')
 
+  const dropOneWriteRule = (text: string) => {
+    const lines = text.split('\n')
+    const i = lines.findIndex((l) => l.startsWith('- 不得写 `data/`'))
+    assert.ok(i > 0)
+    lines.splice(i, 1)
+    return lines.join('\n')
+  }
+  const duplicateCommand = (text: string) => {
+    const lines = text.split('\n')
+    const i = lines.findIndex((l) => l.startsWith('- 跑命令：'))
+    assert.ok(i > 0)
+    lines.splice(i + 1, 0, '')
+    lines.splice(i + 1, 0, lines[i])
+    return lines.join('\n')
+  }
   const moveBanLineToAuthority = (text: string) => {
     const lines = text.split('\n')
-    const i = lines.indexOf('**禁止写**：')
+    const i = lines.findIndex((l) => l.startsWith('- 不得写 `progress.md`'))
     assert.ok(i > 0)
-    const [moved] = lines.splice(i + 1, 1)
-    // 真正移入「权限」段：插在 authority 之后、第一条白名单 bullet 之前
+    const [moved] = lines.splice(i, 1)
     const perm = lines.indexOf('## 权限')
     const firstBullet = lines.findIndex((l: string, idx: number) => idx > perm && /^- /.test(l))
     assert.ok(perm >= 0 && firstBullet > perm)
     lines.splice(firstBullet, 0, moved)
     return lines.join('\n')
   }
-  const dropBlankBeforeDefaultDeny = (text: string) => {
-    const lines = text.split('\n')
-    const i = lines.indexOf('**命令默认拒绝**：')
-    assert.ok(i > 0 && lines[i - 1] === '')
-    lines.splice(i - 1, 1)
-    return lines.join('\n')
-  }
-  const duplicateCommand = (text: string) => {
-    const lines = text.split('\n')
-    const i = lines.indexOf('- 跑命令：只许跑')
-    assert.ok(i >= 0)
-    assert.match(lines[i + 1], /^  - /)
-    lines.splice(i + 1, 0, lines[i + 1])
-    return lines.join('\n')
-  }
   const keepBoundary = (text: string) => `${text}\n## 边界\n旧边界。\n`
 
   const cases = {
-    '禁止写首行挪到 authority 末尾': moveBanLineToAuthority,
-    '删除禁止命令与命令默认拒绝之间的空行': dropBlankBeforeDefaultDeny,
+    '删一条禁止写': dropOneWriteRule,
     '重复一行命令': duplicateCommand,
+    '禁止写首行挪到权限段': moveBanLineToAuthority,
     'policy 卡保留 ## 边界': keepBoundary,
   }
   for (const [name, mutate] of Object.entries(cases)) {

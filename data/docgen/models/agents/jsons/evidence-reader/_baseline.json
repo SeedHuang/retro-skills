@@ -1115,6 +1115,286 @@
     "kind": "policy"
   },
   "sections": {
+    "permissions": {
+      "layout": "section",
+      "props": {
+        "title": "权限"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "permissionPart",
+              "args": {
+                "part": "role"
+              }
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "layout": "bold",
+              "children": [
+                {
+                  "layout": "sentence",
+                  "children": [
+                    {
+                      "op": "permissionPart",
+                      "args": {
+                        "part": "tier-head"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionPart",
+                  "args": {
+                    "part": "tier-body"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "layout": "bold",
+              "children": [
+                {
+                  "layout": "sentence",
+                  "children": [
+                    {
+                      "op": "permissionPart",
+                      "args": {
+                        "part": "platform-head"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionPart",
+                  "args": {
+                    "part": "platform-body"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "list",
+          "children": [
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionWrite"
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionCommand"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ban": {
+      "layout": "section",
+      "props": {
+        "title": "禁止事项"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "fixedProhibition"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "layout": "bold",
+              "children": [
+                {
+                  "layout": "sentence",
+                  "children": [
+                    {
+                      "op": "banPart",
+                      "args": {
+                        "part": "write-head"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "list",
+          "children": [
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "writeOwnerRule"
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "writeForbid",
+                  "args": {
+                    "mode": "signoff-ledger"
+                  }
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "writeForbid",
+                  "args": {
+                    "mode": "data-root"
+                  }
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "writeForbid",
+                  "args": {
+                    "mode": "deny-by-default"
+                  }
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "writeFallback"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "layout": "bold",
+              "children": [
+                {
+                  "layout": "sentence",
+                  "children": [
+                    {
+                      "op": "banPart",
+                      "args": {
+                        "part": "command-head"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "list",
+          "children": [
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "banPart",
+                  "args": {
+                    "part": "denied-groups"
+                  }
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "banPart",
+                  "args": {
+                    "part": "env-assign"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "layout": "bold",
+              "children": [
+                {
+                  "layout": "sentence",
+                  "children": [
+                    {
+                      "op": "banPart",
+                      "args": {
+                        "part": "default-head"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "list",
+          "children": [
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "banPart",
+                  "args": {
+                    "part": "allow-groups"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "frontmatter": {
       "layout": "frontmatter",
       "props": {
