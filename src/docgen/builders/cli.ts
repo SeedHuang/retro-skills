@@ -107,7 +107,7 @@ function fail(code: string, fields: FailFields = {}): never {
   throw e;
 }
 
-export function sha256Hex(buf: Buffer) { return createHash('sha256').update(buf).digest('hex').toUpperCase(); }
+function sha256Hex(buf: Buffer) { return createHash('sha256').update(buf).digest('hex').toUpperCase(); }
 
 // S4 Task 7：旧 agent 模板已退场，只留规则模板分支
 
@@ -295,7 +295,7 @@ export function pickReportedFinding(findings: Finding[]): Finding | undefined {
   return findings.find((f) => ROOT_CAUSE_CODES.has(f.code ?? '')) ?? findings[0];
 }
 
-export function gateChecks() {
+function gateChecks() {
   // 模型语义校验（P5 新基线）：18 席逐一过 verify（与 `verify-models.mjs` 同一判据），失败即停；
   // 不再读旧 `PREDICATES` / `validatePredicates`（随 card-model 退场）。
   const findings = collectModelFindings();
@@ -442,7 +442,7 @@ function assertAgentName(name: string) { if (!/^[a-z][a-z0-9-]{0,49}$/.test(name
 // ── diff 单点（spec §3.2 / §4 步 1）：给人看的差异与写盘判的字节必须同一套算法 ──
 // 行数口径（唯一）：按 `\n` 切分后的元素个数（以换行结尾的文件，末尾空串计入）。
 // 差异算法：最长公共前缀 P + 最长公共后缀 S，中间段逐行打印；两处以上小改动合并成一块（已知取舍）。
-export function diffLines(oldText: string, newText: string) {
+function diffLines(oldText: string, newText: string) {
   const oldLines = oldText.split('\n');
   const newLines = newText.split('\n');
   const mn = Math.min(oldLines.length, newLines.length);
@@ -463,7 +463,7 @@ export function diffLines(oldText: string, newText: string) {
 
 // 中段行格式（唯一）：符号 + 一个空格 + 该侧原文；原文为空行时该行以「符号 + 空格」结尾。
 // 用模板拼切片，**禁止 trim**（否则「删了一个空行」与「删了一行文字」在输出上不可区分）。
-export function formatDiff(name: string, oldText: string, newText: string) {
+function formatDiff(name: string, oldText: string, newText: string) {
   const d = diffLines(oldText, newText);
   const oldSha = sha256Hex(Buffer.from(oldText, 'utf8'));
   const newSha = sha256Hex(Buffer.from(newText, 'utf8'));

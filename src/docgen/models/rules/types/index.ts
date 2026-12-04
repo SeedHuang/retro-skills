@@ -3,14 +3,14 @@ import { check, type CondNode } from './schema.ts'
 
 // ── 类型面：只描述 rule 模型的形状（数据来自 index.json），判定与文案一字不动 ──
 /** 模型视图：本模块只读 id / impl / assert，其余键由 `check` 的白名单比对（别名以便按松散模型面透传） */
-export type ModelView = {
+type ModelView = {
   id?: string
   impl?: string
   assert?: CondNode[]
 }
 
 /** schema 校验产物：finding 只有两键 */
-export interface Finding { code: string; message: string }
+interface Finding { code: string; message: string }
 
 export const RuleModel = {
   typeName: 'RuleModel',

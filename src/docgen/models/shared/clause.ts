@@ -9,7 +9,7 @@ export const CONNECTORS = ['because', 'therefore', 'unless', 'if', 'and', 'or'] 
 export type ConnectorId = (typeof CONNECTORS)[number]
 
 /** 节点公共面：组合键与叶子键同住一型；未登记键由 validateNode 比对 */
-export interface ClauseNodeBase {
+interface ClauseNodeBase {
   op?: string
   field?: string
   value?: OpArgValue

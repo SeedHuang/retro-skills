@@ -7,13 +7,13 @@
 // 因为门要能对「非法形状」报 BAD_ARG，而不是先被类型挡在门外。
 import type { ValueBase, ValueRecord } from './operators.ts'
 
-export type ArgType = 'string' | 'number' | 'boolean' | 'string[]' | 'number[]'
+type ArgType = 'string' | 'number' | 'boolean' | 'string[]' | 'number[]'
   | 'enum' | 'ref' | 'ref[]' | 'term' | 'term[]' | 'path'
   | 'literal' | 'opNode' | 'opNodeList'
   /** 布局 props 专用（`[{ key }]` 键行）；算子参数不得使用 */
   | 'fields'
-export type RefNamespace = 'trigger' | 'seat' | 'duty' | 'shared' | 'record'
-export interface ArgSpec {
+type RefNamespace = 'trigger' | 'seat' | 'duty' | 'shared' | 'record'
+interface ArgSpec {
   type: ArgType
   required?: boolean
   of?: readonly string[]
