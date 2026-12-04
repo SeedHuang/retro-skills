@@ -22,12 +22,7 @@ import { kind as agentKind } from '../../../src/docgen/models/agents/kind.ts'
 import { loadModel } from '../../../src/docgen/infra/load.ts'
 import { listSeats } from '../../../src/docgen/models/agents/source.ts'
 import { writesOf } from '../../../src/docgen/models/agents/verify/writes.ts'
-import { writeScopes } from '../../../src/docgen/builders/agents/policy/definitions/writeScopes.ts'
-import { SEATS } from '../../../src/docgen/builders/agents/policy/definitions/seats.ts'
-import { boundaryRules } from '../../../src/docgen/builders/agents/policy/definitions/boundaryRules.ts'
-import { commandGroups, forbiddenGroups, seatGroups } from '../../../src/docgen/builders/agents/policy/definitions/commands.ts'
-import { pathGroups, SIGNOFF_LEDGER, DATA_ROOT, DETECTION_BLIND_SPOTS } from '../../../src/docgen/builders/agents/policy/definitions/paths.ts'
-import { artifacts } from '../../../src/docgen/builders/agents/policy/definitions/artifacts.ts'
+import { POLICY_FACTS } from '../../../src/docgen/builders/agents/policy/facts.ts'
 import { buildMatrix } from '../tools/coverage-matrix.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
@@ -53,16 +48,9 @@ export const PROSE_SECTIONS = ['duty', 'must', 'conflict', 'permissions', 'ban']
 const SECTION_SRC = 'src/docgen/models/agents/render/sections.ts'
 const POLICY_DEF_DIR = 'src/docgen/builders/agents/policy/definitions'
 
-/** 政策事实归一视图（T1 落 `policy/facts.ts` 前的唯一取数口；`--facts` 整份替换它） */
+/** 政策事实归一视图（唯一来源 `policy/facts.ts`；`--facts` 整份替换它） */
 export function loadPolicyFacts() {
-  return {
-    writeScopes,
-    seats: SEATS,
-    boundaryRules,
-    commands: { groups: commandGroups, forbidden: forbiddenGroups, seatGroups },
-    paths: { groups: pathGroups, signoffLedger: SIGNOFF_LEDGER, dataRoot: DATA_ROOT, detectionBlindSpots: DETECTION_BLIND_SPOTS },
-    artifacts,
-  }
+  return POLICY_FACTS
 }
 
 export const FACT_KEYS = ['writeScopes', 'seats', 'boundaryRules', 'commands', 'paths', 'artifacts']

@@ -50,12 +50,12 @@ interface CommandGroupEntry { layer: string; purpose: string; verbs: string[] }
 /** 席级组（`seatGroups`）：本轮为空集，形态仍按 verbs 声明 */
 interface SeatGroupEntry { verbs: string[] }
 
-/** 写作用域（`writeScopes`）：席级文本槽 + 按 scope 的排除项 */
+/** 写作用域（`writeScopes`）：短标签 + 结构化的禁止写参数 + 按 scope 的排除项 */
 interface WriteScopeEntry {
   roleKind: string
   label: string
   location: string
-  hostRule: string
+  hostRule: { artifact: string; mode: string }
   excludePathItems: string[]
 }
 
@@ -284,10 +284,15 @@ export function validatePolicy() {
     fail('ForbiddenGroupGranted', `writeScope=${extra}:not-allowed`);
   }
   const ALLOWED_EXCLUSIONS: Record<string, string[]> = { 'review.ledger': [], 'spec.testcase': ['code.test'], 'review.host': [] };
+  const HOST_RULE_MODES = ['host-transcript', 'main-agent', 'no-fill-others'];
   for (const [scope, def] of Object.entries(SCOPE_TABLE)) {
+    const hr = def?.hostRule;
     if (typeof def?.roleKind !== 'string' || def.roleKind.trim() === ''
       || typeof def?.label !== 'string' || def.label.trim() === ''
-      || typeof def?.hostRule !== 'string' || def.hostRule.trim() === '') {
+      || typeof def?.location !== 'string' || def.location.trim() === ''
+      || !hr || typeof hr !== 'object'
+      || typeof hr.artifact !== 'string' || hr.artifact.trim() === ''
+      || typeof hr.mode !== 'string' || !HOST_RULE_MODES.includes(hr.mode)) {
       fail('UnknownPolicyRef', `writeScope=${scope}:empty`);
     }
     if (!Array.isArray(def?.excludePathItems)) fail('UnknownPolicyRef', `writeScope=${scope}:excludePathItem=(invalid)`);

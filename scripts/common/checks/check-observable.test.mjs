@@ -530,9 +530,10 @@ test('OCR-S1-TC-F06 删日期注 → 必红', () => {
 // constraints / seats / writeScopes / boundaryRules / seat-policy）；`tiers.mjs` 未转但改了指向它们的说明符。
 // 2026-11-28 增量（TS 化 S2b）：`definitions/tiers` 与 `boundaryInterpreter` 也转 `.ts`，登记集路径随之改后缀。
 // 登记集放在用例外面：标题里的条数由它派生，避免标题与数组两条手工数字漂移。
+// 2026-12-04 增量（agent 卡 0 散文 T1）：政策事实归一 `facts.ts` 新增（登记集 11 个）。
 const POLICY_REGISTERED = ['definitions/paths.ts', 'definitions/seats.ts', 'definitions/writeScopes.ts', 'definitions/commands.ts',
   'definitions/artifacts.ts', 'seat-policy.ts',
-  'definitions/boundaryRules.ts', 'definitions/capabilities.ts', 'definitions/tiers.ts', 'boundaryInterpreter.ts']
+  'definitions/boundaryRules.ts', 'definitions/capabilities.ts', 'definitions/tiers.ts', 'boundaryInterpreter.ts', 'facts.ts']
 test(`OCR-S1-TC-F07 src/docgen/builders/agents/policy/** 只许登记的 ${POLICY_REGISTERED.length} 个文件（其余零改动）`, () => {
   const ALLOWED = POLICY_REGISTERED
   const DIR = 'src/docgen/builders/agents/policy'

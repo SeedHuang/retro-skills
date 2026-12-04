@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md`（T0～T6）
 > spec = `docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md`
-> 状态：T0 已完成（扫描器 + 首次基线）；T1～T6 待执行。
+> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化，待签）；T2～T6 待执行。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -25,6 +25,7 @@
 | ① | 开工基线：工作树干净、`npm run typecheck` 0 错误、`npm run check` 末行通过 | `git status --short` 空输出；`npm run typecheck` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 用户（待签） | 待签 |
 | ② | T0 为零 diff 批：只加扫描器与单测，不改 `data/`、`output/` | `git show --stat ab215448` 5 个文件无 `data/`、`output/` 变更；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（待签） | 待签 |
 | ③@T0 | T0：七码可出数且 `--report` 退出 0；14 条单测全过；产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=27 … DEAD_SECTION_TREE=9`；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（待签） | 待签 |
+| ③@T1 | T1：五组字段结构化 + 6 个固定句式算子；`POLICY_PROSE` 27→4；两句硬编码句归零 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=4 TEXT_PASSTHROUGH=252`；`rg -c "本席未授任何命令\|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 
 ## 1 T0 首次基线（`POLICY_PROSE` 即基线，spec A13）
 
@@ -98,3 +99,83 @@ prose-scan ok（POLICY_PROSE=27 TEXT_PASSTHROUGH=279 TEXT_PASSTHROUGH_TREE=0 NO_
 | 判据失能退出 1，`--report` 也不例外 | spec A8 | 0 产物 / 0 模型 / 0 句 / `TEXT_OPS` 空 |
 | `--facts` 整份替换、缺键退出 2 | spec A12 | `readFactsFile()` |
 | 每批一个 commit；台账与批同交付 | plan 全局约束 | 代码批 `ab215448`；本台账为同批文档提交（`tip` 只能在代码提交后回填，故分两次提交） |
+
+## 6 T1 政策层结构化（改文案批）
+
+### 6.1 改动面
+
+| 文件 | 改动 |
+|---|---|
+| `src/docgen/builders/agents/policy/facts.ts`（新） | `POLICY_FACTS` 六组只读导出；`prose-scan.mjs` 改为 import 它（扫描器不再自拼事实） |
+| `policy/definitions/writeScopes.ts` | `label`/`location` → ≤12 字标签；`hostRule` → `{ artifact, mode }`（`{host}` 占位机制退场） |
+| `policy/definitions/seats.ts` | `clause` → `SeatClause` 枚举（`transcript-check` / `observe` / `no-verdict-edit` / `none`） |
+| `policy/definitions/boundaryRules.ts` | 删 `write.form` / `fixedProhibitions[].form` / `detection.form`；`obligations` 只留 `actor`/`when` |
+| `policy/definitions/commands.ts` | 10 个 `purpose` → ≤12 字短标签 |
+| `policy/definitions/paths.ts` | 两处 `reason` → `reasonKind` 枚举（`transcript` / `single-source`） |
+| `policy/definitions/artifacts.ts` | 两处 `note` → 短标签 |
+| `src/docgen/models/shared/operators.ts` | 新增 6 个固定句式算子（judge + render，args 结构化、无 `args.text`）：`writeOwnerRule` / `fixedProhibition` / `detectionBlindText` / `writeForbid` / `writeFallback` / `detectionCmd`；`ACCEPTS_BY_OP` 补 6 条 |
+| `policy/boundaryInterpreter.ts` | 固定禁令 / 禁写默认 / 检测盲区三句改由算子出（`opText`） |
+| `components/renderBoundary.ts` | 禁止写 / 检测手段 / 签字账禁写 / `.gitignore` 兜底四句改由算子出；`hostRule` 结构化组装 |
+| `components/validatePolicy.ts` | 写作用域不变量改判 `hostRule` 对象形态（`artifact` 非空 + `mode` ∈ 三值） |
+| `data/docgen/registry/operator-cases.json` | 6 个新算子各 ≥3 例；`npm run ops:freeze` → `ops:freeze ok（58 个判定算子）` |
+
+### 6.2 七码读数（本批目标 / 上批实际）
+
+| 码 | 上批实际（T0） | 本批实际（T1） | 本批目标 | 结论 |
+|---|---|---|---|---|
+| `POLICY_PROSE` | 27 | **4** | 低于 27 且不回升 | 达标（余 4 = `escalation.forms`，见 §6.4 缺口①） |
+| `TEXT_PASSTHROUGH`（渲染侧） | 279 | 252 | 下降 | 达标（27 句改为 judge 载体） |
+| `TEXT_PASSTHROUGH`（树侧） | 0 | 0 | 0 | 不变 |
+| `NO_CARRIER` | 23 | 23 | 不上升 | 不变 |
+| `DERIVABLE_FIELD` | 0 | 0 | 0 | 不变 |
+| `SECTION_PROSE` | 20 | 20 | 仍 `warn` | 不变（五段迁移属 T2～T4） |
+| `LEGACY_SECTION` | 81 | 81 | 不变 | 不变 |
+| `DEAD_SECTION_TREE` | 9 | 9 | 不变 | 不变 |
+
+命令：`node scripts/common/checks/prose-scan.mjs --report`（首行原文见 §6.5）。
+
+### 6.3 逐句 before/after（改文案批）
+
+唯一变化的卡面句 = 「权限」段的写落点（7 席，各 1 行）：
+
+| 席 | before | after |
+|---|---|---|
+| `reviewer-audit` | 落点：本轮评审账本目录，归档后为 `docs/superpowers/reviews/<本次>/` | 落点：评审账本目录 |
+| `detective-observer` | 同上 | 同上 |
+| `evidence-reader` | 同上 | 同上 |
+| `respondent-architect` | 同上 | 同上 |
+| `respondent-dev` | 同上 | 同上 |
+| `reviewer-actuary` | 同上 | 同上 |
+| `reviewer-ai` | 同上 | 同上 |
+
+- 产物哈希：`tmp/hashes/t1-before.json` vs `t1-after.json` 逐条比对 → `changed seats: 7`；其余 12 份（含 rule 1 份）全等。
+- `speaker`（`review.host`）与 `senior-sdet`（`spec.testcase`）的 `location` 原本即 ≤12 字、未被判散文，文本未变。
+- 边界段 / 越权段 / 检测段文本逐字不变：`src/docgen/models/agents/test/fixtures/boundary-baseline.json`（9 席金样）无改动即通过（`boundary-copy-consistency.test.ts` 7 条全过）。
+- 基线：`_baseline.json` 只比 `must/never/predicates/records` 四字段（`kind.ts:82`），本批未改模型数据 → 无重签（`generate` 末行 `baseline 19/19`）。
+
+### 6.4 与 plan 的偏差（均已记，不得静默改）
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 1 | plan Step 5 列 5 个算子，spec §11.3 另点名 `detectionCmd({ hasCommand })` | 按 spec 落了 **6** 个；plan 列表漏第 6 个，以 spec 为准（Step 6 的两个句面正好对应 `detectionCmd` / `writeFallback`） |
+| 2 | `hostRule` 的 `{ artifact, owner, mode }` | 收为 `{ artifact, mode }`：`mode` 三值已含 owner 语义（`host-transcript` / `main-agent` / `no-fill-others`），保参数 ≤3（门 2 `PRIMITIVE_ONE_JOB` 不漂移） |
+| 3 | `escalation.forms` 未删 | plan Step 5 未给承接算子；强行删会丢四段义务句。本批保留，故 `POLICY_PROSE` 终值 4（=4 条 forms）。**去向：T2 或补算子时一并处置** |
+| 4 | `--facts` 扫描器改读 `POLICY_FACTS` | 单一来源落地（spec §11.1）；`--facts` 仍是整份替换，语义不变 |
+| 5 | A2 未裁决（text 算子不强制 `accepts`） | 本批新增均为 `kind==='judge'`，天然在 `accepts` 分母内；TC-020/021 的 text 分支仍记「待裁决」 |
+
+### 6.5 验收证据
+
+```
+$ node scripts/common/checks/prose-scan.mjs --report
+prose-scan ok（POLICY_PROSE=4 TEXT_PASSTHROUGH=252 TEXT_PASSTHROUGH_TREE=0 NO_CARRIER=23 DERIVABLE_FIELD=0 SECTION_PROSE=20 LEGACY_SECTION=81 DEAD_SECTION_TREE=9；…）
+$ rg -c "本席未授任何命令|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts
+(无输出，exit 1)
+$ npm run typecheck
+(无输出)
+$ npm run check
+check 全部通过
+```
+
+- 算子体系：`operators 90/90`、`gates 12/12`、`PRIMITIVE_ENTRY 0/54`、`shape 同类差异 0`、`orthogonal 三维重复 0`。
+- 句侧：`sentences 1318/1318 files 19/19`、`unattributed 0 / logic-by-text 0`。
+- 索引：`npm run index:write` → `index ok（3 个家族 / 111 条）`（算子 84→90 后重生成）。

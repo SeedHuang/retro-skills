@@ -818,6 +818,103 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       return ms.length > 0 && ms.every((m) => typeof m === 'string' && m !== '')
     },
   },
+  // ── T1（2026-12-04）：政策层固定句式算子（judge + render；args 结构化，无 args.text） ──
+  // 句面模板住算子，数据侧只给枚举 / 路径 / 标签；五个算子覆盖「禁止写 / 固定禁令 / 检测盲区 / 禁写默认 / 兜底」。
+  writeOwnerRule: {
+    id: 'writeOwnerRule', kind: 'judge', domain: 'record', form: 'writeOwnerRule', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    // `mode` 同时表达「谁写」与「怎么留档」，故不再单列 owner（参数 ≤ 3，门 2 不漂移）
+    args: {
+      artifact: { type: 'string' },
+      mode: { type: 'enum', of: ['host-transcript', 'main-agent', 'no-fill-others'] },
+      hostNoun: { type: 'string' },
+    },
+    // 判「禁止写句的参数是否足以出句」：主 agent 直写只看 artifact；主持席转录必须给称谓
+    judge: (_v, a) => {
+      const art = String(a.artifact ?? '')
+      const mode = String(a.mode ?? '')
+      if (art === '') return false
+      if (mode === 'main-agent') return true
+      if (mode === 'host-transcript') return String(a.hostNoun ?? '') !== ''
+      return mode === 'no-fill-others'
+    },
+    render: (o) => {
+      const art = String(o.artifact ?? '')
+      const host = String(o.hostNoun ?? '')
+      const mode = String(o.mode ?? '')
+      if (mode === 'main-agent') return `不得写 \`${art}\`（只由主 agent 写）`
+      if (mode === 'no-fill-others') return `不得替他席填写${art}（${art}只由${host}填写）`
+      return `不得写 \`${art}\`（只由${host}写，内容由${host}从责任席的产出转录）`
+    },
+  },
+  fixedProhibition: {
+    id: 'fixedProhibition', kind: 'judge', domain: 'record', form: 'fixedProhibition', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { id: { type: 'enum', of: ['adjudicate', 'interrupt'] }, label: { type: 'string' } },
+    // 判「固定禁令的两件参数是否齐备」：id 决定句式，label 是唯一的可变量
+    judge: (_v, a) => (a.id === 'adjudicate' || a.id === 'interrupt') && String(a.label ?? '') !== '',
+    render: (o) => (o.id === 'interrupt' ? `无${String(o.label ?? '')}的权力` : `不${String(o.label ?? '')}`),
+  },
+  detectionBlindText: {
+    id: 'detectionBlindText', kind: 'judge', domain: 'record', form: 'detectionBlindText', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {
+      ignored: { type: 'string' },
+      committed: { type: 'string' },
+      restored: { type: 'string' },
+    },
+    // 判「三个隐式状态的标签是否齐备」：缺任一即无法出完整盲区句
+    judge: (_v, a) => String(a.ignored ?? '') !== '' && String(a.committed ?? '') !== '' && String(a.restored ?? '') !== '',
+    render: (o) => `${String(o.ignored ?? '')}、${String(o.committed ?? '')}与${String(o.restored ?? '')}都看不见——检测门强化留待后续任务。`,
+  },
+  writeForbid: {
+    id: 'writeForbid', kind: 'judge', domain: 'record', form: 'writeForbid', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    // 三种句式：默认拒绝（看 sources）/ 签字账禁写 / 模型数据源禁写（后两者看 template）
+    args: {
+      mode: { type: 'enum', of: ['deny-by-default', 'signoff-ledger', 'data-root'] },
+      sources: { type: 'string' },
+      template: { type: 'string' },
+    },
+    judge: (_v, a) => {
+      const mode = String(a.mode ?? '')
+      if (mode === 'deny-by-default') return String(a.sources ?? '') !== ''
+      if (mode === 'signoff-ledger' || mode === 'data-root') return String(a.template ?? '') !== ''
+      return false
+    },
+    render: (o) => {
+      const mode = String(o.mode ?? '')
+      if (mode === 'signoff-ledger') return `不得写 \`${String(o.template ?? '')}\`（签字原文由申报人转录）。`
+      if (mode === 'data-root') return `不得写 \`${String(o.template ?? '')}\`（只经 docgen 生成流程改，手改即与单一源漂移）。`
+      return `除「权限」段所列落点外，任何写文件或重定向一律禁止（禁写集合 = 策略源 ${String(o.sources ?? '')}）。`
+    },
+  },
+  writeFallback: {
+    id: 'writeFallback', kind: 'judge', domain: 'record', form: 'writeFallback', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { exceptions: { type: 'boolean' } },
+    // 判「是否声明了例外分支」：布尔即够，句面由 render 给
+    judge: (_v, a) => typeof a.exceptions === 'boolean',
+    render: (o) => `兜底：凡 \`.gitignore\` 覆盖的路径一律视为禁止写入${o.exceptions === true ? '（「权限」段允许的产物除外）。' : '。'}`,
+  },
+  // spec §11.3：检测手段两句改由本算子出（有命令 → 指明 `git status` 的可见面；无命令 → 明写读不到）
+  detectionCmd: {
+    id: 'detectionCmd', kind: 'judge', domain: 'record', form: 'detectionCmd', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: { hasCommand: { type: 'boolean' }, command: { type: 'string' } },
+    // 判「分支参数是否足以出句」：有命令必须给命令原文；无命令不看 command
+    judge: (_v, a) => typeof a.hasCommand === 'boolean'
+      && (a.hasCommand === false || String(a.command ?? '') !== ''),
+    render: (o) => (o.hasCommand === true
+      ? `\`${String(o.command ?? '')}\` 只能看 tracked 工作区。`
+      : '本席未授任何命令，无法读取 tracked 工作区。'),
+  },
   // ── X3 申请 + X4 批 5：`order`（时序）类首个算子 —— 职责与冲突的「先后」陈述 ──
   sequenceStatement: {
     id: 'sequenceStatement', kind: 'judge', domain: 'record', form: 'sequenceStatement', context: 'value',
@@ -1221,6 +1318,13 @@ export const ACCEPTS_BY_OP: Readonly<Record<string, Accepts>> = {
   ruleObligationStatement: 'record',
   sequenceStatement: 'record',
   seatRoleStatement: 'record',
+  // T1 政策层固定句式（判的是句子串，故收 string；writeFallback 判布尔参数）
+  writeOwnerRule: 'string',
+  fixedProhibition: 'string',
+  detectionBlindText: 'string',
+  writeForbid: 'string',
+  writeFallback: 'boolean',
+  detectionCmd: 'string',
 }
 
 // 装配：写回算子自身（保持 agent 侧仍可直接调用；`AGENT_OPS[id] === OPERATORS[id]` 不变）

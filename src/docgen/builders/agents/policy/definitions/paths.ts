@@ -1,9 +1,9 @@
-// 禁写路径（spec §3.2）：6 组，19 个项对象；每项 `{id, text}`，`id` 供按席排除引用、`text` 供卡面/纯度判定。
+// 禁写路径（T1 结构化）：6 组，19 个项对象；每项 `{id, text}`，`id` 供按席排除引用、`text` 供卡面/纯度判定。
 // `代码` / `测试` 拆成两项（`code.src` / `code.test`），使「测试」可单独排除而不放开「代码」。
 // `spec / plan` 以 pattern 项表达、不进数组（否则 `spec/plan` 无空格写法会假红）。
 // 检测盲区是**独立导出**、不进 `pathGroups`（故不进 ③ 段禁写清单）。
-// Q8（2026-11-03，PRD §3）：删本仓专属的 3 项（`lessons/` / `skills-lock.json` / `tools/docgen-spike/.tmp-test/`），
-// 使「通用角色卡」不含项目专属内容；`DETECTION_BLIND_SPOTS` 里的 `lessons/` 属「检测限度」段，保留不动。
+// T1：两个全局禁写项只留 `{ id, template, label, reasonKind }`——整句由 `writeForbid` 出，
+// `reasonKind` 是枚举（transcript / single-source），句面模板住算子。
 interface PathItem { id: string; text: string }
 
 export const pathGroups = {
@@ -49,22 +49,23 @@ export const FORBIDDEN_SPEC_PLAN = { pattern: /spec\s*\/\s*plan/ };
 export const DETECTION_BLIND_SPOTS = ['.session/', '.superpowers/', 'lessons/'];
 
 // 签字账（全局禁写）：路径规则属策略定义层，不进模型 JSON；卡面由 renderBoundary 的 WRITE_FORBID 槽渲染。
-// 2026-11-13：从模板字面量移入本层，使「禁写签字账」可被静态校验（允许写路径 ∩ 本模板 = ∅）。
+// T1：`reason` → `reasonKind` 枚举；整句（含「签字原文由申报人转录」）由 `writeForbid({ mode: 'signoff-ledger' })` 出。
 export const SIGNOFF_LEDGER = {
   id: 'signoffLedger',
   template: 'docs/devworkflows/**/gate-record.md',
   label: '签字账',
-  reason: '签字原文由申报人转录',
+  reasonKind: 'transcript',
 };
 
 // 模型与词表数据源（全局禁写，2026-11-28 B2b-2）：`template` 直接取 `pathGroups` 的 `data` 项字面，
 // 不另写第二份字面；卡面同样由 WRITE_FORBID 槽渲染，使「data/」在卡面可见。
+// T1：`reason` → `reasonKind` 枚举；整句由 `writeForbid({ mode: 'data-root' })` 出。
 export const DATA_ROOT = {
   id: 'dataRoot',
   // `data` 项由上面的 `pathGroups.build` 静态定义，必命中
   template: pathGroups.build.find((item) => item.id === 'data')!.text,
   label: '模型与词表数据源',
-  reason: '只经 docgen 生成流程改，手改即与单一源漂移',
+  reasonKind: 'single-source',
 };
 
 // 卡面「不得写」句的唯一来源（顺序 = 卡面行序）：模板不持有这些字面。

@@ -1,25 +1,38 @@
-// 席数据（spec §3.2）：slug → { display, roleKind?, clause?, escalationWriter? }。
+// 席数据（T1 结构化）：slug → { display, roleKind?, clause?, writeScope?, hostNoun?, escalationWriter? }。
 // 显示名只许出现在本文件；`__default__` 是保留键、不可授予，不进 SEAT_NAMES。
 // `roleKind` = 卡面首句的角色名词（覆盖写作用域的同名默认值）：答辩方 / 取证席不是评审席，逐席声明。
+// `clause` = 卡级职责子句的**枚举**（不再是整句）：transcript-check / observe / no-verdict-edit / none；
+// 句面由出句算子按枚举给，席数据只留可判值。
 // 可选槽缺省（`roleKind` / `clause` / `escalationWriter` 未声明）≠ 显式传 `undefined`（后者判 TemplateImpure）。
-export const SEATS = {
+export type SeatClause = 'transcript-check' | 'observe' | 'no-verdict-edit' | 'none'
+
+interface SeatEntry {
+  display: string
+  roleKind?: string
+  clause?: SeatClause
+  writeScope?: string
+  hostNoun?: string
+  escalationWriter?: { slug: string; artifact: string }
+}
+
+export const SEATS: Record<string, SeatEntry> = {
   'reviewer-audit': {
     display: '审计',
     // ⑨ 职责：产物含交付审计表文件 + 核转录逐字一致（卡级子句，J01 判 `scope:'card'`）
-    clause: '你在 `round-check.md` 核转录是否逐字一致。',
+    clause: 'transcript-check',
     escalationWriter: { slug: 'reviewer-audit', artifact: 'round-check.md' },
   },
   'detective-observer': {
     display: '侦探',
     // ⑩ 职责：产物形态 + 本席不核签（卡级子句，J02 判 `scope:'card'`）
-    clause: '轮初 / 轮末快照原文、观察记录、比对结论；本席不核签。',
+    clause: 'observe',
     escalationWriter: { slug: 'reviewer-audit', artifact: 'round-check.md' },
   },
   'senior-sdet': {
     display: '测试开发',
     // S6-B（2026-11-05）：写作用域 + 旧专用句第三段（不改别人的判定）落 clause；边界句由渲染器产出
     writeScope: 'spec.testcase',
-    clause: '不改别人的判定：spec 或实现有问题，写进「给开发的建议」，不代改、不参与议会裁决。',
+    clause: 'no-verdict-edit',
   },
   'speaker': {
     display: '议长',
@@ -46,7 +59,7 @@ export const SEATS = {
   'reviewer-ai': {
     display: 'AI',
   },
-  __default__: { display: '默认席', clause: '' },
+  __default__: { display: '默认席', clause: 'none' },
 };
 
-export const SEAT_NAMES = Object.keys(SEATS).filter((k) => k !== '__default__');
+export const SEAT_NAMES = Object.keys(SEATS).filter((k) => k !== '__default__')

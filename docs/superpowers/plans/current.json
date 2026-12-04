@@ -78,7 +78,7 @@
       "prd": "docs/prd/20261203221650-agent-card-prose-elimination.md",
       "spec": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md",
       "testcase": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-testcase.md",
-      "next": ["T1 政策层结构化（facts.ts + 五组字段结构化，POLICY_PROSE 下降）"]
+      "next": ["T2 边界规则结构化 + permissions/ban 迁移"]
     }
   ]
 }

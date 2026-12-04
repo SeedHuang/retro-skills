@@ -8,6 +8,7 @@ import * as PTH from './definitions/paths.ts';
 import * as CMD from './definitions/commands.ts';
 import * as SEATS from './definitions/seats.ts';
 import { isIgnored, matchesPattern } from '../components/ignoredPaths.ts';
+import { opText } from '../../../models/shared/op-text.ts';
 import type { ValueBase } from '../../../models/shared/operators.ts';
 
 // ── 类型面：只描述入参与数据形状；判定顺序、文案、码值一字不动 ──────────────────
@@ -26,7 +27,7 @@ interface WriteScopeEntry {
   roleKind: string
   label: string
   location: string
-  hostRule: string
+  hostRule: { artifact: string; mode: string }
   hostNoun?: string
   excludePathItems: string[]
 }
@@ -273,10 +274,11 @@ export function boundaryFacts(seat: string, model: BoundaryModel | null = null) 
   const labelOf = (id: string): string => model?.permissionGroups?.[id]?.label
     ?? PERMISSION_LABEL_FALLBACK[id]
     ?? id;
-  const ACTION_FORBID = `${boundaryRules.fixedProhibitions.map((p) => fill(p.form, { label: labelOf(p.id) })).join('；')}。`;
-  const WRITE_DEFAULT = fill(boundaryRules.write.form, { sources: forbiddenPathsOf(seat) });
+  const ACTION_FORBID = `${boundaryRules.fixedProhibitions
+    .map((p) => opText('fixedProhibition', { id: p.id, label: labelOf(p.id) })).join('；')}。`;
+  const WRITE_DEFAULT = opText('writeForbid', { mode: 'deny-by-default', sources: forbiddenPathsOf(seat) });
   const ESCALATION_OBLIGATIONS = boundaryRules.escalation.obligations.map((o) => obligationText(o, seat)).join('\n');
-  const DETECTION_LIMIT = fill(boundaryRules.detection.form, {
+  const DETECTION_LIMIT = opText('detectionBlindText', {
     ignored: stateLabel('ignored'),
     committed: stateLabel('committed'),
     restored: stateLabel('restored'),

@@ -37,13 +37,13 @@
 
 **Files:** `src/docgen/builders/agents/policy/facts.ts`（新）、`policy/definitions/{writeScopes,seats,boundaryRules,commands,paths,artifacts}.ts`、`src/docgen/models/shared/operators.ts`、`data/docgen/registry/operator-cases.json`
 
-- [ ] Step 1 `facts.ts` 导出 `POLICY_FACTS` 六组（只读、不渲染）。
-- [ ] Step 2 `writeScopes`：`label`/`location` → 结构化 + ≤12 字标签；`hostRule` → `{ artifact, owner, mode }`。
-- [ ] Step 3 `seats.clause` → `SeatClause` 枚举（含 `observe` / `none`，覆盖 `detective-observer` 与 `__default__`）。
-- [ ] Step 4 `boundaryRules`：删 `form`/`forms`，`escalation.obligations` 保留 `actor`/`when`；`commands.purpose` → 短标签；`paths.reason`/`artifacts.note` → 短标签。
-- [ ] Step 5 新增出句算子：`writeOwnerRule` / `fixedProhibition` / `detectionBlindText` / `writeForbid` / `writeFallback`（args 结构化、无 `args.text`），各补 ≥3 案例并跑 `npm run ops:freeze`；`kind==='judge'` 的必须声明 `accepts`。**A2 未裁决前**（text 算子不强制 `accepts`）：TC-020/021 的 text 分支记「待裁决」，不计通过；裁决入口写进 `gate-record`。
-- [ ] Step 6 `renderBoundary.ts:168/183` 两句改算子参数；验收 `rg -c "本席未授任何命令|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` = 0。
-- [ ] Step 7 记账 → `npm run agents:baseline:update -- --seat <改动席>` → `npm run check` → Commit：`refactor(policy): structure prose fields`
+- [x] Step 1 `facts.ts` 导出 `POLICY_FACTS` 六组（只读、不渲染）。
+- [x] Step 2 `writeScopes`：`label`/`location` → 结构化 + ≤12 字标签；`hostRule` → `{ artifact, owner, mode }`。
+- [x] Step 3 `seats.clause` → `SeatClause` 枚举（含 `observe` / `none`，覆盖 `detective-observer` 与 `__default__`）。
+- [x] Step 4 `boundaryRules`：删 `form`/`forms`，`escalation.obligations` 保留 `actor`/`when`；`commands.purpose` → 短标签；`paths.reason`/`artifacts.note` → 短标签。
+- [x] Step 5 新增出句算子：`writeOwnerRule` / `fixedProhibition` / `detectionBlindText` / `writeForbid` / `writeFallback`（args 结构化、无 `args.text`），各补 ≥3 案例并跑 `npm run ops:freeze`；`kind==='judge'` 的必须声明 `accepts`。**A2 未裁决前**（text 算子不强制 `accepts`）：TC-020/021 的 text 分支记「待裁决」，不计通过；裁决入口写进 `gate-record`。
+- [x] Step 6 `renderBoundary.ts:168/183` 两句改算子参数；验收 `rg -c "本席未授任何命令|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` = 0。
+- [x] Step 7 记账 → `npm run agents:baseline:update -- --seat <改动席>` → `npm run check` → Commit：`refactor(policy): structure prose fields`
 
 **验收（可跑）：** `node scripts/common/checks/prose-scan.mjs --report` 的 `POLICY_PROSE` 低于 T0 基线且不回升；`rg -c "本席未授任何命令|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` = 0；`SECTION_PROSE` 仍 `warn`；基线变动份数 = 本批改动席数（`git status --short data/docgen/models/agents/jsons | rg "_baseline.json"` 计数比对）。
 

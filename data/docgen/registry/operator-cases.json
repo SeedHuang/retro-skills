@@ -1420,6 +1420,197 @@
       }
     ]
   },
+  "writeOwnerRule": {
+    "fingerprint": "sha256:c4daeac4883e620b",
+    "cases": [
+      {
+        "value": "",
+        "args": {
+          "artifact": "progress.md",
+          "mode": "host-transcript",
+          "hostNoun": "议长"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "artifact": "progress.md",
+          "mode": "host-transcript"
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {
+          "artifact": "progress.md",
+          "mode": "main-agent"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "artifact": "两张审计表",
+          "mode": "no-fill-others"
+        },
+        "expect": true
+      }
+    ]
+  },
+  "fixedProhibition": {
+    "fingerprint": "sha256:a035b0a32e1a52ff",
+    "cases": [
+      {
+        "value": "",
+        "args": {
+          "id": "adjudicate",
+          "label": "裁决他人分歧"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "id": "interrupt",
+          "label": "中断评审"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "id": "adjudicate"
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {
+          "id": "ghost",
+          "label": "x"
+        },
+        "expect": false
+      }
+    ]
+  },
+  "detectionBlindText": {
+    "fingerprint": "sha256:e9413d95e9aa3201",
+    "cases": [
+      {
+        "value": "",
+        "args": {
+          "ignored": "被 gitignore 的路径",
+          "committed": "已提交写",
+          "restored": "写后还原"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "ignored": "被 gitignore 的路径",
+          "committed": "已提交写"
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {
+          "ignored": "被 gitignore 的路径",
+          "committed": "",
+          "restored": "写后还原"
+        },
+        "expect": false
+      }
+    ]
+  },
+  "writeForbid": {
+    "fingerprint": "sha256:e3753d76e1c4890e",
+    "cases": [
+      {
+        "value": "",
+        "args": {
+          "mode": "deny-by-default",
+          "sources": "`pathGroups` 与 spec / plan 的写法项"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "mode": "signoff-ledger",
+          "template": "docs/devworkflows/**/gate-record.md"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "mode": "deny-by-default"
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {
+          "mode": "data-root"
+        },
+        "expect": false
+      }
+    ]
+  },
+  "writeFallback": {
+    "fingerprint": "sha256:affd8751b4c34aff",
+    "cases": [
+      {
+        "value": "",
+        "args": {
+          "exceptions": true
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "exceptions": false
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "detectionCmd": {
+    "fingerprint": "sha256:cc7ee7cc917a1430",
+    "cases": [
+      {
+        "value": "",
+        "args": {
+          "hasCommand": true,
+          "command": "git --no-optional-locks status --porcelain"
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {
+          "hasCommand": true
+        },
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {
+          "hasCommand": false
+        },
+        "expect": true
+      }
+    ]
+  },
   "sequenceStatement": {
     "fingerprint": "sha256:0828914146364dbb",
     "cases": [

@@ -1,5 +1,5 @@
-// 命令组（spec §3.1 / V-4）：允许 4 组、禁止 5 组、席级组本轮为空集。
-// 组内顺序 = 卡面顺序；`verbs` 只放能逐项复算的字面成员，形态描述进 `purpose`（spec:54）。
+// 命令组（T1 结构化）：允许 4 组、禁止 5 组、席级组本轮为空集。
+// 组内顺序 = 卡面顺序；`verbs` 只放能逐项复算的字面成员；`purpose` 只作 ≤12 字短标签（不进卡面整句）。
 // `layer` = 生命周期层（build 构建期 / dev 开发期 / run 运行期）：一组只装一层，卡面只渲染 run 组。
 import type { ValueBase } from '../../../../models/shared/operators.ts'
 
@@ -10,17 +10,17 @@ interface CommandGroup { layer: string; purpose: string; verbs: string[] }
 export const commandGroups = {
   'repo.check': {
     layer: 'dev',
-    purpose: '本仓提交前自检：跑 check 与只读脚本，不改盘',
+    purpose: '提交前自检',
     verbs: ['npm run check', 'node scripts/check-all.mjs', 'node scripts/docs-placement/doc/doc-name.mjs --check', 'node scripts/common/checks/skill-dir.mjs'],
   },
   'tool.time': {
     layer: 'run',
-    purpose: '平台工具链取数：只读，跨仓可用',
+    purpose: '工具链取数',
     verbs: ['scs time'],
   },
   'audit.lookup': {
     layer: 'run',
-    purpose: '账本核对取数：只读，跨仓可用（计数 / 落点 / 轮次账）',
+    purpose: '账本核对',
     verbs: [
       'scs ledger gate <评审目录>/progress.md',
       'scs ledger numbers <评审目录>',
@@ -29,7 +29,7 @@ export const commandGroups = {
   },
   'git.read': {
     layer: 'run',
-    purpose: '只读 git 查询（status / diff / show / log / reflog show，禁 --output）',
+    purpose: 'git 只读查询',
     verbs: [
       'git --no-optional-locks status --porcelain',
       'git --no-optional-locks diff',
@@ -40,7 +40,7 @@ export const commandGroups = {
   },
   'docgen.read': {
     layer: 'build',
-    purpose: 'docgen 只读子命令（gate / check-agents / diff）',
+    purpose: 'docgen 只读',
     verbs: [
       'node src/docgen/builders/agents/cli.ts gate',
       'node src/docgen/builders/agents/cli.ts check-agents',
@@ -53,13 +53,13 @@ interface ForbiddenGroup { purpose: string; verbs: string[] }
 
 export const forbiddenGroups = {
   'docgen.write': {
-    purpose: '写操作：baseline 写盘（不是只读）',
+    purpose: '写盘',
     verbs: [
       'baseline --write',
     ],
   },
   'git.write': {
-    purpose: '改写仓库历史或工作区：提交 / 推送 / 切换 / 重置 / 复原 / 清理 / 删引用',
+    purpose: '改写历史',
     verbs: [
       'commit',
       'push',
@@ -73,7 +73,7 @@ export const forbiddenGroups = {
     ],
   },
   'fs.write': {
-    purpose: '任何写文件或重定向形态',
+    purpose: '写文件',
     verbs: [
       '>',
       '>>',
@@ -85,7 +85,7 @@ export const forbiddenGroups = {
     ],
   },
   'env.assign': {
-    purpose: '任何形式的环境变量赋值（由单独一个槽注入，不与其他禁止组合并）',
+    purpose: '环境变量赋值',
     verbs: [
       'export VAR=…',
       '$env:VAR=…',
@@ -95,7 +95,7 @@ export const forbiddenGroups = {
     ],
   },
   'network': {
-    purpose: '安装 / 网络写 / `node -e`（不开放）/ 下载类命令',
+    purpose: '安装与下载',
     verbs: [
       '安装',
       '网络写',

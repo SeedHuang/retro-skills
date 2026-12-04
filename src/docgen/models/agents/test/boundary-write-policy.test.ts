@@ -38,13 +38,13 @@ const artifactPaths = (m: ModelView) => {
 test('签字账规则登记在策略层且字段完整', () => {
   assert.equal(SIGNOFF_LEDGER.id, 'signoffLedger')
   assert.match(SIGNOFF_LEDGER.template, /gate-record\.md$/)
-  assert.ok(SIGNOFF_LEDGER.label.trim() !== '' && SIGNOFF_LEDGER.reason.trim() !== '')
+  assert.ok(SIGNOFF_LEDGER.label.trim() !== '' && SIGNOFF_LEDGER.reasonKind === 'transcript')
 })
 
 test('模型数据源禁写登记在策略层，且字面取自 pathGroups（B2b-2）', () => {
   assert.equal(DATA_ROOT.id, 'dataRoot')
   assert.equal(DATA_ROOT.template, 'data/')
-  assert.ok(DATA_ROOT.label.trim() !== '' && DATA_ROOT.reason.trim() !== '')
+  assert.ok(DATA_ROOT.label.trim() !== '' && DATA_ROOT.reasonKind === 'single-source')
 })
 
 test('模板不再持有签字账字面量（由 WRITE_FORBID 槽渲染）', () => {
@@ -84,8 +84,8 @@ test('.gitignore 兜底：例外句只在允许产物真被忽略时出现（数
 test('签字账 / 数据源禁写与 .gitignore 兜底均渲染到卡面', () => {
   for (const seat of seats) {
     const text = renderBoundary(seat, modelWithShared(seat))
-    assert.ok(text.includes(`不得写 \`${SIGNOFF_LEDGER.template}\`（${SIGNOFF_LEDGER.reason}）。`), seat)
-    assert.ok(text.includes(`不得写 \`${DATA_ROOT.template}\`（${DATA_ROOT.reason}）。`), seat)
+    assert.ok(text.includes(`不得写 \`${SIGNOFF_LEDGER.template}\``), seat)
+    assert.ok(text.includes(`不得写 \`${DATA_ROOT.template}\``), seat)
     assert.ok(text.includes('兜底：凡 `.gitignore` 覆盖的路径一律视为禁止写入'), seat)
     assert.ok(!text.includes('你只核转录'), `${seat}：转录职责仍重复写在边界段`)
   }

@@ -13,6 +13,7 @@ import * as SEATS from '../policy/definitions/seats.ts';
 import { writeScopes } from '../policy/definitions/writeScopes.ts';
 import { SEAT_POLICY } from '../policy/seat-policy.ts';
 import { boundaryFacts, commandGroupsOfModel } from '../policy/boundaryInterpreter.ts';
+import { opText } from '../../../models/shared/op-text.ts';
 import type { ValueRecord } from '../../../models/shared/operators.ts';
 import { ignoredArtifacts } from './ignoredPaths.ts';
 
@@ -36,7 +37,7 @@ type WriteScopeEntry = {
   roleKind: string;
   label: string;
   location: string;
-  hostRule: string;
+  hostRule: { artifact: string; mode: string };
   hostNoun?: string;
   excludePathItems: string[];
 };
@@ -157,7 +158,7 @@ function scopeOfSeat(seat: string): WriteScopeEntry | null {
   return WRITE_SCOPES[id];
 }
 
-// 槽 12 = 检测手段：只有本席**真被授权** `git status` 时才写该命令；
+// 槽 12 = 检测手段（T1：两句改由 `detectionCmd` 出句）：只有本席**真被授权** `git status` 时才写该命令；
 // 无命令席不得引用未授权命令（2026-11-13 修：senior-sdet / evidence-reader / speaker 曾被塞入无权限的 git status）。
 function hasGitStatus(seat: string, M: BoundaryModel | null): boolean {
   if (M) return (M.permissions?.command?.allow ?? []).includes('cmd.git.status');
@@ -165,24 +166,23 @@ function hasGitStatus(seat: string, M: BoundaryModel | null): boolean {
   return Array.isArray(groups) && groups.includes('git.read');
 }
 function detectionCmd(seat: string, M: BoundaryModel | null): string {
-  if (!hasGitStatus(seat, M)) return '本席未授任何命令，无法读取 tracked 工作区。';
+  if (!hasGitStatus(seat, M)) return opText('detectionCmd', { hasCommand: false });
   const v = CMD.commandGroups['git.read'].verbs.find((x) => /status/.test(x));
   if (!v) impure('DETECTION_CMD:missing');
-  return `${code(v)} 只能看 tracked 工作区。`;
+  return opText('detectionCmd', { hasCommand: true, command: v });
 }
 
-// 槽 13 = 签字账 + 模型数据源禁写（路径与理由均来自策略定义层，模板不再持有这些字面量）
+// 槽 13 = 签字账 + 模型数据源禁写（T1：路径来自策略定义层，整句由 `writeForbid` 出）
 // 2026-11-28 B2b-2：+ 数据源禁写（`data/`），使卡面直接可见；来源仍是 `PROTECTED_WRITE_PATHS` 单一天量。
 function writeForbid() {
   return PTH.PROTECTED_WRITE_PATHS
-    .map((t) => `不得写 ${code(t.template)}（${t.reason}）。`)
+    .map((t) => opText('writeForbid', { mode: t.reasonKind === 'transcript' ? 'signoff-ledger' : 'data-root', template: t.template }))
     .join('\n');
 }
-// 槽 14 = .gitignore 兜底：本席允许产物若真被 gitignore 覆盖，才追加例外，避免规则自相矛盾
+// 槽 14 = .gitignore 兜底（T1：整句由 `writeFallback` 出）：本席允许产物若真被 gitignore 覆盖，才追加例外，避免规则自相矛盾
 function writeFallback(M: BoundaryModel | null): string {
-  const base = '兜底：凡 `.gitignore` 覆盖的路径一律视为禁止写入';
   // 允许 `M = null`（导入期无模型）：`ignoredArtifacts` 内部按可选链取值，`!` 只消类型
-  return ignoredArtifacts(M!).length > 0 ? `${base}（「权限」段允许的产物除外）。` : `${base}。`;
+  return opText('writeFallback', { exceptions: ignoredArtifacts(M!).length > 0 });
 }
 
 // 槽值来源守卫（spec:57 / spec:93）：先 `Object.hasOwn` 判**是否登记**——
@@ -205,11 +205,13 @@ export function slotValues(seat: string, M: BoundaryModel | null = null): SlotVa
   // / `UnknownPolicyRef`；否则 `patternRegistry` 在导入期就会抛 `TemplateImpure`，把配置错误指到模板上
   const caps = Array.isArray(rawCaps) ? rawCaps : [];
   // 主持席称谓：默认取写作用域的同名默认值，席级 `hostNoun` 可覆盖（非议会席不得点名「议长」：S4-TC-C03）。
-  // 只替换 `{host}` 占位、不复制整句，同一规则因此只有一份文本。
-  const hostNoun = slotSource(s, 'hostNoun', 'HOST_RULE', scopeOfSeat(seat)?.hostNoun ?? '');
-  const hostRule = (scopeOfSeat(seat)?.hostRule ?? '').replaceAll('{host}', hostNoun);
-  // 作用域写了 `{host}` 却没登记 hostNoun → 卡面会渲出字面占位，按模板不纯判红
-  if (hostRule.includes('{host}')) impure('HOST_RULE:hostNoun-missing');
+  // T1：`hostRule` 是结构化参数，整句由 `writeOwnerRule` 出；只换称谓、不复制整句，同一规则因此只有一份文本。
+  const scope = scopeOfSeat(seat);
+  const hostNoun = slotSource(s, 'hostNoun', 'HOST_RULE', scope?.hostNoun ?? '');
+  const rule = scope?.hostRule;
+  const hostRule = rule ? opText('writeOwnerRule', { artifact: rule.artifact, mode: rule.mode, hostNoun }) : '';
+  // 主持席转录句式缺称谓 → 卡面会渲出空主语，按模板不纯判红
+  if (rule?.mode === 'host-transcript' && hostNoun === '') impure('HOST_RULE:hostNoun-missing');
   // 逻辑句（固定禁令 / 写默认拒绝 / 越权处置 / 检测限度）统一由定义层规则 + 解释器产出
   const facts = boundaryFacts(seat, M);
   const values: SlotValues = {
