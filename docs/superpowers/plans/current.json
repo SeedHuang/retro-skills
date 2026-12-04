@@ -73,12 +73,11 @@
     {
       "id": "agent-card-prose-elimination",
       "title": "agent 卡 0 散文收口（prose-scan 七码 + 五段迁移）",
-      "status": "进行中",
+      "status": "已完成",
       "plan": "docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md",
       "prd": "docs/prd/20261203221650-agent-card-prose-elimination.md",
       "spec": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md",
-      "testcase": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-testcase.md",
-      "next": ["待审计对 ③@T0～T6 逐行签字；签字后本计划方可改「已完成」"]
+      "testcase": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-testcase.md"
     }
   ]
 }

@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md`（T0～T6）
 > spec = `docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md`
-> 状态：T0～T5 已完成（扫描器 / 政策层 / 五段迁移 / 切红清理）；T6 已完成（终验与回滚演练，待签）。
+> 状态：T0～T5 已完成（扫描器 / 政策层 / 五段迁移 / 切红清理）；T6 已完成（终验与回滚演练）。出口 ① / ② / ③@T0～T6 于 2026-12-04 签字：① 为用户授权，其余为审计代签（用户授权）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -32,16 +32,16 @@
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
 |---|---|---|---|---|---|
-| ① | 开工基线：工作树干净、`npm run typecheck` 0 错误、`npm run check` 末行通过 | `git status --short` 空输出；`npm run typecheck` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 用户（待签） | 待签 |
-| ② | T0 为零 diff 批：只加扫描器与单测，不改 `data/`、`output/` | `git show --stat ab215448` 5 个文件无 `data/`、`output/` 变更；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（待签） | 待签 |
-| ③@T0 | T0：七码可出数且 `--report` 退出 0；14 条单测全过；产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=27 … DEAD_SECTION_TREE=9`；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（待签） | 待签 |
-| ③@T1 | T1：五组字段结构化 + 6 个固定句式算子；`POLICY_PROSE` 27→4；两句硬编码句归零 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=4 TEXT_PASSTHROUGH=252`；`rg -c "本席未授任何命令\|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
-| ③@T2 | T2：permissions/ban 走节点树；两段 `LEGACY_SECTION=0`；`renderAuthority`/`renderBan` 退场 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=144 LEGACY_SECTION=54`；`node scripts/common/tools/coverage-matrix.mjs` 行 `permissions 0 18 …`、`ban 0 9 …`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
+| ① | 开工基线：工作树干净、`npm run typecheck` 0 错误、`npm run check` 末行通过 | `git status --short` 空输出；`npm run typecheck` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 用户（2026-12-04 授权） | 通过 |
+| ② | T0 为零 diff 批：只加扫描器与单测，不改 `data/`、`output/` | `git show --stat ab215448` 5 个文件无 `data/`、`output/` 变更；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（用户授权代签） | 通过 |
+| ③@T0 | T0：七码可出数且 `--report` 退出 0；14 条单测全过；产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=27 … DEAD_SECTION_TREE=9`；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（用户授权代签） | 通过 |
+| ③@T1 | T1：五组字段结构化 + 6 个固定句式算子；`POLICY_PROSE` 27→4；两句硬编码句归零 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=4 TEXT_PASSTHROUGH=252`；`rg -c "本席未授任何命令\|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户授权代签） | 通过 |
+| ③@T2 | T2：permissions/ban 走节点树；两段 `LEGACY_SECTION=0`；`renderAuthority`/`renderBan` 退场 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=144 LEGACY_SECTION=54`；`node scripts/common/tools/coverage-matrix.mjs` 行 `permissions 0 18 …`、`ban 0 9 …`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户授权代签） | 通过 |
 | ③@T3 | T3 Step 0 前置签字检查：`§11 第 1/2/3` 三条签字行均缺 → 停工（T4～T6 连带挂起） | `rg -n "§11 第 1" docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md` 无输出（exit 1）；未决已写 `docs/after/20261204105547-agent-card-prose-elimination-t3-blocked-open-items.md` | 主 agent | 审计（待签） | 停工（未签） |
-| ③@T3b | T3 复工：用户授权补登 §11-1/2/3；duty/conflict 走节点树，两段 LEGACY=0，19 份产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=36 LEGACY_SECTION=18 NO_CARRIER=23`；`tmp/hashes/t3-before.json` vs `-after.json` → `same files: 19`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
-| ③@T4 | T4：must 走节点树，五段 LEGACY 全 0；`TEXT_PASSTHROUGH` 36→0；globalRules 每条带 criterion | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=0 LEGACY_SECTION=0 SECTION_PROSE=0 NO_CARRIER=0`；`node -e` 核 `globalRules[*].criterion` 2/2；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
-| ③@T5 | T5：七码全 0；`SECTION_PROSE` 切红；`expressiveness --check` 阻断；删 `boundary.kind` + 9 棵死树；红/绿各一次 | `node scripts/common/checks/prose-scan.mjs --report` 首行七码全 `=0`；`node scripts/common/checks/prose-scan.mjs --check --facts tmp/facts-bad.json` 退出 1、复原后退出 0；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
-| ③@T6 | T6：19 份哈希无未声明 diff；T0/T1/T5 三批 revert 后 `check` 仍通过；幂等 / 穿越 / 性能达标 | `node tmp/compare-hashes.mjs tmp/hashes/t6-now.json tmp/hashes/t5-before.json` → `same=19 changed=0`；`tmp/t6-t0-out.txt`、`tmp/t6-t5c-out.txt`、`tmp/t6-t1b-out.txt` 末行均 `check 全部通过`；`Measure-Command` → `scan_secs=0.19 check_secs=217.4`（幂等见 §11.3） | 主 agent | 审计（待签） | 待签 |
+| ③@T3b | T3 复工：用户授权补登 §11-1/2/3；duty/conflict 走节点树，两段 LEGACY=0，19 份产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=36 LEGACY_SECTION=18 NO_CARRIER=23`；`tmp/hashes/t3-before.json` vs `-after.json` → `same files: 19`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户授权代签） | 通过 |
+| ③@T4 | T4：must 走节点树，五段 LEGACY 全 0；`TEXT_PASSTHROUGH` 36→0；globalRules 每条带 criterion | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=0 LEGACY_SECTION=0 SECTION_PROSE=0 NO_CARRIER=0`；`node -e` 核 `globalRules[*].criterion` 2/2；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户授权代签） | 通过 |
+| ③@T5 | T5：七码全 0；`SECTION_PROSE` 切红；`expressiveness --check` 阻断；删 `boundary.kind` + 9 棵死树；红/绿各一次 | `node scripts/common/checks/prose-scan.mjs --report` 首行七码全 `=0`；`node scripts/common/checks/prose-scan.mjs --check --facts tmp/facts-bad.json` 退出 1、复原后退出 0；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户授权代签） | 通过 |
+| ③@T6 | T6：19 份哈希无未声明 diff；T0/T1/T5 三批 revert 后 `check` 仍通过；幂等 / 穿越 / 性能达标 | `node tmp/compare-hashes.mjs tmp/hashes/t6-now.json tmp/hashes/t5-before.json` → `same=19 changed=0`；`tmp/t6-t0-out.txt`、`tmp/t6-t5c-out.txt`、`tmp/t6-t1b-out.txt` 末行均 `check 全部通过`；`Measure-Command` → `scan_secs=0.19 check_secs=217.4`（幂等见 §11.3） | 主 agent | 审计（用户授权代签） | 通过 |
 
 ## 1 T0 首次基线（`POLICY_PROSE` 即基线，spec A13）
 
