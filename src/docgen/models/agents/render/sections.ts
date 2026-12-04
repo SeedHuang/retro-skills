@@ -2,7 +2,7 @@ import { TIERS } from '../../../builders/agents/policy/definitions/tiers.ts'
 import { renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { permissionViewOf, banViewOf } from '../../../builders/agents/policy/boundaryInterpreter.ts'
 import { h1, h2, para, notes, bullets, blank, raw, tableLines } from '@seedhuang/retro-skills-utils/markdown'
-import { OPERATORS, type Observable, type AgentOpCtx, type DutyView as DutyFacts, type ConflictView as ConflictFacts } from '../../shared/operators.ts'
+import { OPERATORS, type Observable, type AgentOpCtx, type DutyView as DutyFacts, type ConflictView as ConflictFacts, type MustView as MustFacts } from '../../shared/operators.ts'
 import { visit, type WalkCtx } from '../../shared/walk.ts'
 import type { DocNode } from '../../shared/layouts.ts'
 import { descriptionOf, sectionOf } from '../../../infra/render.ts'
@@ -329,6 +329,23 @@ function conflictViewOf(M: ModelView, h: Helpers): ConflictFacts {
   return { ranks, cases }
 }
 
+/** 「一定会」段视图（T4）：时机 / 全局规则 / 落点 / 编号项；整句由算子出 */
+function mustViewOf(M: ModelView, h: Helpers): MustFacts {
+  const land = landingOf(M, h)
+  const items: string[] = []
+  for (const rule of M.must ?? []) {
+    for (const target of rule.targets) {
+      items.push(`${M.vocab.object[target.object]}｜${h.renderRule({ ...rule, targets: [target] }, true)}`)
+    }
+  }
+  return {
+    timing: h.timingText,
+    globalRules: M.globalRules.map((g) => g.text),
+    landing: { kind: land.kind === 'ledger' ? 'ledger' : 'text', text: land.text },
+    items,
+  }
+}
+
 export function makeHelpers(M: ModelView, shared: SharedView): Helpers {
   const R = M.records
   const F = M.forms
@@ -493,34 +510,13 @@ export const sections = {
   },
 
   must(M: ModelView, shared: SharedView, h: Helpers) {
-    const tree = M.sections?.must
-    if (tree) {
-      const text = sectionOf(M as never, shared as never, tree as never)
-      return [raw(text.split('\n')), blank()]
-    }
     if (!M.must?.length) return []
-    const blocks = [h2('一定会'), notes(opText('mustTiming', { text: `时机：${h.timingText}。` }))]
-    for (const g of M.globalRules) {
-      // S3：checks 已是模型里的 allOf 条件节点数组（_shared.json globalRules[*].checks），
-      // 句面由出句算子出（判定在 globalRuleStatement）；不再 JSON.stringify 成第二求值入口
-      blocks.push(notes(opText('statementTextGlobalRule', { text: g.text })))
-    }
-    const land = landingOf(M, h)
-    blocks.push(notes(opText('landingNote', {
-      text: land.kind === 'ledger'
-        ? '判定只记入本轮评审账本，不写盘。'
-        : `判定写回 ${land.text}。`,
-    })), blank())
-    const items = []
-    let n = 0
-    for (const rule of M.must) {
-      for (const target of rule.targets) {
-        n += 1
-        items.push(`${n}｜${M.vocab.object[target.object]}｜${h.renderRule({ ...rule, targets: [target] }, true)}。`)
-      }
-    }
-    blocks.push(bullets(items), blank())
-    return blocks
+    const tree = M.sections?.must
+    if (!tree) return []
+    const text = sectionOf(M as never, shared as never, tree as never, {
+      mustView: () => mustViewOf(M, h),
+    })
+    return [raw(text.split('\n')), blank()]
   },
 
   never(M: ModelView, shared: SharedView, h: Helpers) {

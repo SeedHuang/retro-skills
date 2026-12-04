@@ -175,6 +175,61 @@
           ]
         }
       ]
+    },
+    "must": {
+      "layout": "section",
+      "props": {
+        "title": "一定会",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "mustTimingLine"
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "globalRuleLine",
+              "args": {
+                "index": 0
+              }
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "globalRuleLine",
+              "args": {
+                "index": 1
+              }
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "landingLine"
+            }
+          ]
+        },
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "mustItems"
+            }
+          ]
+        }
+      ]
     }
   },
   "timing": {
@@ -332,6 +387,7 @@
     {
       "id": "must.all-rows",
       "text": "每行必答，缺答 = 不合格；答过也要写明结论。",
+      "criterion": "answer-all-rows",
       "checks": {
         "allOf": [
           {
@@ -356,6 +412,7 @@
     {
       "id": "must.recomputable-evidence",
       "text": "每行证据栏须含文件:行号。",
+      "criterion": "evidence-recomputable",
       "checks": {
         "allOf": [
           {
@@ -483,7 +540,8 @@
       "权限": "权限",
       "禁止事项": "禁止事项",
       "职责": "职责",
-      "冲突裁决": "冲突裁决"
+      "冲突裁决": "冲突裁决",
+      "一定会": "一定会"
     }
   },
   "checklistColumns": [

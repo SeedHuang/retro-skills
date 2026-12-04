@@ -28,15 +28,31 @@ export function carrierSpans(text, leaves) {
   for (const leaf of leaves) {
     const t = leaf.text
     if (!t) continue
-    const i = text.indexOf(t, cursor)
+    // 叶子的记录顺序 = visit 顺序，不等于文本顺序（视图里先算嵌套算子再出外层句）：
+    // 先按 cursor 找，找不到再从头找，避免「外层句在文本更前面」被漏掉。
+    const forward = text.indexOf(t, cursor)
+    const i = forward >= 0 ? forward : text.indexOf(t)
     if (i >= 0) {
       spans.push({ op: leaf.op, span: [i, i + t.length] })
-      cursor = i + t.length
+      if (forward >= 0) cursor = i + t.length
       continue
     }
-    const j = text.indexOf(t)
-    if (j >= 0 && spans.some((s) => s.span[0] < j + t.length && j < s.span[1])) {
-      spans.push({ op: leaf.op, span: [j, j + t.length] })
+    // 多行算子文本：布局（bullets / quote）会逐行加前缀，整串匹配不到；
+    // 按行顺序回找（先 cursor 后从头），全部命中才记（每行一个 span，归属粒度仍是算子）。
+    const lines = t.split('\n').map((s) => s.trim()).filter(Boolean)
+    if (lines.length > 1) {
+      for (const startAt of [cursor, 0]) {
+        const picked = []
+        let cur = startAt
+        let ok = true
+        for (const line of lines) {
+          const k = text.indexOf(line, cur)
+          if (k < 0) { ok = false; break }
+          picked.push({ op: leaf.op, span: [k, k + line.length] })
+          cur = k + line.length
+        }
+        if (ok) { spans.push(...picked); if (startAt === cursor) cursor = cur; break }
+      }
     }
   }
   return spans

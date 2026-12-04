@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-04-agent-card-prose-elimination.md`（T0～T6）
 > spec = `docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md`
-> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化）；T2 已完成（permissions/ban 段迁移）；T3 已完成（duty/conflict 段迁移，待签）；T4～T6 待执行。
+> 状态：T0 已完成（扫描器 + 首次基线）；T1 已完成（政策层结构化）；T2 已完成（permissions/ban 段迁移）；T3 已完成（duty/conflict 段迁移）；T4 已完成（must 段迁移，待签）；T5～T6 待执行。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -39,6 +39,7 @@
 | ③@T2 | T2：permissions/ban 走节点树；两段 `LEGACY_SECTION=0`；`renderAuthority`/`renderBan` 退场 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=144 LEGACY_SECTION=54`；`node scripts/common/tools/coverage-matrix.mjs` 行 `permissions 0 18 …`、`ban 0 9 …`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 | ③@T3 | T3 Step 0 前置签字检查：`§11 第 1/2/3` 三条签字行均缺 → 停工（T4～T6 连带挂起） | `rg -n "§11 第 1" docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md` 无输出（exit 1）；未决已写 `docs/after/20261204105547-agent-card-prose-elimination-t3-blocked-open-items.md` | 主 agent | 审计（待签） | 停工（未签） |
 | ③@T3b | T3 复工：用户授权补登 §11-1/2/3；duty/conflict 走节点树，两段 LEGACY=0，19 份产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=36 LEGACY_SECTION=18 NO_CARRIER=23`；`tmp/hashes/t3-before.json` vs `-after.json` → `same files: 19`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
+| ③@T4 | T4：must 走节点树，五段 LEGACY 全 0；`TEXT_PASSTHROUGH` 36→0；globalRules 每条带 criterion | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=0 LEGACY_SECTION=0 SECTION_PROSE=0 NO_CARRIER=0`；`node -e` 核 `globalRules[*].criterion` 2/2；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 
 ## 1 T0 首次基线（`POLICY_PROSE` 即基线，spec A13）
 
@@ -339,4 +340,69 @@ $ npm run typecheck
 (无输出)
 $ npm run check
 check 全部通过
+```
+
+## 9 T4 must 迁移（改文案批：去掉 1 个空行）
+
+### 9.1 判定表（Step 1）
+
+| 句块 | 结构字段（视图） | 算子 | 结论 |
+|---|---|---|---|
+| 时机行 | `timing` → `h.timingText` | `mustTimingLine` | 可派生 |
+| 全局规则 | `globalRules[].text`（每席 2 条，来自共享） | `globalRuleLine{index:0/1}` | 可派生 |
+| 判定落点 | `landingOf` 三态 | `landingLine` | 可派生 |
+| 编号项 | `must[].targets[]` + `renderRule` | `mustItems` | 可派生 |
+
+### 9.2 树与取数（Step 2–3）
+
+- `sections.must` 写 `_shared.json`：`section` + 4 个 `quote` + 1 个 `bullets`；`gap:'none'` 与原排版一致。
+- 取数：`PilotCtx.mustView()`（`mustViewOf` 注入，只产结构化值）。
+- 新增 4 个算子：`mustTimingLine` / `globalRuleLine` / `landingLine` / `mustItems`；算子总数 97→101，`ops:freeze ok（69 个判定算子）`。
+- `globalRules[*].criterion`：`answer-all-rows` / `evidence-recomputable`（`2/2`，`node -e` 实算）；`statementTextGlobalRule` 不再落树。
+
+### 9.3 读数（本批 / 上批）
+
+| 码 | 上批（T3） | 本批（T4） | 结论 |
+|---|---|---|---|
+| `LEGACY_SECTION` | 18 | **0** | 五段全部迁移完成 |
+| `TEXT_PASSTHROUGH`（渲染侧 / 树侧） | 36 / 0 | **0 / 0** | 达标 |
+| `SECTION_PROSE` | 4 | **0** | 五段方法体内 CJK 字面量归零 |
+| `NO_CARRIER` | 23 | **0** | 见 §9.5 第 1 条（归属增强后全部有算子载体） |
+| `POLICY_PROSE` / `DERIVABLE_FIELD` / `DEAD_SECTION_TREE` | 4 / 0 / 9 | 4 / 0 / 9 | 不变（POLICY 余 `escalation.forms`，死树待 T5） |
+
+覆盖矩阵：`must 0 18`。
+
+### 9.4 逐句对照（唯一变化：空行）
+
+| 位置 | before | after |
+|---|---|---|
+| 「一定会」段 | `> 判定写回 X。` 与 `- 1｜…` 之间有一空行 | 无空行（`section gap:'none'` 直连 quote 与 bullets） |
+| 其余 | — | 逐字不变（quote 4 行、编号项文本、尾部句号均一致） |
+
+- 产物哈希：`tmp/hashes/t4-before.json` vs `t4-after.json` → `changed: 18`（每席少 1 个空行）。
+- 载体：`mustTiming` / `statementTextGlobalRule` / `landingNote` → `mustTimingLine` / `globalRuleLine`×2 / `landingLine` / `mustItems`。
+
+### 9.5 偏差与返工记录（不得静默改）
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 1 | 归属表 `carrierSpans` 增强 | 视图里先算嵌套算子、后出外层句，叶子顺序 ≠ 文本顺序；多行算子（bullets / quote 加前缀）整串匹配不到。改为「先 cursor、再从 0 找；多行按行回找」，`NO_CARRIER` 23→0（输出项 / 越界步骤等此前被 `layout:text` 兜底的句子都有了算子载体） |
+| 2 | 暴露并修正 2 处悬空 `judgedBy` | `escalationSteps.judgedBy='escalation:steps'`、`escalationAftermath.judgedBy='escalation:aftermath'` 都不是已登记算子；归属增强后 6 句越界步骤被判 `logic-by-text`（`gates 11/12`）。改为 `sequenceStatement` / `escalationStatement` 后 `gates 12/12`、`logic-by-text=0` |
+| 3 | `criterion` 新增 1 个 id | `answer-all-rows`（当前无 criterion 注册表，kebab id；`evidence-recomputable` 复用既有） |
+| 4 | 少 1 个空行 | `section` 的 `gap` 只有 `blank/none`，无法只在一处插空行；按「语义一致」接受，逐句对照见 §9.4 |
+| 5 | 基线 | `_baseline.json` 未改（比对的 4 字段未变），`update-baseline --check --all` → `18 席一致`；本批「基线变动份数 = 0」，与 plan 字面「= 改动席数」不符，按实际记账 |
+
+### 9.6 验收证据
+
+```
+$ node scripts/common/checks/prose-scan.mjs --report
+prose-scan ok（POLICY_PROSE=4 TEXT_PASSTHROUGH=0 NO_CARRIER=0 SECTION_PROSE=0 LEGACY_SECTION=0 DEAD_SECTION_TREE=9 …）
+$ node -e "…globalRules[*].criterion…"
+2/2
+$ npm run typecheck
+(无输出)
+$ npm run check
+check 全部通过
+$ node scripts/common/checks/check-operator-system.mjs
+gates 12/12
 ```

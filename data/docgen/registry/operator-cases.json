@@ -1773,6 +1773,88 @@
       }
     ]
   },
+  "mustTimingLine": {
+    "fingerprint": "sha256:dc98d11f03854e8d",
+    "cases": [
+      {
+        "value": "时机：每轮结束时。",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "判定写回 `x`。",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "globalRuleLine": {
+    "fingerprint": "sha256:cb85fa387dd5ef9c",
+    "cases": [
+      {
+        "value": "每行必答，缺答 = 不合格。",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "每行必答。",
+        "args": {
+          "index": 0
+        },
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "landingLine": {
+    "fingerprint": "sha256:07f899bf49d169b7",
+    "cases": [
+      {
+        "value": "判定写回 `x`。",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "时机：每轮结束时。",
+        "args": {},
+        "expect": false
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
+  "mustItems": {
+    "fingerprint": "sha256:2e89163c109a3638",
+    "cases": [
+      {
+        "value": "1｜交付物｜要求依据充分。",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "2｜证据｜要求锚点。",
+        "args": {},
+        "expect": true
+      },
+      {
+        "value": "",
+        "args": {},
+        "expect": false
+      }
+    ]
+  },
   "sequenceStatement": {
     "fingerprint": "sha256:0828914146364dbb",
     "cases": [

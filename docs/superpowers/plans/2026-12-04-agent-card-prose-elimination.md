@@ -74,10 +74,10 @@
 
 **Depends:** T3
 
-- [ ] Step 1 判定表：时机行 / `globalRules`（每条须带 `criterion`）/ 判定写回 / 编号项。
-- [ ] Step 2 写 `sections.must`（`section` + 时机行 + `bullets`）。
-- [ ] Step 3 `globalRules` 两条补 `criterion`（与 `_shared.json` 已有 12 处键对齐）；`statementTextGlobalRule` 退场。
-- [ ] Step 4 哈希 + 对照 + `npm run agents:baseline:update -- --seat <改动席>` + check + Commit：`refactor(render): migrate must`
+- [x] Step 1 判定表：时机行 / `globalRules`（每条须带 `criterion`）/ 判定写回 / 编号项。
+- [x] Step 2 写 `sections.must`（`section` + 时机行 + `bullets`）。
+- [x] Step 3 `globalRules` 两条补 `criterion`（与 `_shared.json` 已有 12 处键对齐）；`statementTextGlobalRule` 退场。
+- [x] Step 4 哈希 + 对照 + `npm run agents:baseline:update -- --seat <改动席>` + check + Commit：`refactor(render): migrate must`
 
 **验收（可跑）：** `node scripts/common/checks/prose-scan.mjs --report` 的 `LEGACY_SECTION` 在 `must` 为 0；`node -e` 断言 `globalRules[*].criterion` 键数 = `globalRules.length`；`TEXT_PASSTHROUGH` 低于上批；基线变动份数 = 改动席数。
 

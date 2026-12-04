@@ -616,6 +616,14 @@ export interface ConflictView {
   cases: { label: string; direction: string; verb: string; record: string }[]
 }
 
+/** 「一定会」段结构化视图（T4）：时机 / 全局规则 / 落点 / 编号项 */
+export interface MustView {
+  timing: string
+  globalRules: string[]
+  landing: { kind: 'ledger' | 'text'; text: string }
+  items: string[]
+}
+
 export interface PilotCtx {
   resolve: (p: string) => ValueBase | undefined
   vocab: (t: string, k: string) => string
@@ -642,6 +650,8 @@ export interface PilotCtx {
   /** 职责 / 冲突裁决两段的结构化视图（T3）：同上 */
   dutyView?: () => DutyView
   conflictView?: () => ConflictView
+  /** 「一定会」段的结构化视图（T4） */
+  mustView?: () => MustView
   /** rule 卡面（`sections.body`）：标题 / 触发行 / 义务块 / 定义块 / 另见落点块 */
   ruleTitle?: () => string
   ruleTriggerLine?: () => string
@@ -1121,6 +1131,59 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       return cases.map(one).join('\n')
     },
   },
+  // ── T4：「一定会」段的固定句式（零参；取数面 = `mustView`） ──
+  mustTimingLine: {
+    id: 'mustTimingLine', kind: 'judge', domain: 'record', form: 'mustTimingLine', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {},
+    // 判「陈述句是否以时机标记开头」
+    judge: (v) => String(v).startsWith('时机：'),
+    render: (_o, ctx) => {
+      const v = ctx?.mustView?.() ?? null
+      return v && v.timing !== '' ? `时机：${v.timing}。` : ''
+    },
+  },
+  globalRuleLine: {
+    id: 'globalRuleLine', kind: 'judge', domain: 'record', form: 'globalRuleLine', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    // `index` 让树按条引用（一条一节点，归属表逐句记 carrier）；缺省时输出全部
+    args: { index: { type: 'number' } },
+    // 判「该行是否有内容」：index 形态下还要求 index 是数字
+    judge: (v, a) => String(v).trim() !== '' && (a.index === undefined || typeof a.index === 'number'),
+    render: (o, ctx) => {
+      const v = ctx?.mustView?.() ?? null
+      const rules = v?.globalRules ?? []
+      if (typeof o.index === 'number') return rules[o.index] ?? ''
+      return rules.join('\n')
+    },
+  },
+  landingLine: {
+    id: 'landingLine', kind: 'judge', domain: 'record', form: 'landingLine', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {},
+    // 判「陈述句是否以判定落点标记开头」
+    judge: (v) => String(v).startsWith('判定'),
+    render: (_o, ctx) => {
+      const v = ctx?.mustView?.() ?? null
+      if (!v) return ''
+      return v.landing.kind === 'ledger' ? '判定只记入本轮评审账本，不写盘。' : `判定写回 ${v.landing.text}。`
+    },
+  },
+  mustItems: {
+    id: 'mustItems', kind: 'judge', domain: 'record', form: 'mustItems', context: 'value',
+    family: 'agent',
+    group: 'judge', primitive: 'scope',
+    args: {},
+    // 判「有编号项可出」：空串即不出句（段级空块由 section 过滤）
+    judge: (v) => String(v).trim() !== '',
+    render: (_o, ctx) => {
+      const v = ctx?.mustView?.() ?? null
+      return (v?.items ?? []).map((t, i) => `${i + 1}｜${t}。`).join('\n')
+    },
+  },
   // ── X3 申请 + X4 批 5：`order`（时序）类首个算子 —— 职责与冲突的「先后」陈述 ──
   sequenceStatement: {
     id: 'sequenceStatement', kind: 'judge', domain: 'record', form: 'sequenceStatement', context: 'value',
@@ -1271,7 +1334,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   escalationSteps: {
     id: 'escalationSteps', kind: 'text', domain: 'array', form: 'escalationSteps', context: 'record',
     family: 'agent',
-    group: 'process', carries: 'logic', carriesWhat: '越界处置步骤', judgedBy: ['escalation:steps'],
+    group: 'process', carries: 'logic', carriesWhat: '越界处置步骤', judgedBy: ['sequenceStatement'],
     args: {},
     textReason: 'logic-carrier',
     render: (_o, c) => ((c as PilotCtx).escalationSteps?.() ?? []).join('\n'),
@@ -1279,7 +1342,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   escalationAftermath: {
     id: 'escalationAftermath', kind: 'text', domain: 'record', form: 'escalationAftermath', context: 'record',
     family: 'agent',
-    group: 'process', carries: 'logic', carriesWhat: '越界处置后处理', judgedBy: ['escalation:aftermath'],
+    group: 'process', carries: 'logic', carriesWhat: '越界处置后处理', judgedBy: ['escalationStatement'],
     args: {},
     textReason: 'logic-carrier',
     render: (_o, c) => (c as PilotCtx).escalationAftermath?.() ?? '',
@@ -1538,6 +1601,10 @@ export const ACCEPTS_BY_OP: Readonly<Record<string, Accepts>> = {
   dutyConstraint: 'string',
   conflictPriority: 'string',
   conflictCase: 'string',
+  mustTimingLine: 'string',
+  globalRuleLine: 'string',
+  landingLine: 'string',
+  mustItems: 'string',
 }
 
 // 装配：写回算子自身（保持 agent 侧仍可直接调用；`AGENT_OPS[id] === OPERATORS[id]` 不变）
