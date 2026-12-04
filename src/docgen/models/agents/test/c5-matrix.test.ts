@@ -11,7 +11,8 @@ import { AGENT_OPS, type ValueRecord } from '../../shared/operators.ts'
 import type { Block } from '@seedhuang/retro-skills-utils/markdown'
 import { kind as agentKind } from '../kind.ts'
 import { verify } from '../verify-models.ts'
-import { MODELS_DIR, modelWithShared } from '../source.ts'
+import { MODELS_DIR, modelWithShared, listSeats } from '../source.ts'
+import { writesOf } from '../verify/writes.ts'
 
 const shared = JSON.parse(readFileSync(join(MODELS_DIR, '_shared.json'), 'utf8'))
 const M = modelWithShared('reviewer-audit')
@@ -122,6 +123,22 @@ test('C5 render/sections：9+ 段函数均返回数组且必填段按 kind 非�
   const Md = modelWithShared('reviewer-product')
   const hd = makeHelpers(Md, shared)
   assert.deepEqual(SECTIONS.ban(Md, shared, hd), [], 'default 席不得输出「禁止事项」段')
+})
+
+test('C5 render/sections：18 席「有数据必有树」（缺 sections.* 时静默少段 = 红）', () => {
+  // T5 起五段只剩树分支：缺树时函数返回 []，卡面静默少一段；此处按「谁有数据谁就必须出段」逐席兜住，
+  // 与 `prose-scan` 的 LEGACY_SECTION 同口径（`scanCoverage` 判「有数据却没树」）。
+  const required = ['duty', 'must', 'conflict', 'permissions']
+  for (const seat of listSeats()) {
+    const Ms = modelWithShared(seat)
+    const hs = makeHelpers(Ms, shared)
+    for (const key of required) {
+      assert.ok(SECTIONS[key](Ms, shared, hs).length > 0, `${seat}: 段 ${key} 渲染为空（缺 sections.${key} 树？）`)
+    }
+    const ban = SECTIONS.ban(Ms, shared, hs)
+    if (writesOf(Ms)) assert.ok(ban.length > 0, `${seat}: policy 席缺「禁止事项」段`)
+    else assert.deepEqual(ban, [], `${seat}: 非 policy 席不得出「禁止事项」段`)
+  }
 })
 
 test('C5 render/index：段装配顺序', () => {
