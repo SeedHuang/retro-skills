@@ -21,8 +21,8 @@ type OpDomain = 'scalar' | 'array' | 'record' | 'command'
  * 记录数组（`ValueRecord[]`）是实测补充：`eachCarries` / `distinctGte` 收到的是记录数组。
  */
 /** 标量原子（P5：值域不再用无类型兜底） */
-export type Scalar = string | number | boolean
-export type ScalarList = string[] | number[]
+type Scalar = string | number | boolean
+type ScalarList = string[] | number[]
 export type ValueBase = Scalar | ScalarList | ValueRecord | ValueRecord[]
 /** 记录基类：值可以是标量 / 标量数组 / 嵌套记录（P5 具名递归，不再用无类型袋；`null` 是模型里的空值形态） */
 export interface ValueRecord { [key: string]: Scalar | ScalarList | ValueRecord | ValueRecord[] | null | undefined }
@@ -74,7 +74,7 @@ const isRecord = (v: ValueBase | null | undefined): boolean =>
   Object.values(v).every((x) => x === null || x === undefined || VALUE_FORMS.some((f) => matchesForm(x, f)))
 
 /** 形态判定：细到标量内部、记录值递归；`undefined` / `null` / `NaN` / 混型数组一律不符（spec §8.3） */
-export function matchesForm(v: ValueBase | null | undefined, form: AcceptForm): boolean {
+function matchesForm(v: ValueBase | null | undefined, form: AcceptForm): boolean {
   if (form === 'string') return typeof v === 'string'
   if (form === 'number') return isFiniteNumber(v)
   if (form === 'boolean') return typeof v === 'boolean'
@@ -117,14 +117,14 @@ type OpFamily = 'rule' | 'agent' | 'both'
 /** 算子功能组（PRD Q5 五组）：取值 / 判定 / 组合 / 过程 / 呈现 */
 type OpGroup = 'value' | 'judge' | 'compose' | 'process' | 'render'
 /** 基础原语八类（PRD §3.2）：仅 `kind:'judge' && group==='judge'` 必填；`group==='compose'` 必须为空 */
-export type PrimitiveType = 'compare' | 'range' | 'set' | 'exist' | 'count' | 'enum' | 'order' | 'scope'
+type PrimitiveType = 'compare' | 'range' | 'set' | 'exist' | 'count' | 'enum' | 'order' | 'scope'
 /** `kind:'text'` 的理由枚举（无 judge 时必须给，见 spec §8.3 判据 4；四值口径见本 spec §4.1） */
-export type TextReason = 'no-input' | 'no-truth-source' | 'noun-only' | 'logic-carrier'
+type TextReason = 'no-input' | 'no-truth-source' | 'noun-only' | 'logic-carrier'
 /** 已声明的重复：指向保留的那一份 + 理由 + 冻结集 id（spec §8.3 判据 2） */
 interface OpEquivalence { id: string; reason: string; cases: string }
 
 /** 体系维度（spec §4.1）：每条登记项必带，扫描器由 `OPERATORS` 推导，不由人工写产物 */
-export interface OpSystemMeta {
+interface OpSystemMeta {
   group: OpGroup
   /** 仅 `kind==='judge' && group==='judge'`；`group==='compose'` 显式置空 */
   primitive?: PrimitiveType
@@ -152,7 +152,7 @@ export interface OpSystemMeta {
  */
 type JudgeInput = ValueBase | boolean[]
 /** rule 侧判定：`input` 供算子按需取整份输入 */
-export type RuleJudge = (v: JudgeInput, a: OpArg, input?: InputRecord) => boolean
+type RuleJudge = (v: JudgeInput, a: OpArg, input?: InputRecord) => boolean
 /** agent 侧判定：`v` 是被测值，`a` 是观测点自身，`input` 是 positive 夹具的整份输入 */
 type AgentJudge = (v: JudgeInput, a: OpArg, input?: InputRecord) => boolean
 
@@ -624,7 +624,7 @@ export interface MustView {
   items: string[]
 }
 
-export interface PilotCtx {
+interface PilotCtx {
   resolve: (p: string) => ValueBase | undefined
   vocab: (t: string, k: string) => string
   label: (kind: string, id: string) => string
@@ -1648,7 +1648,7 @@ export const RULE_OPS = pickOps<OpSpec>((o) => o.family !== 'agent' && o.kind ==
 export const AGENT_OPS = pickOps<AgentOpSpec>((o) => o.family === 'agent' && o.kind === 'judge' && typeof o === 'function')
 
 /** 算子 id 的联合类型（新增算子后自动收进来） */
-export type RuleOpId = keyof typeof RULE_OPS
+type RuleOpId = keyof typeof RULE_OPS
 type AgentOpId = keyof typeof AGENT_OPS
 
 /** 实现指纹：抓「函数逐字相同、form 不同」的重复（spec §8.3 判据 6） */

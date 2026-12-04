@@ -9,7 +9,7 @@ import {
 import { LAYOUTS, CHILD_RULES, type DocNode, type LayoutNode, type LayoutSpec } from './layouts.ts'
 
 /** 单节点遍历结果：文本 + 真值（无 judge 的叶子为 undefined）+ 归属 + 该子树 findings */
-export interface VisitResult {
+interface VisitResult {
   text: string
   verdict?: boolean
   origin: string
