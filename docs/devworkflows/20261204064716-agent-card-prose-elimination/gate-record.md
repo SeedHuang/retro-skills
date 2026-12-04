@@ -27,6 +27,7 @@
 | ③@T0 | T0：七码可出数且 `--report` 退出 0；14 条单测全过；产物零 diff | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=27 … DEAD_SECTION_TREE=9`；`node --test scripts/common/checks/prose-scan.test.mjs` 末行 `# fail 0` | 主 agent | 审计（待签） | 待签 |
 | ③@T1 | T1：五组字段结构化 + 6 个固定句式算子；`POLICY_PROSE` 27→4；两句硬编码句归零 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `POLICY_PROSE=4 TEXT_PASSTHROUGH=252`；`rg -c "本席未授任何命令\|兜底：凡" src/docgen/builders/agents/components/renderBoundary.ts` 无输出；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
 | ③@T2 | T2：permissions/ban 走节点树；两段 `LEGACY_SECTION=0`；`renderAuthority`/`renderBan` 退场 | `node scripts/common/checks/prose-scan.mjs --report` 首行 `TEXT_PASSTHROUGH=144 LEGACY_SECTION=54`；`node scripts/common/tools/coverage-matrix.mjs` 行 `permissions 0 18 …`、`ban 0 9 …`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（待签） | 待签 |
+| ③@T3 | T3 Step 0 前置签字检查：`§11 第 1/2/3` 三条签字行均缺 → 停工（T4～T6 连带挂起） | `rg -n "§11 第 1" docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md` 无输出（exit 1）；未决已写 `docs/after/20261204105547-agent-card-prose-elimination-t3-blocked-open-items.md` | 主 agent | 审计（待签） | 停工（未签） |
 
 ## 1 T0 首次基线（`POLICY_PROSE` 即基线，spec A13）
 

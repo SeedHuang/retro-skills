@@ -62,7 +62,7 @@
 
 **Depends:** T2；上游 PRD §11 第 1/2/3 条签字
 
-- [ ] Step 0 签字检查（逐条，缺一停工）：`rg "§11 第 1" <gate-record>`、`rg "§11 第 2"`、`rg "§11 第 3"` 三条**全部命中**才放行；任一缺 → 本任务停工并把未决写进 `docs/after/`。同时核 `rg -c '"dimension":' data/docgen/models/agents/jsons/*/index.json` = 11 且 `perspective` = 0（TC-044）。
+- [x] Step 0 签字检查（逐条，缺一停工）：`rg "§11 第 1" <gate-record>`、`rg "§11 第 2"`、`rg "§11 第 3"` 三条**全部命中**才放行；任一缺 → 本任务停工并把未决写进 `docs/after/`。同时核 `rg -c '"dimension":' data/docgen/models/agents/jsons/*/index.json` = 11 且 `perspective` = 0（TC-044）。
 - [ ] Step 1 判定表：`duty` 三句 → `seatDescription` / `capabilityAction` / `dutyConstraint`；`conflict` 两类 → `conflictPriority` / `conflictCase`。
 - [ ] Step 2 写 `sections.duty`（`section` + 3 `para`；**每个 `para` 只放算子调用**，不得写字面量整句，对齐 TC-030）与 `sections.conflict`（`section` + `bullets`）。
 - [ ] Step 3 删 `statementTextSequence` 在 `duty`/`conflict` 的调用；`TEXT_PASSTHROUGH` 相应下降。
