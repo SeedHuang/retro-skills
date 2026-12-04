@@ -78,6 +78,15 @@
       "prd": "docs/prd/20261203221650-agent-card-prose-elimination.md",
       "spec": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-design.md",
       "testcase": "docs/superpowers/specs/2026-12-04-agent-card-prose-elimination-testcase.md"
+    },
+    {
+      "id": "dimension-rename",
+      "title": "perspective → dimension 改名（P4 批）",
+      "status": "进行中",
+      "plan": "docs/superpowers/plans/2026-12-04-dimension-rename.md",
+      "spec": "docs/superpowers/specs/2026-12-04-dimension-rename-design.md",
+      "testcase": "docs/superpowers/specs/2026-12-04-dimension-rename-design-testcase.md",
+      "next": ["过计划门（②→③，需审计签字）后按 Task 1 开工"]
     }
   ]
 }
