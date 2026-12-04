@@ -21,7 +21,7 @@
 
 ```
 源仓库（唯一编辑点）                      运行时（只读，只被同步写入）
-  rules/（retro-skills）──同步──►  ~\.trae-cn\user_rules\
+  output/rules/       ──同步──►  ~\.trae-cn\user_rules\
   retro-skills        ──同步──►  ~\.trae-cn\skills\
   项目仓库            ──天然──►  <项目>\.trae\rules\   （本来就在项目里，零改动）
 ```

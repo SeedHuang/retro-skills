@@ -56,7 +56,8 @@ function main() {
   if (dirty) { console.error(`DirtyWorkTree: ${dirty.split(/\r?\n/)[0]}`); process.exit(2) }
   // 前置 2：annotations 存在
   if (!existsSync(ANNOTATIONS)) { console.error(`InvalidInputPath: ${ANNOTATIONS}`); process.exit(2) }
-  const r = spawnSync('scs', ['check', 'rules', '--root', '.', '--terms', TERMS, '--annotations', ANNOTATIONS, '--json'], { cwd: REPO, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, shell: true })
+  // 规则库已从仓库根 `rules/` 迁到 `output/rules`（layout.rulesDir 单源）；不传 --rules-dir 时 scs 默认扫 <root>/rules，会得 0 条。
+  const r = spawnSync('scs', ['check', 'rules', '--root', '.', '--rules-dir', rulesDir(REPO), '--terms', TERMS, '--annotations', ANNOTATIONS, '--json'], { cwd: REPO, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, shell: true })
   if (r.status !== 0) { console.error(`scs check rules 退出码 ${r.status}`); process.exit(2) }
   const report = JSON.parse(r.stdout.replace(/^\uFEFF/, ''))
   const gitSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim()

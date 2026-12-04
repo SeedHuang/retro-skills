@@ -1,6 +1,6 @@
 ---
 name: rule-modeling
-description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义务 + 叶子算子），渲染成 rules/<id>.md 并过 gate；新建规则与改规则正文都走这里。当用户说「新建规则 / 写一条规则 / 改规则正文 / 把这份需求落成 rule」时使用。Do not use for 能力评测（走 rule-eval）、文档形态体检（走 scs check rules）、skill 或 agent 建模。
+description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义务 + 叶子算子），渲染成 output/rules/<id>.md 并过 gate；新建规则与改规则正文都走这里。当用户说「新建规则 / 写一条规则 / 改规则正文 / 把这份需求落成 rule」时使用。Do not use for 能力评测（走 rule-eval）、文档形态体检（走 scs check rules）、skill 或 agent 建模。
 ---
 
 # rule-modeling：需求文档 → rule 模型 → 正文
@@ -24,7 +24,7 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 2. **落模型**：写 `data/docgen/models/rules/jsons/<id>/index.json`；新规则同时在 `jsons/rules.json` 的 `rules` 数组登记 id。
 3. **落判例**：写 `jsons/<id>/testcase.json`，至少一条 `expect: pass`、一条 `expect: fail`。
 4. **预算自查**：渲染正文 100–700 字；单条术语 ≤100 字。超 700 时只提示「建议改用 skill」，是否迁移由用户决定，工具不自动降级。
-5. **生成**：`npm run rules:check` → `npm run rules:preview` 看正文 → `npm run rules:generate` 落 `rules/<id>.md`。
+5. **生成**：`npm run rules:check` → `npm run rules:preview` 看正文 → `npm run rules:generate` 落 `output/rules/<id>.md`。
 6. **过门**：正文有意变更时 `npm run rules:baseline:update` → `npm run rules:gate` → `npm run check`。
 
 ## 硬约束
