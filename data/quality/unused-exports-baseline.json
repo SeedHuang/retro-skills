@@ -1,1 +1,314 @@
-[]
+[
+  {
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "BadEntry",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "checkTriggerKind",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "CodedError",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "DescriptionRead",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "KIND_ORDER",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "ModelView",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "TriggerRead",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "TriggerResult",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "TriggerRow",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-tristate-header.ts",
+    "symbol": "BadEntry",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-tristate-header.ts",
+    "symbol": "checkTristateHeader",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-tristate-header.ts",
+    "symbol": "CodedError",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-tristate-header.ts",
+    "symbol": "TristateResult",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-tristate-header.ts",
+    "symbol": "VerdictView",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/compare.ts",
+    "symbol": "assertInside",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/compare.ts",
+    "symbol": "withReadProbe",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/patternRegistry.ts",
+    "symbol": "boundaryBySeat",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/patternRegistry.ts",
+    "symbol": "patternRegistry",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/patternRegistry.ts",
+    "symbol": "tierBySeat",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/patternRegistry.ts",
+    "symbol": "tierOf",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/renderBoundary.ts",
+    "symbol": "renderRaw",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/renderBoundary.ts",
+    "symbol": "TEMPLATE_ALLOWED_LITERALS",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/renderedAssets.ts",
+    "symbol": "writeRenderedRule",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "assertAgentName",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "cmdBaselineCheck",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "cmdBaselineWrite",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "cmdDiff",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "cmdDump",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "cmdPolicy",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "cmdRuleBaseline",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "diffLines",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "formatDiff",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "gateChecks",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "renderByName",
+    "reason": "显式再导出垫片（cli.ts:75-76 注释：对外仍从 cli 取渲染器），删除会破坏既有调用面",
+    "decision": "keep"
+  },
+  {
+    "file": "src/docgen/builders/cli.ts",
+    "symbol": "sha256Hex",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/infra/gate.ts",
+    "symbol": "inventory",
+    "reason": "契约再导出（gate.ts:66 `export { inventory }`），是 gate 对外形状的一部分",
+    "decision": "keep"
+  },
+  {
+    "file": "src/docgen/models/agents/verify-models.ts",
+    "symbol": "expandOwn",
+    "reason": "契约再导出（verify-models.ts:6 与 expand/anyError 同组），单删会被下次同步加回",
+    "decision": "keep"
+  },
+  {
+    "file": "src/docgen/models/agents/verify-models.ts",
+    "symbol": "shared",
+    "reason": "契约再导出（verify-models.ts:52）",
+    "decision": "keep"
+  },
+  {
+    "file": "src/docgen/models/rules/types/index.ts",
+    "symbol": "Finding",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/index.ts",
+    "symbol": "ModelView",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/args.ts",
+    "symbol": "ArgSpec",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/args.ts",
+    "symbol": "ArgType",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/args.ts",
+    "symbol": "RefNamespace",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/clause.ts",
+    "symbol": "ClauseNodeBase",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/clause.ts",
+    "symbol": "ClauseRenderOptions",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/clause.ts",
+    "symbol": "ClauseSubject",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/clause.ts",
+    "symbol": "ConnectorId",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/clause.ts",
+    "symbol": "CONNECTORS",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/clause.ts",
+    "symbol": "Node",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/registry/families/model.ts",
+    "symbol": "ModelEntry",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/observation-check/checks.ts",
+    "symbol": "VERDICTS",
+    "reason": "疑似对外证据词表（observation-check 判据取值），需作者确认是否公开 API",
+    "decision": "confirm"
+  },
+  {
+    "file": "src/observation-check/gate-scan.ts",
+    "symbol": "ATTACHMENT_RE",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  }
+]
