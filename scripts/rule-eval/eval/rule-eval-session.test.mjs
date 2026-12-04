@@ -134,3 +134,9 @@ test('--status partial / aborted 合法', () => {
     }
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+test('未知参数 → exit 2 且文案逐字保留', () => {
+  const r = runCli(['list', '--bogus'])
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /未知参数：--bogus/)
+})

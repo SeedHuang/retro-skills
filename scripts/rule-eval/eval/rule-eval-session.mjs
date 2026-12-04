@@ -7,27 +7,22 @@ import { resolve } from 'node:path'
 import { beginSession, endSession, listSessions } from '../lib/rule-eval-session.mjs'
 import { fail, isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO } from '../../common/lib/repo-root.mjs'
+import { parseFlags } from '../../common/lib/cli-args.mjs'
 
 const SAFE_ID = /^[A-Za-z0-9._-]+$/
 
 function parseArgs(argv) {
-  const o = { root: REPO, rule: null, model: null, session: null, status: null, report: undefined, lockId: null }
-  const valueOf = (i, flag) => {
-    const v = argv[i + 1]
-    if (v === undefined || v === '' || v.startsWith('--')) throw fail(2, `${flag} 缺值`)
-    return v
-  }
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (a === '--rule') o.rule = valueOf(i++, '--rule')
-    else if (a === '--model') o.model = valueOf(i++, '--model')
-    else if (a === '--session') o.session = valueOf(i++, '--session')
-    else if (a === '--status') o.status = valueOf(i++, '--status')
-    else if (a === '--report') o.report = valueOf(i++, '--report')
-    else if (a === '--lock-id') o.lockId = valueOf(i++, '--lock-id')
-    else if (a === '--root') o.root = resolve(valueOf(i++, '--root'))
-    else throw fail(2, `未知参数：${a}`)
-  }
+  const flags = parseFlags(argv, {
+    '--rule': 'rule',
+    '--model': 'model',
+    '--session': 'session',
+    '--status': 'status',
+    '--report': 'report',
+    '--lock-id': 'lockId',
+    '--root': 'root',
+  }, (msg) => fail(2, msg))
+  const o = { root: REPO, rule: null, model: null, session: null, status: null, report: undefined, lockId: null, ...flags }
+  o.root = resolve(o.root)
   for (const [label, v] of [['--rule', o.rule], ['--model', o.model], ['--session', o.session]]) {
     if (v !== null && v !== undefined && !SAFE_ID.test(v)) throw fail(2, `${label} 只允许字母、数字、点、下划线、连字符：${v}`)
   }
