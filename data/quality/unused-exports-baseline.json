@@ -7,12 +7,6 @@
   },
   {
     "file": "src/docgen/builders/agents/check-trigger-kind.ts",
-    "symbol": "checkTriggerKind",
-    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
-    "decision": "delete"
-  },
-  {
-    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
     "symbol": "CodedError",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
     "decision": "delete"
@@ -54,14 +48,14 @@
     "decision": "delete"
   },
   {
-    "file": "src/docgen/builders/agents/check-tristate-header.ts",
-    "symbol": "BadEntry",
+    "file": "src/docgen/builders/agents/check-trigger-kind.ts",
+    "symbol": "checkTriggerKind",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
     "decision": "delete"
   },
   {
     "file": "src/docgen/builders/agents/check-tristate-header.ts",
-    "symbol": "checkTristateHeader",
+    "symbol": "BadEntry",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
     "decision": "delete"
   },
@@ -81,6 +75,18 @@
     "file": "src/docgen/builders/agents/check-tristate-header.ts",
     "symbol": "VerdictView",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/check-tristate-header.ts",
+    "symbol": "checkTristateHeader",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/components/baseline.ts",
+    "symbol": "cardPathOfSeat",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
     "decision": "delete"
   },
   {
@@ -121,13 +127,13 @@
   },
   {
     "file": "src/docgen/builders/agents/components/renderBoundary.ts",
-    "symbol": "renderRaw",
+    "symbol": "TEMPLATE_ALLOWED_LITERALS",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
     "decision": "delete"
   },
   {
     "file": "src/docgen/builders/agents/components/renderBoundary.ts",
-    "symbol": "TEMPLATE_ALLOWED_LITERALS",
+    "symbol": "renderRaw",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
     "decision": "delete"
   },
@@ -135,6 +141,18 @@
     "file": "src/docgen/builders/agents/components/renderedAssets.ts",
     "symbol": "writeRenderedRule",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/ledger.ts",
+    "symbol": "ROOT",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/builders/agents/policy/facts.ts",
+    "symbol": "POLICY_FACT_KEYS",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
     "decision": "delete"
   },
   {
@@ -216,6 +234,18 @@
     "decision": "keep"
   },
   {
+    "file": "src/docgen/infra/render.ts",
+    "symbol": "SectionReturn",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/agents/source.ts",
+    "symbol": "SEAT_ORDER",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
     "file": "src/docgen/models/agents/verify-models.ts",
     "symbol": "expandOwn",
     "reason": "契约再导出（verify-models.ts:6 与 expand/anyError 同组），单删会被下次同步加回",
@@ -228,6 +258,30 @@
     "decision": "keep"
   },
   {
+    "file": "src/docgen/models/agents/verify/checks.ts",
+    "symbol": "ReportView",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/agents/verify/expand.ts",
+    "symbol": "SharedEntry",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/agents/verify/writes.ts",
+    "symbol": "WritesDetail",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/agents/verify/writes.ts",
+    "symbol": "WritesView",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
     "file": "src/docgen/models/rules/types/index.ts",
     "symbol": "Finding",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
@@ -237,6 +291,78 @@
     "file": "src/docgen/models/rules/types/index.ts",
     "symbol": "ModelView",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "ALLOWED_KEYS",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "CRITERION_TYPES",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "DEFINITION_MAX_CHARS",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "EvalCtx",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "GLOSS_KEYS_BY_KIND",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "GLOSS_KINDS",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "LOGIC_LABELS",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "PREDICATE",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "PROBE_TEXT",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "RuleModel",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/types/schema.ts",
+    "symbol": "validate",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/rules/verify/question-check.ts",
+    "symbol": "REQUIRED_FIELDS",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
     "decision": "delete"
   },
   {
@@ -254,6 +380,12 @@
   {
     "file": "src/docgen/models/shared/args.ts",
     "symbol": "RefNamespace",
+    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/clause.ts",
+    "symbol": "CONNECTORS",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
     "decision": "delete"
   },
@@ -283,20 +415,242 @@
   },
   {
     "file": "src/docgen/models/shared/clause.ts",
-    "symbol": "CONNECTORS",
+    "symbol": "Node",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
     "decision": "delete"
   },
   {
-    "file": "src/docgen/models/shared/clause.ts",
-    "symbol": "Node",
-    "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "file": "src/docgen/models/shared/definitions.ts",
+    "symbol": "DEFINITION_SCOPES",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/definitions.ts",
+    "symbol": "Definition",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/layouts.ts",
+    "symbol": "LayoutId",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/layouts.ts",
+    "symbol": "OpNode",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operator-cases.ts",
+    "symbol": "OpCase",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "Accepts",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "AgentJudge",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "AgentOpId",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "AgentOpSpec",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "ComposeKind",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "JudgeInput",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "Kid",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "ObservableValue",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "OpContext",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "OpDomain",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "OpEquivalence",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "OpFamily",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "OpGroup",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "OpKind",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "OpSystemMeta",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "PilotCtx",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "PrimitiveType",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "RuleJudge",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "RuleOpId",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "Scalar",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "ScalarList",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "TextReason",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/operators.ts",
+    "symbol": "matchesForm",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/walk.ts",
+    "symbol": "VisitResult",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/models/shared/walk.ts",
+    "symbol": "WalkPart",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
     "decision": "delete"
   },
   {
     "file": "src/docgen/registry/families/model.ts",
     "symbol": "ModelEntry",
     "reason": "全仓零导入（词法扫描；仅本文件内部使用），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/registry/manifest.ts",
+    "symbol": "FAMILIES",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/registry/manifest.ts",
+    "symbol": "Family",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/registry/manifest.ts",
+    "symbol": "FamilyEntry",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/registry/manifest.ts",
+    "symbol": "OperatorEntry",
+    "reason": "类型面再导出垫片（manifest.ts:44 `export type { OperatorEntry }`，把 families/operator 的类型纳入 registry 对外形状），保留",
+    "decision": "keep"
+  },
+  {
+    "file": "src/docgen/registry/manifest.ts",
+    "symbol": "RegistryIndex",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/docgen/registry/model-check.ts",
+    "symbol": "COND_NODE_KEYS",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/execution-matrix/check-agent.ts",
+    "symbol": "checkStruct",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
+    "decision": "delete"
+  },
+  {
+    "file": "src/execution-matrix/check-agent.ts",
+    "symbol": "tableBlocks",
+    "reason": "审查修复 .mjs 引用口径后新暴露；全仓零 import（文本命中均为同名异声明），去掉 export 关键字即可",
     "decision": "delete"
   },
   {

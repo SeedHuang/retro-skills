@@ -85,3 +85,79 @@
 - `skills/` 引用口径：`skills/` 的 Markdown 里写到的 `src/*.ts` 不计入引用索引（整文件 wild 会永久藏住真死导出），这是 `check-unused-exports.mjs` 文件头写明的误报面；本批只登记、不改扫描器。
 - 空 baseline 对照：把 baseline 置 `[]` 后重跑得 `candidates=52`，与登记后 `candidates=0` 相比，证明降噪确实生效。
 - PowerShell 5 的 `Set-Content` 会写 BOM，导致 `JSON.parse` 失败（exit 2）；对照实验改用 `[IO.File]::WriteAllText` 复跑。属环境行为，不改扫描器语义。
+
+## 5 补充复核（代码审查修复 .mjs 引用口径后新暴露）
+
+审查修复把 `.mjs` 的 import 从「整文件 wild」改为「按命名绑定」后，此前被整文件标记藏住的 59 个符号进入候选。逐条核对结果：
+
+| 判定 | 条数 |
+|---|---|
+| `delete` | 58 |
+| `keep` | 1 |
+| `confirm` | 0 |
+
+核对方法：对每条在 `src/`、`scripts/`、`data/` 全文检索同名词并回读该文件 import 语句；文本命中均为同名异声明（例：`schema.ts:RuleModel` 与 `types/index.ts:RuleModel` 是两个不同声明），实际零 `import`。
+
+| # | 文件 | 符号 | 判定 |
+|---|---|---|---|
+| 1 | `src/docgen/builders/agents/components/baseline.ts` | `cardPathOfSeat` | `delete` |
+| 2 | `src/docgen/builders/agents/ledger.ts` | `ROOT` | `delete` |
+| 3 | `src/docgen/builders/agents/policy/facts.ts` | `POLICY_FACT_KEYS` | `delete` |
+| 4 | `src/docgen/infra/render.ts` | `SectionReturn` | `delete` |
+| 5 | `src/docgen/models/agents/source.ts` | `SEAT_ORDER` | `delete` |
+| 6 | `src/docgen/models/agents/verify/checks.ts` | `ReportView` | `delete` |
+| 7 | `src/docgen/models/agents/verify/expand.ts` | `SharedEntry` | `delete` |
+| 8 | `src/docgen/models/agents/verify/writes.ts` | `WritesDetail` | `delete` |
+| 9 | `src/docgen/models/agents/verify/writes.ts` | `WritesView` | `delete` |
+| 10 | `src/docgen/models/rules/types/schema.ts` | `ALLOWED_KEYS` | `delete` |
+| 11 | `src/docgen/models/rules/types/schema.ts` | `CRITERION_TYPES` | `delete` |
+| 12 | `src/docgen/models/rules/types/schema.ts` | `DEFINITION_MAX_CHARS` | `delete` |
+| 13 | `src/docgen/models/rules/types/schema.ts` | `EvalCtx` | `delete` |
+| 14 | `src/docgen/models/rules/types/schema.ts` | `GLOSS_KEYS_BY_KIND` | `delete` |
+| 15 | `src/docgen/models/rules/types/schema.ts` | `GLOSS_KINDS` | `delete` |
+| 16 | `src/docgen/models/rules/types/schema.ts` | `LOGIC_LABELS` | `delete` |
+| 17 | `src/docgen/models/rules/types/schema.ts` | `PREDICATE` | `delete` |
+| 18 | `src/docgen/models/rules/types/schema.ts` | `PROBE_TEXT` | `delete` |
+| 19 | `src/docgen/models/rules/types/schema.ts` | `RuleModel` | `delete` |
+| 20 | `src/docgen/models/rules/types/schema.ts` | `validate` | `delete` |
+| 21 | `src/docgen/models/rules/verify/question-check.ts` | `REQUIRED_FIELDS` | `delete` |
+| 22 | `src/docgen/models/shared/definitions.ts` | `DEFINITION_SCOPES` | `delete` |
+| 23 | `src/docgen/models/shared/definitions.ts` | `Definition` | `delete` |
+| 24 | `src/docgen/models/shared/layouts.ts` | `LayoutId` | `delete` |
+| 25 | `src/docgen/models/shared/layouts.ts` | `OpNode` | `delete` |
+| 26 | `src/docgen/models/shared/operator-cases.ts` | `OpCase` | `delete` |
+| 27 | `src/docgen/models/shared/operators.ts` | `Accepts` | `delete` |
+| 28 | `src/docgen/models/shared/operators.ts` | `AgentJudge` | `delete` |
+| 29 | `src/docgen/models/shared/operators.ts` | `AgentOpId` | `delete` |
+| 30 | `src/docgen/models/shared/operators.ts` | `AgentOpSpec` | `delete` |
+| 31 | `src/docgen/models/shared/operators.ts` | `ComposeKind` | `delete` |
+| 32 | `src/docgen/models/shared/operators.ts` | `JudgeInput` | `delete` |
+| 33 | `src/docgen/models/shared/operators.ts` | `Kid` | `delete` |
+| 34 | `src/docgen/models/shared/operators.ts` | `ObservableValue` | `delete` |
+| 35 | `src/docgen/models/shared/operators.ts` | `OpContext` | `delete` |
+| 36 | `src/docgen/models/shared/operators.ts` | `OpDomain` | `delete` |
+| 37 | `src/docgen/models/shared/operators.ts` | `OpEquivalence` | `delete` |
+| 38 | `src/docgen/models/shared/operators.ts` | `OpFamily` | `delete` |
+| 39 | `src/docgen/models/shared/operators.ts` | `OpGroup` | `delete` |
+| 40 | `src/docgen/models/shared/operators.ts` | `OpKind` | `delete` |
+| 41 | `src/docgen/models/shared/operators.ts` | `OpSystemMeta` | `delete` |
+| 42 | `src/docgen/models/shared/operators.ts` | `PilotCtx` | `delete` |
+| 43 | `src/docgen/models/shared/operators.ts` | `PrimitiveType` | `delete` |
+| 44 | `src/docgen/models/shared/operators.ts` | `RuleJudge` | `delete` |
+| 45 | `src/docgen/models/shared/operators.ts` | `RuleOpId` | `delete` |
+| 46 | `src/docgen/models/shared/operators.ts` | `Scalar` | `delete` |
+| 47 | `src/docgen/models/shared/operators.ts` | `ScalarList` | `delete` |
+| 48 | `src/docgen/models/shared/operators.ts` | `TextReason` | `delete` |
+| 49 | `src/docgen/models/shared/operators.ts` | `matchesForm` | `delete` |
+| 50 | `src/docgen/models/shared/walk.ts` | `VisitResult` | `delete` |
+| 51 | `src/docgen/models/shared/walk.ts` | `WalkPart` | `delete` |
+| 52 | `src/docgen/registry/manifest.ts` | `FAMILIES` | `delete` |
+| 53 | `src/docgen/registry/manifest.ts` | `Family` | `delete` |
+| 54 | `src/docgen/registry/manifest.ts` | `FamilyEntry` | `delete` |
+| 55 | `src/docgen/registry/manifest.ts` | `OperatorEntry` | `keep` |
+| 56 | `src/docgen/registry/manifest.ts` | `RegistryIndex` | `delete` |
+| 57 | `src/docgen/registry/model-check.ts` | `COND_NODE_KEYS` | `delete` |
+| 58 | `src/execution-matrix/check-agent.ts` | `checkStruct` | `delete` |
+| 59 | `src/execution-matrix/check-agent.ts` | `tableBlocks` | `delete` |
+
+`keep` 唯一一条：`src/docgen/registry/manifest.ts:OperatorEntry`（第 44 行 `export type { OperatorEntry }`，把 `families/operator` 的类型纳入 registry 对外形状）。
