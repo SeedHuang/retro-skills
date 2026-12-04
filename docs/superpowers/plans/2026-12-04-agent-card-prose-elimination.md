@@ -22,14 +22,14 @@
 
 **Files:** `scripts/common/checks/prose-scan.mjs`（新）、`scripts/common/checks/prose-scan.test.mjs`（新）、`scripts/common/checks/check-expressiveness.mjs`（合并 `scan()`）、`docs/superpowers/plans/current.json`
 
-- [ ] Step 1 写 `scan(opts)`：七码（`POLICY_PROSE` / `TEXT_PASSTHROUGH` / `NO_CARRIER` / `DERIVABLE_FIELD` / `SECTION_PROSE` / `LEGACY_SECTION` / `DEAD_SECTION_TREE`），按 spec §11.2 的取数面与判红条件。
-- [ ] Step 2 写 CLI 与退出码：`--report` 无 red → 0；失能（0 产物/0 句/0 树/`TEXT_OPS` 空）→ 1；用法错 / 路径穿越 / `--facts` 缺键 → 2；`--check` 有 red → 1。
-- [ ] Step 3 实现 `stripComments()`（保留字符串/模板串），`SECTION_PROSE` 只扫五段、迁移前 `warn`。
-- [ ] Step 4 接门：在 `check-expressiveness.mjs` 的 `run()` 里合并 `scan().findings`（唯一合并点，与 spec §11.1 一致）；`check-all.mjs` 不新增调用，沿用其既有对 `check-expressiveness` 的调用；独立 CLI 仍保留供 `--report` 取基线。
+- [x] Step 1 写 `scan(opts)`：七码（`POLICY_PROSE` / `TEXT_PASSTHROUGH` / `NO_CARRIER` / `DERIVABLE_FIELD` / `SECTION_PROSE` / `LEGACY_SECTION` / `DEAD_SECTION_TREE`），按 spec §11.2 的取数面与判红条件。
+- [x] Step 2 写 CLI 与退出码：`--report` 无 red → 0；失能（0 产物/0 句/0 树/`TEXT_OPS` 空）→ 1；用法错 / 路径穿越 / `--facts` 缺键 → 2；`--check` 有 red → 1。
+- [x] Step 3 实现 `stripComments()`（保留字符串/模板串），`SECTION_PROSE` 只扫五段、迁移前 `warn`。
+- [x] Step 4 接门：在 `check-expressiveness.mjs` 的 `run()` 里合并 `scan().findings`（唯一合并点，与 spec §11.1 一致）；`check-all.mjs` 不新增调用，沿用其既有对 `check-expressiveness` 的调用；独立 CLI 仍保留供 `--report` 取基线。
 - [x] Step 4b 登记计划（2026-12-04 立档时已提前完成）：已写入 `docs/superpowers/plans/current.json`（`status: 进行中`）；台账目录在 T0 开工时建 `docs/devworkflows/20261204064716-agent-card-prose-elimination/`。
-- [ ] Step 5 跑首次基线：`node scripts/common/checks/prose-scan.mjs --report`，把七码读数写进 `gate-record`（`POLICY_PROSE` 即为基线）。
-- [ ] Step 6 单测 10 条：空目录退出 1、缺键 `--facts` 退出 2、`fallback` 只认 true、嵌套 `forms` 命中、`verbs` 豁免、`TEXT_OPS` 空集失能、合法标题不红、幂等两次输出相同、**独立 CLI 与 `check-expressiveness` 合并入口的四/七码计数逐一相等**（TC-015）、`--root` 路径穿越退出 2。
-- [ ] Step 7 Commit：`feat(checks): add prose-scan with seven gate codes`
+- [x] Step 5 跑首次基线：`node scripts/common/checks/prose-scan.mjs --report`，把七码读数写进 `gate-record`（`POLICY_PROSE` 即为基线）。
+- [x] Step 6 单测 10 条：空目录退出 1、缺键 `--facts` 退出 2、`fallback` 只认 true、嵌套 `forms` 命中、`verbs` 豁免、`TEXT_OPS` 空集失能、合法标题不红、幂等两次输出相同、**独立 CLI 与 `check-expressiveness` 合并入口的四/七码计数逐一相等**（TC-015）、`--root` 路径穿越退出 2。
+- [x] Step 7 Commit：`feat(checks): add prose-scan with seven gate codes`
 
 **验收：** `--report` 输出七码且退出 0；`--root <空目录>` 退出 1；`--facts` 缺键退出 2；19 份哈希与批前一致。
 
