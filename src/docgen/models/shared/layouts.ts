@@ -2,12 +2,12 @@
 import type { ArgSchema } from './args.ts'
 import type { OpArg } from './operators.ts'
 
-export type LayoutId = 'doc' | 'section' | 'title' | 'quote' | 'para' | 'list' | 'bullets' | 'steps' | 'table' | 'row'
+type LayoutId = 'doc' | 'section' | 'title' | 'quote' | 'para' | 'list' | 'bullets' | 'steps' | 'table' | 'row'
   | 'cell' | 'frontmatter' | 'term' | 'sentence' | 'not-for' | 'bold'
 export type DocNode = LayoutNode | OpNode
 /** 布局 props：键集由各布局的 `ArgSchema` 给，值面与算子参数同族 */
 export interface LayoutNode { layout: LayoutId; props?: OpArg; children?: DocNode[] }
-export interface OpNode { op: string; args?: OpArg; children?: OpNode[] }
+interface OpNode { op: string; args?: OpArg; children?: OpNode[] }
 export interface LayoutSpec {
   id: LayoutId
   props: ArgSchema

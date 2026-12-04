@@ -4,7 +4,7 @@ import { DOMAINS } from './predicates.ts'
 import type { ValueBase } from '../../shared/operators.ts'
 
 export const TYPES = ['missing-multi', 'assertion', 'repair-multi', 'exemption', 'trigger', 'attribution']
-export const REQUIRED_FIELDS = ['type', 'dependsOn', 'interpretation', 'question', 'options', 'answer'] as const
+const REQUIRED_FIELDS = ['type', 'dependsOn', 'interpretation', 'question', 'options', 'answer'] as const
 
 /** 多选型需要覆盖 7 个语义项：义务1–5 + 都不缺/断言完全正确 + 不适用 */
 const MULTI_TYPES = new Set(['missing-multi', 'repair-multi', 'exemption'])

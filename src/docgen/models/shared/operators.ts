@@ -32,7 +32,7 @@ export interface InputRecord { [key: string]: InputSlot | undefined }
 /** `accepts` 的可声明形态（与 `ValueBase` 一一对应） */
 export type AcceptForm = 'string' | 'number' | 'boolean' | 'string[]' | 'number[]' | 'record' | 'record[]'
 /** 单条声明：单值，或并列（同一算子在调用点收到不同基类时用） */
-export type Accepts = AcceptForm | readonly AcceptForm[]
+type Accepts = AcceptForm | readonly AcceptForm[]
 /**
  * `domain` → 允许的 `accepts`（桶级宽松，2026-12-03 按实测 v 类型裁决）：
  * `domain` 只做分类与分桶（PRD §3.1），`record` 域算子实际收到的是字段值，可以是任意 `ValueBase`。
@@ -154,7 +154,7 @@ export type JudgeInput = ValueBase | boolean[]
 /** rule 侧判定：`input` 供算子按需取整份输入 */
 export type RuleJudge = (v: JudgeInput, a: OpArg, input?: InputRecord) => boolean
 /** agent 侧判定：`v` 是被测值，`a` 是观测点自身，`input` 是 positive 夹具的整份输入 */
-export type AgentJudge = (v: JudgeInput, a: OpArg, input?: InputRecord) => boolean
+type AgentJudge = (v: JudgeInput, a: OpArg, input?: InputRecord) => boolean
 
 // ── rule 侧：判定算子（spec §8.4 删后 14 条） ──
 
@@ -342,7 +342,7 @@ export interface AgentOpCtx {
 }
 
 /** agent 算子：既是渲染函数（`AGENT_OPS[id](o, ctx)` 调用面不变），又带登记字段 */
-export interface AgentOpSpec extends OpSystemMeta {
+interface AgentOpSpec extends OpSystemMeta {
   (o: Observable, ctx: AgentOpCtx): string
   id: string
   kind: OpKind
@@ -1649,7 +1649,7 @@ export const AGENT_OPS = pickOps<AgentOpSpec>((o) => o.family === 'agent' && o.k
 
 /** 算子 id 的联合类型（新增算子后自动收进来） */
 export type RuleOpId = keyof typeof RULE_OPS
-export type AgentOpId = keyof typeof AGENT_OPS
+type AgentOpId = keyof typeof AGENT_OPS
 
 /** 实现指纹：抓「函数逐字相同、form 不同」的重复（spec §8.3 判据 6） */
 const fp = (f: (...a: never[]) => JudgeInput): string =>

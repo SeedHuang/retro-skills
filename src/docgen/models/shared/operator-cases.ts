@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { InputRecord, OpArg, ValueBase } from './operators.ts'
 
 /** 单例：被测值 + 算子参数 + 整份输入夹具（`fieldsEq` / `allExist` / `whenEq.then` 需要） */
-export interface OpCase { value: ValueBase; args: OpArg; input?: InputRecord; expect: boolean }
+interface OpCase { value: ValueBase; args: OpArg; input?: InputRecord; expect: boolean }
 export type CaseTable = Record<string, { fingerprint: string; cases: OpCase[] }>
 
 export const fingerprintOf = (cases: OpCase[]) =>
