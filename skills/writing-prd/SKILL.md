@@ -1,6 +1,6 @@
 ---
 name: writing-prd
-description: Use when 需要新建一份 PRD（需求文档），或用户说「写 PRD」「起草 PRD」「生成固定格式 PRD」「把这个需求落成 PRD」时；也用于把口头需求整理成 docs/prd 下的「时间戳-英文短名」目录与 index.md。Do not use for 把 PRD 拆成 spec（走 prd-to-specs）、判断文档该放哪个目录（走 docs-placement）、议会评审（走 parliament）、技术设计与代码实现。
+description: Use when 需要新建一份 PRD（需求文档），或用户说「写 PRD」「起草 PRD」「生成固定格式 PRD」「把这个需求落成 PRD」时；也用于把口头需求与预先设计的 demo 代码一起整理成 docs/prd 下的「时间戳-英文短名」目录、index.md 与 demo-code.md。Do not use for 把 PRD 拆成 spec（走 prd-to-specs）、判断文档该放哪个目录（走 docs-placement）、议会评审（走 parliament）、技术设计与代码实现。
 ---
 
 # writing-prd：按固定格式起草 PRD
@@ -11,7 +11,7 @@ description: Use when 需要新建一份 PRD（需求文档），或用户说「
 
 ## 固定格式的唯一源
 
-模板在 `assets/prd-template.md`，每节装什么在 `references/section-guide.md`。动笔前先读这两份，不凭记忆另起骨架。节结构固定为：头部六栏（状态 / 创建 / 来源 / 适用范围 / 回答目标 / 不适用）+ §0 结论摘要 至 §7 已裁结论与遗留。
+模板在 `assets/prd-template.md`，每节装什么在 `references/section-guide.md`。动笔前先读这两份，不凭记忆另起骨架。节结构固定为：头部六栏（状态 / 创建 / 来源 / 适用范围 / 回答目标 / 不适用）+ §0 结论摘要 至 §7 已裁结论与遗留 + 附录 A 预先设计的 demo 代码与模板（可选）。
 
 ## 流程（五步，逐节确认）
 
@@ -35,12 +35,15 @@ description: Use when 需要新建一份 PRD（需求文档），或用户说「
 
 写某节前读 `references/section-guide.md` 的对应小节；写完按该节的「合格判据 / 常见漏项」逐条核，缺一条不合格。
 
+若需求含**预先设计的 demo 代码 / 原型**：在 PRD 目录写 `demo-code.md`，并在 `index.md` 的「附录 A 预先设计的 demo 代码与模板（参考）」引用。demo 代码只作参考，**不在设计阶段落实现**；没有 demo 代码时，附录 A 写「不适用」。
+
 ### 第 4 步 · 自检
 
 1. `npm run doc:name` → 输出含「命名检查通过」；
 2. 节标题与模板一一对应，不缺节、不多节；
 3. 全文检索 `<待填`：有残留就不算完成，要么补齐，要么逐条搬进 §7「遗留待确认」；
-4. §1 每条事实都有出处：`path:line`（附该行原文子串）或命令 + 输出首行。
+4. §1 每条事实都有出处：`path:line`（附该行原文子串）或命令 + 输出首行；
+5. 有 demo 代码时：`demo-code.md` 存在，且 `index.md` 附录 A 的链接指向它；没有时附录 A 写「不适用」。
 
 ### 第 5 步 · 停在草案
 
@@ -55,9 +58,11 @@ description: Use when 需要新建一份 PRD（需求文档），或用户说「
 | 定稿 PRD 拆成 spec + testcase | prd-to-specs |
 | 议会评审 | parliament |
 | 段①签字账 gate-record.md | dev-workflow |
+| 预先设计代码 / 原型归档 | 本技能（写 `demo-code.md`）；实现落盘不在本技能 |
 | 技术设计、写代码 | 不在本技能范围 |
 
 ## 验证
 
 - `npm run doc:name` → 「命名检查通过」；
+- 有 demo 代码时：`Test-Path docs/prd/<本 PRD>/demo-code.md` → `True`；
 - `npm run check` → 末行 `check 全部通过`（含技能形态与单一来源检查）。
