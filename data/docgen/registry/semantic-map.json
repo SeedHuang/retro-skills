@@ -20,6 +20,13 @@
       "gateRecord": "docs/devworkflows/20261204064716-agent-card-prose-elimination/gate-record.md",
       "base": "9218bbf9",
       "tip": "ab215448"
+    },
+    {
+      "id": "T0-scs-doc",
+      "date": "2026-12-05",
+      "gateRecord": "docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md",
+      "base": "3c095767",
+      "tip": "f202c75f"
     }
   ],
   "rows": [
