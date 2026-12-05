@@ -52,6 +52,7 @@
 | 本仓收口笔 | `a0c56212`（`docs(plan): mark docs-placement-scs-flow complete`） |
 | scs 仓审查修复笔 | `64e0954`（`fix(cli): restore doc migrate guards and tighten dir stamp checks`） |
 | 技能判据模型笔 | `1fceea5e`（`feat(skill-criteria): add criteria for designing-testcase-first and writing-research`） |
+| scs 仓收尾修复笔 | `5662ee1`（`fix(cli): validate tree target dir and make apply atomic`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -321,3 +322,20 @@
 | 检查器 | `node scripts/common/checks/check-skill-criteria.mjs` 首行 `skill-criteria 7 条 / 绿 7 / 红 0`，末行 `skill-criteria ok` |
 | 全量门 | `npm run check` 末行 `check 全部通过` |
 | 判据口径 | 逐条对应技能 `SKILL.md` 的「验证」节：档位与 N 一致 / 按档产物齐 / 无 `-v2` 分支 / P0 退回重做；头部八栏非空 / 推断与未落地有标记 / 出处与引用可溯 |
+
+## 16 收尾两项（`tree --dir` 子目录 + apply 原子性）
+
+| 判据 | 实测 |
+|---|---|
+| 具体目录校验 | `checkTree` 对入参目录本身做戳 + 必需文件判定（`doc.ts` `tRel !== ''` 分支）；本仓 `scs doc tree --dir docs/prd/20261205113623-docs-placement-scs-and-testcase-first-flow` 首行 `结构检查通过（…）`，exit 0 |
+| 原子性 | `migrateDocs` / `renameDoc` 改为「先改名、后回写」；回写抛错时把名字改回并记 `why`，不再留「引用已改、文件未动」 |
+| 单测 | `npx vitest run src/commands/doc.test.ts src/registry.test.ts` → `Tests 22 passed (22)`（doc 12 + registry 10） |
+| scs 全量 | `npm test` → `Test Files 12 passed (12)` / `Tests 177 passed (177)`，exit 0 |
+| 本仓门 | `npm run doc:name` 末行 `命名检查通过（docs）`；`scs doc tree --dir docs/prd --require-index` 首行 `结构检查通过（docs/prd）`；`npm run check` 末行 `check 全部通过` |
+
+偏差（本节新增，接 §4 编号）：
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 35 | T0 的 B0 门禁只跑 `doc.test.ts`，漏掉 `registry.test.ts`，留下 1 条红（`lists groups and group commands` 仍按旧五组断言） | 本次全量 `npm test` 抓到；已在 `registry.test.ts` 补 `doc` 组与六个子命令断言。B0 门禁口径改为「改动命令注册时至少跑全量 `npm test`」 |
+| 36 | `tree --dir <具体文档目录>` 此前近乎空跑 | 本次补「目录自身」判定；根目录调用行为不变（`tRel === ''` 跳过该分支），`npm run check` 的 `[doc-tree]` 仍只挂 `docs/prd` |
