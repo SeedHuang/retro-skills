@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-05-docs-placement-scs-and-testcase-first-flow.md`（T0～T8）
 > spec = `docs/superpowers/specs/2026-12-05-docs-placement-scs-and-testcase-first-flow-design.md`
-> 状态：T0–T5 已完成；T6（删旧 command）起待开工。
+> 状态：T0–T6 已完成；T7（迁 D19 / 删 docgen-index）起待开工。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -30,6 +30,7 @@
 | ③@T3 | T3 出口：`docs/after` 与 `docs/superpowers/retro` 均已删；配置 / 策略 / README 同步；全量门通过 | `Test-Path docs/after, docs/superpowers/retro` → `False` / `False`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T4 | T4 出口：五件齐、旧技能已删、两处依赖断言改口径、全仓 `prd-to-specs` 0 命中、体检 0 findings、全量门通过 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过`；`rg -n "prd-to-specs" --glob '!docs/**'` → 0 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T5 | T5 出口：三件套齐、依赖已登记、不建 `writing-handoffs`、体检 0 findings、全量门通过 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过`；`rg -n "writing-research" skilldependencies/manifest.json` 命中 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
+| ③@T6 | T6 出口：新技能可独立触发；旧 command 已删；仓内无该名残留 | `skills/designing-testcase-first/SKILL.md:3` 命中触发语；`%USERPROFILE%\.trae-cn\commands\write-spec-testcase-plan.md` → 不存在；`rg -n "write-spec-testcase-plan" --glob '!docs/**'` → 0 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 
 ## 1 基线（T0 开工）
 
@@ -43,6 +44,7 @@
 | 本仓 T3 实现笔 | `8686003b`（`fix(doc): align doc-tree gate with spec 11.2.4`）+ `1ae301eb`（`docs: remove after and retro directories`） |
 | 本仓 T4 实现笔 | `b0de3004`（`feat(skills): add designing-testcase-first, drop prd-to-specs`） |
 | 本仓 T5 实现笔 | `479487de`（`feat(skills): add writing-research`） |
+| 本仓 T6 实现笔 | 无（目标在仓外，按 plan:118 只记账不提交） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -206,3 +208,19 @@
 |---|---|---|
 | 26 | description 两处由「走 superpowers 的 …」改为「superpowers 的 …」 | 同偏差 22：`check-skill-single-source.mjs:15` 把「走 superpowers」判成悬空技能指针。PRD:186 的三个触发语与四个边界短语保留，只去动词「走」 |
 | 27 | 指南新增 `writing-research` 节与「研究」套系行（plan T5 Files 未列指南） | `dev-workflow-files.test.ts:218`（TC-E23）断言指南节标题集合 = `manifest.skills`，不补节必红；套系行按指南「维护本图」第 1 条同步。首跑 `npm run check` 因缺节红一次，补节后转绿 |
+
+## 10 T6 删旧 command
+
+| 判据 | 实测 |
+|---|---|
+| 触发面（Step 1） | `rg -n "先写 testcase 再写 spec" skills/designing-testcase-first/SKILL.md` → 命中 `:3`（description） |
+| 删除（Step 2） | `DeleteFile` 删 `%USERPROFILE%\.trae-cn\commands\write-spec-testcase-plan.md`，输出 `Deleted 1 target(s): 1 recycled`；命令目录余 4 个 command |
+| 删除后（Step 3） | `Test-Path "$env:USERPROFILE\.trae-cn\commands\write-spec-testcase-plan.md"` → `False` |
+| 仓内残留（验收） | `rg -n "write-spec-testcase-plan" --glob '!docs/**' .` → 0 命中 |
+| 仓内提交（Step 4） | 目标在仓外，按 plan:118「只记账」处理；`git status --short` 空输出 |
+
+偏差（本批新增，接 §4 编号）：
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 28 | 删除进回收站，不是永久删除 | `DeleteFile` 的删除事件为「1 recycled」；需要彻底移除时由用户清空回收站。判据只要求路径不存在（已 `False`），回收站不构成仓内残留 |
