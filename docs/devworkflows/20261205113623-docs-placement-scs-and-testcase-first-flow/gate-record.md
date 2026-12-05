@@ -51,6 +51,7 @@
 | 本仓 T8 实现笔 | `4f7ece99`（`docs(skills): pin demo-code archive criteria in writing-prd`） |
 | 本仓收口笔 | `a0c56212`（`docs(plan): mark docs-placement-scs-flow complete`） |
 | scs 仓审查修复笔 | `64e0954`（`fix(cli): restore doc migrate guards and tighten dir stamp checks`） |
+| 技能判据模型笔 | `1fceea5e`（`feat(skill-criteria): add criteria for designing-testcase-first and writing-research`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -309,3 +310,14 @@
 |---|---|---|
 | 33 | 验证时在 scs 仓误跑 `scs doc tree`，自动生成 `doc-placement.json` | `ensureConfig` 对缺配置的根会自动写默认配置（Q-4 设计如此）；该文件已删除、未提交，`git status --short` 只剩两个改动文件 |
 | 34 | `rename` 未扩到 `.json` / `.mjs` 自动回写 | 旧 `doc-rename.mjs` 的命中扫描本来就只扫 `.md`（`walkMdFiles`），本次只补「提醒」不改成自动改写，避免扩大改名的影响面 |
+
+## 15 补技能判据模型（审查遗留 #1）
+
+> `data/docgen/models/skills/` 此前只有 `.gitkeep`：T2 删掉 `docs-placement` 模型后，两个新技能没有判据模型，`check-skill-criteria` 对真技能是空扫。
+
+| 判据 | 实测 |
+|---|---|
+| 模型与用例 | 新增 `designing-testcase-first{,.testcase}.json`（4 条）与 `writing-research{,.testcase}.json`（3 条），共 16 个 case，每条判据都有正例与反例 |
+| 检查器 | `node scripts/common/checks/check-skill-criteria.mjs` 首行 `skill-criteria 7 条 / 绿 7 / 红 0`，末行 `skill-criteria ok` |
+| 全量门 | `npm run check` 末行 `check 全部通过` |
+| 判据口径 | 逐条对应技能 `SKILL.md` 的「验证」节：档位与 N 一致 / 按档产物齐 / 无 `-v2` 分支 / P0 退回重做；头部八栏非空 / 推断与未落地有标记 / 出处与引用可溯 |
