@@ -50,6 +50,7 @@
 | 本仓 T7 实现笔 | `115d1c9e`（`docs(prd): move D19 and P3/P4 state, drop docgen-index`） |
 | 本仓 T8 实现笔 | `4f7ece99`（`docs(skills): pin demo-code archive criteria in writing-prd`） |
 | 本仓收口笔 | `a0c56212`（`docs(plan): mark docs-placement-scs-flow complete`） |
+| scs 仓审查修复笔 | `64e0954`（`fix(cli): restore doc migrate guards and tighten dir stamp checks`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -282,3 +283,29 @@
 | V-13 | §5「幂等」行：重跑 dry-run `tasks=0 skipped=1` |
 | V-14 | §6「看板/清单」行：`rg -n "scripts/docs-placement"` 0、生成器 0 |
 | V-15 | `npm run check:plans` 首行 `current-plans: 10 份（进行中 3 / 已完成 7 / 受阻 0）/ checks 3 / fail 0 => ok`，exit 0；本任务条目 `已完成（跳过判据）` |
+
+## 14 审查修复（TRAE-code-review，6 条）
+
+> 来源：对本任务 T0–T8 的通用代码审查；6 条全部修复，代码在 scs 仓 `64e0954`，本仓只回填读数。
+
+| # | 问题 | 修法 |
+|---|---|---|
+| 1 | `rewriteRefs` 只扫 `.md`，`.json` / `.mjs` 路径静默过期（旧 `doc-migrate-stamps` 扫 md/mjs/json） | 扫面恢复 `\.(md|mjs|json)$`；`rename` 沿用旧口径（只改 `.md`），改后提示仍含旧名的 `mjs/json/ts` 文件 |
+| 2 | file→dir 迁移缺「需人工起名」守卫，中文文件名会被静默迁成带戳目录 | `dir-index` 分支加 `BAD_NAME_RE` + `KEBAB_RE` 判定，命中转 `skipped` |
+| 3 | 目录戳判据放宽（两种格式 + 不校验 kebab），放行 #2 的产物 | `checkTree` 按 `rule.stamp` 用严格正则（14 位 / 日期），建议名先剥旧戳 |
+| 4 | `file` 布局迁移缺同名文件守卫，按 basename 全仓替换会改错引用 | 迁移前查同名，命中转 `skipped`（`why: 同名文件`） |
+| 5 | `--template` 不存在时静默写空正文、exit 0 | `newDoc` 前置 `existsSync`，缺失即 exit 2 `模板不存在` |
+| 6 | `migrate --dir <子目录>` 被扩张成配置根目录 | 以 `--dir` 为扫描根；传入已是带戳目录时转 `skipped`（`已是带戳目录`） |
+
+| 判据 | 实测 |
+|---|---|
+| 单测 | `npx vitest run src/commands/doc.test.ts` 末行 `Tests 11 passed (11)`（原 5 + 新增 6） |
+| 类型 / 构建 / 安装 | `npm run typecheck` 无输出 exit 0；`npm run build` exit 0；`npm i -g .` → `up to date` |
+| 本仓门 | `npm run doc:name` 末行 `命名检查通过（docs）`；`scs doc tree --dir docs/prd --require-index` 首行 `结构检查通过（docs/prd）`；`npm run check` 末行 `check 全部通过` |
+
+偏差（本节新增，接 §4 编号）：
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 33 | 验证时在 scs 仓误跑 `scs doc tree`，自动生成 `doc-placement.json` | `ensureConfig` 对缺配置的根会自动写默认配置（Q-4 设计如此）；该文件已删除、未提交，`git status --short` 只剩两个改动文件 |
+| 34 | `rename` 未扩到 `.json` / `.mjs` 自动回写 | 旧 `doc-rename.mjs` 的命中扫描本来就只扫 `.md`（`walkMdFiles`），本次只补「提醒」不改成自动改写，避免扩大改名的影响面 |
