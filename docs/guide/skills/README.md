@@ -71,6 +71,7 @@ flowchart TB
 | 载体写作底座 | `carrier-conventions`、`assertion-quality`、`plain-language` | 管文件/文字的「写对、说真、讲人话」 | 无统一入口，按任务被其他技能引用 |
 | 质检 | `skill-inspector` | 体检技能形态，不自动触发 | 独立触发 |
 | 独立工具 | `dry-refactor-newadd` | 只审最近一次提交新增的重复代码，不进入上述套系 | 用户显式触发 |
+| 研究 | `writing-research` | 调研 / 对比 / 查证，结论先行、证据可核、推断与未落地结论有标记 | 独立触发 |
 
 ### 依赖关系（源 → 目标）
 
@@ -211,3 +212,9 @@ flowchart TB
 - **什么时候用**：需要新建一份 PRD（需求文档），或用户说「写 PRD」「起草 PRD」「生成固定格式 PRD」「把这个需求落成 PRD」。
 - **做什么**：按固定骨架建 `docs/prd/<YYYYMMDDHHmmss>-<英文短名>/index.md`；先填头部六栏与 §0 待裁表，再逐节填 §1 事实基线 至 §7 已裁结论与遗留，每节写完向用户确认；最后跑 `npm run doc:name` 与 `npm run check` 自检。
 - **不做什么**：不拆 spec（走 `designing-testcase-first`）、不判文档目录（走 `scs doc`）、不做议会评审（走 `parliament`）、不建段①签字账（走 `dev-workflow`）、不代签「已定稿」。
+
+### 16. `writing-research` — 调研 / 对比 / 查证
+
+- **什么时候用**：要调研 / 对比 / 查证一个课题并产出研究结论；用户说「调研」「研究一下」「对比方案」「查一下这个课题」「做个技术选型」。
+- **做什么**：按模板产出研究稿——头部八栏（数字取数命令 / 查无记录两栏可写「不适用（…）」）+ §1 结论先行 + §2 问题与背景 + §3 证据与对比 + §4 方案与取舍 + §5 未决与假设 + 附录 A 证据账；每条事实带 `path:line` 或命令 + 输出首行，推断标「推断」，未落地结论标「未落地」。
+- **不做什么**：写 PRD（走 `writing-prd`）；写 spec / plan（走 superpowers 的 `brainstorming` / `writing-plans`）；session 交接（走 superpowers 的 `writing-session-handoff`）。
