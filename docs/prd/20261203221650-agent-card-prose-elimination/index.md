@@ -2,7 +2,7 @@
 
 > 状态：**待评审**。本文只定义问题、标准与方案，不改代码、不改 plan。
 > 范围：`data/docgen/models/agents/`、`src/docgen/models/agents/`、`src/docgen/builders/agents/policy/`、`scripts/common/{checks,tools}/`、`output/agents/*.md` 与 `output/rules/*.md`（后者只作哈希比对，不改内容）。
-> 上游：`docs/prd/20261203162000-agent-trigger-capability-model/index.md`（触发/能力/维度）、`docs/prd/20261202185404-operator-input-type-contract/index.md`（P5 入参契约）、`docs/prd/20261202093627-logic-vs-noun/index.md`（逻辑 vs 名词）。
+> 上游：`docs/prd/20261205205804-agent-trigger-capability-model/index.md`（触发/能力/维度）、`docs/prd/20261202185404-operator-input-type-contract/index.md`（P5 入参契约）、`docs/prd/20261202093627-logic-vs-noun/index.md`（逻辑 vs 名词）。
 > 来源：Task 8 plan 与 gate-record 复盘（2026-12-03）。
 
 ## 1 背景：Task 8 停摆，散文仍在
