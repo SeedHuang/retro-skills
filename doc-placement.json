@@ -1,0 +1,20 @@
+{
+  "rules": [
+    { "dir": "docs/prd", "stamp": "datetime14", "layout": "dir-index", "index": "index.md" },
+    { "dir": "docs/research", "stamp": "datetime14", "layout": "dir-index", "index": "index.md" },
+    { "dir": "docs/handoffs", "stamp": "date", "layout": "file" },
+    { "dir": "docs/superpowers/specs", "stamp": "date", "layout": "file" },
+    { "dir": "docs/superpowers/plans", "stamp": "date", "layout": "file" },
+    { "dir": "docs/devworkflows", "stamp": "datetime14", "layout": "dir-fixed", "file": "gate-record.md" },
+    { "dir": "docs/reports", "stamp": "free", "layout": "free" }
+  ],
+  "skipRefPaths": [
+    "docs/after/**",
+    "docs/handoffs/**",
+    "docs/research/**",
+    "docs/reports/**",
+    "docs/devworkflows/**",
+    "docs/superpowers/**",
+    "src/observation-check/test/fixtures/**"
+  ]
+}
