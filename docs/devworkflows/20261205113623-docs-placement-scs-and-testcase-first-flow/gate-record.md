@@ -26,6 +26,7 @@
 | ② | B0 门禁（scs 仓，先 build 后 install）：五条命令全 0、`doc.test.ts` 5 passed、`--help` 六名齐全 | `npm run typecheck` 无输出；`npx vitest run src/commands/doc.test.ts` 末行 `Tests 5 passed (5)`；`scs doc --help` 退出 0 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T0 | T0 出口：本仓配置 7 条 rules + 7 条 skipRefPaths；夹具冒烟 init / name / new / tree / migrate 全 0 | `git ls-files doc-placement.json` 命中；`scs doc tree --dir docs/prd --require-index --root $f` 首行 `结构检查通过（docs/prd）` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T1 | T1 出口：17 项 `file-to-dir` + 1 跳过；根层 `.md` = 1；`tree` / `check:plans` 全 0；幂等 `tasks=0`；归档区仅 `A` + `current.json` 一条 `M` | `scs doc migrate --dir docs/prd` 首行 `[DRY-RUN] 迁移 17 项 / 跳过 1 项`；`npm run check:plans` 退出 0；`git diff --name-status 3c095767` 只两条 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
+| ③@T2 | T2 出口：三处路径全 `False`；`[doc-tree]` 已接且通过；`doc:name` 走 scs；全量门 `check 全部通过` | `Test-Path skills/docs-placement` → `False`；`npm run check` 第 5 行 `[doc-tree] 结构检查通过（docs）`；`npm run doc:name` 末行 `命名检查通过（docs）` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 
 ## 1 基线（T0 开工）
 
@@ -35,6 +36,7 @@
 | `$base` | `3c095767`（= 登记笔本身；后续实现改动与 V-12 / TC-E-13 均以此为基） |
 | 本仓 T0 实现笔 | `f202c75f`（`feat(doc): add doc-placement.json for repo layout`） |
 | 本仓 T1 实现笔 | `7e06a93e`（`docs(prd): migrate to directory + index layout`） |
+| 本仓 T2 实现笔 | `7c718ecb`（`refactor(doc): replace docs-placement skill with scs doc + gate`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -114,3 +116,27 @@
 | `docs/superpowers/plans/current.json` | 78 | `docs/prd/20261203221650-agent-card-prose-elimination/index.md` |
 | `data/scope-sweep/keywords.json` | 111 | `docs/prd/20261026205821-agent-card-contract/index.md` |
 | `data/scope-sweep/keywords.json` | 122 | 同上 |
+
+## 6 T2 删残面 + 接 `[doc-tree]` 门
+
+| 判据 | 实测 |
+|---|---|
+| 三处路径（TC-E-01） | `Test-Path skills/docs-placement, scripts/docs-placement, data/docgen/models/skills/docs-placement.json` → `False` / `False` / `False` |
+| 残留引用（TC-E-02） | `rg -n "docs-placement" --glob '!docs/**' --glob '!output/**' --glob '!data/docgen/models/rules/**/eval/**'` → 1 命中，见偏差 11（本任务目录名，非残留依赖） |
+| `package.json` 三条（TC-I-06） | `doc:name` = `scs doc name --check docs`；`doc:rename` = `scs doc rename`；`doc:migrate` = `scs doc migrate`；`npm run doc:name` → `命名检查通过（docs）`，exit 0 |
+| `[doc-tree]` 门 | `npm run check` 第 5 行 `[doc-tree] 结构检查通过（docs）`；只在 `scripts/check-all.mjs` 出现 1 次 |
+| 看板/清单 | `npm run inventory:cli` → `cli-inventory ok（31 条）`；`rg -n "docs-placement" scripts/common/tools/build-cli-inventory.mjs` → 0 |
+| 夹具迁移 | `scripts/common/checks/fixtures/skill-criteria/sample-skill{,.testcase}.json`（4 判据 / 24 例）；`node --test …check-skill-criteria.test.mjs …m6-*.test.mjs` → `pass 28 / fail 0` |
+| 全量门 | `npm run check` 末行 `check 全部通过`，exit 0 |
+
+偏差（本批新增，接 §4 编号）：
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 10 | `data/test-discovery.json` 基线下调 | 删 3 个 `doc-*.test.mjs` 后全仓测试文件 193 → 190、用例 1757 → 1721；门禁要求「故意删除后同步更新基线」，故改 `testFiles: 190` / `cases: 1721` / `sampledAt: 2026-12-05` |
+| 11 | TC-E-02 的 0 命中留 1 条误报 | 唯一命中是 `data/docgen/registry/semantic-map.json:27` 的 `gateRecord` 路径，内含本任务目录名 `20261205113623-docs-placement-scs-and-testcase-first-flow`（由 PRD 定名，不可改）。它不是对已删技能/脚本/模型的依赖；实际依赖面（`scripts/docs-placement` / `skills/docs-placement` / model / `doc-*.mjs` / 契约）已归零 |
+| 12 | `writing-prd` 的指针改指「仓内文档放置约定 + `doc-placement.json`」，未写 `scs doc` | 该技能首屏声明「无外部依赖」，而 `scripts/common/checks/skill-copy.test.mjs:48` 禁止此类技能全文出现 `scs <verb>`；写 `scs doc` 会让该门红。T4 若要把口径改成 `scs doc`，必须同时把依赖声明改成 `需要 scs >= x.y.z`（已在本行留痕） |
+| 13 | `m6-landing-target.mjs` 的特例换成通用小节判定 | 原分支 `target.startsWith('docs-placement /')` 删后无法命中；改为 `/\s\/\s/`（「A / B」小节形态）。该函数只被迁移工具与测试使用，现网 `landing` 已是对象，无产物影响；两个测试同步换 `sample / docs 命名`、`skill:sample-skill` |
+| 14 | 夹具目录落位 `scripts/common/checks/fixtures/skill-criteria/` | 依 spec §11.3.4：`skill` 字段与 4 个 criterion id 前缀改 `sample-skill`、`landing.target` 改 `sample / …`，`check-skill-criteria.test.mjs` 的 `SRC` 改指夹具；`data/docgen/models/skills/` 只剩 `.gitkeep`，`check:skill-criteria` 报 `0 条 / 绿 0 / 红 0` 属预期 |
+| 15 | 连带刷新 | `npm run agents:baseline:update`（`commands.ts:14` 的 verb 改 `scs doc name --check docs`，18 席 `_baseline.json` 同步）；`npm run index:write`（`output/registry/index.json`）；`output/` 不进 git |
+| 16 | `[doc-tree]` 用单字符串 + `shell: true` | 用 `spawnSync('scs doc tree --dir docs', { shell: true })` 而非「命令 + 参数数组」，避免 Node 的 DEP0190 弃用告警污染门禁输出 |
