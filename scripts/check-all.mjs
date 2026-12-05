@@ -68,21 +68,29 @@ if (process.env.CHECK_BYPASS === '1') {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// [doc-tree] docs 目录结构门：目录名带戳 + 目录内必需文件（缺 index.md 就红）
+// [doc-tree] 门（spec §11.2.4）：只挂 docs/prd——目录带戳 + 每个目录必须有 index.md
 // 判据实现单源在 scs 的 `doc tree`；本仓只做适配，布局见仓根 doc-placement.json。
+// 位置：生成前置门之后、⑥ 段总旁路之前（旁路不能跳过它）。
 // ─────────────────────────────────────────────────────────────────────────────
-const dtRun = spawnSync('scs doc tree --dir docs', { cwd: root, encoding: 'utf8', shell: true })
-const dtLines = `${dtRun.stdout || ''}${dtRun.stderr || ''}`.trim().split(/\r?\n/).filter(Boolean)
-if (dtRun.status !== 0) {
-  failed = true
-  console.error(`[doc-tree] 退出 ${dtRun.status}：${dtLines[0] ?? '(无输出)'}`)
-  if (dtLines.length > 1) console.error(dtLines.slice(1).join('\n'))
-} else if (dtLines[0] !== '结构检查通过（docs）') {
-  failed = true
-  console.error(`[doc-tree] 退出 0 但首行不是「结构检查通过（docs）」：${dtLines[0]}`)
-} else {
-  console.log(`[doc-tree] ${dtLines[0]}`)
+const dtRun = spawnSync('scs doc tree --dir docs/prd --require-index --json', { cwd: root, encoding: 'utf8', shell: true })
+let dtData = null
+try {
+  dtData = JSON.parse((dtRun.stdout || '').trim())
+} catch {
+  dtData = null
 }
+if (dtRun.status !== 0 || !dtData || dtData.ok !== true) {
+  const findings = dtData?.data?.findings ?? []
+  const n = findings.length || dtData?.data?.violations || 0
+  console.error(`[doc-tree] docs/prd 结构不合格（${n} 项）：`)
+  for (const f of findings) console.error(`  - ${f.rel}  期望：${f.expect}`)
+  if (findings.length === 0) console.error(`  - ${(dtRun.stderr || dtRun.stdout || '(无输出)').trim().split(/\r?\n/)[0]}`)
+  console.error('修复：scs doc migrate --dir docs/prd        # 先看 dry-run 清单，确认后再 --apply')
+  console.error('      scs doc new --dir docs/prd --topic <kebab-case-英文短名>')
+  console.log('check 未通过')
+  process.exit(1)
+}
+console.log('[doc-tree] 结构检查通过（docs/prd）')
 
 // ① 语法检查：node --check 逐个（只查语法，不执行）
 const skillsDir = join(root, 'skills')
