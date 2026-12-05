@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-05-docs-placement-scs-and-testcase-first-flow.md`（T0～T8）
 > spec = `docs/superpowers/specs/2026-12-05-docs-placement-scs-and-testcase-first-flow-design.md`
-> 状态：T0 已完成（scs `doc` 命令组六子命令 + 本仓 `doc-placement.json` + B0 五条门禁）；T1 起待开工。
+> 状态：T0–T4 已完成（doc 命令组 / docs 迁移 / 删 docs-placement / 删 after-retro / 新技能与删 prd-to-specs）；T5 起待开工。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -28,6 +28,7 @@
 | ③@T1 | T1 出口：17 项 `file-to-dir` + 1 跳过；根层 `.md` = 1；`tree` / `check:plans` 全 0；幂等 `tasks=0`；归档区仅 `A` + `current.json` 一条 `M` | `scs doc migrate --dir docs/prd` 首行 `[DRY-RUN] 迁移 17 项 / 跳过 1 项`；`npm run check:plans` 退出 0；`git diff --name-status 3c095767` 只两条 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T2 | T2 出口：三处路径全 `False`；`[doc-tree]` 已接且通过；`doc:name` 走 scs；全量门 `check 全部通过` | `Test-Path skills/docs-placement` → `False`；`npm run check` 第 5 行 `[doc-tree] 结构检查通过（docs）`；`npm run doc:name` 末行 `命名检查通过（docs）` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T3 | T3 出口：`docs/after` 与 `docs/superpowers/retro` 均已删；配置 / 策略 / README 同步；全量门通过 | `Test-Path docs/after, docs/superpowers/retro` → `False` / `False`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
+| ③@T4 | T4 出口：五件齐、旧技能已删、两处依赖断言改口径、全仓 `prd-to-specs` 0 命中、体检 0 findings、全量门通过 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过`；`rg -n "prd-to-specs" --glob '!docs/**'` → 0 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 
 ## 1 基线（T0 开工）
 
@@ -39,6 +40,7 @@
 | 本仓 T1 实现笔 | `7e06a93e`（`docs(prd): migrate to directory + index layout`） |
 | 本仓 T2 实现笔 | `7c718ecb`（`refactor(doc): replace docs-placement skill with scs doc + gate`） |
 | 本仓 T3 实现笔 | `8686003b`（`fix(doc): align doc-tree gate with spec 11.2.4`）+ `1ae301eb`（`docs: remove after and retro directories`） |
+| 本仓 T4 实现笔 | `b0de3004`（`feat(skills): add designing-testcase-first, drop prd-to-specs`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -163,3 +165,26 @@
 | 18 | 探索稿以原名复制，未改名 | 保留 `20261026164718-agent-card-composition-exploration.md` 原名，便于与 git 历史对照；`skipRefPaths` 的 `src/observation-check/test/fixtures/**`（T1 已加）覆盖该目录，回写不会碰它 |
 | 19 | 历史文档里的 `docs/after/`、`docs/superpowers/retro/` 引用未改 | 分布于 `docs/handoffs/**`、`docs/reports/**`、`docs/superpowers/reviews/**`、`docs/prd/docgen-index.md`：均属「历史记录不改」，且前四类在 `skipRefPaths` 内；`docgen-index.md` 由 T7 整篇删除 |
 | 20 | `docs/superpowers/retro/` 是子目录形态 | `git rm -r docs/superpowers/retro` 删整目录（含 `2026-10-18-1653-prd-doc-as-component/retro-01-ledger-compression.md`），与 TC 现状事实 18 一致 |
+
+## 8 T4 新建 `designing-testcase-first`，删 `prd-to-specs`
+
+| 判据 | 实测 |
+|---|---|
+| 五件套（TC-F-01） | `skills/designing-testcase-first/{SKILL.md,references/tiers.md,references/spec-patch.md,assets/spec-template.md,assets/revision-log.md}` 五个 `Test-Path` 全 `True` |
+| 旧技能（V-5 / TC-E-06） | `Test-Path skills/prd-to-specs` → `False`；`skilldependencies/prd-to-specs.json` 已删；`rg -n "prd-to-specs" skilldependencies` → 0 |
+| 依赖登记 | 新建 `skilldependencies/designing-testcase-first.json`（`skill` 同名，`dependencies.skills: []`）；`manifest.json:3` 与 `dev-workflow.json:7` 改指新技能 |
+| 两处断言（§5 #25） | `validate.test.mjs:47` 与 `dev-workflow-registry.test.ts:51` 的期望集合改为 `['designing-testcase-first','parliament']`（`.sort()` 后字面顺序） |
+| 边界句（TC X-7） | `README.md:37`、`skills/writing-prd/SKILL.md:3/58`、`skills/spec-testcase-gate/SKILL.md:3`、`skills/dev-workflow/SKILL.md:3` 改指 `designing-testcase-first`；`docs/guide/skills/README.md` 的套系图 / 依赖表 / 第 2 节同步 |
+| 残留（TC-E-02 同口径） | `rg -n "prd-to-specs" --glob '!docs/**' --glob '!output/**' --glob '!data/docgen/models/rules/**/eval/**'` → 0 |
+| 体检（TC-E-07） | `scs check skills --root . --manifest skilldependencies/manifest.json` → `0 findings`，exit 0 |
+| 全量门 | `npm run check` 末行 `check 全部通过`，exit 0；`[测试] 全仓测试文件 190 个（基线 190）` |
+
+偏差（本批新增，接 §4 编号）：
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 21 | 探索稿夹具里的 `prd-to-specs` 改成 `designing-testcase-first` | plan:97 的验收要求全仓（除 docs / output / eval）0 命中，而 `src/observation-check/test/fixtures/20261026164718-agent-card-composition-exploration.md:509` 是 T3 逐字复制件（偏差 18），不改就留 1 条命中、验收不可达。夹具只被 `baseline.test.ts` 的 F04 读两处字符串（`coverage:` 片段与 PRD 指针），改后 F04 仍绿；原文在 git 历史可查 |
+| 22 | description 由「走 superpowers 的 …」改为「superpowers 的 …」 | `check-skill-single-source.mjs:15` 的 `POINTER_RE` 把「走 superpowers」判成悬空技能指针（superpowers 不在本仓 `skills/`），会让 `npm run check` 红。四个 Do not use 短语与三个触发语不变，TC-F-03 的检索面不受影响 |
+| 23 | 两处依赖断言的期望数组字面顺序 | `.sort()` 后 `designing-testcase-first` 排在 `parliament` 前，故 `validate.test.mjs:50` 与 `dev-workflow-registry.test.ts:55` 写 `['designing-testcase-first','parliament']`；与 spec §11.3.6 的集合口径一致，仅字面顺序不同 |
+| 24 | 新依赖件 `dependencies.skills` 取空数组 | 按 plan:91 的显式形态落盘；本技能会调 `parliament`、引用 `spec-testcase-gate`，但依赖清单登记的是硬依赖，空数组过 `validate.test.mjs:33`「依赖都在套件内」。后续若改按硬调用登记，改该文件并重跑体检 |
+| 25 | guide 套系图删掉 `PS -.->|共用建模六条| MC` | 该边原属 `prd-to-specs` → `modeling-conventions`；新技能不引用 `modeling-conventions`，保留会造出假关系。`PA -.->|spec 送审判据| SG` 保留（parliament 仍引用 spec-testcase-gate） |
