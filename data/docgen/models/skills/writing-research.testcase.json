@@ -1,0 +1,15 @@
+{
+  "skill": "writing-research",
+  "cases": [
+    { "criterion": "writing-research-header", "input": { "emptyHeaderFields": 0 }, "expect": "pass" },
+    { "criterion": "writing-research-header", "input": { "emptyHeaderFields": 2 }, "expect": "fail" },
+
+    { "criterion": "writing-research-marked-claims", "input": { "unmarkedInference": 0, "unmarkedUnlanded": 0 }, "expect": "pass" },
+    { "criterion": "writing-research-marked-claims", "input": { "unmarkedInference": 1, "unmarkedUnlanded": 0 }, "expect": "fail" },
+    { "criterion": "writing-research-marked-claims", "input": { "unmarkedInference": 0, "unmarkedUnlanded": 1 }, "expect": "fail" },
+
+    { "criterion": "writing-research-evidence", "input": { "unsourcedFacts": 0, "danglingRefs": 0 }, "expect": "pass" },
+    { "criterion": "writing-research-evidence", "input": { "unsourcedFacts": 1, "danglingRefs": 0 }, "expect": "fail" },
+    { "criterion": "writing-research-evidence", "input": { "unsourcedFacts": 0, "danglingRefs": 2 }, "expect": "fail" }
+  ]
+}

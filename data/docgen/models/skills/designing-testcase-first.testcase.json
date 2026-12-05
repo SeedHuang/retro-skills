@@ -1,0 +1,18 @@
+{
+  "skill": "designing-testcase-first",
+  "cases": [
+    { "criterion": "designing-testcase-first-tier-n", "input": { "tierConsistent": true, "nConsistent": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-tier-n", "input": { "tierConsistent": false, "nConsistent": true }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-tier-n", "input": { "tierConsistent": true, "nConsistent": false }, "expect": "fail" },
+
+    { "criterion": "designing-testcase-first-artifacts", "input": { "artifactsComplete": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-artifacts", "input": { "artifactsComplete": false }, "expect": "fail" },
+
+    { "criterion": "designing-testcase-first-same-file", "input": { "v2Hits": 0 }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-same-file", "input": { "v2Hits": 1 }, "expect": "fail" },
+
+    { "criterion": "designing-testcase-first-rework-route", "input": { "defectClass": "P0", "route": "brainstorming" }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-rework-route", "input": { "defectClass": "P0", "route": "patch" }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-rework-route", "input": { "defectClass": "P2", "route": "patch" }, "expect": "pass" }
+  ]
+}

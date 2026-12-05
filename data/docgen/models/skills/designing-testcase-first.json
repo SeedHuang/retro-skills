@@ -1,0 +1,175 @@
+{
+  "skill": "designing-testcase-first",
+  "criteria": [
+    {
+      "id": "designing-testcase-first-tier-n",
+      "impl": "script",
+      "type": "持续适用",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "档位与 N 写在 testcase 与 spec 头部且两处一致",
+      "when": {
+        "always": true
+      },
+      "assert": [
+        {
+          "label": "档位一致",
+          "field": "tierConsistent",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        },
+        {
+          "label": "N 一致",
+          "field": "nConsistent",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "tierConsistent",
+          "nConsistent"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 档位与 N"
+      }
+    },
+    {
+      "id": "designing-testcase-first-artifacts",
+      "impl": "script",
+      "type": "持续适用",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "按档位应产出的 testcase / spec / plan 齐全",
+      "when": {
+        "always": true
+      },
+      "assert": [
+        {
+          "label": "产物齐全",
+          "field": "artifactsComplete",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "artifactsComplete"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 档位产物"
+      }
+    },
+    {
+      "id": "designing-testcase-first-same-file",
+      "impl": "script",
+      "type": "持续适用",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "纠偏只改同一份 spec，全文不出现 -v2 分支",
+      "when": {
+        "always": true
+      },
+      "assert": [
+        {
+          "label": "无版本分支",
+          "field": "v2Hits",
+          "op": "eq",
+          "value": 0,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "v2Hits"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 纠偏路径"
+      }
+    },
+    {
+      "id": "designing-testcase-first-rework-route",
+      "impl": "script",
+      "type": "条件触发",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "P0 缺陷退回重做，P1 / P2 原地补丁",
+      "when": {
+        "field": "defectClass",
+        "op": "eq",
+        "value": "P0",
+        "label": "P0 缺陷"
+      },
+      "assert": [
+        {
+          "label": "退回重做",
+          "field": "route",
+          "op": "eq",
+          "value": "brainstorming",
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "defectClass",
+          "route"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 纠偏路径"
+      }
+    }
+  ]
+}

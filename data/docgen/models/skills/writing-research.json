@@ -1,0 +1,142 @@
+{
+  "skill": "writing-research",
+  "criteria": [
+    {
+      "id": "writing-research-header",
+      "impl": "script",
+      "type": "持续适用",
+      "scope": {
+        "kind": "skill",
+        "name": "writing-research"
+      },
+      "title": "头部八栏逐栏非空，数字栏与查无记录栏要么给取数方式要么写不适用",
+      "when": {
+        "always": true
+      },
+      "assert": [
+        {
+          "label": "八栏非空",
+          "field": "emptyHeaderFields",
+          "op": "eq",
+          "value": 0,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "emptyHeaderFields"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "writing-research / 头部八栏"
+      }
+    },
+    {
+      "id": "writing-research-marked-claims",
+      "impl": "script",
+      "type": "持续适用",
+      "scope": {
+        "kind": "skill",
+        "name": "writing-research"
+      },
+      "title": "推断句带推断、未落地的可执行结论带未落地",
+      "when": {
+        "always": true
+      },
+      "assert": [
+        {
+          "label": "推断已标注",
+          "field": "unmarkedInference",
+          "op": "eq",
+          "value": 0,
+          "probe": {
+            "kind": "manual"
+          }
+        },
+        {
+          "label": "未落地已标注",
+          "field": "unmarkedUnlanded",
+          "op": "eq",
+          "value": 0,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "unmarkedInference",
+          "unmarkedUnlanded"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "writing-research / 结论标记"
+      }
+    },
+    {
+      "id": "writing-research-evidence",
+      "impl": "script",
+      "type": "持续适用",
+      "scope": {
+        "kind": "skill",
+        "name": "writing-research"
+      },
+      "title": "每条事实有出处，正文引用都能在附录 A 证据账里找到",
+      "when": {
+        "always": true
+      },
+      "assert": [
+        {
+          "label": "出处齐全",
+          "field": "unsourcedFacts",
+          "op": "eq",
+          "value": 0,
+          "probe": {
+            "kind": "manual"
+          }
+        },
+        {
+          "label": "引用可溯",
+          "field": "danglingRefs",
+          "op": "eq",
+          "value": 0,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "unsourcedFacts",
+          "danglingRefs"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "writing-research / 证据账"
+      }
+    }
+  ]
+}
