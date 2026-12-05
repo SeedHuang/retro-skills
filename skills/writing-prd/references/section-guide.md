@@ -66,3 +66,16 @@
 装：`demo-code.md` 链接 + 内容清单（代码 / 配置 / 模板）。
 合格：有 demo 代码时，`demo-code.md` 存在且与 index 附录 A 链接一致；没有时写「不适用」。
 漏项：把代码只留在对话里；把 demo 代码当已实现；在 index 内联大段代码。
+
+## demo 归档（预先设计的代码 / 原型）
+
+> 触发：需求里带预先设计的 demo 代码 / 原型时，在 PRD 目录写 `demo-code.md`（与 `index.md` 同级）。
+
+| # | 判据 | 怎么算合格 |
+|---|---|---|
+| 1 | 参考件声明 | 首段写明「参考件，不是实现」；设计阶段不落实现（不在 `src/` / `scripts/` 建同名文件） |
+| 2 | 五块内容 | 每块一个小节，标题写清落点路径；本次五块 = `src/commands/doc.ts`、`src/commands/doc.test.ts`、`src/commands/program.ts`、`src/registry.ts`、`doc-placement.json`；每块给完整可读代码，不用省略号 |
+| 3 | 附录 A 引用 | `index.md` 的「附录 A 预先设计的 demo 代码与模板（参考）」给出指向 `demo-code.md` 的链接 |
+| 4 | 无 demo 时 | 附录 A 写「不适用」，不建空 `demo-code.md` |
+
+漏项：代码只留在对话里；把 demo 当已实现；在 `index.md` 内联大段代码；五块缺块或只给片段。
