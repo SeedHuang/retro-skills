@@ -25,6 +25,7 @@
 | ① | 开工基线：登记笔先行、工作树无他人改动、命名检查通过、六子命令齐全 | `git status --short` 空输出；`npm run doc:name` 末行 `命名检查通过（docs）`；`scs doc --help` 含六个子命令 | 主 agent | 用户（2026-12-05 交接词授权） | 过 |
 | ② | B0 门禁（scs 仓，先 build 后 install）：五条命令全 0、`doc.test.ts` 5 passed、`--help` 六名齐全 | `npm run typecheck` 无输出；`npx vitest run src/commands/doc.test.ts` 末行 `Tests 5 passed (5)`；`scs doc --help` 退出 0 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T0 | T0 出口：本仓配置 7 条 rules + 7 条 skipRefPaths；夹具冒烟 init / name / new / tree / migrate 全 0 | `git ls-files doc-placement.json` 命中；`scs doc tree --dir docs/prd --require-index --root $f` 首行 `结构检查通过（docs/prd）` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
+| ③@T1 | T1 出口：17 项 `file-to-dir` + 1 跳过；根层 `.md` = 1；`tree` / `check:plans` 全 0；幂等 `tasks=0`；归档区仅 `A` + `current.json` 一条 `M` | `scs doc migrate --dir docs/prd` 首行 `[DRY-RUN] 迁移 17 项 / 跳过 1 项`；`npm run check:plans` 退出 0；`git diff --name-status 3c095767` 只两条 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 
 ## 1 基线（T0 开工）
 
@@ -33,6 +34,7 @@
 | 登记笔 | `3c09576764877e82e755ced8904fe338d21bd60b`（`chore(plan): register docs-placement-scs-flow`） |
 | `$base` | `3c095767`（= 登记笔本身；后续实现改动与 V-12 / TC-E-13 均以此为基） |
 | 本仓 T0 实现笔 | `f202c75f`（`feat(doc): add doc-placement.json for repo layout`） |
+| 本仓 T1 实现笔 | `7e06a93e`（`docs(prd): migrate to directory + index layout`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -68,3 +70,47 @@
 | 4 | 写盘失败口径 | `init` / `new` 写失败给 `无法写入：<rel>`，退出码 2；`ensureConfig` 无法写默认配置时退回内置默认并给 `data.note`（文本模式走 stderr） |
 | 5 | `DEFAULT_CONFIG` 不含 `skipRefPaths` | 守 spec §9 A2：scs 默认值不得指向具体仓布局；该键只写在本仓 `doc-placement.json` |
 | 6 | 本仓 `doc-placement.json` 的 7 条 `skipRefPaths` | `docs/after/**`、`docs/handoffs/**`、`docs/research/**`、`docs/reports/**`、`docs/devworkflows/**`、`docs/superpowers/**`、`src/observation-check/test/fixtures/**`（spec §11.2.3） |
+| 7 | T1 追加第 8 条 `skipRefPaths`：`src/observation-check/test/golden/**` | `observation-r3.expected.md` 含旧 PRD 路径且会被回写，而其输入夹具 `observation-r3.json` 不是 `.md`（不回写）→ `golden.test.ts` 的 D05「render 全文 === expected」必红。与 spec §5 #29「回写把测试夹具改坏」同类，按夹具保护处理 |
+| 8 | T1 连带改 `scripts/common/checks/check-observable.test.mjs:505/516` | 该测试用 `join(REPO,'docs','prd','20261026205821-agent-card-contract.md')` 逐段拼路径，字面检索扫不到；迁移后 ENOENT（`# fail 2`）。改指 `.../agent-card-contract/index.md`，断言内容不变 |
+| 9 | T1 在本仓为两笔提交（迁移笔 + 台账笔） | 同第 1 条：台账要回填迁移笔 SHA |
+
+## 5 T1 迁移读数
+
+| 判据 | 实测 |
+|---|---|
+| dry-run（Step 2） | `[DRY-RUN] 迁移 17 项 / 跳过 1 项`，`tasks` 全为 `file-to-dir`（17），`skipped` = `docs/prd/docgen-index.md`（why：单份确定版 / 索引，不进迁移） |
+| apply（Step 4） | `已迁移 17 项 / 跳过 1 项`，exit 0 |
+| 幂等（V-13，Step 4b） | 重跑 dry-run：`tasks=0 skipped=1`，exit 0 |
+| 根层 `.md`（Step 6） | `(Get-ChildItem docs/prd -File -Filter *.md).Count` → `1`（仅 `docgen-index.md`） |
+| `tree`（Step 6） | `结构检查通过（docs/prd）`，exit 0 |
+| `check:plans`（V-15，Step 6） | exit 0（`[docs-placement-scs-flow] deps: cycle 0 dangling 0`） |
+| 归档区 diff（V-12，Step 6） | `git diff --name-status 3c095767 -- docs/after docs/superpowers docs/handoffs docs/research docs/reports docs/devworkflows` → 仅 `A …/gate-record.md` + `M docs/superpowers/plans/current.json` |
+| `current.json` hunk | 只两行 `prd`：`20261123123324-rule-eval-flat-layout-rule-hash/index.md`、`20261203221650-agent-card-prose-elimination/index.md` |
+| 全量门 | `npm run check` 末行 `check 全部通过`（exit 0） |
+
+### 5.1 引用回写面（11 文件，Step 7；`git diff --cached --numstat -M -- docs/prd`）
+
+| # | 文件 | ± 行数 |
+|---|---|---|
+| 1 | `docs/prd/20261019093443-docgen-agent-generation/index.md` | 3 / 3 |
+| 2 | `docs/prd/20261024073606-dev-workflow-mainline/index.md` | 1 / 1 |
+| 3 | `docs/prd/20261031202331-observable-criteria-rollout/index.md` | 2 / 2 |
+| 4 | `docs/prd/20261105160504-devworkflow-signoff-dir/index.md` | 1 / 1 |
+| 5 | `docs/prd/20261112134234-rule-skill-generation-pause/index.md` | 2 / 2 |
+| 6 | `docs/prd/20261113195604-rule-agent-shared-infra/index.md` | 1 / 1 |
+| 7 | `docs/prd/20261125130630-rule-eval-consistency-and-naming/index.md` | 1 / 1 |
+| 8 | `docs/prd/20261125130630-rule-eval-performance-and-cost/index.md` | 1 / 1 |
+| 9 | `docs/prd/20261203221650-agent-card-prose-elimination/index.md` | 1 / 1 |
+| 10 | `docs/prd/20261205113623-docs-placement-scs-and-testcase-first-flow/index.md` | 2 / 2 |
+| 11 | `docs/prd/docgen-index.md` | 1 / 1 |
+
+> 其余 12 个 `R` 项均 0 / 0（只改名，无引用）。逐行看 diff：改动行只替换路径串（`…/<主题>.md` → `…/<主题>/index.md`），正文结论一字未改。
+
+### 5.2 手改的 `.json` 数据面（Step 5，不在改写扫描面）
+
+| 文件 | 行 | 改后 |
+|---|---|---|
+| `docs/superpowers/plans/current.json` | 35 | `docs/prd/20261123123324-rule-eval-flat-layout-rule-hash/index.md` |
+| `docs/superpowers/plans/current.json` | 78 | `docs/prd/20261203221650-agent-card-prose-elimination/index.md` |
+| `data/scope-sweep/keywords.json` | 111 | `docs/prd/20261026205821-agent-card-contract/index.md` |
+| `data/scope-sweep/keywords.json` | 122 | 同上 |
