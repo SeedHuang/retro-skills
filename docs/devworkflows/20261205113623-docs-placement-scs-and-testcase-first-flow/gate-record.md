@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-05-docs-placement-scs-and-testcase-first-flow.md`（T0～T8）
 > spec = `docs/superpowers/specs/2026-12-05-docs-placement-scs-and-testcase-first-flow-design.md`
-> 状态：T0–T8 全部完成；收口清单已跑（V-1～V-15 全绿）。
+> 状态：T0–T8 全部完成；收口清单已跑（V-1～V-15 全绿）；终验：用户 2026-12-05 签字通过（§17）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -339,3 +339,14 @@
 |---|---|---|
 | 35 | T0 的 B0 门禁只跑 `doc.test.ts`，漏掉 `registry.test.ts`，留下 1 条红（`lists groups and group commands` 仍按旧五组断言） | 本次全量 `npm test` 抓到；已在 `registry.test.ts` 补 `doc` 组与六个子命令断言。B0 门禁口径改为「改动命令注册时至少跑全量 `npm test`」 |
 | 36 | `tree --dir <具体文档目录>` 此前近乎空跑 | 本次补「目录自身」判定；根目录调用行为不变（`tRel === ''` 跳过该分支），`npm run check` 的 `[doc-tree]` 仍只挂 `docs/prd` |
+
+## 17 终验签字
+
+| 项 | 值 |
+|---|---|
+| 验收人 | 用户（本人，非代签） |
+| 日期 | 2026-12-05 |
+| 结论 | 通过 |
+| 覆盖范围 | T0–T8 全部批次 + 审查修复 6 条（§14）+ 技能判据模型 7 条（§15）+ 收尾两项（§16） |
+| 出口读数 | `npm run check` 末行 `check 全部通过`；`npm run doc:name` 末行 `命名检查通过（docs）`；`scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm test`（scs 仓）`Tests 177 passed (177)` |
+| 遗留 | 无阻塞项；`docgen-index` 的 11 处历史引用按「不改历史结论」不动；未 push（用户未要求） |
