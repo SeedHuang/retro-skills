@@ -7,7 +7,7 @@
   "planLimits": { "spec": 350, "testcase": 80, "rounds": 3 },
   "scope": { "config": "data/scope-sweep/keywords.json", "baseline": "data/scope-sweep/baseline.json" },
   "reviewDirs": [".session/reviews", "docs/superpowers/reviews"],
-  "historyPrefixes": ["docs/handoffs/", "docs/superpowers/plans/", "docs/superpowers/reviews/", "docs/superpowers/retro/", "docs/after/", "docs/research/"],
+  "historyPrefixes": ["docs/handoffs/", "docs/superpowers/plans/", "docs/superpowers/reviews/", "docs/research/"],
   "checkCommand": "npm run check",
   "observableCommand": "npx scs check observable --check"
 }

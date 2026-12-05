@@ -27,10 +27,8 @@ export const pathGroups = {
     { id: 'config', text: '配置与依赖清单' },
   ],
   ledger: [
-    { id: 'docs.after', text: 'docs/after/' },
     { id: 'docs.handoffs', text: 'docs/handoffs/' },
     { id: 'docs.reports', text: 'docs/reports/' },
-    { id: 'docs.retro', text: 'docs/superpowers/retro/' },
   ],
   workspace: [
     { id: 'superpowers', text: '.superpowers/' },

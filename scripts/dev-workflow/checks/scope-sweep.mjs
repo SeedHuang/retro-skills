@@ -28,8 +28,6 @@ export const HISTORY_PREFIXES = [
   'docs/handoffs/',
   'docs/superpowers/plans/',
   'docs/superpowers/reviews/',
-  'docs/superpowers/retro/',
-  'docs/after/',
   'docs/research/',
 ];
 const REF_MARKS = [/§/, /\bV-\d+\b/, /不变量\s*\d/];

@@ -9,7 +9,7 @@ import { repoRoot } from '../evidence.ts';
 
 const ROOT = repoRoot();
 const DIR = join(ROOT, 'src/observation-check', 'test');
-const EXPLORATION = join(ROOT, 'docs/after/20261026164718-agent-card-composition-exploration.md');
+const EXPLORATION = join(ROOT, 'src/observation-check/test/fixtures/20261026164718-agent-card-composition-exploration.md');
 const SELF = basename(fileURLToPath(import.meta.url));
 
 function testFiles() {

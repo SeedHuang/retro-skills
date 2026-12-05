@@ -115,7 +115,7 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 - `docs/architecture.md` —— 体系总图（现役架构现状；历史架构与执行顺序见 `docs/architecture-history.md`）
 - `docs/superpowers/` —— spec / plan（**已定稿**的设计 / **已排期**的执行）
 - `docs/handoffs/` —— 跨 session 交接词（每个 session 收口的交接事实；**一次性快照，定格不改**）
-- `docs/after/` —— **未完成 / 待决 / 悬置**的事项（活的账本，做完迁走）——书写规范、目录 / 命名 / 生命周期见 `scs doc` 与仓根 `doc-placement.json`
+- 待办 / 悬置事项不单开目录：跨 session 的落 `docs/handoffs/` 的「开放问题」，需求级的落 PRD §7（原 `docs/after/`、`docs/superpowers/retro/` 已删）
 
 ## 生成 Agent 卡（维护者）
 

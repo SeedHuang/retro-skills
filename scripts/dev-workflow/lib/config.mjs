@@ -24,8 +24,7 @@ export const DEFAULTS = Object.freeze({
   }),
   reviewDirs: Object.freeze(['.session/reviews', 'docs/superpowers/reviews']),
   historyPrefixes: Object.freeze([
-    'docs/handoffs/', 'docs/superpowers/plans/', 'docs/superpowers/reviews/',
-    'docs/superpowers/retro/', 'docs/after/', 'docs/research/',
+    'docs/handoffs/', 'docs/superpowers/plans/', 'docs/superpowers/reviews/', 'docs/research/',
   ]),
   checkCommand: 'npm run check',
   observableCommand: 'npx scs check observable --check',
