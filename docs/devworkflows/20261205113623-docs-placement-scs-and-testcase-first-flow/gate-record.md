@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-05-docs-placement-scs-and-testcase-first-flow.md`（T0～T8）
 > spec = `docs/superpowers/specs/2026-12-05-docs-placement-scs-and-testcase-first-flow-design.md`
-> 状态：T0–T6 已完成；T7（迁 D19 / 删 docgen-index）起待开工。
+> 状态：T0–T7 已完成；T8（writing-prd demo 归档收口）起待开工。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -31,6 +31,7 @@
 | ③@T4 | T4 出口：五件齐、旧技能已删、两处依赖断言改口径、全仓 `prd-to-specs` 0 命中、体检 0 findings、全量门通过 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过`；`rg -n "prd-to-specs" --glob '!docs/**'` → 0 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T5 | T5 出口：三件套齐、依赖已登记、不建 `writing-handoffs`、体检 0 findings、全量门通过 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过`；`rg -n "writing-research" skilldependencies/manifest.json` 命中 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T6 | T6 出口：新技能可独立触发；旧 command 已删；仓内无该名残留 | `skills/designing-testcase-first/SKILL.md:3` 命中触发语；`%USERPROFILE%\.trae-cn\commands\write-spec-testcase-plan.md` → 不存在；`rg -n "write-spec-testcase-plan" --glob '!docs/**'` → 0 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
+| ③@T7 | T7 出口：D19 与 P3/P4 状态已迁入 pause PRD；索引已删；`docs/prd` 根层 0 个 `.md`；全量门通过 | `rg -n "rule / skill 文件生成恢复" docs/prd/20261112134234-rule-skill-generation-pause/index.md` 命中 `:23`；`Test-Path docs/prd/docgen-index.md` → `False`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 
 ## 1 基线（T0 开工）
 
@@ -45,6 +46,7 @@
 | 本仓 T4 实现笔 | `b0de3004`（`feat(skills): add designing-testcase-first, drop prd-to-specs`） |
 | 本仓 T5 实现笔 | `479487de`（`feat(skills): add writing-research`） |
 | 本仓 T6 实现笔 | 无（目标在仓外，按 plan:118 只记账不提交） |
+| 本仓 T7 实现笔 | `115d1c9e`（`docs(prd): move D19 and P3/P4 state, drop docgen-index`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -224,3 +226,21 @@
 | # | 项 | 处置与依据 |
 |---|---|---|
 | 28 | 删除进回收站，不是永久删除 | `DeleteFile` 的删除事件为「1 recycled」；需要彻底移除时由用户清空回收站。判据只要求路径不存在（已 `False`），回收站不构成仓内残留 |
+
+## 11 T7 迁 D19 / P3 / P4，删 `docgen-index.md`
+
+| 判据 | 实测 |
+|---|---|
+| 原文（Step 1） | 删除前读取 `docs/prd/docgen-index.md` 的 `:12` / `:13`（P3 / P4 状态行）与 `:45`（D19），原文迁入 pause PRD |
+| pause PRD 自持（Step 2） | 第 5 行改为「单一源：P3 / P4 状态与 D19 决策行由本文自持（见 §0）」；新增 `## 0` 含 §0.1 状态行、§0.2 D19；该文件 `docgen-index` 0 命中 |
+| 删除（Step 3） | `git rm docs/prd/docgen-index.md` → `rm 'docs/prd/docgen-index.md'`，exit 0 |
+| 出口（Step 4） | `Test-Path docs/prd/docgen-index.md` → `False`；`(Get-ChildItem docs/prd -File -Filter *.md).Count` → `0`；`npm run check` 末行 `check 全部通过`（TC-D-01 转绿） |
+| 验收（TC-E-09 / E-11） | `rg -n "rule / skill 文件生成恢复" docs/prd/20261112134234-rule-skill-generation-pause/index.md` 命中 `:23`；`rg -n "docgen-index" docs/prd/20261112134234-rule-skill-generation-pause/index.md` → 0；`docs/bak` 下 `*docgen-index*` → 0 条 |
+
+偏差（本批新增，接 §4 编号）：
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 29 | pause PRD §7「两份 PRD 未创建」一行改写 | 原行用 Glob 结果列举文件名，含 `docgen-index.md`；TC-E-09 要求该文件 `docgen-index` 0 命中，故改成不带文件名的表述，并注明「索引已于 2026-12-05 删除，D19 与 P3/P4 状态迁入 §0」。结论（两份 PRD 未创建）不变 |
+| 30 | 原索引的 D6 与 §4 评审规则只留文字引用 | 索引删除后 D6 / §4 无落点：D6 改为「D6，2026-10-18 主持人决定；原索引已删，D6 只留 git 历史」，§4 改为「按 PRD 评审规则」，不另建第二份索引 |
+| 31 | pause PRD §6 的 `docs-placement` 引用改指「仓内文档放置约定」 | 该技能已于 T2 退役（`scs doc` 承接）；本次顺带改指，避免该文件继续引用已退役技能。原结论（被取代时原文保留）不变 |
