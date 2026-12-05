@@ -27,6 +27,7 @@
 | ③@T0 | T0 出口：本仓配置 7 条 rules + 7 条 skipRefPaths；夹具冒烟 init / name / new / tree / migrate 全 0 | `git ls-files doc-placement.json` 命中；`scs doc tree --dir docs/prd --require-index --root $f` 首行 `结构检查通过（docs/prd）` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T1 | T1 出口：17 项 `file-to-dir` + 1 跳过；根层 `.md` = 1；`tree` / `check:plans` 全 0；幂等 `tasks=0`；归档区仅 `A` + `current.json` 一条 `M` | `scs doc migrate --dir docs/prd` 首行 `[DRY-RUN] 迁移 17 项 / 跳过 1 项`；`npm run check:plans` 退出 0；`git diff --name-status 3c095767` 只两条 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T2 | T2 出口：三处路径全 `False`；`[doc-tree]` 已接且通过；`doc:name` 走 scs；全量门 `check 全部通过` | `Test-Path skills/docs-placement` → `False`；`npm run check` 第 5 行 `[doc-tree] 结构检查通过（docs）`；`npm run doc:name` 末行 `命名检查通过（docs）` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
+| ③@T3 | T3 出口：`docs/after` 与 `docs/superpowers/retro` 均已删；配置 / 策略 / README 同步；全量门通过 | `Test-Path docs/after, docs/superpowers/retro` → `False` / `False`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 
 ## 1 基线（T0 开工）
 
@@ -37,6 +38,7 @@
 | 本仓 T0 实现笔 | `f202c75f`（`feat(doc): add doc-placement.json for repo layout`） |
 | 本仓 T1 实现笔 | `7e06a93e`（`docs(prd): migrate to directory + index layout`） |
 | 本仓 T2 实现笔 | `7c718ecb`（`refactor(doc): replace docs-placement skill with scs doc + gate`） |
+| 本仓 T3 实现笔 | `8686003b`（`fix(doc): align doc-tree gate with spec 11.2.4`）+ `1ae301eb`（`docs: remove after and retro directories`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -139,4 +141,25 @@
 | 13 | `m6-landing-target.mjs` 的特例换成通用小节判定 | 原分支 `target.startsWith('docs-placement /')` 删后无法命中；改为 `/\s\/\s/`（「A / B」小节形态）。该函数只被迁移工具与测试使用，现网 `landing` 已是对象，无产物影响；两个测试同步换 `sample / docs 命名`、`skill:sample-skill` |
 | 14 | 夹具目录落位 `scripts/common/checks/fixtures/skill-criteria/` | 依 spec §11.3.4：`skill` 字段与 4 个 criterion id 前缀改 `sample-skill`、`landing.target` 改 `sample / …`，`check-skill-criteria.test.mjs` 的 `SRC` 改指夹具；`data/docgen/models/skills/` 只剩 `.gitkeep`，`check:skill-criteria` 报 `0 条 / 绿 0 / 红 0` 属预期 |
 | 15 | 连带刷新 | `npm run agents:baseline:update`（`commands.ts:14` 的 verb 改 `scs doc name --check docs`，18 席 `_baseline.json` 同步）；`npm run index:write`（`output/registry/index.json`）；`output/` 不进 git |
-| 16 | `[doc-tree]` 用单字符串 + `shell: true` | 用 `spawnSync('scs doc tree --dir docs', { shell: true })` 而非「命令 + 参数数组」，避免 Node 的 DEP0190 弃用告警污染门禁输出 |
+| 16 | `[doc-tree]` 用单字符串 + `shell: true` | 与既有 `scs check skills`（`check-all.mjs:420`）同形，避免 Node 的 DEP0190 弃用告警污染门禁输出 |
+
+## 7 T3 删 `docs/after` 与 `docs/superpowers/retro`
+
+| 判据 | 实测 |
+|---|---|
+| 删除前计数 | `(Get-ChildItem docs/after -File).Count` → `22`；`docs/superpowers/retro` 顶层无文件（唯一 1 篇在子目录 `2026-10-18-1653-prd-doc-as-component/` 内） |
+| 删除后路径（V-6） | `Test-Path docs/after, docs/superpowers/retro` → `False` / `False` |
+| 夹具改指 | `src/observation-check/test/fixtures/20261026164718-agent-card-composition-exploration.md`（42031 B）；`baseline.test.ts:12` 的 `EXPLORATION` 改指该件，F04「PRD 指针在位」仍绿 |
+| 配置清理 | `.dev-workflow.json:10` 与 `config.mjs:26-28` 的 `historyPrefixes`、`scope-sweep.mjs:27-32` 的 `HISTORY_PREFIXES` 各去 `docs/superpowers/retro/`、`docs/after/` |
+| 策略清理 | `paths.ts:29-32` 删 `docs.after` / `docs.retro` 两个 ledger 项；`npm run agents:baseline:update` → `写入 18 席` |
+| 文档清理 | `README.md:118` 改写为「待办落 handoffs 开放问题 + PRD §7」 |
+| 门禁 | `npm run check` 第 5 行 `[doc-tree] 结构检查通过（docs/prd）`、末行 `check 全部通过`；`[测试] 全仓测试文件 190 个（基线 190）` |
+
+偏差（本批新增）：
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 17 | T2 的 `[doc-tree]` 首版实现与 spec §11.2.4 不符 | 首版用 `--dir docs`（无 `--require-index` / `--json`）、失败只置 `failed` 不 `exit(1)`、无修复命令块。T3 批内按 spec 改正为 `scs doc tree --dir docs/prd --require-index --json` + 失败块（含两条修复命令）+ `process.exit(1)`，单列一笔 `fix(doc): align doc-tree gate with spec 11.2.4`（`8686003b`） |
+| 18 | 探索稿以原名复制，未改名 | 保留 `20261026164718-agent-card-composition-exploration.md` 原名，便于与 git 历史对照；`skipRefPaths` 的 `src/observation-check/test/fixtures/**`（T1 已加）覆盖该目录，回写不会碰它 |
+| 19 | 历史文档里的 `docs/after/`、`docs/superpowers/retro/` 引用未改 | 分布于 `docs/handoffs/**`、`docs/reports/**`、`docs/superpowers/reviews/**`、`docs/prd/docgen-index.md`：均属「历史记录不改」，且前四类在 `skipRefPaths` 内；`docgen-index.md` 由 T7 整篇删除 |
+| 20 | `docs/superpowers/retro/` 是子目录形态 | `git rm -r docs/superpowers/retro` 删整目录（含 `2026-10-18-1653-prd-doc-as-component/retro-01-ledger-compression.md`），与 TC 现状事实 18 一致 |
