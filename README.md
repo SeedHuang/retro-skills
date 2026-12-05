@@ -34,7 +34,7 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 | 你现在的处境 | 用哪个 |
 |---|---|
 | 要评审 PRD / spec / plan / 文档，找逻辑漏洞、矛盾、盲点，或用户说「开议会」 | `parliament` |
-| 已有定稿 PRD，要拆成可独立开发的 spec 与路线图 | `prd-to-specs` |
+| 已有定稿 PRD，要按 testcase → spec → plan 做前置设计（三档风险分档） | `designing-testcase-first` |
 | 审查最近一次提交引入的冗余代码，抽取合并、出审计报告 | `dry-refactor-newadd` |
 | 要把一个需求按「PRD → 技术设计 → 计划门 → 实现 → 质量 → 交付」走完，或判断现在卡在哪一段、本段出口齐没齐 | `dev-workflow` |
 | 要新建 / 移动 / 命名 `docs/` 下的文档，或判断内容该进 `after`、`specs`、`.session` 哪一档 | `scs doc`（`doc-placement.json` 定布局） |

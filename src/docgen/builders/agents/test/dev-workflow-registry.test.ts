@@ -48,11 +48,11 @@ test('TC-E19 annotations 值为 pending / 缺键时 A 组必红', () => {
   assert.deepEqual(checkSemantic(readAnnotations(), 'evidence-reader'), []);
 });
 
-test('TC-E22 dev-workflow 依赖集合恰为 parliament + prd-to-specs（多一个 / 少一个必红）', () => {
+test('TC-E22 dev-workflow 依赖集合恰为 parliament + designing-testcase-first（多一个 / 少一个必红）', () => {
   const dep = JSON.parse(readRepo('skilldependencies/dev-workflow.json')) as { schemaVersion: number; skill: string; dependencies: { skills: { name: string }[] } };
   assert.equal(dep.schemaVersion, 1);
   assert.equal(dep.skill, 'dev-workflow');
-  const exp = ['parliament', 'prd-to-specs'];
+  const exp = ['designing-testcase-first', 'parliament'];
   const got = dep.dependencies.skills.map((x) => x.name).sort();
   assert.deepEqual(got, exp);
 

@@ -15,7 +15,7 @@ flowchart TB
     subgraph FLOW["流程主干套系：按阶段推进"]
         DW["dev-workflow<br/>五段主干 + 两议会插点"]
         PA["parliament<br/>多方评审"]
-        PS["prd-to-specs<br/>PRD → spec 拆分"]
+        PS["designing-testcase-first<br/>testcase → spec → plan"]
         SG["spec-testcase-gate<br/>spec 与 testcase 绑定"]
     end
 
@@ -38,7 +38,6 @@ flowchart TB
     PS -->|spec + testcase 定稿送审| PA
     PS -.->|testcase 命名与五条判据| SG
     PA -.->|spec 送审判据| SG
-    PS -.->|共用建模六条| MC
     RM -.->|共用建模六条| MC
     DW -.->|判据写成可观察形态| CC
     DW -.->|拆 PRD 不归本技能| PS
@@ -67,7 +66,7 @@ flowchart TB
 
 | 套系 | 成员 | 共同点 | 入口 / 主流程 |
 |---|---|---|---|
-| 流程主干 | `dev-workflow`、`parliament`、`prd-to-specs`、`spec-testcase-gate`、`writing-prd` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现 | `dev-workflow` 的五段主干；`writing-prd` 起草 PRD，`prd-to-specs` 在其后拆分；`spec-testcase-gate` 管 spec 送审前的配对 |
+| 流程主干 | `dev-workflow`、`parliament`、`designing-testcase-first`、`spec-testcase-gate`、`writing-prd` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现 | `dev-workflow` 的五段主干；`writing-prd` 起草 PRD，`designing-testcase-first` 在其后做三档前置设计；`spec-testcase-gate` 管 spec 送审前的配对 |
 | 规则 | `rule-modeling`、`rule-eval`、`modeling-conventions` | 规则需求文档 → 模型 → 正文；再对规则/agent 做能力评测 | `modeling-conventions` 给共用建模自查，`rule-modeling` 写，`rule-eval` 评 |
 | 载体写作底座 | `carrier-conventions`、`assertion-quality`、`plain-language` | 管文件/文字的「写对、说真、讲人话」 | 无统一入口，按任务被其他技能引用 |
 | 质检 | `skill-inspector` | 体检技能形态，不自动触发 | 独立触发 |
@@ -79,19 +78,19 @@ flowchart TB
 |---|---|---|---|
 | `dev-workflow` | `parliament` | 流程调用：①、② 两处议会插点 | `skills/dev-workflow/SKILL.md:29-32` |
 | `parliament` | `dev-workflow` | 收敛/升级规则互指 | `skills/parliament/SKILL.md:9`、`:20` |
-| `prd-to-specs` | `parliament` | spec 定稿后送审 | `skills/prd-to-specs/SKILL.md:57` |
-| `dev-workflow` | `prd-to-specs` | 划界：拆 PRD 归 prd-to-specs | `skills/dev-workflow/SKILL.md:3` |
+| `designing-testcase-first` | `parliament` | spec + testcase 定稿后送审 | `skills/designing-testcase-first/SKILL.md:28` |
+| `dev-workflow` | `designing-testcase-first` | 划界：拆 PRD 归 designing-testcase-first | `skills/dev-workflow/SKILL.md:3` |
 | `dev-workflow` | `carrier-conventions` | 引用：判据写成可观察形态 | `skills/dev-workflow/SKILL.md:77` |
 | `carrier-conventions` | `assertion-quality`、`plain-language` | 边界互斥表 | `skills/carrier-conventions/SKILL.md:8`、`:14-16` |
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 划界：格式/表达不归本技能 | `skills/assertion-quality/SKILL.md:3` |
 | `plain-language` | `carrier-conventions`、`assertion-quality` | 划界：文件写法/断言真伪不归本技能 | `skills/plain-language/SKILL.md:3` |
 | `skill-inspector` | 本技能 `scripts/check.mjs`（①–⑦）、`carrier-conventions` | 判据实现与目录语义 | `skills/skill-inspector/SKILL.md:14`、`:20` |
-| `prd-to-specs` | `spec-testcase-gate` | 引用：testcase 命名与五条判据 | `skills/prd-to-specs/SKILL.md:53` |
+| `designing-testcase-first` | `spec-testcase-gate` | 引用：testcase 命名与五条判据 | `skills/designing-testcase-first/SKILL.md:29` |
 | `parliament` | `spec-testcase-gate` | 引用：spec 送审判据 1–5 | `skills/parliament/references/submission-matrix.md:12` |
 | `rule-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/rule-modeling/SKILL.md:26` |
 | `agent-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/agent-modeling/SKILL.md:54` |
 | `rule-modeling` | `tools/docgen/models/rules/` | 调用模型渲染与校验，不复制实现 | `skills/rule-modeling/SKILL.md:29` |
-| `writing-prd` | `prd-to-specs` | 划界：拆分归 prd-to-specs | `skills/writing-prd/SKILL.md:55` |
+| `writing-prd` | `designing-testcase-first` | 划界：拆分归 designing-testcase-first | `skills/writing-prd/SKILL.md:58` |
 
 > 原 `docs-placement` 技能已退役：文档放置判据现由 `scs doc`（命令组）与仓根 `doc-placement.json`（布局配置）承载，不再作为技能出现。
 
@@ -101,7 +100,7 @@ flowchart TB
 |---|---|---|---|
 | `carrier-conventions` | `dev-workflow`、`assertion-quality`、`plain-language` | 判据可观察形态、技能目录骨架、文件写法边界 | `skills/dev-workflow/SKILL.md:77`、`skills/assertion-quality/SKILL.md:3` |
 | `modeling-conventions` | `rule-modeling`、`agent-modeling` | 建模共用六条（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件） | `skills/rule-modeling/SKILL.md:26`、`skills/agent-modeling/SKILL.md:54` |
-| `spec-testcase-gate` | `prd-to-specs`、`parliament` | testcase 命名 / 五条判据 / 送审配对 | `skills/prd-to-specs/SKILL.md:53`、`skills/parliament/references/submission-matrix.md:12` |
+| `spec-testcase-gate` | `designing-testcase-first`、`parliament` | testcase 命名 / 五条判据 / 送审配对 | `skills/designing-testcase-first/SKILL.md:29`、`skills/parliament/references/submission-matrix.md:12` |
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 断言真伪与可复核性 | `skills/carrier-conventions/SKILL.md:14` |
 | `plain-language` | `carrier-conventions` | 给用户看的解释怎么讲 | `skills/carrier-conventions/SKILL.md:16` |
 | `dev-workflow` | `parliament` | 评审轮/升级口径、after 回扫 | `skills/parliament/SKILL.md:9` |
@@ -110,7 +109,7 @@ flowchart TB
 
 | 依赖 | 类型 | 用途 | 位置 |
 |---|---|---|---|
-| `agents/*.md` 角色卡 | 生成物 | 议会角色、`senior-sdet` 写 testcase、`evidence-reader` 取证 | 由 `tools/docgen` 生成；见 `skills/parliament/SKILL.md:15`、`skills/prd-to-specs/SKILL.md:51` |
+| `agents/*.md` 角色卡 | 生成物 | 议会角色、`senior-sdet` 写 testcase、`evidence-reader` 取证 | 由 `tools/docgen` 生成；见 `skills/parliament/SKILL.md:15`、`skills/designing-testcase-first/SKILL.md:26` |
 | `scripts/*.mjs`（技能内） | 脚本 | `skill-inspector` 检查 | 各技能 `scripts/` 目录 |
 | `tools/docgen/**` | 工具链 | 角色卡生成、gate、baseline | 见 `skills/parliament/SKILL.md` 与 `dev-workflow` 的验证命令 |
 | 平台沟通 / 执行模式 | 仓外全局机制 | 副作用动作前的确认纪律 | 由平台会话模式控制；本仓 `rules/` 不装该类规则 |
@@ -129,11 +128,11 @@ flowchart TB
 - **做什么**：议会评审：按项目类型 × 文档类型点将组队，评审团双清单提问、答辩方作答、侦探观察、审计闸门，3 轮答辩未决升级用户。评审中发现的盲区教训回流 KB（`<KB>/skills/parliament/ledger.md`）。
 - **不做什么**：代码审查、写新文档（那是别的工具的事）。
 
-### 2. `prd-to-specs` — PRD 拆分（PRD → Specs）
+### 2. `designing-testcase-first` — 先写 testcase 的三档前置设计
 
-- **什么时候用**：已有定稿 PRD，要拆成可独立开发、可独立验收的 spec 与路线图（用户说「拆分PRD」「生成spec拆分方案」「规划spec路线图」）。
-- **做什么**：提取四件套（验收锚点 / 硬约束 / 非目标 / 待定决策）→ 六规则切分（垂直切片、依赖 DAG、变更半径不重叠、风险前置、规模上限、验收锚定）→ **JIT 门**（路线图只写骨架，字段级设计推迟到 spec 开工）→ **双份真相禁令**（PRD 已定内容只引用不抄写）。
-- **不做什么**：写实现计划、写代码、代码评审；不为路线图建任何新文件（README 索引、shared 文档默认都不建）。拆出的 spec 建议走 `parliament` 评审。
+- **什么时候用**：已有一个定稿 PRD，要落成「testcase → spec → plan」的前置设计；用户说「按测试左移做设计」「先写 testcase 再写 spec」「走三档设计流程」。
+- **做什么**：先按三档（全量 N=3 / 标准 N=2 / 轻量 N=1）定级，把档位与 N 写进 testcase 与 spec 头部；testcase 由 `senior-sdet` 独立编写，spec 追加 R → testcase 承接表与技术方案；每档按放行判据核对，P0 退回重做、P1/P2 原地补丁（同一文件，不建 `-v2`）。
+- **不做什么**：只写 PRD（走 `writing-prd`）；只写 spec / plan（走 superpowers 的 `brainstorming` / `writing-plans`）；议会评审（走 `parliament`）；代码实现。
 
 ### 3. `dry-refactor-newadd` — 最近一次提交的冗余代码清理
 
@@ -151,7 +150,7 @@ flowchart TB
 
 - **什么时候用**：任务要走「需求 → 技术设计 → 计划门 → 实现 → 质量 → 交付」这条主干，或需要判断现在该进哪一段、本段出口齐没齐；也用于需要长文取证（只交原文 + 行号）的场合。
 - **做什么**：给出段表（每段的出口判据 / 谁签 / 是否有议会）、两个议会插点、三权总则与取证调度；每段开工前产出「已核清单」写进任务目录 `docs/devworkflows/<YYYYMMDDHHmmss>-<任务名>/gate-record.md`，缺清单不得进入下一段。强制约束见本技能 SKILL.md 的「义务边界」与 `references/gate-record-template.md` 的 R1–R9。
-- **不做什么**：不做单点代码修改与缺陷定位（走 `systematic-debugging` 等专用技能）；不做议会内部流程（走 `parliament`）；不拆 PRD（走 `prd-to-specs`）。
+- **不做什么**：不做单点代码修改与缺陷定位（走 `systematic-debugging` 等专用技能）；不做议会内部流程（走 `parliament`）；不拆 PRD（走 `designing-testcase-first`）。
 
 ### 6. `carrier-conventions` — 载体写作规范
 
@@ -205,10 +204,10 @@ flowchart TB
 
 - **什么时候用**：写或修改 spec、把 spec 送议会、或让 spec 进入 plan 之前。
 - **做什么**：五条判据（文件存在 / 编写者独立 / 用例合格 / spec 外链 / 一起送审）+ 正反例、降级口径、例外与冲突裁决；读完须产出「五条判据已核清单」。
-- **不做什么**：写 spec 内容（走 `prd-to-specs`）；议会评审流程（走 `parliament`）；质量与交付审计（走 `dev-workflow`）。
+- **不做什么**：写 spec 内容（走 `designing-testcase-first`）；议会评审流程（走 `parliament`）；质量与交付审计（走 `dev-workflow`）。
 
 ### 15. `writing-prd` — 按固定格式起草 PRD
 
 - **什么时候用**：需要新建一份 PRD（需求文档），或用户说「写 PRD」「起草 PRD」「生成固定格式 PRD」「把这个需求落成 PRD」。
 - **做什么**：按固定骨架建 `docs/prd/<YYYYMMDDHHmmss>-<英文短名>/index.md`；先填头部六栏与 §0 待裁表，再逐节填 §1 事实基线 至 §7 已裁结论与遗留，每节写完向用户确认；最后跑 `npm run doc:name` 与 `npm run check` 自检。
-- **不做什么**：不拆 spec（走 `prd-to-specs`）、不判文档目录（走 `scs doc`）、不做议会评审（走 `parliament`）、不建段①签字账（走 `dev-workflow`）、不代签「已定稿」。
+- **不做什么**：不拆 spec（走 `designing-testcase-first`）、不判文档目录（走 `scs doc`）、不做议会评审（走 `parliament`）、不建段①签字账（走 `dev-workflow`）、不代签「已定稿」。

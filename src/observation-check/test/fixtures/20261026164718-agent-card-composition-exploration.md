@@ -506,7 +506,7 @@ OUTPUTS = {
 规则：
 
 - 每个产物必须有脚本校验器，否则 `UnverifiableOutput`（"有结构但没人核"等于没有）；
-- **结构进数据，方法进 skill**：七节怎么写（`prd-to-specs` + `spec-testcase-gate`）留在 skill，结构与校验进数据层。
+- **结构进数据，方法进 skill**：七节怎么写（`designing-testcase-first` + `spec-testcase-gate`）留在 skill，结构与校验进数据层。
 
 #### 12.10.2 判据第三类：`check: 'ai'`
 
