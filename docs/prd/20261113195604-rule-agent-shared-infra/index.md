@@ -3,7 +3,7 @@
 > 状态：草案 v0.4（2026-11-13，吸收 sdet/审计 5 轮意见；旧 rule 生产链可废弃，只保产出意图）
 > 类型：**技术改造**（F1–F6 功能点集合不变）→ 按 dev-workflow 例外二免议会 #1 / #2；② 由审计签，同批附 sdet 与审计结论，落 `docs/reports/review/2026-11-13-rule-agent-shared-infra-prd-review/`
 > 来源：用户 2026-11-13 指令（新分支开发、三角色小评审、抽基建而非镜像目录；允许 rule 产物变化但能力不降；**旧 rule 生产流程可摒弃，5 份现有产出作为开发样本与回归基准**）
-> 关联：上一轮 `docs/prd/20261113160000-rule-agent-render-alignment.md`（只拉齐块渲染）；本轮拉齐「模型流水线」本身
+> 关联：上一轮 `docs/prd/20261113160000-rule-agent-render-alignment/index.md`（只拉齐块渲染）；本轮拉齐「模型流水线」本身
 > 分支：`agent`（验证通过后合并 master）
 
 ## 0 谁、什么场景、什么价值

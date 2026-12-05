@@ -35,7 +35,7 @@ baseline 20 = 18 张 agent 卡 + 2 条 rule（`components/baseline.mjs:9`）：`
 ## 2 依据
 
 - 用户 2026-11-12 指令原文（见抬头）。仓库未记录附加理由，本文不补写理由。
-- 上一里程碑 P5（agent 卡模型化）已收口并经用户终签（`docs/prd/20261111145723-agent-model-pipeline.md:3`），暂停 P3 / P4 不影响已交付部分。
+- 上一里程碑 P5（agent 卡模型化）已收口并经用户终签（`docs/prd/20261111145723-agent-model-pipeline/index.md:3`），暂停 P3 / P4 不影响已交付部分。
 
 ## 3 与既有约束的关系
 
@@ -72,4 +72,4 @@ baseline 20 = 18 张 agent 卡 + 2 条 rule（`components/baseline.mjs:9`）：`
 | skill 无正文生成 | `git ls-files tools/docgen/builders/skills` → 空（2026-11-12 清理前仅 `.gitkeep`，无生成器代码） |
 | agent 已切新链 | `tools/docgen/builders/agents/cli.mjs:9` import `../../../agent-model/source.mjs`；`tools/docgen/models/agents/source.mjs:1-3`（旧 `agentData` / `triggerTable` / `seatLoader` 已退场） |
 | 两份 PRD 未创建 | `Glob docs/prd/*.md` → 仅 `docgen-index.md`、`20261018214426-…`、`20261019093443-…`、`20261026205821-…`、`20261111145723-…` 与本文件 |
-| 非目标一致 | `docs/prd/20261111145723-agent-model-pipeline.md:37`（rule / skill 正文生成「另行立项」已补「暂停」注） |
+| 非目标一致 | `docs/prd/20261111145723-agent-model-pipeline/index.md:37`（rule / skill 正文生成「另行立项」已补「暂停」注） |

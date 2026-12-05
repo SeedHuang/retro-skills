@@ -115,8 +115,8 @@
 
 | 既有件 | 冲突点 | 处置（改 / 改引用 / 标历史保留） |
 |---|---|---|
-| `docs/prd/20261026205821-agent-card-contract.md:271`（起步 5 词锚） | D-04 扩到 10 词 | **改引用**：该行原文保留 + 加日期注「词表自 2026-10-31 起以 `tools/quality/observable-terms.json` 为唯一源」，并同步 `card-model.test.mjs:350-355` 的逐字断言改为「从 JSON 派生」（2026-11-01 注：D-04 的「10 词」已改为定稿 **9 词**（`完整` 剔除），本行「扩到 10 词」为当时裁定，原文保留不改；词面以 JSON 为唯一源） |
-| `docs/prd/20261026205821-agent-card-contract.md:233`（三值 `hit`/`miss`/`na` + `reason` 各一行） | 本 PRD 早期稿写「一行中文」 | **本 PRD 遵从契约**（D-03 已改为「1 行解释 + 4 行常量」），契约原文不动 |
+| `docs/prd/20261026205821-agent-card-contract/index.md:271`（起步 5 词锚） | D-04 扩到 10 词 | **改引用**：该行原文保留 + 加日期注「词表自 2026-10-31 起以 `tools/quality/observable-terms.json` 为唯一源」，并同步 `card-model.test.mjs:350-355` 的逐字断言改为「从 JSON 派生」（2026-11-01 注：D-04 的「10 词」已改为定稿 **9 词**（`完整` 剔除），本行「扩到 10 词」为当时裁定，原文保留不改；词面以 JSON 为唯一源） |
+| `docs/prd/20261026205821-agent-card-contract/index.md:233`（三值 `hit`/`miss`/`na` + `reason` 各一行） | 本 PRD 早期稿写「一行中文」 | **本 PRD 遵从契约**（D-03 已改为「1 行解释 + 4 行常量」），契约原文不动 |
 | `docs/superpowers/specs/2026-10-29-agent-card-s4-render-design.md:127-131`（必渲染 `criterion` id / `landing` 字面值 / `requires` / 三行常量） | 卡面零 id + 删「前提：无」 | **C-7**：加「现行判据块 + 日期注」，原文一字不改；由 S2 同批落 |
 | `tools/docgen/test/card-render.test.mjs`（§0.3-8 的 ≥8 处） | 卡面零 id / 去英文字段名 | **改**：逐处换成 `expectedBullet` 逐字 + 保留负例判别力（S2） |
 | `tools/docgen/test/pilot-render.test.mjs:72` | 卡面含共享 must id | **改**：改为「卡面含该共享句的渲染文案」 |

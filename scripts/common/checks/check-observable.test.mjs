@@ -502,7 +502,7 @@ test('OCR-S1-TC-F02 旧字面数组形态源码 → 必红', () => {
 })
 
 test('OCR-S1-TC-F05 PRD 5 词仍逐字、逐个 ⊆ 词表、日期注与指针在位', () => {
-  const text = readText(join(REPO, 'docs', 'prd', '20261026205821-agent-card-contract.md'))
+  const text = readText(join(REPO, 'docs', 'prd', '20261026205821-agent-card-contract', 'index.md'))
   const line = text.split(/\r?\n/).find((l) => l.includes('起步词：'))
   assert.ok(line, 'PRD 起步词行必须仍在')
   const five = line.match(/起步词：(.+?)）/)[1].split('/').map((x) => x.trim()).filter(Boolean)
@@ -513,7 +513,7 @@ test('OCR-S1-TC-F05 PRD 5 词仍逐字、逐个 ⊆ 词表、日期注与指针�
 })
 
 test('OCR-S1-TC-F06 删日期注 → 必红', () => {
-  const text = readText(join(REPO, 'docs', 'prd', '20261026205821-agent-card-contract.md'))
+  const text = readText(join(REPO, 'docs', 'prd', '20261026205821-agent-card-contract', 'index.md'))
   const c = text.replaceAll('2026-10-31', '')
   const assertDateNote = (t) => assert.ok(t.includes('2026-10-31') && t.includes('tools/quality/observable-terms.json'))
   assert.throws(() => assertDateNote(c))

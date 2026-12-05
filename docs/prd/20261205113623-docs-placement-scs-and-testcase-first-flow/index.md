@@ -42,7 +42,7 @@
 |---|---|---|
 | PRD 命名同时允许单文件与目录 | 两种形态并存 | `skills/docs-placement/SKILL.md:44` 原文 `单文件 `YYYYMMDDHHmmss-<主题>.md`；多文件 `YYYYMMDDHHmmss-<主题>/`，目录内用原名` |
 | 命名判据同时放行两种 | `docs/prd` 在 STAMP_DIRS 内 | `scripts/docs-placement/doc/doc-name.mjs:45` 原文 `export const STAMP_DIRS = ['docs/prd', 'docs/after', RESEARCH_DIR, 'docs/devworkflows']` |
-| 现存单文件 PRD 例 | `docs/prd/20261203221650-agent-card-prose-elimination.md` | 目录列举 |
+| 现存单文件 PRD 例 | `docs/prd/20261203221650-agent-card-prose-elimination/index.md` | 目录列举 |
 | 现存目录+index 例 | `docs/prd/20261024073606-dev-workflow-mainline/index.md` | 目录列举 |
 | `after` / `retro` 仍被引用 | `historyPrefixes` 含两者 | `.dev-workflow.json:10` 原文 `"historyPrefixes": ["docs/handoffs/", "docs/superpowers/plans/", "docs/superpowers/reviews/", "docs/superpowers/retro/", "docs/after/", "docs/research/"]` |
 
@@ -235,7 +235,7 @@ handoffs 直接用 superpowers `writing-session-handoff`：落点 `docs/handoffs
 
 ### 3.6 删除 `docgen-index.md`
 
-- 先把 **D19 + P3/P4 状态**迁进 `docs/prd/20261112134234-rule-skill-generation-pause.md`，让它成为单一源。
+- 先把 **D19 + P3/P4 状态**迁进 `docs/prd/20261112134234-rule-skill-generation-pause/index.md`，让它成为单一源。
 - 其余 D1–D18 / N1–N8 **不进 `docs/bak`**，只留 git 历史。
 - 删除后 `docs/prd` 根层不再有散文件，`docs/prd` 目录+index 规则无例外。
 

@@ -3,7 +3,7 @@
 > 状态：待评审｜创建：2026-11-25
 > 触发：用户复盘 `20261125114758` 轮暴露的 6 个命名/工程问题与 4 处正文矛盾，与性能无关，要求单独立项
 > 来源：[研究台帐 主题二～七、九、十二、十四](file:///d:/Seed/retro-skills/docs/research/20261125105202-rule-eval-slow-analysis/index.md)
-> 边界：不含性能与 token/积分优化——那部分见 [性能与成本 PRD](file:///d:/Seed/retro-skills/docs/prd/20261125130630-rule-eval-performance-and-cost.md)
+> 边界：不含性能与 token/积分优化——那部分见 [性能与成本 PRD](file:///d:/Seed/retro-skills/docs/prd/20261125130630-rule-eval-performance-and-cost/index.md)
 > 目标读者：rule-eval 的维护者与下一轮执行者。
 
 ## 1 背景与目标

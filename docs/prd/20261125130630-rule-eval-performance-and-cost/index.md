@@ -3,7 +3,7 @@
 > 状态：待评审｜创建：2026-11-25
 > 触发：用户复盘 `20261125114758` 轮（14.1 分钟、状态 INCOMPLETE（SLOW）、账面积分 0），要求把性能与 token/积分优化单独立项
 > 来源：[研究台帐 主题八/十/十一/十三](file:///d:/Seed/retro-skills/docs/research/20261125105202-rule-eval-slow-analysis/index.md)，及主题十四中 T1–T6 / T11 / T12
-> 边界：只含性能与 token/积分；命名与工程问题见 [一致性与命名 PRD](file:///d:/Seed/retro-skills/docs/prd/20261125130630-rule-eval-consistency-and-naming.md)
+> 边界：只含性能与 token/积分；命名与工程问题见 [一致性与命名 PRD](file:///d:/Seed/retro-skills/docs/prd/20261125130630-rule-eval-consistency-and-naming/index.md)
 > 证据轮次：`20261125114758`（基线，14.1 分钟）与 `20261125124607`（窗口化实测，8.9 分钟），均为 DeepSeek-V4.1-Flash、specVersion=v14。
 > 数据口径更新（2026-11-25）：runId 已迁移为 `<id>-<NN>`（去日期）。最新轮 `20261125124607` 报告已按新数据重生成（旧 runId 链接 0 处，并新增「调度模式」行），状态探针恢复 `report: current`；基线 `20261125114758` 为 legacy 归档，仍保留旧链接。本文所有耗时 / 积分数字取自各轮 `run.json` 与 `budget.json`。
 

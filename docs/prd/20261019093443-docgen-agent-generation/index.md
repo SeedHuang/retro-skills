@@ -3,7 +3,7 @@
 > **历史指针（2026-11-29）**：本文是当时的记录，正文一字未改。文内 `specTestCaseGate.ts` 已在 2026-11-29 的清理中删除，按这些路径找不到属预期；现役路径以仓库当前状态为准。
 
 > 状态：草稿（待议会评审；第 1 轮修复中，2026-10-19）｜依赖：`docgen-index.md`（共享决策 D1–D18）｜前置：P1 验证通过（2026-10-18，13/13 PASS）
-> **生成章节已被替代（P5，2026-11-12）**：agent 卡改由 `tools/docgen/models/agents/jsons/<seat>/index.json` 模型 JSON 确定性渲染；本份的 `agentData` / `triggerTable` / `cardPipeline` / 草稿替换链已退场。现行依据 = `docs/prd/20261111145723-agent-model-pipeline.md`（P5）。
+> **生成章节已被替代（P5，2026-11-12）**：agent 卡改由 `tools/docgen/models/agents/jsons/<seat>/index.json` 模型 JSON 确定性渲染；本份的 `agentData` / `triggerTable` / `cardPipeline` / 草稿替换链已退场。现行依据 = `docs/prd/20261111145723-agent-model-pipeline/index.md`（P5）。
 > 目标：把「组件 → 模板 → 生成 → 守卫」扩到 **agent 一类**生成物：收编 14 个 agent（议会 13 席数据搬家 + senior-sdet 手写转录），落地 description / 触发表，`gen-agents` 全家退役。**本次不做 skill、不做 rule 六骨架**（分别立项 P4 / P3）。
 > 执行节奏：**agent 类统一迁移、逐个巩固**（D11 + 用户 2026-10-18）——同类放一起做，注意力集中；每个 agent 单独走完「生成 → 守卫 → 草稿 → 确认 → 替换 → 巩固」闭环，巩固一个再做下一个。
 > 生成物写入纪律：**任何生成物不直接替换现有 agent**——一律先落草稿箱，用户确认后才替换（参考 rule 草稿机制，见 P2-4）。
@@ -130,7 +130,7 @@ P1 用一条 rule 证明了整文件模型、入口基线、规则类型「枚�
 
 ## 6 逐步迁移方案（逐 agent 闭环，P2-7 的执行细则）
 
-> **本节已被替代（P5，2026-11-12）**：现行生成链见 `docs/prd/20261111145723-agent-model-pipeline.md` §4（模型 → 校验 → 渲染 → 产物 → 门禁）；`agentData` / `triggerTable` / `cardPipeline` 已删除。
+> **本节已被替代（P5，2026-11-12）**：现行生成链见 `docs/prd/20261111145723-agent-model-pipeline/index.md` §4（模型 → 校验 → 渲染 → 产物 → 门禁）；`agentData` / `triggerTable` / `cardPipeline` 已删除。
 > 本方案回答「每个 agent 怎么从『现状』走到『由 docgen 生成并守住』」——不是一次全迁，是**一个一个过**，每过完一个就地巩固。
 
 ### 6.1 对象队列与推进顺序
@@ -319,6 +319,6 @@ S1 终态任务（W4/W5/W8/W9）依赖 S2/S3/S4 完成后再验收
 
 ### 注意
 
-- spec 首行保留追溯标记 `> split from docs/prd/20261019093443-docgen-agent-generation.md (2026-10-19)`。
+- spec 首行保留追溯标记 `> split from docs/prd/20261019093443-docgen-agent-generation/index.md (2026-10-19)`。
 - 每份 spec 必须同批产出独立 testcase（senior-sdet 全新上下文编写），一起送议会；缺 testcase 不得送议会、不得进 plan（`spec-testcase-gate`）。
 - shared 文件在第一个引用它的 spec 开工时创建，内容用引用指向 PRD，不抄写。

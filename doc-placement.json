@@ -15,6 +15,7 @@
     "docs/reports/**",
     "docs/devworkflows/**",
     "docs/superpowers/**",
-    "src/observation-check/test/fixtures/**"
+    "src/observation-check/test/fixtures/**",
+    "src/observation-check/test/golden/**"
   ]
 }
