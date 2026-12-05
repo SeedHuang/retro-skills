@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-05-docs-placement-scs-and-testcase-first-flow.md`（T0～T8）
 > spec = `docs/superpowers/specs/2026-12-05-docs-placement-scs-and-testcase-first-flow-design.md`
-> 状态：T0–T7 已完成；T8（writing-prd demo 归档收口）起待开工。
+> 状态：T0–T8 全部完成；收口清单已跑（V-1～V-15 全绿）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -32,6 +32,7 @@
 | ③@T5 | T5 出口：三件套齐、依赖已登记、不建 `writing-handoffs`、体检 0 findings、全量门通过 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过`；`rg -n "writing-research" skilldependencies/manifest.json` 命中 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T6 | T6 出口：新技能可独立触发；旧 command 已删；仓内无该名残留 | `skills/designing-testcase-first/SKILL.md:3` 命中触发语；`%USERPROFILE%\.trae-cn\commands\write-spec-testcase-plan.md` → 不存在；`rg -n "write-spec-testcase-plan" --glob '!docs/**'` → 0 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T7 | T7 出口：D19 与 P3/P4 状态已迁入 pause PRD；索引已删；`docs/prd` 根层 0 个 `.md`；全量门通过 | `rg -n "rule / skill 文件生成恢复" docs/prd/20261112134234-rule-skill-generation-pause/index.md` 命中 `:23`；`Test-Path docs/prd/docgen-index.md` → `False`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
+| ③@T8 | T8 出口：`writing-prd` 已含 demo 归档判据；技能体检 0 findings；全量门通过；V-1～V-15 全绿 | `rg -n "demo-code" skills/writing-prd/references/section-guide.md` 命中 `:66`；`scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 
 ## 1 基线（T0 开工）
 
@@ -47,6 +48,8 @@
 | 本仓 T5 实现笔 | `479487de`（`feat(skills): add writing-research`） |
 | 本仓 T6 实现笔 | 无（目标在仓外，按 plan:118 只记账不提交） |
 | 本仓 T7 实现笔 | `115d1c9e`（`docs(prd): move D19 and P3/P4 state, drop docgen-index`） |
+| 本仓 T8 实现笔 | `4f7ece99`（`docs(skills): pin demo-code archive criteria in writing-prd`） |
+| 本仓收口笔 | `a0c56212`（`docs(plan): mark docs-placement-scs-flow complete`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -244,3 +247,38 @@
 | 29 | pause PRD §7「两份 PRD 未创建」一行改写 | 原行用 Glob 结果列举文件名，含 `docgen-index.md`；TC-E-09 要求该文件 `docgen-index` 0 命中，故改成不带文件名的表述，并注明「索引已于 2026-12-05 删除，D19 与 P3/P4 状态迁入 §0」。结论（两份 PRD 未创建）不变 |
 | 30 | 原索引的 D6 与 §4 评审规则只留文字引用 | 索引删除后 D6 / §4 无落点：D6 改为「D6，2026-10-18 主持人决定；原索引已删，D6 只留 git 历史」，§4 改为「按 PRD 评审规则」，不另建第二份索引 |
 | 31 | pause PRD §6 的 `docs-placement` 引用改指「仓内文档放置约定」 | 该技能已于 T2 退役（`scs doc` 承接）；本次顺带改指，避免该文件继续引用已退役技能。原结论（被取代时原文保留）不变 |
+
+## 12 T8 `writing-prd` demo 归档收口
+
+| 判据 | 实测 |
+|---|---|
+| Step 1 核验 | `skills/writing-prd/SKILL.md:38` 已有「写 `demo-code.md` 并在 index 附录 A 引用」与「不在设计阶段落实现」；核验通过，未改 |
+| Step 2 落判据 | `skills/writing-prd/references/section-guide.md` 新增「demo 归档（预先设计的代码 / 原型）」节：参考件声明 / 五块内容 / 附录 A 引用 / 无 demo 写「不适用」 |
+| 验收（V-11） | `rg -n "demo-code.md" skills/writing-prd/SKILL.md` 命中 `:3/:38/:46/:61/:67`；`rg -n "demo-code" skills/writing-prd/references/section-guide.md` 命中 `:66`；`Test-Path docs/prd/20261205113623-docs-placement-scs-and-testcase-first-flow/demo-code.md` → `True` |
+| 体检与全量门 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过` |
+
+偏差（本批新增，接 §4 编号）：
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 32 | T8 的 Files 列了 `SKILL.md`，实际未改 | plan Step 1 是「核验，缺则补」；`SKILL.md:38` 已含触发与「不落实现」，核验通过即不动，避免无意义改动。本批实现笔只改 `section-guide.md` |
+
+## 13 收口清单（V-1～V-15）
+
+| 判据 | 命令 / 读数 |
+|---|---|
+| V-1 | `scs doc tree --dir docs/prd --require-index` 首行 `结构检查通过（docs/prd）`，exit 0；`(Get-ChildItem docs/prd -File -Filter *.md).Count` → `0` |
+| V-2 | `Test-Path skills/docs-placement, scripts/docs-placement, data/docgen/models/skills/docs-placement.json` → 三条 `False` |
+| V-3 | `scs doc --help` 含 `init` / `name` / `new` / `tree` / `rename` / `migrate` 六条 |
+| V-4 | `Test-Path skills/designing-testcase-first/SKILL.md` → `True`；`scs check skills …` 首行 `0 findings` |
+| V-5 | `Test-Path skills/prd-to-specs` → `False` |
+| V-6 | `Test-Path docs/after, docs/superpowers/retro` → `False` / `False` |
+| V-7 | `npm run check` 末行 `check 全部通过`，exit 0 |
+| V-8 | `npm run doc:name` 末行 `命名检查通过（docs）`，exit 0 |
+| V-9 | `Test-Path docs/prd/docgen-index.md` → `False` |
+| V-10 | §9「三件套」行：三件 `Test-Path` 全 `True` |
+| V-11 | 见 §12 验收行：两处 `rg` 命中、`demo-code.md` 存在 |
+| V-12 | §5「归档区 diff」行：仅 `A …/gate-record.md` + `M current.json` |
+| V-13 | §5「幂等」行：重跑 dry-run `tasks=0 skipped=1` |
+| V-14 | §6「看板/清单」行：`rg -n "scripts/docs-placement"` 0、生成器 0 |
+| V-15 | `npm run check:plans` 首行 `current-plans: 10 份（进行中 3 / 已完成 7 / 受阻 0）/ checks 3 / fail 0 => ok`，exit 0；本任务条目 `已完成（跳过判据）` |
