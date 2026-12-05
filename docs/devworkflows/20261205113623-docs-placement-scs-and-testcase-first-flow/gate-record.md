@@ -3,7 +3,7 @@
 > 实例路径：`docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md`
 > plan = `docs/superpowers/plans/2026-12-05-docs-placement-scs-and-testcase-first-flow.md`（T0～T8）
 > spec = `docs/superpowers/specs/2026-12-05-docs-placement-scs-and-testcase-first-flow-design.md`
-> 状态：T0–T4 已完成（doc 命令组 / docs 迁移 / 删 docs-placement / 删 after-retro / 新技能与删 prd-to-specs）；T5 起待开工。
+> 状态：T0–T5 已完成；T6（删旧 command）起待开工。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -29,6 +29,7 @@
 | ③@T2 | T2 出口：三处路径全 `False`；`[doc-tree]` 已接且通过；`doc:name` 走 scs；全量门 `check 全部通过` | `Test-Path skills/docs-placement` → `False`；`npm run check` 第 5 行 `[doc-tree] 结构检查通过（docs）`；`npm run doc:name` 末行 `命名检查通过（docs）` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T3 | T3 出口：`docs/after` 与 `docs/superpowers/retro` 均已删；配置 / 策略 / README 同步；全量门通过 | `Test-Path docs/after, docs/superpowers/retro` → `False` / `False`；`npm run check` 末行 `check 全部通过` | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 | ③@T4 | T4 出口：五件齐、旧技能已删、两处依赖断言改口径、全仓 `prd-to-specs` 0 命中、体检 0 findings、全量门通过 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过`；`rg -n "prd-to-specs" --glob '!docs/**'` → 0 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
+| ③@T5 | T5 出口：三件套齐、依赖已登记、不建 `writing-handoffs`、体检 0 findings、全量门通过 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`npm run check` 末行 `check 全部通过`；`rg -n "writing-research" skilldependencies/manifest.json` 命中 | 主 agent | 审计（用户 2026-12-05 交接词授权代签） | 过 |
 
 ## 1 基线（T0 开工）
 
@@ -41,6 +42,7 @@
 | 本仓 T2 实现笔 | `7c718ecb`（`refactor(doc): replace docs-placement skill with scs doc + gate`） |
 | 本仓 T3 实现笔 | `8686003b`（`fix(doc): align doc-tree gate with spec 11.2.4`）+ `1ae301eb`（`docs: remove after and retro directories`） |
 | 本仓 T4 实现笔 | `b0de3004`（`feat(skills): add designing-testcase-first, drop prd-to-specs`） |
+| 本仓 T5 实现笔 | `479487de`（`feat(skills): add writing-research`） |
 | scs 仓 T0 实现笔 | `603f08b`（`feat(cli): add scs doc command group`） |
 | 开工时 `npm run doc:name` | `命名检查通过（docs）`（exit 0） |
 
@@ -188,3 +190,19 @@
 | 23 | 两处依赖断言的期望数组字面顺序 | `.sort()` 后 `designing-testcase-first` 排在 `parliament` 前，故 `validate.test.mjs:50` 与 `dev-workflow-registry.test.ts:55` 写 `['designing-testcase-first','parliament']`；与 spec §11.3.6 的集合口径一致，仅字面顺序不同 |
 | 24 | 新依赖件 `dependencies.skills` 取空数组 | 按 plan:91 的显式形态落盘；本技能会调 `parliament`、引用 `spec-testcase-gate`，但依赖清单登记的是硬依赖，空数组过 `validate.test.mjs:33`「依赖都在套件内」。后续若改按硬调用登记，改该文件并重跑体检 |
 | 25 | guide 套系图删掉 `PS -.->|共用建模六条| MC` | 该边原属 `prd-to-specs` → `modeling-conventions`；新技能不引用 `modeling-conventions`，保留会造出假关系。`PA -.->|spec 送审判据| SG` 保留（parliament 仍引用 spec-testcase-gate） |
+
+## 9 T5 新建 `writing-research`
+
+| 判据 | 实测 |
+|---|---|
+| 三件套（TC-G-01） | `skills/writing-research/{SKILL.md,assets/research-template.md,references/section-guide.md}` 三个 `Test-Path` 全 `True` |
+| 登记与边界（TC-G-10 / E-14） | `skilldependencies/writing-research.json` 新建；`rg -n "writing-research" skilldependencies/manifest.json` 命中；`Test-Path skills/writing-handoffs` → `False` |
+| 体检 | `scs check skills --root . --manifest skilldependencies/manifest.json` 首行 `0 findings`；`node scripts/common/checks/check-skill-single-source.mjs` 首行 `check-skill-single-source ok（58 个技能文件）` |
+| 全量门 | `npm run check` 末行 `check 全部通过`，exit 0 |
+
+偏差（本批新增，接 §4 编号）：
+
+| # | 项 | 处置与依据 |
+|---|---|---|
+| 26 | description 两处由「走 superpowers 的 …」改为「superpowers 的 …」 | 同偏差 22：`check-skill-single-source.mjs:15` 把「走 superpowers」判成悬空技能指针。PRD:186 的三个触发语与四个边界短语保留，只去动词「走」 |
+| 27 | 指南新增 `writing-research` 节与「研究」套系行（plan T5 Files 未列指南） | `dev-workflow-files.test.ts:218`（TC-E23）断言指南节标题集合 = `manifest.skills`，不补节必红；套系行按指南「维护本图」第 1 条同步。首跑 `npm run check` 因缺节红一次，补节后转绿 |
