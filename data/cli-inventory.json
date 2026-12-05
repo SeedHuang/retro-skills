@@ -104,45 +104,6 @@
     }
   },
   {
-    "command": "scripts/docs-placement/doc/doc-migrate-stamps.mjs",
-    "type": "skill-facing",
-    "group": "docs-placement",
-    "help": true,
-    "json": false,
-    "returnsType": "text",
-    "sideEffects": "write",
-    "specSource": {
-      "file": "scripts/common/lib/cli-specs.mjs",
-      "exportName": "doc-migrate-stamps"
-    }
-  },
-  {
-    "command": "scripts/docs-placement/doc/doc-name.mjs",
-    "type": "skill-facing",
-    "group": "docs-placement",
-    "help": true,
-    "json": true,
-    "returnsType": "json",
-    "sideEffects": "read",
-    "specSource": {
-      "file": "scripts/common/lib/cli-specs.mjs",
-      "exportName": "doc-name"
-    }
-  },
-  {
-    "command": "scripts/docs-placement/doc/doc-rename.mjs",
-    "type": "skill-facing",
-    "group": "docs-placement",
-    "help": true,
-    "json": false,
-    "returnsType": "text",
-    "sideEffects": "write",
-    "specSource": {
-      "file": "scripts/common/lib/cli-specs.mjs",
-      "exportName": "doc-rename"
-    }
-  },
-  {
     "command": "scripts/rule-eval/eval/rule-baseline.mjs",
     "type": "skill-facing",
     "group": "rule-eval",
@@ -276,6 +237,84 @@
     "command": "scs check skills",
     "type": "skill-facing",
     "group": "check",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs doc init",
+    "type": "skill-facing",
+    "group": "doc",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs doc migrate",
+    "type": "skill-facing",
+    "group": "doc",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs doc name",
+    "type": "skill-facing",
+    "group": "doc",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "read",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs doc new",
+    "type": "skill-facing",
+    "group": "doc",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs doc rename",
+    "type": "skill-facing",
+    "group": "doc",
+    "help": true,
+    "json": true,
+    "returnsType": "json",
+    "sideEffects": "write",
+    "specSource": {
+      "file": "../skill-common-script/src/registry.ts",
+      "exportName": "META"
+    }
+  },
+  {
+    "command": "scs doc tree",
+    "type": "skill-facing",
+    "group": "doc",
     "help": true,
     "json": true,
     "returnsType": "json",

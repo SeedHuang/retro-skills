@@ -5,7 +5,7 @@ import { toScope } from './m6-scope.mjs'
 test('scope 机械归类', () => {
   assert.deepEqual(toScope('global'), { kind: 'global' })
   assert.deepEqual(toScope('project:demo'), { kind: 'project', name: 'demo' })
-  assert.deepEqual(toScope('skill:docs-placement'), { kind: 'skill', name: 'docs-placement' })
+  assert.deepEqual(toScope('skill:sample-skill'), { kind: 'skill', name: 'sample-skill' })
 })
 
 test('非法 scope 抛错', () => {

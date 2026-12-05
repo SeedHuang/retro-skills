@@ -1240,10 +1240,238 @@
       "forbidForms": []
     }
   },
-  "boundary": {
-    "kind": "default"
-  },
   "sections": {
+    "duty": {
+      "layout": "section",
+      "props": {
+        "title": "职责",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "dutyTrigger"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "capabilityAction"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "dutyConstraint"
+            }
+          ]
+        }
+      ]
+    },
+    "conflict": {
+      "layout": "section",
+      "props": {
+        "title": "冲突裁决",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "conflictPriority"
+            }
+          ]
+        },
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "conflictCase",
+              "args": {
+                "index": 0
+              }
+            }
+          ]
+        },
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "conflictCase",
+              "args": {
+                "index": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "permissions": {
+      "layout": "section",
+      "props": {
+        "title": "权限"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "permissionPart",
+              "args": {
+                "part": "role"
+              }
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "layout": "bold",
+              "children": [
+                {
+                  "layout": "sentence",
+                  "children": [
+                    {
+                      "op": "permissionPart",
+                      "args": {
+                        "part": "tier-head"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionPart",
+                  "args": {
+                    "part": "tier-body"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "layout": "bold",
+              "children": [
+                {
+                  "layout": "sentence",
+                  "children": [
+                    {
+                      "op": "permissionPart",
+                      "args": {
+                        "part": "platform-head"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionPart",
+                  "args": {
+                    "part": "platform-body"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "layout": "list",
+          "children": [
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionWrite"
+                }
+              ]
+            },
+            {
+              "layout": "sentence",
+              "children": [
+                {
+                  "op": "permissionCommand"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "must": {
+      "layout": "section",
+      "props": {
+        "title": "一定会",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "mustTimingLine"
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "globalRuleLine",
+              "args": {
+                "index": 0
+              }
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "globalRuleLine",
+              "args": {
+                "index": 1
+              }
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "landingLine"
+            }
+          ]
+        },
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "mustItems"
+            }
+          ]
+        }
+      ]
+    },
     "frontmatter": {
       "layout": "frontmatter",
       "props": {
@@ -1337,31 +1565,6 @@
           "children": [
             {
               "op": "outputFormatBody"
-            }
-          ]
-        }
-      ]
-    },
-    "escalation": {
-      "layout": "section",
-      "props": {
-        "title": "越界处置",
-        "gap": "none"
-      },
-      "children": [
-        {
-          "layout": "steps",
-          "children": [
-            {
-              "op": "escalationSteps"
-            }
-          ]
-        },
-        {
-          "layout": "para",
-          "children": [
-            {
-              "op": "escalationAftermath"
             }
           ]
         }

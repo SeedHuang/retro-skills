@@ -11,7 +11,7 @@ export const commandGroups = {
   'repo.check': {
     layer: 'dev',
     purpose: '提交前自检',
-    verbs: ['npm run check', 'node scripts/check-all.mjs', 'node scripts/docs-placement/doc/doc-name.mjs --check', 'node scripts/common/checks/skill-dir.mjs'],
+    verbs: ['npm run check', 'node scripts/check-all.mjs', 'scs doc name --check docs', 'node scripts/common/checks/skill-dir.mjs'],
   },
   'tool.time': {
     layer: 'run',

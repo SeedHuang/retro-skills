@@ -1,0 +1,23 @@
+{
+  "skill": "sample-skill",
+  "cases": [
+    { "criterion": "sample-skill-naming", "input": { "writingDocs": true, "docNameExitCode": 0, "pathInDocs": true }, "expect": "pass" },
+    { "criterion": "sample-skill-naming", "input": { "writingDocs": true, "docNameExitCode": 1, "pathInDocs": true }, "expect": "fail" },
+    { "criterion": "sample-skill-naming", "input": { "writingDocs": true, "docNameExitCode": 0, "pathInDocs": false }, "expect": "fail" },
+    { "criterion": "sample-skill-naming", "input": { "writingDocs": false }, "expect": "pass" },
+
+    { "criterion": "sample-skill-session-entry", "input": { "addingSessionEntry": true, "entryInClosedList": true, "isSddPrefix": false }, "expect": "pass" },
+    { "criterion": "sample-skill-session-entry", "input": { "addingSessionEntry": true, "entryInClosedList": false, "isSddPrefix": true }, "expect": "pass" },
+    { "criterion": "sample-skill-session-entry", "input": { "addingSessionEntry": true, "entryInClosedList": false, "isSddPrefix": false }, "expect": "fail" },
+    { "criterion": "sample-skill-session-entry", "input": { "addingSessionEntry": false }, "expect": "pass" },
+
+    { "criterion": "sample-skill-after-done", "input": { "afterItemDone": true, "deleted": true, "tombstone": false }, "expect": "pass" },
+    { "criterion": "sample-skill-after-done", "input": { "afterItemDone": true, "deleted": false, "tombstone": false }, "expect": "fail" },
+    { "criterion": "sample-skill-after-done", "input": { "afterItemDone": true, "deleted": true, "tombstone": true }, "expect": "fail" },
+    { "criterion": "sample-skill-after-done", "input": { "afterItemDone": false }, "expect": "pass" },
+
+    { "criterion": "sample-skill-bak-readonly", "input": { "editingBakBody": true, "onlyPathOrCrosstable": true }, "expect": "pass" },
+    { "criterion": "sample-skill-bak-readonly", "input": { "editingBakBody": true, "onlyPathOrCrosstable": false }, "expect": "fail" },
+    { "criterion": "sample-skill-bak-readonly", "input": { "editingBakBody": false }, "expect": "pass" }
+  ]
+}

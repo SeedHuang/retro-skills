@@ -9,7 +9,7 @@ import { check, judge } from '../../../src/docgen/models/rules/types/schema.ts'
 import { REPO } from '../lib/repo-root.mjs'
 
 const ROOT = REPO
-const SRC = join(ROOT, 'data', 'docgen', 'models', 'skills')
+const SRC = join(ROOT, 'scripts', 'common', 'checks', 'fixtures', 'skill-criteria')
 const SCRIPT = join(ROOT, 'scripts', 'common', 'checks', 'check-skill-criteria.mjs')
 const json = (p) => JSON.parse(readFileSync(p, 'utf8'))
 const clone = (x) => JSON.parse(JSON.stringify(x))
@@ -25,15 +25,15 @@ function run(dir = SRC) {
 
 function tempSkills() {
   const dir = mkdtempSync(join(tmpdir(), 's4s5-'))
-  for (const f of ['docs-placement.json', 'docs-placement.testcase.json']) {
+  for (const f of ['sample-skill.json', 'sample-skill.testcase.json']) {
     cpSync(join(SRC, f), join(dir, f))
   }
   return {
     dir,
-    data: () => json(join(dir, 'docs-placement.json')),
-    cases: () => json(join(dir, 'docs-placement.testcase.json')),
-    saveData: (x) => write(join(dir, 'docs-placement.json'), x),
-    saveCases: (x) => write(join(dir, 'docs-placement.testcase.json'), x),
+    data: () => json(join(dir, 'sample-skill.json')),
+    cases: () => json(join(dir, 'sample-skill.testcase.json')),
+    saveData: (x) => write(join(dir, 'sample-skill.json'), x),
+    saveCases: (x) => write(join(dir, 'sample-skill.testcase.json'), x),
     done: () => rmSync(dir, { recursive: true, force: true }),
   }
 }
@@ -45,12 +45,12 @@ function assertRed(r, code) {
 }
 
 test('S4S5-TC-01 两份文件在位，容器结构成立，检查器全绿', () => {
-  assert.equal(existsSync(join(SRC, 'docs-placement.json')), true)
-  assert.equal(existsSync(join(SRC, 'docs-placement.testcase.json')), true)
-  const doc = json(join(SRC, 'docs-placement.json'))
-  assert.equal(doc.skill, 'docs-placement')
+  assert.equal(existsSync(join(SRC, 'sample-skill.json')), true)
+  assert.equal(existsSync(join(SRC, 'sample-skill.testcase.json')), true)
+  const doc = json(join(SRC, 'sample-skill.json'))
+  assert.equal(doc.skill, 'sample-skill')
   assert.ok(Array.isArray(doc.criteria) && doc.criteria.length > 0)
-  for (const c of doc.criteria) assert.deepEqual(c.scope, { kind: 'skill', name: 'docs-placement' })
+  for (const c of doc.criteria) assert.deepEqual(c.scope, { kind: 'skill', name: 'sample-skill' })
   assert.equal(new Set(doc.criteria.map((c) => c.id)).size, doc.criteria.length)
   const r = run()
   assert.equal(r.status, 0, r.stdout + r.stderr)
@@ -61,7 +61,7 @@ test('S4S5-TC-01 两份文件在位，容器结构成立，检查器全绿', () 
 test('S4S5-TC-02 容器非对象 / 缺 skill / criteria 空 / 非数组 → SkillFileShape', () => {
   const t = tempSkills()
   try {
-    for (const bad of [[], { skill: 'docs-placement' }, { ...t.data(), criteria: [] }, { ...t.data(), criteria: {} }]) {
+    for (const bad of [[], { skill: 'sample-skill' }, { ...t.data(), criteria: [] }, { ...t.data(), criteria: {} }]) {
       t.saveData(bad)
       assertRed(run(t.dir), 'SkillFileShape')
     }
@@ -74,7 +74,7 @@ test('S4S5-TC-03 skill 与文件名不一致 → SkillNameMismatch', () => {
   const t = tempSkills()
   try {
     const d = t.data()
-    d.skill = 'docs-placements'
+    d.skill = 'sample-skills'
     t.saveData(d)
     assertRed(run(t.dir), 'SkillNameMismatch')
   } finally {
@@ -109,8 +109,8 @@ test('S4S5-TC-05 判据 id 重复 → DuplicateId', () => {
 test('S4S5-TC-05b 跨文件重复 id → DuplicateId', () => {
   const dir = mkdtempSync(join(tmpdir(), 's4s5-cross-'))
   try {
-    const base = json(join(SRC, 'docs-placement.json')).criteria[0]
-    const cases = json(join(SRC, 'docs-placement.testcase.json')).cases.filter((c) => c.criterion === base.id)
+    const base = json(join(SRC, 'sample-skill.json')).criteria[0]
+    const cases = json(join(SRC, 'sample-skill.testcase.json')).cases.filter((c) => c.criterion === base.id)
     for (const n of ['a', 'b']) {
       write(join(dir, `${n}.json`), { skill: n, criteria: [{ ...clone(base), scope: `skill:${n}`, id: 'same-id' }] })
       write(join(dir, `${n}.testcase.json`), { skill: n, cases: cases.map((c) => ({ ...c, criterion: 'same-id' })) })
@@ -126,7 +126,7 @@ test('S4S5-TC-05b 跨文件重复 id → DuplicateId', () => {
 test('S4S5-TC-06 整个 testcase 缺失 → SkillTestcaseMissing', () => {
   const t = tempSkills()
   try {
-    rmSync(join(t.dir, 'docs-placement.testcase.json'))
+    rmSync(join(t.dir, 'sample-skill.testcase.json'))
     assertRed(run(t.dir), 'SkillTestcaseMissing')
   } finally {
     t.done()
@@ -137,7 +137,7 @@ test('S4S5-TC-07 某判据无 case → TestcaseMissing', () => {
   const t = tempSkills()
   try {
     const c = t.cases()
-    c.cases = c.cases.filter((x) => x.criterion !== 'docs-placement-naming')
+    c.cases = c.cases.filter((x) => x.criterion !== 'sample-skill-naming')
     t.saveCases(c)
     assertRed(run(t.dir), 'TestcaseMissing')
   } finally {
@@ -149,7 +149,7 @@ test('S4S5-TC-08 只剩正例或只剩反例 → 红', () => {
   const t = tempSkills()
   try {
     const c = t.cases()
-    c.cases = c.cases.filter((x) => !(x.criterion === 'docs-placement-naming' && x.expect === 'fail'))
+    c.cases = c.cases.filter((x) => !(x.criterion === 'sample-skill-naming' && x.expect === 'fail'))
     t.saveCases(c)
     assertRed(run(t.dir), 'TestcaseSchema')
   } finally {
@@ -188,7 +188,7 @@ test('S4S5-TC-10 expect 与 judge 结果不符 → CaseMismatch', () => {
   const t = tempSkills()
   try {
     const c = t.cases()
-    const i = c.cases.findIndex((x) => x.criterion === 'docs-placement-naming' && x.expect === 'pass')
+    const i = c.cases.findIndex((x) => x.criterion === 'sample-skill-naming' && x.expect === 'pass')
     c.cases[i].input = { writingDocs: true, docNameExitCode: 1, pathInDocs: true }
     t.saveCases(c)
     assertRed(run(t.dir), 'CaseMismatch')
@@ -201,7 +201,7 @@ test('S4S5-TC-10b input 为 null → CaseInputInvalid', () => {
   const t = tempSkills()
   try {
     const c = t.cases()
-    const i = c.cases.findIndex((x) => x.criterion === 'docs-placement-naming')
+    const i = c.cases.findIndex((x) => x.criterion === 'sample-skill-naming')
     c.cases[i].input = null
     t.saveCases(c)
     const r = run(t.dir)
@@ -223,7 +223,7 @@ test('S4S5-TC-11 testcase 容器形状坏 → 红，报文指向 testcase 文件
       t.saveCases(bad)
       const r = run(t.dir)
       assert.equal(r.status, 1, r.stdout + r.stderr)
-      assert.match(r.stderr.split(/\r?\n/)[0] ?? '', /^\[skill-criteria\] .*docs-placement\.testcase\.json/)
+      assert.match(r.stderr.split(/\r?\n/)[0] ?? '', /^\[skill-criteria\] .*sample-skill\.testcase\.json/)
     }
   } finally {
     t.done()
@@ -244,8 +244,8 @@ test('S4S5-TC-12 非 .json 与孤立 testcase 不参与容器扫描', () => {
 })
 
 test('S4S5-TC-13/17 skill scope 正例，global / project 不回归', () => {
-  const base = json(join(SRC, 'docs-placement.json')).criteria[0]
-  for (const scope of [{ kind: 'skill', name: 'docs-placement' }, { kind: 'global' }, { kind: 'project', name: 'retro-skills' }]) {
+  const base = json(join(SRC, 'sample-skill.json')).criteria[0]
+  for (const scope of [{ kind: 'skill', name: 'sample-skill' }, { kind: 'global' }, { kind: 'project', name: 'retro-skills' }]) {
     const c = { ...clone(base), scope }
     const out = []
     check(c, 'probe.json', out)
@@ -254,7 +254,7 @@ test('S4S5-TC-13/17 skill scope 正例，global / project 不回归', () => {
 })
 
 test('S4S5-TC-14/16 skill name 非法 / 缺 scope', () => {
-  const base = json(join(SRC, 'docs-placement.json')).criteria[0]
+  const base = json(join(SRC, 'sample-skill.json')).criteria[0]
   const bad = clone(base)
   bad.scope = { kind: 'skill', name: 'Bad_Name' }
   const e1 = []
@@ -282,7 +282,7 @@ test('S4S5-TC-15 project scope 用在 skill 容器 → CriterionScopeMismatch', 
   const t = tempSkills()
   try {
     const d = t.data()
-    d.criteria[0].scope = { kind: 'project', name: 'docs-placement' }
+    d.criteria[0].scope = { kind: 'project', name: 'sample-skill' }
     t.saveData(d)
     assertRed(run(t.dir), 'CriterionScopeMismatch')
   } finally {
@@ -290,9 +290,9 @@ test('S4S5-TC-15 project scope 用在 skill 容器 → CriterionScopeMismatch', 
   }
 })
 
-test('S4S5-TC-18～28 docs-placement 四组判据的 pass/fail 与 residual', () => {
-  const doc = json(join(SRC, 'docs-placement.json'))
-  const tc = json(join(SRC, 'docs-placement.testcase.json'))
+test('S4S5-TC-18～28 sample-skill 四组判据的 pass/fail 与 residual', () => {
+  const doc = json(join(SRC, 'sample-skill.json'))
+  const tc = json(join(SRC, 'sample-skill.testcase.json'))
   const byId = new Map(doc.criteria.map((c) => [c.id, c]))
   for (const c of tc.cases) {
     const criterion = byId.get(c.criterion)
@@ -305,7 +305,7 @@ test('S4S5-TC-18～28 docs-placement 四组判据的 pass/fail 与 residual', ()
     assert.ok(Number.isInteger(c.residual.sample) && c.residual.sample > 0)
     assert.ok(Array.isArray(c.residual.fields) && c.residual.fields.length > 0)
   }
-  for (const id of ['docs-placement-after-done', 'docs-placement-bak-readonly']) {
+  for (const id of ['sample-skill-after-done', 'sample-skill-bak-readonly']) {
     assert.equal(byId.get(id).residual.who, 'reviewer-audit', `${id} residual.who`)
   }
 })
@@ -338,7 +338,7 @@ test('S4S5-TC-31b 已知判据加 case 不改 N', () => {
   const t = tempSkills()
   try {
     const c = t.cases()
-    c.cases.push({ criterion: 'docs-placement-naming', input: { writingDocs: true, docNameExitCode: 0, pathInDocs: true }, expect: 'pass' })
+    c.cases.push({ criterion: 'sample-skill-naming', input: { writingDocs: true, docNameExitCode: 0, pathInDocs: true }, expect: 'pass' })
     t.saveCases(c)
     const r = run(t.dir)
     assert.equal(r.status, 0, r.stdout + r.stderr)

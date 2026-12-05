@@ -67,6 +67,23 @@ if (process.env.CHECK_BYPASS === '1') {
   console.log(`BYPASS: ${process.env.CHECK_BYPASS_REASON || '(未提供原因)'}`)
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// [doc-tree] docs 目录结构门：目录名带戳 + 目录内必需文件（缺 index.md 就红）
+// 判据实现单源在 scs 的 `doc tree`；本仓只做适配，布局见仓根 doc-placement.json。
+// ─────────────────────────────────────────────────────────────────────────────
+const dtRun = spawnSync('scs doc tree --dir docs', { cwd: root, encoding: 'utf8', shell: true })
+const dtLines = `${dtRun.stdout || ''}${dtRun.stderr || ''}`.trim().split(/\r?\n/).filter(Boolean)
+if (dtRun.status !== 0) {
+  failed = true
+  console.error(`[doc-tree] 退出 ${dtRun.status}：${dtLines[0] ?? '(无输出)'}`)
+  if (dtLines.length > 1) console.error(dtLines.slice(1).join('\n'))
+} else if (dtLines[0] !== '结构检查通过（docs）') {
+  failed = true
+  console.error(`[doc-tree] 退出 0 但首行不是「结构检查通过（docs）」：${dtLines[0]}`)
+} else {
+  console.log(`[doc-tree] ${dtLines[0]}`)
+}
+
 // ① 语法检查：node --check 逐个（只查语法，不执行）
 const skillsDir = join(root, 'skills')
 const skillsDirExists = existsSync(skillsDir)
@@ -597,13 +614,13 @@ else console.log(`[ledger-kinds] assets ${collectDocs().length} 份表头对齐 
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ⑤ .session 结构守卫（只查形状与临时件，不查内容）
-// 为什么要有它：docs-placement（原 docs-convention）定了两条硬规矩——「.session 一级只许有目的的文件夹」与
+// 为什么要有它：文档放置纪律（现由 `scs doc` 承载）定了两条硬规矩——「.session 一级只许有目的的文件夹」与
 //   「tmp/ 收尾必须为空」——但此前只有一句要人手动敲的命令，等于没有执行机制（规则写完靠自觉 = 会漏）。
 // 为什么不并进 ④：④ 跳过 .session 是因为「内容是个人数据、坏了也不进仓库」；这里查的是**结构**，
 //   与内容无关。.session/ 在 .gitignore 里，干净环境（克隆 / CI）根本没有该目录 → 直接通过。
 // ─────────────────────────────────────────────────────────────────────────────
 const SESSION_DIR = join(root, '.session')
-// 与 skills/docs-placement/SKILL.md 的 .session 封闭清单同源；sdd-<日期>-<主题>/ 按前缀放行
+// 封闭清单以本文件的 SESSION_ALLOWED 为准（原放置技能已删，清单随迁到门禁）；sdd-<日期>-<主题>/ 按前缀放行
 const SESSION_ALLOWED = new Set(['README.md', 'reviews', 'rule-checks', 'tmp', 'temp', 'myconversationwithai'])
 let sessionOk = true
 if (existsSync(SESSION_DIR)) {
@@ -612,7 +629,7 @@ if (existsSync(SESSION_DIR)) {
     if (entry.isDirectory()) {
       if (!SESSION_ALLOWED.has(name) && !name.startsWith('sdd-')) {
         sessionOk = false
-        console.error(`[session] .session/${name}/ 不在封闭清单里（见 skills/docs-placement/SKILL.md）`)
+        console.error(`[session] .session/${name}/ 不在封闭清单里（见本仓 scripts/check-all.mjs 的 SESSION_ALLOWED）`)
       }
     } else if (!SESSION_ALLOWED.has(name)) {
       sessionOk = false

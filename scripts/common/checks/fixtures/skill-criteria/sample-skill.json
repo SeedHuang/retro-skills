@@ -1,13 +1,13 @@
 {
-  "skill": "docs-placement",
+  "skill": "sample-skill",
   "criteria": [
     {
-      "id": "docs-placement-naming",
+      "id": "sample-skill-naming",
       "impl": "script",
       "type": "条件触发",
       "scope": {
         "kind": "skill",
-        "name": "docs-placement"
+        "name": "sample-skill"
       },
       "title": "文档命名必须过 doc-name",
       "when": {
@@ -50,16 +50,16 @@
       },
       "landing": {
         "kind": "section",
-        "target": "docs-placement / docs 命名"
+        "target": "sample / docs 命名"
       }
     },
     {
-      "id": "docs-placement-session-entry",
+      "id": "sample-skill-session-entry",
       "impl": "script",
       "type": "条件触发",
       "scope": {
         "kind": "skill",
-        "name": "docs-placement"
+        "name": "sample-skill"
       },
       "title": "新增 .session 一级条目必须在封闭清单内",
       "when": {
@@ -99,16 +99,16 @@
       },
       "landing": {
         "kind": "section",
-        "target": "docs-placement / .session 结构"
+        "target": "sample / .session 结构"
       }
     },
     {
-      "id": "docs-placement-after-done",
+      "id": "sample-skill-after-done",
       "impl": "script",
       "type": "条件触发",
       "scope": {
         "kind": "skill",
-        "name": "docs-placement"
+        "name": "sample-skill"
       },
       "title": "after 条目做完即删，不留墓碑",
       "when": {
@@ -151,16 +151,16 @@
       },
       "landing": {
         "kind": "section",
-        "target": "docs-placement / docs/after 清账"
+        "target": "sample / docs/after 清账"
       }
     },
     {
-      "id": "docs-placement-bak-readonly",
+      "id": "sample-skill-bak-readonly",
       "impl": "script",
       "type": "条件触发",
       "scope": {
         "kind": "skill",
-        "name": "docs-placement"
+        "name": "sample-skill"
       },
       "title": "docs/bak 只允许改承接表与状态头路径",
       "when": {
@@ -193,7 +193,7 @@
       },
       "landing": {
         "kind": "section",
-        "target": "docs-placement / docs/bak 归档位"
+        "target": "sample / docs/bak 归档位"
       }
     }
   ]

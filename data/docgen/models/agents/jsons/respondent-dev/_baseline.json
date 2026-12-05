@@ -1197,10 +1197,79 @@
       "forbidForms": []
     }
   },
-  "boundary": {
-    "kind": "policy"
-  },
   "sections": {
+    "duty": {
+      "layout": "section",
+      "props": {
+        "title": "职责",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "dutyTrigger"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "capabilityAction"
+            }
+          ]
+        },
+        {
+          "layout": "para",
+          "children": [
+            {
+              "op": "dutyConstraint"
+            }
+          ]
+        }
+      ]
+    },
+    "conflict": {
+      "layout": "section",
+      "props": {
+        "title": "冲突裁决",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "conflictPriority"
+            }
+          ]
+        },
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "conflictCase",
+              "args": {
+                "index": 0
+              }
+            }
+          ]
+        },
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "conflictCase",
+              "args": {
+                "index": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
     "permissions": {
       "layout": "section",
       "props": {
@@ -1300,6 +1369,61 @@
                   "op": "permissionCommand"
                 }
               ]
+            }
+          ]
+        }
+      ]
+    },
+    "must": {
+      "layout": "section",
+      "props": {
+        "title": "一定会",
+        "gap": "none"
+      },
+      "children": [
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "mustTimingLine"
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "globalRuleLine",
+              "args": {
+                "index": 0
+              }
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "globalRuleLine",
+              "args": {
+                "index": 1
+              }
+            }
+          ]
+        },
+        {
+          "layout": "quote",
+          "children": [
+            {
+              "op": "landingLine"
+            }
+          ]
+        },
+        {
+          "layout": "bullets",
+          "children": [
+            {
+              "op": "mustItems"
             }
           ]
         }

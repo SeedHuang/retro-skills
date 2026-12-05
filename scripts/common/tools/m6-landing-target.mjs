@@ -12,7 +12,7 @@ const ROOTS = [
 
 export function toLanding(value) {
   const target = String(value)
-  const kind = target.startsWith('docs-placement /')
+  const kind = /\s\/\s/.test(target)
     ? 'section'
     : /-record$/.test(target)
       ? 'ledger'

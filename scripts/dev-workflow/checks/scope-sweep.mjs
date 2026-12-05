@@ -21,7 +21,7 @@ export const DEFAULT_CONFIG = 'data/scope-sweep/keywords.json';
 export const DEFAULT_BASELINE = 'data/scope-sweep/baseline.json';
 // 评审目录（impact-sheet 的两处落点）：可被 `.dev-workflow.json` 的 reviewDirs 覆盖
 export const DEFAULT_REVIEW_DIRS = ['.session/reviews', 'docs/superpowers/reviews'];
-// 历史类路径：命中可保留原句（按 docs-placement「历史记录不改」）
+// 历史类路径：命中可保留原句（按文档放置纪律「历史记录不改」）
 // 注：本分类只作 `--verbose` 清单里的标签（不参与 --check 判红，见 runCheck）；
 //     加目录前先确认它是「记录型」而不是「活结论」——活文档错标成历史会被当成不用改。
 export const HISTORY_PREFIXES = [
@@ -79,7 +79,7 @@ export function readBaseline(root, baselinePath = DEFAULT_BASELINE) {
   return JSON.parse(readFileSync(abs, 'utf8'));
 }
 export function findImpactSheet(root, reviewDirs = DEFAULT_REVIEW_DIRS) {
-  // 两处都找：评估期在 `.session/reviews/`，收口后整目录迁 `docs/superpowers/reviews/`（规则 docs-placement）
+  // 两处都找：评估期在 `.session/reviews/`，收口后整目录迁 `docs/superpowers/reviews/`（规则随文档放置纪律）
   const found = [];
   for (const rel of reviewDirs) {
     const base = resolve(root, rel);

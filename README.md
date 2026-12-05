@@ -37,7 +37,7 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 | 已有定稿 PRD，要拆成可独立开发的 spec 与路线图 | `prd-to-specs` |
 | 审查最近一次提交引入的冗余代码，抽取合并、出审计报告 | `dry-refactor-newadd` |
 | 要把一个需求按「PRD → 技术设计 → 计划门 → 实现 → 质量 → 交付」走完，或判断现在卡在哪一段、本段出口齐没齐 | `dev-workflow` |
-| 要新建 / 移动 / 命名 `docs/` 下的文档，或判断内容该进 `after`、`specs`、`.session` 哪一档 | `docs-placement` |
+| 要新建 / 移动 / 命名 `docs/` 下的文档，或判断内容该进 `after`、`specs`、`.session` 哪一档 | `scs doc`（`doc-placement.json` 定布局） |
 | 要写 / 改 rule、skill、agent、references 的正文，或判断内容该放哪一层 | `carrier-conventions` |
 | 要写或复核一条会影响别人决策的断言（判断 / 数据 / 方案），或验别人的话站不站得住 | `assertion-quality` |
 | 要给用户讲清楚一件事（说人话、讲机理、举例子） | `plain-language` |
@@ -115,7 +115,7 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 - `docs/architecture.md` —— 体系总图（现役架构现状；历史架构与执行顺序见 `docs/architecture-history.md`）
 - `docs/superpowers/` —— spec / plan（**已定稿**的设计 / **已排期**的执行）
 - `docs/handoffs/` —— 跨 session 交接词（每个 session 收口的交接事实；**一次性快照，定格不改**）
-- `docs/after/` —— **未完成 / 待决 / 悬置**的事项（活的账本，做完迁走）——书写规范、目录 / 命名 / 生命周期见 `docs-placement`
+- `docs/after/` —— **未完成 / 待决 / 悬置**的事项（活的账本，做完迁走）——书写规范、目录 / 命名 / 生命周期见 `scs doc` 与仓根 `doc-placement.json`
 
 ## 生成 Agent 卡（维护者）
 
