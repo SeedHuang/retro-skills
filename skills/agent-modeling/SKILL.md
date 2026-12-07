@@ -13,6 +13,8 @@ description: 把 agent 需求文档（新席）或现有卡面（存量席）拆
 
 算子 / 定义 / 索引 / 值形态的契约见 `modeling-conventions` 的 `references/model-contract.md`；本技能不复制这几类清单。
 
+预演（成立条件无数据）走 probing-with-mvp，不在此复制方法。
+
 ## 适用边界
 
 - 输入是需求文档（新席）或现有卡面（存量席）；新增与修改同一条链路。

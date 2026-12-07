@@ -25,6 +25,12 @@
 | TC-032 | 边界 | T2 | 过 | 同上 → `TC-032 PASS 口径a=87 口径b=78 口径c(UTF8字节)=195；判据写死口径a（V-3 命令）` | 2026-12-07 | 口径 = description 整值（spec C-3） |
 | TC-033 | 边界 | T2 | 过 | 同上 → `TC-033 PASS 真集对称差=0 夹具a差=probing-with-mvp 夹具b差=probing-with-mvp` | 2026-12-07 | 缺登记 / 悬空登记两向都判红 |
 | TC-034 | 正例 | T2 | 过 | 同上 → `TC-034 PASS 一秒自检@12 四步@14 首个##@16 编号1-4=true`；V-4b → `110` | 2026-12-07 | 首屏 110 字 ≤120 |
+| TC-035 | 正例 | T5 | 过 | `rg -o --count-matches 'probing-with-mvp' <四份 SKILL.md>` → 各 `1`；行号检查 `pointer@16 frontmatterEnd@1,4`（四份同）；`node -e` 复核 → `TC-035 files=4 合规=4 复制方法=0` | 2026-12-07 | 四节点正文各恰一行，未复制方法 |
+| TC-036 | 负例 | T5 | 过 | 夹具 `tmp/tc-fixture/TC-036/only3.txt` → `节点数=3 <4 → 判红` | 2026-12-07 | 少接一个节点判红 |
+| TC-037 | 负例 | T5 | 过 | 同上 `node -e` → `复制方法=0`（指针行不含「条件清单 / 五查 / 四态 / 两闸」） | 2026-12-07 | 复制方法即判红 |
+| TC-038 | 负例 | T5 | 过 | 夹具 `tmp/tc-fixture/TC-038/desc.md` → 指针在 `description` 内，行号不大于 frontmatter 结束行 → 判红 | 2026-12-07 | 指针只许写在正文（C-14） |
+| TC-039 | 负例 | T5 | 过 | 夹具 `tmp/tc-fixture/TC-039/twice.md` → 同行出现 `2` 次 → 判红（`rg -o --count-matches` 为 2） | 2026-12-07 | V-5 用 `--count-matches` 才抓得住一行两次 |
+| TC-040 | 负例 | T5 | 过 | 夹具 `tmp/tc-fixture/TC-040/wrong.md` → 指针写成 `mvp-probe` → 指错名判红 | 2026-12-07 | 名字须逐字等于 `probing-with-mvp` |
 | TC-041 | 正例 | T2 | 过 | 同上 → `TC-041 PASS 位置=true 前缀=true 三项=3 断言词=0 数字=0`；示样 `skills/probing-with-mvp/SKILL.md:112` | 2026-12-07 | 遗留区 + 「待验：」 + 三件套 |
 | TC-042 | 负例 | T2 | 过 | 同上 → `TC-042 PASS 写法合格=true 位置合规=false → 最终判红`；规则 `skills/probing-with-mvp/SKILL.md:105` 原文含 `不得出现在「已裁 / 验收判据 / 签署」位置` | 2026-12-07 | 写法合格不抵消位置错误 |
 | TC-043 | 负例 | T2 | 过 | 同上 → `TC-043 PASS 断言词命中=true → 判红`；规则 `skills/probing-with-mvp/SKILL.md:109` 原文含 `不含「成功 / 一致 / 已验证 / 已复现」` | 2026-12-07 | 「等」由复核人兜底 |

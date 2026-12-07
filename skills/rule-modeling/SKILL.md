@@ -13,6 +13,8 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 
 算子 / 定义 / 索引 / 值形态的契约见 `modeling-conventions` 的 `references/model-contract.md`；本技能不复制这几类清单。
 
+预演（成立条件无数据）走 probing-with-mvp，不在此复制方法。
+
 ## 适用边界
 
 - 输入是需求文档（PRD / 问题单 / 口述），不是现成 `output/rules/*.md`；新增与修改同一条链路。

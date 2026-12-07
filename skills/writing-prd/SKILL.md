@@ -13,6 +13,8 @@ description: Use when 需要新建一份 PRD（需求文档），或用户说「
 
 模板在 `assets/prd-template.md`，每节装什么在 `references/section-guide.md`。动笔前先读这两份，不凭记忆另起骨架。节结构固定为：头部六栏（状态 / 创建 / 来源 / 适用范围 / 回答目标 / 不适用）+ §0 结论摘要 至 §7 已裁结论与遗留 + 附录 A 预先设计的 demo 代码与模板（可选）。
 
+预演（成立条件无数据）走 probing-with-mvp，不在此复制方法。
+
 ## 流程（五步，逐节确认）
 
 ### 第 1 步 · 定名建目录
