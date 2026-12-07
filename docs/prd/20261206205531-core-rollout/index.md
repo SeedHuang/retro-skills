@@ -13,17 +13,17 @@
 
 | 编号 | 议题 | 裁定 | 前置 / 备注 |
 |---|---|---|---|
-| Q-1 | 本期范围：agent 单跑，还是 agent + rule 同批 | **待裁**：建议 agent 先行达标 + rule 复跑验证脚本可用；rule 存量债留下一期 | §2 目标 1 |
-| Q-2 | 改字节：内容债 4 + 3 席 `doGap` 空格归一 + 1 席重复 `scope`（B3c），是否接受 | **待裁**：接受，三批分开 + 重签基线 | §4 B3、B3b、B3c |
-| Q-3 | 四个检查器的落点 | **待裁**：`scripts/common/checks/`，先 `--report` 后阻断 | §3.1 |
-| Q-4 | 共用判据落在哪 | **待裁**：扩 `modeling-conventions`，不新建第四技能 | §3.1 |
+| Q-1 | 本期范围：agent 单跑，还是 agent + rule 同批 | **已裁 2026-12-07（用户）**：agent 与 rule 同批改造；框架句三处重复并入 B4（V-20）；「`scope` 对象化」无对象，撤销（rule 侧本就是对象、agent 侧已删槽） | §2 目标 1、§4 B4 |
+| Q-2 | 改字节：内容债 4 + 3 席 `doGap` 空格归一 + 1 席重复 `scope`（B3c），是否接受 | **已裁 2026-12-07（用户）**：接受，三批分开（B3 / B3b / B3c）+ 重签基线 | §4 B3、B3b、B3c |
+| Q-3 | 四个检查器的落点与运行频率 | **已裁 2026-12-07（用户）**：落 `scripts/common/checks/`，先 `--report` 后阻断；按 §3.5 第 7 条分级跑（L0–L3），不挂保存 / 提交热路径；开阻断门槛按第 8 条（≥3 次真实改动且误报 0） | §3.1、§3.5 |
+| Q-4 | 共用判据落在哪 | **已裁 2026-12-07（用户）**：扩 `modeling-conventions`，不新建第四技能；判据与判例落 `references/`，研究稿不整份搬入（原 Q-10 并入）；现有六条中 4 条要改（②③④⑥）、2 条留（①⑤），另新增 4 条（归属三问 / 六栏契约 / 词表登记 / 四失败码 + `display`） | §3.1、§3.4 |
 | Q-5 | 本期目标定义 | **已裁 2026-12-06（用户）**：结果（三原则）+ 产出（证据可查）+ 能力（skill 可复制） | §2 |
 | Q-6 | 判据来源 | **已裁 2026-12-06（用户）**：以研究稿 §1 的 19 条定稿结论为准，PRD 不另立一套 | §1.4、§3 |
-| Q-7 | skill 是否新建一套 | **待裁**：建议不新建；skill 侧新增判据并入 `modeling-conventions` 与两份建模技能 | Q-4 同批 |
+| Q-7 | skill 是否新建一套 | **已裁 2026-12-07（用户）**：不新建；新增判据并入 `modeling-conventions` 与两份建模技能 | Q-4 同批 |
 | Q-8 | `scope` 槽的处置 | **已裁 2026-12-06（研究稿结论，可行性已验证）**：删槽；已列 16 条（11 条视角迁 `seat.dimension`、1 条与 `verb` 重复删、4 条方式/判据归位），余 4 条待定 | §1.3、§4 B2、§7#14 |
-| Q-9 | MVP 第四轮的字段形状（模型只传内容 + 语义枚举，模板 / 字形归算子）是否作为 B0 契约的形状依据 | **待裁**：建议接受；跨席扩验已 18/18 字节一致 | §1.5、§3.3 |
-| Q-10 | skill 是否内置判据、研究稿是否搬进 skill | **待裁**：建议按 §3.4 三层切分——判据与判例进 skill（仓外可用），研究稿只留推导与证据（按结论编号回链）；不整份搬入 | §3.4、§6 |
-| Q-11 | `scope` 余 4 条（action 2 + trigger 2）怎么处置 | **待裁**：建议逐条定「删 / 归位到哪个字段」，B2 开工前定案 | §7#14；不定案则 `CONTENT_NOT_ID = 0` 不可达 |
+| Q-9 | MVP 第四轮的字段形状（模型只传内容 + 语义枚举，模板 / 字形归算子）是否作为 B0 契约的形状依据 | **已裁 2026-12-07（用户）**：采纳，作为 B0 契约的形状依据；跨席扩验 18/18 字节一致 | §1.5、§3.3 |
+| Q-10 | skill 是否内置判据、研究稿是否搬进 skill | **已并入 Q-4 2026-12-07（用户）**：判据放 `modeling-conventions/references`，研究稿不搬 | §3.4 |
+| Q-11 | `scope` 余 4 条（action 2 + trigger 2）怎么处置 | **已裁 2026-12-07（用户）**：2 处空 `scope` 直接删（零 diff）；2 处 `trigger.scope` 并入该席触发短语后删槽（卡面不变），均在 B2 内完成 | §4 B2、V-12b |
 
 一句话结论：本期先把「可判层」建起来——契约与词表先行、四个检查器落盘、五条内容债清零；再以 agent 试点、rule 复跑、换人复跑证明可复制；最后把判据、清单与失败码回写三份 skill。第四轮 MVP 用单席预演并扩到 18 席，**支持**「模型不传结构也能逐字复现」这一判断（§1.5，未计入验收）。
 
@@ -92,7 +92,7 @@
 | 上游 | 上游说法 | 本 PRD | 处理 |
 |---|---|---|---|
 | [core-rollout-design.md:3-4](../../research/20261206122747-json-schema-modeling-and-operators/core-rollout-design.md) | 「skill 本期不动工」「skill 只定义接口，不实现」 | B5 回写三份 skill、§3.4 判据内置 | **以 PRD 为准**：本期含 skill 回写；design 头部待同步（已记 §7） |
-| [core-rollout-design.md:19](../../research/20261206122747-json-schema-modeling-and-operators/core-rollout-design.md) | 六个失败码：`SLOT_UNREGISTERED` / `CONTENT_IN_CODE` / `RENDER_DRIFT` / `VALUE_NOT_IN_VOCAB` / `CONTRACT_MISSING` / `SOURCE_NOT_WHITELISTED` | §3.3 另有四个归属码 | **两套并存**：新四码管归属，旧六码管槽 / 契约 / 单源；合并或别名表待裁（已记 §7） |
+| [core-rollout-design.md:19](../../research/20261206122747-json-schema-modeling-and-operators/core-rollout-design.md) | 六个失败码：`SLOT_UNREGISTERED` / `CONTENT_IN_CODE` / `RENDER_DRIFT` / `VALUE_NOT_IN_VOCAB` / `CONTRACT_MISSING` / `SOURCE_NOT_WHITELISTED` | §3.3 另有四个归属码 | **两套并存**：新四码管归属，旧六码管槽 / 契约 / 单源；B1 建别名表（§7#5） |
 | [core-rollout-design.md:100](../../research/20261206122747-json-schema-modeling-and-operators/core-rollout-design.md) | AI 留痕**五类**（归位 / 拆原子与修饰 / 词裁决 / 契约与取舍 / 冷读） | §3.5 写「AI 只出现四处」 | **上游为准**：补「词裁决」，五类各留一条记录 |
 | [core-rollout-design.md:144](../../research/20261206122747-json-schema-modeling-and-operators/core-rollout-design.md) | 回修计数键 =（失败码, 席），全链上限 = 门数 × 2 | §3.5 只写「每门 2 轮」 | **合并口径**：每门 2 轮，全链上限 = 门数 × 2，超限 `escalated` |
 | [core-rollout-design.md:374-377](../../research/20261206122747-json-schema-modeling-and-operators/core-rollout-design.md) | 复制验证五级：A 试点 / B `respondent-dev` / C 新建席 / D rule / E skill | §5 只有 V-8（试点）、V-9（换人）、V-15（rule） | **A、B、D 本期验收**；**C、E 本期不验收**（明写不覆盖），差异记 §7 |
@@ -103,13 +103,14 @@
 
 **目标**
 
-1. **结果**：agent 18 席的「三原则验收表」全绿（判据见 §5；其中 `FORM_IMPL_IN_DATA`、`CONTENT_IN_CODE` 依赖 Q-2 的 B3b / B3，`CONTENT_NOT_ID` 依赖 Q-11 的 4 条处置定案）；rule 5 份模型过同一套脚本门（存量债留下一期，依赖 Q-1；V-13b 随 Q-1）；内容债 5 条清零（债 4 依赖 Q-2 的 B3）。
+1. **结果**：agent 18 席的「三原则验收表」全绿（判据见 §5；其中 `FORM_IMPL_IN_DATA`、`CONTENT_IN_CODE` 依赖 Q-2 的 B3b / B3，`CONTENT_NOT_ID` 依赖 Q-11 的 4 条处置，已在 B2 内定）；rule 5 张卡与 agent 同批改造并过同一套门（含框架句单源，见 B4 / V-20）；内容债 5 条清零（债 4 依赖 Q-2 的 B3）。
 2. **产出**：八类证据齐备并可打开——契约卡、词表与入账记录、四个检查器与 fixtures、agent 迁移 diff、rule 复跑报告、端到端报告、台账与指标基线、三份 skill 改动与运行手册。
 3. **能力**：换一个独立执行者（subagent），只给 skill 与脚本、不给本次记录，能独立完成一席改造并过四门（G1–G4b）。
 
 **非目标**
 
 - skill 正文的全面重构；假设：本期先沉淀判据、清单与失败码，正文改写留下一期。
+- **skill 建模不做**：不把 skill 接入模型 JSON、渲染与检查器（适配矩阵里仍「预留」）；本期只做正文与 references 回写（B5）。
 - 渲染引擎架构重写；假设：现有 `args` / `VALUE_CHECKS` 足够承载契约。
 - 产物文案重写；假设：零 diff 优先，只有 B3（内容债 4）、B3b（`doGap` 归一）、B3c（重复 `scope` 删除）三批改字节。
 - `keywords` 自动派生、LLM 自动改写；假设：本期全静态。
@@ -183,7 +184,7 @@
 
 **单源规则**：`conclusions.md` 是执行形态，研究稿 §1 是内容基线；两者不一致视为缺陷，须同步修正并标修订日期，不允许长期并存。`skill-refactor-design.md` 属施工图，同样并入 skill，不留在研究稿里当规范。
 
-### 3.5 流程与门的硬约束（会改实现或验收的六条）
+### 3.5 流程与门的硬约束（会改实现或验收的八条）
 
 定义与推导见 §3.1 的指针表；这里只留会约束实现与验收的部分：
 
@@ -193,18 +194,20 @@
 4. **防假绿**：L1 增量扫输出必带 `scan_scope` 与 `seats_scanned`；跨席查须覆盖「变更席 + 其同类」两个集合，否则 G4a 不得判绿。
 5. **AI 出现五处**（归位、拆原子与修饰、词裁决、契约语义与取舍、冷读），每处留 `ai-log.jsonl`；无留痕的 AI 结论不算数。
 6. **反例必须判红**：正反例取自外部样例池，不由写契约的同一 AI 生成；只跑通不算过。
+7. **检查分级跑，不挂热路径**：L0 保存 → 只跑变更文件的三器（`slots` / `contracts` / `attribution`，目标 <100ms）；L1 提交前 → 变更席三扫含 single-source 单席（<500ms）；L2 合并前 → 全量（<3s）；L3 发布 → 全量 + 门禁 + 负例对照（<10s）。负例对照仅在改检查器时跑；跨载体比对与跨席同义近似按月 / 离线跑。以上为**目标值**，首轮实测后回填。禁止把 `npm run check` 挂到保存或提交热路径。
+8. **开阻断看数据不看日历**：新器先 `--report` 只报不拦；**覆盖 ≥3 次真实改动且误报 = 0** 才开阻断。误报 > 0 先改判据或形式词表，改完重新计数。
 
 ## 4 落地顺序
 
 | 批次 | 内容 | 出口判据 | 回滚 |
 |---|---|---|---|
 | B0 | 契约卡 + 词表补词 + 入账流程（不动产物） | 契约卡 9 份齐（按槽：agent 4 + rule 5）、六栏无缺、新增词均有入账记录；`TRIGGER_ID_UNREGISTERED = 0`（14 个未登记 id 全部入册） | `git revert` 本批 |
-| B1 | 四个检查器 + 一正一反 fixtures + 负例对照；`check-skill-refs.mjs` 一并入库 | fixtures 正常数据全绿、注入四类违规各自报码；仓库真实数据以 `--report` 出存量，清零挂 B0（词表）/ B2（形状）/ B3（内容债 4）/ B3b（布局）/ B3c（重复 `scope`） | `git revert` 本批 |
-| B2 | 零 diff 迁移（**条件批次，依赖 Q-11 的 4 条定案**）：落点表、`manner.kind=criteria`、`notFor`、`joiner`/`lastJoiner` → `join` 枚举、`scope` 删槽（Q-8 已列 16 条：11 迁 `seat.dimension`、4 归位、1 条重复留 B3c）、三处展示字段标 `display`；`operators.ts:1083-1084` 的读取点与债 1/2/3/5 的模板字面量一并迁出，句序不变 | 重生成后产物零 diff；迁移清单逐项非空（V-12b）；`npm run check` exit 0 | `git revert` 本批 |
+| B1 | 四个检查器 + 一正一反 fixtures + 负例对照；`check-skill-refs.mjs` 一并入库 | fixtures 正常数据全绿、注入四类违规各自报码；仓库真实数据以 `--report` 出存量；**开阻断门槛 = 覆盖 ≥3 次真实改动且误报 0**（不是按日历等两周） | `git revert` 本批 |
+| B2 | 零 diff 迁移：落点表、`manner.kind=criteria`、`notFor`、`joiner`/`lastJoiner` → `join` 枚举、`triggers[].perspective` **改名**为 `seat.dimension`（同值，不并存）、`scope` 删槽（Q-8 已列 16 条：11 迁 `seat.dimension`、4 归位、1 条重复留 B3c；另 2 处空 `scope` 直删、2 处 `trigger.scope` 并入触发短语后删槽）、三处展示字段标 `display`；`operators.ts:1083-1084` 的读取点与债 1/2/3/5 的模板字面量一并迁出，句序不变 | 重生成后产物零 diff；迁移清单逐项非空（V-12b）；`npm run check` exit 0 | `git revert` 本批 |
 | B3 | 改字节批（**条件批次，依赖 Q-2**）：内容债 4 | 受控 diff 经 `gate-record.md` 签署 + 基线重签；债 4 字段级判据 V-17 过 | `git revert` + 恢复基线 |
 | B3b | 改字节批（**条件批次，依赖 Q-2**）：3 席 `doGap` 空格归一（布局归算子后少一个空格） | 受控 diff 经签署 + 基线重签；`doGap` 清零判据 V-18 过 | `git revert` + 恢复基线 |
 | B3c | 改字节批（**条件批次，依赖 Q-2**）：删 1 条与 `verb` 重复的 `scope`（`evidence-reader`：卡面「取证取证通读」→「取证通读」） | 受控 diff 经签署 + 基线重签；该席 `scope` 字段 0、卡面重复词 0 | `git revert` + 恢复基线 |
-| B4 | rule 复跑（**条件批次，依赖 Q-1**）：先生成其余 4 张卡，再跑同一套脚本 | 5 张卡产物齐、过门；`ScopeInvalid` 等既有码复用 | `git revert` 本批 |
+| B4 | rule 同批改造：先生成其余 4 张卡；框架句收成一处（`body.ts:31`/`:55` 义务句、`:37`/`:58` 定义句，各留 1 处）；再跑同一套脚本与检查器 | 5 张卡产物齐、过门；框架句各 ≤ 1 处（V-20） | `git revert` 本批 |
 | B5 | 三份 skill 回写 + 运行手册 | `scs check skills` 通过；换人复跑一席过四门 | `git revert` 本批 |
 
 顺序理由：先有尺子（B0–B1），再量东西（B2–B3），再证明尺子跨载体可用（B4），最后把尺子交给别人（B5）。
@@ -220,10 +223,10 @@
 | 1 | 槽契约（六栏 + 正反例） | B0 用 B0 出口判据；V-1、V-2 自 B1 起生效 | B0 |
 | 2 | 词表与入账（AI 只提议、人工批准） | V-14 | B0 |
 | 3 | 四个检查器（slots / contracts / single-source / attribution） | V-7（建器，B1 起）；V-3 自 B1 首跑、V-4 现役已绿、V-5 自 B3（依赖 Q-2）、V-6 自 B2 | B1 |
-| 4 | 归属四码检查（含 `scope` 删槽、`display` 标记） | V-13a、V-13b；`CONTENT_NOT_ID = 0` 依赖 Q-11 定案 | B1（建器）/ B2（`CONTENT_NOT_ID`、`DISPLAY_UNMARKED`）/ B3b（布局）/ B3c（重复 `scope`）/ B4（rule 侧，依赖 Q-1） |
+| 4 | 归属四码检查（含 `scope` 删槽、`display` 标记） | V-13a、V-13b | B1（建器）/ B2（`CONTENT_NOT_ID`、`DISPLAY_UNMARKED`）/ B3b（布局）/ B3c（重复 `scope`）/ B4（rule 侧） |
 | 5 | 字段形状与零 diff 迁移 | V-12a、V-12b | B2 |
 | 6 | 改字节批（内容债 4 / `doGap` / 重复 `scope`） | V-12c、V-17、V-18、V-19 | B3、B3b、B3c |
-| 7 | rule 复跑同一套脚本 | V-15 | B4 |
+| 7 | rule 同批改造（含框架句单源） | V-15、V-20 | B4 |
 | 8 | 三份 skill 回写（含 `conclusions.md` / `examples.md`） | V-9、V-11 | B5 |
 | 9 | skill 引用可解析（`conclusions.md` / `examples.md` 两个文件被 SKILL.md 引用） | V-16 | B5 |
 | 10 | 台账 / ai-log / 指标七项 / 端到端报告 | V-8、V-10 | 全程 |
@@ -244,18 +247,19 @@
 | V-8 | 端到端一张真卡 | 字节比对一致 + 扫描零违规 + 冷读八问 8/8（答题实例 id ≠ 判卷实例 id）；MVP 已在 `senior-sdet` 单席预演（§1.5），不计入验收 |
 | V-9 | 换人复跑 | 独立 subagent 只给 skill 与脚本，完成 `respondent-dev` 改造 → 四门（G1–G4b）全过；MVP 的复制 subagent（§1.5）只证明单槽可复制，不替代本项 |
 | V-10 | 指标可复算 | 按 [core-rollout-design.md §2 指标口径](../../research/20261206122747-json-schema-modeling-and-operators/core-rollout-design.md) 的七项命令取数 → 七项均有值 |
-| V-11 | skill 自检 | `scs check skills` → 通过；每个失败码在 skill 里能查到含义与修法（码表合并裁定后生效） |
+| V-11 | skill 自检 | `scs check skills` → 通过；每个失败码在 skill 里能查到含义与修法（B1 建别名表后生效） |
 | V-12a | B2 零 diff | B2 批 `git diff output/` 为空 |
-| V-12b | 迁移清单逐项落实 | 对 B2 各项跑 `node -e` 统计并比对期望：`manner.kind=criteria` 18 席、`notFor.items` ≥ 1 席、`join` 4 席、`seat.dimension` 11 席且这 11 席卡面视角词仍在、`display` 标记（`seatPrefix` 18 / `category` 18 / `landingLabel` 10）逐项相等、落点表字段按[研究稿 §6.1](../../research/20261206122747-json-schema-modeling-and-operators/index.md)的**债 1/2/3/5 四行**逐席核（债 4 归 B3，不在本批）；「方式/判据归位 4 条」须在 B2 清单里逐条列名（席 / 现值 / 落点字段），清单缺项即红；`scope` 余量按 Q-11 定案（防「什么都没迁也零 diff」） |
+| V-12b | 迁移清单逐项落实 | 对 B2 各项跑 `node -e` 统计并比对期望：`manner.kind=criteria` 18 席、`notFor.items` ≥ 1 席、`join` 4 席、`seat.dimension` 11 席且这 11 席卡面视角词仍在、`display` 标记（`seatPrefix` 18 / `category` 18 / `landingLabel` 10）逐项相等、`seat.dimension` 11 席且取值 ∈ `shared.perspectives`（自由文本 0）、落点表字段按[研究稿 §6.1](../../research/20261206122747-json-schema-modeling-and-operators/index.md)的**债 1/2/3/5 四行**逐席核（债 4 归 B3，不在本批）；「方式/判据归位 4 条」须在 B2 清单里逐条列名（席 / 现值 / 落点字段）；`scope` 字段 = 1 席（`evidence-reader`，B3c 清零）；清单缺项即红（防「什么都没迁也零 diff」） |
 | V-12c | B3 / B3b / B3c 可控 | 三批 diff 在 `docs/devworkflows/<任务>/gate-record.md` 有签署行，且基线已重签；缺签署行即红 |
 | V-13a | 归属违规为 0（agent） | `check-attribution --carrier agent` → `STRUCT_FIELD_IN_DATA` / `FORM_IMPL_IN_DATA` / `CONTENT_NOT_ID` / `DISPLAY_UNMARKED` 四码均为 0 |
-| V-13b | 归属违规为 0（rule） | `check-attribution --carrier rule` → 同上四码均为 0；自 B4 起生效，依赖 Q-1；若 Q-1 裁「agent 先行」，本项移入下期（§7#7） |
+| V-13b | 归属违规为 0（rule） | `check-attribution --carrier rule` → 同上四码均为 0；自 B4 起生效 |
 | V-14 | 词表入账不可绕过 | 每个新增词在 `vocab-approvals.jsonl` 有入账记录；`TRIGGER_ID_UNREGISTERED = 0`（14 个未登记 id 全部入册）；未入账的提议不得让 G1 变绿（G1 只能出 `pass_with_log` 并附新词清单）→ 缺失 0 |
 | V-15 | rule 复跑同一套门 | `check-slots --carrier rule`、`check-contracts --carrier rule`、`check-single-source --carrier rule` 三条均 exit 0；rule 侧同源判据按四段（触发 / 义务 / 定义 / 落点）与模型渲染入口逐字节相等，差异 0（rule 无 `description` 两处，不适用 `RENDER_DRIFT`）；5 张产物齐 |
 | V-16 | skill 引用可解析 | `modeling-conventions/references/` 下 `conclusions.md`、`examples.md` 两个文件存在，且该 SKILL.md 含指向二者的可解析相对链接；`node scripts/common/checks/check-skill-refs.mjs`（B1 入库）→ 断链 0 |
 | V-17 | 债 4 落地 | `check-single-source --carrier agent` 对该席 `CONTENT_IN_CODE = 0`；对应内容已登记为词表 id（`--report` 列出新增 id ≥ 1） |
 | V-18 | `doGap` 清零 | `Grep '"doGap"' data/docgen/models/agents/jsons` → 0 命中；对照「B3 完成后的基线 sha」跑 `git diff --word-diff <sha> -- output/agents` → 差异席 ⊆ 3 席 `doGap`，每席 1 处空格 |
 | V-19 | 重复 `scope` 删除 | `Grep '"scope"' data/docgen/models/agents/jsons/evidence-reader/index.json` → 0 命中；该席卡面不含「取证取证」；对照 B3b 完成后的基线 sha，差异仅此 1 席 1 处 |
+| V-20 | rule 框架句单源 | `Grep '义务（全部成立才合规；缺一件 = 不合格）' src/docgen/models/rules/render/` → ≤ 1 处（现 2 处：`body.ts:31`、`:55`；「定义（读判据前先看）」同为 2 处 `:37`、`:58`）；`git diff output/rules` 为空 |
 
 ## 6 风险与对策
 
@@ -273,26 +277,41 @@
 
 | 编号 | 结论 |
 |---|---|
-| Q-5 | 本期目标 = 三原则结果 + 产出证据可查 + skill 可复制 |
-| Q-6 | 判据以研究稿 §1 的 19 条定稿结论为准 |
+| Q-1 | 2026-12-07（用户）：agent 与 rule 同批改造；框架句三处重复并入 B4，「`scope` 对象化」撤销 |
+| Q-2 | 2026-12-07（用户）：接受三批改字节（B3 债 4 / B3b `doGap` / B3c 重复 `scope`）+ 重签基线 |
+| Q-3 | 2026-12-07（用户）：检查器落 `scripts/common/checks/`，先 `--report` 后阻断；按 §3.5 第 7 条 L0–L3 分级跑，不挂热路径 |
+| Q-4 | 2026-12-07（用户）：共用判据扩 `modeling-conventions`，不新建第四技能；判据与判例落 `references/`，研究稿不整份搬（原 Q-10 并入） |
+| Q-5 | 2026-12-06（用户）：本期目标 = 三原则结果 + 产出证据可查 + skill 可复制 |
+| Q-6 | 2026-12-06（用户）：判据以研究稿 §1 的 19 条定稿结论为准 |
+| Q-7 | 2026-12-07（用户）：skill 不新建一套，新增判据并入 `modeling-conventions` 与两份建模技能 |
+| Q-8 | 2026-12-06（研究稿结论）：删 `scope` 槽；16 条已定，余 4 条见 Q-11 |
+| Q-9 | 2026-12-07（用户）：采纳 MVP 字段形状（模型只传内容 + 语义枚举）作为 B0 契约依据 |
+| Q-10 | 2026-12-07（用户）：并入 Q-4——判据放 `modeling-conventions/references`，研究稿不搬 |
+| Q-11 | 2026-12-07（用户）：余 4 条—2 处空 `scope` 直删、2 处 `trigger.scope` 并入触发短语后删槽，均在 B2 完成 |
 
-**遗留待确认**
+**已定待执行（不需再裁）**
 
-1. **Q-1 范围**（用户）：agent 先行 + rule 复跑，还是 agent 与 rule 同批改造。
-2. **Q-2 改字节**（用户）：内容债 4（取证触发整句）+ 3 席 `doGap` 空格归一 + 1 席重复 `scope`（B3c），是否接受改字节并重签基线。
-3. **Q-3 检查器落点**（用户）：`scripts/common/checks/` 还是先临时目录。
-4. **Q-4 / Q-7 载体层**（用户）：扩 `modeling-conventions` 还是新建技能。
-5. **Q-9 字段形状**（用户）：第四轮 MVP 的形状是否作为 B0 契约依据；跨席扩验已完成 18/18，待裁的只剩「是否采纳」这一项。
-6. **跨席扩验**（已完成 2026-12-06，见 §1.5）：18 席字节一致。剩余迁移项 `joiner` / `lastJoiner` 4 席（B2，零 diff）与 `doGap` 3 席（B3b，改字节）。
-7. **rule 存量债**（下一期）：`scope` 对象化、框架句三处重复等，本期只验证脚本可复用（Q-1 裁定后生效）；若 Q-1 裁「agent 先行」，V-13b 一并移入下期。
-8. **Q-10 skill 内置判据**（用户）：是否按 §3.4 落 `conclusions.md` + `examples.md`，研究稿只留证据；这是 B5 的前置。
-9. **V-14…V-16 已补**（本 PRD）：词表入账、rule 复跑、skill 引用三条判据已写入 §5.2，功能映射同步更新。
-10. **两套失败码合并**（用户）：`core-rollout-design.md:19` 的六码与 §3.3 的四码并存，是否合并或建别名表待裁（§1.6）；未裁前 V-11 不判绿。
-11. **design 头部待同步**（本 PRD）：`core-rollout-design.md:3-4` 仍写「skill 本期不动工」，与 B5 相反，需改成指向 PRD（§1.6）。
-12. **基线脚本入库**（本 PRD）：§1.2 / §1.5 的取数依赖 `tmp/` 下 7 个未入库脚本（含 `check-skill-refs.mjs`），进 B1/B0 时须移入固定路径，否则事实基线不可复跑。
-13. **复制验证 C / E 级**（本 PRD）：`core-rollout-design.md:375-377` 的「新建席」与「skill 级接入」本期不验收，明写不覆盖；若要求覆盖，需回补判据。
-14. **`scope` 余量 4 条处置未定**（等 Q-11 裁定）：现役 20 条（action 18 + trigger 2）中，Q-8 只列 16 条（11 迁 `seat.dimension`、4 归位、1 删），余 4 条（action 2 + trigger 2）须在 B2 前定案，否则 V-13a 的 `CONTENT_NOT_ID = 0` 不可达。
-15. **B3c 的存在理由**（本 PRD）：`evidence-reader` 的 `scope: "取证"` 与 `verb: "取证通读"` 重复，卡面现为「取证取证通读」；删除即改字节，故单列一批。
+| # | 事项 | 批次 / 判据 | 谁做 |
+|---|---|---|---|
+| 1 | 剩余迁移项：`joiner` / `lastJoiner` 4 席（零 diff）、`doGap` 3 席（改字节） | B2 / B3b / V-12b | 本 PRD 执行方 |
+| 2 | 失败码别名表（新四码 ↔ 旧六码） | B1 | 本 PRD 执行方 |
+| 3 | 7 个基线脚本入库（含 `check-skill-refs.mjs`） | B0 / B1 | 本 PRD 执行方 |
+| 4 | 4 条「方式/判据」落点清单 | B2 开工前产出，V-12b 核 | 本 PRD 执行方 |
+| 5 | 14 个未登记 trigger id 的账（补词 or 删引用） | B0 / V-14 | 本 PRD 执行方 |
+| 6 | rule 4 张新卡生成后，现有 1 张是否漂字节 | B4 / V-15、V-20 | 本 PRD 执行方 |
+
+**记录（已收口，供追溯）**
+
+| # | 事项 | 结论 |
+|---|---|---|
+| 1 | rule 存量债的处置 | 「`scope` 对象化」撤销；「框架句三处重复」并入 B4（V-20） |
+| 2 | Q-10 并入 Q-4 | 判据与判例落 `modeling-conventions/references`，研究稿不搬 |
+| 3 | V-14…V-16 | 词表入账、rule 复跑、skill 引用三条判据已写入 §5.2 |
+| 4 | design 头部 | 已改为「skill 建模不实现；正文回写见 PRD §3.4 / B5」 |
+| 5 | 复制验证 C / E 级 | 本期不验收，明写不覆盖 |
+| 6 | B3c 的存在理由 | `evidence-reader` 的 `scope` 与 `verb` 重复，删即改字节 |
+
+本节无待用户裁定项；待裁项见 §0（当前 0 条）。
 
 ## 附录 A 预先设计的 demo 代码与模板（参考）
 
