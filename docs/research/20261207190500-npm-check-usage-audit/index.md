@@ -144,6 +144,8 @@
 
 **不可合并清单**：跨窗（中间必须出证据）；把首跑当证据；N=3 的 flake 类；`data/` `output/` `package.json` `tsconfig*` `scripts/check-all.mjs` 与新增 checker 所在的窗。
 
+> **实测修正（参数代入实验 P3）**：「新增 checker → 单窗 L4」**只有一半被机制兜底**。`check-impact` 升 L4 的触发源是「src/scripts 改了却没有测试依赖」（`check-impact.mjs:171-172`），不是「路径是 checker」。**若新增的 checker 自带测试，可能走 L3**，须人工指定 L4。依据：`docs/reports/20261207190500-npm-check-usage-audit/index.md` §8。
+
 **收益（按附录 A 逐行算）**：18 行里 5–6 次为窗内无效运行（`#0` 基线、`#2`/`#7` 首跑、`#9` 同窗第 3 次、`#18` 终局 3 跑中的 2 次），合并后 16 → 10–11 次，**省 373–448s（31%–38%）**。
 
 ### 4.5.1 通用性与演进（第二版，四方评议修订）
