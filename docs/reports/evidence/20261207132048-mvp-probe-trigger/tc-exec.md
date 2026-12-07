@@ -70,6 +70,9 @@
 | TC-066 | 负例 | T3 | 过 | 同上 → `TC-066 PASS 实际最小件外件数=1（probe 2 - 最小件 2 + variant 1），块3 记 1` | 2026-12-07 | 1 < 3，未判停 |
 | TC-067 | 边界 | T3 | 过 | 同上 → `TC-067 PASS 带退出码判过=true 只写「0 条」判红=true` | 2026-12-07 | 0 命中须「空输出 + 退出码 N」 |
 | TC-068 | 边界 | T3 | 过 | 同上 → `TC-068 PASS task-id=20261207132048-mvp-probe-trigger 无「或」=true；落点两处逐字存在=true` | 2026-12-07 | 辅助件 1（<3 不停）；task-id 无二义 |
+| TC-069 | 正例 | T4 | 过 | `rg -c '^\| [0-9]+ \|.*\| 正例 \| 命中 \|' docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md` → `20`；`…\| 反例 \| 命中 \|` → 无输出（0 行，退出码 1）；`…\| 反例 \| 未命中 \|` → `10` | 2026-12-07 | 召回 20/20 ≥16、误报 0 ≤1；阈值闭区间（恰好 16 / 恰好 1 也判过） |
+| TC-070 | 负例 | T4 | 过 | 夹具 `tmp/tc-fixture/TC-070/table.md` → 同式计 `正例 命中` = `15` → 判红成立（<16） | 2026-12-07 | 真件 20/20 不受影响 |
+| TC-071 | 负例 | T4 | 过 | 夹具 `tmp/tc-fixture/TC-071/table.md` → `反例 命中` = `2` → 判红成立（>1）；真件反例按桶计：改错字 3 / 补链接 3 / 聊天讨论 2 / 找回出处 2，四桶各 ≥1 | 2026-12-07 | 缺桶会判「判别力不足」，本件不缺 |
 | TC-072 | 负例 | T1 | 过 | `node tmp/tc-t1-check.mjs` → `real: pos=20 neg=10 uniqPos=20 hasTable=true filled=0 taggers=[senior-sdet] reasons=30/30 sources=30/30`；夹具 `TC-072/conclusion-only: pos=0 neg=0 uniqPos=0 hasTable=false`（只交结论、无表 → 判红成立）；落点检查 `real under tmp false` / `real under specs false`；表体 `docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md` | 2026-12-07 | 30 条原文 + 打标人 + 理由齐；唯一落点 `docs/reports/`，未放 `tmp/` 或 `specs/` |
 | TC-073 | 边界 | T1 | 过 | 同上命令 → `TC-073/s0-sample-dup: pos=20 neg=10 uniqPos=18 hasTable=true`（去重后 18 → 判红成立）；真表 `real: … uniqPos=20` | 2026-12-07 | 去重键取原句列并规范化空白；20 条互不重复 |
 | TC-074 | 边界 | T1 | 过 | 同上命令 → `TC-074/s0-sample-author: … taggers=[主 agent]`（打标人 = 技能作者 → 判红成立）；真表 `real: … taggers=[senior-sdet]` | 2026-12-07 | 技能作者 = 主 agent（本执行方），打标人 = `senior-sdet`，两者不同 → 过；C-8 无例外 |
