@@ -5,7 +5,7 @@
     {
       "id": "mvp-probe-trigger",
       "title": "预演技能落地 + testcase 覆盖机制（S 表 / plan 认领 / 交付记录）",
-      "status": "进行中",
+      "status": "已完成",
       "plan": "docs/superpowers/plans/2026-12-07-mvp-probe-trigger.md",
       "prd": "docs/prd/20261207132048-mvp-probe-trigger/index.md",
       "spec": "docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md",
