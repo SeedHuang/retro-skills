@@ -15,7 +15,7 @@
 
 - 每批一个 commit；T0 登记笔先于 `$base`（只动 `current.json` + 建 `gate-record.md`），后续 diff 判据以 `$base = git rev-parse HEAD` 为基。
 - `src/` 与 `scripts/` **只许 T6 / T9 白名单三文件**（`check-plan.mjs`、`check-gate-record.mjs`、`dev-workflow-files.test.ts`）**+ 变更陪改件**（改 checker 判定契约时，其自带测试夹具可同批改，但只许动夹具结构 / 表头字面，不得改断言期望——spec G-5 / P0-13），其余不动；`output/rules`、`data/docgen/models/rules`、`data/docgen/models` 一律 0 行 diff（与 spec G-5 同集）。
-- 验证分级：纯文档 `npm run doc:name` + `scs doc tree`；技能/脚本 `npm run check:quick`；**每批出口与每次提交前一律 `npm run check`，末行 `check 全部通过`**。
+- 验证分级（映射源 = `docs/research/20261207190500-npm-check-usage-audit/index.md` §4.2，不另写）：改 `skills/**` `docs/**` 走 L3（`check:impact`）；改 `src/**` `scripts/**` 批内走 L2（`check:quick`）、交付前 L4；改 `data/**` `output/**` `package.json` `tsconfig*` 直接 L4；**每批出口跑一次 L4；提交前仅当该批动过 `src/` `scripts/` `data/` 时再跑 L4**，末行须 `check 全部通过`。
 - `tmp/mvp/` 冻结不动（11 个文件）；新预演产物只进 `tmp/probe/<task-id>/`；夹具落 `tmp/tc-fixture/<TC 号>/`。
 - S1 三批（T2/T3/T4）；G-7 ② 只比 `s0-sample.md` 与 `SKILL.md` 两笔的先后——**T2 的提交必须早于 T4 的提交**。
 - 角色：执行者（主 agent）/ 采集方（senior-sdet）/ 核算人（reviewer-actuary）/ 判定人（reviewer-reader）/ 复核人（reviewer-audit）/ 三席（qa、product、interaction）。打标人 = senior-sdet，与采集方同席；S0 与 S1 不同批、不同时点，不构成自证（本行显式声明，勿再视为违规）。
