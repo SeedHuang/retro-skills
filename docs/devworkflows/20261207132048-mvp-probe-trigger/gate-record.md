@@ -5,7 +5,7 @@
 > spec = `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md`（第 5 版）
 > testcase = `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design-testcase.md`（74 条）
 > PRD = `docs/prd/20261207132048-mvp-probe-trigger/index.md`
-> 状态：T0 建账、① 行已落；T1（S0 样本表）已交，V-11 四项自查过（复核人 N=3 留 T10，见 §2 偏差 #5）。
+> 状态：T0 建账、① 行已落；T1（S0 样本表）已交，V-11 四项自查过；T2（S1-a 技能目录与三处登记）已交，V-3 / V-4a/b/c / V-8 / G-1～G-4 过（复核人 N=3 留 T10，见 §2 偏差 #5 / #6）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -33,6 +33,14 @@
 | 登记笔 | `3cb1a1bb`（`chore(plan): register mvp-probe-trigger`） |
 | `$base` | `3cb1a1bb`（= 登记笔；后续实现 diff 与 G-5 均以此为基） |
 
+## 0.2 S1 基线（T2 开工前，2026-12-07）
+
+| 项 | 值 |
+|---|---|
+| S1 起点 sha | `4944fc5b`（T1 提交 `docs(s0): add trigger replay sample`） |
+| 取 sha 命令 | `git rev-parse HEAD`（T2 开工前实跑，结果即上一行） |
+| 用途 | G-5 的 `git diff <S1 起点 sha> -- output/rules data/docgen/models/rules data/docgen/models` 与 `src` / `scripts` 白名单比对 |
+
 ## 1 出口签字表
 
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
@@ -48,3 +56,4 @@
 | 3 | T0 在本仓为两笔提交（登记笔 + 回填笔） | §0「子批」要写死 `base..tip`，而登记笔 SHA 无法在同笔内自指；按 `docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md:85`（原文含「代码笔 + 台账笔分两次提交」）先例处置：`3cb1a1bb` 建账，本笔回填 §0 与 `$base`。`子批` 取 `3cb1a1bb..3cb1a1bb`（本批无产物改动，与「映射行数 0」一致）；回填笔本身在批次区间外，与先例同 |
 | 4 | 新增 `semantic-map.json` 批次条目 `T0-mvp-probe` | `check-gate-record.mjs` 要求新增任务目录的 §0 批次号须在 `data/docgen/registry/semantic-map.json` 的 `batches` 中，且 `base` / `tip` 与子批两端相等；plan T0 的 Files 列未含该文件，故在此留痕。映射行 0，`semantic-map.mjs --check` 仍 `rows 21/21` |
 | 5 | T1 的 V-11 只做执行者自查，未派 `reviewer-audit` 三次复核（自查四项：正例 20 / 反例 10 / 去重 20 / `系统判定` 全空） | 交接词 2026-12-07 明示「不做评审会、不派评审子代理」，故 V-11 四项按执行者自查记录（`docs/reports/evidence/20261207132048-mvp-probe-trigger/tc-exec.md` 偏差 #1）；`reviewer-audit` 的 N=3 三次复核留 T10 终验补记，不静默略过 |
+| 6 | T2 的 V-3 / V-4a/b/c / V-8 / G-1～G-4 同样只做执行者自查（V-4a 首行 `0 findings`、V-3 `87 yes tail`、V-4b `110`、V-8 `true probing-with-mvp`、G-1 `probing-with-mvp 0`、G-2 `1`、G-3 命中 `docs/guide/skills/README.md:222`） | 同交接词（不派评审子代理）；命令 + 输出首行逐条留痕于 `tc-exec.md` 的 TC-027～TC-034 行，N=3 三次复核留 T10 终验补记 |
