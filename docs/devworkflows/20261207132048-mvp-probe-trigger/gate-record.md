@@ -47,6 +47,7 @@
 |---|---|---|---|---|---|
 | ① | PRD 已定稿：Q-1…Q-10 全裁、待裁 0；§5.1 六条功能各有 V 编号验收项；附录 B 两处事实纠错已追认 | `docs/prd/20261207132048-mvp-probe-trigger/index.md:313` 原文 `**待裁：无**——Q-1…Q-10 全部已裁，可进入 S0。`；追认见 `:321` | 产品经理（主 agent 代拟） | 用户 | 过（PRD 定稿，议会 #1 已通过） |
 | ② | 本任务不设议会 #2：spec + testcase 已由两席（`senior-sdet` / `reviewer-audit`）7 轮评审收敛到 P0/P1=0，以此为 ② 出口 | `docs/superpowers/plans/2026-12-07-mvp-probe-trigger.md:3` 原文含 `本任务不设议会 #2`；口径见 spec §3.4 | 主 agent | 审计 | 过（7 轮已收敛，P0/P1=0） |
+| ②@T8 | spec §2.1 改指门 1（判据五条回写为通用口径、30 行 S 表保留）后按 4b 重跑 spec 增量审计，未新开议会 | `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md:36` 原文含「定义源 = designing-testcase-first/SKILL.md 的「门 1 判据（五条）」」；审计结论 P0= 0 / P1= 0（无悬空引用 / 判定对象未丢 / 无自相矛盾） | 主 agent | 审计 | 过（增量审计可放行） |
 | ②→③ | 功能点全覆盖（本 PRD 无 F 功能点 → 记不适用，改判 TC 认领闭合）/ 依赖无环 / 用例映射，且附录 A 第二列 = `验收命令` | `node scripts/dev-workflow/checks/check-plan.mjs map` 首行 `map: missing 0 dangling 0（cases 74 / mapped 74） => ok`；`deps` 首行 `deps: cycle 0 dangling 0（nodes 11 / edges 0） => ok`；`coverage` exit 2（未找到 F→S 覆盖表） | 主 agent | 审计 | 过（映射 0 缺、依赖无环；coverage 不适用） |
 
 ## 2 偏差与口径（不得静默改）
