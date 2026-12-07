@@ -50,7 +50,7 @@
 | ②@T8 | spec §2.1 改指门 1（判据五条回写为通用口径、30 行 S 表保留）后按 4b 重跑 spec 增量审计，未新开议会 | `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md:36` 原文含「定义源 = designing-testcase-first/SKILL.md 的「门 1 判据（五条）」」；审计结论 P0= 0 / P1= 0（无悬空引用 / 判定对象未丢 / 无自相矛盾） | 主 agent | 审计 | 过（增量审计可放行） |
 | ②→③ | 功能点全覆盖（本 PRD 无 F 功能点 → 记不适用，改判 TC 认领闭合）/ 依赖无环 / 用例映射，且附录 A 第二列 = `验收命令` | `node scripts/dev-workflow/checks/check-plan.mjs map` 首行 `map: missing 0 dangling 0（cases 74 / mapped 74） => ok`；`deps` 首行 `deps: cycle 0 dangling 0（nodes 11 / edges 0） => ok`；`coverage` exit 2（未找到 F→S 覆盖表） | 主 agent | 审计 | 过（映射 0 缺、依赖无环；coverage 不适用） |
 | ④ | 用例质量定性：74 条逐条有判定与证据锚，分布 正 15 / 负 43 / 边 16，三门差集 0；V-10 按 P0-12 重裁后三项全过，S1 具备放行条件 | `docs/reports/evidence/20261207132048-mvp-probe-trigger/gate3.md:80` 原文 `判定分布 过 74 / 红 0 / na 0` | 主 agent | senior-sdet | 有条件通过（证据可核；余 G-5 1 行越界与 N=3 遗留） |
-| ⑤ | 交付签字（签字人 = 用户）：V-10 三项全过、S1 具备放行条件；余两项（G-5 的 1 行越界、V-1～V-11 缺 N=3 复核）由用户接受并留痕 | `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md:340` 原文含 `P0-12`（重裁条件集与 V-10） | 主 agent | 用户 | 过（有条件：G-5 1 行越界、N=3 遗留） |
+| ⑤ | 交付签字（签字人 = 用户）：V-10 三项全过；N=3 已按 P0-14 补齐；G-5 按 P0-13 合规 | `docs/reports/evidence/20261207132048-mvp-probe-trigger/n3-runs.md:38` 原文含 `可采信`；`docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md:344` 原文含 `P0-14` | 主 agent | 用户 | 过（无附加条件） |
 
 ## 2 偏差与口径（不得静默改）
 
@@ -67,5 +67,6 @@
 | 10 | V-10 ② 改判据：删除变体对象扩到 `description` 触发句后仍 0 翻转，最终记 `na` + 理由 | 按 P0-9 的三轮实测（重写前 / 重写后 / 删 `description` 触发句后）均 0/3；第三轮三席理由均为「副本无此规则」并指出语料自证短语 → 命中 spec V-10 的豁免条款，记 `na`（必要性未证），不记绿。用户 2026-12-07 裁定「记 na + 理由，有条件放行」，spec 修订记录 P0-8 / P0-9 为凭 |
 | 9 | T9（P4，plan 标注「可选」）本批不做 | 理由：T9 的两条新断言会改测试用例基线（`data/test-discovery.json` 的 `cases`）并再碰 `src/` 与 `scripts/`，而 T6 已因判据变更越界 1 行（见 #8）；同一任务再扩越界面会让 G-5 的「只许白名单三文件」失去可核性。故 T9 拆到独立批次，判据与脚本记录留待该批；本批交付不依赖 T9（T10 终验不要求 P4） |
 | 12 | 按需求本意重裁自举实例：P0-12 作废 P0-10 / P0-11 与 `na` 豁免 | 条件集收敛为 C1（判定一致，含反证列）+ C2（资源边界）；删除变体归五查「必要」、对象是条件行；V-10 改判三项（9 行全对 / 否证句未翻转 / 必要与反证分子各 2），复核人 N=3 三次一致全过；结论件块 5 判定 = 可达。偏差 #7 / #10 / #11 保留为历史，现行结论以本条为准 |
+| 14 | G-5 越界改为合规、N=3 缺项已补齐 | G-5：spec P0-13 把白名单扩为「三文件 + 变更陪改件（只许夹具结构 / 表头）」，T6 的 `check-plan.test.mjs` 由此合规，越界记录（#8）保留为历史。N=3：spec P0-14 拆复核人两方——`reviewer-audit` 核人工判据，命令类由独立复核代理跑三次并抽验复跑；记录见 `docs/reports/evidence/20261207132048-mvp-probe-trigger/n3-runs.md`（15 项逐字一致、G-4 `check 全部通过`、抽验 V-4a / V-5 吻合、结论「可采信」）。偏差 #5 / #6 的「留 T10 补记」至此完成 |
 | 13 | 重裁同步改了 testcase 与 plan 的自举实例段 | testcase 第 137 行的注记由「三条条件 C1 / C3 / C3′」改为「两条条件 C1 / C2」；plan T3 Step 3 同步改写。testcase 属冻结件（`tc-freeze.txt` 首行记 sha256），改动后按 T7 生成脚本重算哈希并核对差 0（`Compare-Object` → 0）；74 条用例 ID 未变（`rg -c '^TC-[0-9]{3}'` → 74） |
 | 11 | 偏差 #7 的结论「V-10 ② 不成立 / S1 不放行」已被 #10 与用户裁定取代 | 现行结论：V-10 ② 记 `na`（豁免条款）+ S1 有条件放行；#7 保留为历史记录，不改原行。放行不改变四态（仍为未实现）与 C3 的未成立，二者分列（**本行结论已被 #12 取代**） |
