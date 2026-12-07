@@ -5,7 +5,7 @@
 > spec = `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md`（第 5 版）
 > testcase = `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design-testcase.md`（74 条）
 > PRD = `docs/prd/20261207132048-mvp-probe-trigger/index.md`
-> 状态：T0 建账；① 行已落；T0b 待送审。
+> 状态：T0 建账、① 行已落；T1（S0 样本表）已交，V-11 四项自查过（复核人 N=3 留 T10，见 §2 偏差 #5）。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -47,3 +47,4 @@
 | 2 | T0 只建账，不动 `current.json` | plan T0 Step 1：条目已在且字段齐（`id` / `title` / `status=进行中` / `plan` / `prd` / `spec` / `testcase`），不重复追加；故 T0 登记笔只含本文件 |
 | 3 | T0 在本仓为两笔提交（登记笔 + 回填笔） | §0「子批」要写死 `base..tip`，而登记笔 SHA 无法在同笔内自指；按 `docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md:85`（原文含「代码笔 + 台账笔分两次提交」）先例处置：`3cb1a1bb` 建账，本笔回填 §0 与 `$base`。`子批` 取 `3cb1a1bb..3cb1a1bb`（本批无产物改动，与「映射行数 0」一致）；回填笔本身在批次区间外，与先例同 |
 | 4 | 新增 `semantic-map.json` 批次条目 `T0-mvp-probe` | `check-gate-record.mjs` 要求新增任务目录的 §0 批次号须在 `data/docgen/registry/semantic-map.json` 的 `batches` 中，且 `base` / `tip` 与子批两端相等；plan T0 的 Files 列未含该文件，故在此留痕。映射行 0，`semantic-map.mjs --check` 仍 `rows 21/21` |
+| 5 | T1 的 V-11 只做执行者自查，未派 `reviewer-audit` 三次复核（自查四项：正例 20 / 反例 10 / 去重 20 / `系统判定` 全空） | 交接词 2026-12-07 明示「不做评审会、不派评审子代理」，故 V-11 四项按执行者自查记录（`docs/reports/evidence/20261207132048-mvp-probe-trigger/tc-exec.md` 偏差 #1）；`reviewer-audit` 的 N=3 三次复核留 T10 终验补记，不静默略过 |

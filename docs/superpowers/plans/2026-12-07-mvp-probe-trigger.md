@@ -1,6 +1,6 @@
 # 预演技能（probing-with-mvp）落地 + testcase 覆盖机制：实施计划
 
-> **For agentic workers:** 按 T0 → T10 顺序执行；**T0b（议会 #2）必须先于 T1**；T6–T9 与 T1–T5 可并行但不得先于 T5 合并。每批一个 commit，不 push。
+> **For agentic workers:** 按 T0 → T10 顺序执行；T6–T9 与 T1–T5 可并行但不得先于 T5 合并。每批一个 commit，不 push。**本任务不设议会 #2**：spec + testcase 已由两席（`senior-sdet` / `reviewer-audit`）7 轮评审收敛到 P0/P1=0，② 段出口以此为据；`gate-record` ② 行按此记，不新开评审会。
 > **Goal:** ①落地 `probing-with-mvp` 技能并通过 S0/S1/S2 三批放行；②把「testcase 全覆盖」做成可核机制（设计门 / plan 门 / 交付门）。
 > **Architecture:** 技能 = 纯文档 + 三处登记；覆盖机制 = S 条款表（TC→条款→落点）+ plan 附录 A（TC→Task→验收命令）+ 交付门逐条记录，执行结果统一落 `tc-exec.md`。
 > **Tech Stack:** Markdown 技能资产；Node 脚本门（扩现有三个 checker，不新建脚本）；`scs` 文档命令。
@@ -33,16 +33,6 @@
 
 **Run:** `node scripts/dev-workflow/checks/check-current-plans.mjs` → `fail 0`；`node scripts/dev-workflow/checks/check-gate-record.mjs` → 不报 R3（①②在位）。
 **Expected:** `current.json` 无重复条目；gate-record ① 行有结论。
-
-## T0b 议会 #2（先于施工）
-
-**Files:** `.session/reviews/2026-12-07-mvp-probe-trigger/`（新）
-
-- [ ] Step 1 送审：spec + testcase 作为**一件**交付物（开卷两件 + 判据 6 的对表记录 + 本 plan 的附录 A）。
-- [ ] Step 2 结论落 `.session/reviews/`，摘要写 gate-record ② 行；P0/P1 打回则先改 spec/testcase 再重送，**不得带病进入 T1**。
-
-**Run:** gate-record ② 行含「议会 #2 + 轮次 + 结论」；`.session/reviews/2026-12-07-mvp-probe-trigger/` 下有评审文件。
-**Expected:** 议会通过（或列明打回项并已闭环）。
 
 ## T1 S0 —— 样本表（判据 V-11）
 
@@ -117,7 +107,7 @@
 
 **Files:** `skills/designing-testcase-first/SKILL.md`、`skills/designing-testcase-first/references/tiers.md`、`skills/dev-workflow/references/stage-2b-plan-gate.md`、`skills/dev-workflow/references/gate-record-template.md`、`scripts/dev-workflow/checks/check-plan.mjs`（白名单）
 
-- [ ] Step 1 把 spec §2.1 的五条（含逐条列举、单行 ≤3）回写进门 1，成为通用口径；小标题按字面写「判据（五条…」（T8 的 `rg` 靠这个字面命中）。本批只改技能文件，不动 spec；spec 的改动在 T8 Step 4，重审与重开议会在那里。
+- [ ] Step 1 把 spec §2.1 的五条（含逐条列举、单行 ≤3）回写进门 1，成为通用口径；小标题按字面写「判据（五条…」（T8 的 `rg` 靠这个字面命中）。本批只改技能文件，不动 spec；spec 的改动在 T8 Step 4，重审在那里。
 - [ ] Step 2 `tiers.md` 的 plan 必备项加两列 `对应 TC` / `验收命令`；放行判据加「TC 全集 − plan 认领 = ∅」。
 - [ ] Step 3 `stage-2b-plan-gate.md` 的 ② 行补「附录 A 第二列即验收命令」。
 - [ ] Step 4 `check-plan.mjs` 的 map 加一条：附录 A **表头第二列字面等于 `验收命令`**，缺列 → 红；同批改 `gate-record-template.md` 的判据映射表（脚本与模板同源）。
@@ -147,10 +137,10 @@
 - [ ] Step 2 门 2：附录 A 74 行 vs Task 认领，差集 0 的记录。
 - [ ] Step 3 门 3：**只抄 `tc-exec.md`**，不新写结论；`na` 须同句带理由且理由不得是「本次没做」。
 - [ ] Step 4 门 1 回写证据：**§2.1 的五条判据段落**改为指针，**30 行 S 表原样保留**（它是门 1 的判定对象）；`rg -c '判据（五条' skills/designing-testcase-first/SKILL.md` ≥1；S 表 30 行 / TC 74 条与门 1 口径一致。
-- [ ] Step 4b 本步改了 spec（判据级）→ 重跑 spec 审计（P0/P1=0）**并重开议会 #2**；轮次与结论按模板「增量追加新行、不改原行结论」写进 gate-record ② 段（不覆盖 T0b 那一行）；未重审不得进 Step 5。
+- [ ] Step 4b 本步改了 spec（判据级）→ 重跑 spec 审计（P0/P1=0）；轮次与结论按模板「增量追加新行、不改原行结论」写进 gate-record ② 段；未重审不得进 Step 5。
 - [ ] Step 5 记账 + 提交 `docs(evidence): three-gate records`。
 
-**Run:** 三份记录首行都含 `差集 0`；`rg -n '\| na \|' gate3.md` 每一行同句含「理由：」；`rg -c '^\| TC-' gate1.md` → `74`；`rg -c '^\| S-\d+ \|' docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md` → `30`；`rg -c '判据（五条' skills/designing-testcase-first/SKILL.md` → ≥1；gate-record ② 行含 T8 的重开议会轮次。
+**Run:** 三份记录首行都含 `差集 0`；`rg -n '\| na \|' gate3.md` 每一行同句含「理由：」；`rg -c '^\| TC-' gate1.md` → `74`；`rg -c '^\| S-\d+ \|' docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md` → `30`；`rg -c '判据（五条' skills/designing-testcase-first/SKILL.md` → ≥1；gate-record ② 段追加了 T8 的重审结论行。
 **Expected:** 三门差集全 0；门 1 回写可核。
 
 ## T9 机制 P4（可选）—— 扩现有 checker
