@@ -29,6 +29,7 @@
 | R7 | 引用长文结论必须带 `path:line` 且能追到 `evidence` 产出 |
 | R8 | 改判后 `node scripts/dev-workflow/checks/scope-sweep.mjs --check` 必须 exit 0 |
 | R9 | `skills/**/references/*.md` 不得出现真实六列签字行；本模板与 `[[...]]` 行豁免 |
+| R10 | plan 附录 A 表头第二列须字面等于 `验收命令`（缺列 → 计划门红）；判据实现在 `check-plan.mjs map`，与本节模板同源；`②→③` 行的证据贴 `check-plan map` stdout 首行 |
 
 ## 出口签字表
 

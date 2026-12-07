@@ -46,6 +46,8 @@
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
 |---|---|---|---|---|---|
 | ① | PRD 已定稿：Q-1…Q-10 全裁、待裁 0；§5.1 六条功能各有 V 编号验收项；附录 B 两处事实纠错已追认 | `docs/prd/20261207132048-mvp-probe-trigger/index.md:313` 原文 `**待裁：无**——Q-1…Q-10 全部已裁，可进入 S0。`；追认见 `:321` | 产品经理（主 agent 代拟） | 用户 | 过（PRD 定稿，议会 #1 已通过） |
+| ② | 本任务不设议会 #2：spec + testcase 已由两席（`senior-sdet` / `reviewer-audit`）7 轮评审收敛到 P0/P1=0，以此为 ② 出口 | `docs/superpowers/plans/2026-12-07-mvp-probe-trigger.md:3` 原文含 `本任务不设议会 #2`；口径见 spec §3.4 | 主 agent | 审计 | 过（7 轮已收敛，P0/P1=0） |
+| ②→③ | 功能点全覆盖（本 PRD 无 F 功能点 → 记不适用，改判 TC 认领闭合）/ 依赖无环 / 用例映射，且附录 A 第二列 = `验收命令` | `node scripts/dev-workflow/checks/check-plan.mjs map` 首行 `map: missing 0 dangling 0（cases 74 / mapped 74） => ok`；`deps` 首行 `deps: cycle 0 dangling 0（nodes 11 / edges 0） => ok`；`coverage` exit 2（未找到 F→S 覆盖表） | 主 agent | 审计 | 过（映射 0 缺、依赖无环；coverage 不适用） |
 
 ## 2 偏差与口径（不得静默改）
 
@@ -58,3 +60,4 @@
 | 5 | T1 的 V-11 只做执行者自查，未派 `reviewer-audit` 三次复核（自查四项：正例 20 / 反例 10 / 去重 20 / `系统判定` 全空） | 交接词 2026-12-07 明示「不做评审会、不派评审子代理」，故 V-11 四项按执行者自查记录（`docs/reports/evidence/20261207132048-mvp-probe-trigger/tc-exec.md` 偏差 #1）；`reviewer-audit` 的 N=3 三次复核留 T10 终验补记，不静默略过 |
 | 6 | T2 的 V-3 / V-4a/b/c / V-8 / G-1～G-4 同样只做执行者自查（V-4a 首行 `0 findings`、V-3 `87 yes tail`、V-4b `110`、V-8 `true probing-with-mvp`、G-1 `probing-with-mvp 0`、G-2 `1`、G-3 命中 `docs/guide/skills/README.md:222`） | 同交接词（不派评审子代理）；命令 + 输出首行逐条留痕于 `tc-exec.md` 的 TC-027～TC-034 行，N=3 三次复核留 T10 终验补记 |
 | 7 | T3 自举实例 C3 两轮均 0 翻转 → V-10 ② 不成立，S1 本批**不放行** | 第一轮 12 条判定全对、变体 0/3；按 spec「0 翻转 = 三问冗余，删掉并重写」重写触发层（`SKILL.md` v2：承诺点四者与承诺点外动作只留首屏一秒自检，正文改指针），第二轮仍 0/3。复核人（`reviewer-audit`）N=3 三次一致：V-6 甲 / V-7 / V-9 过，V-10 不成立（② 六行删除变体全「相同」）。判定人落四态 = 未实现 + 票据（`docs/reports/20261207132048-mvp-probe-trigger/index.md` 块 6）。技能成果（T2 + 触发层重写）与 S1 放行分开记：写的部分已交付，放行条件缺 V-10 ② |
+| 8 | T6 改了 `scripts/dev-workflow/checks/check-plan.test.mjs`，超出 G-5 白名单三文件 | `check-plan.mjs map` 新增「附录 A 表头第二列须为 `验收命令`」，测试夹具的表头须同批改（把第二列从「类型」改成「验收命令」，共 3 处），否则 `npm run check` 必红（P78/P79 两条直接失败，已实跑复现）。改动仅表头字面，断言与用例条数未变；G-5 记 1 行越界，理由即本条 |

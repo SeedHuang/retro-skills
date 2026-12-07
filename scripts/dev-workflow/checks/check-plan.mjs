@@ -348,15 +348,20 @@ function runMap(args, cwd) {
   const idRe = /^([A-Z][\w-]*?\d{2})$/
   const idTable = appendix.find((t) => t.rows.some((r) => idRe.test((r[0] ?? '').trim())))
   if (!idTable) usage('「附录 A」节内首列不是用例 ID（结构缺失）')
+  // 表头第二列必须字面等于「验收命令」：plan 是施工单，用例行不给验收命令就等于没验收
+  // （2026-12-07 T6 收紧；旧格式 plan 属已完成批次，不追溯，新 plan 一律按此判）。
+  const verdictHead = (idTable.header[1] ?? '').trim()
+  const headerOk = verdictHead === '验收命令'
   const mappedIds = new Set(idTable.rows.map((r) => (r[0] ?? '').trim()).filter((c) => idRe.test(c)))
   const caseIds = testcaseIds(tcText)
   const violated = []
+  if (!headerOk) violated.push(`附录 A 表头第二列须为「验收命令」（现为「${verdictHead || '(空)'}」）`)
   if (caseIds.size === 0) violated.push('testcase 未解析出任何用例 ID')
   const missing = [...caseIds].filter((i) => !mappedIds.has(i))
   const dangling = [...mappedIds].filter((i) => !caseIds.has(i))
   for (const i of missing) violated.push(`missing ${i}（testcase 有、附录 A 无）`)
   for (const i of dangling) violated.push(`dangling ${i}（附录 A 有、testcase 无）`)
-  const ok = missing.length === 0 && dangling.length === 0 && caseIds.size > 0
+  const ok = missing.length === 0 && dangling.length === 0 && caseIds.size > 0 && headerOk
   const body = `map: missing ${missing.length} dangling ${dangling.length}（cases ${caseIds.size} / mapped ${mappedIds.size}）`
   return { first: verdictLine(body, ok), violations: violated, ok }
 }
