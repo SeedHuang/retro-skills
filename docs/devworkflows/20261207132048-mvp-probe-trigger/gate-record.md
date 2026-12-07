@@ -5,7 +5,7 @@
 > spec = `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md`（第 5 版）
 > testcase = `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design-testcase.md`（74 条）
 > PRD = `docs/prd/20261207132048-mvp-probe-trigger/index.md`
-> 状态：T0 建账、① 行已落；T1（S0 样本表）已交，V-11 四项自查过；T2（S1-a 技能目录与三处登记）已交，V-3 / V-4a/b/c / V-8 / G-1～G-4 过（复核人 N=3 留 T10，见 §2 偏差 #5 / #6）。
+> 状态：T0 建账、① 行已落；T1（S0 样本表）已交，V-11 四项自查过；T2（S1-a 技能目录与三处登记）已交，V-3 / V-4a/b/c / V-8 / G-1～G-4 过；T3（S1-b 自举实例）已交，V-6 甲 / V-7 / V-9 过、**V-10 ② 不成立**（复核人 N=3 三次一致）→ S1 本批不放行，见 §2 偏差 #5 / #6 / #7。
 
 ## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
@@ -57,3 +57,4 @@
 | 4 | 新增 `semantic-map.json` 批次条目 `T0-mvp-probe` | `check-gate-record.mjs` 要求新增任务目录的 §0 批次号须在 `data/docgen/registry/semantic-map.json` 的 `batches` 中，且 `base` / `tip` 与子批两端相等；plan T0 的 Files 列未含该文件，故在此留痕。映射行 0，`semantic-map.mjs --check` 仍 `rows 21/21` |
 | 5 | T1 的 V-11 只做执行者自查，未派 `reviewer-audit` 三次复核（自查四项：正例 20 / 反例 10 / 去重 20 / `系统判定` 全空） | 交接词 2026-12-07 明示「不做评审会、不派评审子代理」，故 V-11 四项按执行者自查记录（`docs/reports/evidence/20261207132048-mvp-probe-trigger/tc-exec.md` 偏差 #1）；`reviewer-audit` 的 N=3 三次复核留 T10 终验补记，不静默略过 |
 | 6 | T2 的 V-3 / V-4a/b/c / V-8 / G-1～G-4 同样只做执行者自查（V-4a 首行 `0 findings`、V-3 `87 yes tail`、V-4b `110`、V-8 `true probing-with-mvp`、G-1 `probing-with-mvp 0`、G-2 `1`、G-3 命中 `docs/guide/skills/README.md:222`） | 同交接词（不派评审子代理）；命令 + 输出首行逐条留痕于 `tc-exec.md` 的 TC-027～TC-034 行，N=3 三次复核留 T10 终验补记 |
+| 7 | T3 自举实例 C3 两轮均 0 翻转 → V-10 ② 不成立，S1 本批**不放行** | 第一轮 12 条判定全对、变体 0/3；按 spec「0 翻转 = 三问冗余，删掉并重写」重写触发层（`SKILL.md` v2：承诺点四者与承诺点外动作只留首屏一秒自检，正文改指针），第二轮仍 0/3。复核人（`reviewer-audit`）N=3 三次一致：V-6 甲 / V-7 / V-9 过，V-10 不成立（② 六行删除变体全「相同」）。判定人落四态 = 未实现 + 票据（`docs/reports/20261207132048-mvp-probe-trigger/index.md` 块 6）。技能成果（T2 + 触发层重写）与 S1 放行分开记：写的部分已交付，放行条件缺 V-10 ② |
