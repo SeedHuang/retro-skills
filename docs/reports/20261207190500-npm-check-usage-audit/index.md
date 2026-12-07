@@ -151,3 +151,32 @@
 - 「新场景只改参数」：**已有一致性证据**（3/3 未改等式）
 - 「机制自动兜底」：**只证明了 1 个分支**（无测试依赖的 checker）
 - 「省时」：仍未证（C6 未取数）
+
+### 补测协议（P3 漏洞 / P2 缺失）
+
+**口径边界**：`conditions.lock.2.md` 的 P3 判据只覆盖「新增 `scripts/**/checks/*.mjs`」，P2 判据允许结构判定。下面两条超出原判据范围，须开第三批冻结（`conditions.lock.3.md`，新增 P4 与 P2′），不得回填到已冻结的 lock.2。
+
+**P4（P3 补测）：带测试的新增 checker 会不会升 L4**
+
+| 项 | 内容 |
+|---|---|
+| 测什么 | `check-impact` 的升级触发源是「无测试依赖」，还是「路径是 checker」 |
+| 步骤 | ①建 `scripts/common/checks/fp-probe.check.mjs`（空）；②建 `scripts/common/checks/fp-probe.test.mjs`，其源码文本里出现 `fp-probe.check.mjs`（命中 check-impact 的「文本命中 basename」判定）；③跑 `node scripts/common/tools/check-impact.mjs --plan`，记首行与「受影响测试 N」；④删两文件，复跑确认回到「没有检测到改动文件」 |
+| 判据 | 输出**不含**「升级全量」→ 漏洞成立（走 L3，禁令无机制兜底）；**含**「升级全量」→ 漏洞不成立 |
+| 样本 | 2 次（两次一致） |
+| 成本 | 秒级（`--plan` 不执行检查） |
+| 失败计入 | 探针文件未删净 → 整轮作废，重跑 |
+
+**P2′（P2 补测）：revert 实测**
+
+| 项 | 内容 |
+|---|---|
+| 测什么 | revert 后指纹是否回到「原状态」，是否需要「回滚标记」这一新参数 |
+| 前置 | `master` 工作树干净；建临时分支 `probe/revert-test` |
+| 步骤 | ①切分支，取指纹 `F_pre`；②新建 `docs/research/fp-revert-probe.md` 并提交（记 A）；③取指纹 `F_A`；④`git revert --no-edit A`，取指纹 `F_post`；⑤切回 master，删临时分支 |
+| 判据 | `F_post == F_pre` → revert 只是「回到旧树」，无需新参数（P2 由结构判定升级为实测）；`F_post != F_pre` → revert 引入不可识别的中间态，须新增参数 |
+| 附带记录 | revert 自身耗时；revert 触及路径映射到的档（docs → L3） |
+| 样本 | 1 次（revert 是确定性操作，重复不增加信息） |
+| 风险控制 | 只在临时分支操作；不碰 master；分支删前确认已切回 |
+
+**统一收口**：两条都跑完后，由 `reviewer-reader` 重落四态（P4 会决定 P3 的结论是「达标」还是「部分达标，须人工指定」；P2′ 决定 P2 的证据强度），并把结果回写到 §8 与本节的实测栏。
