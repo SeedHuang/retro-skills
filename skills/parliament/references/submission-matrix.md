@@ -9,7 +9,7 @@
 | 文档类型 | 判据一句话 | 明文硬门 | 建议随附 | testcase | 机器证据（示例） | 主责评委 | 不审什么 |
 |---|---|---|---|---|---|---|---|
 | PRD | 需求定义：要做什么、为什么、验收与 spec 路线图 | 被审 PRD + 索引；一次只审一份（该 PRD 自己的评审规则） | 评审账本 / 已知雷区 / 上游裁定 | 否（PRD 不直接产 testcase；拆出的 spec 才要） | 两份文档路径 + SHA256；索引里的状态与通过判据 | 读者 + 审计（技术 PRD 加产品 / 后端 / 测试） | 已通过且依赖未变的 PRD；实现细节；代码 |
-| spec | 已定稿设计：怎么做、失败面画全 | **spec + testcase 一件**（`spec-testcase-gate` 技能的判据 1–5） | PRD 作为决策源 / 目标 rule 或结构锚点 / 已知雷区 | **是（硬门）** | testcase 五条判据核对（脚本未落地时人工 + 计数）；spec 外链；`^### TC-` 计数 | 前端 / 后端 / 审计；测试主审 testcase | 代码施工；P2/P3；已冻结的 PRD |
+| spec | 已定稿设计：怎么做、失败面画全 | **spec + testcase 一件**（`spec-testcase-gate` 技能的判据 1–6） | PRD 作为决策源 / 目标 rule 或结构锚点 / 已知雷区 | **是（硬门）** | testcase 六条判据核对（判据 6 附覆盖对表记录：TC n 条 / S m 行 / 差集 0）；spec 外链；`^#{2,6}\s+TC-` 计数 | 前端 / 后端 / 审计；测试主审 testcase | 代码施工；P2/P3；已冻结的 PRD |
 | plan | 排期的执行步骤 | 无明文 | plan + 对应 spec（验收锚点）+ 每任务验收命令 | 否（引用 spec 的 testcase） | 每任务验收命令；spec ↔ Task 映射 | 测试 + 后端 | spec 设计本身；代码实现 |
 | rule | 条文化约束 | 无明文 | rule 文件 + rule-eval 评分/标注 + 改前改后对照（若修订） | 否 | rule-eval 命令输出；触发时机与验证节 | AI + 审计 | 其它 rule；运行时行为 |
 | skill | 流程方法文档 | 无明文 | SKILL.md + scripts/references/assets + 技能守卫输出 | 否 | `npm run check` 0 findings；资产三档 | AI + 审计 | 业务代码；其它 skill |

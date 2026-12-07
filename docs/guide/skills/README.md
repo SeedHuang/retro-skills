@@ -36,7 +36,7 @@ flowchart TB
 
     DW -->|两处议会插点| PA
     PS -->|spec + testcase 定稿送审| PA
-    PS -.->|testcase 命名与五条判据| SG
+    PS -.->|testcase 命名与六条判据| SG
     PA -.->|spec 送审判据| SG
     RM -.->|共用建模六条| MC
     DW -.->|判据写成可观察形态| CC
@@ -86,8 +86,8 @@ flowchart TB
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 划界：格式/表达不归本技能 | `skills/assertion-quality/SKILL.md:3` |
 | `plain-language` | `carrier-conventions`、`assertion-quality` | 划界：文件写法/断言真伪不归本技能 | `skills/plain-language/SKILL.md:3` |
 | `skill-inspector` | 本技能 `scripts/check.mjs`（①–⑦）、`carrier-conventions` | 判据实现与目录语义 | `skills/skill-inspector/SKILL.md:14`、`:20` |
-| `designing-testcase-first` | `spec-testcase-gate` | 引用：testcase 命名与五条判据 | `skills/designing-testcase-first/SKILL.md:29` |
-| `parliament` | `spec-testcase-gate` | 引用：spec 送审判据 1–5 | `skills/parliament/references/submission-matrix.md:12` |
+| `designing-testcase-first` | `spec-testcase-gate` | 引用：testcase 命名与六条判据 | `skills/designing-testcase-first/SKILL.md:29` |
+| `parliament` | `spec-testcase-gate` | 引用：spec 送审判据 1–6 | `skills/parliament/references/submission-matrix.md:12` |
 | `rule-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/rule-modeling/SKILL.md:26` |
 | `agent-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/agent-modeling/SKILL.md:54` |
 | `rule-modeling` | `tools/docgen/models/rules/` | 调用模型渲染与校验，不复制实现 | `skills/rule-modeling/SKILL.md:29` |
@@ -101,7 +101,7 @@ flowchart TB
 |---|---|---|---|
 | `carrier-conventions` | `dev-workflow`、`assertion-quality`、`plain-language` | 判据可观察形态、技能目录骨架、文件写法边界 | `skills/dev-workflow/SKILL.md:77`、`skills/assertion-quality/SKILL.md:3` |
 | `modeling-conventions` | `rule-modeling`、`agent-modeling` | 建模共用六条（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件） | `skills/rule-modeling/SKILL.md:26`、`skills/agent-modeling/SKILL.md:54` |
-| `spec-testcase-gate` | `designing-testcase-first`、`parliament` | testcase 命名 / 五条判据 / 送审配对 | `skills/designing-testcase-first/SKILL.md:29`、`skills/parliament/references/submission-matrix.md:12` |
+| `spec-testcase-gate` | `designing-testcase-first`、`parliament` | testcase 命名 / 六条判据 / 送审配对 | `skills/designing-testcase-first/SKILL.md:29`、`skills/parliament/references/submission-matrix.md:12` |
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 断言真伪与可复核性 | `skills/carrier-conventions/SKILL.md:14` |
 | `plain-language` | `carrier-conventions` | 给用户看的解释怎么讲 | `skills/carrier-conventions/SKILL.md:16` |
 | `dev-workflow` | `parliament` | 评审轮/升级口径、after 回扫 | `skills/parliament/SKILL.md:9` |
@@ -204,7 +204,7 @@ flowchart TB
 ### 14. `spec-testcase-gate` — spec 与 testcase 绑定
 
 - **什么时候用**：写或修改 spec、把 spec 送议会、或让 spec 进入 plan 之前。
-- **做什么**：五条判据（文件存在 / 编写者独立 / 用例合格 / spec 外链 / 一起送审）+ 正反例、降级口径、例外与冲突裁决；读完须产出「五条判据已核清单」。
+- **做什么**：六条判据（文件存在 / 编写者独立 / 用例合格 / spec 外链 / 一起送审 / 覆盖闭合机械门）+ 正反例、降级口径、例外与冲突裁决；读完须产出「六条判据已核清单」。
 - **不做什么**：写 spec 内容（走 `designing-testcase-first`）；议会评审流程（走 `parliament`）；质量与交付审计（走 `dev-workflow`）。
 
 ### 15. `writing-prd` — 按固定格式起草 PRD

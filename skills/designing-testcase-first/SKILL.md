@@ -26,7 +26,7 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 | `senior-sdet` | 写 testcase 的独立编写者；本技能只派发与核对，不改判据 |
 | `brainstorming` / `writing-plans` | 全量档出 spec / plan 时调用；本技能在 spec 上追加技术方案与承接表 |
 | `parliament` | spec 与 testcase 作为一件交付物送审；本技能不替代评审 |
-| `spec-testcase-gate` | testcase 命名与五条绑定判据 |
+| `spec-testcase-gate` | testcase 命名与六条绑定判据（第 6 条为覆盖闭合） |
 | `writing-prd` | 上游：PRD 定稿后才进本技能 |
 
 ## 边界
@@ -42,5 +42,8 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 ## 验证
 
 - 档位与 N 同时写在 testcase 与 spec 头部，两处一致（全量 3 / 标准 2 / 轻量 1）；
+- **门 1 覆盖闭合**（逐条对表，机械门待落地）：testcase 里每条 TC 在 spec 的 S 条款表里有行；每行 S 有条款内容、有 TC、有落点；spec 不引用用例里不存在的 TC。差集非空即不合格，核对记录写进送审说明；
 - 每档产物齐，放行判据在 `references/tiers.md` 里逐条有核对行；
 - 纠偏只改同一份 spec 文件，全文检索 `-v2` 为 0。
+
+<!-- 只有 R 承接表 = 假覆盖（R 有落点、用例约束没进 spec）；门 1 是唯一机械兜底，别用「我读过用例」替代它。 -->

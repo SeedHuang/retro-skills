@@ -22,16 +22,20 @@
 
 | 档 | 产物 | 放行判据 |
 |---|---|---|
-| 全量 | testcase（SDET）+ spec（brainstorming + 本技能追加）+ plan（writing-plans）+ delivery-audit | testcase P0/P1=0；spec P0/P1=0；plan 审计 P0/P1=0；缺 delivery-audit 不放行 |
-| 标准 | testcase + 最小 spec（本技能写）+ plan + 审计 1 轮 | 同全量口径，N=2；缺审计记录不放行 |
-| 轻量 | testcase + 最小 spec + plan（或内联） | 无 P0 即可放行；P1 必须逐条记录 |
+| 全量 | testcase（SDET）+ spec（brainstorming + 本技能追加）+ plan（writing-plans）+ delivery-audit | 门 1 覆盖闭合无差集；testcase P0/P1=0；spec P0/P1=0；plan 审计 P0/P1=0；缺 delivery-audit 不放行 |
+| 标准 | testcase + 最小 spec（本技能写）+ plan + 审计 1 轮 | 同上口径，N=2；缺审计记录不放行 |
+| 轻量 | testcase + 最小 spec + plan（或内联） | 门 1 通过；无 P0 即可放行；P1 必须逐条记录 |
+
+**门 1（覆盖闭合，三档共用，逐条对表）**：testcase 每条 TC 在 spec 的 S 条款表里有行；每行 S 有条款内容、有 TC、有 `落点:`；spec 不引用用例里不存在的 TC。四个方向对完，差集非空即红。核对记录（对表结果 + 谁核）写进送审说明。设计期允许落点标「待建」，交付前必须去掉并把件建出来。
+
+<!-- 只有 R 承接表 = 假覆盖：R 有落点，但用例里的具体约束没进 spec。S 表是防这件事的唯一凭据。 -->
 
 ## 4 每份产物的必备项与合格判据
 
 | 产物 | 必备 | 合格判据 |
 |---|---|---|
 | testcase | 五要素（覆盖 / 前置 / 步骤 / 预期 / 判据）、R 编号、覆盖总表、编写者 / 独立性声明 | 五要素齐全；负例 + 边界 ≥ 正例；覆盖总表每行指回 R |
-| spec | R → testcase 承接表、技术方案节、验收判据、修订记录 | 每条 R 有落点；技术方案含接口 / 数据 / 失败面；验收可观察；修订有记录 |
+| spec | R → testcase 承接表、**S 条款表（S 编号 / 条款 / TC / 落点）**、技术方案节、验收判据、修订记录 | 每条 R 有落点；**每条 TC 被 ≥1 行 S 引用、每行 S 有条款与 TC 与落点（门 1 过）**；技术方案含接口 / 数据 / 失败面；验收可观察；修订有记录 |
 | plan | superpowers 头部（Goal / Architecture / Tech Stack / Spec / Global Constraints）、`current.json` 条目、gate-record | 每 Task 可独立验收；计划门通过；gate-record 六列齐 |
 
 ## 5 定级判例（五个全量样态 + 两个下档）

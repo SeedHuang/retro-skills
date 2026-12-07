@@ -1,17 +1,17 @@
 ---
 name: spec-testcase-gate
-description: Use when 写或修改 docs/superpowers/specs/ 下的 spec、把 spec 送议会、或让 spec 进入 plan 之前，需要核对「spec 与 testcase 绑定」的五条判据。Do not use for 写 spec 内容本身（走 designing-testcase-first）、议会评审流程（走 parliament）、质量与交付审计（走 dev-workflow）。
+description: Use when 写或修改 docs/superpowers/specs/ 下的 spec、把 spec 送议会、或让 spec 进入 plan 之前，需要核对「spec 与 testcase 绑定」的六条判据（含覆盖闭合）。Do not use for 写 spec 内容本身（走 designing-testcase-first）、议会评审流程（走 parliament）、质量与交付审计（走 dev-workflow）。
 ---
 
 # spec 与 testcase 绑定
 
 ## 依赖
 
-无外部依赖：纯文档技能，拷走后按本文件执行即可，不调用任何脚本。
+无外部依赖：纯文档技能，六条判据均为逐条人工核对，不调用脚本、不调用仓库命令。
 
-一句话：spec 定稿前必须有一份由独立编写者产出的 testcase，两者作为一件交付物送审。
+一句话：spec 定稿前必须有一份由独立编写者产出的 testcase，两者作为一件交付物送审，且每条用例都要在 spec 里有条款与落点。
 
-## 五条判据（缺一不合格）
+## 六条判据（缺一不合格）
 
 | # | 判据 | 怎么算合格 |
 |---|---|---|
@@ -20,9 +20,14 @@ description: Use when 写或修改 docs/superpowers/specs/ 下的 spec、把 spe
 | 3 | 用例合格 | 每条用例五要素齐（覆盖 / 前置 / 步骤 / 预期 / 判据）；负例与边界条数 ≥ 正例；覆盖总表每行指回 spec 节号或 R 编号 |
 | 4 | spec 外链 | spec 的测试节只写「测什么 / 为什么」，并写「测试用例文件：`<路径>`」；不内联用例 |
 | 5 | 一起送审 | spec 与 testcase 作为一件交付物送议会；缺 testcase 不得送议会、不得进 plan |
+| 6 | 覆盖闭合 | spec 必须有 S 条款表（S 编号 / 条款 / TC / 落点）：每条 TC 被 ≥1 行 S 引用、每行 S 的条款非空且挂 TC 与 `落点:`、不引用用例里不存在的 TC。逐条对表，差集非空即不合格。只有 R 承接表不算过 |
 
-正例 / 反例、无子代理环境的降级口径、适用范围、冲突裁决与例外：按 `references/gate.md` 执行。读完必须逐条核对并产出「五条判据已核清单」，缺一项不合格。
+<!-- 判据 6 防的是本仓真实事故：spec 只填 R 承接表，9 组用例约束一个字没进 spec，当时没有任何机械门能发现。 -->
+
+<!-- 判据 6 于 2026-12-07 增补。历史文档（handoffs / 旧 spec / 旧审计件）里写的「五条判据」指本节判据 1–5，不追溯。 -->
+
+正例 / 反例、无子代理环境的降级口径、适用范围、冲突裁决与例外：按 `references/gate.md` 执行。读完必须逐条核对并产出「六条判据已核清单」，缺一项不合格。
 
 ## 验证
 
-送审前逐条核五条判据：文件存在 → 独立性声明在位 → 五要素与负例比例 → spec 外链在位 → 开卷清单含两份。当前没有常驻脚本执行，核对结果写进送审说明；脚本落地后改为命令判据。
+送审前逐条核六条判据：文件存在 → 独立性声明在位 → 五要素与负例比例 → spec 外链在位 → 开卷清单含两份 → 覆盖闭合逐条对表。六条全部人工核，核对结果与对表记录写进送审说明；判据 6 不写「已核」，要写「差集 0：TC n 条全有 S 行，S m 行全有条款/T C/落点」。
