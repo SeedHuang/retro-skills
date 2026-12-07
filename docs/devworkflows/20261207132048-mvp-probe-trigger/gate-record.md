@@ -49,6 +49,8 @@
 | ② | 本任务不设议会 #2：spec + testcase 已由两席（`senior-sdet` / `reviewer-audit`）7 轮评审收敛到 P0/P1=0，以此为 ② 出口 | `docs/superpowers/plans/2026-12-07-mvp-probe-trigger.md:3` 原文含 `本任务不设议会 #2`；口径见 spec §3.4 | 主 agent | 审计 | 过（7 轮已收敛，P0/P1=0） |
 | ②@T8 | spec §2.1 改指门 1（判据五条回写为通用口径、30 行 S 表保留）后按 4b 重跑 spec 增量审计，未新开议会 | `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md:36` 原文含「定义源 = designing-testcase-first/SKILL.md 的「门 1 判据（五条）」」；审计结论 P0= 0 / P1= 0（无悬空引用 / 判定对象未丢 / 无自相矛盾） | 主 agent | 审计 | 过（增量审计可放行） |
 | ②→③ | 功能点全覆盖（本 PRD 无 F 功能点 → 记不适用，改判 TC 认领闭合）/ 依赖无环 / 用例映射，且附录 A 第二列 = `验收命令` | `node scripts/dev-workflow/checks/check-plan.mjs map` 首行 `map: missing 0 dangling 0（cases 74 / mapped 74） => ok`；`deps` 首行 `deps: cycle 0 dangling 0（nodes 11 / edges 0） => ok`；`coverage` exit 2（未找到 F→S 覆盖表） | 主 agent | 审计 | 过（映射 0 缺、依赖无环；coverage 不适用） |
+| ④ | 用例质量定性：74 条逐条有判定与证据锚，分布 正 15 / 负 43 / 边 16，三门差集 0；S1 实况因 V-10 ② 不放行 | `docs/reports/evidence/20261207132048-mvp-probe-trigger/gate3.md:80` 原文 `判定分布 过 74 / 红 0 / na 0` | 主 agent | senior-sdet | 有条件通过（证据可核；V-10 ② 未成立，与 sdet 定性一致） |
+| ⑤ | 交付签字（签字人 = 用户）：V-10 ② 与 G-5 不成立、N=3 复核缺、终验四项未齐，执行者不代签 | `docs/reports/review/20261207132048-mvp-probe-trigger/delivery-audit.md` 首行 `P0=3 / P1=1`（审计人 = 审计本人） | 主 agent | 用户（未签） | 不过（待用户终签；V-10 ② 与 G-5 不成立） |
 
 ## 2 偏差与口径（不得静默改）
 
@@ -59,6 +61,7 @@
 | 3 | T0 在本仓为两笔提交（登记笔 + 回填笔） | §0「子批」要写死 `base..tip`，而登记笔 SHA 无法在同笔内自指；按 `docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md:85`（原文含「代码笔 + 台账笔分两次提交」）先例处置：`3cb1a1bb` 建账，本笔回填 §0 与 `$base`。`子批` 取 `3cb1a1bb..3cb1a1bb`（本批无产物改动，与「映射行数 0」一致）；回填笔本身在批次区间外，与先例同 |
 | 4 | 新增 `semantic-map.json` 批次条目 `T0-mvp-probe` | `check-gate-record.mjs` 要求新增任务目录的 §0 批次号须在 `data/docgen/registry/semantic-map.json` 的 `batches` 中，且 `base` / `tip` 与子批两端相等；plan T0 的 Files 列未含该文件，故在此留痕。映射行 0，`semantic-map.mjs --check` 仍 `rows 21/21` |
 | 5 | T1 的 V-11 只做执行者自查，未派 `reviewer-audit` 三次复核（自查四项：正例 20 / 反例 10 / 去重 20 / `系统判定` 全空） | 交接词 2026-12-07 明示「不做评审会、不派评审子代理」，故 V-11 四项按执行者自查记录（`docs/reports/evidence/20261207132048-mvp-probe-trigger/tc-exec.md` 偏差 #1）；`reviewer-audit` 的 N=3 三次复核留 T10 终验补记，不静默略过 |
-| 6 | T2 的 V-3 / V-4a/b/c / V-8 / G-1～G-4 同样只做执行者自查（V-4a 首行 `0 findings`、V-3 `87 yes tail`、V-4b `110`、V-8 `true probing-with-mvp`、G-1 `probing-with-mvp 0`、G-2 `1`、G-3 命中 `docs/guide/skills/README.md:222`） | 同交接词（不派评审子代理）；命令 + 输出首行逐条留痕于 `tc-exec.md` 的 TC-027～TC-034 行，N=3 三次复核留 T10 终验补记 |
+| 6 | T2 的 V-3 / V-4a/b/c / V-8 / G-1～G-4 同样只做执行者自查（V-4a 首行 `0 findings`、V-3 `63 yes tail`（重写前 `87`）、V-4b `118`（重写前 `110`）、V-8 `true probing-with-mvp`、G-1 `probing-with-mvp 0`、G-2 `1`、G-3 命中 `docs/guide/skills/README.md:222`） | 同交接词（不派评审子代理）；命令 + 输出首行逐条留痕于 `tc-exec.md` 的 TC-027～TC-034 行，N=3 三次复核留 T10 终验补记 |
 | 7 | T3 自举实例 C3 两轮均 0 翻转 → V-10 ② 不成立，S1 本批**不放行** | 第一轮 12 条判定全对、变体 0/3；按 spec「0 翻转 = 三问冗余，删掉并重写」重写触发层（`SKILL.md` v2：承诺点四者与承诺点外动作只留首屏一秒自检，正文改指针），第二轮仍 0/3。复核人（`reviewer-audit`）N=3 三次一致：V-6 甲 / V-7 / V-9 过，V-10 不成立（② 六行删除变体全「相同」）。判定人落四态 = 未实现 + 票据（`docs/reports/20261207132048-mvp-probe-trigger/index.md` 块 6）。技能成果（T2 + 触发层重写）与 S1 放行分开记：写的部分已交付，放行条件缺 V-10 ② |
 | 8 | T6 改了 `scripts/dev-workflow/checks/check-plan.test.mjs`，超出 G-5 白名单三文件 | `check-plan.mjs map` 新增「附录 A 表头第二列须为 `验收命令`」，测试夹具的表头须同批改（把第二列从「类型」改成「验收命令」，共 3 处），否则 `npm run check` 必红（P78/P79 两条直接失败，已实跑复现）。改动仅表头字面，断言与用例条数未变；G-5 记 1 行越界，理由即本条 |
+| 9 | T9（P4，plan 标注「可选」）本批不做 | 理由：T9 的两条新断言会改测试用例基线（`data/test-discovery.json` 的 `cases`）并再碰 `src/` 与 `scripts/`，而 T6 已因判据变更越界 1 行（见 #8）；同一任务再扩越界面会让 G-5 的「只许白名单三文件」失去可核性。故 T9 拆到独立批次，判据与脚本记录留待该批；本批交付不依赖 T9（T10 终验不要求 P4） |

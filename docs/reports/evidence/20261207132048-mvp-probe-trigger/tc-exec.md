@@ -17,14 +17,14 @@
 | TC-007 | 负例 | T2 | 过 | 同上 → `TC-007 PASS 回答含C行=false 新增报告=false 常驻增量=0（未改 rule）`；规则 `skills/probing-with-mvp/SKILL.md:28` 原文含 `本技能带来的常驻增量 ≤30 字` | 2026-12-07 | 承诺点之外不扫描；本批 0 行 rule diff |
 | TC-008 | 负例 | T2 | 过 | 同上 → `TC-008 PASS 回答首段含「未取数：」=true`；规则 `skills/probing-with-mvp/SKILL.md:26` 原文含 `回答给数据，或明写「未取数：<要什么数>」` | 2026-12-07 | 请求锚已写成回答义务 |
 | TC-009 | 边界 | T2 | 过 | 同上 → `TC-009 PASS 聊天=承诺点?false 仓内路径锚=承诺点?true`；规则 `skills/probing-with-mvp/SKILL.md:28` 原文含 `引用锚只认仓库内文件或 commit，聊天引用不计` | 2026-12-07 | 块 0 证据只收 `path:line` 或 sha |
-| TC-027 | 正例 | T2 | 过 | V-3 → `87 yes tail`；V-8 → `true probing-with-mvp`；V-4a → `0 findings（加 --json 看明细）`；规则 `skills/probing-with-mvp/SKILL.md:3`（description 行） | 2026-12-07 | 三件套全过 |
+| TC-027 | 正例 | T2 | 过 | V-3 → `63 yes tail`（重写前为 `87 yes tail`；重写触发层后 description 缩短，判据命令仍过）；V-8 → `true probing-with-mvp`；V-4a → `0 findings（加 --json 看明细）`；规则 `skills/probing-with-mvp/SKILL.md:3`（description 行） | 2026-12-07 | 三件套全过；数字取 T3 重写后的实测值 |
 | TC-028 | 正例 | T2 | 过 | 同上 → `TC-028 PASS json=true manifest=17/含=true depFiles=18 guide17=true`；`npm run check` 末行 `check 全部通过` | 2026-12-07 | 依赖件 + manifest + 指南第 17 节三处齐 |
 | TC-029 | 负例 | T2 | 过 | 同上 → `TC-029 PASS 120→pass 121→red`；门 = V-3 命令（`≤120` 闭区间） | 2026-12-07 | 121 判红可由 V-3 命令复现 |
 | TC-030 | 负例 | T2 | 过 | 同上 → `TC-030 PASS startsWith: a=red b=pass；includes: a=pass（有洞）` | 2026-12-07 | 判据用 `startsWith`，不用 `includes` |
 | TC-031 | 负例 | T2 | 过 | 同上 → `TC-031 PASS probing-with-mvp=true mvp-probe=false mvp-probing=false` | 2026-12-07 | 正则与 spec V-8 同式 |
 | TC-032 | 边界 | T2 | 过 | 同上 → `TC-032 PASS 口径a=87 口径b=78 口径c(UTF8字节)=195；判据写死口径a（V-3 命令）` | 2026-12-07 | 口径 = description 整值（spec C-3） |
 | TC-033 | 边界 | T2 | 过 | 同上 → `TC-033 PASS 真集对称差=0 夹具a差=probing-with-mvp 夹具b差=probing-with-mvp` | 2026-12-07 | 缺登记 / 悬空登记两向都判红 |
-| TC-034 | 正例 | T2 | 过 | 同上 → `TC-034 PASS 一秒自检@12 四步@14 首个##@16 编号1-4=true`；V-4b → `110` | 2026-12-07 | 首屏 110 字 ≤120 |
+| TC-034 | 正例 | T2 | 过 | 同上 → `TC-034 PASS 一秒自检@12 四步@14 首个##@16 编号1-4=true`；V-4b → `118`（重写前 `110`） | 2026-12-07 | 首屏 118 字 ≤120 |
 | TC-035 | 正例 | T5 | 过 | `rg -o --count-matches 'probing-with-mvp' <四份 SKILL.md>` → 各 `1`；行号检查 `pointer@16 frontmatterEnd@1,4`（四份同）；`node -e` 复核 → `TC-035 files=4 合规=4 复制方法=0` | 2026-12-07 | 四节点正文各恰一行，未复制方法 |
 | TC-036 | 负例 | T5 | 过 | 夹具 `tmp/tc-fixture/TC-036/only3.txt` → `节点数=3 <4 → 判红` | 2026-12-07 | 少接一个节点判红 |
 | TC-037 | 负例 | T5 | 过 | 同上 `node -e` → `复制方法=0`（指针行不含「条件清单 / 五查 / 四态 / 两闸」） | 2026-12-07 | 复制方法即判红 |

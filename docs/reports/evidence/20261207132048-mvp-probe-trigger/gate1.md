@@ -1,6 +1,6 @@
-# 门 1 对表记录：TC → S 行 → 落点
+# 门 1 对表记录（差集 0）：TC → S 行 → 落点
 
-> 绑定：HEAD `6acc7b05aae30427423d87b0e6cfb40ae7825bca`；spec `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md` @ `faa5086661e2878fc87cdf076cd03a17dde7c44e`；testcase @ `2f8bcf070f0e854fff0c7410df8420dc5cea2782`
+> 绑定：HEAD `63c63c115f8264d5036f0b27035ca08803544633`；spec `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md` @ `63c63c115f8264d5036f0b27035ca08803544633`；testcase @ `2f8bcf070f0e854fff0c7410df8420dc5cea2782`
 > 核对人：主 agent（执行者）；逐行结论与差集同日复核留 T10（N=3）。
 
 | TC | S 行 | 落点 | 判定 | 核对人 | 日期 |
