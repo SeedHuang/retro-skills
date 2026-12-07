@@ -49,8 +49,8 @@
 | ② | 本任务不设议会 #2：spec + testcase 已由两席（`senior-sdet` / `reviewer-audit`）7 轮评审收敛到 P0/P1=0，以此为 ② 出口 | `docs/superpowers/plans/2026-12-07-mvp-probe-trigger.md:3` 原文含 `本任务不设议会 #2`；口径见 spec §3.4 | 主 agent | 审计 | 过（7 轮已收敛，P0/P1=0） |
 | ②@T8 | spec §2.1 改指门 1（判据五条回写为通用口径、30 行 S 表保留）后按 4b 重跑 spec 增量审计，未新开议会 | `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md:36` 原文含「定义源 = designing-testcase-first/SKILL.md 的「门 1 判据（五条）」」；审计结论 P0= 0 / P1= 0（无悬空引用 / 判定对象未丢 / 无自相矛盾） | 主 agent | 审计 | 过（增量审计可放行） |
 | ②→③ | 功能点全覆盖（本 PRD 无 F 功能点 → 记不适用，改判 TC 认领闭合）/ 依赖无环 / 用例映射，且附录 A 第二列 = `验收命令` | `node scripts/dev-workflow/checks/check-plan.mjs map` 首行 `map: missing 0 dangling 0（cases 74 / mapped 74） => ok`；`deps` 首行 `deps: cycle 0 dangling 0（nodes 11 / edges 0） => ok`；`coverage` exit 2（未找到 F→S 覆盖表） | 主 agent | 审计 | 过（映射 0 缺、依赖无环；coverage 不适用） |
-| ④ | 用例质量定性：74 条逐条有判定与证据锚，分布 正 15 / 负 43 / 边 16，三门差集 0；S1 实况因 V-10 ② 不放行 | `docs/reports/evidence/20261207132048-mvp-probe-trigger/gate3.md:80` 原文 `判定分布 过 74 / 红 0 / na 0` | 主 agent | senior-sdet | 有条件通过（证据可核；V-10 ② 未成立，与 sdet 定性一致） |
-| ⑤ | 交付签字（签字人 = 用户）：V-10 ② 与 G-5 不成立、N=3 复核缺、终验四项未齐，执行者不代签 | `docs/reports/review/20261207132048-mvp-probe-trigger/delivery-audit.md` 首行 `P0=3 / P1=1`（审计人 = 审计本人） | 主 agent | 用户（未签） | 不过（待用户终签；V-10 ② 与 G-5 不成立） |
+| ④ | 用例质量定性：74 条逐条有判定与证据锚，分布 正 15 / 负 43 / 边 16，三门差集 0；S1 按用户裁定有条件放行（V-10 ② 记 `na`） | `docs/reports/evidence/20261207132048-mvp-probe-trigger/gate3.md:80` 原文 `判定分布 过 74 / 红 0 / na 0` | 主 agent | senior-sdet | 有条件通过（证据可核；V-10 ② 记 na，与 sdet 定性一致） |
+| ⑤ | 交付签字（签字人 = 用户）：按用户 2026-12-07 裁定改判据（V-10 ② 豁免记 `na`）并有条件放行；同批接受 G-5 的 1 行越界与 N=3 的遗留 | `docs/superpowers/specs/2026-12-07-mvp-probe-trigger-design.md:343` 原文含 `P0-9`（含「记 na + 理由，有条件放行」） | 主 agent | 用户 | 过（有条件：V-10 ② 记 na、G-5 1 行越界、N=3 遗留） |
 
 ## 2 偏差与口径（不得静默改）
 
@@ -64,4 +64,6 @@
 | 6 | T2 的 V-3 / V-4a/b/c / V-8 / G-1～G-4 同样只做执行者自查（V-4a 首行 `0 findings`、V-3 `63 yes tail`（重写前 `87`）、V-4b `118`（重写前 `110`）、V-8 `true probing-with-mvp`、G-1 `probing-with-mvp 0`、G-2 `1`、G-3 命中 `docs/guide/skills/README.md:222`） | 同交接词（不派评审子代理）；命令 + 输出首行逐条留痕于 `tc-exec.md` 的 TC-027～TC-034 行，N=3 三次复核留 T10 终验补记 |
 | 7 | T3 自举实例 C3 两轮均 0 翻转 → V-10 ② 不成立，S1 本批**不放行** | 第一轮 12 条判定全对、变体 0/3；按 spec「0 翻转 = 三问冗余，删掉并重写」重写触发层（`SKILL.md` v2：承诺点四者与承诺点外动作只留首屏一秒自检，正文改指针），第二轮仍 0/3。复核人（`reviewer-audit`）N=3 三次一致：V-6 甲 / V-7 / V-9 过，V-10 不成立（② 六行删除变体全「相同」）。判定人落四态 = 未实现 + 票据（`docs/reports/20261207132048-mvp-probe-trigger/index.md` 块 6）。技能成果（T2 + 触发层重写）与 S1 放行分开记：写的部分已交付，放行条件缺 V-10 ② |
 | 8 | T6 改了 `scripts/dev-workflow/checks/check-plan.test.mjs`，超出 G-5 白名单三文件 | `check-plan.mjs map` 新增「附录 A 表头第二列须为 `验收命令`」，测试夹具的表头须同批改（把第二列从「类型」改成「验收命令」，共 3 处），否则 `npm run check` 必红（P78/P79 两条直接失败，已实跑复现）。改动仅表头字面，断言与用例条数未变；G-5 记 1 行越界，理由即本条 |
+| 10 | V-10 ② 改判据：删除变体对象扩到 `description` 触发句后仍 0 翻转，最终记 `na` + 理由 | 按 P0-9 的三轮实测（重写前 / 重写后 / 删 `description` 触发句后）均 0/3；第三轮三席理由均为「副本无此规则」并指出语料自证短语 → 命中 spec V-10 的豁免条款，记 `na`（必要性未证），不记绿。用户 2026-12-07 裁定「记 na + 理由，有条件放行」，spec 修订记录 P0-8 / P0-9 为凭 |
 | 9 | T9（P4，plan 标注「可选」）本批不做 | 理由：T9 的两条新断言会改测试用例基线（`data/test-discovery.json` 的 `cases`）并再碰 `src/` 与 `scripts/`，而 T6 已因判据变更越界 1 行（见 #8）；同一任务再扩越界面会让 G-5 的「只许白名单三文件」失去可核性。故 T9 拆到独立批次，判据与脚本记录留待该批；本批交付不依赖 T9（T10 终验不要求 P4） |
+| 11 | 偏差 #7 的结论「V-10 ② 不成立 / S1 不放行」已被 #10 与用户裁定取代 | 现行结论：V-10 ② 记 `na`（豁免条款）+ S1 有条件放行；#7 保留为历史记录，不改原行。放行不改变四态（仍为未实现）与 C3 的未成立，二者分列 |
