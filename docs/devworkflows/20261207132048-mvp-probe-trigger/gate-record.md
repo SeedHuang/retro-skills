@@ -7,18 +7,31 @@
 > PRD = `docs/prd/20261207132048-mvp-probe-trigger/index.md`
 > 状态：T0 建账；① 行已落；T0b 待送审。
 
-## 0 开工基线（T0，2026-12-07）
+## 0 体系必填项（spec §6.2；只对新增任务目录生效）
 
 | 项 | 值 |
 |---|---|
-| HEAD | `2f8bcf070f0e854fff0c7410df8420dc5cea2782` |
+| 批次号 | T0-mvp-probe |
+| 子批 | 3cb1a1bb..3cb1a1bb |
+| 映射行数 | 0 |
+| 申报人 | 主 agent |
+| 语义签字人 | 审计 |
+| 拒签记录 | 无 |
+
+> 映射行数为 0：本批只建账（`gate-record.md` 一笔），不改 `output/` 产物文本，`semantic-map.json` 该批次下无行，与实算一致。
+
+## 0.1 开工基线（T0，2026-12-07）
+
+| 项 | 值 |
+|---|---|
+| 开工 HEAD | `2f8bcf070f0e854fff0c7410df8420dc5cea2782` |
 | 工作树 | `git status --porcelain` 仅 `?? docs/handoffs/2026-12-07-mvp-probe-trigger-exec.md`（交接词，T0 前既有） |
 | `npm run check` | `# tests 1721` / `# pass 1719` / `# fail 0` / `# skipped 2`；末行 `check 全部通过`（2026-12-07 实跑） |
 | `npm run doc:name` | 末行 `命名检查通过（docs）` |
 | `check-current-plans.mjs` | 首行 `current-plans: 11 份（进行中 4 / 已完成 7 / 受阻 0）/ checks 5 / fail 0 => ok` |
 | `check-plan.mjs map` | `missing 0 dangling 0（cases 74 / mapped 74）` |
-| 登记笔 | 本文件首次提交（`git log --diff-filter=A --format=%H -- docs/devworkflows/20261207132048-mvp-probe-trigger/gate-record.md`） |
-| `$base` | 同上（登记笔；后续实现 diff 与 G-5 均以此为基） |
+| 登记笔 | `3cb1a1bb`（`chore(plan): register mvp-probe-trigger`） |
+| `$base` | `3cb1a1bb`（= 登记笔；后续实现 diff 与 G-5 均以此为基） |
 
 ## 1 出口签字表
 
@@ -32,4 +45,5 @@
 |---|---|---|
 | 1 | PRD 附录 B 的 R-1 / R-2 追认 | 用户 2026-12-07 追认；仅改 `docs/prd/20261207132048-mvp-probe-trigger/index.md:321` 的授权口径（`待追认` → `已追认 2026-12-07（用户）`，追认时点 = 2026-12-07），正文与结论未动。复跑证据：`rg -n "probing|预演|成立条件" skills/rule-eval/SKILL.md` → `:53` / `:69` / `:183`；`(Get-ChildItem tmp/mvp -File).Count` → `11` |
 | 2 | T0 只建账，不动 `current.json` | plan T0 Step 1：条目已在且字段齐（`id` / `title` / `status=进行中` / `plan` / `prd` / `spec` / `testcase`），不重复追加；故 T0 登记笔只含本文件 |
-| 3 | `$base` 用命令锚而非写死 SHA | 登记笔 SHA 无法在同笔内自指；取值命令见 §0「登记笔」行。T2 Step 0 另把 `S1 起点 sha` 写成实测 SHA（G-5 用） |
+| 3 | T0 在本仓为两笔提交（登记笔 + 回填笔） | §0「子批」要写死 `base..tip`，而登记笔 SHA 无法在同笔内自指；按 `docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md:85`（原文含「代码笔 + 台账笔分两次提交」）先例处置：`3cb1a1bb` 建账，本笔回填 §0 与 `$base`。`子批` 取 `3cb1a1bb..3cb1a1bb`（本批无产物改动，与「映射行数 0」一致）；回填笔本身在批次区间外，与先例同 |
+| 4 | 新增 `semantic-map.json` 批次条目 `T0-mvp-probe` | `check-gate-record.mjs` 要求新增任务目录的 §0 批次号须在 `data/docgen/registry/semantic-map.json` 的 `batches` 中，且 `base` / `tip` 与子批两端相等；plan T0 的 Files 列未含该文件，故在此留痕。映射行 0，`semantic-map.mjs --check` 仍 `rows 21/21` |

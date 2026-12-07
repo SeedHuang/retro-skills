@@ -27,6 +27,13 @@
       "gateRecord": "docs/devworkflows/20261205113623-docs-placement-scs-and-testcase-first-flow/gate-record.md",
       "base": "3c095767",
       "tip": "f202c75f"
+    },
+    {
+      "id": "T0-mvp-probe",
+      "date": "2026-12-07",
+      "gateRecord": "docs/devworkflows/20261207132048-mvp-probe-trigger/gate-record.md",
+      "base": "3cb1a1bb",
+      "tip": "3cb1a1bb"
     }
   ],
   "rows": [
