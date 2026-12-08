@@ -84,6 +84,10 @@ description: Use when 需要新建一份 PRD（需求文档），或用户说「
 
 - 若本次新增或改动 check 使用点：先跑 `reviewing-check-usage`，0 条才交付（提交 / 送审 / 交付节点）。
 
+**草案提交前（本技能自身的 check 使用点）**
+
+- 提交前：npm run check:impact，exit 0（出处：MAP3 §3 映射表）
+
 **不在本技能范围**
 
 - 改动 `skills/`、`scripts/`、`src/`、`data/` 时，按被改对象的门跑（如 `npm run check:skills`），不计入本技能验收。
