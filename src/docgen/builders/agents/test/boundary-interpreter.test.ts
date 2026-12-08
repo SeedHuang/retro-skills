@@ -33,7 +33,7 @@ test('写判定：签字账深层路径同样归因 SIGNOFF_LEDGER（中段 ** �
 });
 
 test('写判定：.gitignore 兜底 → 拒绝', () => {
-  const r = decideWrite('speaker', '.session/tmp/scratch.md', { model: M('speaker') });
+  const r = decideWrite('reviewer-qa', '.session/tmp/scratch.md', { model: M('reviewer-qa') });
   assert.equal(r.decision, 'deny');
   assert.equal(r.ruleId, 'gitignore');
 });
@@ -89,12 +89,12 @@ test('越权义务：越权者自写产物与非本席复算两形态由席数�
   assert.ok(self.text.includes('越权者即本席'), self.text);
   const other = escalationObligations({ recoverable: true, seat: 'detective-observer' }).obligations.find((o) => o.id === 'record')!;
   assert.ok(other.text.includes('交审计在 `round-check.md` 独立复算。'), other.text);
-  const none = escalationObligations({ recoverable: true, seat: 'speaker' }).obligations.find((o) => o.id === 'record')!;
+  const none = escalationObligations({ recoverable: true, seat: 'reviewer-ai' }).obligations.find((o) => o.id === 'record')!;
   assert.equal(none.text.includes('越权者即本席'), false);
 });
 
 test('boundaryFacts：四个槽值非空且无未替换占位符', () => {
-  for (const seat of ['reviewer-audit', 'senior-sdet', 'speaker']) {
+  for (const seat of ['reviewer-audit', 'senior-sdet', 'reviewer-ai']) {
     const f = boundaryFacts(seat, M(seat));
     for (const [k, v] of Object.entries(f)) {
       assert.ok(typeof v === 'string' && v.trim() !== '', `${seat}:${k}`);

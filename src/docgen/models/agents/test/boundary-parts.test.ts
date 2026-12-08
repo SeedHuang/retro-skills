@@ -9,8 +9,8 @@ import { splitSections } from '../../../../../src/execution-matrix/check-agent.t
 const GOLDEN = JSON.parse(readFileSync(new URL('./fixtures/boundary-baseline.json', import.meta.url), 'utf8'))
 const policySeats = Object.keys(GOLDEN)
 
-test('renderBoundary：逐席与冻结 golden 逐字节相同（6 席）', () => {
-  assert.equal(policySeats.length, 6, 'golden 必须恰好覆盖 6 个 policy 席')
+test('renderBoundary：逐席与冻结 golden 逐字节相同（5 席）', () => {
+  assert.equal(policySeats.length, 5, 'golden 必须恰好覆盖 5 个 policy 席')
   for (const seat of policySeats) {
     assert.equal(renderBoundary(seat, modelWithShared(seat)), GOLDEN[seat], seat)
   }

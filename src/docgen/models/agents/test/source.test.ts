@@ -7,9 +7,9 @@ import {
   triggerKindsOf, collectModelFindings, NON_PARL_SEATS,
 } from '../source.ts'
 
-test('source：15 席模型齐、席名唯一、模型文件存在', () => {
+test('source：14 席模型齐、席名唯一、模型文件存在', () => {
   const seats = listSeats()
-  assert.equal(seats.length, 15)
+  assert.equal(seats.length, 14)
   assert.equal(new Set(seats).size, seats.length)
   for (const seat of seats) assert.ok(existsSync(join(MODELS_DIR, seat, 'index.json')), seat)
 })
@@ -25,9 +25,8 @@ test('source：output/agents/*.md 与模型渲染逐字节相等，且两次渲�
   }
 })
 
-test('source：description 缺口已补齐（senior-sdet / speaker 的「当」前缀 + sdet 的「不用于」）', () => {
+test('source：description 缺口已补齐（senior-sdet 的「当」前缀与「不用于」）', () => {
   const desc = (seat: string) => /^description:\s*(.+)$/m.exec(renderSeatText(seat))?.[1]?.trim()
-  assert.ok(desc('speaker')!.startsWith('当议会评审轮需要'))
   assert.ok(desc('senior-sdet')!.startsWith('当需要为 PRD、spec 设计并编写测试用例'))
   assert.ok(desc('senior-sdet')!.endsWith('（那走 reviewer-qa）'))
   assert.ok(desc('senior-sdet')!.includes('；不用于：'))

@@ -1,4 +1,4 @@
-// 模型数据源适配层（P5）：15 席 `jsons/<seat>/index.json` → 确定性渲染文本 / 校验 findings / trigger.kind。
+// 模型数据源适配层（P5）：14 席 `jsons/<seat>/index.json` → 确定性渲染文本 / 校验 findings / trigger.kind。
 // 唯一读盘点：docgen 的 gate / generate / diff 与两守卫都从这里取席名与渲染结果，
 // 不再经 `agentData` / `triggerTable` / `seatLoader`（旧链已退场）。
 import { readFileSync, readdirSync } from 'node:fs'
@@ -14,8 +14,7 @@ export const MODELS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../.
 // 席序 = 旧 `seatLoader.SEAT_ORDER` 的人工策划序（agents/ 产物与 A 组检查都按此序读，保持稳定）
 const SEAT_ORDER = ['reviewer-audit', 'reviewer-product', 'reviewer-interaction', 'reviewer-ui',
   'reviewer-frontend', 'reviewer-backend', 'reviewer-ops', 'reviewer-qa', 'reviewer-ai', 'reviewer-security',
-  'reviewer-actuary', 'reviewer-reader', 'evidence-reader', 'senior-sdet',
-  'speaker']
+  'reviewer-actuary', 'reviewer-reader', 'evidence-reader', 'senior-sdet']
 
 // SEAT_ORDER 与 jsons/ 子目录必须双向相等：只认手写数组会让新增模型目录被静默忽略。
 // 模块加载期即 fail-closed（与旧 `seatLoader` 的「缺项 / 多出」双向校验同口径）。

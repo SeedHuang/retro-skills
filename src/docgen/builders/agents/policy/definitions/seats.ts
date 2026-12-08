@@ -34,10 +34,6 @@ export const SEATS: Record<string, SeatEntry> = {
     writeScope: 'spec.testcase',
     clause: 'no-verdict-edit',
   },
-  'speaker': {
-    display: '议长',
-    writeScope: 'review.host',
-  },
   // 下列三席此前走 `__default__`；卡面已声明产物（取证 / 问题卡），故按「只登记与默认不同的席」补登记。
   'evidence-reader': {
     display: '取证',

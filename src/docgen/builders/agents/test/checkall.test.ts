@@ -28,8 +28,8 @@ test('check-all.mjs：卡面 findings 实算已切模型源（collectModelFindin
   assert.ok(src.includes('if (disposed.blockers.length > 0) failed = true'), '阻断非空必须让 check 变红（否则只是装饰）');
 });
 
-test('collectModelFindings：当前 15 席模型零 findings，席名与角色卡一一对应', () => {
-  assert.equal(listSeats().length, 15);
+test('collectModelFindings：当前 14 席模型零 findings，席名与角色卡一一对应', () => {
+  assert.equal(listSeats().length, 14);
   assert.deepEqual(collectModelFindings(), [], '当前模型必须零 findings（真实值，不是硬编码）');
   for (const seat of listSeats()) assert.ok(existsSync(`output/agents/${seat}.md`), `缺角色卡 output/agents/${seat}.md`);
 });

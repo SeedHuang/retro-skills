@@ -14,15 +14,15 @@ test('judgeKinds：四值内且议会席 → 合法（null）', () => {
 })
 
 test('judgeKinds：kind 不唯一 → 判红，kind 用 + 连起来', () => {
-  assert.deepEqual(judgeKinds('speaker', ['need', 'moment'], false), { kind: 'need+moment', why: '同席触发 kind 不唯一' })
+  assert.deepEqual(judgeKinds('reviewer-ai', ['need', 'moment'], false), { kind: 'need+moment', why: '同席触发 kind 不唯一' })
 })
 
 test('judgeKinds：无触发（空数组）→ 判红，kind 记 (missing)', () => {
-  assert.deepEqual(judgeKinds('speaker', [], false), { kind: '(missing)', why: '同席触发 kind 不唯一' })
+  assert.deepEqual(judgeKinds('reviewer-ai', [], false), { kind: '(missing)', why: '同席触发 kind 不唯一' })
 })
 
 test('judgeKinds：不在四值内 → 判红', () => {
-  assert.deepEqual(judgeKinds('speaker', ['bogus'], false), { kind: 'bogus', why: '不在四值内' })
+  assert.deepEqual(judgeKinds('reviewer-ai', ['bogus'], false), { kind: 'bogus', why: '不在四值内' })
 })
 
 test('judgeKinds：非议会席只许 need（负例：dispatch 判红）', () => {

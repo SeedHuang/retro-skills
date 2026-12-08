@@ -35,12 +35,12 @@ function fixtureRoot({ testcaseSchema = false, badField = false, badOf = false }
   return root
 }
 
-test('分母与三类点：29 / 219 / 39 / 287（当前主干）', () => {
+test('分母与三类点：29 / 211 / 39 / 279（当前主干）', () => {
   const r = scanInputContract()
   assert.equal(r.nums.rule, 29)
-  assert.equal(r.nums.agent, 219)
+  assert.equal(r.nums.agent, 211)
   assert.equal(r.nums.testcase, 39)
-  assert.equal(r.points, 287)
+  assert.equal(r.points, 279)
   // M3 起 5 个 rule 模型都声明了 inputSchema：rule 29 + testcase 39 全部可解析
   assert.equal(r.unresolved, 0, r.findings.join('; '))
 })

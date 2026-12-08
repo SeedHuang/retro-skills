@@ -7,10 +7,10 @@ import { report } from '../verify/checks.ts'
 
 const MODELS = 'data/docgen/models/agents/jsons'
 
-test('15 席的每条 criterion 正例都能被对应算子判 pass', () => {
+test('14 席的每条 criterion 正例都能被对应算子判 pass', () => {
   const seats = readdirSync(MODELS, { withFileTypes: true })
     .filter((e) => e.isDirectory() && !e.name.startsWith('_')).map((e) => e.name)
-  assert.equal(seats.length, 15)
+  assert.equal(seats.length, 14)
   for (const seat of seats) {
     const r = report(seat)
     assert.deepEqual(r.noCase, [], `${seat}: ${r.noCase.join(';')}`)

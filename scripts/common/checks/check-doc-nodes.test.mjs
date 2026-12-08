@@ -62,7 +62,7 @@ test('ref 上下文齐全：合法 ref 不报 BAD_ARG，越界 ref 报', () => {
     vocab: (t, k) => (shared[t] ?? {})[k] ?? k,
     refs: refsOf(model, shared),
   }
-  const okNode = [{ op: 'probe', args: { by: 'seat.speaker' } }]
+  const okNode = [{ op: 'probe', args: { by: 'seat.reviewer-ai' } }]
   assert.deepEqual(walk(okNode, ctx).findings.filter((f) => f.startsWith('BAD_ARG')), [])
   const badNode = [{ op: 'probe', args: { by: 'seat.ghost' } }]
   assert.ok(walk(badNode, ctx).findings.some((f) => f.startsWith('BAD_ARG')))

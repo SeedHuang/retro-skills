@@ -5,7 +5,7 @@ import { checkArgs, checkOpNode, MAX_DEPTH, type ArgSchema } from '../args.ts'
 import { OPERATORS, type OpArg } from '../operators.ts'
 
 const refCtx = {
-  seat: new Set(['speaker']),
+  seat: new Set(['reviewer-audit']),
   record: new Set(['r']),
   shared: new Map([['actions.verify', true]] as [string, true][]),
   vocabSet: new Set(['标题', '字段']),
@@ -29,7 +29,7 @@ test('enum 越界、ref 段数与实体校验（shared 三段 / record 二段或
   const e = { a: { type: 'enum' as const, of: ['x', 'y'] } }
   assert.match(checkArgs(e, { a: 'z' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
   const r1 = { a: { type: 'ref' as const, namespace: 'seat' as const } }
-  assert.deepEqual(checkArgs(r1, { a: 'seat.speaker' }, '$', refCtx), [])
+  assert.deepEqual(checkArgs(r1, { a: 'seat.reviewer-audit' }, '$', refCtx), [])
   assert.match(checkArgs(r1, { a: 'seat.ghost' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
   assert.match(checkArgs(r1, { a: 'seat.a.b' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
   const r2 = { a: { type: 'ref' as const, namespace: 'shared' as const } }
@@ -50,9 +50,9 @@ test('ref（record）：二段 = 整条记录、三段 = 记录 + 字段；第 2
 
 test('ref[]：逐项按同一 namespace 校验', () => {
   const r = { a: { type: 'ref[]' as const, namespace: 'seat' as const } }
-  assert.deepEqual(checkArgs(r, { a: ['seat.speaker'] }, '$', refCtx), [])
-  assert.match(checkArgs(r, { a: ['seat.speaker', 'seat.ghost'] }, '$', refCtx)[0], /^BAD_ARG:\$\.a\[1\]/)
-  assert.match(checkArgs(r, { a: 'seat.speaker' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
+  assert.deepEqual(checkArgs(r, { a: ['seat.reviewer-audit'] }, '$', refCtx), [])
+  assert.match(checkArgs(r, { a: ['seat.reviewer-audit', 'seat.ghost'] }, '$', refCtx)[0], /^BAD_ARG:\$\.a\[1\]/)
+  assert.match(checkArgs(r, { a: 'seat.reviewer-audit' }, '$', refCtx)[0], /^BAD_ARG:\$\.a/)
 })
 
 test('literal：只收标量字面量，对象/数组/空值一律拒', () => {

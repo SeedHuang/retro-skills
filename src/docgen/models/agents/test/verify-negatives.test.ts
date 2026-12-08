@@ -48,7 +48,7 @@ test('verify：WRITE_TIER_MISMATCH / OUTPUT_UNWRITABLE', () => {
     m.permissions.write.allow = ['artifact.issueCard']
   })
   assert.match(writeTier.writeTierBad, /WRITE_TIER_MISMATCH/)
-  assert.deepEqual(run('speaker', (m) => { m.outputs.items[0].artifact = 'artifact.ghost' }).outputUnwritable, ['artifact.ghost'])
+  assert.deepEqual(run('reviewer-ai', (m) => { m.outputs.items[0].artifact = 'artifact.ghost' }).outputUnwritable, ['artifact.ghost'])
 })
 
 test('verify：ACTION_MISMATCH / TITLE_DRIFT', () => {

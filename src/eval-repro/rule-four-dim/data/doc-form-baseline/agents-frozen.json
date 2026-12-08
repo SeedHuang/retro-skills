@@ -68,10 +68,6 @@
     "sha256": "F307EF70EBFE56586FA840C1D157050BC9AC42F426AE2FE8CD0244CDDE5845A6"
   },
   {
-    "path": "agents/speaker.md",
-    "sha256": "A1F10A47BB1C28D16265C2AF930BAD35F0FADC76621F3A115565E004F1769425"
-  },
-  {
     "path": "data/docgen/models/agents/jsons/detective-observer/_baseline.json",
     "sha256": "EC1216E5F275F4174D4960CB6807A66D23C584975FC7F789154F8DE5231FB53C"
   },
@@ -138,9 +134,5 @@
   {
     "path": "data/docgen/models/agents/jsons/senior-sdet/_baseline.json",
     "sha256": "72ACE6980C720363DB0C7A130F0AB8EE0A7E8923B80AF69E00AF282DCB7956A3"
-  },
-  {
-    "path": "data/docgen/models/agents/jsons/speaker/_baseline.json",
-    "sha256": "314921DD946F659816F1A682852A51E88D4074D1B6F7BDEEDF29DFDFEF8FB1E7"
   }
 ]

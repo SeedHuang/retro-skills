@@ -193,7 +193,7 @@ test('C5 verify：权限 / 动作 / 落点 / 策略失败面', () => {
     m.duty.action.landingMode = 'file'
     delete m.duty.action.landingLabel
   }).landingBad)
-  assert.equal(run('speaker', (m) => { m.seat.artifacts = [] }).policyDiff, true)
+  assert.equal(run('reviewer-actuary', (m) => { m.seat.artifacts = [] }).policyDiff, true)
 })
 
 test('C5 verify：PERM_UNOBSERVABLE（permissionGroup 无 signal / residual）', () => {
