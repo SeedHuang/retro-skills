@@ -16,7 +16,7 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 - 三档定义、定级规则、N 值与每档放行判据 → `references/tiers.md`
 - 每份产物（testcase / spec / plan）的必备项与合格判据 → `references/tiers.md`
 - P0 退回重做、P1/P2 原地补丁、同一文件不建 `-v2` → `references/spec-patch.md`
-- spec 骨架（头部含档位与 N、R → testcase 承接表、技术方案、验收判据、修订记录）→ `assets/spec-template.md`
+- spec 骨架（头部含**设计档**与 N、R → testcase 承接表、技术方案、验收判据、check 使用点表、修订记录）→ `assets/spec-template.md`
 - 修订记录表 → `assets/revision-log.md`
 
 ## 协作面
@@ -45,7 +45,7 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 - **门 1 覆盖闭合**（逐条对表）：testcase 里每条 TC 在 spec 的 S 条款表里有行；每行 S 有条款内容、有 TC、有落点；spec 不引用用例里不存在的 TC。差集非空即不合格，核对记录写进送审说明。判据见下节「门 1 判据（五条）」；
 - 每档产物齐，放行判据在 `references/tiers.md` 里逐条有核对行；
 - 纠偏只改同一份 spec 文件，全文检索 `-v2` 为 0。
-- spec 必须有 check 使用点表（三列 + 应有档只读）；本技能只要求表存在，不执行审查。
+- spec 必须有 check 使用点表（三列 + 应有档只读）；本技能只要求表存在，审查不在本技能范围。
 
 ### 门 1 判据（五条，逐条对表）
 
