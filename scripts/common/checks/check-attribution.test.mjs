@@ -7,10 +7,12 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { REPO } from '../lib/repo-root.mjs'
+import { FORM_IMPL_BASELINE, formImplHits } from './check-attribution.mjs'
 
 const SCRIPT = join(REPO, 'scripts/common/checks/check-attribution.mjs')
 const FIX = join(REPO, 'scripts/common/checks/fixtures/attribution')
 const AGENT_JSONS = join(REPO, 'data/docgen/models/agents/jsons')
+const RULE_JSONS = join(REPO, 'data/docgen/models/rules/jsons')
 const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd: REPO, encoding: 'utf8' })
 const num = (out, code) => Number(new RegExp(`^${code} : (\\d+)$`, 'm').exec(out)[1])
 
@@ -25,6 +27,7 @@ const fixturePath = (dir) => join(dir, 'data/docgen/models/agents/jsons/fixture-
 
 const cases = [
   ['struct', 'STRUCT_FIELD_IN_DATA'],
+  ['form', 'FORM_IMPL_IN_DATA'],
   ['content', 'CONTENT_NOT_ID'],
   ['display-prefix', 'DISPLAY_UNMARKED'],
   ['display-category', 'DISPLAY_UNMARKED'],
@@ -33,7 +36,8 @@ const cases = [
 
 for (const [dirName, code] of cases) {
   test(`TC-020…TC-023 ${dirName} → ${code} 增 1`, () => {
-    // 副本根只含 1 席（_shared.json + 夹具），计数是绝对值不是「真件基数 + 1」
+    // 副本根只含 1 席（_shared.json + 夹具），计数是绝对值不是「真件基数 + 1」；
+    // 副本根不享残余基线（基线只对 agent 真件生效），故注入 1 处必 exit 1
     const dir = withFixture(dirName)
     try {
       const r = run(['--carrier', 'agent', '--root', dir])
@@ -44,21 +48,6 @@ for (const [dirName, code] of cases) {
     }
   })
 }
-
-test('TC-021b form 夹具：计数 1 仍打印（基线 14 罩住故不红，判别力在整目录副本用例）', () => {
-  // 基线是「真件残余」的常量，1 席夹具的 1 处形态实现落在基线内 → 退出码 0；
-  // 但计数不隐身：`FORM_IMPL_IN_DATA` 与 `FORM_IMPL_RESIDUAL` 都必须是 1。
-  // 「新增必红」的判别力由下方 TC-021c（整目录副本 +1 → 15/15 → exit 1）钉住。
-  const dir = withFixture('form')
-  try {
-    const r = run(['--carrier', 'agent', '--root', dir])
-    assert.equal(r.status, 0, r.stdout + r.stderr)
-    assert.equal(num(r.stdout, 'FORM_IMPL_IN_DATA'), 1, r.stdout)
-    assert.equal(num(r.stdout, 'FORM_IMPL_RESIDUAL'), 1, r.stdout)
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-})
 
 test('V-13a 真件：三码 0 + FORM_IMPL_IN_DATA 14 + FORM_IMPL_RESIDUAL : 14 → exit 0', () => {
   const r = run(['--carrier', 'agent'])
@@ -73,6 +62,59 @@ test('V-13a 真件：三码 0 + FORM_IMPL_IN_DATA 14 + FORM_IMPL_RESIDUAL : 14 �
   const at = (s) => r.stdout.indexOf(s)
   assert.ok(at('DISPLAY_UNMARKED :') < at('FORM_IMPL_RESIDUAL :'), r.stdout)
   assert.ok(at('FORM_IMPL_RESIDUAL :') < at('scan_scope='), r.stdout)
+})
+
+test('V-13a 残余构成：objects 10 + joiner/lastJoiner 4 = 14，且无 props 子树命中', () => {
+  // 只认总数会允许「修好 1 处再新增 1 处」（总数仍 14）的残余漂移，故按 key 分组钉住构成（评审 I3）
+  const hits = formImplHits(REPO, 'agent')
+  const byKey = {}
+  for (const h of hits) byKey[h.key] = (byKey[h.key] ?? 0) + 1
+  assert.equal(byKey.objects, 10, JSON.stringify(byKey))
+  assert.equal((byKey.joiner ?? 0) + (byKey.lastJoiner ?? 0), 4, JSON.stringify(byKey))
+  assert.equal(hits.length, 14, JSON.stringify(byKey))
+  // 登记构成与基线常量同源：改基线而不同步改构成，这条会红
+  assert.equal(hits.length, FORM_IMPL_BASELINE)
+  // 布局节点 props 子树内的布局枚举不属残余（裁定 D）
+  assert.deepEqual(hits.filter((h) => h.inLayoutProps), [])
+})
+
+test('TC-057b rule 载体不享残余基线：注入 1 处 → exit 1', () => {
+  // rule 侧真件为 0，基线只在 agent 真件生效；否则 rule 凭空得到 14 的容忍度（评审 C1）
+  const dir = mkdtempSync(join(tmpdir(), 'b1-attr-rule-'))
+  const jsons = join(dir, 'data/docgen/models/rules/jsons')
+  try {
+    cpSync(RULE_JSONS, jsons, { recursive: true })
+    const p = join(jsons, 'evidence-before-conclusion/index.json')
+    const m = JSON.parse(readFileSync(p, 'utf8'))
+    m.impl = `${m.impl}；x`
+    writeFileSync(p, JSON.stringify(m, null, 2) + '\n', 'utf8')
+    const r = run(['--carrier', 'rule', '--root', dir])
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.equal(num(r.stdout, 'FORM_IMPL_IN_DATA'), 1, r.stdout)
+    assert.equal(num(r.stdout, 'FORM_IMPL_RESIDUAL'), 1, r.stdout)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('TC-021d agent 子集根不享残余基线：注入 1 处 → exit 1', () => {
+  // 单席子集根（_shared + 1 席真件）同样基线为 0；TC-020…TC-023 全走这种根（评审 I2）
+  const dir = mkdtempSync(join(tmpdir(), 'b1-attr-subset-'))
+  const jsons = join(dir, 'data/docgen/models/agents/jsons')
+  try {
+    cpSync(join(AGENT_JSONS, '_shared.json'), join(jsons, '_shared.json'))
+    cpSync(join(AGENT_JSONS, 'reviewer-security'), join(jsons, 'reviewer-security'), { recursive: true })
+    const p = join(jsons, 'reviewer-security/index.json')
+    const m = JSON.parse(readFileSync(p, 'utf8'))
+    m.duty.action.emit = ['判定；结论']
+    writeFileSync(p, JSON.stringify(m, null, 2) + '\n', 'utf8')
+    const r = run(['--carrier', 'agent', '--root', dir])
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.equal(num(r.stdout, 'FORM_IMPL_IN_DATA'), 1, r.stdout)
+    assert.equal(num(r.stdout, 'FORM_IMPL_RESIDUAL'), 1, r.stdout)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('TC-021c 整目录副本注入 1 处形态实现 → 15/15 → exit 1（基线只判增量）', () => {
@@ -110,9 +152,10 @@ test('TC-020b good fixture 四码全 0（判别力对照）', () => {
 test('T11 布局节点 props 子树内的布局枚举不计（section.props.gap）', () => {
   // 裁定 D：`gap` 是 `src/docgen/models/shared/layouts.ts:30` 里 section 布局已登记的枚举
   // （`blank`/`none`，缺省 blank → 删掉会改产物），属「布局怎么摆」的节点属性，不是内容数据里的
-  // 形态实现。两条断言一起钉住「豁免只到 props 子树」：
-  // ① `gap` 取 `none` / `space`（同为布局枚举整值）都不计 0；
-  // ② 同一字面落在非 props 的形态槽（`objects`）里仍计 1 —— 放宽度只限位置，不限字面。
+  // 形态实现。三段一起钉住「豁免只到 props 子树」：
+  // a) `gap` 取 `none` / `space`（同为布局枚举整值）都不计，故为 0；
+  // b) 同一字面落在非 props 的形态槽（`objects`）里仍计 1 —— 放宽只限位置，不限字面；
+  // c) props 子树内标点（`；`）仍计 1 —— 只豁免布局枚举一档，其余三档照旧判。
   const dir = withFixture('good')
   const modelPath = fixturePath(dir)
   const write = (m) => writeFileSync(modelPath, JSON.stringify(m, null, 2) + '\n', 'utf8')
@@ -145,7 +188,7 @@ test('T11 布局节点 props 子树内的布局枚举不计（section.props.gap�
 
 test('V-13b `；` 的正则源豁免只对 `pattern` 生效', () => {
   // 判别力：不给豁免时第一条断言得 1（字符类里的 `；` 被当成形态实现）；
-  // 若豁免放宽到所有键，第二条断言会得 1。两条一起钉住「只对正则源生效」。
+  // 若豁免放宽到所有键，第二条断言会得 0（`joiner` 里的 `；` 被一并放过）。两条一起钉住「只对正则源生效」。
   const dir = withFixture('good')
   const modelPath = fixturePath(dir)
   const write = (m) => writeFileSync(modelPath, JSON.stringify(m, null, 2) + '\n', 'utf8')

@@ -37,7 +37,7 @@ equal True
 口径说明两条：
 
 - **`FORM_IMPL_IN_DATA : 14` 是登记残余，不是 0**。构成 = 10 处 `duty.action.objects[0]` 单串内嵌 `、` + 4 处 `seat.description.children[0].args.joiner`/`lastJoiner` 传字形 `、`/`或`（归零要改算子入参形态，属改引擎）。基线语义：`FORM_IMPL_BASELINE = 14`，只判「超出基线的部分」，实际值以 `FORM_IMPL_RESIDUAL` 行同屏打印、不隐身；新增一处 → 15 → exit 1。详见 `docs/reports/2026-12-08-core-rollout/negative.md:39`（原文子串 `FORM_IMPL_BASELINE = 14` 是登记残余，裁定 D / T11）。
-- `SKILL_REF_WARN : 2` 是非失败码（不计入判红）；派发里写「13 个码」，按六器实际输出逐行数是 **16 个失败码行**（slots 4 + contracts 2 + single-source 3 + attribution 4 + vocab 2 + skill-refs 1），全为 `0`，另有 2 个非失败码行（`FORM_IMPL_RESIDUAL : 14`、`SKILL_REF_WARN : 2`）。计数口径差异不影响「零违规」结论。
+- `SKILL_REF_WARN : 2` 是非失败码（不计入判红）；派发里写「13 个码」，按六器实际输出逐行数是 **16 个失败码行**（slots 4 + contracts 2 + single-source 3 + attribution 4 + vocab 2 + skill-refs 1），其中**15 行为 `0`**，另 1 行 `FORM_IMPL_IN_DATA : 14` 是**登记残余**（构成 = 10 `objects` + 4 `joiner`/`lastJoiner`，基线语义见 `docs/reports/2026-12-08-core-rollout/negative.md:39`）；另有 2 个非失败码行（`FORM_IMPL_RESIDUAL : 14`、`SKILL_REF_WARN : 2`）。故本页的口径是「**无未登记违规**」，不是「零违规」。
 
 ## 3 八问逐题答案 + 逐题判分
 
@@ -69,6 +69,8 @@ equal True
 8. 卡上未写：我查过 frontmatter（name/description/tools 三个字段）、「职责」「一定会」「禁止」「本席清单」「输出格式」「权限」各段，均无词表 id 字段。
 ```
 
+> 原文自标行号 `:52` 为 `| # | 字段 |` 表头，`必填字段：` 实为 `:50`；按原文保留不改（答案原文一字未动）。
+>
 > 采集方式：答题实例为独立冷读实例，只读 `output/agents/senior-sdet.md` 一张卡作答（未读模型 JSON、生成器代码与设计文档）；原文由主 agent 从该实例的返回逐字转录（含它自己标的行号），未做改写。
 
 ## 4 两个实例 id 与判分口径
