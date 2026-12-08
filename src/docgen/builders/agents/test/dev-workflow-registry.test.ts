@@ -2,7 +2,6 @@
 // 这些条守的是「登记了没有」——它们坏了不会让任何渲染报错，只会让检查静默少一席。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { listSeats } from '../../../models/agents/source.ts';
@@ -25,20 +24,18 @@ test('TC-B07 annotations 十键全为 pass，checkSemantic 零 findings', () => 
   assert.deepEqual(checkSemantic(ann, 'evidence-reader'), []);
 });
 
-test('TC-C10 check-all A 组覆盖集直接取 listSeats（18 席全量）', () => {
+test('TC-C10 check-all A 组覆盖集直接取 listSeats（15 席全量）', () => {
   const src = readRepo('scripts/check-all.mjs');
   assert.ok(src.includes('listSeats'), 'check-all 必须取到模型席列表的名字集');
   assert.match(src, /const seats = listSeats\(\)/, 'A 组覆盖集必须直接用 listSeats');
   assert.equal(src.includes('readState'), false, 'state 账本已退场，check-all 不得再读');
 });
 
-test('TC-E15 manifest 与 skills/ 一一对应且含 dev-workflow；少了它必红', () => {
+test('TC-E15 manifest 与 skills/ 一一对应；多一个 / 少一个必红', () => {
   const m = JSON.parse(readRepo('skilldependencies/manifest.json')) as { skills: string[] };
   const dirs = listSkillDirs(join(ROOT, 'skills')).sort();
   assert.deepEqual([...m.skills].sort(), dirs, 'manifest 与 skills/ 必须一一对应');
-  assert.ok(m.skills.includes('dev-workflow'));
-  assert.equal(existsSync(join(ROOT, 'skilldependencies', 'dev-workflow.json')), true);
-  assert.notDeepEqual(m.skills.filter((x: string) => x !== 'dev-workflow').sort(), dirs, '缺 dev-workflow 时必须不再相等');
+  assert.notDeepEqual(m.skills.slice(1), dirs, '清单少一项时必须不再相等');
 });
 
 test('TC-E19 annotations 值为 pending / 缺键时 A 组必红', () => {
@@ -46,17 +43,4 @@ test('TC-E19 annotations 值为 pending / 缺键时 A 组必红', () => {
   assert.equal(pending.length, KEYS.length, '缺键与 pending 一视同仁，十键全进 findings');
   assert.equal(pending[0], 'A1');
   assert.deepEqual(checkSemantic(readAnnotations(), 'evidence-reader'), []);
-});
-
-test('TC-E22 dev-workflow 依赖集合恰为 parliament + designing-testcase-first（多一个 / 少一个必红）', () => {
-  const dep = JSON.parse(readRepo('skilldependencies/dev-workflow.json')) as { schemaVersion: number; skill: string; dependencies: { skills: { name: string }[] } };
-  assert.equal(dep.schemaVersion, 1);
-  assert.equal(dep.skill, 'dev-workflow');
-  const exp = ['designing-testcase-first', 'parliament'];
-  const got = dep.dependencies.skills.map((x) => x.name).sort();
-  assert.deepEqual(got, exp);
-
-  const same = (list: string[]) => JSON.stringify([...list].sort()) === JSON.stringify([...exp].sort());
-  assert.equal(same(['parliament']), false, '少一个依赖必须不等');
-  assert.equal(same([...exp, 'speaker']), false, '多一个依赖必须不等');
 });

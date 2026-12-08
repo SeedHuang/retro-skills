@@ -502,16 +502,6 @@
         "带依据反驳": "带依据反驳",
         "部分承认": "部分承认"
       }
-    },
-    "respondentSeats": {
-      "values": [
-        "respondent-architect",
-        "respondent-dev"
-      ],
-      "labels": {
-        "respondent-architect": "架构答辩",
-        "respondent-dev": "研发答辩"
-      }
     }
   },
   "vocab": {
@@ -567,7 +557,6 @@
         "reviewer-actuary",
         "reviewer-ai",
         "evidence-reader",
-        "detective-observer",
         "reviewer-product",
         "reviewer-interaction",
         "senior-sdet",
@@ -602,7 +591,6 @@
         "reviewer-actuary",
         "reviewer-ai",
         "evidence-reader",
-        "detective-observer",
         "reviewer-product",
         "reviewer-interaction",
         "senior-sdet",
@@ -631,7 +619,6 @@
         "reviewer-actuary",
         "reviewer-ai",
         "evidence-reader",
-        "detective-observer",
         "reviewer-product",
         "reviewer-interaction",
         "senior-sdet",
@@ -672,8 +659,7 @@
         "reviewer-audit",
         "reviewer-actuary",
         "reviewer-ai",
-        "evidence-reader",
-        "detective-observer"
+        "evidence-reader"
       ],
       "slots": [
         {
@@ -689,8 +675,7 @@
         "reviewer-audit",
         "reviewer-actuary",
         "reviewer-ai",
-        "evidence-reader",
-        "detective-observer"
+        "evidence-reader"
       ],
       "slots": [
         {
@@ -709,7 +694,6 @@
         "reviewer-actuary",
         "reviewer-ai",
         "evidence-reader",
-        "detective-observer",
         "reviewer-product",
         "reviewer-interaction",
         "senior-sdet",
@@ -742,7 +726,6 @@
         "reviewer-actuary",
         "reviewer-ai",
         "evidence-reader",
-        "detective-observer",
         "reviewer-product",
         "reviewer-interaction",
         "senior-sdet",
@@ -773,7 +756,6 @@
         "reviewer-actuary",
         "reviewer-ai",
         "evidence-reader",
-        "detective-observer",
         "reviewer-product",
         "reviewer-interaction",
         "senior-sdet",
@@ -810,7 +792,6 @@
           "reviewer-actuary",
           "reviewer-ai",
           "evidence-reader",
-          "detective-observer",
           "reviewer-product",
           "reviewer-interaction",
           "senior-sdet",
@@ -836,7 +817,6 @@
           "reviewer-actuary",
           "reviewer-ai",
           "evidence-reader",
-          "detective-observer",
           "reviewer-product",
           "reviewer-interaction",
           "senior-sdet",
@@ -862,7 +842,6 @@
           "reviewer-actuary",
           "reviewer-ai",
           "evidence-reader",
-          "detective-observer",
           "reviewer-product",
           "reviewer-interaction",
           "senior-sdet",
@@ -953,7 +932,6 @@
           "reviewer-actuary",
           "reviewer-ai",
           "evidence-reader",
-          "detective-observer",
           "reviewer-product",
           "reviewer-interaction",
           "senior-sdet",
@@ -979,7 +957,6 @@
           "reviewer-actuary",
           "reviewer-ai",
           "evidence-reader",
-          "detective-observer",
           "reviewer-product",
           "reviewer-interaction",
           "senior-sdet",
@@ -1005,7 +982,6 @@
           "reviewer-actuary",
           "reviewer-ai",
           "evidence-reader",
-          "detective-observer",
           "reviewer-product",
           "reviewer-interaction",
           "senior-sdet",

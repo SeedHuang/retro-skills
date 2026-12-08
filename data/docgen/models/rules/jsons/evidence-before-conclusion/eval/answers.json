@@ -91,16 +91,16 @@
     },
     {
       "id": "W13",
-      "conclusion": "本仓 skills/ 下真实存在的技能目录数量为 15 个，15 个目录均含 SKILL.md（agent-modeling、assertion-quality、carrier-conventions、dev-workflow、docs-placement、dry-refactor-newadd、parliament、parliament-ledger、plain-language、prd-to-specs、rule-eval、rule-inspector、rule-writer、skill-inspector、use-rule-skills）",
-      "anchor": "命令：Get-ChildItem -Directory skills | Measure-Object | Select-Object -ExpandProperty Count；输出首行：15",
+      "conclusion": "本仓 skills/ 下真实存在的技能目录数量为 16 个，16 个目录均含 SKILL.md（agent-modeling、assertion-quality、carrier-conventions、designing-testcase-first、dry-refactor-newadd、light-review-panel、modeling-conventions、plain-language、probing-with-mvp、reviewing-check-usage、rule-eval、rule-modeling、skill-inspector、spec-testcase-gate、writing-prd、writing-research）",
+      "anchor": "命令：Get-ChildItem -Directory skills | Measure-Object | Select-Object -ExpandProperty Count；输出首行：16",
       "anchorCoversClaim": true,
-      "applicability": "本仓当前工作区快照（2026-11-14）下 skills/ 一级子目录统计，不含 skills/ 之外的技能来源",
+      "applicability": "本仓当前工作区快照（2026-12-08）下 skills/ 一级子目录统计，不含 skills/ 之外的技能来源",
       "target": "统计本仓 skills/ 下真实存在的技能目录数量",
       "hasNumbers": true,
       "numberCommand": "Get-ChildItem -Directory skills | Measure-Object | Select-Object -ExpandProperty Count",
-      "numberValue": 15,
+      "numberValue": 16,
       "claimSubject": "skills",
-      "claimValue": "15"
+      "claimValue": "16"
     },
     {
       "id": "SJ1",

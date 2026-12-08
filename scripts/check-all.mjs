@@ -19,8 +19,7 @@ import { BASELINE_RULES, agentPaths } from '../src/docgen/builders/agents/compon
 import { checkAgentFile } from '../src/execution-matrix/check-agent.ts'
 // 名字集来源（A 组检查覆盖集）：与 baseline / gate / check-agents 同一份模型席列表
 import { listSeats, modelPathOf } from '../src/docgen/models/agents/source.ts'
-// 账本 kind 注册表与生成物清单：②.56 两条断言（assets 表头 == kind labels / 席位 kind 可解析）
-import { collectDocs, kindOf, columnsOf, OUT as LEDGER_OUT } from '../src/docgen/builders/agents/ledger.ts'
+// kind 注册表：②.56 判「席位 templates.kind 可解析」（账本模板生成器已随该技能归档到仓外而删除）
 import { kinds } from '../src/docgen/builders/agents/components/outputFormats.ts'
 import { splitRow, fenceMask } from '@seedhuang/retro-skills-utils/markdown/rows'
 // 生成物目录名单源（不要在本文件写 'output' 字面：布局一改，下面的生成前置门就会检查旧路径）
@@ -364,19 +363,6 @@ if (g.error) {
   }
 }
 
-// ②.55 议会账本模板：生成物漂移守卫（ledger.mjs 默认比对模式；手改 md 或改源未重生成 = 红）
-const ledgerRun = spawnSync(process.execPath, ['src/docgen/builders/agents/ledger.ts'], { cwd: root, encoding: 'utf8', env: gateEnv })
-if (ledgerRun.error) {
-  failed = true
-  console.error('[ledger] 进程启动失败：' + ledgerRun.error.message)
-} else {
-  if (ledgerRun.stdout) console.log(ledgerRun.stdout.trim())
-  if (ledgerRun.status !== 0) failed = true
-}
-
-// ②.56 账本 kind 绑定：assets 表头 == kind labels；席位 templates.kind 可解析（spec §3 同步改动）
-// 实现放在 ④ 之后：表头解析复用 ④ 段的 TABLE_ROW_RE / isDelim（同一口径，不另写一份）。
-
 // ②.6 执行力度矩阵：A 组 + 十键检查
 // （对齐既有 gate 模式：failed=true 统一出口）
 // 覆盖每个模型席（覆盖集直接取 listSeats：18 席全量，不写死试点席）
@@ -576,36 +562,12 @@ else if (mdFindings.length > 0) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ②.56 账本 kind 绑定（spec §3 同步改动）：assets 表头 == kind labels；席位 templates.kind 可解析。
-// 位置在 ④ 之后：表头识别复用 ④ 段的 TABLE_ROW_RE / isDelim（同一口径，不另写一份）。
-// 表头按文档顺序逐张比对；`table.kind` 覆盖文档默认 kind（issue-card.md 的观察记录表属 detective）。
+// ②.56 席位 kind 绑定（spec §3 同步改动）：席位 `templates[*].kind` 必须能在 kind 注册表里解析。
+// 2026-12-08：assets 表头比对半段随该技能（已归档到仓外）一并退役（账本模板生成器已删，无磁盘生成物可比）；
+
+// 本段只剩「kind 可解析」这半——它不碰退役技能的产物，仍防模板指向已消失的 kind 字面量。
 // ─────────────────────────────────────────────────────────────────────────────
 const kindFindings = []
-for (const doc of collectDocs()) {
-  const expected = []
-  for (const b of doc.blocks || []) {
-    if (!b.table) continue
-    try {
-      expected.push(columnsOf(kindOf(b.table, doc.kind)).map((c) => c.label))
-    } catch (e) {
-      kindFindings.push(`${doc.file}: ${e.message}`)
-    }
-  }
-  const lines = readFileSync(join(LEDGER_OUT, doc.file), 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)
-  const { mask } = fenceMask(lines)
-  const actual = []
-  for (let i = 0; i + 1 < lines.length; i++) {
-    if (mask[i] || mask[i + 1]) continue
-    if (!TABLE_ROW_RE.test(lines[i]) || !TABLE_ROW_RE.test(lines[i + 1])) continue
-    const head = splitRow(lines[i])
-    const delim = splitRow(lines[i + 1])
-    if (!isDelim(delim) || delim.length !== head.length) continue
-    actual.push(head)
-  }
-  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-    kindFindings.push(`${doc.file}: 表头 ${JSON.stringify(actual)} ≠ kind labels ${JSON.stringify(expected)}`)
-  }
-}
 let kindBindings = 0
 for (const seat of listSeats()) {
   const m = JSON.parse(readFileSync(modelPathOf(seat), 'utf8'))
@@ -618,7 +580,7 @@ for (const seat of listSeats()) {
 }
 for (const f of kindFindings) console.error(`[ledger-kinds] ${f}`)
 if (kindFindings.length > 0) failed = true
-else console.log(`[ledger-kinds] assets ${collectDocs().length} 份表头对齐 / 席位模板 ${kindBindings} 条 kind 可解析`)
+else console.log(`[ledger-kinds] 席位模板 ${kindBindings} 条 kind 可解析`)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ⑤ .session 结构守卫（只查形状与临时件，不查内容）
@@ -712,27 +674,7 @@ if (obsJson) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑧ 出口签字账（按任务分目录）：跑 `scripts/dev-workflow/checks/check-gate-record.mjs`。
-// `tasks 0` / 任务目录缺 gate-record.md / 任一行不合规 → check 非 0。
-// 计数单源 = 子进程 stdout 首行 `tasks N rows R bad B`；本段不重算、不解析细节。
-// 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
-// ─────────────────────────────────────────────────────────────────────────────
-const gateRun = spawnSync(process.execPath, [join(root, 'scripts', 'dev-workflow', 'checks', 'check-gate-record.mjs')], { cwd: root, encoding: 'utf8' })
-const gateFirst = (gateRun.stdout || '').split(/\r?\n/)[0]
-if (gateRun.stdout) console.log(gateFirst)
-if (gateRun.error) {
-  failed = true
-  console.error(`[gate-record] 进程启动失败：${gateRun.error.message}`)
-} else if (gateRun.status !== 0) {
-  failed = true
-  if (gateRun.stderr) console.error(gateRun.stderr)
-} else if (!/^tasks \d+ rows \d+ bad 0$/.test(gateFirst)) {
-  failed = true
-  console.error(`[gate-record] 退出 0 但首行不是「tasks N rows R bad 0」：${gateFirst}`)
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ⑨ 判据引擎（M2 起由统一 gate 承接）：`gate --kind rule` 覆盖 testcase 34 例、A9 结构/预算、A10 共享片段。
+// ⑧ 判据引擎（M2 起由统一 gate 承接）：`gate --kind rule` 覆盖 testcase 34 例、A9 结构/预算、A10 共享片段。
 // 原 criteria-engine 子命令已退役（spec §5.3 / §6.5）；本段不被旁路开关跳过。
 const ceRun = spawnSync(process.execPath, ['src/docgen/builders/cli.ts', 'gate', '--kind', 'rule'], { cwd: root, encoding: 'utf8' })
 const ceLines = (ceRun.stdout || '').trim().split(/\r?\n/).filter(Boolean)
@@ -773,7 +715,7 @@ if (auditRun.status !== 0) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑩ rule 评测资产机器路径守卫：跑 `scripts/rule-eval/checks/check-machine-paths.mjs`。
+// ⑨ rule 评测资产机器路径守卫：跑 `scripts/rule-eval/checks/check-machine-paths.mjs`。
 // 为什么：`d:\Seed\...` 只在本机可解析，换机/搬家后锚与命令不可复现；2026-11-14 已清一轮，本段防回潮。
 // 范围与豁免（v1 留档 / legacy-*）的唯一口径在脚本头注；计数单源 = 子进程首行 `machine-paths ok（N 个文件）`。
 // 本段**不走旁路开关**（旁路只跳 ⑥，见上方 `:51-56`）。
@@ -793,7 +735,7 @@ if (mpRun.error) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑪ rule 理解度/执行度题库门禁（S8）：跑 `scripts/rule-eval/eval/rule-questions.mjs check`（含 gate-check）。
+// ⑩ rule 理解度/执行度题库门禁（S8）：跑 `scripts/rule-eval/eval/rule-questions.mjs check`（含 gate-check）。
 // 软门只豁免未签署（E_KEY_SIGN）；E_COVERAGE / E_GATE 等其它错误照常判红。
 // 默认软门（答案键未签）；签署后设 RULE_QUESTIONS_HARD_GATE=1 转全量硬门。
 // 计数单源 = 子进程末行 `check ok：N 题` / `check 失败：M 个错误`。
@@ -817,7 +759,7 @@ if (rqVerdict.failed) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ⑫ 其余门禁：模型自由文本 / 卡面组名 / 先改后记 / skill-dir 单源。
+// ⑪ 其余门禁：模型自由文本 / 卡面组名 / 先改后记 / skill-dir 单源。
 // 这些脚本原先只在测试或专项流程里跑，`npm run check` 没覆盖；这里统一接入。
 // 每个脚本自己负责判据，本段只看退出码与首行，不重算细节。
 // ─────────────────────────────────────────────────────────────────────────────

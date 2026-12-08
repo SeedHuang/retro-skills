@@ -7,9 +7,9 @@ import {
   triggerKindsOf, collectModelFindings, NON_PARL_SEATS,
 } from '../source.ts'
 
-test('source：18 席模型齐、席名唯一、模型文件存在', () => {
+test('source：15 席模型齐、席名唯一、模型文件存在', () => {
   const seats = listSeats()
-  assert.equal(seats.length, 18)
+  assert.equal(seats.length, 15)
   assert.equal(new Set(seats).size, seats.length)
   for (const seat of seats) assert.ok(existsSync(join(MODELS_DIR, seat, 'index.json')), seat)
 })

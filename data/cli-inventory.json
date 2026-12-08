@@ -52,58 +52,6 @@
     }
   },
   {
-    "command": "scripts/dev-workflow/checks/check-current-plans.mjs",
-    "type": "skill-facing",
-    "group": "dev-workflow",
-    "help": true,
-    "json": false,
-    "returnsType": "text",
-    "sideEffects": "read",
-    "specSource": {
-      "file": "scripts/common/lib/cli-specs.mjs",
-      "exportName": "check-current-plans"
-    }
-  },
-  {
-    "command": "scripts/dev-workflow/checks/check-gate-record.mjs",
-    "type": "skill-facing",
-    "group": "dev-workflow",
-    "help": true,
-    "json": false,
-    "returnsType": "text",
-    "sideEffects": "read",
-    "specSource": {
-      "file": "scripts/common/lib/cli-specs.mjs",
-      "exportName": "check-gate-record"
-    }
-  },
-  {
-    "command": "scripts/dev-workflow/checks/check-plan.mjs",
-    "type": "skill-facing",
-    "group": "dev-workflow",
-    "help": true,
-    "json": false,
-    "returnsType": "text",
-    "sideEffects": "read",
-    "specSource": {
-      "file": "scripts/common/lib/cli-specs.mjs",
-      "exportName": "check-plan"
-    }
-  },
-  {
-    "command": "scripts/dev-workflow/checks/scope-sweep.mjs",
-    "type": "skill-facing",
-    "group": "dev-workflow",
-    "help": true,
-    "json": true,
-    "returnsType": "json",
-    "sideEffects": "read",
-    "specSource": {
-      "file": "scripts/common/lib/cli-specs.mjs",
-      "exportName": "scope-sweep"
-    }
-  },
-  {
     "command": "scripts/rule-eval/eval/rule-baseline.mjs",
     "type": "skill-facing",
     "group": "rule-eval",

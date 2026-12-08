@@ -46,8 +46,7 @@ export class RespondentModel extends BaseModel {
   static typeName = 'RespondentModel'
 
   static matches(m?: object): boolean {
-    const a = artifactsOf(viewOf(m))
-    return ['artifact.factSummary', 'artifact.defenseRecord', 'artifact.detective'].some((x) => a.has(x))
+    return artifactsOf(viewOf(m)).has('artifact.factSummary')
   }
 
   static extra(m: ModelView): string[] {

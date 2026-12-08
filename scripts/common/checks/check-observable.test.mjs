@@ -10,7 +10,7 @@
 import test from 'node:test'
 import assert from 'node:assert'
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, symlinkSync, rmSync, readdirSync, existsSync } from 'node:fs'
-import { join, dirname, resolve, basename } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -572,25 +572,7 @@ test(`OCR-S1-TC-F07 src/docgen/builders/agents/policy/** 只许登记的 ${POLIC
   assert.deepEqual(outside, [], `policy 下出现未登记的改动：${outside.join('、')}`)
 })
 
-test('OCR-S1-TC-F08 R8 sweep ok + 基线表述日期注在位', () => {
-  // 这条守卫不依赖本地 `.session/reviews/`：那是个人评审过程账（gitignored），旧 impact-sheet 会让
-  // 自动发现把「当次」判错，测试随机器状态红/绿。这里先扫出完整 ID / 文件清单，再用显式 --impact
-  // 喂给 --check——判的仍是「命中未超基线 + 清单齐 + scope 齐」，与本地残留解耦。
-  const sweep = spawnSync(process.execPath, [join(REPO, 'scripts', 'dev-workflow', 'checks', 'scope-sweep.mjs'), '--json'], { cwd: REPO, encoding: 'utf8' })
-  assert.strictEqual(sweep.status, 0, (sweep.stdout || '') + (sweep.stderr || ''))
-  const { counts, hits } = JSON.parse(sweep.stdout)
-  const dir = mkdtempSync(join(tmpdir(), 'scope-impact-'))
-  try {
-    const impact = join(dir, 'impact-sheet.md')
-    const ids = Object.keys(counts)
-    const files = [...new Set(hits.map((h) => basename(h.file)))]
-    writeFileSync(impact, `# 当次 impact-sheet（测试自建）\n\n口径：${ids.join('、')}\n文件：${files.join('、')}\n`)
-    const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'dev-workflow', 'checks', 'scope-sweep.mjs'), '--check', '--impact', impact], { cwd: REPO, encoding: 'utf8' })
-    assert.strictEqual(r.status, 0, (r.stdout || '') + (r.stderr || ''))
-    assert.ok((r.stdout || '').includes('sweep ok'))
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+test('OCR-S1-TC-F08 基线表述日期注在位（R8 sweep 随 dev-workflow 退役删除）', () => {
   const prd = readText(PRD).split(/\r?\n/)
   // 按**内容**断两处基线日期注（不按行号：PRD 加行会让行号漂）；要求「§0.3-6b + 2026-10-31 + 21」同现且 ≥2 处
   const baseNotes = prd.filter((l) => /§0\.3-6b/.test(l) && /2026-10-31/.test(l) && /\*\*21\*\*|21 行/.test(l))

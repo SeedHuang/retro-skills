@@ -16,16 +16,16 @@ test('G04 UnclassifiedArtifact：杂件与缺产物并列（两形态）', () =>
   assert.equal(both.filter((c) => c === 'ArtifactMissing' || c === 'UnclassifiedArtifact').length, 2, both.join(','));
 });
 
-test('G05 三态绿分支：存量目录白名单 + 允许类 8 类（含 cards/ 子层）不误报', () => {
+test('G05 三态绿分支：存量目录白名单 + 允许类 7 类（含 cards/ 子层）不误报', () => {
   assert.ok(STOCK_DIR_WHITELIST.has('2026-10-25-1723-s6-eval'));
   assert.equal(STOCK_FILE_WHITELIST.size, 9);
   assert.deepEqual(codesOf('2026-10-25-1723-s6-eval', ['rubric.md', 'cards/card-01.md']), []);
   assert.deepEqual(codesOf('2026-10-20-0000-ok', ['observation-r1.json', 'observation-r1.md']), []);
 
-  const allowed = ['progress.md', 'cards.md', 'problems.md', 'submission.md', 'impact-sheet.md', 'detective.md', 'round-check.md', 'delivery-audit.md'];
+  const allowed = ['progress.md', 'cards.md', 'problems.md', 'submission.md', 'impact-sheet.md', 'round-check.md', 'delivery-audit.md'];
   assert.deepEqual(allowed.filter((f) => !ALLOWED_FILE_RE.test(f)), []);
   // override O3（PRD §5.2 :403）：账本目录无产物 → ArtifactMissing 属预期；
-  // 本用例只钉「允许类 8 类不误报 UnclassifiedArtifact」，故不在此断言零码
+  // 本用例只钉「允许类 7 类不误报 UnclassifiedArtifact」，故不在此断言零码
   const ledger = codesOf('2026-10-20-0000-ledger', [...allowed, 'cards/round-check.md']);
   assert.deepEqual(ledger, ['ArtifactMissing'], ledger.join(','));
 });

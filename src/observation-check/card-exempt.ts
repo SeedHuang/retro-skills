@@ -4,7 +4,6 @@
 import { agentCardPath } from '../layout.ts';
 
 export const EXEMPT_CARDS = [
-  'detective-observer',
   'evidence-reader',
   'reviewer-actuary',
   'reviewer-ai',

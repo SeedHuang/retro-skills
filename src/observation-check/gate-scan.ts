@@ -13,7 +13,7 @@ export const STOCK_DIR_WHITELIST = new Set([
 ]);
 
 // 允许文件名类（限 <次>/ 根层与 <次>/cards/ 子层）
-export const ALLOWED_FILE_RE = /^(progress\.md|cards\.md|problems\.md|submission\.md|impact-sheet\.md|detective\.md|round-check\.md|delivery-audit\.md)$/;
+export const ALLOWED_FILE_RE = /^(progress\.md|cards\.md|problems\.md|submission\.md|impact-sheet\.md|round-check\.md|delivery-audit\.md)$/;
 
 // 仓外证据快照层（PRD §5.2 C-15）：attachments/<file> 仅一层、文件名不限 8 类
 const ATTACHMENT_RE = /^attachments\/[^/]+$/;

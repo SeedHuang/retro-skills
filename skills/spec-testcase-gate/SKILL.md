@@ -1,6 +1,6 @@
 ---
 name: spec-testcase-gate
-description: Use when 写或修改 docs/superpowers/specs/ 下的 spec、把 spec 送议会、或让 spec 进入 plan 之前，需要核对「spec 与 testcase 绑定」的六条判据（含覆盖闭合）。Do not use for 写 spec 内容本身（走 designing-testcase-first）、议会评审流程（走 parliament）、质量与交付审计（走 dev-workflow）。
+description: Use when 写或修改 docs/superpowers/specs/ 下的 spec、把 spec 送评审、或让 spec 进入 plan 之前，需要核对「spec 与 testcase 绑定」的六条判据（含覆盖闭合）。Do not use for 写 spec 内容本身（走 designing-testcase-first）、评审流程（走 light-review-panel）。
 ---
 
 # spec 与 testcase 绑定

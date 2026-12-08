@@ -328,7 +328,7 @@
   },
   "templates": {
     "pl.progress": {
-      "skill": "parliament-ledger",
+      "skill": "light-review-panel",
       "label": "进度记录",
       "kind": "progress"
     }

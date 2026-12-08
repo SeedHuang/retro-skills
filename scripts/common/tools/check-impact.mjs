@@ -50,7 +50,6 @@ const GLOBAL_FILES = new Set([
   'package-lock.json',
   'tsconfig.json',
   'tsconfig.build.json',
-  '.dev-workflow.json',
   'scripts/check-all.mjs',
   'scripts/common/tools/check-impact.mjs',
 ])

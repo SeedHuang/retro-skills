@@ -13,8 +13,8 @@ const CARD_PATH_RE = new RegExp(`^${CARD_DIR}[a-z0-9-]+\\.md$`);
 const cell = (name: string) => `${CARD_DIR}${name}.md`;
 const finding = (file: string) => ({ file, code: 'X', message: '夹具' });
 
-test('H41 EXEMPT_CARDS 形态：恰 15 项且每项为角色卡目录下的 md 精确相对路径', () => {
-  assert.strictEqual(EXEMPT_CARDS.length, 15);
+test('H41 EXEMPT_CARDS 形态：恰 14 项且每项为角色卡目录下的 md 精确相对路径', () => {
+  assert.strictEqual(EXEMPT_CARDS.length, 14);
   assert.deepEqual(EXEMPT_CARDS.filter((p) => !CARD_PATH_RE.test(p)), []);
 });
 

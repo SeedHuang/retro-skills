@@ -19,4 +19,4 @@
 | 结论依赖未测条件、已到承诺点 | 本技能（预演） |
 | 还没到承诺点的讨论、改错字、补链接、找回出处 | 不触发；按 `assertion-quality` 与「说出口的结论必须有可核出处」处理 |
 | 要写 PRD / spec / plan | `writing-prd` / `designing-testcase-first` / superpowers 的 `writing-plans` |
-| 要评审已写好的文档 | `parliament` |
+| 要评审已写好的文档 | `light-review-panel` |

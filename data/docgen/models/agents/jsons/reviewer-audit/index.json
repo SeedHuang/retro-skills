@@ -544,12 +544,12 @@
   },
   "templates": {
     "pl.round-check": {
-      "skill": "parliament-ledger",
+      "skill": "light-review-panel",
       "label": "轮间核对单",
       "kind": "round-check"
     },
     "pl.delivery-audit": {
-      "skill": "parliament-ledger",
+      "skill": "light-review-panel",
       "label": "交付审计表",
       "kind": "delivery-audit"
     }
@@ -793,7 +793,6 @@
           "type": "enum",
           "values": [
             "reviewer-audit",
-            "detective-observer",
             "speaker",
             "user"
           ],

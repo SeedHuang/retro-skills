@@ -308,21 +308,6 @@
       "batch": "T0-boundary"
     },
     {
-      "kind": "delete",
-      "file": "output/agents/detective-observer.md",
-      "before": "- 职责：轮初 / 轮末快照原文、观察记录、比对结论；本席不核签",
-      "beforeRef": "gen:ea6cadcf:output/agents/detective-observer.md:70",
-      "after": null,
-      "afterAbsentReason": "PRD §5 删重复优先：「职责」句已由本席清单与记录承载",
-      "logic": [
-        "职责边界：本席只核什么"
-      ],
-      "carriers": [
-        "permission:clause"
-      ],
-      "batch": "X4-permissions"
-    },
-    {
       "kind": "rewrite",
       "file": "output/agents/reviewer-audit.md",
       "before": "- 职责：你在 `round-check.md` 核转录是否逐字一致",

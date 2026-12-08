@@ -9,8 +9,8 @@ import { splitSections } from '../../../../../src/execution-matrix/check-agent.t
 const GOLDEN = JSON.parse(readFileSync(new URL('./fixtures/boundary-baseline.json', import.meta.url), 'utf8'))
 const policySeats = Object.keys(GOLDEN)
 
-test('renderBoundary：逐席与冻结 golden 逐字节相同（9 席）', () => {
-  assert.equal(policySeats.length, 9, 'golden 必须恰好覆盖 9 个 policy 席')
+test('renderBoundary：逐席与冻结 golden 逐字节相同（6 席）', () => {
+  assert.equal(policySeats.length, 6, 'golden 必须恰好覆盖 6 个 policy 席')
   for (const seat of policySeats) {
     assert.equal(renderBoundary(seat, modelWithShared(seat)), GOLDEN[seat], seat)
   }
@@ -32,7 +32,7 @@ test('renderBoundary 不含标记；boundaryParts 三段齐全且非空', () => 
 
 test('块级映射：渲染后卡面按标题切节，权限/禁止事项与越界后处理各就各位', () => {
   const withSteps = policySeats.filter((seat) => (modelWithShared(seat).escalation?.steps?.length ?? 0) > 0)
-  assert.equal(withSteps.length, 2, '当前模型应恰有 2 席带越界步骤')
+  assert.equal(withSteps.length, 1, '当前模型应恰有 1 席带越界步骤')
   for (const seat of policySeats) {
     const M = modelWithShared(seat)
     const parts = boundaryParts(seat, M)

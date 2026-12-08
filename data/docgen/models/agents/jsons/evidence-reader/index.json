@@ -393,7 +393,7 @@
   },
   "templates": {
     "pl.fact-summary": {
-      "skill": "parliament-ledger",
+      "skill": "light-review-panel",
       "label": "事实摘要",
       "kind": "fact-summary"
     }

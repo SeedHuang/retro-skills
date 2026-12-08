@@ -552,7 +552,7 @@
   },
   "templates": {
     "pl.issue-card": {
-      "skill": "parliament-ledger",
+      "skill": "light-review-panel",
       "label": "问题卡",
       "kind": "issue-card"
     }

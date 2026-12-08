@@ -314,12 +314,12 @@ test('H09 杂件 + 缺产物 → 两码并列', () => {
   }
 });
 
-test('H10 允许文件名类 8 类（含 cards/ 子层）→ 不误报 UnclassifiedArtifact', () => {
+test('H10 允许文件名类 7 类（含 cards/ 子层）→ 不误报 UnclassifiedArtifact', () => {
   const repo = mkRepo();
   try {
     const rel = `${ARCHIVE_REL}/2026-10-27-1000-r1`;
     const allowed = ['progress.md', 'cards.md', 'problems.md', 'submission.md',
-      'impact-sheet.md', 'detective.md', 'round-check.md', 'delivery-audit.md'];
+      'impact-sheet.md', 'round-check.md', 'delivery-audit.md'];
     for (const f of allowed) put(repo, `${rel}/${f}`, '# x');
     put(repo, `${rel}/cards/round-check.md`, '# c');
     const cs = codesOf(runGate(repo));

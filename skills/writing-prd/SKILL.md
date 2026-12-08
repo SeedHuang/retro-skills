@@ -1,6 +1,6 @@
 ---
 name: writing-prd
-description: Use when 需要新建一份 PRD（需求文档），或用户说「写 PRD」「起草 PRD」「生成固定格式 PRD」「把这个需求落成 PRD」时；也用于把口头需求与预先设计的 demo 代码一起整理成 docs/prd 下的「时间戳-英文短名」目录、index.md 与 demo-code.md。Do not use for 把 PRD 拆成 spec（走 designing-testcase-first）、判断文档该放哪个目录（走仓内文档放置约定，见 `doc-placement.json`）、议会评审（走 parliament）、技术设计与代码实现。
+description: Use when 需要新建一份 PRD（需求文档），或用户说「写 PRD」「起草 PRD」「生成固定格式 PRD」「把这个需求落成 PRD」时；也用于把口头需求与预先设计的 demo 代码一起整理成 docs/prd 下的「时间戳-英文短名」目录、index.md 与 demo-code.md。Do not use for 把 PRD 拆成 spec（走 designing-testcase-first）、判断文档该放哪个目录（走仓内文档放置约定，见 `doc-placement.json`）、评审（走 light-review-panel）、技术设计与代码实现。
 ---
 
 # writing-prd：按固定格式起草 PRD
@@ -61,8 +61,8 @@ description: Use when 需要新建一份 PRD（需求文档），或用户说「
 | 新建 / 起草 PRD | 本技能 |
 | 文档放哪个目录、存量改名 | 仓内文档放置约定（`doc-placement.json` + `.session` 封闭清单） |
 | 定稿 PRD 拆成 spec + testcase | designing-testcase-first |
-| 议会评审 | parliament |
-| 段①签字账 gate-record.md | dev-workflow |
+| 评审 | light-review-panel |
+| 段①签字账 gate-record.md | 原 dev-workflow 技能（2026-12-08 已归档到 `D:\Seed\bak_markdown\skills\dev-workflow`，当前无消费者） |
 | 预先设计代码 / 原型归档 | 本技能（写 `demo-code.md`）；实现落盘不在本技能 |
 | 技术设计、写代码 | 不在本技能范围 |
 

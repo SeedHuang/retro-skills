@@ -12,7 +12,7 @@
 踩坑/踩坑信号 → 采集事实 → 复盘分析 → 落成能自动生效的载体 → 沉进错题集 KB
 ```
 
-**关键机理**：复盘产出的载体（全局规则 / 技能 / 自动化）不是文档——它们经活链（symlink / junction）接入运行时目录，**改源即生效**。所以复盘结论不会躺在报告里，下次对话自动带着。复盘流水线的入口、路由与库维护由一组独立技能承担，这组技能已归档到 `bak_skill/`（需要时取回）。
+**关键机理**：复盘产出的载体（全局规则 / 技能 / 自动化）不是文档——它们经活链（symlink / junction）接入运行时目录，**改源即生效**。所以复盘结论不会躺在报告里，下次对话自动带着。复盘流水线的入口、路由与库维护由一组独立技能承担，这组技能已归档到 `D:\Seed\bak_markdown\skills\`（需要时取回）。
 
 ## 安装
 
@@ -33,10 +33,9 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 
 | 你现在的处境 | 用哪个 |
 |---|---|
-| 要评审 PRD / spec / plan / 文档，找逻辑漏洞、矛盾、盲点，或用户说「开议会」 | `parliament` |
+| 要评审 PRD / spec / plan / 文档，把 P0/P1 修到三方一致，或用户说「轻量评审」 | `light-review-panel` |
 | 已有定稿 PRD，要按 testcase → spec → plan 做前置设计（三档风险分档） | `designing-testcase-first` |
 | 审查最近一次提交引入的冗余代码，抽取合并、出审计报告 | `dry-refactor-newadd` |
-| 要把一个需求按「PRD → 技术设计 → 计划门 → 实现 → 质量 → 交付」走完，或判断现在卡在哪一段、本段出口齐没齐 | `dev-workflow` |
 | 要新建 / 移动 / 命名 `docs/` 下的文档，或判断内容该进 `after`、`specs`、`.session` 哪一档 | `scs doc`（`doc-placement.json` 定布局） |
 | 要写 / 改 rule、skill、agent、references 的正文，或判断内容该放哪一层 | `carrier-conventions` |
 | 要写或复核一条会影响别人决策的断言（判断 / 数据 / 方案），或验别人的话站不站得住 | `assertion-quality` |

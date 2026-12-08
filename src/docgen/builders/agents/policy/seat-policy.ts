@@ -6,8 +6,6 @@ export const SEAT_POLICY = {
   'detective-observer': { capabilities: ['read','write','exec'], allowGroups: ['git.read','tool.time'],           artifacts: ['detective.md'] },
   'senior-sdet':        { capabilities: ['read','write'],        allowGroups: [],                                artifacts: [] },
   'speaker':            { capabilities: ['read','write','exec'], allowGroups: ['tool.time'],                       artifacts: ['progress.md'] },
-  'respondent-dev':     { capabilities: ['read','write','exec'], allowGroups: ['git.read','tool.time'],           artifacts: ['defense.md'] },
-  'respondent-architect': { capabilities: ['read','write'],       allowGroups: [],                                  artifacts: ['defense.md'] },
   'evidence-reader':    { capabilities: ['read','write'],        allowGroups: [],                                  artifacts: ['evidence.md'] },
   'reviewer-actuary':   { capabilities: ['read','write'],        allowGroups: [],                                  artifacts: ['issue-card.md'] },
   'reviewer-ai':        { capabilities: ['read','write'],        allowGroups: [],                                  artifacts: ['issue-card.md'] },

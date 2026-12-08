@@ -5,7 +5,7 @@
 > 本文**中立描述**，可被多个仓库引用（本仓库 README、项目交接词、KB 的索引都可能指向它）。
 > 待验证项 / 隐患 / 评审 backlog 等**过程史**已拆至 `docs/architecture-history.md`（见 §9）。
 >
-> **现状口径（2026-11-09）**：L1–L3.5 的复盘套件（`using-retrospective` / `retro-collect` / `retro-analyze` / `retro-institutionalize` / `evolving-skills` / `retro-verify` / `managing-lessons-store`）已整体归档到 `bak_skill/`，不再在 `skills/` 注册。原 §2–§3（含 §3.1）、§6、§8 执行顺序、§8.1 的 `aas` 用法均已移至 `docs/architecture-history.md` §12；本文只留现役部分（§4 数据流、§5 前提、§7 仓库清单、§9 历史指针）。节号保留原编号，避免打断外部锚点。
+> **现状口径（2026-11-09）**：L1–L3.5 的复盘套件（`using-retrospective` / `retro-collect` / `retro-analyze` / `retro-institutionalize` / `evolving-skills` / `retro-verify` / `managing-lessons-store`）已整体归档到 `D:\Seed\bak_markdown\skills\`，不再在 `skills/` 注册。原 §2–§3（含 §3.1）、§6、§8 执行顺序、§8.1 的 `aas` 用法均已移至 `docs/architecture-history.md` §12；本文只留现役部分（§4 数据流、§5 前提、§7 仓库清单、§9 历史指针）。节号保留原编号，避免打断外部锚点。
 
 ## 1. 一句话
 
@@ -48,7 +48,7 @@
 
 | 仓库 | 状态 | 放什么 |
 |---|---|---|
-| `retro-skills` | ✅ 已建（GitHub 远程） | 全局规则源 + 技能源码 + 本文档；复盘套件已归档 `bak_skill/`。**同步脚本已于 2026-09-28 搬出**（见下） |
+| `retro-skills` | ✅ 已建（GitHub 远程） | 全局规则源 + 技能源码 + 本文档；复盘套件已归档 `D:\Seed\bak_markdown\skills\`。**同步脚本已于 2026-09-28 搬出**（见下） |
 | **`agent-assets-sync`** | ✅ 已建（git + GitHub 远程） | **同步 / 体检 / 安装 CLI `aas`**（独立项目、配置驱动：`sync.config.json` + 安装账本 `~\.aas\`；命令全集见 `docs/architecture-history.md` §12.5） |
 | **my-rules** | 🗄️ 已归档（2026-10-10 并入 retro-skills） | 历史规则源仓库；本地已删、远程归档 |
 | 项目仓库（lpm 等） | ✅ 已有 | 项目 rule 跟项目走，**不建新仓库** |

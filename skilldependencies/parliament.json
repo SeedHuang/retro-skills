@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "skill": "parliament",
-  "dependencies": {
-    "skills": [
-      { "name": "spec-testcase-gate" }
-    ]
-  }
-}

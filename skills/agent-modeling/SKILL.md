@@ -1,6 +1,6 @@
 ---
 name: agent-modeling
-description: 把 agent 需求文档（新席）或现有卡面（存量席）拆成模型 JSON，再由确定性渲染产出 output/agents/<seat>.md 的七阶建模流程；新增与修改 agent 都走这里，在分支上产出模型改动与预览，不手写卡面。当用户要「新增 agent / 修改 agent / 给某席建模 / 修改职责或权限 / 校验模型等价」时使用。Do not use for 评测席卡质量（走 parliament）、起草规则（走 rule-modeling）。
+description: 把 agent 需求文档（新席）或现有卡面（存量席）拆成模型 JSON，再由确定性渲染产出 output/agents/<seat>.md 的七阶建模流程；新增与修改 agent 都走这里，在分支上产出模型改动与预览，不手写卡面。当用户要「新增 agent / 修改 agent / 给某席建模 / 修改职责或权限 / 校验模型等价」时使用。Do not use for 评测席卡质量（走 light-review-panel）、起草规则（走 rule-modeling）。
 ---
 
 ## 依赖

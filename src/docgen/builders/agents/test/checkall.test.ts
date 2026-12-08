@@ -19,13 +19,6 @@ test('gen-agents.test.mjs 已删（守卫断言迁入 validate/check-agents，R7
   assert.ok(!existsSync('skills/parliament/scripts/gen-agents.test.mjs'), 'gen-agents.test.mjs 应已删除');
 });
 
-test('parliament SKILL.md / assembly-matrix.md 生成指令已改指 docgen', () => {
-  const s = readFileSync('skills/parliament/SKILL.md', 'utf8');
-  assert.ok(!s.includes('gen-agents.mjs 单源生成'), 'SKILL.md 仍指 gen-agents');
-  const a = readFileSync('skills/parliament/references/assembly-matrix.md', 'utf8');
-  assert.ok(!a.includes('gen-agents.mjs'), 'assembly-matrix.md 仍指 gen-agents');
-});
-
 test('check-all.mjs：卡面 findings 实算已切模型源（collectModelFindings）', () => {
   const src = readFileSync('scripts/check-all.mjs', 'utf8');
   assert.ok(src.includes('collectModelFindings('), '⑥ 段必须调用模型 findings 实算入口');
@@ -35,8 +28,8 @@ test('check-all.mjs：卡面 findings 实算已切模型源（collectModelFindin
   assert.ok(src.includes('if (disposed.blockers.length > 0) failed = true'), '阻断非空必须让 check 变红（否则只是装饰）');
 });
 
-test('collectModelFindings：当前 18 席模型零 findings，席名与角色卡一一对应', () => {
-  assert.equal(listSeats().length, 18);
+test('collectModelFindings：当前 15 席模型零 findings，席名与角色卡一一对应', () => {
+  assert.equal(listSeats().length, 15);
   assert.deepEqual(collectModelFindings(), [], '当前模型必须零 findings（真实值，不是硬编码）');
   for (const seat of listSeats()) assert.ok(existsSync(`output/agents/${seat}.md`), `缺角色卡 output/agents/${seat}.md`);
 });

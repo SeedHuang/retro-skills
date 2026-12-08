@@ -10,7 +10,6 @@ export { listSeats, modelSeats, modelPathOf, modelWithShared, renderSeatText, co
 export { BASELINE_RULES, agentPaths, renderBaseline } from './docgen/builders/agents/components/baseline.ts';
 export { cmdGenerate, collectGate, cmdGate, cmdCheckAgents } from './docgen/builders/cli.ts';
 export { renderModel, renderText } from './docgen/infra/render.ts';
-export { collectDocs, kindOf, columnsOf, renderTemplate } from './docgen/builders/agents/ledger.ts';
 
 // 执行力度矩阵
 export { checkAgentFile, checkAgentFromText } from './execution-matrix/check-agent.ts';

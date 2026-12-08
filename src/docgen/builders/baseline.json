@@ -1,9 +1,6 @@
 [
   "output/rules/evidence-before-conclusion.md",
-  "output/agents/detective-observer.md",
   "output/agents/evidence-reader.md",
-  "output/agents/respondent-architect.md",
-  "output/agents/respondent-dev.md",
   "output/agents/reviewer-actuary.md",
   "output/agents/reviewer-ai.md",
   "output/agents/reviewer-audit.md",

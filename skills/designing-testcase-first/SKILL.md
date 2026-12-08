@@ -1,6 +1,6 @@
 ---
 name: designing-testcase-first
-description: Use when 需要把一个已定稿 PRD 落成「testcase → spec → plan」的前置设计，或用户说「按测试左移做设计」「先写 testcase 再写 spec」「走三档设计流程」时。Do not use for 只写 PRD（走 writing-prd）、只写 spec / plan（superpowers 的 brainstorming / writing-plans）、议会评审（走 parliament）、代码实现。
+description: Use when 需要把一个已定稿 PRD 落成「testcase → spec → plan」的前置设计，或用户说「按测试左移做设计」「先写 testcase 再写 spec」「走三档设计流程」时。Do not use for 只写 PRD（走 writing-prd）、只写 spec / plan（superpowers 的 brainstorming / writing-plans）、评审（走 light-review-panel）、代码实现。
 ---
 
 # designing-testcase-first：先写 testcase 的三档前置设计
@@ -25,7 +25,7 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 |---|---|
 | `senior-sdet` | 写 testcase 的独立编写者；本技能只派发与核对，不改判据 |
 | `brainstorming` / `writing-plans` | 全量档出 spec / plan 时调用；本技能在 spec 上追加技术方案与承接表 |
-| `parliament` | spec 与 testcase 作为一件交付物送审；本技能不替代评审 |
+| `light-review-panel` | spec 与 testcase 作为一件交付物送审；本技能不替代评审 |
 | `spec-testcase-gate` | testcase 命名与六条绑定判据（第 6 条为覆盖闭合） |
 | `writing-prd` | 上游：PRD 定稿后才进本技能 |
 
@@ -36,7 +36,7 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 | 起草 / 定稿 PRD | `writing-prd` |
 | 定档、testcase 先行、spec 承接、按档放行 | 本技能 |
 | 只写 spec / 只写 plan（无 testcase 前置） | `brainstorming` / `writing-plans` |
-| 议会评审 | `parliament` |
+| 评审 | `light-review-panel` |
 | 代码实现 | 不在本技能范围 |
 
 ## 验证

@@ -8,26 +8,26 @@ import { modelWithShared } from '../../../models/agents/source.ts';
 const M = (seat: string) => modelWithShared(seat);
 const ids = (r: ReturnType<typeof escalationObligations>) => r.obligations.map((o) => o.id);
 
-test('写判定：允许产物放行，且 .gitignore 例外（.session 下的 defense.md）', () => {
-  const r = decideWrite('respondent-dev', '.session/reviews/r1/defense.md', { model: M('respondent-dev') });
+test('写判定：允许产物放行，且 .gitignore 例外（.session 下的 round-check.md）', () => {
+  const r = decideWrite('reviewer-audit', '.session/reviews/r1/round-check.md', { model: M('reviewer-audit') });
   assert.equal(r.decision, 'allow');
-  assert.equal(r.ruleId, 'write.allow:artifact.defenseRecord');
+  assert.equal(r.ruleId, 'write.allow:artifact.roundCheck');
 });
 
 test('写判定：禁写路径组 → 拒绝', () => {
-  const r = decideWrite('respondent-dev', 'rules/core-working-principles.md', { model: M('respondent-dev') });
+  const r = decideWrite('reviewer-audit', 'rules/core-working-principles.md', { model: M('reviewer-audit') });
   assert.equal(r.decision, 'deny');
   assert.match(r.ruleId, /^pathGroups:/);
 });
 
 test('写判定：签字账 → 拒绝', () => {
-  const r = decideWrite('respondent-dev', 'docs/devworkflows/t1/gate-record.md', { model: M('respondent-dev') });
+  const r = decideWrite('reviewer-audit', 'docs/devworkflows/t1/gate-record.md', { model: M('reviewer-audit') });
   assert.equal(r.decision, 'deny');
   assert.equal(r.ruleId, 'SIGNOFF_LEDGER');
 });
 
 test('写判定：签字账深层路径同样归因 SIGNOFF_LEDGER（中段 ** 跨多级）', () => {
-  const r = decideWrite('respondent-dev', 'docs/devworkflows/a/b/gate-record.md', { model: M('respondent-dev') });
+  const r = decideWrite('reviewer-audit', 'docs/devworkflows/a/b/gate-record.md', { model: M('reviewer-audit') });
   assert.equal(r.decision, 'deny');
   assert.equal(r.ruleId, 'SIGNOFF_LEDGER');
 });
@@ -45,17 +45,17 @@ test('写判定：无白名单席 → 默认拒绝', () => {
 });
 
 test('写判定：组 id 入口——允许产物放行 / 作用域排除项不再按禁写组拒绝', () => {
-  assert.equal(decideWrite('respondent-dev', '', { model: M('respondent-dev'), groupId: 'artifact.defenseRecord' }).decision, 'allow');
+  assert.equal(decideWrite('reviewer-audit', '', { model: M('reviewer-audit'), groupId: 'artifact.roundCheck' }).decision, 'allow');
   const excluded = decideWrite('senior-sdet', '', { model: M('senior-sdet'), groupId: 'code.test' });
   assert.equal(excluded.decision, 'deny');
   assert.equal(excluded.ruleId, 'write.denyByDefault'); // 排除项不命中禁写组，落默认拒绝
 });
 
 test('命令判定：白名单 verb 放行 / 禁止组拒绝 / 默认拒绝', () => {
-  assert.equal(decideCommand('respondent-dev', 'scs time', { model: M('respondent-dev') }).decision, 'allow');
-  assert.equal(decideCommand('respondent-dev', 'git commit -m x', { model: M('respondent-dev') }).decision, 'deny');
-  assert.equal(decideCommand('respondent-dev', 'git --no-optional-locks checkout main', { model: M('respondent-dev') }).decision, 'deny');
-  const fallback = decideCommand('respondent-dev', 'curl http://example.com', { model: M('respondent-dev') });
+  assert.equal(decideCommand('reviewer-audit', 'scs time', { model: M('reviewer-audit') }).decision, 'allow');
+  assert.equal(decideCommand('reviewer-audit', 'git commit -m x', { model: M('reviewer-audit') }).decision, 'deny');
+  assert.equal(decideCommand('reviewer-audit', 'git --no-optional-locks checkout main', { model: M('reviewer-audit') }).decision, 'deny');
+  const fallback = decideCommand('reviewer-audit', 'curl http://example.com', { model: M('reviewer-audit') });
   assert.equal(fallback.decision, 'deny');
   assert.equal(fallback.ruleId, 'command.denyByDefault');
 });
@@ -64,7 +64,7 @@ test('命令判定：环境变量赋值五形态全部拒绝', () => {
   const forms = ['FOO=1 npm test', 'export FOO=1', '$env:FOO=1', 'set FOO=1', 'setx FOO 1'];
   for (const cmd of forms) {
     assert.equal(isEnvAssign(cmd), true, cmd);
-    assert.equal(decideCommand('respondent-dev', cmd, { model: M('respondent-dev') }).ruleId, 'forbiddenGroups:env.assign', cmd);
+    assert.equal(decideCommand('reviewer-audit', cmd, { model: M('reviewer-audit') }).ruleId, 'forbiddenGroups:env.assign', cmd);
   }
 });
 
@@ -94,7 +94,7 @@ test('越权义务：越权者自写产物与非本席复算两形态由席数�
 });
 
 test('boundaryFacts：四个槽值非空且无未替换占位符', () => {
-  for (const seat of ['detective-observer', 'senior-sdet', 'speaker']) {
+  for (const seat of ['reviewer-audit', 'senior-sdet', 'speaker']) {
     const f = boundaryFacts(seat, M(seat));
     for (const [k, v] of Object.entries(f)) {
       assert.ok(typeof v === 'string' && v.trim() !== '', `${seat}:${k}`);
