@@ -1736,17 +1736,17 @@
     "full-read": "当需要通读长文并交出可核对的原文与行号"
   },
   "dimensions": {
-    "ai-engineering": "AI 工程视角",
-    "cost-benefit": "成本与收益视角",
-    "product": "产品视角",
-    "interaction": "交互视角",
-    "ui": "UI 视角",
-    "frontend": "前端实现视角",
-    "backend": "后端视角",
-    "reader": "读者视角",
-    "security": "安全风险视角",
-    "qa": "测试视角",
-    "ops": "交付运维视角"
+    "ai-engineering": "AI 工程",
+    "cost-benefit": "成本与收益",
+    "product": "产品",
+    "interaction": "交互",
+    "ui": "UI",
+    "frontend": "前端实现",
+    "backend": "后端",
+    "reader": "读者",
+    "security": "安全风险",
+    "qa": "测试",
+    "ops": "交付运维"
   },
   "mannerPhrases": {
     "criteria": "，逐条"
