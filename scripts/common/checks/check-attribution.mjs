@@ -1,6 +1,6 @@
 // 归属门（spec S-13 / S-14 / V-13a / V-13b）：四码各有独立判据，只读不写盘。
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
-import { resolve } from 'node:path'
+import { realpathSync } from 'node:fs'
 import { REPO } from '../lib/repo-root.mjs'
 import { parseArgs, finish, fail, seatsOf, modelOf, jsonsRel } from './check-cli.mjs'
 
@@ -31,9 +31,19 @@ const DISPLAY_FIELDS = ['seatPrefix', 'category', 'landingLabel']
 // 基线恒为 0——否则 rule 侧与负例副本会凭空得到 14 的容忍度，注入 1 处也能绿（评审 C1 / I2）。
 export const FORM_IMPL_BASELINE = 14
 
+/** 两个路径是否同一目录：走 realpath + Windows 下转小写（同 `check-skill-dir-single-source.mjs:29` 的写法），
+ * 否则 `--root d:\seed\retro-skills` 这类大小写变体会被判成「不是仓根」而假红 */
+function sameDir(a, b) {
+  try {
+    const x = realpathSync(a)
+    const y = realpathSync(b)
+    return process.platform === 'win32' ? x.toLowerCase() === y.toLowerCase() : x === y
+  } catch { return false }
+}
+
 /** 本次运行的残余基线：只有 agent 真件享登记残余，其余一律 0 */
 export function baselineOf(root, carrier) {
-  return carrier === 'agent' && resolve(root) === REPO ? FORM_IMPL_BASELINE : 0
+  return carrier === 'agent' && sameDir(root, REPO) ? FORM_IMPL_BASELINE : 0
 }
 
 /** 单个字符串值是否形态实现；`key` 是该值所在键名（数组元素沿用父键） */
