@@ -85,7 +85,7 @@ C4/C8/C9: ok；同文件未判
 | `k` | 1（复算观测）→ 0（纠正后）（当时口径：键由载体原文算；按 R2-1 口径回算为 1，见 §1.5 修复轮 2） |
 | 凭证行数 | 1（重审前值；补录后 3，见 §1.5） |
 | P0 | 0 |
-| 活载体命中行 | 31 → 38（`git grep -n 'npm run check' 9112f353 -- skills docs/guide README.md` vs 工作区同命令；HEAD 含本批次新增使用点） |
+| 活载体命中行 | 31 → 39（`git grep -n 'npm run check' 9112f353 -- skills docs/guide README.md` vs 工作区同命令；HEAD 含本批次新增使用点，其中 1 行为 B2 的取点定义行，故 B 组改动前为 38） |
 
 ### 1.4 回滚与重审（TC-071 / TC-072）
 
