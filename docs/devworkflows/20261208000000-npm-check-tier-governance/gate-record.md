@@ -179,9 +179,9 @@ C4/C8/C9: ok；同文件未判
 | ① | PRD 已定稿（Q-1…Q-5 全裁、待裁 0）；B5 取 Q-4「本期不转 rule」；本任务 spec 已出 check 使用点表 | `docs/prd/20261207222832-npm-check-tier-governance/index.md:191` 原文 `| Q-4 | 本期不转 rule；落地两批后再评估 |`；spec 表见 `docs/devworkflows/20261208000000-npm-check-tier-governance/spec.md:41` | 主 agent（实现者） | 用户（控制器裁定 R4 授权代签） | 过（B5 裁定为不转，未建 rule） |
 | ② | B4 第一跳 spec 审查 0 条（C1/C2a/C3/C5/C7 全过）；第二跳 skill 与 spec 同键，记「沿用」且凭证不增行 | `node scripts/common/tools/check-impact.mjs --files skills/writing-prd/SKILL.md --plan` 次行 `[impact] 受影响测试 11 / 190 个文件`；汇总行原文见 §1.1 / §1.2 | 主 agent（实现者） | 审计（待签） | 过（两跳 0 / 0 / 0；沿用 1 条，载体 2 项） |
 | ③ | B4 第三跳交付审查 0 P0（`n_dup` 0 / `k` 0 / 凭证 1 行）；凭证提交回滚后行数 1→0，重审再 +1 且结论与回滚前一致 | `git log --oneline -2` 首行 `a6bd51a5 Revert "docs: 追加 B4 审查凭证"`；`docs/reports/check-keys.jsonl:1` 该行 `"status":"pass"`、`"verdict":"放行 是"` | 主 agent（实现者） | 审计（待签） | 过（0 P0、回滚干净、重审同结论） |
-| ④@V3 | V-3 技能形态：体检 0 findings（含新增的 `reviewing-check-usage`） | `npx scs check skills --root . --manifest skilldependencies/manifest.json --json` 首行 `{`，次行 `"findings": []` | 主 agent（实现者） | sdet（待签） | 过（0 findings） |
+| ④@V3 | V-3 技能形态：体检 0 findings（含新增的 `reviewing-check-usage`） | 清单 `skilldependencies/manifest.json`；`scs check skills --root . --manifest skilldependencies/manifest.json --json` 首行 `{`、次行 `"findings": []` | 主 agent（实现者） | sdet（待签） | 过（0 findings） |
 | ④@V9 | V-9 反证：C4 夹具（`npm run check:nonexist`）命中 → P0；C8 夹具（测试内 spawn `npm run check`）命中 → P0；两探针已删 | `Test-Path docs/superpowers/specs/__tmp_c4_probe.md` 在位时 `True`、删除后 `False`；`Test-Path scripts/__tmp_c8_probe.test.mjs` 删除后 `False`；删除后 `git status --porcelain` 空 | 主 agent（实现者） | sdet（待签） | 过（两条反证均判 P0，仓内无残留） |
-| ⑤ | 交付门 `npm run check` 末行 `check 全部通过`；工作区 `git status --porcelain` 为空；临时产物只落 `tmp/` | `npm run check` 末行 `check 全部通过`；`git check-ignore tmp/` 输出 `tmp/` | 主 agent（实现者） | 用户（控制器裁定 R5 / R6 授权代签） | 过（全量门通过、status 为空） |
+| ⑤ | 交付门 `npm run check` 末行 `check 全部通过`；工作区 `git status --porcelain` 为空；临时产物只落 `tmp/` | `git status --porcelain` 无输出；`git check-ignore tmp/` 输出 `tmp/` | 主 agent（实现者） | 用户（控制器裁定 R5 / R6 授权代签） | 过（全量门通过、status 为空） |
 
 > **②③ 签字栏写法（R2-4）**：按要求不代签，格内写 `审计（待签）`——「审计」是该段的签字角色（`check-gate-record` 的 R2 强制 ②/③ 签字人须含「审计」，纯写「（待签）」会让交付门判红），「待签」表示尚未实际签署。①⑤ 的「用户（…授权代签）」沿用前轮口径。
 > **①⑤ 等行为列是执行记录，不等同签字；②③ 签字栏待审计实签。**

@@ -14,7 +14,7 @@ description: Use when 要审 check 使用点（命令存在、档位合理、节
 ## 范围
 
 存量 31 行不回填；只审本次 diff 碰到的使用点。
-使用点 = 一行对执行者构成指令的 check 命令（须带节点词与证据形态）；活载体 = `skills/**`、`docs/guide/**`、`README.md`；取点正则 `npm run check|npm run check:quick|npm run check:impact|check-all\.mjs`；`docs/research/**`、`docs/handoffs/**`、`.session/**` 不取点。
+使用点 = 一行对执行者构成指令的 check 命令（须带节点词与证据形态）；活载体 = `skills/**`、`docs/guide/**`、`README.md`、`docs/prd/**`、`docs/superpowers/**`、`docs/devworkflows/**`；取点正则 `npm run check|npm run check:quick|npm run check:impact|check-all\.mjs`；`docs/research/**`、`docs/handoffs/**`、`docs/reports/**`、`.session/**` 不取点（`docs/reports/check-keys.jsonl` 按单文件豁免只读校验）。
 全仓使用点不得成批改写（既有行语义未变却被改写 → 判 P1，C2b）；行数除本次新增外不得减少，比基线少 ≥1 行且无替代命令 / 删因 → 判 P1（C2b）。
 `docs/reports/check-keys.jsonl` 单文件豁免：只读校验（作 C9 复算的读取面），不取使用点。
 
@@ -113,14 +113,12 @@ k = 键重算或凭证反查不一致的条数（只记复算不一致，不记�
 ### 空态
 
 文件数 0 或使用点 0 → 跳过 C1–C7，仍跑 C4/C8/C9。
-零条写 `审核 0 / 0 / 0`、`核对不一致 0`；C4/C8/C9 出现 P0 时按 P0 计并 `放行 否`，全 ok 才 `放行 是`，不得用带标签形态。
+全 ok 写 `审核 0 / 0 / 0`、`核对不一致 0`、`放行 是`；出现 P0 时写 `审核 P0 <n> / 0 / 0` 且 `放行 否`，不得用带标签形态。
 `C4/C8/C9: ok|red` 另起一行写在汇总行之后，不得并入汇总行（汇总行以 `放行 <是|否>` 收尾）。
 
 ### 放行判定
 
 `a = b = k = 0` → 是；否则否（P2 只记数、不阻断放行）。
-`放行 否` 时，问题卡「修改意见」列须给可替换的完整行：含命令 + 节点词 + 证据形态，如 `提交前：npm run check:impact，exit 0`。
-散文式建议（如「建议改成中等档位」）判红。
 
 ### 问题卡
 
