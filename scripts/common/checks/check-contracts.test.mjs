@@ -53,6 +53,22 @@ test('TC-004 副本把 bad.json 换成 good 的等价体 → CONTRACT_EXAMPLE_FA
   }
 })
 
+test('TC-004b capability 一旦出现就必须 ≥1 项：`{capabilities:[]}` 与裸 `[]` 都判非法', () => {
+  const dir = copyTree()
+  try {
+    const good = join(dir, 'scripts/common/checks/fixtures/contracts/agent/capability/good.json')
+    const base = JSON.parse(readFileSync(good, 'utf8'))
+    for (const value of [{ capabilities: [] }, []]) {
+      writeFileSync(good, JSON.stringify({ ...base, value }), 'utf8')
+      const r = run(['--carrier', 'agent', '--run', '--report', '--root', dir])
+      assert.equal(r.status, 0, r.stdout + r.stderr)
+      assert.match(r.stdout, /^CONTRACT_EXAMPLE_FAIL : 1$/m, JSON.stringify(value))
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('TC-017b --carrier 枚举外值 → exit 2 且首行 CARRIER_INVALID', () => {
   const r = run(['--carrier', 'foo'])
   assert.equal(r.status, 2, r.stdout + r.stderr)

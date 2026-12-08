@@ -42,8 +42,10 @@ export function isDataShaped(v) {
 const SLOT_RULES = {
   triggers: (v) => Array.isArray(v) && v.length > 0 && v.every((t) => typeof t.id === 'string' && /^[a-z][a-z0-9-]*$/.test(t.id)),
   duty: (v) => typeof v === 'object' && v !== null,
-  // 卡面值域为 `capabilities[]`；实体按模型字段形态承载，即 `{ capabilities: [...] }`
-  capability: (v) => Array.isArray(v) || (typeof v === 'object' && v !== null && Array.isArray(v.capabilities)),
+  // 卡面值域为 `capabilities[]`，实体按模型字段形态承载即 `{ capabilities: [...] }`；卡面「一旦出现就必须 ≥1 项」两处都要加长度
+  capability: (v) => (Array.isArray(v)
+    ? v.length > 0
+    : (typeof v === 'object' && v !== null && Array.isArray(v.capabilities) && v.capabilities.length > 0)),
   boundary: (v) => typeof v === 'object' && v !== null,
   obligation: (v) => Array.isArray(v) && v.every((o) => typeof o.id === 'string' && o.id.length > 0),
   definition: (v) => Array.isArray(v) && v.every((o) => typeof o.term === 'string' && o.term.length > 0),
