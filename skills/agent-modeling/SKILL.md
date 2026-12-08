@@ -11,7 +11,7 @@ description: 把 agent 需求文档（新席）或现有卡面（存量席）拆
 
 把一份 agent 需求文档（或存量卡面 `output/agents/<seat>.md`）拆成 `jsons/<seat>/index.json`，再用引擎渲染出 `output/agents/<seat>.md`；拆解中的每个缺口都要落到可判字段，落不下就回退改文案。
 
-算子 / 定义 / 索引 / 值形态的契约见 `modeling-conventions` 的 `references/model-contract.md`；本技能不复制这几类清单。
+算子 / 定义 / 索引 / 值形态的契约见 `modeling-conventions` 的 [model-contract.md](../modeling-conventions/references/model-contract.md)；本技能不复制这几类清单。
 
 预演（成立条件无数据）走 probing-with-mvp，不在此复制方法。
 

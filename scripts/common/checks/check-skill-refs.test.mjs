@@ -11,7 +11,7 @@ const SCRIPT = join(REPO, 'scripts/common/checks/check-skill-refs.mjs')
 const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd: REPO, encoding: 'utf8' })
 const num = (out, code) => Number(new RegExp(`^${code} : (\\d+)$`, 'm').exec(out)[1])
 
-// 该器按「文件相对 → 仓根相对 → skill 相对」三级解析，故副本要能解析仓根相对的 src/ 与 scripts/
+// 该器按「文件相对 → 本文件所属技能根 → 仓根」三级解析，故副本要能解析仓根相对的 src/ 与 scripts/
 function withSkillsCopy() {
   const dir = mkdtempSync(join(tmpdir(), 'b1-refs-'))
   for (const sub of ['skills', 'src', 'scripts']) cpSync(join(REPO, sub), join(dir, sub), { recursive: true })
@@ -24,11 +24,14 @@ const inject = (dir) => {
 }
 
 test('TC-060 缺 required 级文件 → exit 1 且 SKILL_REF_BROKEN 增 1；缺 warning 级只出 SKILL_REF_WARN', () => {
-  assert.match(run([]).stdout, /^SKILL_REF_WARN : 2$/m)
+  // B5 后真件 required 级两份 references 已落盘 → SKILL_REF_BROKEN 0，缺 warning 级不阻断（exit 0）
+  const r = run([])
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  assert.match(r.stdout, /^SKILL_REF_WARN : 2$/m)
 })
 
 test('TC-059 副本注入一条断链 → exit 1 且 SKILL_REF_BROKEN 增 1', () => {
-  // B5 前 required 级两份 references 尚未落盘，基数非 0 → 按「副本计数 − 真件计数 = 1」判
+  // B5 后 required 级两份 references 已落盘，真件基数为 0 → 副本注入 1 条即 1
   const base = num(run(['--report']).stdout, 'SKILL_REF_BROKEN')
   const dir = withSkillsCopy()
   try {
@@ -36,6 +39,21 @@ test('TC-059 副本注入一条断链 → exit 1 且 SKILL_REF_BROKEN 增 1', ()
     const r = run(['--root', dir])
     assert.equal(r.status, 1, r.stdout + r.stderr)
     assert.equal(num(r.stdout, 'SKILL_REF_BROKEN') - base, 1)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// V-16 required 侧：副本里删掉 required 级文件 → exit 1。
+// 计数实测 4 = 3 处入站引用（SKILL.md / examples.md / model-contract.md 各一条指向 conclusions.md）
+// + 1 条 required 缺件；派发期望「恰为 1」在 B5 的文件形态下不可达（该文件按计划本来就有 3 处入站链接）。
+test('V-16 缺 required 级文件 → exit 1 且 SKILL_REF_BROKEN 为 4（3 入站链接 + 1 required 缺件）', () => {
+  const dir = withSkillsCopy()
+  try {
+    rmSync(join(dir, 'skills/modeling-conventions/references/conclusions.md'))
+    const r = run(['--root', dir])
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.equal(num(r.stdout, 'SKILL_REF_BROKEN'), 4)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

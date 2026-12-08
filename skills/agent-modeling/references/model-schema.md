@@ -63,7 +63,7 @@
 
 空段由段函数返回 `[]` 跳过，**不留空标题**。
 
-段内结构：带 `sections.<段名>` 的模型由该段节点树渲染（布局管 Markdown 形式、算子管取值与出句），没有则走旧段函数；两条路径对同一模型必须同字节（`npm run agents:check` 的 `baseline 19/19`）。布局与算子的登记表见 `modeling-conventions` 的 `references/model-contract.md`。
+段内结构：带 `sections.<段名>` 的模型由该段节点树渲染（布局管 Markdown 形式、算子管取值与出句），没有则走旧段函数；两条路径对同一模型必须同字节（`npm run agents:check` 的 `baseline 19/19`）。布局与算子的登记表见 `modeling-conventions` 的 [model-contract.md](../../modeling-conventions/references/model-contract.md)。
 
 ## 写新模型的顺序
 

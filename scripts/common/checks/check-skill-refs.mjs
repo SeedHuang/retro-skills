@@ -2,7 +2,7 @@
 // required 级缺文件 exit 1（SKILL_REF_BROKEN）；warning 级缺文件 exit 0（SKILL_REF_WARN）。
 // 扫描规则沿用源件 `tmp/mvp/check-skill-refs.mjs`（链接 + 前缀白名单内的仓内路径），只改 CLI / 输出层。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, normalize } from 'node:path'
+import { dirname, join, normalize, relative } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { parseArgs, finish, fail } from './check-cli.mjs'
 
@@ -44,17 +44,25 @@ const refsOfLine = (line) => {
   return [...new Set([...links, ...bare])].filter((r) => !r.includes('<') && !r.includes('{'))
 }
 
+// 三级解析的基准：文件所在目录 → 本文件所属技能根（非任意技能根）→ 仓根
+const skillRootOf = (root, file) => {
+  const rel = relative(root, file).replace(/\\/g, '/')
+  const own = SKILLS.find((s) => rel === s || rel.startsWith(`${s}/`))
+  return own ? join(root, own) : null
+}
+
 export function scan(root) {
   const broken = []
   for (const file of mdFiles(root)) {
     const text = readFileSync(file, 'utf8')
     const skip = proseByLine(text)
+    const ownSkill = skillRootOf(root, file)
     text.split(/\r?\n/).forEach((line, i) => {
       if (skip[i]) return
       for (const ref of refsOfLine(line)) {
         const fromFile = existsSync(normalize(join(dirname(file), ref)))
         const fromRoot = existsSync(join(root, ref))
-        const fromSkill = SKILLS.some((s) => existsSync(join(root, s, ref)))
+        const fromSkill = ownSkill !== null && existsSync(join(ownSkill, ref))
         if (!fromFile && !fromRoot && !fromSkill) broken.push(`${file}:${i + 1} -> ${ref}`)
       }
     })

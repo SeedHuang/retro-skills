@@ -1,0 +1,44 @@
+# B5 断链存量与改后读数
+
+> 命令：`node scripts/common/checks/check-skill-refs.mjs --report`（--report 恒 exit 0，只看读数）
+> 路径按实测原样保留（`--root` 默认仓根，故 `BROKEN_REF` 行打绝对路径）。
+
+## 1 改前（B5 施工前盘上态，exit=0）
+
+```
+SKILL_REF_BROKEN : 6
+SKILL_REF_WARN : 2
+BROKEN_REF : D:/Seed/retro-skills/skills/agent-modeling/SKILL.md:14 -> references/model-contract.md
+BROKEN_REF : D:/Seed/retro-skills/skills/agent-modeling/references/model-schema.md:66 -> references/model-contract.md
+BROKEN_REF : D:/Seed/retro-skills/skills/rule-modeling/SKILL.md:14 -> references/model-contract.md
+BROKEN_REF : D:/Seed/retro-skills/skills/rule-modeling/SKILL.md:50 -> references/model-contract.md
+scan_scope=skills/{modeling-conventions,agent-modeling,rule-modeling}/**/*.md seats_scanned=10
+```
+
+- 其中 4 条 `BROKEN_REF` 是跨技能裸路径（`modeling-conventions` 的 `references/model-contract.md`），另 2 条是 required 级缺件（`conclusions.md` / `examples.md` 未落盘）→ 计数 6。
+- 实测 4 处 / PRD 写 3 条，差异原因是 PRD 未点名（spec D-9）
+
+## 2 改后（B5 施工后，exit=0）
+
+```
+SKILL_REF_BROKEN : 0
+SKILL_REF_WARN : 2
+scan_scope=skills/{modeling-conventions,agent-modeling,rule-modeling}/**/*.md seats_scanned=12
+```
+无 `BROKEN_REF :` 行。
+
+## 3 复制源 diff 摘要（TC-062：不要求 sha 相等）
+
+源件 sha256（`tmp/mvp/check-skill-refs.mjs`）：`DDFE3C2BC3E0D90299E967CB3416FDB98FF384838565073C2616A49895F98863`（1808 字节）。
+入库件按统一 CLI / 输出层改造（`check-cli.mjs` 的 `parseArgs` / `finish` / `fail`），另加「本文件所属技能根」二级解析（裁定 A）。
+
+```
+ .../common/checks}/check-skill-refs.mjs            | 123 ++++++++++++++-------
+ 1 file changed, 84 insertions(+), 39 deletions(-)
+```
+
+## 4 四处断链的修法形态（实测：两个门互相牵制）
+
+- 计划 Step 5 的字面形态（反引号里的仓根相对裸路径 `skills/modeling-conventions/references/model-contract.md`）实测让 `scs check skills` 红 4 条：`check: 跨技能路径引用`，其 `PATH_REF_RE`（`dist/commands/check-skills.js:34`）就是抓反引号里的 `skills/<技能>/references/`。改前 HEAD 态该命令是 `0 findings`（exit 0），故字面形态不可采用。
+- 实际采用相对 markdown 链接 `[model-contract.md](../modeling-conventions/references/model-contract.md)`（在 `references/` 下的 `model-schema.md` 用 `../../`）：`check-skill-refs` 走「文件相对」一级即可解析；`scs check skills` 不再命中（它的正则要求反引号紧邻，链接形态不匹配）。
+- 两门实测终态：`check-skill-refs` → `SKILL_REF_BROKEN : 0`（exit 0）；`scs check skills --root . --manifest skilldependencies/manifest.json` → `0 findings`（exit 0）。

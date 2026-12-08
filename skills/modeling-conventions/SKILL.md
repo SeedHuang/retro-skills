@@ -11,6 +11,9 @@ description: Use when 建立或修改 rule / agent / skill 的模型（需求文
 
 模型契约（类型家族 / 算子注册表 / 定义结构 / 索引 / 值形态）见 [model-contract.md](references/model-contract.md)；正文不复制这四类清单。
 
+- 失败码含义与修法 → [conclusions.md](references/conclusions.md)
+- 判例（一正一反） → [examples.md](references/examples.md)
+
 只做一件事：给出 `agent-modeling` / `rule-modeling`（以及后续 skill 建模）共用的六条自查。具体拆解流程归各建模技能，本技能不复述。
 
 ## 六条（缺一条不合格）

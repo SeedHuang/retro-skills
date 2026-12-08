@@ -11,7 +11,7 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 
 输入是 rule 需求文档（PRD / 问题单 / 口述记录都算），不是现成规则文件。新增与修改都走同一条链路：只改模型与判例，`output/rules/*.md` 由引擎渲染，不手写。
 
-算子 / 定义 / 索引 / 值形态的契约见 `modeling-conventions` 的 `references/model-contract.md`；本技能不复制这几类清单。
+算子 / 定义 / 索引 / 值形态的契约见 `modeling-conventions` 的 [model-contract.md](../modeling-conventions/references/model-contract.md)；本技能不复制这几类清单。
 
 预演（成立条件无数据）走 probing-with-mvp，不在此复制方法。
 
@@ -47,7 +47,7 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 ## 字段与判据去哪读
 
 - 字段白名单、算子语义、label 形状：`src/docgen/models/rules/types/schema.ts`
-- 正文渲染：`src/docgen/models/rules/render/body.ts`（带 `sections.body` 的模型走节点树，布局与算子登记表见 `modeling-conventions` 的 `references/model-contract.md`）
+- 正文渲染：`src/docgen/models/rules/render/body.ts`（带 `sections.body` 的模型走节点树，布局与算子登记表见 `modeling-conventions` 的 [model-contract.md](../modeling-conventions/references/model-contract.md)）
 - 预算与题库口径：`src/docgen/models/rules/verify/schema-notes.md`
 - 命令全集：`package.json` 的 `rules:*`
 

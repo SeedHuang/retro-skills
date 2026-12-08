@@ -45,6 +45,8 @@
 - L1 算子（`kind==='judge' && group==='judge' && !compose`）必须声明入参基类 `accepts`；`of` / `field` 的解析目标必须存在——这是门 1 的「值域可解析」判据（`entry` 自述字段已删除）。
 - 规范句 ↔ finding 码对照表：
 
+> 下表 9 条是值域门 finding 码的**规范句口径**（本文件是这 9 条的载体，检查器按码名逐条核在）；检查器失败码（`SLOT_UNREGISTERED` / `STRUCT_FIELD_IN_DATA` / `SKILL_REF_BROKEN` 等）的含义与修法统一见 [conclusions.md](conclusions.md)，两套码不重叠、不互相替代。
+
 | 规范句 | finding 码 |
 |---|---|
 | 入参实到值与该算子声明的基类不符（`undefined` / `null` / 混合数组都算不符） | `INPUT_TYPE_MISMATCH` |

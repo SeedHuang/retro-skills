@@ -5,3 +5,7 @@
 | B3 | <sha B3> | 1 | 主 agent |
 | B3b+B3c | 110cd4ef / <sha B3c> | 1 | 主 agent（B3b fix 1：b22f3ade） |
 | B3d | fbed0a3f | 1 | 主 agent |
+
+## B5 复制源
+
+`tmp/mvp/check-skill-refs.mjs` 源 sha256：`DDFE3C2BC3E0D90299E967CB3416FDB98FF384838565073C2616A49895F98863`；入库件 `scripts/common/checks/check-skill-refs.mjs` 按统一 CLI / 输出层改造（另加「本文件所属技能根」二级解析，见裁定 A），diff 摘要见 `b5-refs-report.txt`。

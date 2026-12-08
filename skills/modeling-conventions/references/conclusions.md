@@ -1,0 +1,34 @@
+# 结论与失败码：含义与修法（唯一源）
+
+> 本文件是失败码含义的**唯一**定义处；检查器内只引用码名，不复制含义。别名表见文末。
+
+| 码 | 含义 | 修法 |
+|---|---|---|
+| `SLOT_UNREGISTERED` | 模型里出现的槽名 / 算子参数不在白名单 | 改用已登记槽名或算子参数；新槽先补契约卡与词表 |
+| `VALUE_NOT_IN_VOCAB` | 枚举型取值不在对应词表（如 `seat.dimension` 不在 `shared.dimensions`） | 改用词表键，不写自由文本 |
+| `TRIGGER_UNKNOWN` | 触发动作用的 id 不在词表 | 在 `_shared.json` 的 `triggerPhrases` 登记，或改用已登记 id |
+| `SOURCE_NOT_WHITELISTED` | 引用路径不在白名单前缀 | 改用 `shared.` / `seat.` / `trigger.` / `duty.` / `action.` / `landing.` / `refs.` 前缀 |
+| `CONTRACT_MISSING` | 契约卡缺卡或缺栏（六栏：语义 / 值域 / 必填空值 / 来源 / 失败码 / 正反例） | 补齐缺的栏或卡；卡内只声明 `owner` 与 `required` |
+| `CONTRACT_EXAMPLE_FAIL` | 契约卡的正反例跑不出「好绿坏红」 | 改正反例 fixture，让反例真的违规 |
+| `RENDER_DRIFT` | 模型重渲染后与盘上产物不一致 | 重跑 `agents:generate` / `rules:generate`，或改回模型 |
+| `CONTENT_IN_CODE` | 内容句仍写死在代码里 | 迁进数据（模型字段）+ 登记词表 id |
+| `SAME_TEXT_ACROSS_SEATS` | 同一句内容在两席以上重复 | 抽到 `_shared` 或改为引用 |
+| `STRUCT_FIELD_IN_DATA` | 结构字段名（`template` / `separators` / `layout` 等）进了数据 | 结构留给算子，数据只放 id / 枚举 / 数字 / 引用 |
+| `FORM_IMPL_IN_DATA` | 标点 / 模板字面 / 布局枚举进了数据 | 同上；连接词只写语义枚举 `join` |
+| `CONTENT_NOT_ID` | 内容字段写了自由文本 | 换成 id / 枚举 / 数字 / 引用 |
+| `DISPLAY_UNMARKED` | 展示文本未在 `display` 里声明 | 在席模型的 `display` 数组里登记该字段 |
+| `VOCAB_NOT_APPROVED` | 词表入账行缺要素，或 `label` 等于 `id` | 补齐六要素 + `carrier`，标签写中文 |
+| `TRIGGER_ID_UNREGISTERED` | 引用的词表 id 未入账 | 一并补进 `vocab-approvals.jsonl`；未入账时 G1 只能出 `pass_with_log` |
+| `SKILL_REF_BROKEN` | required 级引用解析不到（`conclusions.md` / `examples.md` 等） | 建文件或改路径 |
+| `SKILL_REF_WARN` | warning 级引用解析不到（`agent-modeling` / `rule-modeling` 的 `examples.md`） | 建文件或改路径，不阻断 |
+
+## 别名表（新四码 ↔ 旧六码）
+
+| 新四码 | 旧六码里的近义项 |
+|---|---|
+| `STRUCT_FIELD_IN_DATA` | `CONTENT_IN_CODE`（结构侧） |
+| `FORM_IMPL_IN_DATA` | `CONTENT_IN_CODE`（形态侧） |
+| `CONTENT_NOT_ID` | `VALUE_NOT_IN_VOCAB` |
+| `DISPLAY_UNMARKED` | `SOURCE_NOT_WHITELISTED`（展示侧） |
+
+> 两套码并存，含义各按上表；查一个码能查到两套命名即可，不做一对一带换。
