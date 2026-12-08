@@ -55,6 +55,9 @@ export function scan(root, carrier) {
     if (join !== undefined && !JOINS.has(String(join))) codes.VALUE_NOT_IN_VOCAB += 1
     const manner = m.duty?.action?.manner?.kind
     if (manner !== undefined && !MANNERS.has(String(manner))) codes.VALUE_NOT_IN_VOCAB += 1
+    // `manner.qualifier`（B2 归位来的动作限定语）：自由文本，无词表可查，只断值形态——出现即须非空字符串
+    const qualifier = m.duty?.action?.manner?.qualifier
+    if (qualifier !== undefined && (typeof qualifier !== 'string' || qualifier.trim() === '')) codes.VALUE_NOT_IN_VOCAB += 1
     for (const s of stringsOf({ duty: m.duty, refs: m.refs, landing: m.landing })) {
       const looksRef = s.includes('.') && !s.includes('/') && !/[\u4e00-\u9fa5]/.test(s)
       if (looksRef && !REF_RE.test(s)) codes.SOURCE_NOT_WHITELISTED += 1

@@ -5,7 +5,9 @@ import type { ValueBase, ValueRecord } from '../../shared/operators.ts'
 // 校验入口的对象视图：键名由各校验子按需访问（`req` / `in` 判定）；
 // 嵌套对象（duty 的 `action`）与条目数组（checklist / outputs 的 `items`）另有宽松视图。
 // 用类型别名（不是 interface）：模型 JSON 视图要能按松散模型面透传（隐式索引签名）。
-type LandingView = { landingMode?: string; landingLabel?: string }
+type LandingView = { landingMode?: string; landingLabel?: string; manner?: MannerView }
+/** 方式槽（B2）：`kind` 取 `criteria`；`qualifier` 是动作限定语（归位自旧 `scope`，须非空字符串） */
+type MannerView = { kind?: string; qualifier?: string }
 type ModelNode = {
   /** 显式类型名：`validate` 用它比对三张已知卡型 */
   modelType?: string
