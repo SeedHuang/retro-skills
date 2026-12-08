@@ -1,6 +1,6 @@
 // 引用门（spec S-39 / S-40 / S-41 / V-16）：三份 skill 内的相对链接与反引号路径必须可解析。
 // required 级缺文件 exit 1（SKILL_REF_BROKEN）；warning 级缺文件 exit 0（SKILL_REF_WARN）。
-// 扫描规则沿用源件 `tmp/mvp/check-skill-refs.mjs`（链接 + 前缀白名单内的仓内路径），只改 CLI / 输出层。
+// 扫描规则沿用源件 `tmp/mvp/check-skill-refs.mjs`（链接 + 前缀白名单内的仓内路径）；复制自源件，改 CLI / 输出层 + 二级解析收窄为本文件所属技能根（裁定 A）。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, normalize, relative } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'

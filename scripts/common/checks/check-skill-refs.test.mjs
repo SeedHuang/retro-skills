@@ -1,4 +1,4 @@
-// B1（TC-059 / TC-060 / TC-061）：required / warning 两级 + 断链计数 + `文件:行` 清单。
+// B1（TC-059 / TC-060 / TC-061）+ B5（TC-060 required 侧 / V-16）：required / warning 两级 + 断链计数 + `文件:行` 清单。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -23,7 +23,7 @@ const inject = (dir) => {
   writeFileSync(p, `${readFileSync(p, 'utf8')}\n见 [缺失件](references/not-exist.md)。\n`, 'utf8')
 }
 
-test('TC-060 缺 required 级文件 → exit 1 且 SKILL_REF_BROKEN 增 1；缺 warning 级只出 SKILL_REF_WARN', () => {
+test('TC-060 warning 侧：缺 warning 级 → exit 0 且 SKILL_REF_WARN : 2', () => {
   // B5 后真件 required 级两份 references 已落盘 → SKILL_REF_BROKEN 0，缺 warning 级不阻断（exit 0）
   const r = run([])
   assert.equal(r.status, 0, r.stdout + r.stderr)
@@ -44,16 +44,20 @@ test('TC-059 副本注入一条断链 → exit 1 且 SKILL_REF_BROKEN 增 1', ()
   }
 })
 
-// V-16 required 侧：副本里删掉 required 级文件 → exit 1。
-// 计数实测 4 = 3 处入站引用（SKILL.md / examples.md / model-contract.md 各一条指向 conclusions.md）
-// + 1 条 required 缺件；派发期望「恰为 1」在 B5 的文件形态下不可达（该文件按计划本来就有 3 处入站链接）。
-test('V-16 缺 required 级文件 → exit 1 且 SKILL_REF_BROKEN 为 4（3 入站链接 + 1 required 缺件）', () => {
+// TC-060 required 侧 / V-16：副本里删掉 required 级文件 → exit 1。
+// 裁定 C：计划 Step 7 的「SKILL_REF_BROKEN : 1」作废 —— 删文件必然连带 N 条入站链接失效 + 1 条 required 缺件；
+// 断言取「增量 = 报告里指向该文件的入站断链条数 + 1」，不绑死条数（加一条链接不会假红）。
+test('TC-060 required 侧 / V-16：删 required 级文件 → exit 1', () => {
+  const base = num(run([]).stdout, 'SKILL_REF_BROKEN')
   const dir = withSkillsCopy()
   try {
     rmSync(join(dir, 'skills/modeling-conventions/references/conclusions.md'))
     const r = run(['--root', dir])
     assert.equal(r.status, 1, r.stdout + r.stderr)
-    assert.equal(num(r.stdout, 'SKILL_REF_BROKEN'), 4)
+    const rep = run(['--report', '--root', dir]).stdout
+    const inbound = [...rep.matchAll(/^BROKEN_REF : .*-> .*conclusions\.md$/gm)].length
+    assert.ok(inbound >= 1, rep)
+    assert.equal(num(r.stdout, 'SKILL_REF_BROKEN') - base, inbound + 1)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
