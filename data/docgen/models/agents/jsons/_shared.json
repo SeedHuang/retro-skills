@@ -1732,7 +1732,8 @@
     "process-check": "过程标准核对",
     "round-reconcile": "轮际对账",
     "delivery-check": "交付审计",
-    "testcase-design": "当需要为 PRD、spec 设计并编写测试用例（testcase.md），或为 rule 出理解度题，或专门找出被忽视的边界与失败场景"
+    "testcase-design": "当需要为 PRD、spec 设计并编写测试用例（testcase.md），或为 rule 出理解度题，或专门找出被忽视的边界与失败场景",
+    "full-read": "当需要通读长文并交出可核对的原文与行号"
   },
   "dimensions": {
     "ai-engineering": "AI 工程视角",
@@ -1765,5 +1766,9 @@
     "no-business-code": "修改业务代码",
     "no-impl-plan": "写实现方案",
     "no-readonly-review": "或只读的议会评审"
+  },
+  "banPhrases": {
+    "allow-groups": "只跑本席策略 `commandGroups` 的 {groups} 白名单组，逐条命令见「权限」段。",
+    "allow-groups-none": "只跑本席策略 `commandGroups`（无白名单组 = 无白名单命令），逐条命令见「权限」段。"
   }
 }

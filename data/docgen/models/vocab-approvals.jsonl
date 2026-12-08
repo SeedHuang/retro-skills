@@ -12,3 +12,4 @@
 {"id":"no-business-code","label":"不用于修改业务代码","seat":"senior-sdet","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
 {"id":"no-impl-plan","label":"不用于写实现方案","seat":"senior-sdet","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
 {"id":"no-readonly-review","label":"不用于只读的议会评审","seat":"senior-sdet","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"full-read","label":"取证通读整句","seat":"evidence-reader","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}

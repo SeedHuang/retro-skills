@@ -1049,9 +1049,12 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
         case 'default-head': return '命令默认拒绝'
         case 'denied-groups': return '策略源 `forbiddenGroups` 的全部命令组。'
         case 'env-assign': return '任何形式的环境变量赋值（该组内的 env 形态项；`DOCGEN_*` 只是举例）。'
-        case 'allow-groups': return b.hasAllowGroups
-          ? `只跑本席策略 \`commandGroups\` 的 ${b.allowGroups.map((g) => `\`${g}\``).join(' / ')} 白名单组，逐条命令见「权限」段。`
-          : '只跑本席策略 `commandGroups`（无白名单组 = 无白名单命令），逐条命令见「权限」段。'
+        case 'allow-groups': {
+          // 句面取 `banPhrases`（顶层词表）：有白名单组 / 无白名单组两支各一句
+          const groups = b.allowGroups.map((g) => `\`${g}\``).join(' / ')
+          const tpl = String(ctx?.label('banPhrases', b.hasAllowGroups ? 'allow-groups' : 'allow-groups-none') ?? '')
+          return tpl.replace('{groups}', groups)
+        }
         default: return ''
       }
     },
@@ -1419,7 +1422,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       return `当答辩需要${String(ctx.resolve(String(o.scope)) ?? '')}${ctx.label('actions', String(o.action))}${pre}${objs}并${String(o.verb)}${emit}`
     },
   },
-  // 取证通读席：`当需要通读长文并交出可核对的原文与行号（{触发短语}）`
+  // 取证通读席：句式取 `triggerPhrases` 的 `full-read`，括号内为本席触发短语
   readingBrief: {
     id: 'readingBrief', kind: 'text', domain: 'record', form: 'readingBrief', context: 'record',
     family: 'agent',
@@ -1430,7 +1433,8 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
       const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
-      return `当需要通读长文并交出可核对的原文与行号（${phrases.join(String(o.joiner))}）`
+      const sentence = ctx.label('triggerPhrases', 'full-read')
+      return `${sentence}（${phrases.join(String(o.joiner))}）`
     },
   },
   // 评议席：`当议会评审需要{触发短语}`

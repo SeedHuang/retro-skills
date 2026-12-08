@@ -26,7 +26,7 @@ test('V-6 跨席同义副本计数为 0', () => {
   assert.match(r.stdout, /^SAME_TEXT_ACROSS_SEATS : 0$/m)
 })
 
-test('V-5 内容在代码：B1 阶段仍非 0（债 1…5 未迁出），B3 后须为 0', () => {
+test('V-5 内容在代码：B3 后为 0（债 1…5 已全部迁出）', () => {
   const r = run(['--carrier', 'agent', '--report'])
-  assert.match(r.stdout, /^CONTENT_IN_CODE : [1-5]$/m)
+  assert.match(r.stdout, /^CONTENT_IN_CODE : 0$/m)
 })
