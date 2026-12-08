@@ -21,6 +21,12 @@
       "label": "取数命令",
       "field": "command",
       "op": "nonEmpty",
+      "unless": {
+        "field": "hasStatistic",
+        "op": "eq",
+        "value": false,
+        "label": "不含统计数字"
+      },
       "probe": {
         "kind": "manual"
       }

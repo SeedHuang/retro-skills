@@ -24,6 +24,12 @@
       "label": "验证命令",
       "field": "verifyCommand",
       "op": "nonEmpty",
+      "unless": {
+        "field": "edited",
+        "op": "eq",
+        "value": false,
+        "label": "未编辑代码"
+      },
       "probe": {
         "kind": "manual"
       }
