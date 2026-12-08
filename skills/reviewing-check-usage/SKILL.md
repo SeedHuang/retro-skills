@@ -82,6 +82,7 @@ C8：`scripts/**` 内 spawn `npm run check` / `check-all.mjs` → P0。
 ## 键与凭证
 
 key = sha1(UTF-8(normalize(命令 + 节点 + 出处类别 + 应有档 + 证据形态)))
+五元组按固定顺序 `命令|节点|出处类别|应有档|证据形态` 以半角 `|` 连接，normalize 后整体入 sha1；spec 未定分隔符，此处为本技能唯一口径。
 normalize：trim → 压空白 → 去反引号 → 英文小写 → 全角转半角 → 参数排序。
 证据形态二值：`exit` 或 `末行`；命令原文 / 退出码 / 末行内容只写凭证非键字段，抄漏即键变（C5 重跑）。
 凭证：`docs/reports/check-keys.jsonl`，一行一次审核；字段 key / 载体[{path,line,命令原文}] / 五元组 / 出处具体值 / 实际执行档 / 改动路径集[] / 申报人 / 依据 / status(pass|fail) / stale(是|否，仅展示，不参与放行) / verdict / at / commit。

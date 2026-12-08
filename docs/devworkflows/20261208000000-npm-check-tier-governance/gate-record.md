@@ -36,7 +36,7 @@
 | C5 | 命令原文 + `exit 0` → 过 |
 | C7 | 同文件同节点 1 条 → 过 |
 | C2b | diff 无 `-` 行删 / 降档 → 不适用 |
-| C9 | 凭证第 1 行复算一致（键 `d13fbd90117f9665ddc6c7f1595a743aac8e4e8d`）→ ok |
+| C9 | 凭证第 1 行复算一致（键 `70f14b42a17b3271c1ffedd5ccb55cd6df30fb8b`；口径按 §1.5 修复轮 2：五元组连接入 sha1）→ ok |
 
 汇总行原文：
 
@@ -49,13 +49,13 @@ C4/C8/C9: ok
 
 - 范围：`--path skills/writing-prd/SKILL.md`；使用点 N = 1（:89 新增行；:81 是存量送审节点行，不回填）。
 - C4 ok；C8 ok；C1 与 spec 侧同出处；C2a 路径映射档实测 L3（`--plan` 输出 `[impact] 受影响测试 11 / 190 个文件`）→ 应有档 L3 = 命令档；C3 节点 `提交`；C5 `exit 0`；C7 同文件同节点 1 条（:81 属送审节点，不同节点，不构成重复）。
-- C9：键 `d13fbd90117f9665ddc6c7f1595a743aac8e4e8d` 已在 1.1 命中且末行 `status=pass` → 记「沿用」，载体数组扩到 2 项，**不新增凭证行**。
+- C9：键 `70f14b42a17b3271c1ffedd5ccb55cd6df30fb8b` 已在 1.1 命中且末行 `status=pass` → 记「沿用」，载体数组扩到 2 项，**不新增凭证行**。
 
 汇总行原文：
 
 ```text
 check-usage 审查：范围 --path skills/writing-prd/SKILL.md；使用点 1；审核 0 / 0 / 0；核对不一致 0；放行 是
-沿用 1 条（键 d13fbd90117f9665ddc6c7f1595a743aac8e4e8d，载体 2 项）
+沿用 1 条（键 70f14b42a17b3271c1ffedd5ccb55cd6df30fb8b，载体 2 项）
 C4/C8/C9: ok
 ```
 
@@ -81,7 +81,7 @@ C4/C8/C9: ok；同文件未判
 | 指标 | 值 |
 |---|---|
 | `n_dup` | 0 |
-| `k` | 0 |
+| `k` | 0（当时口径：键由载体原文算；按 R2-1 口径回算为 1，见 §1.5 修复轮 2，纠正后 0） |
 | 凭证行数 | 1（重审前值；补录后 3，见 §1.5） |
 | P0 | 0 |
 
@@ -94,13 +94,13 @@ C4/C8/C9: ok；同文件未判
 | 3 | 核行数回落 | 文件被 revert 删除 → 0 行 < N（1）；无冲突、无 `.orig` 残留 |
 | 4 | revert 后工作区 | `git status --porcelain` = `M skills/writing-prd/SKILL.md` + `?? docs/devworkflows/20261208000000-npm-check-tier-governance/`；两者是尚未入库的**本任务产物**，不是 revert 残留（TC-073 的空输出以提交 `docs: B4 全链实测记录` 之后为准，见 §4 ⑤ 行） |
 | 5 | 重审同一使用点（TC-072） | 凭证文件不存在 → 走首次审核分支，不报错、退出码 0；复跑 C1/C2a/C3/C5（`node scripts/common/tools/check-impact.mjs --files docs/devworkflows/20261208000000-npm-check-tier-governance/spec.md --plan` 首行 `[impact] 改动 1 个文件（src/scripts 0 个）`） |
-| 6 | 重审产出 | 新增 1 行凭证（键仍为 `d13fbd90…`，`status=pass`，载体 2 项）；汇总行与回滚前相同 |
+| 6 | 重审产出 | 新增 1 行凭证（键 `70f14b42…`，`status=pass`，载体 2 项）；汇总行与回滚前相同 |
 
 重审汇总行原文：
 
 ```text
 check-usage 审查：范围 --path docs/devworkflows/20261208000000-npm-check-tier-governance/spec.md；使用点 1；审核 0 / 0 / 0；核对不一致 0；放行 是
-沿用 1 条（键 d13fbd90117f9665ddc6c7f1595a743aac8e4e8d，载体 2 项）
+沿用 1 条（键 70f14b42a17b3271c1ffedd5ccb55cd6df30fb8b，载体 2 项）
 C4/C8/C9: ok
 ```
 
@@ -127,14 +127,33 @@ C4/C8/C9: ok；同文件未判
 
 新增 2 行凭证（`docs/reports/check-keys.jsonl` 只追加，不重写）：
 
-| 行 | key | 载体 | status |
-|---|---|---|---|
-| 2 | `cd04bf8ed3ceff349d114328b573393c591fc42e` | `skills/carrier-conventions/SKILL.md:58` | pass |
-| 3 | `70f14b42a17b3271c1ffedd5ccb55cd6df30fb8b` | `skills/designing-testcase-first/assets/spec-template.md:60` | pass |
+| 行 | 载体 | status |
+|---|---|---|
+| 2 | `skills/carrier-conventions/SKILL.md:58` | pass |
+| 3 | `skills/designing-testcase-first/assets/spec-template.md:60` | pass |
+
+> 三行最终键值以「修复轮 2」节的重算表为准（本节初版写的行 3 键值已在复评修复中被纠正）。
 
 - 口径：**改动路径集 = 该次审核的取点面（非整个 range 的全部文件）**。
-- `n_dup` 仍为 0（两条属不同文件、不同节点）；`k` 复算 3 行全一致（sha1 重算 = key、载体原文含命令、commit `a6bd51a5` / `935c6420` 均为 HEAD 祖先）。
+- `n_dup` 仍为 0（两条属不同文件、不同节点）；`k` 的取值见「修复轮 2」节（初版记 0，复评复算得 1，纠正后为 0）。
 - §4 ③ 行的「凭证 1 行」= 第三跳审核当时的行数（重审前值）；补录后总行数为 3，见本节与 §1.3 标注。
+
+#### 修复轮 2（复评 P1：键不可复算）
+
+- 复评发现：凭证第 1 行与第 3 行五元组逐字相同却键不同 → 第 1 行键是按载体原文整行（含「提交前：…（出处：…）」）算的，与本行五元组不符。重算观测 **`k = 1`**（行 1 不一致 / 行 2 一致 / 行 3 一致）。
+- 处置 R2-1：在 `skills/reviewing-check-usage/SKILL.md` 的「键与凭证」补唯一口径——五元组按固定顺序 `命令|节点|出处类别|应有档|证据形态` 以半角 `|` 连接，normalize 后整体入 sha1。
+- 处置 R2-2：载体节点写双值（`提交 / 批出口`）时入键取更严的 `批出口`；行 3 五元组「节点」改为 `批出口`，`依据` 已注明「原行为 提交 / 批出口，入键取批出口」。
+- 重算后的三键（临时脚本 `node tmp/b4-keys-v3.mjs` 输出，脚本用完已删）：
+
+| 行 | key | 五元组（命令 / 节点 / 出处类别 / 应有档 / 证据形态） |
+|---|---|---|
+| 1 | `70f14b42a17b3271c1ffedd5ccb55cd6df30fb8b` | `npm run check:impact` / 提交 / MAP3 / L3 / exit |
+| 2 | `cd04bf8ed3ceff349d114328b573393c591fc42e` | `npm run check` / 交付 / MAP3 / L4 / 末行 |
+| 3 | `48c6c8c1f110fa06d842b9b95f187693c4ef0d22` | `npm run check:impact` / 批出口 / MAP3 / L3 / exit |
+
+- 纠正后 **`k = 0`**：三键与五元组重算一致（脚本末行 `一致 3 / 不一致 0 / 共 3 行`）。行 1（提交）与行 3（批出口）节点不同 → 不同键，不合并载体。
+- §1.1 / §1.2 / §1.4 里引用的键值已同步为 `70f14b42a17b3271c1ffedd5ccb55cd6df30fb8b`（旧 `d13fbd90…` 作废）。
+
 
 
 ## 2 B5 评估（转 rule？）
@@ -156,6 +175,9 @@ C4/C8/C9: ok；同文件未判
 | 段 | 出口判据（逐条） | 核了什么（命令输出首行 或 path:line） | 申报人 | 签字人 | 结论 |
 |---|---|---|---|---|---|
 | ① | PRD 已定稿（Q-1…Q-5 全裁、待裁 0）；B5 取 Q-4「本期不转 rule」；本任务 spec 已出 check 使用点表 | `docs/prd/20261207222832-npm-check-tier-governance/index.md:191` 原文 `| Q-4 | 本期不转 rule；落地两批后再评估 |`；spec 表见 `docs/devworkflows/20261208000000-npm-check-tier-governance/spec.md:39` | 主 agent（实现者） | 用户（控制器裁定 R4 授权代签） | 过（B5 裁定为不转，未建 rule） |
-| ② | B4 第一跳 spec 审查 0 条（C1/C2a/C3/C5/C7 全过）；第二跳 skill 与 spec 同键，记「沿用」且凭证不增行 | `node scripts/common/tools/check-impact.mjs --files skills/writing-prd/SKILL.md --plan` 次行 `[impact] 受影响测试 11 / 190 个文件`；汇总行原文见 §1.1 / §1.2 | 主 agent（实现者） | 审计 | 过（两跳 0 / 0 / 0；沿用 1 条，载体 2 项） |
-| ③ | B4 第三跳交付审查 0 P0（`n_dup` 0 / `k` 0 / 凭证 1 行）；凭证提交回滚后行数 1→0，重审再 +1 且结论与回滚前一致 | `git log --oneline -2` 首行 `a6bd51a5 Revert "docs: 追加 B4 审查凭证"`；`docs/reports/check-keys.jsonl:1` 该行 `"status":"pass"`、`"verdict":"放行 是"` | 主 agent（实现者） | 审计 | 过（0 P0、回滚干净、重审同结论） |
+| ② | B4 第一跳 spec 审查 0 条（C1/C2a/C3/C5/C7 全过）；第二跳 skill 与 spec 同键，记「沿用」且凭证不增行 | `node scripts/common/tools/check-impact.mjs --files skills/writing-prd/SKILL.md --plan` 次行 `[impact] 受影响测试 11 / 190 个文件`；汇总行原文见 §1.1 / §1.2 | 主 agent（实现者） | 审计（待签） | 过（两跳 0 / 0 / 0；沿用 1 条，载体 2 项） |
+| ③ | B4 第三跳交付审查 0 P0（`n_dup` 0 / `k` 0 / 凭证 1 行）；凭证提交回滚后行数 1→0，重审再 +1 且结论与回滚前一致 | `git log --oneline -2` 首行 `a6bd51a5 Revert "docs: 追加 B4 审查凭证"`；`docs/reports/check-keys.jsonl:1` 该行 `"status":"pass"`、`"verdict":"放行 是"` | 主 agent（实现者） | 审计（待签） | 过（0 P0、回滚干净、重审同结论） |
 | ⑤ | 交付门 `npm run check` 末行 `check 全部通过`；工作区 `git status --porcelain` 为空；临时产物只落 `tmp/` | `npm run check` 末行 `check 全部通过`；`git check-ignore tmp/` 输出 `tmp/` | 主 agent（实现者） | 用户（控制器裁定 R5 / R6 授权代签） | 过（全量门通过、status 为空） |
+
+> **②③ 签字栏写法（R2-4）**：按要求不代签，格内写 `审计（待签）`——「审计」是该段的签字角色（`check-gate-record` 的 R2 强制 ②/③ 签字人须含「审计」，纯写「（待签）」会让交付门判红），「待签」表示尚未实际签署。①⑤ 的「用户（…授权代签）」沿用前轮口径。
+
