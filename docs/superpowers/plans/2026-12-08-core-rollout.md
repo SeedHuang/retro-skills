@@ -15,7 +15,7 @@
 
 ## Global Constraints（全局约束）
 
-- **不改 PRD 结论**：`docs/prd/20261208171501-core-rollout/**` 0 diff；spec §4.2 的 14 条执行口径修正（D-1…D-14）是唯一授权偏差，按修正后的判据施工。
+- **不改 PRD 结论**：`docs/prd/20261208171501-core-rollout/**` 结论 0 改动（Task 0 登记 commit 含定稿头 3 行——状态行与定稿行，非施工改动）；spec §4.2 的 14 条执行口径修正（D-1…D-14）是唯一授权偏差，按修正后的判据施工。
 - **不改 testcase 判据**：`docs/superpowers/specs/2026-12-08-core-rollout-design-testcase.md` 的 73 条用例集合、场景与类型（P/N/B）一字不改；只按 spec 已定的验收口径执行。
 - **`output/` 一律用 sha256 清单判**：`output/` 被 `.gitignore:33` 覆盖，`git diff output/` 恒空（spec D-1/D-2）。零 diff 与受控 diff 只用两种载体——① 生成前后逐文件 sha256 清单；② 前快照 `tmp/snap/<batch>-before/` 对 `output/` 做 `git diff --no-index --word-diff=plain`。禁止用 `git diff output/`、`git diff <sha> -- output/agents`、`git diff --stat`。
 - **签收落 `docs/reports`**：签署块、指标、AI 留痕、负例对照、V-8 冷读、V-9 点名表、B5 断链存量一律落 `docs/reports/2026-12-08-core-rollout/`（入库）；`.session/reviews/**` 只留副本（`.gitignore:12`），不得作交付证据（spec D-3）。
@@ -66,7 +66,7 @@ B2 后基数归零，该断言等价于 testcase 写的 `CODE : 1`；两次读�
 - Create: `docs/reports/2026-12-08-core-rollout/gate-record.md`
 
 **Interfaces:**
-- Produces: `current.json` 的 `plans` 数组首位一条 `id=core-rollout` 条目；`gate-record.md` 的六列表头 + ① 行 + 13 条待回填批次行。
+- Produces: `current.json` 的 `plans` 数组首位一条 `id=core-rollout` 条目；`gate-record.md` 的六列表头 + ① 行 + 14 条待回填批次行。
 
 - [ ] **Step 1: 在 `current.json` 的 `plans` 数组首位插入一条，并把 `updatedAt` 改为 `2026-12-08`**
 

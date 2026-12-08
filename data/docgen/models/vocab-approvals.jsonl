@@ -1,0 +1,11 @@
+{"id":"cost-benefit","label":"成本与收益评审","seat":"reviewer-actuary","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"ai-engineering","label":"AI 工程评审","seat":"reviewer-ai","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"backend-review","label":"后端评审","seat":"reviewer-backend","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"frontend-review","label":"前端评审","seat":"reviewer-frontend","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"interaction-review","label":"交互评审","seat":"reviewer-interaction","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"ops-review","label":"运维评审","seat":"reviewer-ops","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"product-review","label":"产品评审","seat":"reviewer-product","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"qa-review","label":"质检评审","seat":"reviewer-qa","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"reader-review","label":"阅读评审","seat":"reviewer-reader","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"security-review","label":"安全评审","seat":"reviewer-security","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
+{"id":"ui-review","label":"界面评审","seat":"reviewer-ui","proposedBy":"施工 AI","approvedBy":"用户","date":"2026-12-08","carrier":"agent"}
