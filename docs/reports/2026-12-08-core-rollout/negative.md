@@ -22,7 +22,7 @@
 |---|---|---|---|---|
 | `CONTENT_NOT_ID` | agent | 13 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
 | `DISPLAY_UNMARKED` | agent | 200 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
-| `FORM_IMPL_IN_DATA` | agent | 78 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
+| `FORM_IMPL_IN_DATA` | agent | 78 | 75（B3b 后实测） | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
 | `FORM_IMPL_IN_DATA` | rule | 6 | 待 B4 回填 | `node scripts/common/checks/check-attribution.mjs --carrier rule --report` |
 | `SKILL_REF_BROKEN` | — | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
 | `SKILL_REF_WARN` | — | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
@@ -31,7 +31,7 @@
 > ① `；`：任何字符串都算（分号连接的分句就是形态实现）。
 > ② `、` / `或`：只在**形态槽**里算，槽白名单 = `joiner` `lastJoiner` `objects` `emit` `subjects` `spec` `scope` `verb` `manifest` `paths` `targets`（键名精确匹配、大小写敏感；数组元素沿用父键名）。散文/说明类槽（`gloss` `rejects` `parts` `note` `text`、`when.label`）一律不算。
 > ③ `{…}`：只有「花括号内是标识符」且「能被迁移成数据枚举」的才算；正则量词（`{2}`）与路径模板里的运行期替换（`{session}` / `{task}`）不算。布局枚举 `space` / `none` 照旧按整值等于判。
-> 当前读数的构成：**agent 78** = 布局枚举 64（`sections.*.props.gap` 的 `none` 61 + `joiner` 的 `space` 3）+ `、` 13 + `或` 1；**rule 6** = 6 处 `；`（全部在 `evidence-before-conclusion` 的 `assert[*].gloss[*].parts[0]` 与 `assert[0].allOf[1].pattern` 里）。
+> 当前读数的构成（B3b 后）：**agent 75** = `none` 61（`sections.*.props.gap`）+ `、` 13 + `或` 1；B3b 删掉的 3 个 `"space"` 来自 `dispatchReview.doGap` 枚举值（不是 `joiner`），故 B2 前基数 78 降为 75；**rule 6** = 6 处 `；`（全部在 `evidence-before-conclusion` 的 `assert[*].gloss[*].parts[0]` 与 `assert[0].allOf[1].pattern` 里）。
 > 口径变更留痕：更早两版读数作废——`FORM_IMPL_IN_DATA : 65`（旧判据 `、或`/`；`/`不用于：`/`{items}`，基数 64 + 夹具副本 1）与 `: 87`（Fix round 1 的单字级宽判据，把散文 `或` 与路径 `{session}` 也算进来）。
 
 ### `FORM_IMPL_IN_DATA` 排除清单（Fix round 2，共 14 处，逐条给出路径与理由）

@@ -1,4 +1,6 @@
-// B3b 出口（V-18 / S-30 / S-31）：doGap 在 index 与 _baseline 两处都清零；差异形态只许单空格。
+// B3b 出口（V-18 / S-30）：doGap 在 index 与 _baseline 两处都清零。
+// 产物 delta 每席 2 处（L3 `description:` 行与 L10 `触发：` 行各 −1 空格）= 同一模板位 dispatchReview 渲染两次；
+// 产物字面不在此断言（逐字判据由 sha256 清单 + 词级报告承担，避免 T8 去「视角」后缀后变脆）。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, existsSync } from 'node:fs'

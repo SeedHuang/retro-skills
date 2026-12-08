@@ -1,3 +1,4 @@
+# 范围 3/14 席；before = 11cf2684 生成态快照 tmp/snap/b3b-before/agents
 # reviewer-ui.md
 diff --git a/tmp/snap/b3b-before/agents/reviewer-ui.md b/output/agents/reviewer-ui.md
 index 064d9307..17c32d54 100644
@@ -16,6 +17,7 @@ tools: Read, Glob, Grep
 触发：当议长调度对 [-PRD、spec、plan 做-]{+PRD、spec、plan做+} UI 视角评审
 动作：对PRD、spec、plan做UI 视角评审，逐条给出判定与理由，判定写回 问题卡（只记入评审账本，不写文件）。
 约束：只评审、记录，不裁决他人分歧，不中断评审，不自行处置越界后果。
+# delta L3 -1 / L10 -1
 # reviewer-product.md
 diff --git a/tmp/snap/b3b-before/agents/reviewer-product.md b/output/agents/reviewer-product.md
 index bd41d2e0..8975058b 100644
@@ -34,6 +36,7 @@ tools: Read, Glob, Grep
 触发：当议长调度对 [-PRD、spec、plan 做产品视角评审-]{+PRD、spec、plan做产品视角评审+}
 动作：对PRD、spec、plan做产品视角评审，逐条给出判定与理由，判定写回 问题卡（只记入评审账本，不写文件）。
 约束：只评审、记录，不裁决他人分歧，不中断评审，不自行处置越界后果。
+# delta L3 -1 / L10 -1
 # reviewer-interaction.md
 diff --git a/tmp/snap/b3b-before/agents/reviewer-interaction.md b/output/agents/reviewer-interaction.md
 index 2a6c7832..c5ea0120 100644
@@ -52,3 +55,4 @@ tools: Read, Glob, Grep
 触发：当议长调度对 [-PRD、spec、plan 做交互视角评审-]{+PRD、spec、plan做交互视角评审+}
 动作：对PRD、spec、plan做交互视角评审，逐条给出判定与理由，判定写回 问题卡（只记入评审账本，不写文件）。
 约束：只评审、记录，不裁决他人分歧，不中断评审，不自行处置越界后果。
+# delta L3 -1 / L10 -1

@@ -12,8 +12,8 @@
 | B0b `speaker` 退役 | 待回填 | V-22 五条命令 + `rg -l "'speaker'" src` 白名单外命中 `0` | 主 agent | 审计 | 未到（Task 14 回填） |
 | B1 六检查器 | 待回填 | 四红齐（`negative.md`）+ `seats_scanned` 字段 | 主 agent | 审计 | 未到（Task 14 回填） |
 | B2 零 diff 迁移 | 待回填 | `b2-sha256.txt` 差异 `0 / 14 席` + V-12b 六组计数 | 主 agent | 审计 | 未到（Task 14 回填） |
-| B3 债 4 | 待回填 | `CONTENT_IN_CODE : 0` + 差异席 `1` | 主 agent | 审计 | 未到（Task 14 回填） |
-| B3b `doGap` | 待回填 | `"doGap"` 命中 `0` + `b3b-worddiff.txt` 每席 `[+ ]`/`[- ]` | 主 agent | 审计 | 未到（Task 14 回填） |
+| B3 债 4 | 待回填 | `CONTENT_IN_CODE : 0` + `b3-sha256.txt` 差异 `0 / 14 席`（该句在 evidence-reader 产物出现 2 次：`description:` 与 `触发：`，前后不变） | 主 agent | 审计 | 未到（Task 14 回填） |
+| B3b `doGap` | 待回填 | `"doGap"` 命中 `0` + `b3b-sha256.txt` 差异 `3 / 14 席` + `b3b-worddiff.txt` 每席 `delta L3 -1 / L10 -1` | 主 agent | 审计 | 未到（Task 14 回填） |
 | B3c 重复 `scope` | 待回填 | 该席 `"scope"` 命中 `0` + 卡面无「取证取证」 | 主 agent | 审计 | 未到（Task 14 回填） |
 | B3d 去后缀 | 待回填 | `11 0` + `b3d-worddiff.txt` 差异席 `11` | 主 agent | 审计 | 未到（Task 14 回填） |
 | B4 rule | 待回填 | `output/rules` `5` 份 + 框架句各 `≤1` | 主 agent | 审计 | 未到（Task 14 回填） |
