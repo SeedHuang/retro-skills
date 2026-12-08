@@ -1,6 +1,6 @@
 # spec-testcase-gate 并入 designing-testcase-first（PRD）
 
-> **状态**：草案（待评审）
+> **状态**：已定稿
 > **创建**：2026-12-08 14:40:24
 > **来源**：研究稿 `docs/research/20261208134901-spec-testcase-gate-merge/index.md`；用户 2026-12-08 裁定（单行 TC 上限 `≤3`、触发面按 C 方案、`spec-testcase-gate` 并入 `designing-testcase-first`）
 > **适用范围**：`d:\Seed\retro-skills` 工作区的 `skills/`、`skilldependencies/`、`docs/guide/`；不含仓外安装副本与 `D:\Seed\bak_markdown`
@@ -192,16 +192,18 @@
 
 **已裁（2026-12-08，用户）**
 
-| 编号 | 结论 |
-|---|---|
-| Q-1 | 单行 TC 上限统一 `≤3`，模板与 gate 的 `10` 一并回收 |
-| Q-2 | 触发面按 C 方案：任何要进 plan 的 spec（含存量修订）都走本流程；标「探索稿」的 spike 免绑定、不进 plan |
-| Q-3 | 合并方向为 gate 并入 designing，不反向拆新技能 |
-| Q-4 | 迁入文件为 `skills/designing-testcase-first/references/binding-check.md`，先建后删 |
+| 编号 | 结论 | 依据（用户原话 / 上游） |
+|---|---|---|
+| Q-1 | 单行 TC 上限统一 `≤3`，模板与 gate 的 `10` 一并回收 | 「按 3 条上限更新结论和流程图」 |
+| Q-2 | 触发面按 C 方案：任何要进 plan 的 spec（含存量修订）都走本流程；标「探索稿」的 spike 免绑定、不进 plan | 「按 C 方案更新结论和流程图」 |
+| Q-3 | 合并方向为 gate 并入 designing，不反向拆新技能 | 「我倾向于将 spec-testcase-gate 合并进 designing-testcase-first」 |
+| Q-4 | 迁入文件为 `skills/designing-testcase-first/references/binding-check.md`，先建后删 | 「按这个方案建 PRD」；研究稿 B.2 第 1 项 |
+
+**定稿依据**：用户 2026-12-08 指示「按方案 1 先定稿 PRD」；§0 四项均已裁，无待裁项。
 
 **遗留待确认**
 
-1. `binding-check.md` 内 11 条的小节标题与顺序——施工者在 B0 前定，按研究稿 §3.5 的编号一一对应；第 2 条只写「≠ spec 作者 ≠ 施工者」增量，独立性声明仍留 `tiers.md:39`。
+1. `binding-check.md` 内 11 条的小节标题与顺序——已在 spec §3.1 钉死「11 个 `##` + 11 个关键词」；施工者在 B0 按 spec 落标题，不得改关键词；第 2 条只写「≠ spec 作者 ≠ 施工者」增量，独立性声明仍留 `tiers.md:39`。
 2. 指南 12–16 节重编号后是否还有别处按旧节号引用——施工者在 B2 时用 `rg -n "第 1[1-6] 节" docs` 查一遍。
 3. 仓外安装副本（agent-assets-sync）如何跟随本次删除——用户或该仓维护者在合并后处理，本 PRD 不覆盖。
 4. `answers.json` 中「16 个技能」的过期快照是否解冻——用户在下一次 rule-eval 前决定，本 PRD 按冻结件处理。
