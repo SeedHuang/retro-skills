@@ -66,3 +66,14 @@ rule 侧排除 5 处（全部是散文里的 `或`，均不在形态槽）：
 
 
 > 误报：0（四场负例各自只抬目标码，未连带抬其它码；`tc024-3` 另带 `CONTENT_IN_CODE : 5`、`tc024-4` 另带 `FORM_IMPL_IN_DATA` 的 B1 存量，均属存量债而非误报——存量读数见上表基数）。
+
+## TC-057：rule 侧 `DISPLAY_UNMARKED` 独立负例（B4）
+
+建法用「只复制该器读到的路径」轻量法（该器不 spawn 外部命令）：把 `data/docgen/models/rules/jsons` 整目录复制到 `tmp/tc-core-rollout/tc057/`，注入只改副本。
+
+| 步 | 命令 | 输出 | 退出码 |
+|---|---|---|---|
+| 对照（未注入） | `node scripts/common/checks/check-attribution.mjs --carrier rule --root tmp/tc-core-rollout/tc057` | 四码 `0/0/0/0` | 0 |
+| 注入：`observable-criteria/index.json` 的 `landing.landingLabel = "未声明的展示字段"` | 同上 | `STRUCT_FIELD_IN_DATA : 0` / `FORM_IMPL_IN_DATA : 0` / `CONTENT_NOT_ID : 0` / **`DISPLAY_UNMARKED : 1`** | 1 |
+
+> 判别力：注入只抬 `DISPLAY_UNMARKED`，其余三码不动；副本已删（`tmp/` 为临时区）。
