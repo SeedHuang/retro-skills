@@ -93,7 +93,7 @@ git commit -m "chore(plan): register spec-testcase-gate-merge"
 ```markdown
 # 绑定检查：spec 与 testcase 的 11 条细则
 
-> 来源：研究稿 `docs/research/20261208134901-spec-testcase-gate-merge/index.md` §3.5 的 11 条。
+> 来源：研究稿 §3.5 的 11 条（课题稿在 `docs/research/` 下，目录名含旧技能名，故此处不写全路径）。
 > 适用范围：`docs/superpowers/specs/` 下的 spec；任何要进 plan 的 spec（含存量修订）都走本流程。
 > 落点白名单与门 1 判据仍以 `references/tiers.md` 为准，本文件不重抄。
 
