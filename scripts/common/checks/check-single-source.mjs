@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
-import { parseArgs, finish, fail, seatsOf, modelOf } from './check-cli.mjs'
+import { parseArgs, finish, fail, seatsOf, modelOf, jsonsRel } from './check-cli.mjs'
 
 // 债 1/2/3/4/5 的字面量指纹（研究稿 §6.1）：迁出前逐条命中，B3 后必须为 0
 const DEBT_PATTERNS = ['，逐条', '写回 ', '只记入评审账本，不写文件', '当需要通读长文并交出可核对的原文与行号', '；不用于：']
@@ -64,8 +64,8 @@ if (isMainModule(import.meta.url)) {
       report: a.report,
       seatCount: seats.length,
       scope: a.tier === 'T1'
-        ? `data/docgen/models/${a.carrier}/jsons/*/index.json`
-        : `data/docgen/models/${a.carrier}/jsons/**`,
+        ? `${jsonsRel(a.carrier)}/*/index.json`
+        : `${jsonsRel(a.carrier)}/**`,
     })
   } catch (e) {
     fail(e)

@@ -1,11 +1,12 @@
 // 归属门（spec S-13 / S-14 / V-13a / V-13b）：四码各有独立判据，只读不写盘。
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
-import { parseArgs, finish, fail, seatsOf, modelOf } from './check-cli.mjs'
+import { parseArgs, finish, fail, seatsOf, modelOf, jsonsRel } from './check-cli.mjs'
 
 // 结构字段名：只在 `duty` 前缀下算违规（节点树里的 layout / op 是结构该在的地方，不算）
 const STRUCT_KEYS = new Set(['template', 'separators', 'layout', 'joiner', 'op', 'space', 'none'])
-// 形态实现：标点 / 模板占位进了字符串值。路径占位（`{session}`、`{task}`）不在此列
-const FORM_MARKS = ['、或', '；', '不用于：', '{items}']
+// 形态实现：标点 / 模板字面进了字符串值（口径 = PRD `docs/prd/20261208171501-core-rollout/index.md:163`：
+// `；`、`、`、`或`、`{`），单字级判——`、或` / `{items}` 是它的子集，不再另列
+const FORM_MARKS = ['；', '、', '或', '{']
 // 布局枚举按「整值等于」判，避免 workspace 这类词误伤
 const FORM_ENUMS = new Set(['space', 'none'])
 const DISPLAY_FIELDS = ['seatPrefix', 'category', 'landingLabel']
@@ -46,7 +47,7 @@ if (isMainModule(import.meta.url)) {
       required: ['STRUCT_FIELD_IN_DATA', 'FORM_IMPL_IN_DATA', 'CONTENT_NOT_ID', 'DISPLAY_UNMARKED'],
       report: a.report,
       seatCount: seats.length,
-      scope: `data/docgen/models/${a.carrier}/jsons/**`,
+      scope: `${jsonsRel(a.carrier)}/**`,
     })
   } catch (e) {
     fail(e)

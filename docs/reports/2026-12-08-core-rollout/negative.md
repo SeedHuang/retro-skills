@@ -22,7 +22,13 @@
 |---|---|---|---|
 | `CONTENT_NOT_ID` | 13 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
 | `DISPLAY_UNMARKED` | 200 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
+| `FORM_IMPL_IN_DATA` | 87 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
 | `SKILL_REF_BROKEN` | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
 | `SKILL_REF_WARN` | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
 
-> 误报：0（四场负例各自只抬目标码，未连带抬其它码；`tc024-3` 另带 `CONTENT_IN_CODE : 5`、`tc024-4` 另带 `FORM_IMPL_IN_DATA : 65` 是 B1 存量债，不是误报）。
+> `FORM_IMPL_IN_DATA` 的计数口径：**逐次计数**（每个命中的字符串值算 1，与席数无关，一个席可命中多次），判据按 PRD `docs/prd/20261208171501-core-rollout/index.md:163` 的单字级标点/模板字面（`；` `、` `或` `{`）+ 布局枚举（`space` / `none`）。当前 87 的构成：布局枚举 64（`sections.*.props.gap` 的 `none` 61 + `joiner` 的 `space` 3）+ `、` 13 + `{` 9 + `或` 1。
+> 口径变更留痕：本表在 Fix round 1 之前记过 `FORM_IMPL_IN_DATA : 65`（旧判据只认 `、或` / `；` / `不用于：` / `{items}`，实测基数 64，夹具副本 +1 = 65）；旧判据窄于 PRD，已按 PRD:163 对齐，旧值作废。
+> 未单开豁免的「拿不准」一笔：`reviewer-audit` 的 `records.transcript.shape[1].pattern` = `^\d{2}:\d{2}:\d{2}$`，其 `{` 是正则量词而非模板字面，按 PRD 逐字口径仍计入（不另造白名单；若认定为误伤需先改 PRD 口径）。
+
+
+> 误报：0（四场负例各自只抬目标码，未连带抬其它码；`tc024-3` 另带 `CONTENT_IN_CODE : 5`、`tc024-4` 另带 `FORM_IMPL_IN_DATA` 的 B1 存量，均属存量债而非误报——存量读数见上表基数）。

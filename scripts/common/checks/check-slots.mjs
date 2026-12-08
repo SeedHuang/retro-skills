@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
-import { parseArgs, finish, fail, seatsOf, modelOf } from './check-cli.mjs'
+import { parseArgs, finish, fail, seatsOf, modelOf, jsonsRel } from './check-cli.mjs'
 
 const ID_RE = /^[a-z][a-z0-9-]*$/
 const REF_RE = /^(shared|seat|trigger|duty|action|landing|refs|outputs|records|checklist|timing|sections)\.[A-Za-z0-9_.]+$/
@@ -74,8 +74,8 @@ if (isMainModule(import.meta.url)) {
       report: a.report,
       seatCount: seats.length,
       scope: a.tier === 'T1'
-        ? `data/docgen/models/${a.carrier}/jsons/*/index.json`
-        : `data/docgen/models/${a.carrier}/jsons/**`,
+        ? `${jsonsRel(a.carrier)}/*/index.json`
+        : `${jsonsRel(a.carrier)}/**`,
     })
   } catch (e) {
     fail(e)

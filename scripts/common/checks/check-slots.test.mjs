@@ -46,5 +46,6 @@ test('TC-018 副本把 trigger id 换成自由文本 → SLOT_UNREGISTERED 增 1
 test('B1-slots-03 --tier T1 末行带 scan_scope 与 seats_scanned', () => {
   const r = run(['--carrier', 'agent', '--tier', 'T1', '--report'])
   assert.equal(r.status, 0, r.stdout + r.stderr)
-  assert.match(r.stdout, /^scan_scope=\S+ seats_scanned=14$/m)
+  // 目录名咬死成真实路径（agent → agents）：写成 \S+ 时假锚无法被任何断言抓住
+  assert.match(r.stdout, /^scan_scope=data\/docgen\/models\/agents\/jsons\/\*\/index\.json seats_scanned=14$/m)
 })

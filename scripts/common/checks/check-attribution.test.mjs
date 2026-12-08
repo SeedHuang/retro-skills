@@ -48,6 +48,8 @@ test('TC-020b good fixture 四码全 0（判别力对照）', () => {
     const r = run(['--carrier', 'agent', '--report', '--root', dir])
     assert.equal(r.status, 0, r.stdout + r.stderr)
     assert.match(r.stdout, /^STRUCT_FIELD_IN_DATA : 0$/m)
+    // 目录名咬死成真实路径（agent → agents）：写成 \S+ 时假锚无法被任何断言抓住
+    assert.match(r.stdout, /^scan_scope=data\/docgen\/models\/agents\/jsons\/\*\* seats_scanned=1$/m)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

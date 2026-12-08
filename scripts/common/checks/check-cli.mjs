@@ -44,7 +44,10 @@ export function parseArgs(argv, { carrier = false, carrierDefault = null, run = 
   return out
 }
 
-const jsonsDir = (root, carrier) => join(root, 'data', 'docgen', 'models', carrier === 'rule' ? 'rules' : 'agents', 'jsons')
+/** 载体 → 模型目录（仓内相对路径）：唯一映射，`seatsOf` 与各器的 `scan_scope` 共用，避免两处写法漂 */
+export const jsonsRel = (carrier) => `data/docgen/models/${carrier === 'rule' ? 'rules' : 'agents'}/jsons`
+
+const jsonsDir = (root, carrier) => join(root, jsonsRel(carrier))
 
 /** 席集合：目录下有 index.json 的席，按名字排序（席位集合不写死，防硬编码漂移） */
 export function seatsOf(root, carrier) {
