@@ -15,7 +15,6 @@ flowchart TB
     subgraph FLOW["流程主干套系：按阶段推进"]
         LP["light-review-panel<br/>轻量三方评审"]
         PS["designing-testcase-first<br/>testcase → spec → plan"]
-        SG["spec-testcase-gate<br/>spec 与 testcase 绑定"]
     end
 
     subgraph BASE["载体写作底座：被共同调用"]
@@ -34,8 +33,6 @@ flowchart TB
     DR["dry-refactor-newadd<br/>单次提交 DRY 清理"]
 
     PS -->|spec + testcase 定稿送审| LP
-    PS -.->|testcase 命名与六条判据| SG
-    LP -.->|spec 送审判据| SG
     RM -.->|共用建模六条| MC
     CC -.->|断言真伪| AQ
     CC -.->|对外表达| PL
@@ -51,7 +48,6 @@ flowchart TB
     style RE fill:#f3e5f5,color:#7b1fa2
     style RM fill:#c8e6c9,color:#1a5e20
     style MC fill:#c8e6c9,color:#1a5e20
-    style SG fill:#bbdefb,color:#0d47a1
     style DR fill:#eceff1,color:#263238
 ```
 
@@ -61,7 +57,7 @@ flowchart TB
 
 | 套系 | 成员 | 共同点 | 入口 / 主流程 |
 |---|---|---|---|
-| 流程主干 | `light-review-panel`、`designing-testcase-first`、`spec-testcase-gate`、`writing-prd` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现，2026-12-08 起由 `light-review-panel` 承接 | `writing-prd` 起草 PRD，`designing-testcase-first` 在其后做三档前置设计；`spec-testcase-gate` 管 spec 送审前的配对；跨阶段评审走 `light-review-panel` |
+| 流程主干 | `light-review-panel`、`designing-testcase-first`、`writing-prd` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现，2026-12-08 起由 `light-review-panel` 承接 | `writing-prd` 起草 PRD，`designing-testcase-first` 在其后做三档前置设计（spec 与 testcase 绑定检查归其 `references/binding-check.md`）；跨阶段评审走 `light-review-panel` |
 | 规则 | `rule-modeling`、`rule-eval`、`modeling-conventions` | 规则需求文档 → 模型 → 正文；再对规则/agent 做能力评测 | `modeling-conventions` 给共用建模自查，`rule-modeling` 写，`rule-eval` 评 |
 | 载体写作底座 | `carrier-conventions`、`assertion-quality`、`plain-language` | 管文件/文字的「写对、说真、讲人话」 | 无统一入口，按任务被其他技能引用 |
 | 质检 | `skill-inspector`、`reviewing-check-usage` | 体检技能形态 / 审 check 使用点，不自动触发 | 独立触发 |
@@ -77,7 +73,6 @@ flowchart TB
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 划界：格式/表达不归本技能 | `skills/assertion-quality/SKILL.md:3` |
 | `plain-language` | `carrier-conventions`、`assertion-quality` | 划界：文件写法/断言真伪不归本技能 | `skills/plain-language/SKILL.md:3` |
 | `skill-inspector` | 本技能 `scripts/check.mjs`（①–⑦）、`carrier-conventions` | 判据实现与目录语义 | `skills/skill-inspector/SKILL.md:14`、`:20` |
-| `designing-testcase-first` | `spec-testcase-gate` | 引用：testcase 命名与六条判据 | `skills/designing-testcase-first/SKILL.md:29` |
 | `rule-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/rule-modeling/SKILL.md:26` |
 | `agent-modeling` | `modeling-conventions` | 引用：共用建模六条 | `skills/agent-modeling/SKILL.md:54` |
 | `rule-modeling` | `tools/docgen/models/rules/` | 调用模型渲染与校验，不复制实现 | `skills/rule-modeling/SKILL.md:29` |
@@ -91,7 +86,6 @@ flowchart TB
 |---|---|---|---|
 | `carrier-conventions` | `assertion-quality`、`plain-language` | 判据可观察形态、技能目录骨架、文件写法边界 | `skills/assertion-quality/SKILL.md:3` |
 | `modeling-conventions` | `rule-modeling`、`agent-modeling` | 建模共用六条（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件） | `skills/rule-modeling/SKILL.md:26`、`skills/agent-modeling/SKILL.md:54` |
-| `spec-testcase-gate` | `designing-testcase-first` | testcase 命名 / 六条判据 / 送审配对 | `skills/designing-testcase-first/SKILL.md:29` |
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 断言真伪与可复核性 | `skills/carrier-conventions/SKILL.md:14` |
 | `plain-language` | `carrier-conventions` | 给用户看的解释怎么讲 | `skills/carrier-conventions/SKILL.md:16` |
 
@@ -172,37 +166,31 @@ flowchart TB
 - **做什么**：给出六条（模型唯一源 / 语义落字段 / 不改引擎 / 同域一份模型 / 判例一正一反 / 改完跑三件）与「写前三问」；读 `references/modeling.md` 后必须产出「句子 → 字段」对照与三条命令输出。
 - **不做什么**：具体拆解流程（走 `agent-modeling` / `rule-modeling`）；正文写法（走 `carrier-conventions`）；能力评测（走 `rule-eval`）。
 
-### 11. `spec-testcase-gate` — spec 与 testcase 绑定
-
-- **什么时候用**：写或修改 spec、把 spec 送评审、或让 spec 进入 plan 之前。
-- **做什么**：六条判据（文件存在 / 编写者独立 / 用例合格 / spec 外链 / 一起送审 / 覆盖闭合机械门）+ 正反例、降级口径、例外与冲突裁决；读完须产出「六条判据已核清单」。
-- **不做什么**：写 spec 内容（走 `designing-testcase-first`）；评审流程（走 `light-review-panel`）。
-
-### 12. `writing-prd` — 按固定格式起草 PRD
+### 11. `writing-prd` — 按固定格式起草 PRD
 
 - **什么时候用**：需要新建一份 PRD（需求文档），或用户说「写 PRD」「起草 PRD」「生成固定格式 PRD」「把这个需求落成 PRD」。
 - **做什么**：按固定骨架建 `docs/prd/<YYYYMMDDHHmmss>-<英文短名>/index.md`；先填头部六栏与 §0 待裁表，再逐节填 §1 事实基线 至 §7 已裁结论与遗留，每节写完向用户确认；最后跑 `npm run doc:name` 与 `npm run check` 自检。
 - **不做什么**：不拆 spec（走 `designing-testcase-first`）、不判文档目录（走 `scs doc`）、不做评审（走 `light-review-panel`）、不代签「已定稿」。
 
-### 13. `writing-research` — 调研 / 对比 / 查证
+### 12. `writing-research` — 调研 / 对比 / 查证
 
 - **什么时候用**：要调研 / 对比 / 查证一个课题并产出研究结论；用户说「调研」「研究一下」「对比方案」「查一下这个课题」「做个技术选型」。
 - **做什么**：按模板产出研究稿——头部八栏（数字取数命令 / 查无记录两栏可写「不适用（…）」）+ §1 结论先行 + §2 问题与背景 + §3 证据与对比 + §4 方案与取舍 + §5 未决与假设 + 附录 A 证据账；每条事实带 `path:line` 或命令 + 输出首行，推断标「推断」，未落地结论标「未落地」。
 - **不做什么**：写 PRD（走 `writing-prd`）；写 spec / plan（走 superpowers 的 `brainstorming` / `writing-plans`）；session 交接（走 superpowers 的 `writing-session-handoff`）。
 
-### 14. `probing-with-mvp` — 预演能力
+### 13. `probing-with-mvp` — 预演能力
 
 - **什么时候用**：结论要定稿 / 合并 / 首次被引用 / 对外交付，且其中有「无」项（成立条件没有数）时。
 - **做什么**：一秒自检（承诺点 / 有「无」项且为假会翻转 / 影响为空）+ 四步（拆条件 → 填清单 → 过两闸 → 留痕或出报告），配六列条件清单、三路来源、五查、四问、四态外置与报告八块；场景维度见 `references/scenarios.md`。
 - **不做什么**：普通编码、改错字、补链接、聊天讨论（承诺点之外不扫描）；不写 PRD / spec / plan，不做评审。
 
-### 15. `reviewing-check-usage` — 审 check 使用点
+### 14. `reviewing-check-usage` — 审 check 使用点
 
 - **什么时候用**：本次新增或改动了 `npm run check` 类使用点，要在提交 / 送审 / 交付前核一遍命令是否存在、档位是否落在映射区间、节点与出处是否齐、凭证能否复算。
 - **做什么**：按 C1–C9 九条判据审使用点（必要性 / 档位合理 / 删降档 / 节点 / 可执行 / 可判 / 取证 / 去重 / 禁令 / 凭证可复算），取证与复算走凭证，输出「审核 P0 / P1 / P2 + 核对不一致 + 放行与否」汇总行。
 - **不做什么**：替用户跑检查、写 check 命令本身、判规则与技能形态（那是别的技能的事）。
 
-### 16. `light-review-panel` — 轻量讨论组
+### 15. `light-review-panel` — 轻量讨论组
 
 - **什么时候用**：用户说「轻量评审」「讨论组评审」「用小组审这几个文件」「不走全席但要把 P0/P1 修掉」时。
 - **做什么**：把用户给的 1 个或 N 个文件交三方席位并行出卡，主 agent 合并去重并修复，循环到三方一致或 5 轮用尽；只保证 P0/P1 清零，账本落 `.session/reviews/<YYYY-MM-DD>-panel-<slug>/`（模板见 `skills/light-review-panel/references/cards-and-ledger.md`）。

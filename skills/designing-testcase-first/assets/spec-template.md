@@ -2,7 +2,7 @@
 
 > **设计档**：<全量 / 标准 / 轻量>｜**N**：<3 / 2 / 1>（全量 3 / 标准 2 / 轻量 1，设计档与 N 必须对应）
 > **来源 PRD**：`<PRD 相对路径>`
-> **Testcase**：`<testcase 相对路径>`（与 spec 同目录；命名按 `spec-testcase-gate` 判据 1）
+> **Testcase**：`<testcase 相对路径>`（与 spec 同目录；命名按 `references/binding-check.md` 第 1 条）
 > **状态**：<草案 / 定稿>｜**创建**：<YYYY-MM-DD>
 > **退回重做记录**：<无；或 日期 / 评审轮次 / 原因>
 
