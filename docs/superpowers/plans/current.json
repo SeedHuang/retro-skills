@@ -3,6 +3,15 @@
   "updatedAt": "2026-12-08",
   "plans": [
     {
+      "id": "core-rollout",
+      "title": "可判层落地（契约 + 词表 + 六检查器 + 14 席迁移）",
+      "status": "进行中",
+      "plan": "docs/superpowers/plans/2026-12-08-core-rollout.md",
+      "prd": "docs/prd/20261208171501-core-rollout/index.md",
+      "spec": "docs/superpowers/specs/2026-12-08-core-rollout-design.md",
+      "testcase": "docs/superpowers/specs/2026-12-08-core-rollout-design-testcase.md"
+    },
+    {
       "id": "spec-testcase-gate-merge",
       "title": "spec-testcase-gate 并入 designing-testcase-first",
       "status": "已完成",

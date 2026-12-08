@@ -1,7 +1,8 @@
 # 可判层落地：让 agent / rule 产物满足三原则并把能力沉淀进 skill（PRD）
 
-> **状态**：草案（待评审）
+> **状态**：已定稿
 > **创建**：2026-12-06 20:55:31（目录改名：2026-12-08 17:15:01，原 20261206205531）
+> **定稿**：2026-12-08（用户确认，designing-testcase-first 代签）
 > **来源**：本 session 用户原话「让产物满足三原则（语义清晰 / 意图可测 / 只存一份），并且 skill 能保证后续产物满足」；上游：`docs/research/20261206122747-json-schema-modeling-and-operators/index.md`（§1 结论、§6 验证、§6.1 债）、同目录 [core-rollout-design.md](../../research/20261206122747-json-schema-modeling-and-operators/core-rollout-design.md)、[skill-refactor-design.md](../../research/20261206122747-json-schema-modeling-and-operators/skill-refactor-design.md)
 > **适用范围**：仓库 `d:\Seed\retro-skills`；`data/docgen/models/agents/`、`data/docgen/models/rules/`、`src/docgen/` 的渲染与校验、`output/agents|rules/` 产物、`skills/{modeling-conventions,agent-modeling,rule-modeling}`
 > **回答目标**：本期如何让 agent / rule 产物同时满足三原则，并把判据、流程与约束沉淀进 skill，使下一张席只靠 skill 就能达标？
