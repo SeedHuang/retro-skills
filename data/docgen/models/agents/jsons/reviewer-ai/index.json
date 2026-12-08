@@ -15,7 +15,6 @@
           "agents",
           "ai-doc"
         ],
-        "perspective": "ai-engineering",
         "kind": "dispatch"
       }
     ],
@@ -27,7 +26,7 @@
           "args": {
             "by": "shared.schedules.speaker",
             "objects": "trigger.objects",
-            "perspective": "trigger.perspective"
+            "dimension": "seat.dimension"
           }
         }
       ]
@@ -35,7 +34,8 @@
     "artifacts": [
       "artifact.issueCard"
     ],
-    "tier": "sdet"
+    "tier": "sdet",
+    "dimension": "ai-engineering"
   },
   "duty": {
     "trigger": {
@@ -43,7 +43,6 @@
     },
     "action": {
       "verb": "评审",
-      "scope": "AI 工程视角",
       "objects": [
         "rule、skill、agents、含 AI 指令的文档"
       ],
@@ -53,7 +52,10 @@
       ],
       "landingSubject": "判定",
       "landing": "outputs.items",
-      "landingJoiner": "与 "
+      "landingJoiner": "与 ",
+      "manner": {
+        "kind": "criteria"
+      }
     }
   },
   "timing": {
@@ -1076,5 +1078,9 @@
         }
       ]
     }
-  }
+  },
+  "display": [
+    "seatPrefix",
+    "category"
+  ]
 }

@@ -392,7 +392,9 @@
         "allOf": [
           {
             "op": "eachCarries",
-            "values": ["verdict"],
+            "values": [
+              "verdict"
+            ],
             "count": 1,
             "of": "record.roundCheck"
           }
@@ -417,7 +419,9 @@
         "allOf": [
           {
             "op": "eachCarries",
-            "values": ["evidence"],
+            "values": [
+              "evidence"
+            ],
             "count": 1,
             "of": "record.roundCheck"
           },
@@ -605,7 +609,9 @@
       "slots": [
         {
           "op": "eachCarries",
-          "values": ["anchor"],
+          "values": [
+            "anchor"
+          ],
           "count": 1,
           "of": "record.conclusionLine"
         }
@@ -1723,7 +1729,18 @@
     "descriptive": "描述性",
     "record": "记录型"
   },
-  "perspectives": {
+  "schedules": {
+    "speaker": "议长"
+  },
+  "triggerPhrases": {
+    "handoff": "交接取证",
+    "fact-baseline": "事实基线回核",
+    "process-check": "过程标准核对",
+    "round-reconcile": "轮际对账",
+    "delivery-check": "交付审计",
+    "testcase-design": "当需要为 PRD、spec 设计并编写测试用例（testcase.md），或为 rule 出理解度题，或专门找出被忽视的边界与失败场景"
+  },
+  "dimensions": {
     "ai-engineering": "AI 工程视角",
     "cost-benefit": "成本与收益视角",
     "product": "产品视角",
@@ -1736,15 +1753,23 @@
     "qa": "测试视角",
     "ops": "交付运维视角"
   },
-  "schedules": {
-    "speaker": "议长"
+  "mannerPhrases": {
+    "criteria": "，逐条"
   },
-  "triggerPhrases": {
-    "handoff": "交接取证",
-    "fact-baseline": "事实基线回核",
-    "process-check": "过程标准核对",
-    "round-reconcile": "轮际对账",
-    "delivery-check": "交付审计",
-    "testcase-design": "当需要为 PRD、spec 设计并编写测试用例（testcase.md），或为 rule 出理解度题，或专门找出被忽视的边界与失败场景"
+  "landingVerbs": {
+    "outputs": "写回 ",
+    "artifact": "写回 ",
+    "file": "写回 ",
+    "ledger": "写回 ",
+    "text": "写回 "
+  },
+  "landingNotes": {
+    "ledger": "（只记入评审账本，不写文件）"
+  },
+  "notForPhrases": {
+    "lead": "不用于：",
+    "no-business-code": "修改业务代码",
+    "no-impl-plan": "写实现方案",
+    "no-readonly-review": "或只读的议会评审"
   }
 }

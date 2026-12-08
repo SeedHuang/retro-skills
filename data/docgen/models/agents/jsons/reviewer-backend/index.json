@@ -15,7 +15,6 @@
           "plan",
           "tech-design"
         ],
-        "perspective": "backend",
         "kind": "dispatch"
       }
     ],
@@ -27,13 +26,14 @@
           "args": {
             "by": "shared.schedules.speaker",
             "objects": "trigger.objects",
-            "perspective": "trigger.perspective"
+            "dimension": "seat.dimension"
           }
         }
       ]
     },
     "artifacts": [],
-    "tier": "readOnly"
+    "tier": "readOnly",
+    "dimension": "backend"
   },
   "duty": {
     "trigger": {
@@ -41,7 +41,6 @@
     },
     "action": {
       "verb": "评审",
-      "scope": "后端视角",
       "objects": [
         "spec、plan、技术方案"
       ],
@@ -50,7 +49,10 @@
         "理由"
       ],
       "landingSubject": "判定",
-      "landingLabel": "问题卡"
+      "landingLabel": "问题卡",
+      "manner": {
+        "kind": "criteria"
+      }
     }
   },
   "timing": {
@@ -718,5 +720,10 @@
         }
       ]
     }
-  }
+  },
+  "display": [
+    "seatPrefix",
+    "category",
+    "landingLabel"
+  ]
 }

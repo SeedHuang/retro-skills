@@ -15,7 +15,6 @@
           "record",
           "any-document"
         ],
-        "perspective": "reader",
         "kind": "dispatch"
       }
     ],
@@ -27,13 +26,14 @@
           "args": {
             "by": "shared.schedules.speaker",
             "objects": "trigger.objects",
-            "perspective": "trigger.perspective"
+            "dimension": "seat.dimension"
           }
         }
       ]
     },
     "artifacts": [],
-    "tier": "readOnly"
+    "tier": "readOnly",
+    "dimension": "reader"
   },
   "duty": {
     "trigger": {
@@ -41,7 +41,6 @@
     },
     "action": {
       "verb": "评审",
-      "scope": "读者视角",
       "objects": [
         "描述性、记录型、任意文档"
       ],
@@ -50,7 +49,10 @@
         "理由"
       ],
       "landingSubject": "判定",
-      "landingLabel": "问题卡"
+      "landingLabel": "问题卡",
+      "manner": {
+        "kind": "criteria"
+      }
     }
   },
   "timing": {
@@ -1619,6 +1621,11 @@
       ]
     }
   },
+  "display": [
+    "seatPrefix",
+    "category",
+    "landingLabel"
+  ],
   "must": [
     {
       "id": "shared.impartial-long-term",

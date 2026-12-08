@@ -13,7 +13,6 @@
         "objects": [
           "any-document"
         ],
-        "perspective": "security",
         "kind": "dispatch"
       }
     ],
@@ -25,13 +24,14 @@
           "args": {
             "by": "shared.schedules.speaker",
             "objects": "trigger.objects",
-            "perspective": "trigger.perspective"
+            "dimension": "seat.dimension"
           }
         }
       ]
     },
     "artifacts": [],
-    "tier": "readOnly"
+    "tier": "readOnly",
+    "dimension": "security"
   },
   "duty": {
     "trigger": {
@@ -39,7 +39,6 @@
     },
     "action": {
       "verb": "评审",
-      "scope": "安全风险视角",
       "objects": [
         "任意交付文档"
       ],
@@ -48,7 +47,10 @@
         "理由"
       ],
       "landingSubject": "判定",
-      "landingLabel": "问题卡"
+      "landingLabel": "问题卡",
+      "manner": {
+        "kind": "criteria"
+      }
     }
   },
   "timing": {
@@ -1612,6 +1614,11 @@
       ]
     }
   },
+  "display": [
+    "seatPrefix",
+    "category",
+    "landingLabel"
+  ],
   "must": [
     {
       "id": "shared.impartial-long-term",

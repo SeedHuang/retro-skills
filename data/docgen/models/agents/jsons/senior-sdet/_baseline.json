@@ -34,7 +34,6 @@
     },
     "action": {
       "verb": "测试设计",
-      "scope": "",
       "objects": [
         "PRD",
         "spec",
@@ -46,7 +45,19 @@
       ],
       "landingSubject": "结论",
       "landingLabel": "testcase 文件",
-      "landingMode": "file"
+      "landingMode": "file",
+      "manner": {
+        "kind": "criteria"
+      },
+      "join": "list"
+    },
+    "notFor": {
+      "items": [
+        "no-business-code",
+        "no-impl-plan",
+        "no-readonly-review"
+      ],
+      "routeTo": "reviewer-qa"
     }
   },
   "timing": {
@@ -1854,6 +1865,11 @@
       ]
     }
   },
+  "display": [
+    "seatPrefix",
+    "category",
+    "landingLabel"
+  ],
   "must": [
     {
       "id": "shared.impartial-long-term",

@@ -49,7 +49,7 @@ interface SharedView {
   permissionGroups?: Record<string, GroupEntry>
   actions?: Record<string, string>
   objectKinds?: Record<string, string>
-  perspectives?: Record<string, string>
+  dimensions?: Record<string, string>
   schedules?: Record<string, string>
   triggerPhrases?: Record<string, string>
   /** 枚举表：`valuesRef` 指向这里，供 `fieldEnumIn` 取合法取值 */
@@ -147,18 +147,20 @@ interface TriggerEntry {
   id: string
   text?: string
   objects?: string[]
-  perspective?: string
+  dimension?: string
   action?: string
   timing?: ValueBase
   schedule?: string
 }
 
-/** 席（`seat`）：本模块读 id / tier / artifacts / triggers */
+/** 席（`seat`）：本模块读 id / tier / artifacts / triggers / dimension */
 interface SeatEntry {
   id: string
   tier?: string
   artifacts?: string[]
   triggers?: TriggerEntry[]
+  /** 归属维度（B2）：取值须在 `_shared.dimensions` 键集内 */
+  dimension?: string
 }
 
 /** 落点模式（`duty.action`）：`file` 必须带 label */
@@ -479,12 +481,13 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
 
   const triggerBad: string[] = []
   for (const t of exp.seat.triggers || []) {
-    const isElement = t.objects || t.perspective || t.action || t.timing || t.schedule
+    const isElement = t.objects || t.action || t.timing || t.schedule
     for (const o of t.objects || []) if (!sh.objectKinds?.[o]) triggerBad.push(`${t.id}:${o}`)
-    if (t.perspective && !sh.perspectives?.[t.perspective]) triggerBad.push(`${t.id}:${t.perspective}`)
     if (t.schedule && !sh.schedules?.[t.schedule]) triggerBad.push(`${t.id}:${t.schedule}`)
     if (!isElement && !t.text && !sh.triggerPhrases?.[t.id]) triggerBad.push(`${t.id}:unregistered`)
   }
+  // 归属维度（B2）：取值须在 `_shared.dimensions` 键集内
+  if (exp.seat.dimension && !sh.dimensions?.[exp.seat.dimension]) triggerBad.push(`dimension:${exp.seat.dimension}`)
 
   const actionBad: string[] = []
   for (const [k, c] of Object.entries(exp.checkCriteria || {})) {

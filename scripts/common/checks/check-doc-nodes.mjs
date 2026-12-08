@@ -12,7 +12,7 @@ import { SEATS } from '../../../src/docgen/builders/agents/policy/definitions/se
 import { loadWaivers, applyWaivers } from './check-waivers.mjs'
 import { REPO } from '../lib/repo-root.mjs'
 
-const TABLES = ['vocab', 'actions', 'schedules', 'objectKinds', 'perspectives']
+const TABLES = ['vocab', 'actions', 'schedules', 'objectKinds', 'dimensions']
 
 /** 模型的实体/词表上下文：ref 与 term 校验都靠它（缺了会把合法 ref 判红） */
 export function refsOf(model, shared, paramMode = 'legacy') {

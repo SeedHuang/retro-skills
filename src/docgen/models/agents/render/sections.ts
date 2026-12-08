@@ -84,12 +84,12 @@ interface VocabView {
   object: Record<string, string>
 }
 
-/** 触发声明（`seat.triggers[*]`）：元素式（objects / perspective / …）或具名式（id + text） */
+/** 触发声明（`seat.triggers[*]`）：元素式（objects / dimension / …）或具名式（id + text） */
 interface TriggerView {
   id: string
   text?: string
   objects?: string[]
-  perspective?: string
+  dimension?: string
   scope?: string
   action?: string
   timing?: TimingView
@@ -112,12 +112,17 @@ interface SeatView {
   triggers: TriggerView[]
   description: DescriptionView
   artifacts?: string[]
+  /** 归属维度（B2）：`shared.dimensions` 的键 */
+  dimension?: string
 }
 
 /** 职责动作（`duty.action`）：`landingSubject` 是字段名或 emit 下标 */
 interface DutyActionView {
   verb: string
-  scope: string
+  /** 动作限定语（B2 后仅 `evidence-reader` 还带，B3c 清零） */
+  scope?: string
+  /** 方式槽（B2 债 1）：`kind` 出「，逐条」；`qualifier` 存归位来的限定语（`reviewer-audit`） */
+  manner?: { kind?: string; qualifier?: string }
   objects: string[]
   emit: string[]
   landingLabel?: string
@@ -222,7 +227,7 @@ interface BoundaryView {
 type SharedView = {
   actions: Record<string, string>
   objectKinds?: Record<string, string>
-  perspectives?: Record<string, string>
+  dimensions?: Record<string, string>
   schedules?: Record<string, string>
   triggerPhrases?: Record<string, string>
   timing: { scenes: Record<string, string> }
@@ -300,13 +305,18 @@ function dutyViewOf(M: ModelView, shared: SharedView, h: Helpers): DutyFacts {
   const subject = typeof a.landingSubject === 'string' ? a.landingSubject : a.emit[a.landingSubject.index]
   const land = landingOf(M, h, subject)
   const items = M.outputs.items
+  // B2：`scope` 删槽后，动作限定语按面取值——保留的 `scope`（evidence-reader）> 归位来的
+  // `manner.qualifier`（reviewer-audit）> 归属维度词（11 席；值留给 B3d 去后缀）
+  const dim = M.seat.dimension ? shared.dimensions?.[M.seat.dimension] ?? M.seat.dimension : ''
+  const scope = String(a.scope ?? '') || String(a.manner?.qualifier ?? '') || dim
   return {
     trigger: h.seatDesc,
     action: {
       objects: a.objects,
-      scope: a.scope,
+      scope,
       verb: a.verb,
       emit: a.emit,
+      manner: { kind: String(a.manner?.kind ?? '') },
       subject,
       landing: items.length
         ? { kind: 'outputs', items: items.map((i) => ({ text: h.F[i.artifact].text, phase: i.phase })), joiner: a.landingJoiner }

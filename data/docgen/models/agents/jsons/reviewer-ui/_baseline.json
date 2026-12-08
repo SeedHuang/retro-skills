@@ -15,7 +15,6 @@
           "spec",
           "plan"
         ],
-        "perspective": "ui",
         "kind": "dispatch"
       }
     ],
@@ -27,14 +26,15 @@
           "args": {
             "by": "shared.schedules.speaker",
             "objects": "trigger.objects",
-            "perspective": "trigger.perspective",
-            "doGap": "space"
+            "doGap": "space",
+            "dimension": "seat.dimension"
           }
         }
       ]
     },
     "artifacts": [],
-    "tier": "readOnly"
+    "tier": "readOnly",
+    "dimension": "ui"
   },
   "duty": {
     "trigger": {
@@ -42,7 +42,6 @@
     },
     "action": {
       "verb": "评审",
-      "scope": "UI 视角",
       "objects": [
         "PRD、spec、plan"
       ],
@@ -51,7 +50,10 @@
         "理由"
       ],
       "landingSubject": "判定",
-      "landingLabel": "问题卡"
+      "landingLabel": "问题卡",
+      "manner": {
+        "kind": "criteria"
+      }
     }
   },
   "timing": {
@@ -1571,6 +1573,11 @@
       ]
     }
   },
+  "display": [
+    "seatPrefix",
+    "category",
+    "landingLabel"
+  ],
   "must": [
     {
       "id": "shared.impartial-long-term",

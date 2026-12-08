@@ -596,9 +596,12 @@ export interface DutyView {
   trigger: string
   action: {
     objects: string[]
+    /** 动作限定语：由 `duty.action.scope` / `manner.qualifier` / `seat.dimension` 三处按面取值（B2） */
     scope: string
     verb: string
     emit: string[]
+    /** 方式（B2 债 1）：`kind` 取 `shared.mannerPhrases` 的键，句面由词表出 */
+    manner: { kind: string }
     subject: string
     landing: {
       kind: 'outputs' | 'artifact' | 'file' | 'ledger'
@@ -719,12 +722,12 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
   dispatchReview: {
     id: 'dispatchReview', kind: 'text', domain: 'record', form: 'dispatchReview', context: 'record',
     family: 'agent',
-    group: 'render', carries: 'logic', carriesWhat: '调度评审对象与视角', judgedBy: ['trigger:objects', 'trigger:perspective'],
+    group: 'render', carries: 'logic', carriesWhat: '调度评审对象与视角', judgedBy: ['trigger:objects', 'seat:dimension'],
     jobSplit: { reason: '调度方 + 对象 + 视角 + 空格，四参数拆为调度与取值两步', subOps: ['dispatch', 'fieldValue'] },
     args: {
       by: { type: 'ref', namespace: 'shared', required: true },
       objects: { type: 'path', required: true }, // trigger.objects
-      perspective: { type: 'path', required: true }, // trigger.perspective
+      dimension: { type: 'path', required: true }, // seat.dimension
       // 旧文案里「做」前的空格逐席不同（三席留了空格），由数据选值而不是写死
       doGap: { type: 'enum', of: ['none', 'space'] },
     },
@@ -734,7 +737,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       const objs = (ctx.resolve(String(o.objects)) as string[]).map((x) => ctx.label('objectKinds', x)).join('、')
       const pre = (s: string) => (/^[A-Za-z0-9]/.test(s) ? ' ' : '') + s
       const gap = o.doGap === 'space' ? ' ' : ''
-      return `当${ctx.label('schedules', String(o.by))}调度对${pre(objs)}${gap}做${pre(ctx.label('perspectives', String(ctx.resolve(String(o.perspective)))))}评审`
+      return `当${ctx.label('schedules', String(o.by))}调度对${pre(objs)}${gap}做${pre(ctx.label('dimensions', String(ctx.resolve(String(o.dimension)))))}评审`
     },
   },
   workKind: {
@@ -1078,10 +1081,11 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       if (!v || v.action.objects.length === 0) return ''
       const a = v.action
       const land = a.landing
+      const manner = String(ctx?.label('mannerPhrases', a.manner.kind) ?? '')
       const landing = land.kind === 'outputs'
         ? (land.items ?? []).map((i) => `${i.text}（${i.phase}）`).join(land.joiner || '与 ')
-        : land.kind === 'ledger' ? `${land.text ?? ''}（只记入评审账本，不写文件）` : String(land.text ?? '')
-      return `动作：对${a.objects.join('与')}做${a.scope}${a.verb}，逐条给出${a.emit.join('与')}，${a.subject}写回 ${landing}。`
+        : land.kind === 'ledger' ? `${land.text ?? ''}${String(ctx?.label('landingNotes', 'ledger') ?? '')}` : String(land.text ?? '')
+      return `动作：对${a.objects.join('与')}做${a.scope}${a.verb}${manner}给出${a.emit.join('与')}，${a.subject}${String(ctx?.label('landingVerbs', land.kind) ?? '')}${landing}。`
     },
   },
   dutyConstraint: {
@@ -1169,7 +1173,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     render: (_o, ctx) => {
       const v = ctx?.mustView?.() ?? null
       if (!v) return ''
-      return v.landing.kind === 'ledger' ? '判定只记入本轮评审账本，不写盘。' : `判定写回 ${v.landing.text}。`
+      return v.landing.kind === 'ledger' ? '判定只记入本轮评审账本，不写盘。' : `判定${String(ctx?.label('landingVerbs', 'text') ?? '')}${v.landing.text}。`
     },
   },
   mustItems: {
@@ -1451,18 +1455,22 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       return `当议会评审需要${joined}`
     },
   },
-  // 测试设计席：`{触发短语}；不用于：…（边界说明由算子给，触发短语仍取数据）`
+  // 测试设计席：`{触发短语}` + 不用于范围（边界话由 `duty.notFor` 出，触发短语仍取数据）
   sdetBrief: {
     id: 'sdetBrief', kind: 'text', domain: 'record', form: 'sdetBrief', context: 'record',
     family: 'agent',
-    group: 'render', carries: 'logic', carriesWhat: '测试设计触发与不用于范围', judgedBy: ['trigger:id'],
+    group: 'render', carries: 'logic', carriesWhat: '测试设计触发与不用于范围', judgedBy: ['trigger:id', 'duty:notFor'],
     args: { path: { type: 'path', required: true }, joiner: { type: 'string', required: true } },
     textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
       const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
-      return `${phrases.join(String(o.joiner))}；不用于：修改业务代码、写实现方案、或只读的议会评审（那走 reviewer-qa）`
+      const head = phrases.join(String(o.joiner))
+      const notFor = ((ctx.model?.()?.duty ?? {}) as { notFor?: { items?: string[]; routeTo?: string } }).notFor
+      if (!notFor || !Array.isArray(notFor.items) || notFor.items.length === 0) return head
+      const items = notFor.items.map((id) => ctx.label('notForPhrases', String(id))).join('、')
+      return [head, `${ctx.label('notForPhrases', 'lead')}${items}（那走 ${String(notFor.routeTo)}）`].join('；')
     },
   },
   // ── rule 卡面（P4 rule 段）：标题 / 触发行 / 义务块 / 定义块 / 另见落点块 ──

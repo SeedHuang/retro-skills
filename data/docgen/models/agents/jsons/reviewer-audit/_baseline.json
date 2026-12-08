@@ -45,7 +45,6 @@
     },
     "action": {
       "verb": "核对",
-      "scope": "过程标准",
       "objects": [
         "评审过程",
         "交付物"
@@ -59,7 +58,12 @@
         "index": 0
       },
       "landing": "outputs.items",
-      "landingJoiner": "与 "
+      "landingJoiner": "与 ",
+      "manner": {
+        "kind": "criteria",
+        "qualifier": "过程标准"
+      },
+      "join": "list"
     }
   },
   "timing": {
@@ -2202,6 +2206,10 @@
       ]
     }
   },
+  "display": [
+    "seatPrefix",
+    "category"
+  ],
   "must": [
     {
       "id": "shared.impartial-long-term",

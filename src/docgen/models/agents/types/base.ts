@@ -120,6 +120,8 @@ export class BaseModel {
     boundary: ['object', false],
     // P4 段节点树（spec §5.2）：键 = 段名，存在即走 walk；未登记的段仍走旧段函数
     sections: ['object', false],
+    // 展示字段清单（B2）：只给人看的三处字段名（`seatPrefix` / `category` / `landingLabel`），判据不得读取
+    display: ['string[]', false],
   }
 
   /** 子类实现：是否为该类型 */

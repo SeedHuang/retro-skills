@@ -12,7 +12,6 @@
         "objects": [
           "any-document"
         ],
-        "perspective": "cost-benefit",
         "kind": "dispatch"
       }
     ],
@@ -24,7 +23,7 @@
           "args": {
             "by": "shared.schedules.speaker",
             "objects": "trigger.objects",
-            "perspective": "trigger.perspective"
+            "dimension": "seat.dimension"
           }
         }
       ]
@@ -32,7 +31,8 @@
     "artifacts": [
       "artifact.issueCard"
     ],
-    "tier": "sdet"
+    "tier": "sdet",
+    "dimension": "cost-benefit"
   },
   "duty": {
     "trigger": {
@@ -40,7 +40,6 @@
     },
     "action": {
       "verb": "评审",
-      "scope": "成本与收益视角",
       "objects": [
         "任意交付文档"
       ],
@@ -50,7 +49,10 @@
       ],
       "landingSubject": "判定",
       "landing": "outputs.items",
-      "landingJoiner": "与 "
+      "landingJoiner": "与 ",
+      "manner": {
+        "kind": "criteria"
+      }
     }
   },
   "timing": {
@@ -941,5 +943,9 @@
         }
       ]
     }
-  }
+  },
+  "display": [
+    "seatPrefix",
+    "category"
+  ]
 }
