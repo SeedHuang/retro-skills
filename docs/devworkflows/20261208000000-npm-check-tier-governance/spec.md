@@ -1,6 +1,6 @@
 # spec：npm-check-tier-governance（B4 首批实测）
 
-> **设计档**：轻量（只落一条 check 使用点，不改检查器）｜N = 7（TC-069～TC-075）
+> **设计档**：轻量（只落一条 check 使用点，不改检查器）｜**N**：1（轻量档 1 轮；本任务承载 TC-069～TC-075）
 > 上游 PRD：`docs/prd/20261207222832-npm-check-tier-governance/index.md`（批次 B4）
 > testcase：`docs/superpowers/specs/2026-12-07-npm-check-tier-governance-design-testcase.md`
 > 审查判据来源：`skills/reviewing-check-usage/SKILL.md`（无 CLI，按正文自演）
