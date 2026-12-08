@@ -1014,8 +1014,8 @@ if (isMainModule(import.meta.url)) {
       report: a.report,
       seatCount: seats.length,
       scope: a.tier === 'T1'
-        ? `data/docgen/models/${a.carrier}/jsons/*/index.json`
-        : `data/docgen/models/${a.carrier}/jsons/**`,
+        ? `${jsonsRel(a.carrier)}/*/index.json`
+        : `${jsonsRel(a.carrier)}/**`,
     })
   } catch (e) {
     fail(e)
@@ -1135,8 +1135,8 @@ if (isMainModule(import.meta.url)) {
       report: a.report,
       seatCount: seats.length,
       scope: a.tier === 'T1'
-        ? `data/docgen/models/${a.carrier}/jsons/*/index.json`
-        : `data/docgen/models/${a.carrier}/jsons/**`,
+        ? `${jsonsRel(a.carrier)}/*/index.json`
+        : `${jsonsRel(a.carrier)}/**`,
     })
   } catch (e) {
     fail(e)
@@ -1300,7 +1300,7 @@ if (isMainModule(import.meta.url)) {
       required: ['STRUCT_FIELD_IN_DATA', 'FORM_IMPL_IN_DATA', 'CONTENT_NOT_ID', 'DISPLAY_UNMARKED'],
       report: a.report,
       seatCount: seats.length,
-      scope: `data/docgen/models/${a.carrier}/jsons/**`,
+      scope: `${jsonsRel(a.carrier)}/**`,
     })
   } catch (e) {
     fail(e)

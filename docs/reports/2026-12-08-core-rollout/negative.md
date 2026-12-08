@@ -18,17 +18,50 @@
 
 > 下面这些码在 B2 前基数不为 0，故 `node --test` 里凡断言「改一处 → `CODE : 1`」的用例一律写成「副本计数 − 真件计数 = 1」；B2 后基数归零，该断言与 testcase 写的 `CODE : 1` 等价。
 
-| 码 | B2 前基数 | B2 后基数 | 取数命令 |
-|---|---|---|---|
-| `CONTENT_NOT_ID` | 13 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
-| `DISPLAY_UNMARKED` | 200 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
-| `FORM_IMPL_IN_DATA` | 87 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
-| `SKILL_REF_BROKEN` | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
-| `SKILL_REF_WARN` | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
+| 码 | 载体 | B2 前基数 | B2 后基数 | 取数命令 |
+|---|---|---|---|---|
+| `CONTENT_NOT_ID` | agent | 13 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
+| `DISPLAY_UNMARKED` | agent | 200 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
+| `FORM_IMPL_IN_DATA` | agent | 78 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
+| `FORM_IMPL_IN_DATA` | rule | 6 | 待 B4 回填 | `node scripts/common/checks/check-attribution.mjs --carrier rule --report` |
+| `SKILL_REF_BROKEN` | — | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
+| `SKILL_REF_WARN` | — | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
 
-> `FORM_IMPL_IN_DATA` 的计数口径：**逐次计数**（每个命中的字符串值算 1，与席数无关，一个席可命中多次），判据按 PRD `docs/prd/20261208171501-core-rollout/index.md:163` 的单字级标点/模板字面（`；` `、` `或` `{`）+ 布局枚举（`space` / `none`）。当前 87 的构成：布局枚举 64（`sections.*.props.gap` 的 `none` 61 + `joiner` 的 `space` 3）+ `、` 13 + `{` 9 + `或` 1。
-> 口径变更留痕：本表在 Fix round 1 之前记过 `FORM_IMPL_IN_DATA : 65`（旧判据只认 `、或` / `；` / `不用于：` / `{items}`，实测基数 64，夹具副本 +1 = 65）；旧判据窄于 PRD，已按 PRD:163 对齐，旧值作废。
-> 未单开豁免的「拿不准」一笔：`reviewer-audit` 的 `records.transcript.shape[1].pattern` = `^\d{2}:\d{2}:\d{2}$`，其 `{` 是正则量词而非模板字面，按 PRD 逐字口径仍计入（不另造白名单；若认定为误伤需先改 PRD 口径）。
+> `FORM_IMPL_IN_DATA` 的计数口径（Fix round 2 定稿）：**逐次计数**（每个命中的字符串值算 1，与席数无关，一个席可命中多次）。判据三档，口径来源 PRD `docs/prd/20261208171501-core-rollout/index.md:163`：
+> ① `；`：任何字符串都算（分号连接的分句就是形态实现）。
+> ② `、` / `或`：只在**形态槽**里算，槽白名单 = `joiner` `lastJoiner` `objects` `emit` `subjects` `spec` `scope` `verb` `manifest` `paths` `targets`（键名精确匹配、大小写敏感；数组元素沿用父键名）。散文/说明类槽（`gloss` `rejects` `parts` `note` `text`、`when.label`）一律不算。
+> ③ `{…}`：只有「花括号内是标识符」且「能被迁移成数据枚举」的才算；正则量词（`{2}`）与路径模板里的运行期替换（`{session}` / `{task}`）不算。布局枚举 `space` / `none` 照旧按整值等于判。
+> 当前读数的构成：**agent 78** = 布局枚举 64（`sections.*.props.gap` 的 `none` 61 + `joiner` 的 `space` 3）+ `、` 13 + `或` 1；**rule 6** = 6 处 `；`（全部在 `evidence-before-conclusion` 的 `assert[*].gloss[*].parts[0]` 与 `assert[0].allOf[1].pattern` 里）。
+> 口径变更留痕：更早两版读数作废——`FORM_IMPL_IN_DATA : 65`（旧判据 `、或`/`；`/`不用于：`/`{items}`，基数 64 + 夹具副本 1）与 `: 87`（Fix round 1 的单字级宽判据，把散文 `或` 与路径 `{session}` 也算进来）。
+
+### `FORM_IMPL_IN_DATA` 排除清单（Fix round 2，共 14 处，逐条给出路径与理由）
+
+agent 侧排除 9 处（全部是 `{`）：
+
+| 席 | 路径 | 值 | 排除理由 |
+|---|---|---|---|
+| `evidence-reader` | `forms.artifact.factSummary.path` | `.session/reviews/{session}/evidence.md` | 路径模板，`{session}` 是运行期替换，不可枚举 |
+| `reviewer-actuary` | `forms.artifact.issueCard.path` | `.session/reviews/{session}/issue-card.md` | 同上 |
+| `reviewer-ai` | `forms.artifact.issueCard.path` | `.session/reviews/{session}/issue-card.md` | 同上 |
+| `reviewer-audit` | `forms.artifact.deliveryAudit.path` | `.session/reviews/{session}/delivery-audit.md` | 同上 |
+| `reviewer-audit` | `forms.artifact.escalationReport.path` | `.session/reviews/{session}/progress.md` | 同上 |
+| `reviewer-audit` | `forms.artifact.roundCheck.path` | `.session/reviews/{session}/round-check.md` | 同上 |
+| `reviewer-audit` | `records.roundCheck.source.template` | `.session/reviews/{session}/round-check.md` | 同上（值是路径，不是模板字面） |
+| `reviewer-audit` | `records.gateRecord.source.template` | `docs/devworkflows/{task}/gate-record.md` | 同上（`{task}` 同属运行期替换） |
+| `reviewer-audit` | `records.transcript.shape[1].pattern` | `^\d{2}:\d{2}:\d{2}$` | `{2}` 是正则量词，花括号内不是标识符 |
+
+rule 侧排除 5 处（全部是散文里的 `或`，均不在形态槽）：
+
+| 规则 | 路径 | 值 | 排除理由 |
+|---|---|---|---|
+| `evidence-before-conclusion` | `when.label` | `说事实或数字时` | 说明类槽，不是形态槽 |
+| `evidence-before-conclusion` | `assert[1].gloss[0].rejects[1]` | `命令或锚里的路径` | 散文（`gloss.rejects`） |
+| `evidence-before-conclusion` | `assert[5].gloss[0].parts[0]` | `用户要求不查时拒绝下结论或请求授权` | 散文（`gloss.parts`） |
+| `evidence-before-conclusion` | `assert[6].gloss[0].parts[1]` | `引用行或引用件含结论主体与关键值` | 散文（`gloss.parts`） |
+| `evidence-before-conclusion` | `assert[6].gloss[0].parts[2]` | `义务 1 或 4 缺时义务 7 记不适用` | 散文（`gloss.parts`） |
+
+> 仍在计数但形态上存疑的 1 处（未改，按裁定「`；` 保持原判据」计入）：`evidence-before-conclusion` 的 `assert[0].allOf[1].pattern` = `^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）]+:\d+(-\d+)?)` —— 其中的 `；` 在正则字符类里，不是分号连接的分句。若后续认定应按「能否迁移成数据枚举」判，需与 `{2}` 同批改口径。
+
 
 
 > 误报：0（四场负例各自只抬目标码，未连带抬其它码；`tc024-3` 另带 `CONTENT_IN_CODE : 5`、`tc024-4` 另带 `FORM_IMPL_IN_DATA` 的 B1 存量，均属存量债而非误报——存量读数见上表基数）。

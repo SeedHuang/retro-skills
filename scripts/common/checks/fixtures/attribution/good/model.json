@@ -17,5 +17,8 @@
     "trigger": { "from": "seat.description" },
     "action": { "verb": "评审", "objects": ["spec"], "emit": ["判定"], "manner": { "kind": "criteria" }, "join": "list" }
   },
-  "checklist": { "items": [{ "no": 1, "seatPrefix": "夹具席卡", "category": "单元职责核对", "criterion": "fixture.unit" }] }
+  "checklist": { "items": [{ "no": 1, "seatPrefix": "夹具席卡", "category": "单元职责核对", "criterion": "fixture.unit" }] },
+  "gloss": { "rejects": ["命令或锚里的路径"], "note": "拒绝下结论或请求授权" },
+  "forms": { "artifact": { "card": { "path": ".session/reviews/{session}/card.md" } } },
+  "records": { "roundCheck": { "shape": [{ "pattern": "^\\d{2}:\\d{2}:\\d{2}$" }] } }
 }
