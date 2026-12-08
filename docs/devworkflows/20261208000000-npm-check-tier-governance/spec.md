@@ -13,6 +13,8 @@
 | R2 | skill 侧落同一使用点，再审判「沿用」 | TC-070 | `skills/writing-prd/SKILL.md` 的「验证」节 |
 | R3 | 交付面按 `--range` 审一次，回滚后重审 | TC-071、TC-072 | `docs/reports/check-keys.jsonl` |
 | R4 | B5 转 rule 评估只出裁定、不建 rule | TC-075 | PRD §7 遗留（就地引用） |
+| R5 | 实测临时产物只落 `tmp/`、不入库 | TC-073 | `tmp/`（已 gitignore）+ 交付提交集 |
+| R6 | B5 裁定须有用户原话可核，B5 出口写「转 / 不转」而非「待定」 | TC-074 | PRD §7 `:191`（Q-4 已裁）+ `:201`（遗留行） |
 
 ## 2 技术方案
 

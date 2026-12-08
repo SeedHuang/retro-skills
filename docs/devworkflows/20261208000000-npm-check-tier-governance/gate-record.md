@@ -13,10 +13,11 @@
 | 子批 | 3cb1a1bb..3cb1a1bb |
 | 映射行数 | 0 |
 | 申报人 | 主 agent（实现者） |
-| 语义签字人 | 审计 |
+| 语义签字人 | （待签） |
 | 拒签记录 | 无 |
 
 > 本目录未在 `data/docgen/registry/semantic-map.json` 新增 batch：`data/**` 本期冻结（R5 禁改），故按已登记批次 `T0-mvp-probe` 填（该批 base = tip = `3cb1a1bb`、映射行数实算 0）。子批端点不代表本任务的提交链，只用于满足新增任务目录的全量校验。
+> 该批在 registry 里的 `gateRecord` 指向 `docs/devworkflows/20261207132048-mvp-probe-trigger/gate-record.md`，属**借用已登记批次**以满足新增目录校验；registry 解冻后需登记本任务自己的 batch（并把 `gateRecord` 与子批端点改回本目录），届时本条注明可删。
 
 ## 1 B4 实测记录（三次自演 + 汇总行原文）
 
@@ -41,7 +42,7 @@
 
 ```text
 check-usage 审查：范围 --path docs/devworkflows/20261208000000-npm-check-tier-governance/spec.md；使用点 1；审核 0 / 0 / 0；核对不一致 0；放行 是
-C4/C8: ok
+C4/C8/C9: ok
 ```
 
 ### 1.2 第二跳：skill 路径
@@ -55,7 +56,7 @@ C4/C8: ok
 ```text
 check-usage 审查：范围 --path skills/writing-prd/SKILL.md；使用点 1；审核 0 / 0 / 0；核对不一致 0；放行 是
 沿用 1 条（键 d13fbd90117f9665ddc6c7f1595a743aac8e4e8d，载体 2 项）
-C4/C8: ok
+C4/C8/C9: ok
 ```
 
 ### 1.3 第三跳：交付审查（`--range 9112f353..HEAD`）
@@ -74,14 +75,14 @@ C4/C8: ok
 
 ```text
 check-usage 审查：范围 --range 9112f353..HEAD；使用点 2；审核 0 / 0 / 0；核对不一致 0；放行 是
-C4/C8: ok；同文件未判
+C4/C8/C9: ok；同文件未判
 ```
 
 | 指标 | 值 |
 |---|---|
 | `n_dup` | 0 |
 | `k` | 0 |
-| 凭证行数 | 1 |
+| 凭证行数 | 1（重审前值；补录后 3，见 §1.5） |
 | P0 | 0 |
 
 ### 1.4 回滚与重审（TC-071 / TC-072）
@@ -100,10 +101,41 @@ C4/C8: ok；同文件未判
 ```text
 check-usage 审查：范围 --path docs/devworkflows/20261208000000-npm-check-tier-governance/spec.md；使用点 1；审核 0 / 0 / 0；核对不一致 0；放行 是
 沿用 1 条（键 d13fbd90117f9665ddc6c7f1595a743aac8e4e8d，载体 2 项）
-C4/C8: ok
+C4/C8/C9: ok
 ```
 
-凭证行数三态：**回滚前 N = 1 → revert 后 0 → 重审后 1**。
+凭证行数三态：**回滚前 N = 1 → revert 后 0 → 重审后 1**。③ 的「工作区为空」以本任务全部提交后的最终态为准（见 §4 ⑤ 行）。
+
+### 1.5 补录（审计修复轮 1）
+
+处置 R-A：两条被第三跳（`--range`）碰到的使用点按 C1 补齐后再审，**不写豁免、不判「争议未决」**。
+
+| 文件:行 | 改动 | 重审结论 |
+|---|---|---|
+| `skills/carrier-conventions/SKILL.md:58` | 行末补 `（出处：MAP3 §3 映射表）`（节点词原有） | C1 过；C2a 应有档 L4 = max(路径映射档 L3, 节点交付下限 L4)，命令档 L4 → 相等 → 过 |
+| `skills/designing-testcase-first/assets/spec-template.md:60` | 出处格 `MAP3` → `MAP3（§3 映射表）`；命令格补证据形态 `，exit 0` | C1 过（带节号）；C5 过（命令 + 退出码）；C2a 应有档 L3 = max(路径映射档 L3, 节点 提交 / 批出口 下限 L3)，命令档 L3 → 相等 → 过 |
+
+- 重审范围：`--range 9112f353..HEAD --worktree`（两处修复在提交前处于工作区，故按 worktree 口径并入）。
+- 两条路径映射档实测：`node scripts/common/tools/check-impact.mjs --files skills/carrier-conventions/SKILL.md --plan` 与同命令换 `skills/designing-testcase-first/assets/spec-template.md`，首行均为 `[impact] 改动 1 个文件（src/scripts 0 个）`、次行 `[impact] 受影响测试 11 / 190 个文件`（未出现「本会升级全量」）→ L3。
+
+重审汇总行原文：
+
+```text
+check-usage 审查：范围 --range 9112f353..HEAD --worktree；使用点 2；审核 0 / 0 / 0；核对不一致 0；放行 是
+C4/C8/C9: ok；同文件未判
+```
+
+新增 2 行凭证（`docs/reports/check-keys.jsonl` 只追加，不重写）：
+
+| 行 | key | 载体 | status |
+|---|---|---|---|
+| 2 | `cd04bf8ed3ceff349d114328b573393c591fc42e` | `skills/carrier-conventions/SKILL.md:58` | pass |
+| 3 | `70f14b42a17b3271c1ffedd5ccb55cd6df30fb8b` | `skills/designing-testcase-first/assets/spec-template.md:60` | pass |
+
+- 口径：**改动路径集 = 该次审核的取点面（非整个 range 的全部文件）**。
+- `n_dup` 仍为 0（两条属不同文件、不同节点）；`k` 复算 3 行全一致（sha1 重算 = key、载体原文含命令、commit `a6bd51a5` / `935c6420` 均为 HEAD 祖先）。
+- §4 ③ 行的「凭证 1 行」= 第三跳审核当时的行数（重审前值）；补录后总行数为 3，见本节与 §1.3 标注。
+
 
 ## 2 B5 评估（转 rule？）
 
@@ -111,13 +143,13 @@ C4/C8: ok
 - 遗留行就地引用，不新增重复行：同文件 `:201` → `2. Q-4 转 rule 的评估：落地两批后由用户决定。`
 - 未建任何 rule（TC-075）：`rules/` 下无 check 档位相关新增文件；本任务提交集不含 `rules/**`。
 
-## 3 争议点（供两批后重开批次；PRD:180 已预留此项）
+## 3 处置（原「争议点」的落点）
 
-| # | 争议 | 本任务口径 |
+| # | 原争议 | 处置 |
 |---|---|---|
-| 1 | 模板样例行 `MAP3` 未带节号，按 C1 字面「缺具体值判 P1」 | 模板样例行不是可执行指令行，节号由填写人在真实 spec 里补；未判 P1，记此争议 |
-| 2 | `carrier-conventions` 存量行改写后仍无出处 | Q-2「存量 31 行不回填」；本次只补节点词、未降档，未补出处，记此争议 |
-| 3 | 键序列化分隔符未在技能正文写死 | 本次取 `命令｜节点｜出处类别｜应有档｜证据形态` 以竖线连接再 sha1；已在 §1 记明，便于复算 |
+| 1 | 模板样例行 `MAP3` 未带节号，按 C1 字面「缺具体值判 P1」 | 已按 C1 补为 `MAP3（§3 映射表）`，并补证据形态 `exit 0`（C5）；重审 **0 条**，见 §1.5 |
+| 2 | `carrier-conventions` 存量行改写后无出处 | 已按 C1 补 `（出处：MAP3 §3 映射表）`；重审 **0 条**，见 §1.5 |
+| 3 | 键序列化分隔符未在技能正文写死 | 取 `命令｜节点｜出处类别｜应有档｜证据形态` 以竖线连接再 sha1；§1 / §1.5 与凭证 `依据` 均记明，3 行可复算一致 |
 
 ## 4 出口签字表
 
