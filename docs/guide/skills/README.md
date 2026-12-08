@@ -68,7 +68,7 @@ flowchart TB
 
 | 源 | 目标 | 关系 | 证据 |
 |---|---|---|---|
-| `designing-testcase-first` | `light-review-panel` | spec + testcase 定稿后送审 | `skills/designing-testcase-first/SKILL.md:28` |
+| `designing-testcase-first` | `light-review-panel` | spec + testcase 定稿后送审 | `skills/designing-testcase-first/SKILL.md:30` |
 | `carrier-conventions` | `assertion-quality`、`plain-language` | 边界互斥表 | `skills/carrier-conventions/SKILL.md:8`、`:14-16` |
 | `assertion-quality` | `carrier-conventions`、`plain-language` | 划界：格式/表达不归本技能 | `skills/assertion-quality/SKILL.md:3` |
 | `plain-language` | `carrier-conventions`、`assertion-quality` | 划界：文件写法/断言真伪不归本技能 | `skills/plain-language/SKILL.md:3` |
@@ -93,7 +93,7 @@ flowchart TB
 
 | 依赖 | 类型 | 用途 | 位置 |
 |---|---|---|---|
-| `agents/*.md` 角色卡 | 生成物 | 评审角色、`senior-sdet` 写 testcase、`evidence-reader` 取证 | 由 `tools/docgen` 生成；见 `skills/designing-testcase-first/SKILL.md:26` |
+| `agents/*.md` 角色卡 | 生成物 | 评审角色、`senior-sdet` 写 testcase、`evidence-reader` 取证 | 由 `tools/docgen` 生成；见 `skills/designing-testcase-first/SKILL.md:28` |
 | `scripts/*.mjs`（技能内） | 脚本 | `skill-inspector` 检查 | 各技能 `scripts/` 目录 |
 | `tools/docgen/**` | 工具链 | 角色卡生成、gate、baseline | 见 `skills/agent-modeling/SKILL.md` 的验证命令 |
 | 平台沟通 / 执行模式 | 仓外全局机制 | 副作用动作前的确认纪律 | 由平台会话模式控制；本仓 `rules/` 不装该类规则 |
