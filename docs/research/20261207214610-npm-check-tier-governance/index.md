@@ -9,9 +9,9 @@
 | 来源 | 2026-12-07 本 session 用户裁定 5 条 + 实测取数（附录 A） |
 | 适用范围 | 仓库 `d:\Seed\retro-skills`、`master`、2026-12-07；活载体 = `skills/**`、`docs/guide/**`、`docs/prd/**`、`README.md`、`skilldependencies/**`、`src/docgen/models/**`；准活载体 = `docs/superpowers/**`（只审本次 diff 新增/改动的行） |
 | 回答目标 | ①check 的档位与节点怎么定；②管制点放在哪；③审查载体 `reviewing-check-usage` 的输入 / 判据 / 输出 / 闭环怎么定 |
-| 数字取数命令 | `rg -n 'npm run check' skills docs/guide README.md` → `lines=31`（出现 32 次：`skills/dev-workflow/SKILL.md` 一行两次）；按文件去重 → `files=18`；其中 README 2 行为陈述句（`随 `npm run check` 执行`），按使用点定义不计 → 候选使用点 29 行；`rg -n 'check:quick' skills docs/guide README.md` → 0 行；`rg -n 'check:impact' skills docs/guide README.md` → 0 行 |
-| 快照说明 | 31/18 为 2026-12-07 快照；`dev-workflow` 归档后需重跑（2026-12-08 补记） |
-| 查无记录 | 活载体无 `check:quick` / `check:impact`（上面两条 0 行）；`dev-workflow` 已归档（该项不适用）；仓内无使用点登记表（`rg -n 'check-usages\|check-registry\|check-catalog' . --glob '!node_modules'` → 1 行，为历史审计稿自述「查无记录」，无实体表） |
+| 数字取数命令 | `rg -n 'npm run check' skills docs/guide README.md` → `lines=31`（出现 32 次：`skills/dev-workflow/SKILL.md` 一行两次）；按文件去重 → `files=18`；其中 README 2 行为陈述句（`随 `npm run check` 执行`），按使用点定义不计 → 候选使用点 29 行；`rg -n 'check:quick' skills docs/guide README.md` → 2026-12-07 快照 0 行（2026-12-08 后至少 1 行）；`rg -n 'check:impact' skills docs/guide README.md` → 2026-12-07 快照 0 行（2026-12-08 后至少 2 行） |
+| 快照说明 | 31/18 与 check:quick / check:impact 的「0」均为 2026-12-07 快照；`dev-workflow` 归档、L2/L3 落文后需重跑（2026-12-08 补记） |
+| 查无记录 | 活载体 2026-12-07 前无 `check:quick` / `check:impact`；2026-12-08 后已有（`skills/reviewing-check-usage/SKILL.md:35`、`skills/writing-prd/SKILL.md:89`、`skills/designing-testcase-first/assets/spec-template.md:57`）；`dev-workflow` 已归档（该项不适用）；仓内无使用点登记表（`rg -n 'check-usages\|check-registry\|check-catalog' . --glob '!node_modules'` → 1 行，为历史审计稿自述「查无记录」，无实体表） |
 | 不适用 | 不含 CI；不含 `4ad236d0` 之前的历史批次；不改历史审计稿正文 |
 
 > **2026-12-08 现状补记**：
@@ -82,11 +82,11 @@
 | 指标 | 数字 | 取数命令 |
 |---|---|---|
 | 活载体命中行 | 2026-12-07 快照：31 行（出现 32 次，`dev-workflow/SKILL.md` 一行两次）/ 18 个文件；其中 README 2 行为陈述句，候选使用点 29 行；`dev-workflow` 归档后需重跑 | `rg -n 'npm run check' skills docs/guide README.md`；`rg -o 'npm run check' …` 计出现次数 |
-| 写 `check:quick` 的 | 0 | `rg -n 'check:quick' skills docs/guide README.md` |
-| 写 `check:impact` 的 | 0 | `rg -n 'check:impact' skills docs/guide README.md` |
+| 写 `check:quick` 的 | 2026-12-08 复跑：至少 1 行（`skills/reviewing-check-usage/SKILL.md:35`） | `rg -n 'check:quick' skills docs/guide README.md` |
+| 写 `check:impact` 的 | 2026-12-08 复跑：至少 2 行（`skills/writing-prd/SKILL.md:89`、`skills/designing-testcase-first/assets/spec-template.md:57`） | `rg -n 'check:impact' skills docs/guide README.md` |
 | `dev-workflow` 反递归禁令 | 不适用（技能已归档） | `Test-Path skills/dev-workflow` → `False`（2026-12-08） |
 
-结论：活载体仍全部停在 L4，分级没有落进任何技能。
+2026-12-07 快照：29 处全部停在 L4；2026-12-08 后 `writing-prd`、spec 模板、`reviewing-check-usage` 已写 L2/L3，需重跑后再下结论。
 
 ## 6 管制链
 
@@ -346,7 +346,7 @@ check-usage 审查：范围 <X>；使用点 N；审核 P0 a / P1 b / P2 c；核�
 | 结论 | 取数命令与输出 / 原文 | 位置 |
 |---|---|---|
 | 活载体 31 行（出现 32 次）/ 18 文件，候选使用点 29（2026-12-07 快照；`dev-workflow` 归档后需重跑） | `rg -n 'npm run check' skills docs/guide README.md` → `lines=31`、`files=18`；`rg -o` 计出现 32；README 2 行为陈述句 | 头部 |
-| 活载体无 L2/L3 | `rg -n 'check:quick' skills docs/guide README.md` → 0 行 | §5 |
+| 活载体已有 L2/L3 | 2026-12-08：`skills/writing-prd/SKILL.md:89`、`skills/designing-testcase-first/assets/spec-template.md:57`、`skills/reviewing-check-usage/SKILL.md:35` | §5 |
 | `dev-workflow` 已归档 | 该项不适用（2026-12-08） | T-01 |
 | 带测试的 checker 走 L3 | `check-impact.mjs:171-172` 原文 `runFull(改动了 ${codeChanged.length} 个 src/scripts 文件，但没有任何测试依赖它们（疑似发现面缺口）)` | §3 |
 | 自递归禁令原文 | `check-observable.test.mjs:6` 原文 `不得 spawn npm run check / check-all.mjs` | C8 |
