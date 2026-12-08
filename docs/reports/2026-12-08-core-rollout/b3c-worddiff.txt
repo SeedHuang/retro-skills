@@ -1,0 +1,14 @@
+# 范围：evidence-reader 1 席；before = B3b/B3c 共用快照 tmp/snap/b3b-before/agents
+diff --git a/tmp/snap/b3b-before/agents/evidence-reader.md b/output/agents/evidence-reader.md
+index 6439d803..019c4fe1 100644
+--- a/tmp/snap/b3b-before/agents/evidence-reader.md
++++ b/output/agents/evidence-reader.md
+@@ -8,7 +8,7 @@ tools: Read, Glob, Grep, Write, Edit
+
+## 职责
+触发：当需要通读长文并交出可核对的原文与行号（交接取证、事实基线回核）
+[-动作：对长文（对话记录、评审账、规范原文）做取证取证通读，逐条给出原文与行号，结论写回-]{+动作：对长文（对话记录、评审账、规范原文）做取证通读，逐条给出原文与行号，结论写回+} `evidence.md`（每轮）。
+约束：只取证通读、记录，不出观点，不出问题卡，不参与评审，不判技术对错。
+
+## 一定会
+# delta L11 -2 字：「做取证取证通读」→「做取证通读」（删「取证」2 字；该行 62 → 60 字，全文件字符 −2；唯一变更行 L11，前后均 105 行）

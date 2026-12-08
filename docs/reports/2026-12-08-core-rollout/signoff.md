@@ -3,4 +3,4 @@
 | 批次 | commit sha | 评审轮次 | 签署人 |
 |---|---|---|---|
 | B3 | <sha B3> | 1 | 主 agent |
-| B3b+B3c | <sha B3b> / <sha B3c> | 1 | 主 agent |
+| B3b+B3c | 110cd4ef / <sha B3c> | 1 | 主 agent（B3b fix 1：b22f3ade） |

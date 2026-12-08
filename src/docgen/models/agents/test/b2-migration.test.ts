@@ -47,9 +47,10 @@ test('V-12b-4 display 标记：seatPrefix 14 / category 14 / landingLabel 10（�
   }
 })
 
-test('V-12b-5 scope 只剩 evidence-reader 1 席，空 scope 0 席', () => {
+// B3c 后收紧到目标态（非放宽）：V-19 要求该席 scope 归零，故非空 scope 席集必为空。
+test('V-12b-5 scope 非空 0 席（B3c 目标态），空 scope 仍 0 席', () => {
   const got = seats.filter((s) => readFileSync(join(JSONS, s, 'index.json'), 'utf8').includes('"scope"'))
-  assert.deepEqual(got, ['evidence-reader'])
+  assert.deepEqual(got, [])
   const empty = readdirSync(JSONS, { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => readFileSync(join(JSONS, e.name, 'index.json'), 'utf8'))
