@@ -80,6 +80,10 @@ description: Use when 需要新建一份 PRD（需求文档），或用户说「
 
 - `npm run check` → 末行 `check 全部通过`。理由：全量门含 `docs/prd` 的 doc-tree 段与仓库级引用检查；定稿 PRD 会被下游引用，必须与其余门共存。草案迭代期不跑。
 
+**本次新增或改动 check 使用点时**
+
+- 若本次新增或改动 check 使用点：先跑 `reviewing-check-usage`，0 条才交付（提交 / 送审 / 交付节点）。
+
 **不在本技能范围**
 
 - 改动 `skills/`、`scripts/`、`src/`、`data/` 时，按被改对象的门跑（如 `npm run check:skills`），不计入本技能验收。
