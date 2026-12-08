@@ -6,7 +6,8 @@ import { parseArgs, finish, fail, seatsOf, modelOf, jsonsRel } from './check-cli
 const STRUCT_KEYS = new Set(['template', 'separators', 'layout', 'joiner', 'op', 'space', 'none'])
 // 形态实现：标点 / 模板字面进了字符串值（口径 = PRD `docs/prd/20261208171501-core-rollout/index.md:163`：
 // `；`、`、`、`或`、`{`）。三档分开判，避免把散文与路径模板算成形态：
-// ① `；` 任何字符串都算（分号连接的分句就是形态）；
+// ① `；` 任何字符串都算（分号连接的分句就是形态）；**正则源（键名 `pattern`）除外**——字符类里的 `；`
+//    是正则语法、不是分号连接的分句，且该值从不参与渲染，与 ③ 档对量词 `{2}` 的豁免同源；
 // ② `、` / `或` 只在形态槽里算——散文/说明类槽（`gloss` `rejects` `parts` `note` `text`）一律不算；
 // ③ `{标识符}` 只有「能被迁移成数据枚举」的才算：正则量词（`{2}`）、路径模板里的运行期替换（`{session}`）都不算。
 const FORM_SLOTS = new Set(['joiner', 'lastJoiner', 'objects', 'emit', 'subjects', 'spec', 'scope', 'verb', 'manifest', 'paths', 'targets'])
@@ -19,7 +20,8 @@ const DISPLAY_FIELDS = ['seatPrefix', 'category', 'landingLabel']
 
 /** 单个字符串值是否形态实现；`key` 是该值所在键名（数组元素沿用父键） */
 export function isFormImpl(v, key) {
-  if (v.includes('；')) return true
+  // `pattern` 是正则源：字符类里的 `；` 属正则语法，且该值从不参与渲染
+  if (key !== 'pattern' && v.includes('；')) return true
   if (FORM_SLOTS.has(key) && JOIN_MARKS.some((m) => v.includes(m))) return true
   if ((v.match(PLACEHOLDER_RE) ?? []).length === 0) return false
   // 路径样式的值里那些占位是运行期替换（不可枚举成数据枚举），不算形态实现

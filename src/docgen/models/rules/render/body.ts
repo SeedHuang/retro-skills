@@ -13,6 +13,10 @@ function refTarget(r: string | ValueRecord): string {
   return obj?.target ?? ''
 }
 
+// 框架句单源（B4）：义务句与定义句各只此一处字面量，正文两处引用点皆取常量
+const OBLIGATION_HEAD = '义务（全部成立才合规；缺一件 = 不合格）：'
+const GLOSS_HEAD = '定义（读判据前先看）：'
+
 // infra 侧按 kind 声明的最小面调段函数；渲染只读 rule 模型的几个键
 export function renderBody(M: Rule): Block[] {
   const rule = M
@@ -28,13 +32,13 @@ export function renderBody(M: Rule): Block[] {
         text: `触发：${renderTrigger(rule)}`,
       }),
       ruleObligationsBlock: () => opText('statementTextObligation', {
-        text: ['义务（全部成立才合规；缺一件 = 不合格）：', ...obligations.map((a, i) => renderObligation(a, i))].join('\n'),
+        text: [OBLIGATION_HEAD, ...obligations.map((a, i) => renderObligation(a, i))].join('\n'),
         markers: ['全部成立', '缺一件'],
       }),
       ruleGlossBlock: () => {
         const glosses = obligations.flatMap((a, i) => (a.gloss ?? []).map((g) => ({ g, no: i + 1 })))
         if (!glosses.length) return ''
-        return ['定义（读判据前先看）：', renderBlocks([bullets(glosses.map(({ g, no }) => `${g.term}：${renderGloss(g, no)}`))])].join('\n')
+        return [GLOSS_HEAD, renderBlocks([bullets(glosses.map(({ g, no }) => `${g.term}：${renderGloss(g, no)}`))])].join('\n')
       },
       ruleMetaBlock: () => {
         if (rule.renderMeta === false) return ''
@@ -52,10 +56,10 @@ export function renderBody(M: Rule): Block[] {
     blank(),
     notes(`触发：${renderTrigger(rule)}`),
     blank(),
-    para('义务（全部成立才合规；缺一件 = 不合格）：'),
+    para(OBLIGATION_HEAD),
     ...obligations.map((a, i) => para(renderObligation(a, i))),
     ...(glosses.length
-      ? [blank(), para('定义（读判据前先看）：'), bullets(glosses.map(({ g, no }) => `${g.term}：${renderGloss(g, no)}`))]
+      ? [blank(), para(GLOSS_HEAD), bullets(glosses.map(({ g, no }) => `${g.term}：${renderGloss(g, no)}`))]
       : []),
     ...(rule.renderMeta === false
       ? []

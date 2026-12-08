@@ -1,5 +1,9 @@
 [
   "output/rules/evidence-before-conclusion.md",
+  "output/rules/import-guard.md",
+  "output/rules/no-git-write.md",
+  "output/rules/no-unverified-number.md",
+  "output/rules/observable-criteria.md",
   "output/agents/evidence-reader.md",
   "output/agents/reviewer-actuary.md",
   "output/agents/reviewer-ai.md",

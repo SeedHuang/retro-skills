@@ -1,7 +1,7 @@
 // B1（TC-020…TC-023 / TC-057 / V-13a、V-13b）：归属四码各有独立负例，展示字段三处各一份。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -50,6 +50,30 @@ test('TC-020b good fixture 四码全 0（判别力对照）', () => {
     assert.match(r.stdout, /^STRUCT_FIELD_IN_DATA : 0$/m)
     // 目录名咬死成真实路径（agent → agents）：写成 \S+ 时假锚无法被任何断言抓住
     assert.match(r.stdout, /^scan_scope=data\/docgen\/models\/agents\/jsons\/\*\* seats_scanned=1$/m)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('V-13b `；` 的正则源豁免只对 `pattern` 生效', () => {
+  // 判别力：不给豁免时第一条断言得 1（字符类里的 `；` 被当成形态实现）；
+  // 若豁免放宽到所有键，第二条断言会得 0。两条一起钉住「只对正则源生效」。
+  const dir = withFixture('good')
+  const modelPath = join(dir, 'data/docgen/models/agents/jsons/fixture-reviewer/index.json')
+  const write = (m) => writeFileSync(modelPath, JSON.stringify(m, null, 2) + '\n', 'utf8')
+  try {
+    const m = JSON.parse(readFileSync(modelPath, 'utf8'))
+    // 正则在字符类里含 `；`（真件 evidence-before-conclusion 的同形写法）
+    m.records.roundCheck.shape.push({ pattern: '^(命令[:：][^；]+；输出首行[:：]\\S+|[^\\s;；→（）]+:\\d+)$' })
+    write(m)
+    const a = run(['--carrier', 'agent', '--report', '--root', dir])
+    assert.equal(num(a.stdout, 'FORM_IMPL_IN_DATA'), 0, a.stdout + a.stderr)
+
+    // 同一字面落进形态槽（`joiner`）仍须计 1
+    m.duty.action.joiner = '甲；乙'
+    write(m)
+    const b = run(['--carrier', 'agent', '--report', '--root', dir])
+    assert.equal(num(b.stdout, 'FORM_IMPL_IN_DATA'), 1, b.stdout + b.stderr)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

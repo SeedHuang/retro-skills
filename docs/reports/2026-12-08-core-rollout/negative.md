@@ -23,7 +23,7 @@
 | `CONTENT_NOT_ID` | agent | 13 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
 | `DISPLAY_UNMARKED` | agent | 200 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
 | `FORM_IMPL_IN_DATA` | agent | 78 | 75（B3b 后实测） | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
-| `FORM_IMPL_IN_DATA` | rule | 6 | 待 B4 回填 | `node scripts/common/checks/check-attribution.mjs --carrier rule --report` |
+| `FORM_IMPL_IN_DATA` | rule | 6 | 0（B4 后实测） | `node scripts/common/checks/check-attribution.mjs --carrier rule --report` |
 | `SKILL_REF_BROKEN` | — | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
 | `SKILL_REF_WARN` | — | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
 
@@ -31,8 +31,9 @@
 > ① `；`：任何字符串都算（分号连接的分句就是形态实现）。
 > ② `、` / `或`：只在**形态槽**里算，槽白名单 = `joiner` `lastJoiner` `objects` `emit` `subjects` `spec` `scope` `verb` `manifest` `paths` `targets`（键名精确匹配、大小写敏感；数组元素沿用父键名）。散文/说明类槽（`gloss` `rejects` `parts` `note` `text`、`when.label`）一律不算。
 > ③ `{…}`：只有「花括号内是标识符」且「能被迁移成数据枚举」的才算；正则量词（`{2}`）与路径模板里的运行期替换（`{session}` / `{task}`）不算。布局枚举 `space` / `none` 照旧按整值等于判。
-> 当前读数的构成（B3b 后）：**agent 75** = `none` 61（`sections.*.props.gap`）+ `、` 13 + `或` 1；B3b 删掉的 3 个 `"space"` 来自 `dispatchReview.doGap` 枚举值（不是 `joiner`），故 B2 前基数 78 降为 75；**rule 6** = 6 处 `；`（全部在 `evidence-before-conclusion` 的 `assert[*].gloss[*].parts[0]` 与 `assert[0].allOf[1].pattern` 里）。
+> 当前读数的构成（B4 后）：**agent 75** = `none` 61（`sections.*.props.gap`）+ `、` 13 + `或` 1（B3b 删掉的 3 个 `"space"` 来自 `dispatchReview.doGap` 枚举值，不是 `joiner`，故 B2 前基数 78 降为 75）；**rule 0** —— B4 把 5 处散文 gloss 改成 `clauses` 形态（连接符 `；` 搬进 `renderGloss`），第 6 处（正则里的 `；`）按正则源豁免（见下方「口径变更留痕」）。
 > 口径变更留痕：更早两版读数作废——`FORM_IMPL_IN_DATA : 65`（旧判据 `、或`/`；`/`不用于：`/`{items}`，基数 64 + 夹具副本 1）与 `: 87`（Fix round 1 的单字级宽判据，把散文 `或` 与路径 `{session}` 也算进来）。
+> 口径变更留痕（B4）：`；` 一档加**正则源豁免**——值所在键为 `pattern`（正则源）时 `；` 不计 `FORM_IMPL_IN_DATA`。理由与 ③ 档对量词 `{2}` 的豁免同源：字符类里的 `；` 是正则语法、不是分号连接的分句；且该值从不参与渲染（`rg "\[" output/rules/evidence-before-conclusion.md` 零命中）。只放 `pattern` 一个键，`、`/`或` 档与其它键一律不动。判别力由 `scripts/common/checks/check-attribution.test.mjs` 的「`；` 的正则源豁免只对 `pattern` 生效」一条钉住（`pattern` → 0、`joiner` → 1）。
 
 ### `FORM_IMPL_IN_DATA` 排除清单（Fix round 2，共 14 处，逐条给出路径与理由）
 
@@ -60,7 +61,7 @@ rule 侧排除 5 处（全部是散文里的 `或`，均不在形态槽）：
 | `evidence-before-conclusion` | `assert[6].gloss[0].parts[1]` | `引用行或引用件含结论主体与关键值` | 散文（`gloss.parts`） |
 | `evidence-before-conclusion` | `assert[6].gloss[0].parts[2]` | `义务 1 或 4 缺时义务 7 记不适用` | 散文（`gloss.parts`） |
 
-> 仍在计数但形态上存疑的 1 处（未改，按裁定「`；` 保持原判据」计入）：`evidence-before-conclusion` 的 `assert[0].allOf[1].pattern` = `^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）]+:\d+(-\d+)?)` —— 其中的 `；` 在正则字符类里，不是分号连接的分句。若后续认定应按「能否迁移成数据枚举」判，需与 `{2}` 同批改口径。
+> 原「仍计数但形态上存疑」的 1 处已在 B4 按正则语法豁免（见上方「口径变更留痕（B4）」）：`evidence-before-conclusion` 的 `assert[0].allOf[1].pattern` = `^(命令[:：][^；]+；输出首行[:：]\S+|[^\s;；→（）]+:\d+(-\d+)?)` —— 其中的 `；` 在正则字符类里，不是分号连接的分句，且该值不参与渲染；豁免后 rule 侧 `FORM_IMPL_IN_DATA` 由 6 降为 0。
 
 
 

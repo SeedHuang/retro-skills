@@ -20,10 +20,10 @@ test('package.json：agent / rule 的通用子命令脚本镜像', () => {
   assert.equal(typeof s['rules:score'], 'string')
 })
 
-test('gate：三行计数（agents 14/14 + rules 5/5 + baseline 15/15）', () => {
+test('gate：三行计数（agents 14/14 + rules 5/5 + baseline 19/19）', () => {
   const r = run(['gate'])
   assert.equal(r.status, 0, r.stdout + r.stderr)
-  assert.equal(r.stdout.trim(), 'agents 14/14\nrules 5/5\nbaseline 15/15')
+  assert.equal(r.stdout.trim(), 'agents 14/14\nrules 5/5\nbaseline 19/19')
 })
 
 test('未知旗标 / 缺值 → InvalidArgs exit 2', () => {
@@ -75,6 +75,6 @@ test('baseline --write / --check 往返（DOCGEN_BASELINE_PATH 重定向）', ()
     assert.equal(existsSync(target), true)
     const c = run(['baseline', '--check'], { DOCGEN_BASELINE_PATH: target })
     assert.equal(c.status, 0, c.stderr)
-    assert.match(c.stdout, /baseline\.json 一致（15 条）/)
+    assert.match(c.stdout, /baseline\.json 一致（19 条）/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

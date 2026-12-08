@@ -2,7 +2,7 @@
 // 拆分理由：同一文件内的用例串行执行，单文件 200s 卡住整个测试段；分片后由测试运行器并行调度。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, rmSync, appendFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, rmSync, appendFileSync, existsSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
@@ -46,12 +46,21 @@ test('批量 --kind rule --check：真正逐份比对（截名回归）', () => 
 })
 
 test('dormant rule --check：手改 golden 投影 → stderr Mismatch + exit 1', () => {
+  // 同 part04：B4 后无现成 dormant 件，在副本内现造「模型 + 与渲染逐字节相等的 golden」，再手改 golden。
   const r = coldRepo({
-    mutate: (c) => appendFileSync(join(c, 'data', 'docgen', 'models', 'rules', 'golden', 'import-guard.md'), '手改一行\n'),
-    args: ['generate', '--kind', 'rule', '--name', 'import-guard', '--check'],
+    mutate: (c) => {
+      const rules = join(c, 'data', 'docgen', 'models', 'rules')
+      mkdirSync(join(rules, 'jsons', 'tmp-dormant'), { recursive: true })
+      const d = JSON.parse(readFileSync(join(rules, 'jsons', NAME, 'index.json'), 'utf8'))
+      writeFileSync(join(rules, 'jsons', 'tmp-dormant', 'index.json'), JSON.stringify({ ...d, id: 'tmp-dormant' }, null, 2) + '\n', 'utf8')
+      // 渲染文本与 `id` 无关：同模型体换 id 后仍与 NAME 的产物逐字节相等，直接拿来当 golden 基准
+      writeFileSync(join(rules, 'golden', 'tmp-dormant.md'), readFileSync(join(c, REL), 'utf8'), 'utf8')
+      appendFileSync(join(rules, 'golden', 'tmp-dormant.md'), '手改一行\n')
+    },
+    args: ['generate', '--kind', 'rule', '--name', 'tmp-dormant', '--check'],
   })
   assert.equal(r.code, 1)
-  assert.match(r.out, /Mismatch: data\/docgen\/models\/rules\/golden\/import-guard\.md/)
+  assert.match(r.out, /Mismatch: data\/docgen\/models\/rules\/golden\/tmp-dormant\.md/)
 })
 
 test('渲染 rule 与磁盘逐字节相等，且非空白字符在 100–700 预算区', () => {

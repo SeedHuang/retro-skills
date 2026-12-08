@@ -14,10 +14,11 @@ const ALLOWED_KEYS = ['id', 'impl', 'type', 'scope', 'title', 'when', 'assert', 
 export const RULE_MIN_CHARS = 100
 export const RULE_MAX_CHARS = 700
 const DEFINITION_MAX_CHARS = 100
-const GLOSS_KINDS = ['exempt', 'report', 'scope', 'reportMethod', 'exemptState']
+const GLOSS_KINDS = ['exempt', 'report', 'clauses', 'scope', 'reportMethod', 'exemptState']
 const GLOSS_KEYS_BY_KIND: Record<string, string[]> = {
   exempt: ['term', 'kind', 'examples'],
   report: ['term', 'kind', 'parts', 'zeroCountsAsReport'],
+  clauses: ['term', 'kind', 'parts'],
   scope: ['term', 'kind', 'accepts', 'rejects'],
   reportMethod: ['term', 'kind', 'accepts', 'rejects'],
   exemptState: ['term', 'kind', 'state', 'wrongClaim'],
@@ -133,6 +134,8 @@ export function renderGloss(g: Gloss, obligationNo?: number): string {
   switch (g?.kind) {
     case 'exempt': return `${(g.examples ?? []).join('、')}不算。`
     case 'report': return `${(g.parts ?? []).join(' + ')}${g.zeroCountsAsReport ? '；0 条也算。' : '。'}`
+    // 分句连接符与句末句号都在代码里：模型只装分句，不装 `；`
+    case 'clauses': return `${(g.parts ?? []).join('；')}。`
     case 'scope': return `写明${cnJoin(g.accepts ?? [])}；${(g.rejects ?? []).map((x) => `${x}不算`).join('，')}。`
     case 'reportMethod': return `${cnJoin(g.accepts ?? [])}；仅 ${(g.rejects ?? []).join('、')}不算方式。`
     case 'exemptState': return `查无记录命中时义务 ${obligationNo} 记${g.state}；说「${g.wrongClaim}」算判断错。`
@@ -587,7 +590,7 @@ export function check(rule: Rule, file: string, out: Finding[]): void {
             if (extraKeys.length) out.push({ code: 'Schema', message: `术语「${g?.term ?? '?'}」未登记字段：${extraKeys.join(', ')}` })
           }
           if (g?.kind === 'exempt' && !nonEmptyStrArr(g.examples)) out.push({ code: 'Schema', message: `术语「${g.term}」exempt 须有 examples` })
-          if (g?.kind === 'report' && !nonEmptyStrArr(g.parts)) out.push({ code: 'Schema', message: `术语「${g.term}」report 须有 parts` })
+          if (['report', 'clauses'].includes(g?.kind) && !nonEmptyStrArr(g.parts)) out.push({ code: 'Schema', message: `术语「${g.term}」${g.kind} 须有 parts` })
           if (['scope', 'reportMethod'].includes(g?.kind) && (!nonEmptyStrArr(g.accepts) || !nonEmptyStrArr(g.rejects))) {
             out.push({ code: 'Schema', message: `术语「${g.term}」须有 accepts 与 rejects` })
           }

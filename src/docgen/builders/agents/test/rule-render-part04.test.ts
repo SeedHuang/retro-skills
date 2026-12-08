@@ -2,7 +2,7 @@
 // 拆分理由：同一文件内的用例串行执行，单文件 200s 卡住整个测试段；分片后由测试运行器并行调度。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, rmSync, appendFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, rmSync, appendFileSync, existsSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
@@ -40,12 +40,19 @@ test('批量 --kind rule 缺省正式写盘（与 agent 同语义）', () => {
 })
 
 test('dormant rule --check：两处基准都缺 → DanglingBaselineEntry + exit 2', () => {
+  // B4 后 rules.json 已发布全部 5 个 model id，仓里不再有现成的 dormant 件；
+  // 故在副本内现造一个「有模型、未进 rules.json、无 golden」的 dormant 件（仍走 dormant 分支，覆盖面不缩）。
   const r = coldRepo({
-    mutate: (c) => rmSync(join(c, 'data', 'docgen', 'models', 'rules', 'golden', 'import-guard.md')),
-    args: ['generate', '--kind', 'rule', '--name', 'import-guard', '--check'],
+    mutate: (c) => {
+      const jsons = join(c, 'data', 'docgen', 'models', 'rules', 'jsons')
+      mkdirSync(join(jsons, 'tmp-dormant'), { recursive: true })
+      const d = JSON.parse(readFileSync(join(jsons, NAME, 'index.json'), 'utf8'))
+      writeFileSync(join(jsons, 'tmp-dormant', 'index.json'), JSON.stringify({ ...d, id: 'tmp-dormant' }, null, 2) + '\n', 'utf8')
+    },
+    args: ['generate', '--kind', 'rule', '--name', 'tmp-dormant', '--check'],
   })
   assert.equal(r.code, 2)
-  assert.match(r.out, /DanglingBaselineEntry: .*models\/rules\/golden\/import-guard\.md/)
+  assert.match(r.out, /DanglingBaselineEntry: .*models\/rules\/golden\/tmp-dormant\.md/)
 })
 
 test('批量 --kind rule --check 只比对：数据改了但未重生成 → exit 1 且磁盘不变', () => {
