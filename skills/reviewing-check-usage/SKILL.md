@@ -27,7 +27,7 @@ description: Use when 要审 check 使用点（命令存在、档位合理、节
 命令档按 `package.json` 的 `scripts` 反查，四档：
 L1 域门 `npm run check:<域>`（只跑该域 checker，秒级）；L2 `npm run check:quick`（跳非测试段，十几秒）；L3 `npm run check:impact`（影响面，数十秒）；L4 `npm run check`（全量，分钟级）。
 
-路径映射档取 `npm run check:impact -- --files <paths> --plan` 的可观察输出：出现「本会升级全量」→ L4；输出「未执行（没有检测到改动文件）」→ 不跑；其余（列出改动文件与「受影响测试 M / T」）→ L3。源是该脚本的 `classify()`，本技能不列路径分类表，避免第二份真相。
+路径映射档取 `npm run check:impact -- --files <paths> --plan` 的可观察输出：出现「本会升级全量」→ L4；输出含「未执行（没有检测到改动文件」→ 不跑；其余（列出改动文件与「受影响测试 M / T」）→ L3。源是该脚本的 `classify()`，本技能不列路径分类表，避免第二份真相。
 
 ## 判据 C1–C9
 
@@ -72,6 +72,15 @@ diff 的 `-` 行删/降档，须同一 diff 有替代命令，或 commit message
 
 C4：命令名不在 `package.json` scripts → P0。
 C8：`scripts/**` 内 spawn `npm run check` / `check-all.mjs` → P0。
+
+## 键与凭证
+
+key = sha1(UTF-8(normalize(命令 + 节点 + 出处类别 + 应有档 + 证据形态)))
+normalize：trim → 压空白 → 去反引号 → 英文小写 → 全角转半角 → 参数排序。
+凭证：`docs/reports/check-keys.jsonl`，一行一次审核；字段 key / 载体[] / 五元组 / 出处具体值 / 实际执行档 / 改动路径集[] / 申报人 / 依据 / status(pass|fail) / stale / verdict / at / commit。
+沿用：同键且 status=pass → 记「沿用」；fail 不沿用；同键多行取文件末行。
+键含应有档：同命令同节点但路径映射档不同（L3 / L4）→ 键不同，不得沿用。
+needs_manual（新增 checker 是否自带测试）不查凭证，强制完整审核一次；该情形应有档固定 L4（带测试也不降 L3），输出标注「需人工确认新增 checker 是否自带测试」。
 
 ## 输出
 
