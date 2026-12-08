@@ -77,9 +77,12 @@ C8：`scripts/**` 内 spawn `npm run check` / `check-all.mjs` → P0。
 
 key = sha1(UTF-8(normalize(命令 + 节点 + 出处类别 + 应有档 + 证据形态)))
 normalize：trim → 压空白 → 去反引号 → 英文小写 → 全角转半角 → 参数排序。
-凭证：`docs/reports/check-keys.jsonl`，一行一次审核；字段 key / 载体[] / 五元组 / 出处具体值 / 实际执行档 / 改动路径集[] / 申报人 / 依据 / status(pass|fail) / stale / verdict / at / commit。
-沿用：同键且 status=pass → 记「沿用」；fail 不沿用；同键多行取文件末行。
-键含应有档：同命令同节点但路径映射档不同（L3 / L4）→ 键不同，不得沿用。
+证据形态二值：`exit` 或 `末行`；命令原文 / 退出码 / 末行内容只写凭证非键字段，抄漏即键变（C5 重跑）。
+凭证：`docs/reports/check-keys.jsonl`，一行一次审核；字段 key / 载体[{path,line,命令原文}] / 五元组 / 出处具体值 / 实际执行档 / 改动路径集[] / 申报人 / 依据 / status(pass|fail) / stale(是|否，仅展示，不参与放行) / verdict / at / commit。
+沿用：同键末行 status=pass → 记「沿用」并写进输出；fail 不沿用。
+未命中或键变 → 回落完整审核（证据形态变只重跑 C5），不判 P1，审核后追加 1 行。
+同键二次命中不新增行，只把载体数组扩到 2 项；同键多行取文件末行（同 at 取靠后行）。
+键含应有档（= max(路径映射档, 节点下限)）：同命令同节点但应有档不同 → 键不同，不得沿用。
 needs_manual（新增 checker 是否自带测试）不查凭证，强制完整审核一次；该情形应有档固定 L4（带测试也不降 L3），输出标注「需人工确认新增 checker 是否自带测试」。
 
 ## 输出
