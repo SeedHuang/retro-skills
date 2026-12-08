@@ -170,6 +170,498 @@
         "kind": "section",
         "target": "designing-testcase-first / 纠偏路径"
       }
+    },
+    {
+      "id": "designing-testcase-first-entry-type",
+      "impl": "script",
+      "type": "持续适用",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "入口文档类型按路径优先判定，冲突时路径为准",
+      "when": {
+        "always": true
+      },
+      "assert": [
+        {
+          "label": "类型来源",
+          "oneOf": [
+            {
+              "field": "typeSource",
+              "op": "eq",
+              "value": "path"
+            },
+            {
+              "field": "typeSource",
+              "op": "eq",
+              "value": "header"
+            },
+            {
+              "field": "typeSource",
+              "op": "eq",
+              "value": "structure"
+            }
+          ],
+          "probe": {
+            "kind": "manual"
+          }
+        },
+        {
+          "label": "冲突以路径为准",
+          "field": "pathWinsOnConflict",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "typeSource",
+          "pathWinsOnConflict"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 入口检查"
+      }
+    },
+    {
+      "id": "designing-testcase-first-prd-required",
+      "impl": "script",
+      "type": "条件触发",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "没给 PRD 时必须停",
+      "when": {
+        "field": "prdProvided",
+        "op": "eq",
+        "value": false,
+        "label": "未给 PRD"
+      },
+      "assert": [
+        {
+          "label": "已停",
+          "field": "stopped",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "prdProvided",
+          "stopped"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 入口检查"
+      }
+    },
+    {
+      "id": "designing-testcase-first-prd-unfinal-asked",
+      "impl": "script",
+      "type": "条件触发",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "PRD 未定稿时先问用户是否签字",
+      "when": {
+        "allOf": [
+          {
+            "field": "prdProvided",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "field": "prdFinal",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "label": "PRD 已给但未定稿"
+      },
+      "assert": [
+        {
+          "label": "已问签字",
+          "field": "askedSign",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "prdProvided",
+          "prdFinal",
+          "askedSign"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 入口检查"
+      }
+    },
+    {
+      "id": "designing-testcase-first-prd-unfinal-respect",
+      "impl": "script",
+      "type": "条件触发",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "PRD 未定稿时，用户签字则继续，拒签则停",
+      "when": {
+        "allOf": [
+          {
+            "field": "prdProvided",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "field": "prdFinal",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "label": "PRD 已给但未定稿"
+      },
+      "assert": [
+        {
+          "label": "签字结果",
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "field": "userSigned",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "stopped",
+                  "op": "eq",
+                  "value": false
+                },
+                {
+                  "field": "signLineAdded",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "field": "userSigned",
+                  "op": "eq",
+                  "value": false
+                },
+                {
+                  "field": "stopped",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "prdProvided",
+          "prdFinal",
+          "userSigned",
+          "stopped",
+          "signLineAdded"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 入口检查"
+      }
+    },
+    {
+      "id": "designing-testcase-first-research-optional",
+      "impl": "script",
+      "type": "条件触发",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "没给 research 时只用 PRD 继续",
+      "when": {
+        "field": "researchProvided",
+        "op": "eq",
+        "value": false,
+        "label": "未给 research"
+      },
+      "assert": [
+        {
+          "label": "未停",
+          "field": "stopped",
+          "op": "eq",
+          "value": false,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "researchProvided",
+          "stopped"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 入口检查"
+      }
+    },
+    {
+      "id": "designing-testcase-first-research-unfinal-asked",
+      "impl": "script",
+      "type": "条件触发",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "research 未定稿时先问用户是否签字",
+      "when": {
+        "allOf": [
+          {
+            "field": "researchProvided",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "field": "researchFinal",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "label": "research 已给但未定稿"
+      },
+      "assert": [
+        {
+          "label": "已问签字",
+          "field": "askedSign",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "researchProvided",
+          "researchFinal",
+          "askedSign"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 入口检查"
+      }
+    },
+    {
+      "id": "designing-testcase-first-research-unfinal-respect",
+      "impl": "script",
+      "type": "条件触发",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "research 未定稿时，用户签字则继续，拒签则停",
+      "when": {
+        "allOf": [
+          {
+            "field": "researchProvided",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "field": "researchFinal",
+            "op": "eq",
+            "value": false
+          }
+        ],
+        "label": "research 已给但未定稿"
+      },
+      "assert": [
+        {
+          "label": "签字结果",
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "field": "userSigned",
+                  "op": "eq",
+                  "value": true
+                },
+                {
+                  "field": "stopped",
+                  "op": "eq",
+                  "value": false
+                },
+                {
+                  "field": "signLineAdded",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "field": "userSigned",
+                  "op": "eq",
+                  "value": false
+                },
+                {
+                  "field": "stopped",
+                  "op": "eq",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "researchProvided",
+          "researchFinal",
+          "userSigned",
+          "stopped",
+          "signLineAdded"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 入口检查"
+      }
+    },
+    {
+      "id": "designing-testcase-first-sign-scope",
+      "impl": "script",
+      "type": "条件触发",
+      "scope": {
+        "kind": "skill",
+        "name": "designing-testcase-first"
+      },
+      "title": "代签只改状态与定稿行，不改正文",
+      "when": {
+        "field": "userSigned",
+        "op": "eq",
+        "value": true,
+        "label": "用户已签字"
+      },
+      "assert": [
+        {
+          "label": "状态已改",
+          "field": "statusChanged",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        },
+        {
+          "label": "定稿行已加",
+          "field": "signLineAdded",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        },
+        {
+          "label": "正文未改",
+          "field": "bodyUnchanged",
+          "op": "eq",
+          "value": true,
+          "probe": {
+            "kind": "manual"
+          }
+        }
+      ],
+      "residual": {
+        "who": "reviewer-audit",
+        "sample": 3,
+        "fields": [
+          "userSigned",
+          "statusChanged",
+          "signLineAdded",
+          "bodyUnchanged"
+        ],
+        "objective": {
+          "kind": "manual",
+          "target": "reviewer-audit"
+        }
+      },
+      "landing": {
+        "kind": "section",
+        "target": "designing-testcase-first / 入口检查"
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 ---
 name: designing-testcase-first
-description: Use when 需要把一个已定稿 PRD 落成「testcase → spec → plan」的前置设计，或用户说「按测试左移做设计」「先写 testcase 再写 spec」「走三档设计流程」时。Do not use for 只写 PRD（走 writing-prd）、只写 spec / plan（superpowers 的 brainstorming / writing-plans）、评审（走 light-review-panel）、代码实现。任何要进 plan 的 spec（含存量修订）都走本流程；文件头标「探索稿」的 spike 免绑定、不进 plan。
+description: Use when 需要把一个已定稿 PRD 落成「testcase → spec → plan」的前置设计，或用户说「按测试左移做设计」「先写 testcase 再写 spec」「走三档设计流程」时。PRD 必选、research 可选；两者未定稿时先问用户是否签字定稿，拒签则停。Do not use for 只写 PRD（走 writing-prd）、只写 spec / plan（superpowers 的 brainstorming / writing-plans）、评审（走 light-review-panel）、代码实现。任何要进 plan 的 spec（含存量修订）都走本流程；文件头标「探索稿」的 spike 免绑定、不进 plan。
 ---
 
 # designing-testcase-first：先写 testcase 的三档前置设计
@@ -11,7 +11,7 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 
 ## 它做什么
 
-把一个**已定稿 PRD** 落成「testcase → spec → plan」的前置设计：先按风险定档，再按档位产出、送审、放行。任何要进 plan 的 spec（含存量修订）都走本流程；文件头标「探索稿」的 spike 免绑定、不进 plan。本文件只留指针，判据与步骤都在下列文件里：
+把一个**已定稿 PRD**（research 可选）落成「testcase → spec → plan」的前置设计：先按风险定档，再按档位产出、送审、放行。任何要进 plan 的 spec（含存量修订）都走本流程；文件头标「探索稿」的 spike 免绑定、不进 plan。入口先判 PRD / research 的类型与定稿状态，见下节。本文件只留指针，判据与步骤都在下列文件里：
 
 - 三档定义、定级规则、N 值与每档放行判据 → `references/tiers.md`
 - 每份产物（testcase / spec / plan）的必备项与合格判据 → `references/tiers.md`
@@ -21,6 +21,16 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 - 绑定检查 11 条 → `references/binding-check.md`
 - spec 骨架的 S 条款表 → `assets/spec-template.md` §2.1
 
+## 入口检查（PRD / research）
+
+拿到输入先做三件事，缺一件不动手：
+
+1. **判类型**：先看路径（`docs/prd/<时间戳>-<短名>/index.md` 为 PRD，`docs/research/<时间戳>-<短名>/index.md` 为 research），再看头部状态词，最后看结构（PRD 有 §0 结论摘要，research 有 §1 结论）。三者冲突以路径为准。
+2. **PRD 必选**：没给 PRD，停。状态不是「已定稿」，问用户「PRD 未定稿，是否签字定稿？」；用户同意则代签后继续，不同意则停。
+3. **research 可选**：没给，只用 PRD 继续。给了但状态不是「已定稿」，问同样的签字问题；用户同意则代签后继续，不同意则停，并说明「你要求参照 research，但它未定稿，无法继续」。
+
+**代签只改两处**：把状态改为「已定稿」；在头部加一行 `> **定稿**：<YYYY-MM-DD>（用户确认，designing-testcase-first 代签）`。不改正文与结论。
+
 ## 协作面
 
 | 对象 | 关系 |
@@ -29,12 +39,15 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 | `brainstorming` / `writing-plans` | 全量档出 spec / plan 时调用；本技能在 spec 上追加技术方案与承接表 |
 | `light-review-panel` | spec 与 testcase 作为一件交付物送审；本技能不替代评审 |
 | `writing-prd` | 上游：PRD 定稿后才进本技能 |
+| `writing-research` | 上游（可选）：research 定稿后可作补充输入 |
 
 ## 边界
 
 | 场景 | 归谁 |
 |---|---|
 | 起草 / 定稿 PRD | `writing-prd` |
+| 起草 research | `writing-research` |
+| 判定 PRD / research 类型与代签定稿 | 本技能（只改状态与定稿行，不改正文） |
 | 定档、testcase 先行、spec 承接、按档放行 | 本技能 |
 | 只写 spec / 只写 plan（无 testcase 前置） | `brainstorming` / `writing-plans` |
 | 评审 | `light-review-panel` |
@@ -42,6 +55,7 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 
 ## 验证
 
+- 入口：PRD 为已定稿；给了 research 也必须是已定稿；代签行在位（`> **定稿**：...`）。
 - 档位与 N 同时写在 testcase 与 spec 头部，两处一致（全量 3 / 标准 2 / 轻量 1）；
 - **门 1 覆盖闭合**（逐条对表）：判据见 `references/tiers.md` 门 1 段，核对记录写进送审说明；
 - 每档产物齐，放行判据在 `references/tiers.md` 里逐条有核对行；

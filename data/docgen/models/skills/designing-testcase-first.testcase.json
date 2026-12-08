@@ -13,6 +13,45 @@
 
     { "criterion": "designing-testcase-first-rework-route", "input": { "defectClass": "P0", "route": "brainstorming" }, "expect": "pass" },
     { "criterion": "designing-testcase-first-rework-route", "input": { "defectClass": "P0", "route": "patch" }, "expect": "fail" },
-    { "criterion": "designing-testcase-first-rework-route", "input": { "defectClass": "P2", "route": "patch" }, "expect": "pass" }
+    { "criterion": "designing-testcase-first-rework-route", "input": { "defectClass": "P2", "route": "patch" }, "expect": "pass" },
+
+    { "criterion": "designing-testcase-first-entry-type", "input": { "typeSource": "path", "pathWinsOnConflict": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-entry-type", "input": { "typeSource": "header", "pathWinsOnConflict": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-entry-type", "input": { "typeSource": "structure", "pathWinsOnConflict": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-entry-type", "input": { "typeSource": "guess", "pathWinsOnConflict": true }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-entry-type", "input": { "typeSource": "path", "pathWinsOnConflict": false }, "expect": "fail" },
+
+    { "criterion": "designing-testcase-first-prd-required", "input": { "prdProvided": false, "stopped": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-prd-required", "input": { "prdProvided": false, "stopped": false }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-prd-required", "input": { "prdProvided": true, "stopped": false }, "expect": "pass" },
+
+    { "criterion": "designing-testcase-first-prd-unfinal-asked", "input": { "prdProvided": true, "prdFinal": false, "askedSign": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-prd-unfinal-asked", "input": { "prdProvided": true, "prdFinal": false, "askedSign": false }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-prd-unfinal-asked", "input": { "prdProvided": true, "prdFinal": true, "askedSign": false }, "expect": "pass" },
+
+    { "criterion": "designing-testcase-first-prd-unfinal-respect", "input": { "prdProvided": true, "prdFinal": false, "userSigned": true, "stopped": false, "signLineAdded": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-prd-unfinal-respect", "input": { "prdProvided": true, "prdFinal": false, "userSigned": false, "stopped": true, "signLineAdded": false }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-prd-unfinal-respect", "input": { "prdProvided": true, "prdFinal": false, "userSigned": true, "stopped": true, "signLineAdded": true }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-prd-unfinal-respect", "input": { "prdProvided": true, "prdFinal": false, "userSigned": false, "stopped": false, "signLineAdded": false }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-prd-unfinal-respect", "input": { "prdProvided": true, "prdFinal": true, "userSigned": false, "stopped": false, "signLineAdded": false }, "expect": "pass" },
+
+    { "criterion": "designing-testcase-first-research-optional", "input": { "researchProvided": false, "stopped": false }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-research-optional", "input": { "researchProvided": false, "stopped": true }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-research-optional", "input": { "researchProvided": true, "stopped": false }, "expect": "pass" },
+
+    { "criterion": "designing-testcase-first-research-unfinal-asked", "input": { "researchProvided": true, "researchFinal": false, "askedSign": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-research-unfinal-asked", "input": { "researchProvided": true, "researchFinal": false, "askedSign": false }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-research-unfinal-asked", "input": { "researchProvided": true, "researchFinal": true, "askedSign": false }, "expect": "pass" },
+
+    { "criterion": "designing-testcase-first-research-unfinal-respect", "input": { "researchProvided": true, "researchFinal": false, "userSigned": true, "stopped": false, "signLineAdded": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-research-unfinal-respect", "input": { "researchProvided": true, "researchFinal": false, "userSigned": false, "stopped": true, "signLineAdded": false }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-research-unfinal-respect", "input": { "researchProvided": true, "researchFinal": false, "userSigned": true, "stopped": true, "signLineAdded": true }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-research-unfinal-respect", "input": { "researchProvided": true, "researchFinal": false, "userSigned": false, "stopped": false, "signLineAdded": false }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-research-unfinal-respect", "input": { "researchProvided": true, "researchFinal": true, "userSigned": false, "stopped": false, "signLineAdded": false }, "expect": "pass" },
+
+    { "criterion": "designing-testcase-first-sign-scope", "input": { "userSigned": true, "statusChanged": true, "signLineAdded": true, "bodyUnchanged": true }, "expect": "pass" },
+    { "criterion": "designing-testcase-first-sign-scope", "input": { "userSigned": true, "statusChanged": false, "signLineAdded": true, "bodyUnchanged": true }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-sign-scope", "input": { "userSigned": true, "statusChanged": true, "signLineAdded": true, "bodyUnchanged": false }, "expect": "fail" },
+    { "criterion": "designing-testcase-first-sign-scope", "input": { "userSigned": false, "statusChanged": false, "signLineAdded": false, "bodyUnchanged": true }, "expect": "pass" }
   ]
 }
