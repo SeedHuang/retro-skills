@@ -27,7 +27,7 @@ description: Use when 要审 check 使用点（命令存在、档位合理、节
 命令档按 `package.json` 的 `scripts` 反查，四档：
 L1 域门 `npm run check:<域>`（只跑该域 checker，秒级）；L2 `npm run check:quick`（跳非测试段，十几秒）；L3 `npm run check:impact`（影响面，数十秒）；L4 `npm run check`（全量，分钟级）。
 
-路径映射档以 `scripts/common/tools/check-impact.mjs` 的分类为唯一源，本技能不复制该表：`skills/**`、`skilldependencies/**`、`docs/prd/**`、`docs/guide/**`、`README.md` → L3；`src/**`、`scripts/**` → L2 或 L3；`data/**`、`output/**`、`package.json`、`tsconfig*`、`scripts/check-all.mjs` → L4；`docs/research/**`、`docs/handoffs/**`、`.session/**` → 不跑；无法归类 → L4。
+路径映射档以 `npm run check:impact -- --files <paths> --plan` 的档位输出为准（`--plan` 只预览、不执行检查）；源是该脚本的 `classify()`，本技能不列分类表，避免第二份真相。
 
 ## 判据 C1–C9
 
