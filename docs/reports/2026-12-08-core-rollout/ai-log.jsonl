@@ -1,2 +1,15 @@
 {"kind":"冷读","at":"2026-12-09T00:38:45+08:00","agent":"冷读答题实例","instance":"answer-20261209003127","role":"answer","score":"7/8","note":"八问逐题作答；第 8 问卡面无词表 id 字段"}
 {"kind":"冷读","at":"2026-12-09T00:38:45+08:00","agent":"冷读判卷实例","instance":"judge-5e8835acf53c","role":"judge","score":"7/8","note":"逐题判分，与答题实例不同；第 8 问判 0（卡上无此字段）"}
+{"kind":"归位","at":"2026-12-08T21:43:06+08:00","agent":"施工 AI（B2 / Task 4）","tokens":0,"minutes":36,"note":"六组字段的归属判定（内容 / 结构 / 显示）；B2 段 58bcd31e→eedac346 实测 36 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"拆原子与修饰","at":"2026-12-08T21:59:36+08:00","agent":"施工 AI（B3 / Task 5）","tokens":0,"minutes":17,"note":"债 4 整句入词表、句序保持（迁出不改产物）；B3 段 eedac346→11cf2684 实测 17 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"词裁决","at":"2026-12-08T19:51:59+08:00","agent":"施工 AI（B0 / Task 1）","tokens":0,"minutes":11,"note":"11 + 3 + 1 个新词的 id 与中文标签裁决，终值 vocab-approvals.jsonl 15 行；B0 段 ff113e4a→083aa545 实测 11 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"契约与取舍","at":"2026-12-08T19:51:59+08:00","agent":"施工 AI（B0 / Task 1）","tokens":0,"minutes":11,"note":"9 张契约卡的六栏内容与 owner/required 声明；与词裁决同批（同属 B0 段，跨度照记 11 分钟）；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"全量检查","at":"2026-12-08T21:06:53+08:00","agent":"施工 AI（B1 / Task 3）","tokens":0,"minutes":47,"note":"六器并入 scripts/common/checks 后首次全量 npm run check；B1 段 793bb8d9→58bcd31e 实测 47 分钟；此后每批出口各跑 1 次（共 12 份 task report 有记录，见 metrics.md 注 5）；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"回修","at":"2026-12-08T19:51:59+08:00","agent":"施工 AI（Task 1）","tokens":0,"minutes":5,"note":"fix round 1/5：capability 判据改为「出现即 ≥1 项」；09ddf36b→083aa545 实测 5 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"回修","at":"2026-12-08T20:54:34+08:00","agent":"施工 AI（Task 3）","tokens":0,"minutes":11,"note":"fix round 1/5：scan_scope 单数目录假锚 + FORM_MARKS 对齐 PRD；9e45866c→e480caf0 实测 11 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"回修","at":"2026-12-08T21:06:53+08:00","agent":"施工 AI（Task 3）","tokens":0,"minutes":12,"note":"fix round 2/5：宽判据收紧到形态槽（正则量词 / 散文「或」/ 路径模板不计）；e480caf0→58bcd31e 实测 12 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"回修","at":"2026-12-08T21:43:06+08:00","agent":"施工 AI（Task 4）","tokens":0,"minutes":13,"note":"fix round 1/5：manner.qualifier 登记与校验 + _shared.json 格式恢复；185b3835→eedac346 实测 13 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"回修","at":"2026-12-08T22:22:09+08:00","agent":"施工 AI（Task 6）","tokens":0,"minutes":9,"note":"fix round 1/5：negative.md 基数与 gate-record B3 行数字更正；110cd4ef→b22f3ade 实测 9 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"回修","at":"2026-12-09T00:26:49+08:00","agent":"施工 AI（Task 10）","tokens":0,"minutes":7,"note":"fix round 1/5：conclusions.md 例外子句 + 断链计数改增量式；41585587→3b83a3a1 实测 7 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"回修","at":"2026-12-09T07:41:26+08:00","agent":"施工 AI（Task 11）","tokens":0,"minutes":420,"note":"fix round 1/5：attribution 基线按载体与扫描根限定；67dff556→3cb86cc9 实测 420 分钟；token 未采集（本 agent 无 token 计量接口）"}
+{"kind":"回修","at":"2026-12-09T07:47:21+08:00","agent":"施工 AI（Task 11）","tokens":0,"minutes":6,"note":"fix round 2/5：baselineOf 改 realpathSync + win32 小写比较；3cb86cc9→27fb47ed 实测 6 分钟；token 未采集（本 agent 无 token 计量接口）"}
