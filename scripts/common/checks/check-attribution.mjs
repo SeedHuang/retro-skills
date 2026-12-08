@@ -18,6 +18,15 @@ const PATH_LIKE = /[\/\\]/
 const FORM_ENUMS = new Set(['space', 'none'])
 const DISPLAY_FIELDS = ['seatPrefix', 'category', 'landingLabel']
 
+// 残余基线（裁定 D / T11）：`FORM_IMPL_IN_DATA` 在真件上仍存 14 处，构成固定且不属「改数据能修」：
+//   10 处 `duty.action.objects[0]` 单串内嵌 `、`（如 `spec、plan、技术方案`；算子 `operators.ts` 用
+//        `a.objects.join('与')` 出句，连接符本该由代码给，但现值是单串、拆开须先改算子消费面）；
+//   4 处 `seat.description.children[*].args.joiner` / `lastJoiner` 传字形 `、` / `或`（算子
+//        `operators.ts` 把这俩当 string 必填，改成语义枚举属改引擎）。
+// 两类的归零都要改算子入参形态，不在 B2/B3/B4 范围；故基线只判「不增长」：真件 14 不红，新增一处（15）必红。
+// 基线值来源 = 探针 `node tmp/probe-form-impl.mjs` 的 `--- non-enum hits 14`（逐条见该探针输出）。
+export const FORM_IMPL_BASELINE = 14
+
 /** 单个字符串值是否形态实现；`key` 是该值所在键名（数组元素沿用父键） */
 export function isFormImpl(v, key) {
   // `pattern` 是正则源：字符类里的 `；` 属正则语法，且该值从不参与渲染
@@ -33,24 +42,29 @@ export function scan(root, carrier) {
   for (const seat of seatsOf(root, carrier)) {
     const m = modelOf(root, carrier, seat)
     const declared = new Set(Array.isArray(m.display) ? m.display : [])
-    const walk = (v, path, key) => {
+    // `inLayoutProps`：当前值是否落在「布局节点的 props 子树」里——那里的枚举（`section.props.gap`
+    // 的 `blank`/`none`，见 `src/docgen/models/shared/layouts.ts:30`）是布局登记项、不是内容数据
+    // 内的形态实现，故 `FORM_ENUMS` 一档在此子树内不判（`、`/`或`/`{…}` 三档照旧，避免放过散文）
+    const walk = (v, path, key, inLayoutProps) => {
       // 字符串值一律过形态判据——数组元素（如 `objects: ["spec、或 plan"]`）同样是「值」，
       // 只在对象键上判会漏掉形态实现（B1 夹具 `form` 就是这一形）；判据要知道自己在哪个槽里
       if (typeof v === 'string') {
-        if (FORM_ENUMS.has(v) || isFormImpl(v, key)) codes.FORM_IMPL_IN_DATA += 1
+        if ((!inLayoutProps && FORM_ENUMS.has(v)) || isFormImpl(v, key)) codes.FORM_IMPL_IN_DATA += 1
         return
       }
-      if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}[${i}]`, key)); return }
+      if (Array.isArray(v)) { v.forEach((x, i) => walk(x, `${path}[${i}]`, key, inLayoutProps)); return }
       if (!v || typeof v !== 'object') return
+      // 含 `layout` 键的对象是布局节点；只有它自己的 `props` 子树享豁免（其兄弟 `children` 不享）
+      const isLayoutNode = typeof v.layout === 'string'
       for (const [k, x] of Object.entries(v)) {
         const p = path ? `${path}.${k}` : k
         if (STRUCT_KEYS.has(k) && p.startsWith('duty')) codes.STRUCT_FIELD_IN_DATA += 1
         if (DISPLAY_FIELDS.includes(k) && typeof x === 'string' && !declared.has(k)) codes.DISPLAY_UNMARKED += 1
         if (k === 'scope' && p.startsWith('duty.action') && typeof x === 'string' && x.length > 0) codes.CONTENT_NOT_ID += 1
-        walk(x, p, k)
+        walk(x, p, k, inLayoutProps || (isLayoutNode && k === 'props'))
       }
     }
-    walk(m, '', '')
+    walk(m, '', '', false)
   }
   return codes
 }
@@ -59,13 +73,19 @@ if (isMainModule(import.meta.url)) {
   try {
     const a = parseArgs(process.argv.slice(2), { carrier: true })
     const seats = seatsOf(a.root, a.carrier)
+    const codes = scan(a.root, a.carrier)
     finish({
-      codes: scan(a.root, a.carrier),
-      required: ['STRUCT_FIELD_IN_DATA', 'FORM_IMPL_IN_DATA', 'CONTENT_NOT_ID', 'DISPLAY_UNMARKED'],
+      codes,
+      // `FORM_IMPL_IN_DATA` 有登记残余基线，其判红口径在本器内另算（见下方），不交给 finish 的「>0 即红」
+      required: ['STRUCT_FIELD_IN_DATA', 'CONTENT_NOT_ID', 'DISPLAY_UNMARKED'],
+      // 残余不隐身：实际值单列一行，位置在四码行之后、scan_scope 之前
+      extra: [`FORM_IMPL_RESIDUAL : ${codes.FORM_IMPL_IN_DATA}`],
       report: a.report,
       seatCount: seats.length,
       scope: `${jsonsRel(a.carrier)}/**`,
     })
+    // delta 判：只有「超出登记基线的新增形态实现」才红（真件 14 不红，15 必红）
+    if (!a.report && codes.FORM_IMPL_IN_DATA - FORM_IMPL_BASELINE > 0) process.exitCode = 1
   } catch (e) {
     fail(e)
   }

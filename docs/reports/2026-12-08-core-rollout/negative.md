@@ -22,7 +22,7 @@
 |---|---|---|---|---|
 | `CONTENT_NOT_ID` | agent | 13 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
 | `DISPLAY_UNMARKED` | agent | 200 | 待 B2 回填 | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
-| `FORM_IMPL_IN_DATA` | agent | 78 | 75（B3b 后实测） | `node scripts/common/checks/check-attribution.mjs --carrier agent --report` |
+| `FORM_IMPL_IN_DATA` | agent | 78 | **14（T11 后实测，残余基线）** | `node scripts/common/checks/check-attribution.mjs --carrier agent` |
 | `FORM_IMPL_IN_DATA` | rule | 6 | 0（B4 后实测） | `node scripts/common/checks/check-attribution.mjs --carrier rule --report` |
 | `SKILL_REF_BROKEN` | — | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
 | `SKILL_REF_WARN` | — | 2 | 待 B5 回填 | `node scripts/common/checks/check-skill-refs.mjs --report` |
@@ -30,10 +30,18 @@
 > `FORM_IMPL_IN_DATA` 的计数口径（Fix round 2 定稿）：**逐次计数**（每个命中的字符串值算 1，与席数无关，一个席可命中多次）。判据三档，口径来源 PRD `docs/prd/20261208171501-core-rollout/index.md:163`：
 > ① `；`：任何字符串都算（分号连接的分句就是形态实现）。
 > ② `、` / `或`：只在**形态槽**里算，槽白名单 = `joiner` `lastJoiner` `objects` `emit` `subjects` `spec` `scope` `verb` `manifest` `paths` `targets`（键名精确匹配、大小写敏感；数组元素沿用父键名）。散文/说明类槽（`gloss` `rejects` `parts` `note` `text`、`when.label`）一律不算。
-> ③ `{…}`：只有「花括号内是标识符」且「能被迁移成数据枚举」的才算；正则量词（`{2}`）与路径模板里的运行期替换（`{session}` / `{task}`）不算。布局枚举 `space` / `none` 照旧按整值等于判。
-> 当前读数的构成（B4 后）：**agent 75** = `none` 61（`sections.*.props.gap`）+ `、` 13 + `或` 1（B3b 删掉的 3 个 `"space"` 来自 `dispatchReview.doGap` 枚举值，不是 `joiner`，故 B2 前基数 78 降为 75）；**rule 0** —— B4 把 5 处散文 gloss 改成 `clauses` 形态（连接符 `；` 搬进 `renderGloss`），第 6 处（正则里的 `；`）按正则源豁免（见下方「口径变更留痕」）。
+> ③ `{…}`：只有「花括号内是标识符」且「能被迁移成数据枚举」的才算；正则量词（`{2}`）与路径模板里的运行期替换（`{session}` / `{task}`）不算。布局枚举 `space` / `none` 按整值等于判——但**布局节点的 `props` 子树内不判**（T11 / 裁定 D，理由见下）。
+> 当前读数的构成（T11 / 裁定 D 后，agent 命令 `node scripts/common/checks/check-attribution.mjs --carrier agent` 首行组）：
+> `STRUCT_FIELD_IN_DATA : 0` / `FORM_IMPL_IN_DATA : 14` / `CONTENT_NOT_ID : 0` / `DISPLAY_UNMARKED : 0` / `FORM_IMPL_RESIDUAL : 14` / exit 0。
+> **旧读数 75 = `none` 61 + `、` 13 + `或` 1 已作废**，作废理由分两半：
+> ① **`none` 61 是检查器误报**：这 61 处全在 `sections.<段名>.props.gap`，而 `gap` 是布局注册表 `src/docgen/models/shared/layouts.ts:30` 里 `section` 布局已登记的枚举属性（`enum: ['blank','none']`，缺省 `blank`，故 `gap: "none"` 删掉会改产物）。它属「布局节点怎么摆」的节点属性，不是内容数据里自写的布局枚举字面量；PRD:163 那档判据针对的是后者（`dispatchReview.doGap` 那类）。检查器已按裁定 D 把「布局节点的 `props` 子树」从 `FORM_ENUMS` 一档排除（`、` / `或` / `{…}` 三档在 props 内照旧判），61 → 0。
+> ② **剩余 14 处 = `、` 10 + `joiner`/`lastJoiner` 4**（探针 `node tmp/probe-form-impl.mjs` 输出 `--- non-enum hits 14` 逐条列出）：10 处是 `duty.action.objects[0]` 单串内嵌 `、`（如 `spec、plan、技术方案`），算子 `src/docgen/models/shared/operators.ts:1088` 用 `a.objects.join('与')` 出句，连接符本该由代码给、数据只给语义枚举；4 处是 `seat.description.children[0].args.joiner` / `lastJoiner` 传字形 `、` / `或`，算子 `operators.ts:1387/1427/1444/1464` 把 `joiner` 当 string 必填。两类归零都要改算子入参形态（`joiner` string → 语义枚举、`capabilityAction` 消费 `duty.action.join`），属改引擎，不在 B2/B3/B4 范围。
+> **基线语义**：`check-attribution.mjs` 的 `FORM_IMPL_BASELINE = 14` 是登记残余，判红口径从「>0 即红」改为「`FORM_IMPL_IN_DATA - FORM_IMPL_BASELINE > 0` 即红」；残余数字**不许隐身**——实际值单列 `FORM_IMPL_RESIDUAL : <实测>` 一行（在四码行之后、`scan_scope` 之前）。
+> **「新增一处即红」实测**（整目录副本 `tmp/tc-core-rollout/t11`，跑完即删）：对照未注入 → `FORM_IMPL_IN_DATA : 14` / `FORM_IMPL_RESIDUAL : 14` / exit 0；在 `reviewer-qa/index.json` 的 `duty.action.emit` 注入 `["判定；结论"]` → `FORM_IMPL_IN_DATA : 15` / `FORM_IMPL_RESIDUAL : 15` / exit 1。该判别力由 `scripts/common/checks/check-attribution.test.mjs` 的 `TC-021c` 常驻钉住。
+> rule 侧 0（B4 后不变）：B4 把 5 处散文 gloss 改成 `clauses` 形态（连接符 `；` 搬进 `renderGloss`），第 6 处（正则里的 `；`）按正则源豁免（见下方「口径变更留痕」）。
 > 口径变更留痕：更早两版读数作废——`FORM_IMPL_IN_DATA : 65`（旧判据 `、或`/`；`/`不用于：`/`{items}`，基数 64 + 夹具副本 1）与 `: 87`（Fix round 1 的单字级宽判据，把散文 `或` 与路径 `{session}` 也算进来）。
 > 口径变更留痕（B4）：`；` 一档加**正则源豁免**——值所在键为 `pattern`（正则源）时 `；` 不计 `FORM_IMPL_IN_DATA`。理由与 ③ 档对量词 `{2}` 的豁免同源：字符类里的 `；` 是正则语法、不是分号连接的分句；且该值从不参与渲染（`rg "\[" output/rules/evidence-before-conclusion.md` 零命中）。只放 `pattern` 一个键，`、`/`或` 档与其它键一律不动。判别力由 `scripts/common/checks/check-attribution.test.mjs` 的「`；` 的正则源豁免只对 `pattern` 生效」一条钉住（`pattern` → 0、`joiner` → 1）。
+> 口径变更留痕（T11）：`FORM_ENUMS` 一档加**布局节点 `props` 子树豁免**——`walk` 记住「当前值是否在某个含 `layout` 键的对象的 `props` 子树里」，在则不做整值枚举判定（`、`/`或`/`{…}`/`；` 四档照旧）。只放宽位置、不放宽字面：同一字面 `none` 搬到 `duty.action.objects` 仍计 1。判别力由 `scripts/common/checks/check-attribution.test.mjs` 的「T11 布局节点 props 子树内的布局枚举不计」一条钉住（`props.gap` 取 `none`/`space` → 0、`objects: ['none']` → 1、`props.title` 内 `；` → 1）。
 
 ### `FORM_IMPL_IN_DATA` 排除清单（Fix round 2，共 14 处，逐条给出路径与理由）
 
