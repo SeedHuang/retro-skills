@@ -4,24 +4,31 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | 设计稿（现行口径；§8 待裁） |
+| 状态 | 设计稿（已由 `20261207222832` PRD 接管执行口径；§8 已裁；2026-12-08 后 `dev-workflow` 归档，部分事实过期，见下方补记） |
 | 创建 | 2026-12-07 21:46:10 |
 | 来源 | 2026-12-07 本 session 用户裁定 5 条 + 实测取数（附录 A） |
 | 适用范围 | 仓库 `d:\Seed\retro-skills`、`master`、2026-12-07；活载体 = `skills/**`、`docs/guide/**`、`docs/prd/**`、`README.md`、`skilldependencies/**`、`src/docgen/models/**`；准活载体 = `docs/superpowers/**`（只审本次 diff 新增/改动的行） |
 | 回答目标 | ①check 的档位与节点怎么定；②管制点放在哪；③审查载体 `reviewing-check-usage` 的输入 / 判据 / 输出 / 闭环怎么定 |
 | 数字取数命令 | `rg -n 'npm run check' skills docs/guide README.md` → `lines=31`（出现 32 次：`skills/dev-workflow/SKILL.md` 一行两次）；按文件去重 → `files=18`；其中 README 2 行为陈述句（`随 `npm run check` 执行`），按使用点定义不计 → 候选使用点 29 行；`rg -n 'check:quick' skills docs/guide README.md` → 0 行；`rg -n 'check:impact' skills docs/guide README.md` → 0 行 |
-| 查无记录 | 活载体无 `check:quick` / `check:impact`（上面两条 0 行）；`dev-workflow` 无反递归禁令（`rg -n '自递归\|spawn `npm run check`' skills/dev-workflow` → 0 行）；仓内无使用点登记表（`rg -n 'check-usages\|check-registry\|check-catalog' . --glob '!node_modules'` → 1 行，为历史审计稿自述「查无记录」，无实体表） |
+| 快照说明 | 31/18 为 2026-12-07 快照；`dev-workflow` 归档后需重跑（2026-12-08 补记） |
+| 查无记录 | 活载体无 `check:quick` / `check:impact`（上面两条 0 行）；`dev-workflow` 已归档（该项不适用）；仓内无使用点登记表（`rg -n 'check-usages\|check-registry\|check-catalog' . --glob '!node_modules'` → 1 行，为历史审计稿自述「查无记录」，无实体表） |
 | 不适用 | 不含 CI；不含 `4ad236d0` 之前的历史批次；不改历史审计稿正文 |
+
+> **2026-12-08 现状补记**：
+> - `dev-workflow` 已归档到 `D:\Seed\bak_markdown\skills\dev-workflow`；本稿中所有以 `dev-workflow` 为执行方的挂点与任务（T-01 / T-02 / T-05 / T-14 / T-15）失效，不再按原计划执行。
+> - 执行口径以 [20261207222832-npm-check-tier-governance PRD](../../prd/20261207222832-npm-check-tier-governance/index.md) 为准；本稿保留为设计推导与证据，不再作为执行依据。
+> - `reviewing-check-usage` 已落地（`skills/reviewing-check-usage/SKILL.md`）；`designing-testcase-first` 的 spec 模板已有 check 使用点表（`skills/designing-testcase-first/assets/spec-template.md:53`）；`docs/reports/check-keys.jsonl` 已存在；`data/check-usages.json` / `check-skill-check-usages.mjs` 仍未落地。
+> - 下面的「31 行 / 18 文件」是 2026-12-07 快照；`dev-workflow` 归档后需重跑，不要再把 31/18 当现值。
 
 ## 1 结论
 
 1. **定档定在 spec**：PRD 只写「要验证什么」；spec 的 check 使用点表写「命令 / 节点 / 出处」，应有档按 §2 定义机推（只读展示）；skill 只写命令、节点、出处与证据形态，不写 L 值；审查算键核一致性。
-2. **触发挂在开发链**：PRD 定稿前 / spec 送审前 / skill 交付前 / 交付与提交四个挂点，分别由 `writing-prd`、`designing-testcase-first`、`carrier-conventions`、`dev-workflow` 执行；不挂 `TRAE-code-review`（外部技能，本仓改不了）。
+2. **触发挂在开发链**：PRD 定稿前 / spec 送审前 / skill 交付前 / 交付与提交四个挂点，分别由 `writing-prd`、`designing-testcase-first`、`carrier-conventions` 执行；交付/提交挂点待新流程指定（`dev-workflow` 已归档）；不挂 `TRAE-code-review`（外部技能，本仓改不了）。
 3. **四档保留，不作分组**：L1 对象门 / L2 跳过非测试段 / L3 影响面 / L4 全量；不建 G1–G6、不加 `--only`（分组收益在噪声内，与域门形成双选择器）。
 4. **审查载体 = `reviewing-check-usage`**：四类输入、9 条判据（C1–C9）、P0/P1/P2 三级、问题卡 6 列、每条问题给可替换的修改行。
 5. **三条已裁口径**：`--worktree` 默认关；`docs/superpowers/**` 是准活载体（只审本次 diff）；单文件输入按所属技能或目录的路径集定档。
-6. **存量不回填**：现有 31 行（候选使用点 29 处）只审被本次改动碰到的那几处，其余不追溯。
-7. **未落地**：审查技能本体、spec 模板的 check 使用点表、四个触发挂点、§9 台账。
+6. **存量不回填**：2026-12-07 快照 31 行（候选使用点 29 处；`dev-workflow` 归档后需重跑）只审被本次改动碰到的那几处，其余不追溯。
+7. **落地状态（2026-12-08）**：`reviewing-check-usage` 已落地；`designing-testcase-first` 已有 spec 使用点表；`docs/reports/check-keys.jsonl` 已存在；四个触发挂点仍未全部落文（`dev-workflow` 已归档，交付挂点待新流程指定）；`data/check-usages.json` / `check-skill-check-usages.mjs` 仍未落地。
 
 ## 2 术语与四档
 
@@ -74,10 +81,10 @@
 
 | 指标 | 数字 | 取数命令 |
 |---|---|---|
-| 活载体命中行 | 31 行（出现 32 次，`dev-workflow/SKILL.md` 一行两次）/ 18 个文件；其中 README 2 行为陈述句，候选使用点 29 行 | `rg -n 'npm run check' skills docs/guide README.md`；`rg -o 'npm run check' …` 计出现次数 |
+| 活载体命中行 | 2026-12-07 快照：31 行（出现 32 次，`dev-workflow/SKILL.md` 一行两次）/ 18 个文件；其中 README 2 行为陈述句，候选使用点 29 行；`dev-workflow` 归档后需重跑 | `rg -n 'npm run check' skills docs/guide README.md`；`rg -o 'npm run check' …` 计出现次数 |
 | 写 `check:quick` 的 | 0 | `rg -n 'check:quick' skills docs/guide README.md` |
 | 写 `check:impact` 的 | 0 | `rg -n 'check:impact' skills docs/guide README.md` |
-| `dev-workflow` 反递归禁令 | 0 | `rg -n '自递归\|spawn `npm run check`' skills/dev-workflow` |
+| `dev-workflow` 反递归禁令 | 不适用（技能已归档） | `Test-Path skills/dev-workflow` → `False`（2026-12-08） |
 
 结论：活载体仍全部停在 L4，分级没有落进任何技能。
 
@@ -103,7 +110,7 @@ PRD：只写「要验证什么」
 
 | 场景 | 归谁 |
 |---|---|
-| 什么时候跑 check、证据怎么留、台账怎么写 | `dev-workflow` |
+| 什么时候跑 check、证据怎么留、台账怎么写 | `reviewing-check-usage`（审查）/ `light-review-panel`（交付账本） |
 | 技能形态 ①–⑦、目录语义 | `skill-inspector` |
 | 这次改动本身对不对 | `TRAE-code-review` |
 | check 写在哪儿、写哪档、挂哪个节点 | `reviewing-check-usage` |
@@ -200,16 +207,16 @@ check-usage 审查：范围 <X>；使用点 N；审核 P0 a / P1 b / P2 c；核�
 | PRD 定稿前 | PRD 正文出现 check 命令 | `writing-prd` 自检 | 只跑 C1（PRD 不得写具体命令） | 0 条才定稿；无命令不触发 |
 | spec 定稿 / 送审前 | spec 的 check 使用点表新增或改动 | 主 agent 取点；`designing-testcase-first` 只要求表存在；verdict 由脚本或非作者出 | `reviewing-check-usage --path <spec>` | 审核 0 且核对不一致 0 |
 | skill 写完 / 改完 | 新增或改动使用点 | 主 agent 取点；核对与 verdict 由脚本或非作者出；`carrier-conventions` 只定写法 | `reviewing-check-usage --path <skill>` | 同上 |
-| 交付 / 提交 | 本次 diff 碰到使用点 | `dev-workflow` ③ 段 | `reviewing-check-usage --commit/--range` | 同上 |
+| 交付 / 提交 | 本次 diff 碰到使用点 | `light-review-panel` 账本节 | `reviewing-check-usage --commit/--range` | 同上 |
 
-**执行权与三权**：`designing-testcase-first` 是纯文档技能，不跑仓库命令，所以它只要求「spec 有这张表」；主 agent 只取点、交材料，不给自己定性；`carrier-conventions` 不核自己那条使用点，交给 `dev-workflow` 交付段。
+**执行权与三权**：`designing-testcase-first` 是纯文档技能，不跑仓库命令，所以它只要求「spec 有这张表」；主 agent 只取点、交材料，不给自己定性；`carrier-conventions` 不核自己那条使用点，交给 `light-review-panel` 账本节。
 
-**不与既有流程重复**：议会 #2 与 `spec-testcase-gate` 都不核 check 凭证；`dev-workflow` ③ 出口固定 L4，交付段只核 C2b/C6/C7。
+**不与既有流程重复**：议会 #2 与 `spec-testcase-gate` 都不核 check 凭证；原 `dev-workflow` ③ 出口（已归档）固定 L4，交付段只核 C2b/C6/C7。
 
 - 用户明确说不查 → 跳过并记 `跳过（用户否决）`。
 - 改完重跑同一条取点命令，期望 0 条。
 - 存量 31 行（候选使用点 29 处）不回填；被改动碰到的那几处按本稿审。
-- 同窗合并口径不另写：证据怎么算有效以 `dev-workflow` 的验证窗与复合指纹为准，本稿只判「审查时怎么算重复」。
+- 同窗合并口径不另写：证据怎么算有效以原 `dev-workflow` 的验证窗与复合指纹为准（技能已归档，口径待新流程确认），本稿只判「审查时怎么算重复」。
 
 ### 7.7 跨阶段不重复审（提案，待四方复核）
 
@@ -275,7 +282,7 @@ check-usage 审查：范围 <X>；使用点 N；审核 P0 a / P1 b / P2 c；核�
 | 既有流程 | 它看什么 | 本稿不重复什么 |
 |---|---|---|
 | 议会 #2 | 不核 check 凭证 | — |
-| `dev-workflow` ③ 出口 | 固定 L4 全量 | 交付段不重判 C2a |
+| `light-review-panel` 账本节（原 `dev-workflow` ③ 出口） | 固定 L4 全量 | 交付段不重判 C2a |
 | `spec-testcase-gate` | 不核 check 凭证 | — |
 
 **成本（假设，仓库无计时数据）**：
@@ -302,9 +309,11 @@ check-usage 审查：范围 <X>；使用点 N；审核 P0 a / P1 b / P2 c；核�
 
 ---
 
-## 8 未决
+## 8 未决（历史；已由 PRD 裁定）
 
-| # | 未决项 | 影响 | 待谁裁 |
+> 2026-12-08 补记：U-1…U-5 已由 [20261207222832 PRD](../../prd/20261207222832-npm-check-tier-governance/index.md) §7 裁定；本节保留为历史记录，不再待裁。
+
+| # | 未决项 | 影响 | 历史待裁 |
 |---|---|---|---|
 | U-1 | PRD 是否允许出现 check 命令 | 若允许，§6 的「PRD 不写具体命令」要放开，C1 的 PRD 分支降级为提示 | 用户 |
 | U-2 | 存量 31 行（候选使用点 29 处）是否回填 | 现定不回填；若回填，需逐条过 C1–C8 | 用户 |
@@ -312,33 +321,33 @@ check-usage 审查：范围 <X>；使用点 N；审核 P0 a / P1 b / P2 c；核�
 | U-4 | 本稿定稿后是否转 rule | 转则走 `rule-modeling`，本稿只留设计依据 | 用户 |
 | U-5 | 四个挂点写进各技能的哪一节 | 决定 C1 的上游能不能被机械核到；写错节等于没挂 | 用户 |
 
-## 9 未做项台账
+## 9 未做项台账（2026-12-08 更新）
 
 | # | 事项 | 状态 | 证据 |
 |---|---|---|---|
-| T-01 | R1 反递归禁令写进 `dev-workflow` | 未做 | `rg -n '自递归\|spawn `npm run check`' skills/dev-workflow` → 0 行 |
-| T-02 | 「新 checker 须登记」入口判据 | 未做 | `rg -n '新增 checker\|checker.*登记' skills/dev-workflow` → 0 行 |
+| T-01 | R1 反递归禁令写进 `dev-workflow` | 不适用（`dev-workflow` 已归档） | `Test-Path skills/dev-workflow` → `False`（2026-12-08） |
+| T-02 | 「新 checker 须登记」入口判据 | 取消（`dev-workflow` 已归档） | `Test-Path skills/dev-workflow` → `False`（2026-12-08） |
 | T-03 | `docs/guide/checks/README.md:19` 加「示例」限定 | 未做 | 该行原文仍为 `npm run check`（无「示例」） |
 | T-04 | `skills/carrier-conventions/SKILL.md:58` 改 L3 | 未做 | 该行原文 `3. \`npm run check\` → 末行 \`check 全部通过\`` |
-| T-05 | 轻档（台账记复合指纹 + 抽核）写进 `dev-workflow` ③ 段 | 未做 | `rg -n 'tree:\|status:\|exit:' skills/dev-workflow` → 0 行 |
+| T-05 | 轻档（台账记复合指纹 + 抽核）写进 `dev-workflow` ③ 段 | 取消（`dev-workflow` 已归档） | `Test-Path skills/dev-workflow` → `False`（2026-12-08） |
 | T-06 | 指纹机判 R11/R12 | 暂缓（回本周期长） | 本稿 §8 无对应未决，属主动不做 |
-| T-07 | `tree/status/exit` 三件套打印 | 未做 | 同 T-05，0 行 |
-| T-08 | spec 模板加「check 使用点表」：三列（命令 / 节点 / 出处）+ 应有档只读列；设计档位改称「设计档」 | 未做 | `rg -n '档位' skills/designing-testcase-first/assets/spec-template.md` → 1 行，原文 `> **档位**：<全量 / 标准 / 轻量>…`（设计档位，非 check 档位） |
+| T-07 | `tree/status/exit` 三件套打印 | 取消（`dev-workflow` 已归档） | `Test-Path skills/dev-workflow` → `False`（2026-12-08） |
+| T-08 | spec 模板加「check 使用点表」：三列（命令 / 节点 / 出处）+ 应有档只读列；设计档位改称「设计档」 | 已完成（2026-12-08）：三列表与「应有档」只读说明已在模板 | `skills/designing-testcase-first/assets/spec-template.md:53` 原文 `## 4.1 check 使用点表（命令 / 节点 / 出处）`；`:59` 原文 `> **应有档**（只读，机推）…` |
 | T-09 | review 前置判定脚本（`--base` 输出 Lx / 不需要 / 跳过） | 未做 | `rg -n 'review-precheck' scripts skills` → 0 行 |
-| T-10 | `reviewing-check-usage` 落地 | 未做（§7 = 设计） | 设计阶段，不落盘 |
+| T-10 | `reviewing-check-usage` 落地 | 已完成（2026-12-08） | `Test-Path skills/reviewing-check-usage/SKILL.md` → `True` |
 | T-11 | `normalize` 定义与键算法脚本 | 未做 | 本稿 §7.7 只给公式；仓内无实现（`rg -n 'normalize' docs/research/20261207214610-npm-check-tier-governance` → 仅公式行） |
 | T-12 | 凭证复算校验（五元组重算 sha1 = key） | 未做 | 同上，仓内无校验脚本 |
 | T-13 | 覆盖缺口补测（新增 checker 的能力路 / revert 反证） | 未做 | 只影响通用性结论，不影响 §7 判据 |
-| T-14 | 四个触发挂点写进 `writing-prd` / `designing-testcase-first` / `carrier-conventions` / `dev-workflow` | 未做 | 见 §7.6 表 |
-| T-15 | 本稿定稿后转 rule | 未做 | 见 §8 U-4 |
+| T-14 | 四个触发挂点写进 `writing-prd` / `designing-testcase-first` / `carrier-conventions` / `dev-workflow` | 部分落地；交付挂点待新流程指定（`dev-workflow` 已归档） | 见 2026-12-08 现状补记 |
+| T-15 | 本稿定稿后转 rule | 已由 `20261207222832` PRD 接管（PRD 已定稿；是否转 rule 留待 PRD 遗留） | 见 §8 U-4 |
 
 ## 附录 A 证据账
 
 | 结论 | 取数命令与输出 / 原文 | 位置 |
 |---|---|---|
-| 活载体 31 行（出现 32 次）/ 18 文件，候选使用点 29 | `rg -n 'npm run check' skills docs/guide README.md` → `lines=31`、`files=18`；`rg -o` 计出现 32；README 2 行为陈述句 | 头部 |
+| 活载体 31 行（出现 32 次）/ 18 文件，候选使用点 29（2026-12-07 快照；`dev-workflow` 归档后需重跑） | `rg -n 'npm run check' skills docs/guide README.md` → `lines=31`、`files=18`；`rg -o` 计出现 32；README 2 行为陈述句 | 头部 |
 | 活载体无 L2/L3 | `rg -n 'check:quick' skills docs/guide README.md` → 0 行 | §5 |
-| `dev-workflow` 无反递归禁令 | `rg -n '自递归\|spawn `npm run check`' skills/dev-workflow` → 0 行 | T-01 |
+| `dev-workflow` 已归档 | 该项不适用（2026-12-08） | T-01 |
 | 带测试的 checker 走 L3 | `check-impact.mjs:171-172` 原文 `runFull(改动了 ${codeChanged.length} 个 src/scripts 文件，但没有任何测试依赖它们（疑似发现面缺口）)` | §3 |
 | 自递归禁令原文 | `check-observable.test.mjs:6` 原文 `不得 spawn npm run check / check-all.mjs` | C8 |
 | spec 模板无 check 档位列 | `rg -n '档位' skills/designing-testcase-first/assets/spec-template.md` → 1 行（设计档位 `全量 / 标准 / 轻量`） | T-08 |

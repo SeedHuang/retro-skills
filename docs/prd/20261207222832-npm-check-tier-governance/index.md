@@ -1,4 +1,4 @@
-# `npm run check` 档位与管制（PRD）
+﻿# `npm run check` 档位与管制（PRD）
 
 > **状态**：已定稿
 > **创建**：2026-12-07 22:28:32
@@ -6,6 +6,7 @@
 > **适用范围**：仓库 `d:\Seed\retro-skills`、`master`；活载体 `skills/**`、`docs/prd/**`、`docs/guide/**`、`README.md`、`skilldependencies/**`、`src/docgen/models/**`；准活载体 `docs/superpowers/**`（只审本次 diff）
 > **回答目标**：check 的档位怎么定、管制点放在哪、审查载体 `reviewing-check-usage` 怎么设计
 > **不适用**：不实现检查器（`check-all.mjs` / `check-impact.mjs`）；不含 CI；不含 `4ad236d0` 之前的历史批次；不改历史审计稿
+> **2026-12-08 补记**：`dev-workflow` 已归档到仓外；G-3 / Q-5 的第四挂点（交付 / 提交）改由 `skills/light-review-panel/SKILL.md` 的「账本」节承接。
 
 ---
 
@@ -23,11 +24,11 @@
 
 | 项 | 值 | 取数方式 |
 |---|---|---|
-| 活载体命中行 | 31 行 / 18 个文件，出现 32 次 | `rg -n 'npm run check' skills docs/guide README.md` → `lines=31`、`files=18`；`rg -o` 计出现 32 次 |
+| 活载体命中行 | 31 行 / 18 个文件，出现 32 次（2026-12-07 快照；`dev-workflow` 归档后需重跑） | `rg -n 'npm run check' skills docs/guide README.md` → `lines=31`、`files=18`；`rg -o` 计出现 32 次 |
 | 候选使用点 | 29 行（README 2 行为陈述句，不计） | 同上；`README.md:85` 原文 `随 \`npm run check\` 执行` |
 | 写 `check:quick` 的 | 0 | `rg -n 'check:quick' skills docs/guide README.md` → 0 行 |
 | 写 `check:impact` 的 | 0 | `rg -n 'check:impact' skills docs/guide README.md` → 0 行 |
-| `dev-workflow` 反递归禁令 | 0 | `rg -n '自递归\|spawn \`npm run check\`' skills/dev-workflow` → 0 行 |
+| `dev-workflow` 反递归禁令 | 不适用（技能已归档） | `Test-Path skills/dev-workflow` → `False`（2026-12-08） |
 
 ### 1.2 命令与档位
 
@@ -45,7 +46,7 @@
 | spec 模板 §4 | 散文占位，无表 | `spec-template.md:52-54` 原文 `<每条可观察：命令 + 退出码 + 关键输出，或人工判（谁看、看什么）>` |
 | spec 模板「档位」 | 是设计档位，不是 check 档位 | `spec-template.md:3` 原文 `> **档位**：<全量 / 标准 / 轻量>` |
 | `carrier-conventions` | 验证节仍写 L4 | `skills/carrier-conventions/SKILL.md:58` 原文 `3. \`npm run check\` → 末行 \`check 全部通过\`` |
-| `dev-workflow` ③ 段 | 出口要求全仓检查绿 | `stage-3-implementation.md:11` 原文 `全仓检查绿：\`npm run check\` exit 0` |
+| `light-review-panel` 账本节 | 出口记录改由账本承接（原 `dev-workflow` ③ 段已随技能归档） | `skills/light-review-panel/SKILL.md:56` 原文 `## 账本` |
 
 ### 1.4 背景与根因
 
@@ -62,7 +63,7 @@
 
 1. **G-1 使用点可判**：活载体里每条使用点都能被 C1–C9 判死；凡本次新增或改动的使用点，必须写上节点与出处，命令档落在映射区间内。
 2. **G-2 spec 有表**：`designing-testcase-first` 的 spec 模板出现「check 使用点表」（命令 / 节点 / 出处 + 应有档只读列），新 spec 缺表即不合格。
-3. **G-3 四个挂点落文**：`writing-prd/SKILL.md` 的「验证」节（L69）、`designing-testcase-first/SKILL.md` 的「验证」节（L42）+ `references/tiers.md` 的「§4 每份产物的必备项与合格判据」（L35）、`carrier-conventions/SKILL.md` 的「验证（写完自查）」节（L54）、`dev-workflow/references/stage-3-implementation.md:11` 各出现一条可检索的触发指令。
+3. **G-3 四个挂点落文**：`writing-prd/SKILL.md` 的「验证」节（L69）、`designing-testcase-first/SKILL.md` 的「验证」节（L42）+ `references/tiers.md` 的「§4 每份产物的必备项与合格判据」（L35）、`carrier-conventions/SKILL.md` 的「验证（写完自查）」节（L54）、`skills/light-review-panel/SKILL.md` 的「账本」节（替代已归档的 `dev-workflow`）各出现一条可检索的触发指令。
 4. **G-4 审查可跑**：`reviewing-check-usage` 能按 commit / 区间 / 文件或目录 / 全仓四类输入产出「使用点 / 审核 P0 a / P1 b / P2 c / 核对不一致 k / 放行」汇总行与问题卡；同一键在 spec 与 skill 两处命中凭证时记「沿用」。
 5. **G-5 存量不动**：不批量回填；全仓使用点行数除本次新增外不减少、不被成批改写。
 
@@ -87,13 +88,13 @@
 2. 四个挂点各加一条触发指令（Q-5 的四处）；
 3. 新建审查技能 `reviewing-check-usage`：四类输入、C1–C9、键 + 凭证、分段与放行。
 
-**改动面**：4 个技能正文 / 模板（`writing-prd`、`designing-testcase-first`、`carrier-conventions`、`dev-workflow`）+ 1 个新技能目录 + `skilldependencies` 两处 + 指南一节。
+**改动面**：4 个技能正文 / 模板（`writing-prd`、`designing-testcase-first`、`carrier-conventions`、`light-review-panel`）+ 1 个新技能目录 + `skilldependencies` 两处 + 指南一节。
 
 **取舍**：覆盖 PRD → spec → skill → 交付全链；成本集中在文本；不改检查器、不动数据目录。
 
-### 3.2 方案 B：只在 `dev-workflow` 交付段单点审查
+### 3.2 方案 B：只在 `light-review-panel` 交付段单点审查
 
-**做法**：不改模板与三个上游技能，只在 `stage-3-implementation.md` 的 ③ 段加一次 `reviewing-check-usage` 审查。
+**做法**：不改模板与三个上游技能，只在 `skills/light-review-panel/SKILL.md` 的「账本」节加一次 `reviewing-check-usage` 审查。
 
 **改动面**：1 个文件。
 
@@ -129,7 +130,7 @@
 |---|---|---|---|
 | B0 | 口径冻结：本 PRD 定稿（用户签字），设计稿 §2–§7.7 作为唯一依据 | PRD 状态转「已定稿」且 Q-1…Q-5 已裁 | 回退 PRD 提交 |
 | B1 | spec 模板与 tiers：`spec-template.md` 加 check 使用点表（三列 + 应有档只读）、设计档位改称「设计档」；`references/tiers.md` §4 必备项加一条；`designing-testcase-first/SKILL.md` 的「验证」节（L42）加一句 | 模板含表头；`npm run check:impact` exit 0；样例 spec 由主 agent 申报、审计按 C1/C2a/C3/C5 逐项核（样例路径写进 gate-record） | 还原 `spec-template.md`、`tiers.md`、`SKILL.md` |
-| B2 | 三个挂点落文：`writing-prd` 验证节、`carrier-conventions` 验证节、`dev-workflow/references/stage-3-implementation.md:11` 旁 | 三处各 1 条可检索指令（`rg` 命中），`npm run check:impact` exit 0 | 还原三个文件 |
+| B2 | 三个挂点落文：`writing-prd` 验证节、`carrier-conventions` 验证节、`skills/light-review-panel/SKILL.md` 的「账本」节旁 | 三处各 1 条可检索指令（`rg` 命中），`npm run check:impact` exit 0 | 还原三个文件 |
 | B3 | 审查技能落地：新建 `skills/reviewing-check-usage/` + `skilldependencies/manifest.json` 与同名清单 + 指南一节 | `scs check skills` 0 findings；`npm run check:impact` exit 0；同键样例跑出「沿用」；C4/C8 反证各 1 条判红（`check:nonexist` / 测试内 spawn，跑完还原） | 删技能目录、从 `manifest.skills` 注销、还原同名清单与指南 |
 | B4 | 首批实测：选一个真实任务，spec 出表 → skill 落文 → 交付审查全链跑一次，记录 `n_dup` / `k` / 凭证行数 | 全链 0 P0；凭证至少 1 行（写入 `docs/reports/check-keys.jsonl`）；`n_dup` 或 `k` 有观测值 | `git revert` 本次追加凭证的提交；实测临时产物不入库；失败回退 B3 |
 | B5 | 转 rule 评估（Q-4 遗留） | 用户裁定「转 / 不转」 | 不适用 |
@@ -189,11 +190,13 @@
 | Q-2 | 存量 31 行（候选 29 处）不回填；首次被改动碰到时审一次 |
 | Q-3 | 审查技能命名 `reviewing-check-usage` |
 | Q-4 | 本期不转 rule；落地两批后再评估 |
-| Q-5 | 四个挂点：PRD → `writing-prd/SKILL.md` 的「验证」节（L69）；spec → `designing-testcase-first/SKILL.md` 的「验证」节（L42）+ `references/tiers.md` 的 §4（L35）；skill → `carrier-conventions/SKILL.md` 的「验证（写完自查）」节（L54）；交付 → `dev-workflow/references/stage-3-implementation.md:11` 旁 |
+| Q-5 | 四个挂点：PRD → `writing-prd/SKILL.md` 的「验证」节（L69）；spec → `designing-testcase-first/SKILL.md` 的「验证」节（L42）+ `references/tiers.md` 的 §4（L35）；skill → `carrier-conventions/SKILL.md` 的「验证（写完自查）」节（L54）；交付 → `skills/light-review-panel/SKILL.md` 的「账本」节旁（替代已归档的 `dev-workflow`） |
 
 **裁定记录**：2026-12-07 用户对 Q-1～Q-5 逐条回复「全部按推荐」。复核：`rg -n '全部按推荐' docs/prd/20261207222832-npm-check-tier-governance/index.md` → 命中本节 1 行；`rg -n '^\*\*已裁（2026-12-07' docs/prd/20261207222832-npm-check-tier-governance/index.md` → 命中本节表头 1 行。
 
 **签字**：用户 2026-12-07 确认 Q-1～Q-5 已裁内容并签字，状态转「已定稿」。
+
+**2026-12-08 补记**：`dev-workflow` 已归档；G-3 / Q-5 的第四挂点改由 `light-review-panel` 的「账本」节承接；其余 Q-1…Q-5 裁定不变。
 
 **遗留待确认**
 

@@ -1,6 +1,6 @@
 # 核心落地设计（草案）
 
-> 状态：草案（未评审）。**skill 建模**本期不实现（skill 只作为第三类载体预留，不接渲染与检查器）；**skill 正文与 references 回写**不在本设计内，见 PRD `docs/prd/20261206205531-core-rollout/index.md` 的 §3.4 与 B5。
+> 状态：草案（未评审）。**skill 建模**本期不实现（skill 只作为第三类载体预留，不接渲染与检查器）；**skill 正文与 references 回写**不在本设计内，见 PRD `docs/prd/20261208171501-core-rollout/index.md` 的 §3.4 与 B5。
 > 范围：agent 卡、rule 卡先行；skill 侧只定义接口，不实现建模。
 > 依据：`docs/research/20261206122747-json-schema-modeling-and-operators/index.md` §1、§6。
 
