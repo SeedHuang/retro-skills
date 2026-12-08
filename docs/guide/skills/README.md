@@ -69,7 +69,7 @@ flowchart TB
 | 流程主干 | `dev-workflow`、`parliament`、`designing-testcase-first`、`spec-testcase-gate`、`writing-prd` | 管「现在该做哪一步、这一步过没过」；议会只在指定插点出现 | `dev-workflow` 的五段主干；`writing-prd` 起草 PRD，`designing-testcase-first` 在其后做三档前置设计；`spec-testcase-gate` 管 spec 送审前的配对 |
 | 规则 | `rule-modeling`、`rule-eval`、`modeling-conventions` | 规则需求文档 → 模型 → 正文；再对规则/agent 做能力评测 | `modeling-conventions` 给共用建模自查，`rule-modeling` 写，`rule-eval` 评 |
 | 载体写作底座 | `carrier-conventions`、`assertion-quality`、`plain-language` | 管文件/文字的「写对、说真、讲人话」 | 无统一入口，按任务被其他技能引用 |
-| 质检 | `skill-inspector` | 体检技能形态，不自动触发 | 独立触发 |
+| 质检 | `skill-inspector`、`reviewing-check-usage` | 体检技能形态 / 审 check 使用点，不自动触发 | 独立触发 |
 | 独立工具 | `dry-refactor-newadd` | 只审最近一次提交新增的重复代码，不进入上述套系 | 用户显式触发 |
 | 研究 | `writing-research` | 调研 / 对比 / 查证，结论先行、证据可核、推断与未落地结论有标记 | 独立触发 |
 
@@ -224,3 +224,9 @@ flowchart TB
 - **什么时候用**：结论要定稿 / 合并 / 首次被引用 / 对外交付，且其中有「无」项（成立条件没有数）时。
 - **做什么**：一秒自检（承诺点 / 有「无」项且为假会翻转 / 影响为空）+ 四步（拆条件 → 填清单 → 过两闸 → 留痕或出报告），配六列条件清单、三路来源、五查、四问、四态外置与报告八块；场景维度见 `references/scenarios.md`。
 - **不做什么**：普通编码、改错字、补链接、聊天讨论（承诺点之外不扫描）；不写 PRD / spec / plan，不做议会评审。
+
+### 18. `reviewing-check-usage` — 审 check 使用点
+
+- **什么时候用**：本次新增或改动了 `npm run check` 类使用点，要在提交 / 送审 / 交付前核一遍命令是否存在、档位是否落在映射区间、节点与出处是否齐、凭证能否复算。
+- **做什么**：按 C1–C9 九条判据审使用点（必要性 / 档位合理 / 删降档 / 节点 / 可执行 / 可判 / 取证 / 去重 / 禁令 / 凭证可复算），取证与复算走凭证，输出「审核 P0 / P1 / P2 + 核对不一致 + 放行与否」汇总行。
+- **不做什么**：替用户跑检查、写 check 命令本身、判规则与技能形态（那是别的技能的事）。

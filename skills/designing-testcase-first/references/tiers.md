@@ -37,7 +37,7 @@
 | 产物 | 必备 | 合格判据 |
 |---|---|---|
 | testcase | 五要素（覆盖 / 前置 / 步骤 / 预期 / 判据）、R 编号、覆盖总表、编写者 / 独立性声明 | 五要素齐全；负例 + 边界 ≥ 正例；覆盖总表每行指回 R |
-| spec | R → testcase 承接表、**S 条款表（S 编号 / 条款 / TC / 落点）**、技术方案节、验收判据、修订记录 | 每条 R 有落点；**每条 TC 被 ≥1 行 S 引用、每行 S 有条款与 TC 与落点（门 1 过）**；技术方案含接口 / 数据 / 失败面；验收可观察；修订有记录 |
+| spec | R → testcase 承接表、**S 条款表（S 编号 / 条款 / TC / 落点）**、技术方案节、验收判据、**check 使用点表（命令 / 节点 / 出处）**、修订记录 | 每条 R 有落点；**每条 TC 被 ≥1 行 S 引用、每行 S 有条款与 TC 与落点（门 1 过）**；技术方案含接口 / 数据 / 失败面；验收可观察；check 使用点表三列齐 + 应有档只读；修订有记录 |
 | plan | superpowers 头部（Goal / Architecture / Tech Stack / Spec / Global Constraints）、`current.json` 条目、gate-record、**附录 A 两列：首列 `TC` 与第二列 `验收命令`（第三列写实现 / 执行 Task）** | 每 Task 可独立验收；计划门通过；gate-record 六列齐；**TC 全集 − plan 认领 = ∅**（`check-plan map` 报 `missing 0 dangling 0`） |
 
 ## 5 定级判例（五个全量样态 + 两个下档）

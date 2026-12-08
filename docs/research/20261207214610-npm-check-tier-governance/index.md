@@ -339,7 +339,7 @@ check-usage 审查：范围 <X>；使用点 N；审核 P0 a / P1 b / P2 c；核�
 | 活载体 31 行（出现 32 次）/ 18 文件，候选使用点 29 | `rg -n 'npm run check' skills docs/guide README.md` → `lines=31`、`files=18`；`rg -o` 计出现 32；README 2 行为陈述句 | 头部 |
 | 活载体无 L2/L3 | `rg -n 'check:quick' skills docs/guide README.md` → 0 行 | §5 |
 | `dev-workflow` 无反递归禁令 | `rg -n '自递归\|spawn `npm run check`' skills/dev-workflow` → 0 行 | T-01 |
-| 带测试的 checker 走 L3 | `check-impact.mjs:171-172` 原文 `runFull(\`改动了 ${codeChanged.length} 个 src/scripts 文件，但没有任何测试依赖它们（疑似发现面缺口）\`)` | §3 |
-| 自递归禁令原文 | `check-observable.test.mjs:6` 原文 `不得 spawn \`npm run check\` / \`check-all.mjs\`` | C8 |
+| 带测试的 checker 走 L3 | `check-impact.mjs:171-172` 原文 `runFull(改动了 ${codeChanged.length} 个 src/scripts 文件，但没有任何测试依赖它们（疑似发现面缺口）)` | §3 |
+| 自递归禁令原文 | `check-observable.test.mjs:6` 原文 `不得 spawn npm run check / check-all.mjs` | C8 |
 | spec 模板无 check 档位列 | `rg -n '档位' skills/designing-testcase-first/assets/spec-template.md` → 1 行（设计档位 `全量 / 标准 / 轻量`） | T-08 |
-| `carrier-conventions` 仍是 L4 | `skills/carrier-conventions/SKILL.md:58` 原文 `3. \`npm run check\` → 末行 \`check 全部通过\`` | T-04 |
+| `carrier-conventions` 仍是 L4 | `skills/carrier-conventions/SKILL.md:58` 原文 `3. npm run check → 末行 check 全部通过` | T-04 |

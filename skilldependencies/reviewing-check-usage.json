@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "skill": "reviewing-check-usage",
+  "dependencies": {
+    "skills": []
+  }
+}
