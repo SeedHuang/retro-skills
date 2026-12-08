@@ -723,21 +723,18 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'dispatchReview', kind: 'text', domain: 'record', form: 'dispatchReview', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '调度评审对象与视角', judgedBy: ['trigger:objects', 'seat:dimension'],
-    jobSplit: { reason: '调度方 + 对象 + 视角 + 空格，四参数拆为调度与取值两步', subOps: ['dispatch', 'fieldValue'] },
+    jobSplit: { reason: '调度方 + 对象 + 视角，三参数拆为调度与取值两步', subOps: ['dispatch', 'fieldValue'] },
     args: {
       by: { type: 'ref', namespace: 'shared', required: true },
       objects: { type: 'path', required: true }, // trigger.objects
       dimension: { type: 'path', required: true }, // seat.dimension
-      // 旧文案里「做」前的空格逐席不同（三席留了空格），由数据选值而不是写死
-      doGap: { type: 'enum', of: ['none', 'space'] },
     },
     textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const objs = (ctx.resolve(String(o.objects)) as string[]).map((x) => ctx.label('objectKinds', x)).join('、')
       const pre = (s: string) => (/^[A-Za-z0-9]/.test(s) ? ' ' : '') + s
-      const gap = o.doGap === 'space' ? ' ' : ''
-      return `当${ctx.label('schedules', String(o.by))}调度对${pre(objs)}${gap}做${pre(ctx.label('dimensions', String(ctx.resolve(String(o.dimension)))))}评审`
+      return `当${ctx.label('schedules', String(o.by))}调度对${pre(objs)}做${pre(ctx.label('dimensions', String(ctx.resolve(String(o.dimension)))))}评审`
     },
   },
   workKind: {

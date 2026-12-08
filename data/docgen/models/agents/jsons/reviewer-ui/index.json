@@ -26,7 +26,6 @@
           "args": {
             "by": "shared.schedules.speaker",
             "objects": "trigger.objects",
-            "doGap": "space",
             "dimension": "seat.dimension"
           }
         }
