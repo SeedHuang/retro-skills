@@ -17,7 +17,7 @@
 
 ## 搬动后必扫引用
 
-移动 / 改名 references 后，跑 `npm run check`，末行 `check 全部通过` 且 exit 0；技能自查段须以 `0 findings` 开头。
+移动 / 改名 references 后，跑 `npm run check:impact`，exit 0；技能自查段须以 `0 findings` 开头（提交节点；出处：MAP3 §3 映射表）。
 
 ## 验证
 

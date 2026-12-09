@@ -9,14 +9,36 @@ description: Use when 要审 check 使用点（命令存在、档位合理、节
 
 ## 依赖
 
-无外部依赖：判据与取数命令都写在本技能正文里，不调其他技能、不自带脚本。
+需要 scs >= 0.3.0：判据与取数命令都写在本技能正文里，取数用 `npx scs search`；不调其他技能、不自带脚本。
 
 ## 范围
 
-存量 31 行不回填；只审本次 diff 碰到的使用点。
-使用点 = 一行对执行者构成指令的 check 命令（须带节点词与证据形态）；活载体 = `skills/**`、`docs/guide/**`、`README.md`、`docs/prd/**`、`docs/superpowers/**`、`docs/devworkflows/**`；取点正则 `npm run check|npm run check:quick|npm run check:impact|check-all\.mjs`；`docs/research/**`、`docs/handoffs/**`、`docs/reports/**`、`.session/**` 不取点（`docs/reports/check-keys.jsonl` 按单文件豁免只读校验）。
+存量行不回填；只审本次 diff 碰到的使用点。基线不写死：取「取数（scs search）」节第 1 条命令打印的 `total`，每次审核现取，不抄旧数。
+使用点 = 执行性指令行即入集：一行只要对执行者构成「跑哪条 check」的指令就计入，不再要求该行自带节点词与证据形态（缺节点词按 C3 判、缺证据形态按 C5 判，与入集无关）。
+活载体 = `skills/**`、`docs/prd/**`、`docs/guide/**`、`README.md`、`skilldependencies/**`、`src/docgen/models/**`；准活载体 = `docs/superpowers/**`（只审本次 diff 碰到的行，不回填）；`docs/devworkflows/**`、`docs/research/**`、`docs/handoffs/**`、`docs/reports/**`、`.session/**` 不取点（`docs/reports/check-keys.jsonl` 按单文件豁免只读校验）。取点正则 `npm run check|npm run check:quick|npm run check:impact|check-all\.mjs`。
+封闭豁免清单（命中取点正则但不算使用点，只有这五类）：描述句（讲某档 / 某门是什么）、等价说明（同段对同一命令的重复引用）、定义行（档位 / 节点 / 键 / 判据的定义）、记录行（凭证、账本、报告里的记录）、本技能自指（本文件的判据举例与命令示例）。
 全仓使用点不得成批改写（既有行语义未变却被改写 → 判 P1，C2b）；行数除本次新增外不得减少，比基线少 ≥1 行且无替代命令 / 删因 → 判 P1（C2b）。
 `docs/reports/check-keys.jsonl` 单文件豁免：只读校验（作 C9 复算的读取面），不取使用点。
+
+## 取数（scs search）
+
+五条命令覆盖五种取数：清单 / 只数 / 落盘 / 单载体 / 分页。`$EX` 指被排除的目录（本批次 PRD 目录自身等），不排除就会把它的命令行算进基线。
+
+```powershell
+# 1 清单（基线来源）：逐行列命中并给 total / files，基线取这里的 total
+npx scs search "npm run check|npm run check:quick|npm run check:impact|check-all\.mjs" --path skills docs/prd docs/guide README.md skilldependencies src/docgen/models --json --limit 1
+# 2 只数：只要文件清单与 total，不拉正文（--files-only 须与 --json 同用）
+npx scs search "npm run check" --root . --json --files-only --limit 1
+# 3 落盘：明细写仓外 NDJSON，终端只留摘要
+npx scs search "npm run check|check-all\.mjs" --root . --exclude $EX --out $env:TEMP\check-hits.ndjson
+# 4 单载体：把根收到一个文件或一个目录
+npx scs search "npm run check" --path skills/reviewing-check-usage/SKILL.md --json --limit 20
+# 5 分页：total 大于 shown 时按 next_offset 用 --offset 续页
+npx scs search "npm run check|check-all\.mjs" --path skills docs/guide README.md --json --limit 50 --offset 50
+```
+
+`--out` 三条约束（缺一条取数结果不可信）：落点须在 `--root` 之外（写仓内即非零退出，不生成文件）；不覆盖已有文件（目标存在即非零退出，原文件字节不变）；与 `--files-only` 互斥（`--files-only` 只配 `--json`，不搭 `--out`）。
+`--include` 的陷阱：它只做过滤、不缩根，且无 `/` 的模式按 basename 匹配（`--include "SKILL.md"` 会命中所有目录下的同名文件）。要把根收到某个目录用 `--path`，别指望 `--include`。
 
 ## 输入开关（默认关）
 
@@ -50,6 +72,14 @@ PRD 载体不得出现执行性指令行（取数方式列 / 批次出口与验�
 
 命令档 ≥ 应有档 = max(路径映射档, 节点下限)；高于应有档（高配）须同段写理由，否则 P1；低于应有档（含低于路径映射档）判 P1；低于节点下限归 C3。
 路径映射档为「不跑」时按纯节点下限定档。
+L4 另受 C2c 约束：L4 不适用本条「高配须写理由」的口子，只在送审 / 交付且带全量理由时成立。
+
+### C2c 全量闸
+
+L4（`npm run check`）只在送审 / 交付节点允许；提交 / 批出口出现 L4 判 P1。
+送审 / 交付的 L4 行须同段写 `全量理由：<可核事实>`（跨三域改动 / 改了门禁自身 / 发布前），缺判 P1。
+同一 diff 内 L4 使用点 ≤1 条；超出判 P1，合并到节点最强的一条。
+C2c 优先出卡，C7 不再对同一行重复出 P2。
 
 ### C3 节点
 

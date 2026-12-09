@@ -27,7 +27,7 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 3. **落判例**：写 `jsons/<id>/testcase.json`，至少一条 `expect: pass`、一条 `expect: fail`。
 4. **预算自查**：渲染正文 100–700 字；单条术语 ≤100 字。超 700 时只提示「建议改用 skill」，是否迁移由用户决定，工具不自动降级。
 5. **生成**：`npm run rules:check` → `npm run rules:preview` 看正文 → `npm run rules:generate` 落 `output/rules/<id>.md`。
-6. **过门**：正文有意变更时 `npm run rules:baseline:update` → `npm run rules:gate` → `npm run check`。
+6. **过门**：正文有意变更时 `npm run rules:baseline:update` → `npm run rules:gate` → `npm run check:impact`，末步 exit 0（提交节点；出处：MAP3 §3 映射表）。
 
 ## 硬约束
 
@@ -40,7 +40,7 @@ description: 把 rule 需求文档拆成判定模型 JSON（触发条件 + 义�
 
 1. `npm run rules:check` 退出 0（模型与投影一致）。
 2. `npm run rules:gate` 退出 0。
-3. `npm run check` 通过。
+3. `npm run check:impact` 退出 0（提交节点；出处：MAP3 §3 映射表）。
 4. 需求文档的每条约束在 `when` / `assert` 里有对应项；对不上的写出「为什么不做」。
 - [ ] 改动说明或 plan 含「受影响题号：…」行且非空
 
