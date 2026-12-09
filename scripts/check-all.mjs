@@ -33,7 +33,9 @@ import { SKIP_ALLOWLIST } from './common/checks/test-skip-allowlist.mjs'
 import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from './common/lib/scan.mjs'
 import { testConcurrencyArgs } from './common/lib/test-concurrency.mjs'
 // 运行账本写方（单源在 common/lib/check-run-log.mjs）：入口记 start，各段/各门记 gate，退出记 end
-import { startCheckRun, logGateRun } from './common/lib/check-run-log.mjs'
+import { startCheckRun, logGateRun, setRunMeta } from './common/lib/check-run-log.mjs'
+// 输入指纹（单源在 common/lib/fingerprint.mjs）：算不出就传 fps:null，让本轮不参与复用判定
+import { computeFps } from './common/lib/fingerprint.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -42,8 +44,18 @@ let failed = false
 // `--skip-tests`：L2 档用法（按影响面自检）——只跳 ② 测试段，其余段照跑。
 // 跳过时结尾打「部分通过」而不是「全部通过」，避免把「没跑」当成「通过」。
 const skipTests = process.argv.includes('--skip-tests')
+// 输入指纹先于账本入口算：账本 start 行之后的任何写入（含本轮 output/）都不该算进「本轮的输入」
+// 算指纹失败不拖垮 check：fps 传 null（本轮不复用），其余段照跑，脏在 stdout 里明说原因
+const fps = computeFps({ root })
+if (fps.error) console.log(`[指纹] 未算出（${fps.error}）：本次不复用`)
 // 账本入口：紧跟开关解析、先于生成前置门——前置门退出也要留下 start/end 一对（缺失的段才看得出是「没跑到」）
-startCheckRun({ tier: skipTests ? 'sub' : 'L4', cmd: 'check', argv: process.argv.slice(2) })
+// 首行保留 `{ tier: ...` 的形态：check-run-instrumentation.test.mjs 用它钉「入口确实调了写方、并带上档位」
+startCheckRun({ tier: skipTests ? 'sub' : 'L4',
+  cmd: 'check',
+  argv: process.argv.slice(2),
+  mode: 'check',
+  fps: fps.error ? null : fps.fps,
+  fpsDate: fps.fpsDate })
 
 // 生成前置门（Task 12 / TC-053）：`output/` 不进 git（Q-1 = ignored），fresh clone 必须先生成。
 // 缺目录时不开跑其余检查——否则 ②⑤ 段会拿空目录给出误导性的通过/失败。
@@ -270,6 +282,11 @@ if (skipTests) {
       console.error('[测试] 用例总数为 0，测试未实际执行（glob 零匹配？）')
     }
   }
+}
+// 用例总数写进账本（end 行的 testsN）：跳过测试段 / 解析不出都记 null，不拿 0 冒充「跑了 0 个」
+{
+  const testsMatch = skipTests ? null : /^\s*#\s*tests\s+(\d+)\s*$/m.exec(t.stdout || '')
+  setRunMeta({ testsN: testsMatch ? Number(testsMatch[1]) : null })
 }
 
 // ② 段续：测试发现面不得缩水（AC-11 / F-9）——只数 src/ 下的测试文件（与 data/ts-baseline.json 的
@@ -599,7 +616,7 @@ else console.log(`[ledger-kinds] 席位模板 ${kindBindings} 条 kind 可解析
 const SESSION_DIR = join(root, '.session')
 // 封闭清单以本文件的 SESSION_ALLOWED 为准（原放置技能已删，清单随迁到门禁）；sdd-<日期>-<主题>/ 按前缀放行
 const SESSION_ALLOWED = new Set(['README.md', 'reviews', 'rule-checks', 'tmp', 'temp', 'myconversationwithai'])
-// 目录形态另有一份清单：'log' 只作为**目录**放行（账本落 .session/log/check/runs.jsonl）。
+// 目录形态另有一份清单：'log' 只作为**目录**放行（账本落 .session/log/check/runs-YYYY-MM-DD.jsonl）。
 // 散文件分支仍用上面 6 项——同名普通文件必须判红：`.session/log` 是文件时账本 mkdir 会 ENOTDIR 静默失效。
 const SESSION_ALLOWED_DIRS = new Set([...SESSION_ALLOWED, 'log'])
 let sessionOk = true

@@ -1,22 +1,35 @@
-// check-runs-report.mjs —— 读 .session/log/check/runs.jsonl，汇总「跑了几次 / 每次多久 / 输出多大 / 有没有命中」。
-// 用法：node scripts/common/tools/check-runs-report.mjs [--since 7d|24h|30m|all] [--top 5] [--json]
-// 账本落点：CHECK_RUN_LOG_FILE（绝对路径，或相对仓根）优先，缺省 RUN_LOG_REL。
-// 口径：按 id 配对 start 与 end；byTier 只统计 L1–L4（sub 是运行种类标记，子运行只计入 runs.subRuns）；
+// check-runs-report.mjs —— 读 .session/log/check/ 下的日分片，汇总「跑了几次 / 每次多久 / 输出多大 / 有没有命中」。
+// 用法：node scripts/common/tools/check-runs-report.mjs [--since 7d|24h|30m|YYYY-MM-DD|all] [--top 5] [--json] [--root <dir>]
+// 账本落点：CHECK_RUN_LOG_FILE（绝对路径，或相对仓根）优先，此时只读该文件（与写方一致，不分片）；
+//           否则读 <root>/.session/log/check/ 下所有日分片（精确正则）+ 迁移期遗留的旧 runs.jsonl（存在才读）。
+// 窗口：默认最近 3 天（按分片文件名日期，含今天）；--since all 读全部；--since YYYY-MM-DD 读该日及之后；
+//       --since <n>d|<n>h|<n>m 保留原语义（按行 atMs 取窗）。
+// 口径：先把**所有分片**的行合并，再按 id 配对 start 与 end——跨零点运行时两端落在不同日分片，
+//       只按单文件配对会把每次跨零点运行都误判成「中断」。
+//       byTier 只统计 L1–L4（sub 是运行种类标记，子运行只计入 runs.subRuns）；
 //       slowGates 固定 {gate, n, medMs, totalMs, bad}，medMs 取中位数不是均值。
-import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, join } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { isAbsolute, join, resolve } from 'node:path'
 import { REPO } from '../lib/repo-root.mjs'
-import { RUN_LOG_REL } from '../lib/check-run-log.mjs'
+import { RUN_LOG_DIR_REL, RUN_LOG_REL } from '../lib/check-run-log.mjs'
 
 /** byTier 的档位全集；`sub` 不在其中 */
 const TIERS = ['L1', 'L2', 'L3', 'L4']
+// 分片名精确正则：latest.json / *.bak / 归档 gz 一律不匹配——同一份内容被读两次就会把同一条运行计两遍
+const SHARD_RE = /^runs-\d{4}-\d{2}-\d{2}(-\d{2})?\.jsonl$/
+const LEGACY_NAME = 'runs.jsonl'
+// 默认窗口 = 最近 3 天（含今天）：只读 3 个分片，报告耗时不随账本天数增长
+const DEFAULT_WINDOW_DAYS = 3
+const DAY_MS = 86400000
 
 const argv = process.argv.slice(2)
 const argOf = (flag, fallback) => {
   const i = argv.indexOf(flag)
   return i >= 0 ? argv[i + 1] : fallback
 }
-const sinceArg = argOf('--since', 'all')
+// --root：把「读哪本账」指到临时目录（测试用）；显式传入时压过 CHECK_RUN_LOG_FILE
+const rootIdx = argv.indexOf('--root')
+const root = rootIdx >= 0 && argv[rootIdx + 1] ? resolve(argv[rootIdx + 1]) : REPO
 const topRaw = argOf('--top', '5')
 const topN = Number(topRaw)
 if (!Number.isInteger(topN) || topN <= 0) {
@@ -25,34 +38,92 @@ if (!Number.isInteger(topN) || topN <= 0) {
 }
 const asJson = argv.includes('--json')
 
-function sinceMs() {
-  if (sinceArg === 'all') return 0
-  const m = /^(\d+)([dhm])$/.exec(sinceArg)
-  if (!m) {
-    console.error(`--since 只接受 <n>d / <n>h / <n>m / all，收到：${sinceArg}`)
-    process.exit(2)
+const pad2 = (n) => String(n).padStart(2, '0')
+// 窗口按本地日期划：at 是 ISO（UTC），但「哪一天」的语义与写方一致用本地时区
+const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+
+// 返回 { fromDate: string|null, fromMs: number }：fromDate 决定读哪几个分片，fromMs 决定丢哪些行
+function dateWindow() {
+  const arg = argOf('--since', null)
+  if (arg === 'all') return { fromDate: null, fromMs: 0 } // null = 不按文件名日期筛
+  if (arg !== null) {
+    const rel = /^(\d+)([dhm])$/.exec(arg)
+    if (rel) {
+      const ms = Date.now() - Number(rel[1]) * { d: DAY_MS, h: 3600000, m: 60000 }[rel[2]]
+      return { fromDate: ymd(new Date(ms)), fromMs: ms }
+    }
+    const d = new Date(`${arg}T00:00:00`) // 无 Z = 本地时区零点，与分片名同日界
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(arg) || Number.isNaN(d.getTime()) || ymd(d) !== arg) {
+      console.error(`--since 只接受 <n>d / <n>h / <n>m / <YYYY-MM-DD> / all，收到：${arg}`)
+      process.exit(2)
+    }
+    return { fromDate: arg, fromMs: d.getTime() }
   }
-  const mult = { d: 86400000, h: 3600000, m: 60000 }[m[2]]
-  return Date.now() - Number(m[1]) * mult
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - (DEFAULT_WINDOW_DAYS - 1))
+  return { fromDate: ymd(d), fromMs: d.getTime() }
 }
 
-const file = process.env.CHECK_RUN_LOG_FILE
-  ? (isAbsolute(process.env.CHECK_RUN_LOG_FILE) ? process.env.CHECK_RUN_LOG_FILE : join(REPO, process.env.CHECK_RUN_LOG_FILE))
-  : join(REPO, RUN_LOG_REL)
-const since = sinceMs()
+const { fromDate, fromMs } = dateWindow()
+const dirPath = join(root, RUN_LOG_DIR_REL)
+const override = rootIdx >= 0 ? null : process.env.CHECK_RUN_LOG_FILE
+
+// 要读哪些文件 + 窗口外被丢掉的分片数
+let files = []
+let excludedShards = 0
+if (override) {
+  files = [{ path: isAbsolute(override) ? override : join(root, override), date: null }]
+} else {
+  let names = []
+  try {
+    names = readdirSync(dirPath)
+  } catch {} // 账本目录还没建过：与「账本不存在」同一分支（后面 rows 为空）
+  const shards = []
+  let legacy = null
+  for (const name of names.sort()) {
+    if (SHARD_RE.test(name)) shards.push({ path: join(dirPath, name), date: name.slice(5, 15) })
+    else if (name === LEGACY_NAME) legacy = { path: join(dirPath, name), date: null }
+  }
+  const inWindow = shards.filter((f) => fromDate === null || f.date >= fromDate)
+  excludedShards = shards.length - inWindow.length
+  // 旧单文件没有「文件名日期」，是否计入由行内 atMs 决定（迁移期兼容；迁移完成后它是 .bak，不再被读）
+  files = legacy ? [...inWindow, legacy] : inWindow
+}
+const fileLabel = override ? files[0].path : dirPath
+
 // 账本缺失与账本目录缺失走同一分支：坏行同样逐行跳过，不让一行脏数据废掉整份报告。
-const rows = existsSync(file)
-  ? readFileSync(file, 'utf8').split('\n').filter(Boolean).flatMap((line) => {
-    try { return [JSON.parse(line)] } catch { return [] }
-  })
-  : []
-const picked = rows.filter((r) => (r.atMs ?? 0) >= since)
+// 跨文件去重：迁移期同一行可能同时躺在旧 runs.jsonl 与日分片里，重复计会让「跑了几次」凭空变大；
+// 只去「前一个文件里已有」的行——单文件内两条字面相同的 gate 行是合法样本，不能被吞掉。
+const rows = []
+const seenLines = new Set()
+for (const f of files) {
+  let text
+  try {
+    text = readFileSync(f.path, 'utf8')
+  } catch {
+    continue // 单个分片读不了（权限/并发删除）不废掉整份报告
+  }
+  const inThisFile = new Set()
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    inThisFile.add(line)
+    if (seenLines.has(line)) continue
+    try { rows.push(JSON.parse(line)) } catch { /* 坏行跳过 */ }
+  }
+  for (const line of inThisFile) seenLines.add(line)
+}
+// 按时间排序：多文件拼接后不能再靠文件顺序推窗口端点
+const picked = rows.filter((r) => (r.atMs ?? 0) >= fromMs).sort((a, b) => (a.atMs ?? 0) - (b.atMs ?? 0))
 const starts = new Map()
 for (const r of picked) if (r.kind === 'start') starts.set(r.id, r)
 const ends = picked.filter((r) => r.kind === 'end')
 const endIds = new Set(ends.map((e) => e.id))
 const runs = ends.map((e) => ({ ...(starts.get(e.id) ?? {}), ...e }))
 const gates = picked.filter((r) => r.kind === 'gate')
+// skip 行 = 跳过不跑的那一轮（它同样会写 end 行，故不参与 runs；分母用 runs.total）
+const skips = picked.filter((r) => r.kind === 'skip')
 const interrupted = [...starts.values()].filter((s) => !endIds.has(s.id))
 
 const pct = (arr, p) => {
@@ -100,9 +171,17 @@ const slowGates = [...gateAgg.entries()]
 // gate 行只有 atMs 没有 at：窗口端点统一回落 atMs，否则首行会打出「窗口 null ..」
 const atOf = (r) => r?.at ?? (typeof r?.atMs === 'number' ? new Date(r.atMs).toISOString() : null)
 const report = {
-  file,
-  window: { from: atOf(picked[0]), to: atOf(picked.at(-1)) },
+  file: fileLabel,
+  files: files.map((f) => f.path),
+  window: {
+    from: atOf(picked[0]),
+    to: atOf(picked.at(-1)),
+    // 窗口外还有分片时由这两项自证「统计不完整」，防止把截断读成「那几天没跑过」
+    fromDate,
+    excludedShards,
+  },
   runs: { total: runs.length, topLevel: top.length, subRuns: runs.length - top.length, interrupted: interrupted.length },
+  skip: { rows: skips.length, rate: runs.length ? Number((skips.length / runs.length).toFixed(2)) : 0 },
   byTier: [...byTier.entries()]
     .filter(([, arr]) => arr.length > 0)
     .map(([tier, arr]) => ({
@@ -128,19 +207,29 @@ const report = {
   slowGates,
 }
 
+// 窗口截断提示：只在真丢了分片时出现，且给出重读全部的办法
+const truncNote = excludedShards > 0
+  ? `窗口起点 ${fromDate}，早于此的 ${excludedShards} 个分片未计入（--since all 读全部）`
+  : null
+
 // 不用 process.exit()：stdout 是管道时会在写完前退出，JSON 被截断（仓内 check-all.mjs 同款约定）
 if (asJson) {
+  // JSON 模式提示走 stderr：混进 stdout 会让下游 JSON.parse 直接失败
+  if (truncNote) console.error(truncNote)
   console.log(JSON.stringify(report, null, 2))
 } else if (runs.length === 0) {
-  console.log(`check-runs：无记录（${file}）；先跑一次 npm run check 或 npm run check:impact`)
+  console.log(`check-runs：无记录（${fileLabel}）；先跑一次 npm run check 或 npm run check:impact`)
+  if (truncNote) console.log(truncNote)
 } else {
   console.log(`check-runs 报告｜窗口 ${report.window.from} .. ${report.window.to}｜样本 ${report.runs.total} 次（顶层 ${report.runs.topLevel}，子运行 ${report.runs.subRuns}，中断 ${report.runs.interrupted}）`)
+  if (truncNote) console.log(truncNote)
   console.log('档位            次数  中位    p90    最大   合计')
   for (const t of report.byTier) {
     console.log(`${t.tier.padEnd(16)}${String(t.n).padStart(4)}  ${fmtMs(t.medMs).padStart(6)}  ${fmtMs(t.p90Ms).padStart(6)}  ${fmtMs(t.maxMs).padStart(6)}  ${fmtMs(t.totalMs).padStart(6)}`)
   }
   console.log(`输出：合计 ${fmtBytes(report.cost.outBytes)}｜单次中位 ${fmtBytes(report.cost.medOutBytes)}｜顶层墙钟 ${fmtMs(report.cost.wallMs)}`)
   console.log(`命中：${report.findings.runsWithFindings}/${report.runs.topLevel} 次有 finding（${Math.round(report.findings.hitRate * 100)}%），合计 ${report.findings.total} 条`)
+  console.log(`跳过：${report.skip.rows} 个 skip 行 / ${report.runs.total} 次运行（${Math.round(report.skip.rate * 100)}%）`)
   if (slowGates.length > 0) {
     console.log(`最慢门 Top${slowGates.length}：` + slowGates.map((g) => `${g.gate} ${fmtMs(g.medMs)}×${g.n}${g.bad ? `(红${g.bad})` : ''}`).join('｜'))
   }

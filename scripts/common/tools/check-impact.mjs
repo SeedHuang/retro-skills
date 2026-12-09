@@ -23,6 +23,8 @@ import { REPO } from '../lib/repo-root.mjs'
 import { testConcurrencyArgs } from '../lib/test-concurrency.mjs'
 // 运行账本写方（单源在 common/lib/check-run-log.mjs）：本档入口记 start，影响面算完补 meta
 import { startCheckRun, setRunMeta } from '../lib/check-run-log.mjs'
+// 输入指纹（单源在 common/lib/fingerprint.mjs）：算不出就传 fps:null，让本轮不参与复用判定
+import { computeFps } from '../lib/fingerprint.mjs'
 
 const toPosix = (p) => String(p).split(sep).join('/')
 const relToRepo = (abs) => toPosix(relative(REPO, abs))
@@ -33,8 +35,18 @@ const filesIdx = argv.indexOf('--files')
 const quick = argv.includes('--quick')
 const planOnly = argv.includes('--plan')
 const explicitFiles = filesIdx >= 0 ? argv.slice(filesIdx + 1).filter((a) => !a.startsWith('--')) : null
+// 输入指纹先于账本入口算：start 行之后的任何写入都不该算进「本轮的输入」
+// 算指纹失败不拖垮自检：fps 传 null（本轮不复用），其余段照跑，脏在 stdout 里明说原因
+const fps = computeFps({ root: REPO })
+if (fps.error) console.log(`[指纹] 未算出（${fps.error}）：本次不复用`)
 // 账本入口：放在任何早期退出（--full / 无改动）之前，早退也留 start/end 一对
-startCheckRun({ tier: quick ? 'L2' : 'L3', cmd: quick ? 'check:quick' : 'check:impact', argv })
+// 首行保留 `{ tier: ...` 的形态：check-run-instrumentation.test.mjs 用它钉「入口确实调了写方、并带上档位」
+startCheckRun({ tier: quick ? 'L2' : 'L3',
+  cmd: quick ? 'check:quick' : 'check:impact',
+  argv,
+  mode: quick ? 'check:quick' : 'check:impact',
+  fps: fps.error ? null : fps.fps,
+  fpsDate: fps.fpsDate })
 
 // ── 改动文件 ────────────────────────────────────────────────────────────────
 const git = (args) => spawnSync('git', args, { cwd: REPO, encoding: 'utf8' })
@@ -168,7 +180,9 @@ for (const t of tests) {
     if (needles.some((n) => text.includes(n))) affected.push(t)
   }
 }
-setRunMeta({ changed: changed.length, affected: affected.length, tests: tests.length })
+// testsN：本档在算完 affected 后只可能知道「将跑的测试文件数」——用例总数要等测试段跑完才有，
+// 而测试段用 stdio:'inherit' 流式透传（不缓冲就没有 TAP 可数）；没有受影响测试时记 null
+setRunMeta({ changed: changed.length, affected: affected.length, tests: tests.length, testsN: affected.length > 0 ? affected.length : null })
 
 const globalHit = changed.filter((f) => classify(f) === 'global')
 if (globalHit.length > 0) runFull(`改动命中全局输入：${globalHit.join(', ')}`)

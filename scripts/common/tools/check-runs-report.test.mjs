@@ -1,7 +1,7 @@
 // scripts/common/tools/check-runs-report.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -18,6 +18,34 @@ function run(rows, args = []) {
 const end = (id, tier, durMs, outBytes = 10, findings = 0, parent = null) => ({ v: 1, id, kind: 'end', tier, cmd: 'x', atMs: now, durMs, exit: 0, outBytes, errBytes: 0, findings })
 const start = (id, tier, parent = null) => ({ v: 1, id, kind: 'start', tier, cmd: 'x', atMs: now, parent, branch: 'master', pid: 1 })
 const gate = (id, gate, durMs) => ({ v: 1, id, kind: 'gate', gate, atMs: now, durMs, exit: 0, outBytes: 0 })
+
+// ── 日分片目录（--root 指向临时仓根） ──────────────────────────────────────────
+const pad2 = (n) => String(n).padStart(2, '0')
+const ymd = (d, deltaDays = 0) => {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + deltaDays)
+  return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`
+}
+// 第 n 天前（0 = 今天）的分片名与其行的 atMs（取该日中午，保证落在该日窗口内）
+const dayOf = (daysAgo) => {
+  const d = new Date()
+  d.setHours(12, 0, 0, 0)
+  return { name: `runs-${ymd(d, -daysAgo)}.jsonl`, atMs: new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysAgo, 12).getTime() }
+}
+function shard(day, rows) {
+  return rows.map((r) => ({ ...r, atMs: day.atMs, at: new Date(day.atMs).toISOString() }))
+}
+function makeRoot(files) {
+  const root = mkdtempSync(join(tmpdir(), 'crr-root-'))
+  const dir = join(root, '.session', 'log', 'check')
+  mkdirSync(dir, { recursive: true })
+  for (const [name, rows] of Object.entries(files)) {
+    writeFileSync(join(dir, name), rows.map((r) => JSON.stringify(r)).join('\n') + '\n')
+  }
+  return root
+}
+function runRoot(root, args = []) {
+  return spawnSync(process.execPath, [CLI, '--root', root, ...args], { encoding: 'utf8' })
+}
 
 test('空账本首行 check-runs：无记录，exit 0', () => {
   const r = run([])
@@ -94,4 +122,102 @@ test('坏行跳过，exit 0', () => {
   const r = spawnSync(process.execPath, [CLI, '--json'], { encoding: 'utf8', env: { ...process.env, CHECK_RUN_LOG_FILE: file } })
   assert.equal(r.status, 0)
   assert.equal(JSON.parse(r.stdout).runs.total, 1)
+})
+
+// ── 多分片：跨零点 join / 中断 / 窗口 / 旧文件兼容 / 跳过率 ─────────────────────
+
+test('跨零点：start 在前一日分片、end 在今日分片，不算中断', () => {
+  const d0 = dayOf(1)
+  const d1 = dayOf(0)
+  const root = makeRoot({
+    [d0.name]: shard(d0, [start('x', 'L4')]),
+    [d1.name]: shard(d1, [end('x', 'L4', 30)]),
+  })
+  const r = runRoot(root, ['--json'])
+  assert.equal(r.status, 0)
+  const j = JSON.parse(r.stdout)
+  assert.equal(j.runs.total, 1)
+  assert.equal(j.runs.interrupted, 0)
+  assert.equal(j.byTier.find((t) => t.tier === 'L4').n, 1)
+})
+
+test('只有 start 没有 end：计为中断', () => {
+  const d0 = dayOf(0)
+  const root = makeRoot({ [d0.name]: shard(d0, [start('y', 'L3')]) })
+  const j = JSON.parse(runRoot(root, ['--json']).stdout)
+  assert.equal(j.runs.total, 0)
+  assert.equal(j.runs.interrupted, 1)
+})
+
+test('默认 3 天窗口：更早的分片不计入，并打印未计入提示', () => {
+  const d0 = dayOf(0)
+  const old = dayOf(5)
+  const root = makeRoot({
+    [d0.name]: shard(d0, [start('a', 'L3'), end('a', 'L3', 10)]),
+    [old.name]: shard(old, [start('b', 'L3'), end('b', 'L3', 999)]),
+  })
+  const text = runRoot(root)
+  assert.equal(text.status, 0)
+  assert.match(text.stdout, /窗口起点 \d{4}-\d{2}-\d{2}，早于此的 1 个分片未计入（--since all 读全部）/)
+  // 5 天前那条 durMs 999 的行不参与统计
+  assert.equal(JSON.parse(runRoot(root, ['--json']).stdout).runs.total, 1)
+  assert.equal(JSON.parse(runRoot(root, ['--json']).stdout).byTier[0].maxMs, 10)
+})
+
+test('--since all 读全部分片', () => {
+  const d0 = dayOf(0)
+  const old = dayOf(5)
+  const root = makeRoot({
+    [d0.name]: shard(d0, [start('a', 'L3'), end('a', 'L3', 10)]),
+    [old.name]: shard(old, [start('b', 'L3'), end('b', 'L3', 999)]),
+  })
+  const r = runRoot(root, ['--since', 'all', '--json'])
+  const j = JSON.parse(r.stdout)
+  assert.equal(j.runs.total, 2)
+  assert.equal(j.window.excludedShards, 0)
+  assert.doesNotMatch(r.stderr, /未计入/)
+})
+
+test('旧 runs.jsonl 与日分片并存：两者都读，同内容行不重复计数', () => {
+  const d0 = dayOf(0)
+  const dup = shard(d0, [start('a', 'L3'), end('a', 'L3', 10)])
+  const legacyOnly = shard(d0, [start('b', 'L3'), end('b', 'L3', 20)])
+  const root = makeRoot({
+    [d0.name]: dup,
+    'runs.jsonl': [...dup, ...legacyOnly], // 迁移到一半的样子：分片里已有，旧文件还在
+  })
+  const j = JSON.parse(runRoot(root, ['--json']).stdout)
+  assert.equal(j.runs.total, 2) // a 只算一次 + b 一次
+  assert.equal(j.byTier[0].n, 2)
+})
+
+test('skip 行：跳过率 = skip 行数 / 总运行数', () => {
+  const d0 = dayOf(0)
+  const rows = [
+    start('a', 'L4'), end('a', 'L4', 10),
+    start('b', 'L4'), end('b', 'L4', 10),
+    // 跳过的那一轮同样写 end 行（Task 2 的账本约定），故分母含它
+    start('s1', 'L4'), end('s1', 'L4', 1),
+    start('s2', 'L3'), end('s2', 'L3', 1),
+    { v: 1, id: 's1', kind: 'skip', tier: 'L4', durMs: 1, fps: 'f'.repeat(64) },
+    { v: 1, id: 's2', kind: 'skip', tier: 'L3', durMs: 1, fps: 'e'.repeat(64) },
+  ]
+  const root = makeRoot({ [d0.name]: shard(d0, rows) })
+  const j = JSON.parse(runRoot(root, ['--json']).stdout)
+  assert.equal(j.runs.total, 4)
+  assert.equal(j.skip.rows, 2)
+  assert.equal(j.skip.rate, 0.5)
+  assert.match(runRoot(root).stdout, /跳过：2 个 skip 行 \/ 4 次运行（50%）/)
+})
+
+test('只认分片名精确正则：.bak 与 latest.json 不进统计', () => {
+  const d0 = dayOf(0)
+  const root = makeRoot({
+    [d0.name]: shard(d0, [start('a', 'L3'), end('a', 'L3', 10)]),
+    'runs-legacy.jsonl.bak': shard(d0, [start('z', 'L3'), end('z', 'L3', 10)]),
+    'latest.json': [],
+  })
+  writeFileSync(join(root, '.session', 'log', 'check', 'latest.json'), JSON.stringify(end('z', 'L3', 10)))
+  const j = JSON.parse(runRoot(root, ['--since', 'all', '--json']).stdout)
+  assert.equal(j.runs.total, 1)
 })
