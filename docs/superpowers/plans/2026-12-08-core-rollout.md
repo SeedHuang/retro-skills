@@ -1,4 +1,4 @@
-# 可判层落地（core-rollout）Implementation Plan
+B6方案文件是什么? # 可判层落地（core-rollout）Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
