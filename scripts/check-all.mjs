@@ -32,6 +32,8 @@ import { collectModelFindings } from '../src/docgen/models/agents/source.ts'
 import { SKIP_ALLOWLIST } from './common/checks/test-skip-allowlist.mjs'
 import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from './common/lib/scan.mjs'
 import { testConcurrencyArgs } from './common/lib/test-concurrency.mjs'
+// 运行账本写方（单源在 common/lib/check-run-log.mjs）：入口记 start，各段/各门记 gate，退出记 end
+import { startCheckRun, logGateRun } from './common/lib/check-run-log.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -40,6 +42,8 @@ let failed = false
 // `--skip-tests`：L2 档用法（按影响面自检）——只跳 ② 测试段，其余段照跑。
 // 跳过时结尾打「部分通过」而不是「全部通过」，避免把「没跑」当成「通过」。
 const skipTests = process.argv.includes('--skip-tests')
+// 账本入口：紧跟开关解析、先于生成前置门——前置门退出也要留下 start/end 一对（缺失的段才看得出是「没跑到」）
+startCheckRun({ tier: skipTests ? 'sub' : 'L4', cmd: 'check', argv: process.argv.slice(2) })
 
 // 生成前置门（Task 12 / TC-053）：`output/` 不进 git（Q-1 = ignored），fresh clone 必须先生成。
 // 缺目录时不开跑其余检查——否则 ②⑤ 段会拿空目录给出误导性的通过/失败。
@@ -213,9 +217,11 @@ if (concResolved.error) {
 }
 if (concResolved.note) console.log(`[配置] ${concResolved.note}`)
 const concurrencyArgs = concResolved.args
+const t0Tests = process.hrtime.bigint()
 const t = skipTests
   ? { stdout: '', status: 0, error: null }
   : spawnSync(process.execPath, ['--test', ...concurrencyArgs, '--test-reporter=tap', '**/*.test.mjs', '**/*.test.ts'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: testEnv })
+logGateRun('tests', Number(process.hrtime.bigint() - t0Tests) / 1e6, t.status ?? null, (t.stdout || '').length)
 // ② 段输出：默认只打失败块 + 汇总（全量 TAP 上千行会刷屏）；CHECK_VERBOSE=1 打全量。
 // 解析（# tests / skip / todo 守卫）仍读完整 t.stdout，与是否打印无关。
 const TAP_SUMMARY = /^\s*#\s*(tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\s+\d/
@@ -591,7 +597,7 @@ else console.log(`[ledger-kinds] 席位模板 ${kindBindings} 条 kind 可解析
 // ─────────────────────────────────────────────────────────────────────────────
 const SESSION_DIR = join(root, '.session')
 // 封闭清单以本文件的 SESSION_ALLOWED 为准（原放置技能已删，清单随迁到门禁）；sdd-<日期>-<主题>/ 按前缀放行
-const SESSION_ALLOWED = new Set(['README.md', 'reviews', 'rule-checks', 'tmp', 'temp', 'myconversationwithai'])
+const SESSION_ALLOWED = new Set(['README.md', 'reviews', 'rule-checks', 'tmp', 'temp', 'myconversationwithai', 'log'])
 let sessionOk = true
 if (existsSync(SESSION_DIR)) {
   for (const entry of readdirSync(SESSION_DIR, { withFileTypes: true })) {
@@ -764,7 +770,9 @@ if (rqVerdict.failed) {
 // 每个脚本自己负责判据，本段只看退出码与首行，不重算细节。
 // ─────────────────────────────────────────────────────────────────────────────
 const runCheck = (label, script, okRe, checkArgs = []) => {
+  const t0Gate = process.hrtime.bigint()
   const r = spawnSync(process.execPath, [join(root, 'scripts', script), ...checkArgs], { cwd: root, encoding: 'utf8' })
+  logGateRun(label, Number(process.hrtime.bigint() - t0Gate) / 1e6, r.status ?? null, (r.stdout || '').length)
   const lines = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean)
   if (lines[0]) console.log(lines[0])
   if (r.error) {

@@ -21,6 +21,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { REPO } from '../lib/repo-root.mjs'
 import { testConcurrencyArgs } from '../lib/test-concurrency.mjs'
+// 运行账本写方（单源在 common/lib/check-run-log.mjs）：本档入口记 start，影响面算完补 meta
+import { startCheckRun, setRunMeta } from '../lib/check-run-log.mjs'
 
 const toPosix = (p) => String(p).split(sep).join('/')
 const relToRepo = (abs) => toPosix(relative(REPO, abs))
@@ -31,6 +33,8 @@ const filesIdx = argv.indexOf('--files')
 const quick = argv.includes('--quick')
 const planOnly = argv.includes('--plan')
 const explicitFiles = filesIdx >= 0 ? argv.slice(filesIdx + 1).filter((a) => !a.startsWith('--')) : null
+// 账本入口：放在任何早期退出（--full / 无改动）之前，早退也留 start/end 一对
+startCheckRun({ tier: quick ? 'L2' : 'L3', cmd: quick ? 'check:quick' : 'check:impact', argv })
 
 // ── 改动文件 ────────────────────────────────────────────────────────────────
 const git = (args) => spawnSync('git', args, { cwd: REPO, encoding: 'utf8' })
@@ -117,7 +121,7 @@ function runFull(reason) {
     process.exit(0)
   }
   console.log(`[impact] 升级全量：${reason}`)
-  const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'check-all.mjs')], { cwd: REPO, stdio: 'inherit' })
+  const r = spawnSync(process.execPath, [join(REPO, 'scripts', 'check-all.mjs')], { cwd: REPO, stdio: 'inherit', env: { ...process.env, CHECK_LOG_PARENT: 'impact' } })
   process.exit(r.status ?? 1)
 }
 
@@ -166,6 +170,7 @@ for (const t of tests) {
     if (needles.some((n) => text.includes(n))) affected.push(t)
   }
 }
+setRunMeta({ changed: changed.length, affected: affected.length, tests: tests.length })
 
 if (codeChanged.length > 0 && affected.length === 0) {
   runFull(`改动了 ${codeChanged.length} 个 src/scripts 文件，但没有任何测试依赖它们（疑似发现面缺口）`)
