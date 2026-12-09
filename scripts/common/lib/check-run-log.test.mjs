@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { archive, currentLogFile, dayFileName, findRun, RUN_LOG_DIR_REL } from './check-run-log.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
@@ -191,6 +191,17 @@ test('end 行落 latest.json，findRun 按 fps + mode 命中', () => {
   assert.equal(end.testsN, 12)
 })
 
+test('没算出指纹（fps 为 null）的运行不写 latest.json', () => {
+  const dir = tmpDir('crl-nofps-')
+  const body = `
+    import { startCheckRun } from ${LOG_URL}
+    startCheckRun({ tier: 'L3', cmd: 'check:impact', root: ${JSON.stringify(dir)} })
+  `
+  assert.equal(runWithLog({}, body).status, 0)
+  // 没有 fps 就无从判断能否复用：写进去只会把上一次可用的复用记录冲掉
+  assert.equal(existsSync(join(dir, RUN_LOG_DIR_REL, 'latest.json')), false)
+})
+
 test('skip 行不作复用源，也不覆盖 latest.json', () => {
   const dir = tmpDir('crl-skip-')
   const realFps = 'a'.repeat(64)
@@ -249,6 +260,41 @@ test('archive 第二次跑会把同月新分片接在旧归档后面', () => {
   archive({ root: dir, keepDays: 90, now })
   const gz = join(logDir, 'archive', 'runs-2026-08.jsonl.gz')
   assert.equal(gunzipSync(readFileSync(gz)).toString('utf8'), '{"a":1}\n{"a":2}\n')
+})
+
+test('旧归档损坏时跳过该月，不覆盖也不删分片', () => {
+  const dir = tmpDir('crl-arch-bad-')
+  const logDir = join(dir, RUN_LOG_DIR_REL)
+  const adir = join(logDir, 'archive')
+  mkdirSync(adir, { recursive: true })
+  const gz = join(adir, 'runs-2026-08.jsonl.gz')
+  writeFileSync(gz, 'not-a-gzip')
+  const shard = join(logDir, 'runs-2026-08-01.jsonl')
+  writeFileSync(shard, '{"a":1}\n')
+
+  const res = archive({ root: dir, keepDays: 90, now: new Date('2026-12-10T00:00:00') })
+  // 拿空 prev 覆盖写会把旧历史彻底抹掉：损坏时整月跳过，分片也留在原地等人工处理
+  assert.deepEqual(res.archived, [])
+  assert.equal(readFileSync(gz, 'utf8'), 'not-a-gzip')
+  assert.equal(existsSync(shard), true)
+})
+
+test('新归档写失败时旧归档与原分片都保留', () => {
+  const dir = tmpDir('crl-arch-atomic-')
+  const logDir = join(dir, RUN_LOG_DIR_REL)
+  const adir = join(logDir, 'archive')
+  mkdirSync(adir, { recursive: true })
+  const gz = join(adir, 'runs-2026-08.jsonl.gz')
+  writeFileSync(gz, gzipSync('{"a":1}\n'))
+  const shard = join(logDir, 'runs-2026-08-02.jsonl')
+  writeFileSync(shard, '{"a":2}\n')
+  // 用同名位置先占一个目录，让写 .tmp 必然 EISDIR：模拟「新归档写一半失败」
+  mkdirSync(`${gz}.tmp`)
+
+  const res = archive({ root: dir, keepDays: 90, now: new Date('2026-12-10T00:00:00') })
+  assert.deepEqual(res.archived, [])
+  assert.equal(gunzipSync(readFileSync(gz)).toString('utf8'), '{"a":1}\n', '旧归档不得被截断或覆盖')
+  assert.equal(existsSync(shard), true)
 })
 
 test('archive dryRun 只返回计划不落盘', () => {

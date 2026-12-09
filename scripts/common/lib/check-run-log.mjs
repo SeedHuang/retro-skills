@@ -4,7 +4,8 @@
 // 复用判断只读 latest.json（只收真跑完的 end 行，skip 不算），统计读扫分片；超期分片由 archive() 按月打包。
 // 关闭：CHECK_RUN_LOG=0；换路径：CHECK_RUN_LOG_FILE=<相对仓根或绝对路径>（不分片、不写 latest.json）。
 import {
-  closeSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, unlinkSync, write, writeFileSync, writeSync,
+  closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, write,
+  writeFileSync, writeSync,
 } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -111,7 +112,9 @@ function sizeOf(path) {
   return Math.max(size, issued.get(path) ?? 0)
 }
 
-// 当日的写入分片：当日文件未超上限就是它本身，超了就找第一个「不存在或未超」的 -NN
+// 当日的写入分片：当日文件未超上限就是它本身，超了就找第一个「不存在或未超」的 -NN。
+// 上限是近似值：两个进程同时判断「未超」再各自 O_APPEND 时，单卷最终可能略超 20 MB
+// （行不会坏：O_APPEND 保证整行追加，单行又 ≤1024 字节）；99 卷也是软上限，全满后继续写末卷。
 function pickShard(dir, date) {
   const max = maxBytes()
   const over = (name) => sizeOf(join(dir, name)) > max
@@ -279,8 +282,9 @@ export function startCheckRun({ tier, cmd, argv = [], mode, fps = null, fpsDate 
       ...meta,
     }
     appendSync(row)
-    // 只有真跑完的 end 进 latest.json；写了 skip 的这一轮同理不算真跑
-    if (overrideFile() === null && !skipLogged) writeLatest(row)
+    // 只有真跑完、且本轮确实算出了输入指纹的 end 才进 latest.json：
+    // 没有 fps 就无从判断能否复用，让它覆盖会把上一次可用的复用记录冲掉（不算指纹的运行就是这种）
+    if (overrideFile() === null && !skipLogged && typeof runFps === 'string' && runFps !== '') writeLatest(row)
     for (const f of fds) {
       try {
         closeSync(f)
@@ -391,13 +395,17 @@ export function archive({ root = REPO, keepDays, now = new Date(), dryRun = fals
       try {
         // 同月可能已有归档（多次跑 archive）：先解出旧内容再接上，避免覆盖丢历史
         let prev = ''
-        try {
+        if (existsSync(out)) {
+          // 旧归档解不开（损坏）直接抛到外层 catch 跳过该月：拿空 prev 覆盖写等于把旧历史彻底抹掉
           prev = gunzipSync(readFileSync(out)).toString('utf8')
-        } catch {} // 没有旧归档（首次）或旧文件坏了：按空处理
-        if (prev && !prev.endsWith('\n')) prev += '\n'
-        writeFileSync(out, gzipSync(prev + files.map((f) => readFileSync(f, 'utf8')).join('')))
+          if (prev && !prev.endsWith('\n')) prev += '\n'
+        }
+        // 先写 .tmp 再 rename：直接写 out 会先截断，写到一半失败就把旧归档毁了；rename 是原子的
+        const tmp = `${out}.tmp`
+        writeFileSync(tmp, gzipSync(prev + files.map((f) => readFileSync(f, 'utf8')).join('')))
+        renameSync(tmp, out)
       } catch {
-        continue // 打包失败的分片留在原地，下次再试
+        continue // 打包失败（含旧归档损坏）的分片留在原地，下次再试
       }
       for (const f of files) {
         try {
