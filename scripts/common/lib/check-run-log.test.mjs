@@ -50,13 +50,16 @@ test('CHECK_RUN_LOG=0 不写文件', () => {
 })
 
 test('落点不可写时不改退出码', () => {
+  // 落点用「把已存在的文件当目录」的路径：mkdirSync 会真抛 ENOTDIR，才真跑进写入失败分支
+  const file = join(SELF, 'x', 'runs.jsonl')
   const body = `
     import { startCheckRun } from ${JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)}
     startCheckRun({ tier: 'L4', cmd: 'check', argv: [] })
     process.exitCode = 3
   `
-  const r = runWithLog({ CHECK_RUN_LOG_FILE: join(tmpdir(), 'no-such-dir', 'x', 'runs.jsonl') }, body)
+  const r = runWithLog({ CHECK_RUN_LOG_FILE: file }, body)
   assert.equal(r.status, 3)
+  assert.equal(existsSync(file), false)
 })
 
 test('单行 ≤1024 字节', () => {
@@ -70,4 +73,20 @@ test('单行 ≤1024 字节', () => {
   const r = runWithLog({ CHECK_RUN_LOG_FILE: file }, body)
   assert.equal(r.status, 0, r.stderr)
   for (const line of readFileSync(file, 'utf8').trim().split('\n')) assert.ok(Buffer.byteLength(line) <= 1024, line.slice(0, 60))
+
+  // 多项 argv（一次改很多文件）：截断单项不够，必须继续丢项
+  const manyFile = join(dir, 'many.jsonl')
+  const manyBody = `
+    import { startCheckRun } from ${JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)}
+    startCheckRun({ tier: 'L3', cmd: 'check:impact', argv: ['--files', ...Array.from({ length: 20 }, (_, i) => 'scripts/common/lib/check-run-log-long-module-name-' + i + '.mjs')] })
+  `
+  const r2 = runWithLog({ CHECK_RUN_LOG_FILE: manyFile }, manyBody)
+  assert.equal(r2.status, 0, r2.stderr)
+  const manyLines = readFileSync(manyFile, 'utf8').trim().split('\n')
+  assert.ok(manyLines.length >= 2)
+  for (const line of manyLines) {
+    assert.ok(Buffer.byteLength(line) <= 1024, line.slice(0, 60))
+    const argv = JSON.parse(line).argv
+    if (argv !== undefined) assert.ok(Array.isArray(argv) && argv.every((a) => typeof a === 'string'))
+  }
 })

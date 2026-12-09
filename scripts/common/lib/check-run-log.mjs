@@ -61,14 +61,21 @@ function ensureFd() {
   return fd
 }
 
-// 超 1024 字节时把每个 argv 项截到前 200 字符（仍是字符串数组），让整行落回上限内。
+// 超 1024 字节时逐级收缩 argv，保证每行一定合法且落在上限内：
+// ① 每个 argv 项截到前 200 字符 → ② 仍超限则从尾部丢弃 argv 项 → ③ 仍超限则整段 argv 去掉。
 function encode(row) {
-  const build = (argv) => JSON.stringify(argv === undefined ? { v: 1, id, ...row } : { v: 1, id, ...row, argv })
-  let line = build(undefined)
-  if (Buffer.byteLength(line) + 1 > MAX_LINE_BYTES && Array.isArray(row.argv)) {
-    line = build(row.argv.map((a) => (typeof a === 'string' ? a.slice(0, ARGV_ENTRY_MAX) : a)))
+  const { argv, ...rest } = row
+  const build = (a) => JSON.stringify(a === undefined ? { v: 1, id, ...rest } : { v: 1, id, ...rest, argv: a })
+  const fits = (line) => Buffer.byteLength(line) + 1 <= MAX_LINE_BYTES
+  let line = Array.isArray(argv) ? build(argv) : build(undefined)
+  if (fits(line) || !Array.isArray(argv) || argv.length === 0) return line + '\n'
+  let clipped = argv.map((a) => (typeof a === 'string' ? a.slice(0, ARGV_ENTRY_MAX) : a))
+  line = build(clipped)
+  while (!fits(line) && clipped.length > 0) {
+    clipped = clipped.slice(0, -1)
+    line = build(clipped)
   }
-  return line + '\n'
+  return (fits(line) ? line : build(undefined)) + '\n'
 }
 
 function appendAsync(row) {
