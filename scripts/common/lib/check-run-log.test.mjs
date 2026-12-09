@@ -1,31 +1,61 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
+import { archive, currentLogFile, dayFileName, findRun, RUN_LOG_DIR_REL } from './check-run-log.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
+const LOG_URL = JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)
+
 // 子进程跑一段最小脚本，避免在测试进程里绑 exit 钩子
 function runWithLog(env, body) {
   const script = join(mkdtempSync(join(tmpdir(), 'crl-')), 'probe.mjs')
   writeFileSync(script, body)
-  return spawnSync(process.execPath, [script], { encoding: 'utf8', env: { ...process.env, ...env } })
+  const full = { ...process.env, ...env }
+  // 没显式指定的开关一律从环境里摘掉：宿主机上残留的 CHECK_RUN_LOG_FILE 会让日分片用例失去意义
+  for (const key of ['CHECK_RUN_LOG', 'CHECK_RUN_LOG_FILE', 'CHECK_RUN_LOG_MAX_BYTES', 'CHECK_RUN_LOG_KEEP_DAYS']) {
+    if (!(key in env)) delete full[key]
+  }
+  return spawnSync(process.execPath, [script], { encoding: 'utf8', env: full })
+}
+
+function tmpDir(prefix) {
+  return mkdtempSync(join(tmpdir(), prefix))
+}
+
+// 读一个账本目录下所有分片（.jsonl）的行
+function rowsOf(root) {
+  const logDir = join(root, RUN_LOG_DIR_REL)
+  const rows = []
+  for (const name of readdirSync(logDir)) {
+    if (!name.endsWith('.jsonl')) continue
+    for (const line of readFileSync(join(logDir, name), 'utf8').split('\n')) {
+      if (line.trim()) rows.push(JSON.parse(line))
+    }
+  }
+  return rows
+}
+
+function linesOf(file) {
+  return readFileSync(file, 'utf8').trim().split('\n').map(JSON.parse)
 }
 
 test('默认写 start 与 end，同 id，durMs > 0', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'crl-log-'))
+  const dir = tmpDir('crl-log-')
   const file = join(dir, 'runs.jsonl')
   const body = `
-    import { startCheckRun, logGateRun } from ${JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)}
+    import { startCheckRun, logGateRun } from ${LOG_URL}
     startCheckRun({ tier: 'L3', cmd: 'check:impact', argv: ['--plan'] })
     logGateRun('tests', 12, 0, 3)
     console.log('x'.repeat(10))
   `
   const r = runWithLog({ CHECK_RUN_LOG_FILE: file }, body)
   assert.equal(r.status, 0, r.stderr)
-  const rows = readFileSync(file, 'utf8').trim().split('\n').map(JSON.parse)
+  const rows = linesOf(file)
   const start = rows.find((x) => x.kind === 'start')
   const end = rows.find((x) => x.kind === 'end')
   const gate = rows.find((x) => x.kind === 'gate')
@@ -34,13 +64,15 @@ test('默认写 start 与 end，同 id，durMs > 0', () => {
   assert.ok(end.durMs >= 0)
   assert.ok(end.outBytes > 0)
   assert.equal(gate.gate, 'tests')
+  // gate 行要带档位，否则报告无法把门耗时归到哪一档
+  assert.equal(gate.tier, 'L3')
 })
 
 test('CHECK_RUN_LOG=0 不写文件', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'crl-off-'))
+  const dir = tmpDir('crl-off-')
   const file = join(dir, 'runs.jsonl')
   const body = `
-    import { startCheckRun } from ${JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)}
+    import { startCheckRun } from ${LOG_URL}
     startCheckRun({ tier: 'L4', cmd: 'check', argv: [] })
     console.log('y')
   `
@@ -53,7 +85,7 @@ test('落点不可写时不改退出码', () => {
   // 落点用「把已存在的文件当目录」的路径：mkdirSync 会真抛 ENOTDIR，才真跑进写入失败分支
   const file = join(SELF, 'x', 'runs.jsonl')
   const body = `
-    import { startCheckRun } from ${JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)}
+    import { startCheckRun } from ${LOG_URL}
     startCheckRun({ tier: 'L4', cmd: 'check', argv: [] })
     process.exitCode = 3
   `
@@ -63,10 +95,10 @@ test('落点不可写时不改退出码', () => {
 })
 
 test('单行 ≤1024 字节', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'crl-size-'))
+  const dir = tmpDir('crl-size-')
   const file = join(dir, 'runs.jsonl')
   const body = `
-    import { startCheckRun, setRunMeta } from ${JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)}
+    import { startCheckRun, setRunMeta } from ${LOG_URL}
     startCheckRun({ tier: 'L3', cmd: 'check:impact', argv: ['a'.repeat(2000)] })
     setRunMeta({ changed: 1 })
   `
@@ -77,7 +109,7 @@ test('单行 ≤1024 字节', () => {
   // 多项 argv（一次改很多文件）：截断单项不够，必须继续丢项
   const manyFile = join(dir, 'many.jsonl')
   const manyBody = `
-    import { startCheckRun } from ${JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)}
+    import { startCheckRun } from ${LOG_URL}
     startCheckRun({ tier: 'L3', cmd: 'check:impact', argv: ['--files', ...Array.from({ length: 20 }, (_, i) => 'scripts/common/lib/check-run-log-long-module-name-' + i + '.mjs')] })
   `
   const r2 = runWithLog({ CHECK_RUN_LOG_FILE: manyFile }, manyBody)
@@ -93,11 +125,156 @@ test('单行 ≤1024 字节', () => {
   // 无 argv 的行（end / 无参数运行）：靠收缩 cmd、最后落最小合法行，同样不得超限
   const hugeFile = join(dir, 'huge.jsonl')
   const hugeBody = `
-    import { startCheckRun, setRunMeta } from ${JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)}
+    import { startCheckRun, setRunMeta } from ${LOG_URL}
     startCheckRun({ tier: 'L4', cmd: 'check' })
     setRunMeta({ changed: 1, blob: 'b'.repeat(5000) })
   `
   const r3 = runWithLog({ CHECK_RUN_LOG_FILE: hugeFile }, hugeBody)
   assert.equal(r3.status, 0, r3.stderr)
   for (const line of readFileSync(hugeFile, 'utf8').trim().split('\n')) assert.ok(Buffer.byteLength(line) <= 1024, line.slice(0, 60))
+})
+
+test('dayFileName 取本地日期', () => {
+  assert.equal(dayFileName(new Date('2026-12-10T00:00:00')), 'runs-2026-12-10.jsonl')
+  assert.equal(dayFileName(new Date(2026, 0, 5, 23, 59)), 'runs-2026-01-05.jsonl')
+})
+
+test('超过单日上限就切 -01 分卷', () => {
+  const dir = tmpDir('crl-roll-')
+  const body = `
+    import { startCheckRun, logGateRun } from ${LOG_URL}
+    startCheckRun({ tier: 'L3', cmd: 'check:impact', root: ${JSON.stringify(dir)} })
+    logGateRun('a', 1, 0, 0)
+    logGateRun('b', 1, 0, 0)
+    logGateRun('c', 1, 0, 0)
+  `
+  const r = runWithLog({ CHECK_RUN_LOG_MAX_BYTES: '1' }, body)
+  assert.equal(r.status, 0, r.stderr)
+  const names = readdirSync(join(dir, RUN_LOG_DIR_REL))
+  assert.ok(names.some((n) => /^runs-\d{4}-\d{2}-\d{2}\.jsonl$/.test(n)), names.join(','))
+  assert.ok(names.some((n) => /^runs-\d{4}-\d{2}-\d{2}-\d{2}\.jsonl$/.test(n)), names.join(','))
+  // 5 行（start + 3 gate + end）在 1 字节上限下各占一卷：不丢行
+  assert.ok(rowsOf(dir).length >= 5, names.join(','))
+  assert.match(currentLogFile(new Date(), { root: dir }), /runs-\d{4}-\d{2}-\d{2}(-\d{2})?\.jsonl$/)
+})
+
+test('end 行落 latest.json，findRun 按 fps + mode 命中', () => {
+  const dir = tmpDir('crl-latest-')
+  const fps = 'f'.repeat(64)
+  const body = `
+    import { startCheckRun, setRunMeta } from ${LOG_URL}
+    startCheckRun({ tier: 'L3', cmd: 'check:impact', mode: 'check:impact', fps: ${JSON.stringify(fps)}, fpsDate: '2026-12-10', root: ${JSON.stringify(dir)} })
+    setRunMeta({ testsN: 12 })
+  `
+  const r = runWithLog({}, body)
+  assert.equal(r.status, 0, r.stderr)
+
+  const rec = findRun(fps, 'check:impact', { root: dir })
+  assert.ok(rec, 'latest.json 应命中')
+  assert.equal(rec.kind, 'end')
+  assert.equal(rec.fps, fps)
+  assert.equal(rec.fpsDate, '2026-12-10')
+  assert.equal(rec.mode, 'check:impact')
+  assert.equal(rec.tier, 'L3')
+  assert.equal(rec.testsN, 12)
+  assert.equal(rec.exit, 0)
+  assert.ok(rec.durMs >= 0)
+
+  // fps 或 mode 不同都不命中
+  assert.equal(findRun('0'.repeat(64), 'check:impact', { root: dir }), null)
+  assert.equal(findRun(fps, 'check', { root: dir }), null)
+
+  const end = rowsOf(dir).find((x) => x.kind === 'end')
+  assert.equal(end.fps, fps)
+  assert.equal(end.mode, 'check:impact')
+  assert.ok('parent' in end, 'end 行要带 parent')
+  assert.equal(end.testsN, 12)
+})
+
+test('skip 行不作复用源，也不覆盖 latest.json', () => {
+  const dir = tmpDir('crl-skip-')
+  const realFps = 'a'.repeat(64)
+  const skipFps = 'b'.repeat(64)
+  const real = `
+    import { startCheckRun } from ${LOG_URL}
+    startCheckRun({ tier: 'L3', cmd: 'check:impact', mode: 'check:impact', fps: ${JSON.stringify(realFps)}, fpsDate: '2026-12-10', root: ${JSON.stringify(dir)} })
+  `
+  assert.equal(runWithLog({}, real).status, 0)
+  // 跳过的那一轮也走 startCheckRun + logSkip（真实接线形态），但不得改写 latest.json
+  const skipped = `
+    import { startCheckRun, logSkip } from ${LOG_URL}
+    startCheckRun({ tier: 'L3', cmd: 'check:impact', mode: 'check:impact', fps: ${JSON.stringify(skipFps)}, fpsDate: '2026-12-10', root: ${JSON.stringify(dir)} })
+    logSkip({ fps: ${JSON.stringify(skipFps)}, fpsDate: '2026-12-10', mode: 'check:impact', durMs: 5, reusedFrom: '2026-12-09T00:00:00.000Z', reusedTests: 3 })
+  `
+  assert.equal(runWithLog({}, skipped).status, 0)
+
+  assert.equal(findRun(skipFps, 'check:impact', { root: dir }), null)
+  assert.equal(findRun(realFps, 'check:impact', { root: dir })?.fps, realFps)
+
+  const row = rowsOf(dir).find((x) => x.kind === 'skip')
+  assert.ok(row, '应有 skip 行')
+  assert.equal(row.fps, skipFps)
+  assert.equal(row.fpsDate, '2026-12-10')
+  assert.equal(row.mode, 'check:impact')
+  assert.equal(row.reusedFrom, '2026-12-09T00:00:00.000Z')
+  assert.equal(row.reusedTests, 3)
+})
+
+test('archive 把超期分片按月打包并删除原分片', () => {
+  const dir = tmpDir('crl-arch-')
+  const logDir = join(dir, RUN_LOG_DIR_REL)
+  mkdirSync(logDir, { recursive: true })
+  const old = ['runs-2026-08-01.jsonl', 'runs-2026-08-02.jsonl', 'runs-2026-08-09.jsonl']
+  const fresh = 'runs-2026-12-10.jsonl'
+  for (const name of [...old, fresh]) writeFileSync(join(logDir, name), `{"kind":"start","file":"${name}"}\n`)
+
+  const res = archive({ root: dir, keepDays: 90, now: new Date('2026-12-10T00:00:00') })
+  assert.equal(res.archived.length, 3)
+  assert.equal(res.skipped.length, 1)
+  for (const name of old) assert.equal(existsSync(join(logDir, name)), false, `${name} 应被删除`)
+  assert.equal(existsSync(join(logDir, fresh)), true)
+  const gz = join(logDir, 'archive', 'runs-2026-08.jsonl.gz')
+  assert.equal(existsSync(gz), true)
+  assert.equal(gunzipSync(readFileSync(gz)).toString('utf8').trim().split('\n').length, 3)
+})
+
+test('archive 第二次跑会把同月新分片接在旧归档后面', () => {
+  const dir = tmpDir('crl-arch2-')
+  const logDir = join(dir, RUN_LOG_DIR_REL)
+  mkdirSync(logDir, { recursive: true })
+  const now = new Date('2026-12-10T00:00:00')
+  writeFileSync(join(logDir, 'runs-2026-08-01.jsonl'), '{"a":1}\n')
+  archive({ root: dir, keepDays: 90, now })
+  writeFileSync(join(logDir, 'runs-2026-08-03.jsonl'), '{"a":2}\n')
+  archive({ root: dir, keepDays: 90, now })
+  const gz = join(logDir, 'archive', 'runs-2026-08.jsonl.gz')
+  assert.equal(gunzipSync(readFileSync(gz)).toString('utf8'), '{"a":1}\n{"a":2}\n')
+})
+
+test('archive dryRun 只返回计划不落盘', () => {
+  const dir = tmpDir('crl-dry-')
+  const logDir = join(dir, RUN_LOG_DIR_REL)
+  mkdirSync(logDir, { recursive: true })
+  const old = ['runs-2026-08-01.jsonl', 'runs-2026-08-09.jsonl']
+  for (const name of old) writeFileSync(join(logDir, name), '{"a":1}\n')
+
+  const res = archive({ root: dir, keepDays: 90, now: new Date('2026-12-10T00:00:00'), dryRun: true })
+  assert.equal(res.archived.length, 2)
+  for (const name of old) assert.equal(existsSync(join(logDir, name)), true)
+  assert.equal(existsSync(join(logDir, 'archive')), false)
+})
+
+test('CHECK_RUN_LOG_FILE 生效时只写该文件，不分片不写 latest.json', () => {
+  const dir = tmpDir('crl-override-')
+  const file = join(dir, 'runs.jsonl')
+  const body = `
+    import { startCheckRun, logGateRun } from ${LOG_URL}
+    startCheckRun({ tier: 'L1', cmd: 'check:x', root: ${JSON.stringify(dir)} })
+    logGateRun('files', 1, 0, 0)
+  `
+  const r = runWithLog({ CHECK_RUN_LOG_FILE: file, CHECK_RUN_LOG_MAX_BYTES: '1' }, body)
+  assert.equal(r.status, 0, r.stderr)
+  assert.ok(linesOf(file).length >= 3, 'start / gate / end 都应写进指定文件')
+  assert.equal(existsSync(join(dir, RUN_LOG_DIR_REL)), false, '不应产生日分片目录')
+  assert.equal(findRun('x', 'check:x', { root: dir }), null)
 })
