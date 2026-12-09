@@ -350,7 +350,7 @@ test('S4S5-TC-31b 已知判据加 case 不改 N', () => {
 
 test('S4S5-TC-32/33/35 门禁与独立入口接线', () => {
   const pkg = json(join(ROOT, 'package.json'))
-  assert.equal(pkg.scripts['check:skill-criteria'], 'node scripts/common/checks/check-skill-criteria.mjs')
+  assert.equal(pkg.scripts['check:skill-criteria'], 'node scripts/common/tools/check-l1.mjs --cmd check:skill-criteria --targets scripts/common/checks/check-skill-criteria.mjs')
   const checkAll = readFileSync(join(ROOT, 'scripts', 'check-all.mjs'), 'utf8')
   assert.ok(checkAll.includes('check-skill-criteria.mjs'))
   assert.ok(checkAll.includes('scRun') && /failed = true/.test(checkAll), 'check-all 必须调用检查器并在失败时置 failed')

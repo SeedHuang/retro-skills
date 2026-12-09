@@ -359,7 +359,7 @@ test('OCR-S1-TC-E03 package.json 入口值合规格且等价命令 exit 0', () =
     }
   }
   const obs = pkg.scripts['check:observable'] ?? ''
-  assert.match(obs, /^scs check observable( --check)? --terms \S+ --exempt \S+$/, `入口值不合规格：${obs}`)
+  assert.match(obs, /^node scripts\/common\/tools\/check-l1\.mjs --cmd check:observable -- scs check observable( --check)? --terms \S+ --exempt \S+$/, `入口值不合规格：${obs}`)
   assertPathsExist('check:observable', obs, ['--terms', '--exempt'])
 
   // M2（2026-11-13）：判据引擎入口退役；⑨ 段改由统一 gate 的 rule kind 承接
