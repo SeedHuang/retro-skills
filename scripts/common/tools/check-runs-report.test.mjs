@@ -1,11 +1,12 @@
 // scripts/common/tools/check-runs-report.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { REPO } from '../lib/repo-root.mjs'
 
 const CLI = fileURLToPath(new URL('./check-runs-report.mjs', import.meta.url))
 const now = Date.now()
@@ -199,15 +200,73 @@ test('skip 行：跳过率 = skip 行数 / 总运行数', () => {
     // 跳过的那一轮同样写 end 行（Task 2 的账本约定），故分母含它
     start('s1', 'L4'), end('s1', 'L4', 1),
     start('s2', 'L3'), end('s2', 'L3', 1),
-    { v: 1, id: 's1', kind: 'skip', tier: 'L4', durMs: 1, fps: 'f'.repeat(64) },
-    { v: 1, id: 's2', kind: 'skip', tier: 'L3', durMs: 1, fps: 'e'.repeat(64) },
+    { v: 1, id: 's1', kind: 'skip', tier: 'L4', durMs: 1, fps: 'f'.repeat(64), fpsDate: '2026-12-10', reusedFrom: '2026-12-09T00:00:00.000Z', reusedTests: 3 },
+    { v: 1, id: 's2', kind: 'skip', tier: 'L3', durMs: 1, fps: 'e'.repeat(64), fpsDate: '2026-12-10', reusedFrom: '2026-12-09T00:00:00.000Z', reusedTests: 3 },
   ]
   const root = makeRoot({ [d0.name]: shard(d0, rows) })
   const j = JSON.parse(runRoot(root, ['--json']).stdout)
   assert.equal(j.runs.total, 4)
   assert.equal(j.skip.rows, 2)
   assert.equal(j.skip.rate, 0.5)
-  assert.match(runRoot(root).stdout, /跳过：2 个 skip 行 \/ 4 次运行（50%）/)
+  // 复用命中与跳过率同口径（skip 行数 / 运行数），两次复用就是命中两次
+  assert.equal(j.reuseHits.rows, 2)
+  assert.equal(j.reuseHits.rate, 0.5)
+  const text = runRoot(root).stdout
+  assert.match(text, /跳过：2 个 skip 行 \/ 4 次运行（50%）/)
+  assert.match(text, /复用命中：2 次 \/ 4 次运行（50%）/)
+})
+
+test('skip 行缺 A 类字段：报告 exit 1 并点名 id 与缺的字段', () => {
+  const d0 = dayOf(0)
+  const root = makeRoot({
+    [d0.name]: shard(d0, [
+      start('a', 'L4'), end('a', 'L4', 10),
+      // 三个字段全缺：不知道复用了哪份输入、哪一次结论、多少个用例
+      { v: 1, id: 'm1', kind: 'skip', tier: 'L4', durMs: 1 },
+      // 只缺 reusedTests（绿复用的凭据不完整）
+      { v: 1, id: 'm2', kind: 'skip', tier: 'L4', durMs: 1, fps: 'a'.repeat(64), reusedFrom: '2026-12-09T00:00:00.000Z' },
+    ]),
+  })
+  const r = runRoot(root, ['--json'])
+  assert.equal(r.status, 1)
+  // JSON 仍完整可解析（报告照常打印，判红在打印之后）
+  assert.equal(JSON.parse(r.stdout).skip.rows, 2)
+  assert.match(r.stderr, /\[skip\] 行 m1 缺 A 类字段：fps, reusedFrom, reusedTests/)
+  assert.match(r.stderr, /\[skip\] 行 m2 缺 A 类字段：reusedTests/)
+  assert.match(r.stderr, /2 行 skip 缺 A 类字段/)
+})
+
+test('红复用（failedGate）允许没有 reusedTests，不判红', () => {
+  const d0 = dayOf(0)
+  const root = makeRoot({
+    [d0.name]: shard(d0, [
+      start('a', 'L4'), end('a', 'L4', 10),
+      // 红复用没跑测试段：reusedTests 本就不存在，只有 failedGate 说明「上次是哪个门红的」
+      { v: 1, id: 'r1', kind: 'skip', tier: 'L4', durMs: 1, fps: 'b'.repeat(64), reusedFrom: '2026-12-09T00:00:00.000Z', failedGate: 'tests' },
+    ]),
+  })
+  const r = runRoot(root, ['--json'])
+  assert.equal(r.status, 0)
+  assert.equal(r.stderr, '')
+})
+
+test('读到旧 runs.jsonl 时提示迁移命令', () => {
+  const d0 = dayOf(0)
+  const root = makeRoot({ 'runs.jsonl': shard(d0, [start('b', 'L3'), end('b', 'L3', 20)]) })
+  const text = runRoot(root)
+  assert.equal(text.status, 0)
+  assert.match(text.stdout, /检测到未迁移的 runs\.jsonl，跑 npm run check:runs:migrate/)
+  // JSON 模式提示走 stderr，stdout 仍可解析
+  const j = runRoot(root, ['--json'])
+  assert.equal(j.status, 0)
+  assert.equal(JSON.parse(j.stdout).runs.total, 1)
+  assert.match(j.stderr, /npm run check:runs:migrate/)
+})
+
+test('package.json 有 check:runs:migrate 入口，且指向存在的脚本', () => {
+  const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'))
+  assert.equal(pkg.scripts['check:runs:migrate'], 'node scripts/common/tools/migrate-run-log.mjs')
+  assert.equal(existsSync(join(REPO, 'scripts', 'common', 'tools', 'migrate-run-log.mjs')), true)
 })
 
 test('孤儿 end：start 被窗口切在窗外时，点名 orphanEnds 而不是当成干净样本', () => {

@@ -22,7 +22,7 @@ import { spawnSync } from 'node:child_process'
 import { REPO } from '../lib/repo-root.mjs'
 import { testConcurrencyArgs } from '../lib/test-concurrency.mjs'
 // 运行账本写方（单源在 common/lib/check-run-log.mjs）：本档入口记 start，影响面算完补 meta
-import { startCheckRun, setRunMeta } from '../lib/check-run-log.mjs'
+import { startCheckRun, setRunMeta, archive } from '../lib/check-run-log.mjs'
 // 输入指纹（单源在 common/lib/fingerprint.mjs）：算不出就传 fps:null，让本轮不参与复用判定
 import { computeFps } from '../lib/fingerprint.mjs'
 
@@ -47,6 +47,14 @@ startCheckRun({ tier: quick ? 'L2' : 'L3',
   mode: quick ? 'check:quick' : 'check:impact',
   fps: fps.error ? null : fps.fps,
   fpsDate: fps.fpsDate })
+
+// 账本保留期收口：超期日分片按月打包（与 check-all 同一入口动作）。这段是旁路——归档失败只警告一行，
+// 不影响本档判定，也不因账本目录异常而中断自检。
+try {
+  archive({ root: REPO })
+} catch (e) {
+  console.warn(`[账本] 归档超期分片失败：${e.message}`)
+}
 
 // ── 改动文件 ────────────────────────────────────────────────────────────────
 const git = (args) => spawnSync('git', args, { cwd: REPO, encoding: 'utf8' })

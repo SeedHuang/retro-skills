@@ -1,7 +1,7 @@
 // check 运行账本：默认开启，按日分片追加写 .session/log/check/runs-YYYY-MM-DD.jsonl（.session/ 已 gitignore）。
 // 一行一个事件：start / gate / skip / end，同一 id 即同一次运行；start 无 end = 被中断或崩溃。
 // 除 end 行外全部异步写；end 行在进程退出时同步写一行（异步写会随进程一起丢掉）。
-// 复用判断只读 latest.json（只收真跑完的 end 行，skip 不算），统计读扫分片；超期分片由 archive() 按月打包。
+// 复用判断只读 latest.json（只收真跑完的 end 行：skip 与 tier=sub 都不收），统计读扫分片；超期分片由 archive() 按月打包。
 // 关闭：CHECK_RUN_LOG=0；换路径：CHECK_RUN_LOG_FILE=<相对仓根或绝对路径>（不分片、不写 latest.json）。
 import {
   closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, write,
@@ -283,8 +283,10 @@ export function startCheckRun({ tier, cmd, argv = [], mode, fps = null, fpsDate 
     }
     appendSync(row)
     // 只有真跑完、且本轮确实算出了输入指纹的 end 才进 latest.json：
-    // 没有 fps 就无从判断能否复用，让它覆盖会把上一次可用的复用记录冲掉（不算指纹的运行就是这种）
-    if (overrideFile() === null && !skipLogged && typeof runFps === 'string' && runFps !== '') writeLatest(row)
+    // 没有 fps 就无从判断能否复用，让它覆盖会把上一次可用的复用记录冲掉（不算指纹的运行就是这种）。
+    // tier='sub' 是 --skip-tests 的运行（没跑测试段，testsN 为 null）：它 exit 0 且带 fps，
+    // 但拿它当复用源会让阶段 B 跳过测试段、reusedTests 又是 null，等于假绿——一律不收。
+    if (overrideFile() === null && !skipLogged && runTier !== 'sub' && typeof runFps === 'string' && runFps !== '') writeLatest(row)
     for (const f of fds) {
       try {
         closeSync(f)
@@ -327,17 +329,23 @@ export function logSkip({ fps = null, fpsDate = null, mode = null, durMs = 0, re
 }
 
 /**
- * 读 latest.json 找「同输入同档」的上一次真跑记录；fps 或 mode 不同、文件缺失/损坏都返回 null。
+ * 读 latest.json 找「同输入同档同一天」的上一次真跑记录。
+ * fps / mode / fpsDate 不同、记录不是真跑完的（testsN 非整数）、文件缺失或损坏都返回 null。
  * @param {string} fps
  * @param {string} mode
- * @param {{root?: string}} [opts]
+ * @param {{root?: string, fpsDate?: string}} [opts] `fpsDate` 缺省取今天（本地日），传 null 表示不校验日期
  */
-export function findRun(fps, mode, { root = REPO } = {}) {
+export function findRun(fps, mode, { root = REPO, fpsDate = ymd(new Date()) } = {}) {
   // fps 为 null 表示「这轮没算出输入指纹」：拿它跟 null 相等会让所有未算指纹的运行互相复用
   if (typeof fps !== 'string' || fps === '') return null
   try {
     const row = JSON.parse(readFileSync(join(root, RUN_LOG_DIR_REL, LATEST_NAME), 'utf8'))
     if (!row || row.fps !== fps || row.mode !== mode) return null
+    // 指纹里有「当天」分量，跨日复用必须失效：日期不同就是不同输入，不能拿昨天的结论当今天的
+    if (fpsDate !== null && row.fpsDate !== fpsDate) return null
+    // 兜底第二道：testsN 只有真跑完测试段才是整数。sub 行与「解析不出用例数」的运行在这一步被挡下，
+    // 不会作为「全绿源」让下游跳过测试段（写入侧已拦 sub，这条防的是历史/外部写入的脏记录）。
+    if (!Number.isInteger(row.testsN)) return null
     return row
   } catch {
     return null

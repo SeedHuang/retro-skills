@@ -169,7 +169,7 @@ test('end 行落 latest.json，findRun 按 fps + mode 命中', () => {
   const r = runWithLog({}, body)
   assert.equal(r.status, 0, r.stderr)
 
-  const rec = findRun(fps, 'check:impact', { root: dir })
+  const rec = findRun(fps, 'check:impact', { root: dir, fpsDate: '2026-12-10' })
   assert.ok(rec, 'latest.json 应命中')
   assert.equal(rec.kind, 'end')
   assert.equal(rec.fps, fps)
@@ -181,8 +181,8 @@ test('end 行落 latest.json，findRun 按 fps + mode 命中', () => {
   assert.ok(rec.durMs >= 0)
 
   // fps 或 mode 不同都不命中
-  assert.equal(findRun('0'.repeat(64), 'check:impact', { root: dir }), null)
-  assert.equal(findRun(fps, 'check', { root: dir }), null)
+  assert.equal(findRun('0'.repeat(64), 'check:impact', { root: dir, fpsDate: '2026-12-10' }), null)
+  assert.equal(findRun(fps, 'check', { root: dir, fpsDate: '2026-12-10' }), null)
 
   const end = rowsOf(dir).find((x) => x.kind === 'end')
   assert.equal(end.fps, fps)
@@ -207,8 +207,9 @@ test('skip 行不作复用源，也不覆盖 latest.json', () => {
   const realFps = 'a'.repeat(64)
   const skipFps = 'b'.repeat(64)
   const real = `
-    import { startCheckRun } from ${LOG_URL}
+    import { startCheckRun, setRunMeta } from ${LOG_URL}
     startCheckRun({ tier: 'L3', cmd: 'check:impact', mode: 'check:impact', fps: ${JSON.stringify(realFps)}, fpsDate: '2026-12-10', root: ${JSON.stringify(dir)} })
+    setRunMeta({ testsN: 7 })
   `
   assert.equal(runWithLog({}, real).status, 0)
   // 跳过的那一轮也走 startCheckRun + logSkip（真实接线形态），但不得改写 latest.json
@@ -219,8 +220,8 @@ test('skip 行不作复用源，也不覆盖 latest.json', () => {
   `
   assert.equal(runWithLog({}, skipped).status, 0)
 
-  assert.equal(findRun(skipFps, 'check:impact', { root: dir }), null)
-  assert.equal(findRun(realFps, 'check:impact', { root: dir })?.fps, realFps)
+  assert.equal(findRun(skipFps, 'check:impact', { root: dir, fpsDate: '2026-12-10' }), null)
+  assert.equal(findRun(realFps, 'check:impact', { root: dir, fpsDate: '2026-12-10' })?.fps, realFps)
 
   const row = rowsOf(dir).find((x) => x.kind === 'skip')
   assert.ok(row, '应有 skip 行')
@@ -229,6 +230,62 @@ test('skip 行不作复用源，也不覆盖 latest.json', () => {
   assert.equal(row.mode, 'check:impact')
   assert.equal(row.reusedFrom, '2026-12-09T00:00:00.000Z')
   assert.equal(row.reusedTests, 3)
+})
+
+test('tier=sub（--skip-tests）的运行不写 latest.json', () => {
+  const dir = tmpDir('crl-sub-')
+  const fps = 'c'.repeat(64)
+  // 真实形态：--skip-tests 的 check 就是 tier='sub' + 有 fps + testsN=null
+  const body = `
+    import { startCheckRun, setRunMeta } from ${LOG_URL}
+    startCheckRun({ tier: 'sub', cmd: 'check', mode: 'check', fps: ${JSON.stringify(fps)}, fpsDate: '2026-12-10', root: ${JSON.stringify(dir)} })
+    setRunMeta({ testsN: null })
+  `
+  assert.equal(runWithLog({}, body).status, 0)
+  // 它 exit 0 且带 fps，但没跑测试段：进 latest.json 就会被当成「全绿源」，让下一轮跳过测试段
+  assert.equal(existsSync(join(dir, RUN_LOG_DIR_REL, 'latest.json')), false)
+  assert.equal(findRun(fps, 'check', { root: dir, fpsDate: '2026-12-10' }), null)
+  // end 行照写：中断与耗时统计仍要看得到这一轮
+  const end = rowsOf(dir).find((x) => x.kind === 'end')
+  assert.equal(end.tier, 'sub')
+  assert.equal(end.testsN, null)
+})
+
+test('findRun 兜底拒绝 testsN 非整数的 latest 记录', () => {
+  const dir = tmpDir('crl-testsn-')
+  const logDir = join(dir, RUN_LOG_DIR_REL)
+  mkdirSync(logDir, { recursive: true })
+  const fps = 'd'.repeat(64)
+  const base = { v: 1, kind: 'end', tier: 'L4', fps, fpsDate: '2026-12-10', mode: 'check', exit: 0, durMs: 1, testsN: 12 }
+  const write = (patch) => writeFileSync(join(logDir, 'latest.json'), JSON.stringify({ ...base, ...patch }))
+
+  write({})
+  assert.ok(findRun(fps, 'check', { root: dir, fpsDate: '2026-12-10' }), '整数 testsN 应命中')
+  // 历史遗留 / 外部写入的脏记录：testsN 为 null、缺键、小数、字符串一律不认
+  for (const bad of [null, undefined, 0.5, '12', '']) {
+    write({ testsN: bad })
+    assert.equal(findRun(fps, 'check', { root: dir, fpsDate: '2026-12-10' }), null, `testsN=${JSON.stringify(bad)} 应被拒`)
+  }
+})
+
+test('findRun 校验 fpsDate：跨日记录不复用，缺省取今天', () => {
+  const dir = tmpDir('crl-fpsdate-')
+  const logDir = join(dir, RUN_LOG_DIR_REL)
+  mkdirSync(logDir, { recursive: true })
+  const p2 = (n) => String(n).padStart(2, '0')
+  const ymdOf = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
+  const today = ymdOf(new Date())
+  const yesterday = ymdOf(new Date(Date.now() - 86400000))
+  const fps = 'e'.repeat(64)
+  const write = (fpsDate) => writeFileSync(join(logDir, 'latest.json'), JSON.stringify({
+    v: 1, kind: 'end', tier: 'L4', fps, fpsDate, mode: 'check', exit: 0, durMs: 1, testsN: 5,
+  }))
+
+  write(yesterday)
+  assert.equal(findRun(fps, 'check', { root: dir }), null, '缺省按今天比：昨天的记录不命中')
+  assert.equal(findRun(fps, 'check', { root: dir, fpsDate: yesterday })?.fps, fps, '显式传入同一天才命中')
+  write(today)
+  assert.equal(findRun(fps, 'check', { root: dir })?.fps, fps, '记录就是今天时缺省命中')
 })
 
 test('archive 把超期分片按月打包并删除原分片', () => {

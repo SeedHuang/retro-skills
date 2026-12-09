@@ -33,7 +33,7 @@ import { SKIP_ALLOWLIST } from './common/checks/test-skip-allowlist.mjs'
 import { DEFAULT_SKIP_DIRS, toPosix, walkFiles } from './common/lib/scan.mjs'
 import { testConcurrencyArgs } from './common/lib/test-concurrency.mjs'
 // 运行账本写方（单源在 common/lib/check-run-log.mjs）：入口记 start，各段/各门记 gate，退出记 end
-import { startCheckRun, logGateRun, setRunMeta } from './common/lib/check-run-log.mjs'
+import { startCheckRun, logGateRun, setRunMeta, archive } from './common/lib/check-run-log.mjs'
 // 输入指纹（单源在 common/lib/fingerprint.mjs）：算不出就传 fps:null，让本轮不参与复用判定
 import { computeFps } from './common/lib/fingerprint.mjs'
 
@@ -56,6 +56,14 @@ startCheckRun({ tier: skipTests ? 'sub' : 'L4',
   mode: 'check',
   fps: fps.error ? null : fps.fps,
   fpsDate: fps.fpsDate })
+
+// 账本保留期收口：超过 CHECK_RUN_LOG_KEEP_DAYS（默认 90 天）的日分片按月打包成 gz（archive 只删已成功打包的）。
+// 失败只打一行警告：账本整理是旁路，不能因为它读不到目录 / 写不进归档就把 check 弄红或中断。
+try {
+  archive({ root })
+} catch (e) {
+  console.warn(`[账本] 归档超期分片失败：${e.message}`)
+}
 
 // 生成前置门（Task 12 / TC-053）：`output/` 不进 git（Q-1 = ignored），fresh clone 必须先生成。
 // 缺目录时不开跑其余检查——否则 ②⑤ 段会拿空目录给出误导性的通过/失败。

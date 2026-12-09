@@ -89,6 +89,13 @@ if (override) {
   excludedShards = shards.length - inWindow.length
   // 旧单文件没有「文件名日期」，是否计入由行内 atMs 决定（迁移期兼容；迁移完成后它是 .bak，不再被读）
   files = legacy ? [...inWindow, legacy] : inWindow
+  // 旧账本还在 = 写方已分片但没人迁移过：不点名的话它会一直躺在统计里，且不进 archive() 打包。
+  // JSON 模式的提示走 stderr，混进 stdout 会让下游 JSON.parse 直接失败。
+  if (legacy) {
+    const hint = `检测到未迁移的 runs.jsonl，跑 npm run check:runs:migrate（${legacy.path}）`
+    if (asJson) console.error(hint)
+    else console.log(hint)
+  }
 }
 const fileLabel = override ? files[0].path : dirPath
 
@@ -133,6 +140,18 @@ const runs = ends.map((e) => ({ ...(starts.get(e.id) ?? {}), ...e }))
 const gates = picked.filter((r) => r.kind === 'gate')
 // skip 行 = 跳过不跑的那一轮（它同样会写 end 行，故不参与 runs；分母用 runs.total）
 const skips = picked.filter((r) => r.kind === 'skip')
+// A 类字段校验：skip 行是「这次复用命中」的唯一凭据，字段缺了就无法判断这次复用可不可信，报告会变成假绿。
+// fps / reusedFrom 缺 = 不知道复用了哪次的哪份输入；绿复用（没有 failedGate）还必须带 reusedTests，
+// 否则下游拿不到「复用了多少用例」，只能按 null 放过去（阶段 B 的 G-5 就是被这条打穿的）。
+const skipFieldFindings = []
+for (const row of skips) {
+  const missing = []
+  if (typeof row.fps !== 'string' || row.fps === '') missing.push('fps')
+  if (typeof row.reusedFrom !== 'string' || row.reusedFrom === '') missing.push('reusedFrom')
+  // 红复用（failedGate 有值）本来就没跑测试，reusedTests 允许缺；绿复用必须有
+  if (!row.failedGate && !Number.isInteger(row.reusedTests)) missing.push('reusedTests')
+  if (missing.length > 0) skipFieldFindings.push({ id: row.id ?? '(无 id)', missing })
+}
 const interrupted = [...starts.values()].filter((s) => !endIds.has(s.id))
 // 孤儿 end：有 end 没 start——窗口把 start 切在窗外（或 start 行丢了）。它与 interrupted 是同一现象的两端，
 // 不点出来就会被读成「这次运行很干净」，而它的 durMs/档位样本其实缺了配对的那一半。
@@ -203,6 +222,8 @@ const report = {
     orphanEnds: orphanEnds.length,
   },
   skip: { rows: skips.length, rate: runs.length ? Number((skips.length / runs.length).toFixed(2)) : 0 },
+  // 复用命中：一条 skip 行 = 这一轮没真跑、直接拿了上一次的结论；分母与跳过率同口径（runs.total）
+  reuseHits: { rows: skips.length, rate: runs.length ? Number((skips.length / runs.length).toFixed(2)) : 0 },
   byTier: [...byTier.entries()]
     .filter(([, arr]) => arr.length > 0)
     .map(([tier, arr]) => ({
@@ -251,6 +272,7 @@ if (asJson) {
   console.log(`输出：合计 ${fmtBytes(report.cost.outBytes)}｜单次中位 ${fmtBytes(report.cost.medOutBytes)}｜顶层墙钟 ${fmtMs(report.cost.wallMs)}`)
   console.log(`命中：${report.findings.runsWithFindings}/${report.runs.topLevel} 次有 finding（${Math.round(report.findings.hitRate * 100)}%），合计 ${report.findings.total} 条`)
   console.log(`跳过：${report.skip.rows} 个 skip 行 / ${report.runs.total} 次运行（${Math.round(report.skip.rate * 100)}%）`)
+  console.log(`复用命中：${report.reuseHits.rows} 次 / ${report.runs.total} 次运行（${Math.round(report.reuseHits.rate * 100)}%）`)
   // 有点出才有得查：孤儿 end 的档位样本缺了 start 那一半（parent / 起跑时刻），不写明就会被当成完整样本
   if (report.runs.orphanEnds > 0) {
     console.log(`孤儿 end：${report.runs.orphanEnds} 条（窗口切断了它们的 start）`)
@@ -258,4 +280,12 @@ if (asJson) {
   if (slowGates.length > 0) {
     console.log(`最慢门 Top${slowGates.length}：` + slowGates.map((g) => `${g.gate} ${fmtMs(g.medMs)}×${g.n}${g.bad ? `(红${g.bad})` : ''}`).join('｜'))
   }
+}
+
+// A 类字段缺失判红（在报告照常打印之后）：账本字段不全时报告仍是 0 报错，等于把「复用不可信」读成绿。
+// 逐行点出 id 与缺的字段名——只有计数的话，还得自己在一堆行里找出是哪一条。
+if (skipFieldFindings.length > 0) {
+  for (const { id, missing } of skipFieldFindings) console.error(`[skip] 行 ${id} 缺 A 类字段：${missing.join(', ')}`)
+  console.error(`[skip] ${skipFieldFindings.length} 行 skip 缺 A 类字段（复用凭据不完整）`)
+  process.exitCode = 1
 }

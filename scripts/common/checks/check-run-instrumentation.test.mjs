@@ -32,3 +32,13 @@ test('check-impact 不用文件数占 testsN，另开 affectedFilesN', () => {
   assert.match(impact, /affectedFilesN: affected\.length/)
   assert.doesNotMatch(impact, /testsN: affected\.length/)
 })
+
+test('两个入口都在 startCheckRun 之后调 archive，且失败只告警', () => {
+  // archive 已实现但没人调 = 分片永远不打包，90 天保留期只是一句话；接线还必须晚于 start（先记账再整理）
+  for (const [label, src] of [['check-all', all], ['check-impact', impact]]) {
+    assert.match(src, /import \{[^}]*\barchive\b[^}]*\} from ['"][^'"]*check-run-log\.mjs['"]/, label)
+    assert.match(src, /try \{\n\s+archive\(\{ root/, `${label}：archive 要在 try 里`)
+    assert.match(src, /catch \(e\) \{\n\s+console\.warn\(`\[账本\] 归档超期分片失败/, `${label}：失败只打一行警告`)
+    assert.ok(src.indexOf('startCheckRun(') < src.indexOf('archive({'), `${label}：archive 要在 startCheckRun 之后`)
+  }
+})

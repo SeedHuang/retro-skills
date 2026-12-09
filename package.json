@@ -7,6 +7,7 @@
     "check:impact": "node scripts/common/tools/check-impact.mjs",
     "check:quick": "node scripts/common/tools/check-impact.mjs --quick",
     "check:runs": "node scripts/common/tools/check-runs-report.mjs",
+    "check:runs:migrate": "node scripts/common/tools/migrate-run-log.mjs",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test:contract": "node scripts/common/checks/run-contract-tests.mjs",
