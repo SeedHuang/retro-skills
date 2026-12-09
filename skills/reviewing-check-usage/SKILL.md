@@ -37,7 +37,7 @@ npx scs search "npm run check" --path skills/reviewing-check-usage/SKILL.md --js
 npx scs search "npm run check|check-all\.mjs" --path skills docs/guide README.md --json --limit 50 --offset 50
 ```
 
-`--out` 三条约束（缺一条取数结果不可信）：落点须在 `--root` 之外（写仓内即非零退出，不生成文件）；不覆盖已有文件（目标存在即非零退出，原文件字节不变）；与 `--files-only` 互斥（`--files-only` 只配 `--json`，不搭 `--out`）。
+`--out` 三条约束（缺一条取数结果不可信）：落点须在 `--root` 之外（写仓内即非零退出，不生成文件）；不覆盖已有文件（目标存在即非零退出，原文件字节不变）；本仓约定：`--files-only` 只配 `--json` 用，不搭 `--out`（现装 scs 0.3.0 不拒绝这种组合，落盘结果以 `--out` 为准）。
 `--include` 的陷阱：它只做过滤、不缩根，且无 `/` 的模式按 basename 匹配（`--include "SKILL.md"` 会命中所有目录下的同名文件）。要把根收到某个目录用 `--path`，别指望 `--include`。
 
 ## 输入开关（默认关）
@@ -56,7 +56,7 @@ npx scs search "npm run check|check-all\.mjs" --path skills docs/guide README.md
 命令档按 `package.json` 的 `scripts` 反查，四档：
 L1 域门 `npm run check:<域>`（只跑该域 checker，秒级）；L2 `npm run check:quick`（跳非测试段，十几秒）；L3 `npm run check:impact`（影响面，数十秒）；L4 `npm run check`（全量，分钟级）。
 
-路径映射档取 `npm run check:impact -- --files <paths> --plan` 的可观察输出：出现「本会升级全量」→ L4；输出含「未执行（没有检测到改动文件」→ 不跑；其余（列出改动文件与「受影响测试 M / T」）→ L3。源是该脚本的 `classify()`，本技能不列路径分类表，避免第二份真相。
+路径映射档取 `node scripts/common/tools/check-impact.mjs --files <paths> --plan` 的可观察输出：出现「本会升级全量」→ L4；输出含「未执行（没有检测到改动文件」→ 不跑；其余（列出改动文件与「受影响测试 M / T」）→ L3。源是该脚本的 `classify()`，本技能不列路径分类表，避免第二份真相。
 
 ## 判据 C1–C9
 
@@ -73,6 +73,7 @@ PRD 载体不得出现执行性指令行（取数方式列 / 批次出口与验�
 命令档 ≥ 应有档 = max(路径映射档, 节点下限)；高于应有档（高配）须同段写理由，否则 P1；低于应有档（含低于路径映射档）判 P1；低于节点下限归 C3。
 路径映射档为「不跑」时按纯节点下限定档。
 L4 另受 C2c 约束：L4 不适用本条「高配须写理由」的口子，只在送审 / 交付且带全量理由时成立。
+例外：diff 碰到全局输入（`package.json` / `scripts/check-all.mjs` / `scripts/common/lib/**` / `data/**`）且节点为提交 / 批出口时，路径映射档 L4 按 L3 记账（commit message 写「路径映射升级全量、按 L3 记账」），不算低档；送审 / 交付仍为 L4 并写全量理由。
 
 ### C2c 全量闸
 
@@ -83,7 +84,7 @@ C2c 优先出卡，C7 不再对同一行重复出 P2。
 
 ### C3 节点
 
-节点 ∈ {提交, 批出口, 送审, 交付}；提交 L2–L4 / 批出口 L3–L4 / 送审与交付 = L4；无节点或命令档越出该区间判 P1。L4 另受 C2c 约束（提交 / 批出口不得用 L4）。
+节点 ∈ {提交, 批出口, 送审, 交付}；提交 L2–L3 / 批出口 = L3 / 送审与交付 = L4；无节点或命令档越出该区间判 P1。L4 另受 C2c 约束（提交 / 批出口不得用 L4）。
 
 ### C2b 删降档
 

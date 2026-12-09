@@ -56,6 +56,16 @@ test('子运行不计入顶层墙钟', () => {
   assert.equal(j.cost.wallMs, 100)
 })
 
+test('升级运行的 finding 只在父行计一次', () => {
+  const r = run([
+    start('p', 'L3'), start('c', 'L4', 'impact'),
+    end('c', 'L4', 80, 10, 1), end('p', 'L3', 100, 10, 1),
+  ], ['--json'])
+  const j = JSON.parse(r.stdout)
+  assert.equal(j.findings.total, 1)
+  assert.equal(j.runs.subRuns, 1)
+})
+
 test('--since 非法 exit 2 并给枚举', () => {
   const r = run([start('a', 'L3'), end('a', 'L3', 1)], ['--since', '7x'])
   assert.equal(r.status, 2)

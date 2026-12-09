@@ -34,5 +34,5 @@ description: Use when 建立或修改 rule / agent / skill 的模型（需求文
 ## 验证
 
 1. 本仓跑 `node scripts/common/checks/check-model-prose.mjs` → `check-model-prose ok` 且 exit 0；参数以 `--help` 为准。
-2. 生成 / 门禁 / `npm run check` 三条输出留在本轮记录里；
+2. 上一条的三条命令输出留在本轮记录里（命令见上一条，本行不重复）；
 3. 判例文件里 `pass` 与 `fail` 两类都在且都跑过。

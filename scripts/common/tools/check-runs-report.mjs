@@ -114,7 +114,8 @@ const report = {
   findings: {
     runsWithFindings: hits.length,
     hitRate: runs.length ? Number((hits.length / runs.length).toFixed(2)) : 0,
-    total: sum(runs, (r) => r.findings),
+    // 升级运行的父 L3 与子 L4 写同一份 findings.jsonl 计数，只加顶层行才不会同一条 finding 记两次
+    total: sum(top, (r) => r.findings),
   },
   slowGates,
 }

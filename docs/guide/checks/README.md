@@ -16,7 +16,8 @@
 
 ```powershell
 # 提交节点：只跑影响面，数十秒；末行 `impact 通过` 采信（出处：MAP3 §3 映射表）
-npm run check:impact -- --files src/docgen/builders/agents/check-tristate-header.ts
+node scripts/common/tools/check-impact.mjs --files src/docgen/builders/agents/check-tristate-header.ts
+# 注意：本机 `npm run <脚本> -- --flag` 会吞掉参数，带旗标的命令一律用上面的 node 直跑形式
 # 全量门禁（两条守卫都会跑）
 npm run check
 
