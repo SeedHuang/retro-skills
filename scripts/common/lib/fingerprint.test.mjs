@@ -89,6 +89,48 @@ test('传入固定 now 跨两天：fpsDate 与 fps 都不同（跨日失效）',
   assert.notEqual(day1.fps, day2.fps)
 })
 
+test('git status 失败（index 损坏）：返回中文 error，不抛穿调用方', (t) => {
+  const root = makeRepo(t)
+  // rev-parse HEAD 仍可用，只有 status 失败：覆盖「两个 git 调用同一出口」这条路
+  writeFileSync(join(root, '.git', 'index'), 'garbage-not-an-index')
+  const r = computeFps({ root })
+  assert.equal(r.fps, null)
+  assert.match(r.error, /git status/)
+})
+
+test('未跟踪目录内新增文件：fps 不同（锁住 -uall 不退化成目录名）', (t) => {
+  const root = makeRepo(t)
+  mkdirSync(join(root, 'newdir'), { recursive: true })
+  writeFileSync(join(root, 'newdir', 'a.txt'), 'a')
+  const a = computeFps({ root })
+  // -unormal 下 porcelain 始终只给 `?? newdir/`：往里加第二个文件时 fps 不变，这条断言就会红
+  writeFileSync(join(root, 'newdir', 'b.txt'), 'b')
+  const b = computeFps({ root })
+  assert.equal(b.error, null)
+  assert.notEqual(a.fps, b.fps)
+})
+
+test('git mv 重命名：fps 不同且不抛错（-z 的 origin 字段解析）', (t) => {
+  const root = makeRepo(t)
+  const a = computeFps({ root })
+  git(root, 'mv', 'tracked.txt', 'renamed.txt')
+  const b = computeFps({ root })
+  assert.equal(b.error, null)
+  assert.notEqual(a.fps, b.fps)
+  assert.equal(b.fps, computeFps({ root }).fps, '重命名后两次计算结果必须稳定')
+})
+
+test('含空格与中文的路径：变化可见且稳定（不受 core.quotepath 引号影响）', (t) => {
+  const root = makeRepo(t)
+  const name = '带 空格 的 文件.txt'
+  const a = computeFps({ root })
+  writeFileSync(join(root, name), 'x')
+  const b = computeFps({ root })
+  assert.equal(b.error, null)
+  assert.notEqual(a.fps, b.fps)
+  assert.equal(b.fps, computeFps({ root }).fps)
+})
+
 test('output/registry/findings.jsonl 变化不计入，output/ 下其余文件计入', (t) => {
   const root = makeRepo(t)
   const findings = join(root, 'output', 'registry', 'findings.jsonl')

@@ -25,13 +25,24 @@ function ymd(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+// 「不存在」是合法降级（首次运行没有 output/、porcelain 之后文件被并发删掉）；其余错误码必须上抛，
+// 否则那一整块输入从指纹里消失而 fps 依旧稳定 —— 正是本模块要防的假绿。
+const ABSENT_CODES = new Set(['ENOENT', 'ENOTDIR'])
+const isAbsent = (e) => ABSENT_CODES.has(e?.code)
+
 function git(root, args) {
-  return execFileSync('git', args, {
-    cwd: root,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-    maxBuffer: 64 * 1024 * 1024, // 大仓的 -uall 输出可达数 MB，默认 1 MB 会被截断
-  })
+  try {
+    return execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 64 * 1024 * 1024, // 大仓的 -uall 输出可达数 MB，默认 1 MB 会被截断
+    })
+  } catch (e) {
+    // stderr 首行才是人话（not a git repository / index.lock 已存在 …），单看 code 只会得到 ENOENT/128
+    const detail = String(e?.stderr ?? '').trim().split('\n')[0] || e?.message || String(e)
+    throw new Error(`git ${args.join(' ')} 失败（${root}）：${detail}`)
+  }
 }
 
 // 用 -z 而不是逐行解析：路径含空格/中文时逐行输出会被引号与转义包住，且受 core.quotepath 影响
@@ -61,9 +72,10 @@ function entryLine(root, rel, deleted) {
     const st = statSync(join(root, rel))
     if (!st.isFile()) return `${rel}|${st.isDirectory() ? 'dir' : 'other'}`
     return `${rel}|${st.size}|${sha256(readFileSync(join(root, rel)))}`
-  } catch {
-    // porcelain 之后文件又被删掉（并发写盘）：记 missing 而不是抛错，否则整个指纹不可用
-    return `${rel}|missing`
+  } catch (e) {
+    // porcelain 之后文件消失（并发删盘）：记 missing 而不是抛错；EACCES/EBUSY 等读不了则必须上抛
+    if (isAbsent(e)) return `${rel}|missing`
+    throw new Error(`读取 ${rel} 失败（${e.code ?? e.message}）：该路径是 check 的输入，跳过会让输入变化漏检`)
   }
 }
 
@@ -74,8 +86,9 @@ function walkFiles(root, relDir) {
     let items
     try {
       items = readdirSync(join(root, rel), { withFileTypes: true })
-    } catch {
-      return // output/ 不存在：该分量记空，不是 error
+    } catch (e) {
+      if (isAbsent(e)) return // output/ 不存在：该分量记空，不是 error
+      throw new Error(`读目录 ${rel} 失败（${e.code ?? e.message}）：该子树是 check 的输入，跳过会让输入变化漏检`)
     }
     for (const item of items) {
       const child = `${rel}/${item.name}`
@@ -94,8 +107,9 @@ function topDirNames(root, relDir) {
       .map((d) => d.name)
       .sort()
       .join(',')
-  } catch {
-    return '' // `.session` 不存在按空计（首次运行时还没建）
+  } catch (e) {
+    if (isAbsent(e)) return '' // `.session` 不存在按空计（首次运行时还没建）
+    throw new Error(`读目录 ${relDir} 失败（${e.code ?? e.message}）：它是 check 的输入，跳过会让输入变化漏检`)
   }
 }
 
@@ -123,39 +137,41 @@ export function computeFps({ root, now = () => new Date() } = {}) {
   const base = root ?? process.cwd()
   const fpsDate = ymd(now())
 
-  let head
+  // 整个计算只有「返回 error」与「返回 fps」两条出口：任何读不了/调不通都得变成 error，
+  // 不能抛穿（调用方按 `error 非空 → 不复用` 分支处理），也不能静默降级成稳定标记。
   try {
-    head = git(base, ['rev-parse', 'HEAD']).trim()
-  } catch {
-    return { fps: null, fpsDate, parts: {}, error: `git 不可用或 ${base} 不是 git 仓：git rev-parse HEAD 失败` }
+    const head = git(base, ['rev-parse', 'HEAD']).trim()
+    // status 与 rev-parse 同一 try：index.lock 已在、index 损坏时 git status 会非零退出
+    const statusLines = statusEntries(base)
+      .map((row) => entryLine(base, toPosix(row.path), row.deleted))
+      .sort()
+
+    let utils
+    try {
+      utils = sha256(readFileSync(join(base, UTILS_PKG)))
+    } catch (e) {
+      if (!isAbsent(e)) throw new Error(`读取 ${UTILS_PKG} 失败（${e.code ?? e.message}）：它是唯一运行时依赖的版本来源`)
+      utils = 'no-utils' // 依赖未安装：记固定标记，避免「没装」与「装了别的版本」互相误判
+    }
+
+    const outputLines = walkFiles(base, 'output')
+      .filter((rel) => rel !== EXCLUDED_PATH)
+      .map((rel) => entryLine(base, rel, false))
+
+    const parts = {
+      head,
+      status: sha256(statusLines.join('\n')),
+      // 与 `node --version` 同值，但取的是「正在跑 check 的这个解释器」，不会因 PATH 上的另一个 node 而漂移
+      node: process.version,
+      scs: scsVersion(),
+      utils,
+      session: topDirNames(base, '.session'),
+      output: sha256(outputLines.join('\n')),
+      date: fpsDate,
+    }
+
+    return { fps: sha256(PART_KEYS.map((k) => `${k}=${parts[k]}`).join('\n')), fpsDate, parts, error: null }
+  } catch (e) {
+    return { fps: null, fpsDate, parts: {}, error: e.message }
   }
-
-  const statusLines = statusEntries(base)
-    .map((row) => entryLine(base, toPosix(row.path), row.deleted))
-    .sort()
-
-  let utils
-  try {
-    utils = sha256(readFileSync(join(base, UTILS_PKG)))
-  } catch {
-    utils = 'no-utils' // 依赖未安装：记固定标记，避免「没装」与「装了别的版本」互相误判
-  }
-
-  const outputLines = walkFiles(base, 'output')
-    .filter((rel) => rel !== EXCLUDED_PATH)
-    .map((rel) => entryLine(base, rel, false))
-
-  const parts = {
-    head,
-    status: sha256(statusLines.join('\n')),
-    // 与 `node --version` 同值，但取的是「正在跑 check 的这个解释器」，不会因 PATH 上的另一个 node 而漂移
-    node: process.version,
-    scs: scsVersion(),
-    utils,
-    session: topDirNames(base, '.session'),
-    output: sha256(outputLines.join('\n')),
-    date: fpsDate,
-  }
-
-  return { fps: sha256(PART_KEYS.map((k) => `${k}=${parts[k]}`).join('\n')), fpsDate, parts, error: null }
 }
