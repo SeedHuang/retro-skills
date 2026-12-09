@@ -70,10 +70,10 @@
 - TC-066 — 过 — 同上 → `TC-066 PASS 实际最小件外件数=1（probe 2 - 最小件 2 + variant 1），块3 记 1`
 - TC-067 — 过 — 同上 → `TC-067 PASS 带退出码判过=true 只写「0 条」判红=true`
 - TC-068 — 过 — 同上 → `TC-068 PASS task-id=20261207132048-mvp-probe-trigger 无「或」=true；落点两处逐字存在=true`
-- TC-069 — 过 — `rg -c '^\| [0-9]+ \|.*\| 正例 \| 命中 \|' docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md` → `20`；`…\| 反例 \| 命中 \|` → 无输出（0 行，退出码 1）；`…\| 反例 \| 未命中 \|` → `10`
+- TC-069 — 过 — `rg -c '^\| [0-9]+ \|.*\| 正例 \| 命中 \|' docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md` → `20`；`…\| 反例 \| 命中 \|` → 无输出（0 行，退出码 1）；`…\| 反例 \| 未命中 \|` → `10`
 - TC-070 — 过 — 夹具 `tmp/tc-fixture/TC-070/table.md` → 同式计 `正例 命中` = `15` → 判红成立（<16）
 - TC-071 — 过 — 夹具 `tmp/tc-fixture/TC-071/table.md` → `反例 命中` = `2` → 判红成立（>1）；真件反例按桶计：改错字 3 / 补链接 3 / 聊天讨论 2 / 找回出处 2，四桶各 ≥1
-- TC-072 — 过 — `node tmp/tc-t1-check.mjs` → `real: pos=20 neg=10 uniqPos=20 hasTable=true filled=0 taggers=[senior-sdet] reasons=30/30 sources=30/30`；夹具 `TC-072/conclusion-only: pos=0 neg=0 uniqPos=0 hasTable=false`（只交结论、无表 → 判红成立）；落点检查 `real under tmp false` / `real under specs false`；表体 `docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md`
+- TC-072 — 过 — `node tmp/tc-t1-check.mjs` → `real: pos=20 neg=10 uniqPos=20 hasTable=true filled=0 taggers=[senior-sdet] reasons=30/30 sources=30/30`；夹具 `TC-072/conclusion-only: pos=0 neg=0 uniqPos=0 hasTable=false`（只交结论、无表 → 判红成立）；落点检查 `real under tmp false` / `real under specs false`；表体 `docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md`
 - TC-073 — 过 — 同上命令 → `TC-073/s0-sample-dup: pos=20 neg=10 uniqPos=18 hasTable=true`（去重后 18 → 判红成立）；真表 `real: … uniqPos=20`
 - TC-074 — 过 — 同上命令 → `TC-074/s0-sample-author: … taggers=[主 agent]`（打标人 = 技能作者 → 判红成立）；真表 `real: … taggers=[senior-sdet]`
 

@@ -4,6 +4,7 @@
 > spec = `docs/superpowers/specs/2026-12-09-check-run-ledger-and-tier-tightening-design.md`（验收判据 §4 V-1…V-16）
 > plan = `docs/superpowers/plans/2026-12-09-check-run-ledger-and-tier-tightening.md`（Task 6）
 > gate-record = `docs/devworkflows/20261209115452-check-run-ledger-and-tier-tightening/gate-record.md`
+> 签名：不适用（本机制 2026-12-10 上线前批次，交付时未要求文件内签名行）
 > **口径**：`gate-record` 当前**无自动消费者**——原 `dev-workflow` 技能已于 2026-12-08 归档到仓外，六列由人工在每批出口填写；本文件的结论不写入任何自动化通道。
 > 环境：Windows / PowerShell 5，Node v24.22.2，仓 `d:\Seed\retro-skills`，分支 `master`，时点 2026-12-09（UTC 06:05–06:16 采集，账本样本截止 06:16:12.375Z）。
 

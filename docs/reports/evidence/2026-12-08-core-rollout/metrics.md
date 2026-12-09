@@ -2,18 +2,18 @@
 
 > 取数时点：2026-12-09；分支 `feat/core-rollout`，基准 commit `6a8f783e`（V-10 本 commit 之前）；取数人：实现方。
 > 口径：每个值都是「取数命令」栏那条命令在本仓的**实跑输出**，输出抄在取值右侧；空值一律不写，`未采集` 必须附理由（TC-071）。
-> 时点说明：`docs/reports/2026-12-08-core-rollout/gate-record.md` 的 14 行批次结论仍是「待回填」（Task 14 才回填），故「一次通过率」不用 gate-record 的「过」计数，改用 `Task N: complete` ledger 行口径（见下方注 3）。
+> 时点说明：`docs/reports/evidence/2026-12-08-core-rollout/gate-record.md` 的 14 行批次结论仍是「待回填」（Task 14 才回填），故「一次通过率」不用 gate-record 的「过」计数，改用 `Task N: complete` ledger 行口径（见下方注 3）。
 
 | 指标 | 值 | 取数命令 |
 |---|---|---|
 | 席数 | 14 | `(Get-ChildItem data/docgen/models/agents/jsons -Directory).Count` → `14` |
-| token | 未采集 | `node -e "const fs=require('fs');const rows=fs.readFileSync('docs/reports/2026-12-08-core-rollout/ai-log.jsonl','utf8').trim().split(/\r?\n/).filter(Boolean).map(JSON.parse);console.log(rows.reduce((a,r)=>a+(r.tokens ?? 0),0))"` → `0` |
+| token | 未采集 | `node -e "const fs=require('fs');const rows=fs.readFileSync('docs/reports/evidence/2026-12-08-core-rollout/ai-log.jsonl','utf8').trim().split(/\r?\n/).filter(Boolean).map(JSON.parse);console.log(rows.reduce((a,r)=>a+(r.tokens ?? 0),0))"` → `0` |
 | 墙钟（分钟） | 730 | `node -e "const{execSync}=require('child_process');const l=execSync('git log --reverse --format=%aI 4ee317c6..HEAD',{encoding:'utf8'}).trim().split(/\r?\n/);console.log(l.length,l[0],l[l.length-1],(new Date(l[l.length-1])-new Date(l[0]))/60000)"` → `26 2026-12-08T19:41:04+08:00 2026-12-09T07:50:58+08:00 729.9` |
 | 一次通过率 | 8/14 | `(Select-String -Path .superpowers/sdd/2026-12-08-core-rollout/progress.md -Pattern '^- Task \d+b?: complete').Count` → `14`，减去 `(Select-String -Path .superpowers/sdd/2026-12-08-core-rollout/progress.md -Pattern '^- Task \d+b?: complete.*fix round').Count` → `6`，得 `8/14` |
 | 回修轮次 | 8 | `(Select-String -Path .superpowers/sdd/2026-12-08-core-rollout/progress.md -Pattern '^- Task \d+b?: fix round \d+/\d+').Count` → `8` |
 | 全量检查次数 | 12 | `(Select-String -Path .superpowers/sdd/2026-12-08-core-rollout/task-*-report.md -Pattern 'npm run check' -List).Count` → `12` |
 | 新增词数 | 15 | `(Select-String -Path data/docgen/models/vocab-approvals.jsonl -Pattern '"id"').Count` → `15` |
-| 误报数 | 0 | 判据要求该值 = 0（真正误报 0 条）；旁证取数 `(Select-String -Path docs/reports/2026-12-08-core-rollout/negative.md -Pattern '误报').Count` → `2`，两处均为辨析性表述（见注 7） |
+| 误报数 | 0 | 判据要求该值 = 0（真正误报 0 条）；旁证取数 `(Select-String -Path docs/reports/evidence/2026-12-08-core-rollout/negative.md -Pattern '误报').Count` → `2`，两处均为辨析性表述（见注 7） |
 
 ## 口径注（逐条给理由）
 

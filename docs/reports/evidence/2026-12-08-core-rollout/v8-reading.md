@@ -36,8 +36,8 @@ equal True
 
 口径说明两条：
 
-- **`FORM_IMPL_IN_DATA : 14` 是登记残余，不是 0**。构成 = 10 处 `duty.action.objects[0]` 单串内嵌 `、` + 4 处 `seat.description.children[0].args.joiner`/`lastJoiner` 传字形 `、`/`或`（归零要改算子入参形态，属改引擎）。基线语义：`FORM_IMPL_BASELINE = 14`，只判「超出基线的部分」，实际值以 `FORM_IMPL_RESIDUAL` 行同屏打印、不隐身；新增一处 → 15 → exit 1。详见 `docs/reports/2026-12-08-core-rollout/negative.md:39`（原文子串 `FORM_IMPL_BASELINE = 14` 是登记残余，裁定 D / T11）。
-- `SKILL_REF_WARN : 2` 是非失败码（不计入判红）；派发里写「13 个码」，按六器实际输出逐行数是 **16 个失败码行**（slots 4 + contracts 2 + single-source 3 + attribution 4 + vocab 2 + skill-refs 1），其中**15 行为 `0`**，另 1 行 `FORM_IMPL_IN_DATA : 14` 是**登记残余**（构成 = 10 `objects` + 4 `joiner`/`lastJoiner`，基线语义见 `docs/reports/2026-12-08-core-rollout/negative.md:39`）；另有 2 个非失败码行（`FORM_IMPL_RESIDUAL : 14`、`SKILL_REF_WARN : 2`）。故本页的口径是「**无未登记违规**」，不是「零违规」。
+- **`FORM_IMPL_IN_DATA : 14` 是登记残余，不是 0**。构成 = 10 处 `duty.action.objects[0]` 单串内嵌 `、` + 4 处 `seat.description.children[0].args.joiner`/`lastJoiner` 传字形 `、`/`或`（归零要改算子入参形态，属改引擎）。基线语义：`FORM_IMPL_BASELINE = 14`，只判「超出基线的部分」，实际值以 `FORM_IMPL_RESIDUAL` 行同屏打印、不隐身；新增一处 → 15 → exit 1。详见 `docs/reports/evidence/2026-12-08-core-rollout/negative.md:39`（原文子串 `FORM_IMPL_BASELINE = 14` 是登记残余，裁定 D / T11）。
+- `SKILL_REF_WARN : 2` 是非失败码（不计入判红）；派发里写「13 个码」，按六器实际输出逐行数是 **16 个失败码行**（slots 4 + contracts 2 + single-source 3 + attribution 4 + vocab 2 + skill-refs 1），其中**15 行为 `0`**，另 1 行 `FORM_IMPL_IN_DATA : 14` 是**登记残余**（构成 = 10 `objects` + 4 `joiner`/`lastJoiner`，基线语义见 `docs/reports/evidence/2026-12-08-core-rollout/negative.md:39`）；另有 2 个非失败码行（`FORM_IMPL_RESIDUAL : 14`、`SKILL_REF_WARN : 2`）。故本页的口径是「**无未登记违规**」，不是「零违规」。
 
 ## 3 八问逐题答案 + 逐题判分
 

@@ -1,7 +1,7 @@
 # 预演结论件：check 分级 + 合并策略 MVP
 
 > task-id：`20261207190500-npm-check-usage-audit`（本次无 PRD，取 research 目录名；偏差见块 7）
-> 过程件：`docs/reports/20261207190500-npm-check-usage-audit/probe/collector.md`（原始输出，入库）
+> 过程件：`docs/reports/probe/20261207190500-npm-check-usage-audit/probe/collector.md`（原始输出，入库）
 > 判据表版本：`probing-with-mvp v2`
 
 ## 0 承诺点判定
@@ -20,7 +20,7 @@
 
 | 项 | 值 |
 |---|---|
-| 冻结清单 | `docs/reports/20261207190500-npm-check-usage-audit/conditions.lock.md` |
+| 冻结清单 | `docs/reports/probe/20261207190500-npm-check-usage-audit/conditions.lock.md` |
 | 冻结时点 | 2026-12-07 19:48:06（`3b4f3dd3` 的提交时间，早于采集时点 19:48:16） |
 | 冻结人 | 主 agent（写条件方） |
 | 独立后条数 | **3**（核算人：C1–C5 共用同一 oracle 合 1，C6、C7 各 1） |

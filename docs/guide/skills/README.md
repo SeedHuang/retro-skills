@@ -169,7 +169,7 @@ flowchart TB
 ### 11. `writing-prd` — 按固定格式起草 PRD
 
 - **什么时候用**：需要新建一份 PRD（需求文档），或用户说「写 PRD」「起草 PRD」「生成固定格式 PRD」「把这个需求落成 PRD」。
-- **做什么**：按固定骨架建 `docs/prd/<YYYYMMDDHHmmss>-<英文短名>/index.md`；先填头部六栏与 §0 待裁表，再逐节填 §1 事实基线 至 §7 已裁结论与遗留，每节写完向用户确认；最后跑 `npm run doc:name` 与 `npm run check` 自检。
+- **做什么**：按固定骨架建 `docs/prd/<YYYYMMDDHHmmss>-<英文短名>/index.md`；先填头部六栏与 §0 待裁表，再逐节填 §1 事实基线 至 §7 已裁结论与遗留，每节写完向用户确认；最后跑 `npm run doc:name` 与 `npm run check`（交付节点，末行 `check 全部通过`；出处：MAP3 §3 映射表）自检。
 - **不做什么**：不拆 spec（走 `designing-testcase-first`）、不判文档目录（走 `scs doc`）、不做评审（走 `light-review-panel`）、不代签「已定稿」。
 
 ### 12. `writing-research` — 调研 / 对比 / 查证

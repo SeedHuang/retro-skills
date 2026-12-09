@@ -32,3 +32,7 @@ tmp/
 # 缺目录时 `npm run check` 会以生成前置门判红，提示先跑 agents:generate / rules:generate
 output/
 
+# ── Tier 3 题库：手写源在 src/questions/skills/<技能>/，技能目录的 evals/ 是指过去的目录联接 ──
+# 联接会让 git 把同一批文件看成两份，所以整条镜像路径一律不入库
+skills/*/evals/
+

@@ -1,7 +1,7 @@
 # S0 样本表：probing-with-mvp 触发回放
 
 > 任务：`docs/prd/20261207132048-mvp-probe-trigger/index.md`（S0 批，判据 V-11）
-> 落点：`docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md`（入库区，非 `tmp/`）
+> 落点：`docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md`（入库区，非 `tmp/`）
 > 冻结时点：2026-12-07（S0）
 > 打标人：`senior-sdet`（≠ 技能作者）
 > 冻结态：S0 冻结时 `系统判定` 列全空；**T4（S1-c）已按 `skills/probing-with-mvp/SKILL.md` v2 回填**，回填人 = 主 agent（执行者），复核人 N=3 复核留 T10（见 gate-record §2 偏差 #5）。召回 / 误报只用 `系统判定` 列算（V-1 / V-2），金标列不参与计算。
@@ -58,7 +58,7 @@
 **S0 冻结态可复现（V-11 ④）**：本表在冻结提交里 `系统判定` 列全空，回填后才非空。复核命令（照抄可跑）：
 
 ```
-git show 4944fc5b:docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md | rg -c '\| (正例|反例) \| [^|]*命中'
+git show 4944fc5b:docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md | rg -c '\| (正例|反例) \| [^|]*命中'
 ```
 
 输出为空（0 行，退出码 1）→ 冻结态成立；当前工作区的同式命令输出 `20` + `0`，说明回填发生在冻结之后。

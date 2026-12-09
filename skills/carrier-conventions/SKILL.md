@@ -55,5 +55,5 @@ PowerShell 5.1 写文本文件禁用 `-Encoding UTF8`（会写 BOM）；改用 `
 
 1. `scs check observable --check` → exit 0；
 2. 目标文件里引用指针所指向的文件真实存在（`Test-Path` 为 True）；
-3. `npm run check` → 末行 `check 全部通过`（交付节点）（出处：MAP3 §3 映射表）。
+3. `npm run check` → 末行 `check 全部通过`（交付节点；出处：MAP3 §3 映射表；全量理由：全量门含技能自查段，会读 `skills/**` 正文并以 `0 findings` 判定，改载体必须过它）。
 4. 若本次新增或改动 check 使用点：先跑 `reviewing-check-usage`，0 条才交付（提交 / 送审 / 交付节点）。

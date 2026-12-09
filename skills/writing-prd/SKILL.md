@@ -76,9 +76,9 @@ description: Use when 需要新建一份 PRD（需求文档），或用户说「
 - 有 demo 代码时：`Test-Path docs/prd/<本 PRD>/demo-code.md` → `True`，且附录 A 链接指向它；没有时附录 A 写「不适用」；
 - §1 每条事实可复跑：命令 + 输出首行，或 `path:line` + 该行原文。
 
-**定稿前一次（交给 spec / plan 之前）**
+**定稿前一次（交给 spec / plan 之前；交付节点）**
 
-- `npm run check` → 末行 `check 全部通过`。理由：全量门含 `docs/prd` 的 doc-tree 段与仓库级引用检查；定稿 PRD 会被下游引用，必须与其余门共存。草案迭代期不跑。
+- `npm run check` → 末行 `check 全部通过`（出处：MAP3 §3 映射表；全量理由：全量门含 `docs/prd` 的 doc-tree 段与仓库级引用检查，定稿 PRD 会被下游引用，必须与其余门共存）。草案迭代期不跑。
 
 **本次新增或改动 check 使用点时**
 

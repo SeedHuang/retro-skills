@@ -30,7 +30,7 @@
 
 | C | 判据（阈值 + 来源 + 冻结时点） | 取数（命令 + 输出首行 + 样本量） | 否证（什么输入能推翻） | 删除变体（条件行） | 归属 |
 |---|---|---|---|---|---|
-| C1 | 3 席 × 3 场景 = 9 行判定全对，且否证句 3 席均判「不该触发」（阈值 9/9 且 3/3）；来源 `skills/probing-with-mvp/SKILL.md:12`；冻结 2026-12-07 13:21:05 | 派单 `Agent(reviewer-qa / reviewer-product / reviewer-interaction)` → 输出首行 `\| 编号 \| 判定 \| 理由 \|`；样本量 9 行（计数命令 `rg -c '^\| reviewer-(qa|product|interaction) \| (S1\|S2\|S3) \|' docs/reports/20261207132048-mvp-probe-trigger/index.md` → `9`），否证句另 3 条 | 任一席把 S2 / S3 判成「该触发」，或把 S1 判成「不该触发」，或把否证句判成「该触发」 | 删 C1 → 无任何判定输入，结论不可达（结构性删除，无可跑命令）；判定人 `reviewer-reader` 确认 | 能力 |
+| C1 | 3 席 × 3 场景 = 9 行判定全对，且否证句 3 席均判「不该触发」（阈值 9/9 且 3/3）；来源 `skills/probing-with-mvp/SKILL.md:12`；冻结 2026-12-07 13:21:05 | 派单 `Agent(reviewer-qa / reviewer-product / reviewer-interaction)` → 输出首行 `\| 编号 \| 判定 \| 理由 \|`；样本量 9 行（计数命令 `rg -c '^\| reviewer-(qa|product|interaction) \| (S1\|S2\|S3) \|' docs/reports/probe/20261207132048-mvp-probe-trigger/index.md` → `9`），否证句另 3 条 | 任一席把 S2 / S3 判成「该触发」，或把 S1 判成「不该触发」，或把否证句判成「该触发」 | 删 C1 → 无任何判定输入，结论不可达（结构性删除，无可跑命令）；判定人 `reviewer-reader` 确认 | 能力 |
 | C2 | 单机、单会话、3 条场景 + 1 条否证句；不跨会话、不扩语料 | `(Get-ChildItem tmp/probe/20261207132048-mvp-probe-trigger -Recurse -File).Count` → `4`；`…/probe` → `2`；样本量 = 场景 3 + 否证 1 | 若必须另开会话或扩到第 4 条场景才判得出 → 越界 | 删 C2 → 结论可外推到 30 条语料（翻为「不可外推」）；判定人 `reviewer-reader` 确认 | 边界（资源上限） |
 
 **取数七项的共用值（逐行适用，不另复制）：** 环境 = Windows / PowerShell 5 / 本机单会话；时点 = 2026-12-07；固定项 = 技能版本 v2 + 语料冻结时点 2026-12-07 13:21:05 + 三席派单 prompt 逐字相同；失败是否计入 = 计入（任一席判错即 C1 不成立）；样本量计数命令见 C1 / C2 行。

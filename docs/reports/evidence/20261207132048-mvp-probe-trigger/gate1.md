@@ -72,12 +72,12 @@
 | TC-065 | S-27 | 落点: skills/probing-with-mvp/SKILL.md（报告八块 + 完成判据） | 过 | 主 agent | 2026-12-07 |
 | TC-066 | S-27 | 落点: skills/probing-with-mvp/SKILL.md（报告八块 + 完成判据） | 过 | 主 agent | 2026-12-07 |
 | TC-067 | S-13 | 落点: skills/probing-with-mvp/SKILL.md（完成判据 + 报告八块） | 过 | 主 agent | 2026-12-07 |
-| TC-068 | S-28 | 落点: skills/probing-with-mvp/SKILL.md（报告八块）+ docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
-| TC-069 | S-28 | 落点: skills/probing-with-mvp/SKILL.md（报告八块）+ docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
-| TC-070 | S-29 | 落点: docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
-| TC-071 | S-29 | 落点: docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
-| TC-072 | S-29 | 落点: docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
-| TC-073 | S-30 | 落点: docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
-| TC-074 | S-30 | 落点: docs/reports/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
+| TC-068 | S-28 | 落点: skills/probing-with-mvp/SKILL.md（报告八块）+ docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
+| TC-069 | S-28 | 落点: skills/probing-with-mvp/SKILL.md（报告八块）+ docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
+| TC-070 | S-29 | 落点: docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
+| TC-071 | S-29 | 落点: docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
+| TC-072 | S-29 | 落点: docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
+| TC-073 | S-30 | 落点: docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
+| TC-074 | S-30 | 落点: docs/reports/probe/20261207132048-mvp-probe-trigger/s0-sample.md（待建） | 过 | 主 agent | 2026-12-07 |
 
 差集 0（未被 S 引用的 TC：0 条）；S 行 30 行；单行挂 TC 上限 ≤3。

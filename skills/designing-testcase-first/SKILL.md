@@ -59,6 +59,7 @@ description: Use when 需要把一个已定稿 PRD 落成「testcase → spec �
 - 档位与 N 同时写在 testcase 与 spec 头部，两处一致（全量 3 / 标准 2 / 轻量 1）；
 - **门 1 覆盖闭合**（逐条对表）：判据见 `references/tiers.md` 门 1 段，核对记录写进送审说明；
 - 每档产物齐，放行判据在 `references/tiers.md` 里逐条有核对行；
+- **交付签名**：交付放行以 `npm run check` 为准，末行 `check 全部通过`（交付节点；出处：MAP3（§3 映射表）；全量理由：本批改了门禁自身 `scripts/check-all.mjs`）。签名核验是自查动作，不替代上一条：testcase / spec / plan 三份各自文内含 1 行 `> **交付签名**：<件种>｜<申报人>｜正文基线 <commit 短 sha>｜证据 <命令> 末行 <末行原文>`，跑 `npm run check:signature` 核；交付批次的 delivery-audit 须写 `> spec = ` / `> plan = ` 登记行，纯调研批次写 `> 签名：不适用（<理由>）`；
 - 纠偏只改同一份 spec 文件，全文检索 `-v2` 为 0。
 - spec 必须有 check 使用点表（三列 + 应有档只读）；本技能只要求表存在，审查不在本技能范围。
 

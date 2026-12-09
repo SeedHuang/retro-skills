@@ -140,7 +140,7 @@ git show 58bcd31e:data/docgen/models/agents/jsons/reviewer-ai/index.json
 | G2 | `node scripts/common/checks/check-contracts.mjs --carrier agent --run` | 0 | `CONTRACT_MISSING : 0` / `CONTRACT_EXAMPLE_FAIL : 0`，`scan_scope=data/docgen/models/contracts/agent/** seats_scanned=4` → 载体判据全 0 |
 | G3 | `node scripts/common/checks/check-single-source.mjs --carrier agent --tier T1` | 0 | `RENDER_DRIFT : 0`（另 `CONTENT_IN_CODE : 0` / `SAME_TEXT_ACROSS_SEATS : 0`），`scan_scope=data/docgen/models/agents/jsons/*/index.json seats_scanned=14` → `RENDER_DRIFT : 0` + `scan_scope` / `seats_scanned` 两字段齐 |
 | G4a | `node scripts/common/checks/check-attribution.mjs --carrier agent` | 0 | **三码 0 + 1 码登记残余 14**：`STRUCT_FIELD_IN_DATA : 0` / `CONTENT_NOT_ID : 0` / `DISPLAY_UNMARKED : 0` / `FORM_IMPL_IN_DATA : 14`；`FORM_IMPL_RESIDUAL : 14` 为登记残余（裁定 D），**不写成「四码全 0」**，`seats_scanned=14` |
-| G4b | 以 `docs/reports/2026-12-08-core-rollout/v8-reading.md` 结论为准（本 Task 不另跑冷读） | — | **G4b 以 V-8 为准：两实例不同 → 成立；8/8 未达**。答题实例 `answer-20261209003127` ≠ 判卷实例 `judge-5e8835acf53c`（未自证自判）；冷读实际 **7/8**（裁定 E：第 8 问「词表 id」在卡面无对应字段，按严格口径 0 分） |
+| G4b | 以 `docs/reports/evidence/2026-12-08-core-rollout/v8-reading.md` 结论为准（本 Task 不另跑冷读） | — | **G4b 以 V-8 为准：两实例不同 → 成立；8/8 未达**。答题实例 `answer-20261209003127` ≠ 判卷实例 `judge-5e8835acf53c`（未自证自判）；冷读实际 **7/8**（裁定 E：第 8 问「词表 id」在卡面无对应字段，按严格口径 0 分） |
 
 实测原始输出（逐门首行起照录）：
 

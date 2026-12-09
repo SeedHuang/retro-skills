@@ -47,7 +47,7 @@ C4/C8/C9: ok
 
 > 追加口径：§1 原有六行与其「结果 = 待填」原样保留，不改写、不重建；本批出口结论集中记在本节，列仍为六列 批次 / 内容 / 出口判据 / 结果 / 回滚 / 备注。
 > **gate-record 当前无自动消费者**：原 `dev-workflow` 技能已于 2026-12-08 归档到仓外，本文件六列由人工在每批出口填写，无任何自动化通道读它。
-> 逐条证据（命令 + 输出首行 + 判定）：`docs/reports/20261209115452-check-run-ledger-and-tier-tightening/delivery-audit.md`；本计划 Tasks 1–5 的实现提交共 8 个（`e0fef0a9`…`cd80cc02`，`git log --oneline` 可核），本节所在提交紧随其后。
+> 逐条证据（命令 + 输出首行 + 判定）：`docs/reports/acceptance/20261209115452-check-run-ledger-and-tier-tightening/delivery-audit.md`；本计划 Tasks 1–5 的实现提交共 8 个（`e0fef0a9`…`cd80cc02`，`git log --oneline` 可核），本节所在提交紧随其后。
 
 | 批次 | 内容 | 出口判据 | 结果 | 回滚 | 备注 |
 |---|---|---|---|---|---|

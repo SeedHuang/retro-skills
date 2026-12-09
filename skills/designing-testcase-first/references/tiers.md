@@ -22,8 +22,8 @@
 
 | 档 | 产物 | 放行判据 |
 |---|---|---|
-| 全量 | testcase（SDET）+ spec（brainstorming + 本技能追加）+ plan（writing-plans）+ delivery-audit | 门 1 覆盖闭合无差集；testcase P0/P1=0；spec P0/P1=0；plan 审计 P0/P1=0；缺 delivery-audit 不放行 |
-| 标准 | testcase + 最小 spec（本技能写）+ plan + 审计 1 轮 | 同上口径，N=2；缺审计记录不放行 |
+| 全量 | testcase（SDET）+ spec（brainstorming + 本技能追加）+ plan（writing-plans）+ delivery-audit | 门 1 覆盖闭合无差集；testcase P0/P1=0；spec P0/P1=0；plan 审计 P0/P1=0；三份签名齐且基线可核才放行（delivery-audit 为过程记录） |
+| 标准 | testcase + 最小 spec（本技能写）+ plan + 审计 1 轮 | 同上口径，N=2；三份签名齐且基线可核才放行 |
 | 轻量 | testcase + 最小 spec + plan（或内联） | 门 1 通过；无 P0 即可放行；P1 必须逐条记录 |
 
 **门 1（覆盖闭合，三档共用，逐条对表）**：testcase 每条 TC 在 spec 的 S 条款表里有行；每行 S 有条款内容、有 TC、有 `落点:`；spec 不引用用例里不存在的 TC。四个方向对完，差集非空即红；每行 S 挂 TC 且单行 ≤3 条。核对记录（对表结果 + 谁核）写进送审说明。设计期允许落点标「待建」，交付前必须去掉并把件建出来。

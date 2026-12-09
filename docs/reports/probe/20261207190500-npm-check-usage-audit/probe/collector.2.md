@@ -103,9 +103,9 @@ PS> (git status --porcelain -uall | Measure-Object -Line).Lines
 - `docs/research/20261207190500-npm-check-usage-audit/index.md:165` → `| 路径 → 档 | §4.2 映射表 | 新路径 → 查不到即单窗 L4 |`
 - `docs/research/20261207190500-npm-check-usage-audit/index.md:166` → `| N 类型 | 状态覆盖 / flake | 判类型后选分散或连跑 |`
 
-## 4 P2 依据：`docs/reports/20261207190500-npm-check-usage-audit/index.md` 块 3 的 C2、C5
+## 4 P2 依据：`docs/reports/probe/20261207190500-npm-check-usage-audit/index.md` 块 3 的 C2、C5
 
-文件：`docs/reports/20261207190500-npm-check-usage-audit/index.md`（`## 3 条件清单` 表，表头在第 30 行）。
+文件：`docs/reports/probe/20261207190500-npm-check-usage-audit/index.md`（`## 3 条件清单` 表，表头在第 30 行）。
 
 原文逐字（含相邻行以定位）：
 
@@ -120,9 +120,9 @@ PS> (git status --porcelain -uall | Measure-Object -Line).Lines
 
 引用的两行：
 
-- `docs/reports/20261207190500-npm-check-usage-audit/index.md:33` → `| C2 未跟踪检出 | 两次均 True | 达标 |`
+- `docs/reports/probe/20261207190500-npm-check-usage-audit/index.md:33` → `| C2 未跟踪检出 | 两次均 True | 达标 |`
   - 实测值：`两次均 True`；判定：`达标`
-- `docs/reports/20261207190500-npm-check-usage-audit/index.md:36` → `| C5 中途写入检出 | True | 达标 |`
+- `docs/reports/probe/20261207190500-npm-check-usage-audit/index.md:36` → `| C5 中途写入检出 | True | 达标 |`
   - 实测值：`True`；判定：`达标`
 
 ## 采集方声明
