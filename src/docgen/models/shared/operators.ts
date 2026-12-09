@@ -1399,27 +1399,6 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
         : String(phrases[0] ?? '')
     },
   },
-  // 答辩席：`当答辩需要{范围}{动作}{对象}并{汇总|给出}{首个产出}`
-  respondentBrief: {
-    id: 'respondentBrief', kind: 'text', domain: 'record', form: 'respondentBrief', context: 'record',
-    family: 'agent',
-    group: 'render', carries: 'logic', carriesWhat: '答辩职责范围', judgedBy: ['duty:action'],
-    jobSplit: { reason: '范围 + 动作 + 对象 + 动词，四参数拆为取值与句子两步', subOps: ['fieldValue', 'dispatch'] },
-    args: {
-      scope: { type: 'path', required: true },
-      action: { type: 'ref', namespace: 'shared', required: true },
-      objects: { type: 'path', required: true },
-      verb: { type: 'enum', of: ['汇总', '给出'], required: true },
-    },
-    textReason: 'logic-carrier',
-    render: (o, c) => {
-      const ctx = c as PilotCtx
-      const objs = ((ctx.resolve(String(o.objects)) as string[] | undefined) ?? []).map((x) => ctx.label('objectKinds', x)).join('、')
-      const pre = /^[A-Za-z0-9]/.test(objs) ? ' ' : ''
-      const emit = (((ctx.model?.() as { duty?: { action?: { emit?: string[] } } })?.duty?.action?.emit) ?? [])[0] ?? ''
-      return `当答辩需要${String(ctx.resolve(String(o.scope)) ?? '')}${ctx.label('actions', String(o.action))}${pre}${objs}并${String(o.verb)}${emit}`
-    },
-  },
   // 取证通读席：句式取 `triggerPhrases` 的 `full-read`，括号内为本席触发短语
   readingBrief: {
     id: 'readingBrief', kind: 'text', domain: 'record', form: 'readingBrief', context: 'record',

@@ -523,7 +523,7 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
     : !explicitType && hitClasses.length === 0 ? 'TYPE_UNKNOWN'
     : ''
 
-  // 「出问题卡」按产物/输出格式判，不看借用类型：sdet/speaker 借 ReviewerModel 不得因此获得豁免
+  // 「出问题卡」按产物/输出格式判，不看借用类型：借 ReviewerModel 的席不得因此获得豁免
   const issuesCard = seatArts.includes('artifact.issueCard') ||
     (exp.outputFormat?.requiredFields || []).some((f) => f.id === 'suggestion')
   const cardTargetRules = [...(sh.rules.must || []), ...(sh.rules.never || [])]
