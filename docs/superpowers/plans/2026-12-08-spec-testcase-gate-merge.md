@@ -62,7 +62,7 @@
 | ① | PRD 已定稿：Q-1 至 Q-4 全裁、待裁 0 | `docs/prd/20261208144024-spec-testcase-gate-merge/index.md:3` 原文 `> **状态**：已定稿`；§0 四行均为「已裁」 | 主 agent | 用户 | 过 |
 | ② | spec + testcase 已送审并通过 | `.session/reviews/2026-12-08-panel-spec-gate-merge/submission.md` 三方签字三行齐 | 主 agent | 审计 | 过 |
 | ③ | plan 门：TC 全集 − 附录 A 认领 = ∅ | 附录 A 41 行；`missing 0`（Task 4 复跑） | 主 agent | 审计 | 未到（Task 4 回填） |
-| ④ | 交付审计：V-1 至 V-13 全过、`npm run check` 绿 | `docs/reports/2026-12-08-spec-testcase-gate-merge/acceptance.md` 十三条全过 | 主 agent | 审计 | 未到（Task 4 回填） |
+| ④ | 交付审计：V-1 至 V-13 全过、`npm run check` 绿 | `docs/reports/acceptance/20261208155822-spec-testcase-gate-merge/acceptance.md` 十三条全过 | 主 agent | 审计 | 未到（Task 4 回填） |
 | ⑤ | 交付签字：历史件与冻结件 0 diff、登记面 16→15 | `git status --porcelain -- docs/testRefFiles data/docgen/models/rules/jsons/evidence-before-conclusion/eval/answers.json` 空输出；manifest `15 false` | 主 agent | 用户 | 未到（Task 4 回填） |
 ```
 
@@ -319,7 +319,7 @@ git commit -m "chore(skills): merge spec-testcase-gate into designing-testcase-f
 ### Task 4: B3 —— 全量验收与留痕（V-7、V-1 至 V-13）
 
 **Files:**
-- Create: `docs/reports/2026-12-08-spec-testcase-gate-merge/acceptance.md`
+- Create: `docs/reports/acceptance/20261208155822-spec-testcase-gate-merge/acceptance.md`
 - Modify: `docs/devworkflows/20261208144024-spec-testcase-gate-merge/gate-record.md`（③④⑤ 行）
 
 **Interfaces:**
@@ -350,7 +350,7 @@ Expected: `cases 41 mapped 41 missing 0`
 - [ ] **Step 6: 提交**
 
 ```bash
-git add docs/reports/2026-12-08-spec-testcase-gate-merge/acceptance.md docs/devworkflows/20261208144024-spec-testcase-gate-merge/gate-record.md docs/superpowers/plans/current.json
+git add docs/reports/acceptance/20261208155822-spec-testcase-gate-merge/acceptance.md docs/devworkflows/20261208144024-spec-testcase-gate-merge/gate-record.md docs/superpowers/plans/current.json
 git commit -m "docs(gate): record acceptance for spec-testcase-gate merge"
 ```
 

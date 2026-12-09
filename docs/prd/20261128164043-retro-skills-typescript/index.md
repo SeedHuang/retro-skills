@@ -218,4 +218,4 @@ retro-skills/
 | `docs/prd/20261127192522-retro-skills-layering/index.md` | 本 PRD **取代其 P4-1**；其余 P 项视为已结案，原文不删改 |
 | `docs/superpowers/specs/2026-11-27-retro-skills-layering-design.md` | AS-13 与 §6.1 的 dist 口径需按本 PRD §3.2 的决策（R-1）增补说明 |
 | `docs/superpowers/plans/2026-11-27-retro-skills-layering.md` | Task 10 已完成的部分（目录拆分）有效；「转 TS」的剩余工作按本 PRD §5 另起计划 |
-| `docs/reports/2026-11-27-retro-skills-layering/task14-acceptance.md` | 与 TS 无关，不受影响 |
+| `docs/reports/acceptance/20261128125452-retro-skills-layering/task14-acceptance.md` | 与 TS 无关，不受影响 |

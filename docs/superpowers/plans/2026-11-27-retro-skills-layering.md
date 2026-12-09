@@ -31,8 +31,8 @@
 ### Task 0: 冻结 Q-1 / R-1 / R-2 并产出 inventory
 
 **Files:**
-- Create: `docs/reports/2026-11-27-retro-skills-layering/inventory.md`
-- Create: `docs/reports/2026-11-27-retro-skills-layering/mapping.md`
+- Create: `docs/reports/acceptance/20261128125452-retro-skills-layering/inventory.md`
+- Create: `docs/reports/acceptance/20261128125452-retro-skills-layering/mapping.md`
 - Read: `docs/prd/20261127192522-retro-skills-layering/index.md`
 - Read: `docs/superpowers/specs/2026-11-27-retro-skills-layering-design.md` §13
 
@@ -72,7 +72,7 @@ R-2（check-legacy-paths 输出）：A scanned>=1 否则 exit 1 / B 只判 exit 
 
 - [ ] **Step 6: 验收**
 
-Run: `rg -n "待定|TBD|待补" docs/reports/2026-11-27-retro-skills-layering`
+Run: `rg -n "待定|TBD|待补" docs/reports/acceptance/20261128125452-retro-skills-layering`
 Expected: 0 命中。
 
 **完成判据**：R-1/R-2 均含 `裁决人=用户` 与时间；Q-1/Q-2 已裁记录在位；无 agent 自选项；inventory 每行四列齐；mapping 覆盖所有活引用。
@@ -693,12 +693,12 @@ Expected: 0 findings；拷走测试通过（TC-039、TC-049）。
 **完成判据**：skills 只留可分发资产；拷走可运行或明确依赖 scs。
 **风险 / 回滚**：若技能必须自带脚本，改为参数化引擎路径；回滚 = 恢复脚本位置。
 
-> **落地注（2026-11-28 批次，原文不改、判据不改、checkbox 不勾）**：本段的文件落点与 `testcase:520` 的样例技能与实际不符，偏差与判定依据统一登记在 [`docs/reports/2026-11-27-retro-skills-layering/task13-deviations.md`](../../reports/2026-11-27-retro-skills-layering/task13-deviations.md)；执行结果以该表 + `scripts/common/checks/skill-copy.test.mjs` 为准。
+> **落地注（2026-11-28 批次，原文不改、判据不改、checkbox 不勾）**：本段的文件落点与 `testcase:520` 的样例技能与实际不符，偏差与判定依据统一登记在 [`docs/reports/acceptance/20261128125452-retro-skills-layering/task13-deviations.md`](../../reports/acceptance/20261128125452-retro-skills-layering/task13-deviations.md)；执行结果以该表 + `scripts/common/checks/skill-copy.test.mjs` 为准。
 
 ### Task 13.5: 分阶段回滚演练
 
 **Files:**
-- Create: `docs/reports/2026-11-27-retro-skills-layering/rollback-drill.md`
+- Create: `docs/reports/acceptance/20261128125452-retro-skills-layering/rollback-drill.md`
 
 **Interfaces:**
 - Produces: S1–S7 每个阶段按 §5 回滚列执行一次的记录；对应 TC-074..TC-079。

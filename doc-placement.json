@@ -6,6 +6,8 @@
     { "dir": "docs/superpowers/specs", "stamp": "date", "layout": "file" },
     { "dir": "docs/superpowers/plans", "stamp": "date", "layout": "file" },
     { "dir": "docs/devworkflows", "stamp": "datetime14", "layout": "dir-fixed", "file": "gate-record.md" },
+    { "dir": "docs/reports/probe", "stamp": "datetime14", "layout": "dir-index", "index": "index.md" },
+    { "dir": "docs/reports/acceptance", "stamp": "datetime14", "layout": "dir-index", "index": "index.md" },
     { "dir": "docs/reports", "stamp": "free", "layout": "free" }
   ],
   "skipRefPaths": [

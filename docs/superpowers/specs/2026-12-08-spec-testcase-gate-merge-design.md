@@ -51,7 +51,7 @@
 | S-12 | manifest 与 `skills/` 目录集合相等，测试锁绿 | TC-028, TC-029 | 落点: `skilldependencies/manifest.json`、`skills/` |
 | S-13 | 指南共 15 节、无第 16 节、编号连续 | TC-030, TC-031, TC-032 | 落点: `docs/guide/skills/README.md` |
 | S-14 | 规则台账改指 designing，不再出现 `skills/spec-testcase-gate/` | TC-033, TC-034 | 落点: `docs/guide/rules/README.md` |
-| S-15 | `npm run check` 绿；留痕写 TC / S / 差集三组数字，不写「已核」 | TC-035, TC-036, TC-037 | 落点: `docs/reports/2026-12-08-spec-testcase-gate-merge/acceptance.md`（待建）、`skilldependencies/manifest.json`、`skills/`（交付态） |
+| S-15 | `npm run check` 绿；留痕写 TC / S / 差集三组数字，不写「已核」 | TC-035, TC-036, TC-037 | 落点: `docs/reports/acceptance/20261208155822-spec-testcase-gate-merge/acceptance.md`（待建）、`skilldependencies/manifest.json`、`skills/`（交付态） |
 | S-16 | 历史 `docs/` 与冻结件保持原样，不纳入 0 引用统计 | TC-038, TC-039 | 落点: `data/docgen/models/rules/jsons/evidence-before-conclusion/eval/answers.json`（不改） |
 | S-17 | 载体不出现仓外路径，V-6 扫描面固定为 `skills`、`skilldependencies`、`docs/guide` 三目录 | TC-040, TC-041 | 落点: `skills/designing-testcase-first/references/binding-check.md`（待建）、`docs/guide/` |
 
@@ -146,10 +146,10 @@
 | `node -e`（节号 1..15 连续，见 §4 V-11） | B2 出口 | PRD V-11 + TC-032 |
 | `(rg -n "designing-testcase-first" docs/guide/rules/README.md).Count` | B2 出口 | PRD V-12 |
 | `rg -n "第 1[1-6] 节" docs`（人工判断：命中仅历史件） | B2 出口 | §3.3 失败面 |
-| `(rg -n "已核" docs/reports/2026-12-08-spec-testcase-gate-merge/acceptance.md).Count` | B3 | PRD V-7 + TC-037 |
-| `(rg -n "TC 41 条" docs/reports/2026-12-08-spec-testcase-gate-merge/acceptance.md).Count` | B3 | TC-037 |
-| `(rg -n "S 17 行" docs/reports/2026-12-08-spec-testcase-gate-merge/acceptance.md).Count` | B3 | TC-037 |
-| `(rg -n "差集 0" docs/reports/2026-12-08-spec-testcase-gate-merge/acceptance.md).Count` | B3 | TC-037 |
+| `(rg -n "已核" docs/reports/acceptance/20261208155822-spec-testcase-gate-merge/acceptance.md).Count` | B3 | PRD V-7 + TC-037 |
+| `(rg -n "TC 41 条" docs/reports/acceptance/20261208155822-spec-testcase-gate-merge/acceptance.md).Count` | B3 | TC-037 |
+| `(rg -n "S 17 行" docs/reports/acceptance/20261208155822-spec-testcase-gate-merge/acceptance.md).Count` | B3 | TC-037 |
+| `(rg -n "差集 0" docs/reports/acceptance/20261208155822-spec-testcase-gate-merge/acceptance.md).Count` | B3 | TC-037 |
 | `npm run check` | B3 | PRD V-7 |
 
 > **应有档**（只读，机推）：公式见唯一源（设计稿 §2），勿填写。
