@@ -17,8 +17,6 @@
 ```powershell
 # 提交节点：只跑影响面，数十秒；末行 `impact 通过` 采信（出处：MAP3 §3 映射表）
 npm run check:impact -- --files src/docgen/builders/agents/check-tristate-header.ts
-npm run check:impact -- --files src/docgen/builders/agents/check-trigger-kind.ts
-npm run check:impact -- --files src/docgen/builders/agents/check-tristate-header.ts --plan
 # 全量门禁（两条守卫都会跑）
 npm run check
 
