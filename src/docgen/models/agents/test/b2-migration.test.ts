@@ -16,10 +16,9 @@ test('V-12b-1 manner.kind=criteria 恰 14 席', () => {
   assert.equal(seats.filter((s) => model(s).duty?.action?.manner?.kind === 'criteria').length, 14)
 })
 
-test('V-12b-2 join 恰 3 席，取值只取 anyOf / list', () => {
+test('V-12b-2 join 已移除：0 席带 join（D 批改结构承载）', () => {
   const got = seats.filter((s) => model(s).duty?.action?.join !== undefined)
-  assert.equal(got.length, 3)
-  for (const s of got) assert.ok(['anyOf', 'list'].includes(model(s).duty.action.join))
+  assert.equal(got.length, 0)
 })
 
 test('V-12b-3 seat.dimension 11 席且取值 ∈ shared.dimensions；triggers[].perspective 已不存在', () => {

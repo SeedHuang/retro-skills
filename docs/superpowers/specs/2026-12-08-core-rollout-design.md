@@ -261,7 +261,7 @@
 
 ### 4.2 与 PRD 的差异（A 方案落地，不回改 PRD）
 
-以下 14 条是 spec 对 PRD 判据的**执行口径修正**，PRD 原文一字不改；每条给出「PRD 原文 → 本 spec 判据 → 理由」。
+以下 15 条是 spec 对 PRD 判据的**执行口径修正**，PRD 原文一字不改；每条给出「PRD 原文 → 本 spec 判据 → 理由」。
 
 | # | 位置 | PRD 原文 | 本 spec 判据 | 理由 |
 |---|---|---|---|---|
@@ -279,6 +279,7 @@
 | D-12 | §3.5 第 7 条 | T0–T3 耗时「以上为**目标值**，首轮实测后回填」 | 判据只判两件：运行手册（`docs/reports/2026-12-08-core-rollout/runbook.md`）写明 T0–T3 目标值（不要求实测值回填）、`.git/hooks` 未挂 `npm run check`——用可观测命令 `Test-Path .git/hooks/pre-commit` 与 `(Select-String -Path .git/hooks/* -Pattern 'npm run check' \| Measure-Object).Count` → `0` | 目标值在首轮无法判绿，先判「有没有回填」才可执行；`git status --porcelain .git/hooks` 只反映跟踪状态、读不到 hooks 内容，判不了「挂没挂」，故换成两条可观测命令 |
 | D-13 | B0 | 契约卡 9 份、`vocab-approvals.jsonl` 均未给路径 | 契约卡落 `data/docgen/models/contracts/{agent,rule}/`，词表落 `data/docgen/models/vocab-approvals.jsonl` | TC-001 用 `<contracts 根>` 占位，不钉死则无法数份数 |
 | D-14 | V-15 | 「与模型渲染入口逐字节相等，差异 0」 | 与 agent 侧同口径：sha256 清单 `b4-sha256.txt` + 四段词级报告 `b4-worddiff.txt`（`output/rules` 不入库） | `output/rules` 同被 `.gitignore:33` 覆盖，逐字节比对需要一个入库的差异载体 |
+| D-15 | §4.1 结构解耦 / B2 的 `join` | PRD `index.md:76`/`:84`/`:169` 要求模型传 `join` 枚举（`anyOf`/`list`） | 连接语义改由结构承载：并列用 `action.objects`（固定 `、`），末位择一用 `occasionBrief` 的固定句式；`join`/`joiner`/`lastJoiner` 不再进数据；算子 args 不得含连接符/样式开关 | 用户 2026-12-09 裁定：参数能改变算子语义即不合格；`anyOf` 在 action 层零使用，`join` 实为 mode 参数 |
 
 ## 5 修订记录
 

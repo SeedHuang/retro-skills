@@ -42,7 +42,9 @@
     "action": {
       "verb": "评审",
       "objects": [
-        "PRD、spec、plan"
+        "PRD",
+        "spec",
+        "plan"
       ],
       "emit": [
         "判定",

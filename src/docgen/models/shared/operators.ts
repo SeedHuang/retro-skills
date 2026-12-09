@@ -595,7 +595,8 @@ export interface BanView {
 export interface DutyView {
   trigger: string
   action: {
-    objects: string[]
+    /** 动作对象：字符串，或「主词 + 括号内举例」（如 `长文（对话记录、评审账、规范原文）`） */
+    objects: (string | { text: string; examples: string[] })[]
     /** 动作限定语：由 `duty.action.scope` / `manner.qualifier` / `seat.dimension` 三处按面取值（B2） */
     scope: string
     verb: string
@@ -1085,7 +1086,10 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       const landing = land.kind === 'outputs'
         ? (land.items ?? []).map((i) => `${i.text}（${i.phase}）`).join(land.joiner || '与 ')
         : land.kind === 'ledger' ? `${land.text ?? ''}${String(ctx?.label('landingNotes', 'ledger') ?? '')}` : String(land.text ?? '')
-      return `动作：对${a.objects.join('与')}做${a.scope}${a.verb}${manner}给出${a.emit.join('与')}，${a.subject}${String(ctx?.label('landingVerbs', land.kind) ?? '')}${landing}。`
+      const objs = a.objects
+        .map((o) => (typeof o === 'string' ? o : `${o.text}（${o.examples.join('、')}）`))
+        .join('、')
+      return `动作：对${objs}做${a.scope}${a.verb}${manner}给出${a.emit.join('与')}，${a.subject}${String(ctx?.label('landingVerbs', land.kind) ?? '')}${landing}。`
     },
   },
   dutyConstraint: {
@@ -1384,17 +1388,14 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     group: 'render', carries: 'logic', carriesWhat: '触发短语', judgedBy: ['trigger:id'],
     args: {
       path: { type: 'path', required: true },
-      joiner: { type: 'string', required: true },
-      lastJoiner: { type: 'string' },
     },
     textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
       const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
-      const joiner = String(o.joiner)
       return phrases.length > 1
-        ? phrases.slice(0, -1).join(joiner) + String(o.lastJoiner ?? joiner) + phrases.at(-1)
+        ? phrases.slice(0, -1).join('、') + '或' + phrases.at(-1)
         : String(phrases[0] ?? '')
     },
   },
@@ -1424,14 +1425,14 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'readingBrief', kind: 'text', domain: 'record', form: 'readingBrief', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '取证通读触发', judgedBy: ['trigger:id'],
-    args: { path: { type: 'path', required: true }, joiner: { type: 'string', required: true } },
+    args: { path: { type: 'path', required: true } },
     textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
       const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
       const sentence = ctx.label('triggerPhrases', 'full-read')
-      return `${sentence}（${phrases.join(String(o.joiner))}）`
+      return `${sentence}（${phrases.join('、')}）`
     },
   },
   // 评议席：`当议会评审需要{触发短语}`
@@ -1441,17 +1442,15 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     group: 'render', carries: 'logic', carriesWhat: '评议触发', judgedBy: ['trigger:id'],
     args: {
       path: { type: 'path', required: true },
-      joiner: { type: 'string', required: true },
-      lastJoiner: { type: 'string' },
     },
     textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
       const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
-      const joiner = String(o.joiner)
+      // 语义固定为「择一列表」：前段顿号、末位「或」，不接受任何连接符参数
       const joined = phrases.length > 1
-        ? phrases.slice(0, -1).join(joiner) + String(o.lastJoiner ?? joiner) + phrases.at(-1)
+        ? phrases.slice(0, -1).join('、') + '或' + phrases.at(-1)
         : String(phrases[0] ?? '')
       return `当议会评审需要${joined}`
     },
@@ -1461,13 +1460,13 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'sdetBrief', kind: 'text', domain: 'record', form: 'sdetBrief', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '测试设计触发与不用于范围', judgedBy: ['trigger:id', 'duty:notFor'],
-    args: { path: { type: 'path', required: true }, joiner: { type: 'string', required: true } },
+    args: { path: { type: 'path', required: true } },
     textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
       const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
       const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
-      const head = phrases.join(String(o.joiner))
+      const head = phrases.join('、')
       const notFor = ((ctx.model?.()?.duty ?? {}) as { notFor?: { items?: string[]; routeTo?: string } }).notFor
       if (!notFor || !Array.isArray(notFor.items) || notFor.items.length === 0) return head
       const items = notFor.items.map((id) => ctx.label('notForPhrases', String(id))).join('、')

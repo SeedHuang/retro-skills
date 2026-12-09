@@ -85,3 +85,12 @@ rule 侧排除 5 处（全部是散文里的 `或`，均不在形态槽）：
 | 注入：`observable-criteria/index.json` 的 `landing.landingLabel = "未声明的展示字段"` | 同上 | `STRUCT_FIELD_IN_DATA : 0` / `FORM_IMPL_IN_DATA : 0` / `CONTENT_NOT_ID : 0` / **`DISPLAY_UNMARKED : 1`** | 1 |
 
 > 判别力：注入只抬 `DISPLAY_UNMARKED`，其余三码不动；副本已删（`tmp/` 为临时区）。
+
+## D 批（连接符移出数据）
+
+| 器 | 副本 | 注入点 | 命令 | 输出首行 | 退出码 |
+|---|---|---|---|---|---|
+| check-attribution | `tmp/dneg` | `senior-sdet` 的 `duty.action.objects` 改回单串 `PRD、spec、rule` | `node scripts/common/checks/check-attribution.mjs --carrier agent --root tmp/dneg` | `FORM_IMPL_IN_DATA : 1`（次行 `FORM_IMPL_RESIDUAL : 1`） | 1 |
+
+> 对照：同一副本未注入前 `FORM_IMPL_IN_DATA : 0` / `FORM_IMPL_RESIDUAL : 0`。`FORM_IMPL_BASELINE` 删除后无容忍度，注入 1 处即红。
+> 另一条负例辨析：只注入 `duty.action.join: "list"` 不计数（该码判「值里出现连接符」，不判键名），故负例取「单串形态」而非「加回 join 键」。

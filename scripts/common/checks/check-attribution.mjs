@@ -1,7 +1,5 @@
 // 归属门（spec S-13 / S-14 / V-13a / V-13b）：四码各有独立判据，只读不写盘。
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
-import { realpathSync } from 'node:fs'
-import { REPO } from '../lib/repo-root.mjs'
 import { parseArgs, finish, fail, seatsOf, modelOf, jsonsRel } from './check-cli.mjs'
 
 // 结构字段名：只在 `duty` 前缀下算违规（节点树里的 layout / op 是结构该在的地方，不算）
@@ -20,30 +18,15 @@ const PATH_LIKE = /[\/\\]/
 const FORM_ENUMS = new Set(['space', 'none'])
 const DISPLAY_FIELDS = ['seatPrefix', 'category', 'landingLabel']
 
-// 残余基线（裁定 D / T11）：**agent 真件** 的 `FORM_IMPL_IN_DATA` 仍存 14 处，构成固定且不属「改数据能修」：
-//   10 处 `duty.action.objects[0]` 单串内嵌 `、`（如 `spec、plan、技术方案`；算子 `operators.ts` 用
-//        `a.objects.join('与')` 出句，连接符本该由代码给，但现值是单串、拆开须先改算子消费面）；
-//   4 处 `seat.description.children[*].args.joiner` / `lastJoiner` 传字形 `、` / `或`（算子
-//        `operators.ts` 把这俩当 string 必填，改成语义枚举属改引擎）。
-// 两类的归零都要改算子入参形态，不在 B2/B3/B4 范围；故基线只判「不增长」：真件 14 不红，新增一处（15）必红。
-// 基线值来源 = 探针 `node tmp/probe-form-impl.mjs` 的 `--- non-enum hits 14`（逐条见该探针输出）。
-// **生效范围**：只对「`--carrier agent` 且扫描根就是仓根」生效；rule 载体与任何 `--root` 副本/子集
-// 基线恒为 0——否则 rule 侧与负例副本会凭空得到 14 的容忍度，注入 1 处也能绿（评审 C1 / I2）。
-export const FORM_IMPL_BASELINE = 14
+// 残余基线（裁定 D / T11 / D-15）：B2 期 agent 真件曾有 14 处 `FORM_IMPL_IN_DATA`
+//   （10 处 `duty.action.objects` 单串内嵌 `、` + 4 处 `joiner`/`lastJoiner`）。
+// D 批把连接符移出数据（objects 拆数组、短语算子固化石形）后已归零；基线不复存在，
+//   任何一处形态实现进数据都直接计入 `FORM_IMPL_IN_DATA`，无容忍度。
+// `baselineOf` 保留签名供调用方使用，恒返回 0。
 
-/** 两个路径是否同一目录：走 realpath + Windows 下转小写（同 `check-skill-dir-single-source.mjs:29` 的写法），
- * 否则 `--root d:\seed\retro-skills` 这类大小写变体会被判成「不是仓根」而假红 */
-function sameDir(a, b) {
-  try {
-    const x = realpathSync(a)
-    const y = realpathSync(b)
-    return process.platform === 'win32' ? x.toLowerCase() === y.toLowerCase() : x === y
-  } catch { return false }
-}
-
-/** 本次运行的残余基线：只有 agent 真件享登记残余，其余一律 0 */
+/** 本次运行的残余基线：D 批已归零，任何载体、任何根都无容忍度 */
 export function baselineOf(root, carrier) {
-  return carrier === 'agent' && sameDir(root, REPO) ? FORM_IMPL_BASELINE : 0
+  return 0
 }
 
 /** 单个字符串值是否形态实现；`key` 是该值所在键名（数组元素沿用父键） */

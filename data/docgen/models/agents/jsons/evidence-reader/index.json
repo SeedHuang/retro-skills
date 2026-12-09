@@ -22,8 +22,7 @@
         {
           "op": "readingBrief",
           "args": {
-            "path": "seat.triggers",
-            "joiner": "、"
+            "path": "seat.triggers"
           }
         }
       ]
@@ -40,7 +39,14 @@
     "action": {
       "verb": "取证通读",
       "objects": [
-        "长文（对话记录、评审账、规范原文）"
+        {
+          "text": "长文",
+          "examples": [
+            "对话记录",
+            "评审账",
+            "规范原文"
+          ]
+        }
       ],
       "emit": [
         "原文",
@@ -51,8 +57,7 @@
       "landingJoiner": "与 ",
       "manner": {
         "kind": "criteria"
-      },
-      "join": "list"
+      }
     }
   },
   "defaultLanding": "artifact.factSummary",

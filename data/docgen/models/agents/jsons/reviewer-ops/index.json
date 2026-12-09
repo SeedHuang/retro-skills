@@ -42,7 +42,9 @@
     "action": {
       "verb": "评审",
       "objects": [
-        "spec、plan、技术方案"
+        "spec",
+        "plan",
+        "技术方案"
       ],
       "emit": [
         "判定",

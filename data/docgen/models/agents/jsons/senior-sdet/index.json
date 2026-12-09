@@ -19,8 +19,7 @@
         {
           "op": "sdetBrief",
           "args": {
-            "path": "seat.triggers",
-            "joiner": "、"
+            "path": "seat.triggers"
           }
         }
       ]
@@ -48,8 +47,7 @@
       "landingMode": "file",
       "manner": {
         "kind": "criteria"
-      },
-      "join": "list"
+      }
     },
     "notFor": {
       "items": [

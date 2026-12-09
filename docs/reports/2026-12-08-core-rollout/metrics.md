@@ -41,3 +41,6 @@ ledger `.superpowers/sdd/2026-12-08-core-rollout/progress.md` 的 `- Task N: com
 **注 7 · 误报数 = 0（`negative.md` 里「误报」字样 2 处全是辨析性表述）**
 `negative.md` 中「误报」字面命中 2 处：`negative.md:36`「不作『误报』定性」、`negative.md:76`「误报：0」——两处都在说明某读数**不是**误报，不是「发生过 2 次误报」的自证。故按判据「误报数」取值 **0**（真正的误报为 0 条：四场负例各自只抬目标码，未连带抬其它码）。
 另有 **61 处**曾计 `FORM_IMPL_IN_DATA` 的 `sections.<段名>.props.gap: "none"`，那是**经裁定 D 的口径变更**（布局节点的 `props` 子树移出布局枚举一档），不是误报；剩余 14 处是**登记残余**（要归零须改算子入参形态，见裁定 D / 裁定 T11），两者都不计入误报数。
+
+**注 8 · D 批后残余归零（追加，不改上注）**
+D 批把 `join` / `joiner` / `lastJoiner` 全部移出模型、10 处单串 `objects` 拆为数组后，`FORM_IMPL_IN_DATA` 与 `FORM_IMPL_RESIDUAL` 在 agent 侧均为 **0**（`node scripts/common/checks/check-attribution.mjs --carrier agent` 首行 `STRUCT_FIELD_IN_DATA : 0`，第五行 `FORM_IMPL_RESIDUAL : 0`）。注 7 的「剩余 14 处」是 D 批前读数，保留作历史，不再是当前值。`mode` / `style` 类业务枚举参数未在本批处理，登记为遗留。

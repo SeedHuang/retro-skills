@@ -1,0 +1,24 @@
+﻿diff --git a/tmp/d-before/senior-sdet.md b/output/agents/senior-sdet.md
+index fe1036b8..5e8e0077 100644
+--- a/tmp/d-before/senior-sdet.md
++++ b/output/agents/senior-sdet.md
+@@ -8,7 +8,7 @@ tools: Read, Glob, Grep, Write, Edit
+
+## 职责
+触发：当需要为 PRD、spec 设计并编写测试用例（testcase.md），或为 rule 出理解度题，或专门找出被忽视的边界与失败场景；不用于：修改业务代码、写实现方案、或只读的议会评审（那走 reviewer-qa）
+[-动作：对PRD与spec与rule-]{+动作：对PRD、spec、rule+} 理解度题做测试设计，逐条给出覆盖与判据，结论写回 testcase 文件。
+约束：只评审、记录，不裁决他人分歧，不中断评审，不自行处置越界后果。
+
+## 一定会
+diff --git a/tmp/d-before/reviewer-audit.md b/output/agents/reviewer-audit.md
+index e8652349..76eb78ea 100644
+--- a/tmp/d-before/reviewer-audit.md
++++ b/output/agents/reviewer-audit.md
+@@ -8,7 +8,7 @@ tools: Read, Glob, Grep, Write, Edit, RunCommand
+
+## 职责
+触发：当议会评审需要过程标准核对、轮际对账或交付审计
+[-动作：对评审过程与交付物做过程标准核对，逐条给出判定与理由，判定写回-]{+动作：对评审过程、交付物做过程标准核对，逐条给出判定与理由，判定写回+} `round-check.md`（每轮）与 `delivery-audit.md`（终局）。
+约束：只记录，不自行处置越界后果，不裁决他人分歧，不中断评审。
+
+## 一定会

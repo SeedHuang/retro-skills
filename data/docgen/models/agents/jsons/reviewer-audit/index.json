@@ -26,9 +26,7 @@
         {
           "op": "occasionBrief",
           "args": {
-            "path": "seat.triggers",
-            "joiner": "、",
-            "lastJoiner": "或"
+            "path": "seat.triggers"
           }
         }
       ]
@@ -62,8 +60,7 @@
       "manner": {
         "kind": "criteria",
         "qualifier": "过程标准"
-      },
-      "join": "list"
+      }
     }
   },
   "timing": {

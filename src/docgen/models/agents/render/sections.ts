@@ -123,7 +123,8 @@ interface DutyActionView {
   scope?: string
   /** 方式槽（B2 债 1）：`kind` 出「，逐条」；`qualifier` 存归位来的限定语（`reviewer-audit`） */
   manner?: { kind?: string; qualifier?: string }
-  objects: string[]
+  /** 动作对象：字符串，或「主词 + 括号内举例」（如 `长文（对话记录、评审账、规范原文）`） */
+  objects: (string | { text: string; examples: string[] })[]
   emit: string[]
   landingLabel?: string
   landingMode?: string

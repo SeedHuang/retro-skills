@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { REPO } from '../lib/repo-root.mjs'
-import { FORM_IMPL_BASELINE, formImplHits } from './check-attribution.mjs'
+import { formImplHits } from './check-attribution.mjs'
 
 const SCRIPT = join(REPO, 'scripts/common/checks/check-attribution.mjs')
 const FIX = join(REPO, 'scripts/common/checks/fixtures/attribution')
@@ -49,33 +49,23 @@ for (const [dirName, code] of cases) {
   })
 }
 
-test('V-13a 真件：三码 0 + FORM_IMPL_IN_DATA 14 + FORM_IMPL_RESIDUAL : 14 → exit 0', () => {
+test('V-13a 真件：四码 0（D 批后残余归零）→ exit 0', () => {
   const r = run(['--carrier', 'agent'])
   assert.equal(r.status, 0, r.stdout + r.stderr)
   for (const code of ['STRUCT_FIELD_IN_DATA', 'CONTENT_NOT_ID', 'DISPLAY_UNMARKED']) {
     assert.equal(num(r.stdout, code), 0, r.stdout)
   }
-  // 残余值不许隐身：实际 14 与基线 14 都摆在输出里
-  assert.equal(num(r.stdout, 'FORM_IMPL_IN_DATA'), 14, r.stdout)
-  assert.equal(num(r.stdout, 'FORM_IMPL_RESIDUAL'), 14, r.stdout)
+  assert.equal(num(r.stdout, 'FORM_IMPL_IN_DATA'), 0, r.stdout)
+  assert.equal(num(r.stdout, 'FORM_IMPL_RESIDUAL'), 0, r.stdout)
   // 位置契约：残余行在四码行之后、scan_scope 之前
   const at = (s) => r.stdout.indexOf(s)
   assert.ok(at('DISPLAY_UNMARKED :') < at('FORM_IMPL_RESIDUAL :'), r.stdout)
   assert.ok(at('FORM_IMPL_RESIDUAL :') < at('scan_scope='), r.stdout)
 })
 
-test('V-13a 残余构成：objects 10 + joiner/lastJoiner 4 = 14，且无 props 子树命中', () => {
-  // 只认总数会允许「修好 1 处再新增 1 处」（总数仍 14）的残余漂移，故按 key 分组钉住构成（评审 I3）
+test('V-13a 残余已归零：objects 与 joiner/lastJoiner 均 0 命中', () => {
   const hits = formImplHits(REPO, 'agent')
-  const byKey = {}
-  for (const h of hits) byKey[h.key] = (byKey[h.key] ?? 0) + 1
-  assert.equal(byKey.objects, 10, JSON.stringify(byKey))
-  assert.equal((byKey.joiner ?? 0) + (byKey.lastJoiner ?? 0), 4, JSON.stringify(byKey))
-  assert.equal(hits.length, 14, JSON.stringify(byKey))
-  // 登记构成与基线常量同源：改基线而不同步改构成，这条会红
-  assert.equal(hits.length, FORM_IMPL_BASELINE)
-  // 布局节点 props 子树内的布局枚举不属残余（裁定 D）
-  assert.deepEqual(hits.filter((h) => h.inLayoutProps), [])
+  assert.equal(hits.length, 0, JSON.stringify(hits.slice(0, 5)))
 })
 
 test('TC-057b rule 载体不享残余基线：注入 1 处 → exit 1', () => {
@@ -117,7 +107,7 @@ test('TC-021d agent 子集根不享残余基线：注入 1 处 → exit 1', () =
   }
 })
 
-test('TC-021c 整目录副本注入 1 处形态实现 → 15/15 → exit 1（基线只判增量）', () => {
+test('TC-021c 整目录副本注入 1 处形态实现 → 1/1 → exit 1（无基线容忍）', () => {
   const dir = mkdtempSync(join(tmpdir(), 'b1-attr-residual-'))
   const jsons = join(dir, 'data/docgen/models/agents/jsons')
   try {
@@ -129,8 +119,8 @@ test('TC-021c 整目录副本注入 1 处形态实现 → 15/15 → exit 1（基
     writeFileSync(p, JSON.stringify(m, null, 2) + '\n', 'utf8')
     const r = run(['--carrier', 'agent', '--root', dir])
     assert.equal(r.status, 1, r.stdout + r.stderr)
-    assert.equal(num(r.stdout, 'FORM_IMPL_IN_DATA'), 15, r.stdout)
-    assert.equal(num(r.stdout, 'FORM_IMPL_RESIDUAL'), 15, r.stdout)
+    assert.equal(num(r.stdout, 'FORM_IMPL_IN_DATA'), 1, r.stdout)
+    assert.equal(num(r.stdout, 'FORM_IMPL_RESIDUAL'), 1, r.stdout)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
