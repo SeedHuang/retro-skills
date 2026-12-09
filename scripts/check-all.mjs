@@ -835,6 +835,20 @@ runCheck('scripts-layout', 'common/checks/check-scripts-layout.mjs', /^scripts-l
 // 命令行自描述：skill-facing 命令必须有 --help + specSource；兼容层只做 re-export
 runCheck('cli-help', 'common/checks/check-cli-help.mjs', /^check-cli-help ok/)
 runCheck('legacy-paths-shim', 'common/checks/check-legacy-paths.mjs', /^check-legacy-paths ok/, ['--phase=shim'])
+// ─────────────────────────────────────────────────────────────────────────────
+// ⑫ 可判层六器（core-rollout）：slots / contracts / single-source / attribution / vocab / skill-refs。
+// 六器的判据在器内，本段只看退出码（不传 okRe）——它们的首行是 `CODE : n` 码行，
+// 逐码断言等于在总门里再抄一份判据，改一处要改两处；判据单源留在各器。
+// 切换某器到默认阻断的唯一条件见 spec（覆盖 ≥3 次真实改动且误报 = 0），本段不预设。
+// ─────────────────────────────────────────────────────────────────────────────
+runCheck('check-slots', 'common/checks/check-slots.mjs', null, ['--carrier', 'agent'])
+runCheck('check-contracts', 'common/checks/check-contracts.mjs', null, ['--carrier', 'agent', '--run'])
+runCheck('check-single-source', 'common/checks/check-single-source.mjs', null, ['--carrier', 'agent', '--tier', 'T1'])
+// 真件 exit 0：`FORM_IMPL_IN_DATA` 的 14 处是登记残余（裁定 D：布局节点 props 已豁免，余 14 处归零须改引擎）
+runCheck('check-attribution', 'common/checks/check-attribution.mjs', null, ['--carrier', 'agent'])
+runCheck('check-vocab', 'common/checks/check-vocab.mjs', null, ['--carrier', 'agent'])
+// 有 `SKILL_REF_WARN : 2`（非阻断存量告警）但 exit 0；`SKILL_REF_BROKEN` 仍是 0
+runCheck('check-skill-refs', 'common/checks/check-skill-refs.mjs', null)
 
 if (failed) {
   console.error('check 未通过')
