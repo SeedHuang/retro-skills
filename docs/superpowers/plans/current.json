@@ -3,6 +3,15 @@
   "updatedAt": "2026-12-09",
   "plans": [
     {
+      "id": "check-run-ledger",
+      "title": "check 运行账本与档位收紧",
+      "status": "进行中",
+      "plan": "docs/superpowers/plans/2026-12-09-check-run-ledger-and-tier-tightening.md",
+      "prd": "docs/prd/20261209115452-check-run-ledger-and-tier-tightening/index.md",
+      "spec": "docs/superpowers/specs/2026-12-09-check-run-ledger-and-tier-tightening-design.md",
+      "testcase": "docs/superpowers/specs/2026-12-09-check-run-ledger-and-tier-tightening-design-testcase.md"
+    },
+    {
       "id": "core-rollout",
       "title": "可判层落地（契约 + 词表 + 六检查器 + 14 席迁移）",
       "status": "已完成",
