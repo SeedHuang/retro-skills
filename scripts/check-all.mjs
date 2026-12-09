@@ -221,7 +221,8 @@ const t0Tests = process.hrtime.bigint()
 const t = skipTests
   ? { stdout: '', status: 0, error: null }
   : spawnSync(process.execPath, ['--test', ...concurrencyArgs, '--test-reporter=tap', '**/*.test.mjs', '**/*.test.ts'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: testEnv })
-logGateRun('tests', Number(process.hrtime.bigint() - t0Tests) / 1e6, t.status ?? null, (t.stdout || '').length)
+// 跳过时不记 gate 行：账本里 exit 0 会被读成「测试通过」，与本段「没跑 ≠ 通过」的既有约定相悖。
+if (!skipTests) logGateRun('tests', Number(process.hrtime.bigint() - t0Tests) / 1e6, t.status ?? null, (t.stdout || '').length)
 // ② 段输出：默认只打失败块 + 汇总（全量 TAP 上千行会刷屏）；CHECK_VERBOSE=1 打全量。
 // 解析（# tests / skip / todo 守卫）仍读完整 t.stdout，与是否打印无关。
 const TAP_SUMMARY = /^\s*#\s*(tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\s+\d/
@@ -597,13 +598,16 @@ else console.log(`[ledger-kinds] 席位模板 ${kindBindings} 条 kind 可解析
 // ─────────────────────────────────────────────────────────────────────────────
 const SESSION_DIR = join(root, '.session')
 // 封闭清单以本文件的 SESSION_ALLOWED 为准（原放置技能已删，清单随迁到门禁）；sdd-<日期>-<主题>/ 按前缀放行
-const SESSION_ALLOWED = new Set(['README.md', 'reviews', 'rule-checks', 'tmp', 'temp', 'myconversationwithai', 'log'])
+const SESSION_ALLOWED = new Set(['README.md', 'reviews', 'rule-checks', 'tmp', 'temp', 'myconversationwithai'])
+// 目录形态另有一份清单：'log' 只作为**目录**放行（账本落 .session/log/check/runs.jsonl）。
+// 散文件分支仍用上面 6 项——同名普通文件必须判红：`.session/log` 是文件时账本 mkdir 会 ENOTDIR 静默失效。
+const SESSION_ALLOWED_DIRS = new Set([...SESSION_ALLOWED, 'log'])
 let sessionOk = true
 if (existsSync(SESSION_DIR)) {
   for (const entry of readdirSync(SESSION_DIR, { withFileTypes: true })) {
     const name = entry.name
     if (entry.isDirectory()) {
-      if (!SESSION_ALLOWED.has(name) && !name.startsWith('sdd-')) {
+      if (!SESSION_ALLOWED_DIRS.has(name) && !name.startsWith('sdd-')) {
         sessionOk = false
         console.error(`[session] .session/${name}/ 不在封闭清单里（见本仓 scripts/check-all.mjs 的 SESSION_ALLOWED）`)
       }

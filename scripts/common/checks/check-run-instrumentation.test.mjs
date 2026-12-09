@@ -15,6 +15,9 @@ test('check-all 在入口调用写方并记测试段与子门', () => {
 
 test('SESSION_ALLOWED 放行 log', () => {
   assert.match(all, /new Set\(\[[^\]]*'log'[^\]]*\]\)/)
+  // 'log' 只放行目录形态：散文件分支若也查加了 log 的集合，`.session/log` 是文件时账本 mkdir 会 ENOTDIR
+  // 静默失效、⑤ 段却不报。这里钉住「目录用加 log 的清单，散文件仍用原清单」的形态。
+  assert.match(all, /const SESSION_ALLOWED_DIRS = new Set\(\[\.\.\.SESSION_ALLOWED, 'log'\]\)[\s\S]*\} else if \(!SESSION_ALLOWED\.has\(name\)\) \{/)
 })
 
 test('check-impact 记入口、影响面与父标记', () => {

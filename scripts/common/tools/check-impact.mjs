@@ -207,7 +207,7 @@ if (quick) {
   }
 } else {
   console.log('[impact] ── 段 1/2：非测试段（check-all --skip-tests）')
-  const gate = spawnSync(process.execPath, [join(REPO, 'scripts', 'check-all.mjs'), '--skip-tests'], { cwd: REPO, stdio: 'inherit' })
+  const gate = spawnSync(process.execPath, [join(REPO, 'scripts', 'check-all.mjs'), '--skip-tests'], { cwd: REPO, stdio: 'inherit', env: { ...process.env, CHECK_LOG_PARENT: 'impact' } })
   if (gate.status !== 0) {
     console.error('[impact] 非测试段未通过')
     process.exit(gate.status ?? 1)
