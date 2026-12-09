@@ -30,7 +30,7 @@ test('infra verifyModel：18 席 0 findings（类型 + 基线 + checks 全接）
 test('富报告键集合不变（CLI / 测试取数面）', () => {
   const keys = Object.keys(verify('reviewer-audit')).sort()
   assert.deepEqual(keys, [
-    'actionBad', 'actionConflict', 'boundaryBad', 'cardRuleLeak', 'errs', 'escalationTitleBad',
+    'actionBad', 'actionConflict', 'boundaryBad', 'cardRuleLeak', 'dimensionBad', 'errs', 'escalationTitleBad',
     'landingBad', 'modelFiles', 'modelType', 'must', 'name', 'never', 'outputTextHandwritten',
     'outputUnwritable', 'ownFail', 'pathBad', 'pathUndefined', 'permOrphan', 'permUnobservable',
     'policyDiff', 'policyFiles', 'pred', 'rec', 'skillBad', 'tier', 'tierBad', 'titleDrifts',

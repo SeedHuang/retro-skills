@@ -3,7 +3,6 @@
 export const artifacts = {
   'round-check.md': { owner: 'reviewer-audit' },
   'delivery-audit.md': { owner: 'reviewer-audit' },
-  'detective.md': { owner: 'detective-observer' },
   'evidence.md': { owner: 'evidence-reader' },
   // 同 kind 多席共写一份，按 `outputs.items[].section` 分节；`owner` 只记主归属（第二席不落本文件）
   'issue-card.md': { owner: 'reviewer-actuary', note: '同档另一席同写' },

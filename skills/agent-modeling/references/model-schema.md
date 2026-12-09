@@ -26,9 +26,9 @@
 | `boundary` | `kind` 三选一：`policy` / `literal` / `default`；选择规则见下节，写错不报错但语义不可核 | 是 |
 | `sections` | 段节点树：键 = 段名（`frontmatter` / `checklist` / `never` / `outputFormat` / `outputs` / `escalation`），存在即走 `walk`，缺省走旧段函数 | 否 |
 
-## 共享层键（20）
+## 共享层键
 
-`timing` / `verdicts` / `conflict` / `globalRules` / `reasonCodes` / `enums` / `vocab` / `checklistColumns` / `outputKeys` / `predicates` / `rules` / `records` / `forms` / `actions` / `permissionGroups` / `placeholders` / `objectKinds` / `perspectives` / `schedules` / `triggerPhrases`
+`timing` / `verdicts` / `conflict` / `globalRules` / `reasonCodes` / `enums` / `vocab` / `checklistColumns` / `outputKeys` / `predicates` / `rules` / `records` / `forms` / `actions` / `permissionGroups` / `placeholders` / `objectKinds` / `dimensions` / `schedules` / `triggerPhrases` / `mannerPhrases` / `landingVerbs` / `landingNotes` / `notForPhrases` / `banPhrases`
 
 共享层是**默认真相**：单席只写差异，不复制共享层条目。
 

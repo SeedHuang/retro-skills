@@ -1,4 +1,6 @@
 // 槽门（spec S-11 / S-12 / V-3）：模型槽名与算子参数两层白名单 + 枚举值词表校验。只读，不写盘。
+// 适用面：`SLOT_UNREGISTERED` / `SOURCE_NOT_WHITELISTED` 两种载体都可达；`VALUE_NOT_IN_VOCAB` /
+// `TRIGGER_UNKNOWN` 只在有 seat / duty / triggers 的 agent 模型上可达（rule 模型无这三类字段）。
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
@@ -7,7 +9,6 @@ import { parseArgs, finish, fail, seatsOf, modelOf, jsonsRel } from './check-cli
 
 const ID_RE = /^[a-z][a-z0-9-]*$/
 const REF_RE = /^(shared|seat|trigger|duty|action|landing|refs|outputs|records|checklist|timing|sections)\.[A-Za-z0-9_.]+$/
-const JOINS = new Set(['anyOf', 'list'])
 const MANNERS = new Set(['criteria'])
 
 const operatorIds = (v, out = []) => {
@@ -51,8 +52,8 @@ export function scan(root, carrier) {
       if (!OPERATORS[op]) codes.SLOT_UNREGISTERED += 1
     }
     if (m.seat?.dimension !== undefined && !dims.has(String(m.seat.dimension))) codes.VALUE_NOT_IN_VOCAB += 1
-    const join = m.duty?.action?.join ?? m.join
-    if (join !== undefined && !JOINS.has(String(join))) codes.VALUE_NOT_IN_VOCAB += 1
+    // D 批起连接符归算子（`join` 已从契约值域删除、14 席数据亦无该键），本器不再给 `join` 留白名单；
+    // 结构该不该带连接符由 attribution 门与 d-join-structure 用例判
     const manner = m.duty?.action?.manner?.kind
     if (manner !== undefined && !MANNERS.has(String(manner))) codes.VALUE_NOT_IN_VOCAB += 1
     // `manner.qualifier`（B2 归位来的动作限定语）：自由文本，无词表可查，只断值形态——出现即须非空字符串
@@ -76,9 +77,10 @@ if (isMainModule(import.meta.url)) {
       required: ['SLOT_UNREGISTERED', 'VALUE_NOT_IN_VOCAB', 'TRIGGER_UNKNOWN', 'SOURCE_NOT_WHITELISTED'],
       report: a.report,
       seatCount: seats.length,
-      scope: a.tier === 'T1'
+      // scope 逐项写实际读入面（模型 + 共享层词表 + 入账词表），T1 与非 T1 只差模型那一段
+      scope: `${a.tier === 'T1'
         ? `${jsonsRel(a.carrier)}/*/index.json`
-        : `${jsonsRel(a.carrier)}/**`,
+        : `${jsonsRel(a.carrier)}/**`}+_shared.json+vocab-approvals.jsonl`,
     })
   } catch (e) {
     fail(e)

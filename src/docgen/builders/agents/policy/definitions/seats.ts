@@ -22,12 +22,6 @@ export const SEATS: Record<string, SeatEntry> = {
     clause: 'transcript-check',
     escalationWriter: { slug: 'reviewer-audit', artifact: 'round-check.md' },
   },
-  'detective-observer': {
-    display: '侦探',
-    // ⑩ 职责：产物形态 + 本席不核签（卡级子句，J02 判 `scope:'card'`）
-    clause: 'observe',
-    escalationWriter: { slug: 'reviewer-audit', artifact: 'round-check.md' },
-  },
   'senior-sdet': {
     display: '测试开发',
     // S6-B（2026-11-05）：写作用域 + 旧专用句第三段（不改别人的判定）落 clause；边界句由渲染器产出

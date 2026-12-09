@@ -69,8 +69,8 @@ test('ref 上下文齐全：合法 ref 不报 BAD_ARG，越界 ref 报', () => {
 })
 
 test('逐席子集行带 model=<id>', () => {
-  assert.match(summarize([{ name: 'detective-observer', findings: [] }], 'detective-observer'),
-    /^check-doc-nodes ok（1 个模型 \/ model=detective-observer NODE_TEXT_LEAK=0 /)
+  assert.match(summarize([{ name: 'reviewer-ai', findings: [] }], 'reviewer-ai'),
+    /^check-doc-nodes ok（1 个模型 \/ model=reviewer-ai NODE_TEXT_LEAK=0 /)
 })
 
 test('扫描 0 个模型 → 抛错（CLI 判 exit 1）', () => {

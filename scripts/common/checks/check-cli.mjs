@@ -64,11 +64,11 @@ export function modelOf(root, carrier, seat) {
   return JSON.parse(readFileSync(join(jsonsDir(root, carrier), seat, 'index.json'), 'utf8'))
 }
 
-/** 输出契约：每码独占一行 `CODE : n`；末行 scan_scope / seats_scanned；退出码按 required 与 --report 定 */
-export function finish({ codes, required, report, seatCount, scope, extra = [] }) {
+/** 输出契约：每码独占一行 `CODE : n`；末行 scan_scope / 计数（默认 seats_scanned，非席扫描的器可改名）；退出码按 required 与 --report 定 */
+export function finish({ codes, required, report, seatCount, scope, extra = [], countLabel = 'seats_scanned' }) {
   for (const [code, n] of Object.entries(codes)) console.log(`${code} : ${n}`)
   for (const line of extra) console.log(line)
-  console.log(`scan_scope=${scope} seats_scanned=${seatCount}`)
+  console.log(`scan_scope=${scope} ${countLabel}=${seatCount}`)
   const red = required.filter((c) => (codes[c] ?? 0) > 0)
   process.exitCode = report ? 0 : (red.length > 0 ? 1 : 0)
 }

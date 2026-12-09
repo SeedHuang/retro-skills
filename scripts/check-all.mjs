@@ -844,13 +844,16 @@ runCheck('legacy-paths-shim', 'common/checks/check-legacy-paths.mjs', /^check-le
 runCheck('check-slots', 'common/checks/check-slots.mjs', null, ['--carrier', 'agent'])
 runCheck('check-contracts', 'common/checks/check-contracts.mjs', null, ['--carrier', 'agent', '--run'])
 runCheck('check-single-source', 'common/checks/check-single-source.mjs', null, ['--carrier', 'agent', '--tier', 'T1'])
-// 真件 exit 0：`FORM_IMPL_IN_DATA` 的 14 处是登记残余（裁定 D：布局节点 props 已豁免，余 14 处归零须改引擎）
+// 真件 exit 0：D 批把连接符移出数据后 `FORM_IMPL_IN_DATA` 已归零（`baselineOf` 恒 0），新增一处即红
 runCheck('check-attribution', 'common/checks/check-attribution.mjs', null, ['--carrier', 'agent'])
 runCheck('check-vocab', 'common/checks/check-vocab.mjs', null, ['--carrier', 'agent'])
 // 有 `SKILL_REF_WARN : 2`（非阻断存量告警）但 exit 0；`SKILL_REF_BROKEN` 仍是 0
 runCheck('check-skill-refs', 'common/checks/check-skill-refs.mjs', null)
-// rule 侧与 agent 侧对称，V-13b / V-15 / V-20 的载体：此前 rule 载体只在人工 runbook T2 档跑，
-// rule 侧回归（`FORM_IMPL_IN_DATA` / `DISPLAY_UNMARKED` 回潮）不会被 `npm run check` 拦住。
+// rule 侧不是 agent 侧的镜像：rule 模型没有 duty / seat / triggers / display，故
+// VALUE_NOT_IN_VOCAB、TRIGGER_UNKNOWN（slots）、STRUCT_FIELD_IN_DATA、CONTENT_NOT_ID、DISPLAY_UNMARKED
+// （attribution）在 rule 载体上结构性恒 0；rule 侧真正生效的是 FORM_IMPL_IN_DATA / RENDER_DRIFT /
+// SLOT_UNREGISTERED / SOURCE_NOT_WHITELISTED / SAME_TEXT_ACROSS_SEATS。
+// 接这边的目的是堵 rule 载体回归（此前只在人工 runbook T2 档跑），不宣称逐码对称。
 runCheck('check-slots-rule', 'common/checks/check-slots.mjs', null, ['--carrier', 'rule'])
 runCheck('check-contracts-rule', 'common/checks/check-contracts.mjs', null, ['--carrier', 'rule', '--run'])
 runCheck('check-single-source-rule', 'common/checks/check-single-source.mjs', null, ['--carrier', 'rule', '--tier', 'T1'])

@@ -84,12 +84,11 @@ interface VocabView {
   object: Record<string, string>
 }
 
-/** 触发声明（`seat.triggers[*]`）：元素式（objects / dimension / …）或具名式（id + text） */
+/** 触发声明（`seat.triggers[*]`）：元素式（objects / action / timing / schedule）或具名式（id + text） */
 interface TriggerView {
   id: string
   text?: string
   objects?: string[]
-  dimension?: string
   scope?: string
   action?: string
   timing?: TimingView

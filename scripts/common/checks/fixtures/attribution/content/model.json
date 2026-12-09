@@ -15,7 +15,7 @@
   },
   "duty": {
     "trigger": { "from": "seat.description" },
-    "action": { "verb": "评审", "objects": ["spec"], "emit": ["判定"], "manner": { "kind": "criteria" }, "join": "list", "scope": "成本与收益视角" }
+    "action": { "verb": "评审", "objects": ["spec"], "emit": ["判定"], "manner": { "kind": "criteria" }, "scope": "成本与收益视角" }
   },
   "checklist": { "items": [{ "no": 1, "seatPrefix": "夹具席卡", "category": "单元职责核对", "criterion": "fixture.unit" }] }
 }

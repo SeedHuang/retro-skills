@@ -17,7 +17,7 @@ let failed = false
 if (isMain) {
   const names = process.argv.slice(2).length
     ? process.argv.slice(2)
-    : ['evidence-reader', 'reviewer-actuary', 'reviewer-ai', 'detective-observer', 'reviewer-audit', 'reviewer-product', 'reviewer-interaction', 'reviewer-ui', 'reviewer-frontend', 'reviewer-backend', 'reviewer-reader', 'reviewer-security', 'reviewer-qa', 'reviewer-ops', 'senior-sdet']
+    : ['evidence-reader', 'reviewer-actuary', 'reviewer-ai', 'reviewer-audit', 'reviewer-product', 'reviewer-interaction', 'reviewer-ui', 'reviewer-frontend', 'reviewer-backend', 'reviewer-reader', 'reviewer-security', 'reviewer-qa', 'reviewer-ops', 'senior-sdet']
 
   for (const n of names) {
     const r = verify(n)
@@ -33,6 +33,7 @@ if (isMain) {
     const pb = r.pathBad.length ? '  PATH_INVALID ' + r.pathBad.join(';') : ''
     const sb = r.skillBad.length ? '  SKILL_MISSING ' + r.skillBad.join(';') : ''
     const tb = r.triggerBad.length ? '  TRIGGER_UNKNOWN ' + r.triggerBad.join(';') : ''
+    const dm = r.dimensionBad.length ? '  VALUE_NOT_IN_VOCAB ' + r.dimensionBad.join(';') : ''
     const ab = r.actionBad.length ? '  ACTION_MISMATCH ' + r.actionBad.join(';') : ''
     const ot = r.outputTextHandwritten.length ? '  OUTPUT_TEXT_HANDWRITTEN ' + r.outputTextHandwritten.join(';') : ''
     const ty = r.typeErr ? '  ' + r.typeErr : ''
@@ -43,7 +44,7 @@ if (isMain) {
     const bj = r.boundaryBad ? '  ' + r.boundaryBad : ''
     const lb = r.landingBad ? '  ' + r.landingBad : ''
     const wt = r.writeTierBad ? '  ' + r.writeTierBad : ''
-    console.log(`${r.name}  [${r.modelType}]  must=${r.must} never=${r.never} pred=${r.pred} rec=${r.rec}  ${ok}${own}${pol}${undef}${act}${unk}${por}${pun}${td}${pb}${sb}${tb}${ab}${ot}${ty}${ws}${ou}${cl}${tj}${bj}${lb}${wt}`)
+    console.log(`${r.name}  [${r.modelType}]  must=${r.must} never=${r.never} pred=${r.pred} rec=${r.rec}  ${ok}${own}${pol}${undef}${act}${unk}${por}${pun}${td}${pb}${sb}${tb}${dm}${ab}${ot}${ty}${ws}${ou}${cl}${tj}${bj}${lb}${wt}`)
     failed ||= Boolean(anyError(r))
   }
   if (failed) process.exitCode = 1

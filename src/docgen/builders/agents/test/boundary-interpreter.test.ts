@@ -84,13 +84,13 @@ test('越权义务：可复原 → record/recompute/restore；不可复原 → r
   assert.ok(restore.text.includes('`checkout` / `restore`'), restore.text);
 });
 
-test('越权义务：越权者自写产物与非本席复算两形态由席数据决定', () => {
+test('越权义务：越权者自写产物与未登记报送方两形态由席数据决定', () => {
   const self = escalationObligations({ recoverable: true, seat: 'reviewer-audit' }).obligations.find((o) => o.id === 'record')!;
   assert.ok(self.text.includes('越权者即本席'), self.text);
-  const other = escalationObligations({ recoverable: true, seat: 'detective-observer' }).obligations.find((o) => o.id === 'record')!;
-  assert.ok(other.text.includes('交审计在 `round-check.md` 独立复算。'), other.text);
-  const none = escalationObligations({ recoverable: true, seat: 'reviewer-ai' }).obligations.find((o) => o.id === 'record')!;
-  assert.equal(none.text.includes('越权者即本席'), false);
+  // 未登记 `escalationWriter` 的席：既不说「越权者即本席」，也不说「交…独立复算」
+  const fallback = escalationObligations({ recoverable: true, seat: 'reviewer-ai' }).obligations.find((o) => o.id === 'record')!;
+  assert.equal(fallback.text.includes('越权者即本席'), false, fallback.text);
+  assert.equal(fallback.text.includes('独立复算'), false, fallback.text);
 });
 
 test('boundaryFacts：四个槽值非空且无未替换占位符', () => {

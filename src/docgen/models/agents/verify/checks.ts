@@ -147,7 +147,6 @@ interface TriggerEntry {
   id: string
   text?: string
   objects?: string[]
-  dimension?: string
   action?: string
   timing?: ValueBase
   schedule?: string
@@ -266,6 +265,8 @@ interface ReportView {
   pathBad: string[]
   skillBad: string[]
   triggerBad: string[]
+  /** 归属维度越界（`seat.dimension` 不在 `shared.dimensions` 键集）：席级字段，不并进 triggerBad */
+  dimensionBad: string[]
   actionBad: string[]
   unknownOp: string[]
   unknownKey: string[]
@@ -486,8 +487,9 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
     if (t.schedule && !sh.schedules?.[t.schedule]) triggerBad.push(`${t.id}:${t.schedule}`)
     if (!isElement && !t.text && !sh.triggerPhrases?.[t.id]) triggerBad.push(`${t.id}:unregistered`)
   }
-  // 归属维度（B2）：取值须在 `_shared.dimensions` 键集内
-  if (exp.seat.dimension && !sh.dimensions?.[exp.seat.dimension]) triggerBad.push(`dimension:${exp.seat.dimension}`)
+  // 归属维度（B2）：取值须在 `_shared.dimensions` 键集内；席级字段，单列一面，不并进 triggerBad
+  const dimensionBad: string[] = []
+  if (exp.seat.dimension && !sh.dimensions?.[exp.seat.dimension]) dimensionBad.push(`dimension:${exp.seat.dimension}`)
 
   const actionBad: string[] = []
   for (const [k, c] of Object.entries(exp.checkCriteria || {})) {
@@ -570,7 +572,7 @@ export function report(name: string, opts: ReportOptions = {}): ReportView {
     }
   }
 
-  return { name, tier, tierBad, boundaryBad, escalationTitleBad, modelType, typeErr, landingBad, writeTierBad, must: exp.must.length, never: exp.never.length, pred: Object.keys(exp.predicates).length, rec: Object.keys(exp.records).length, errs, ownFail, policyDiff, modelFiles, policyFiles, pathUndefined, actionConflict, unknownAction, permOrphan, permUnobservable, titleDrifts, pathBad, skillBad, triggerBad, actionBad, unknownOp, unknownKey, noCase, outputTextHandwritten, writeScopeBad, outputUnwritable, cardRuleLeak }
+  return { name, tier, tierBad, boundaryBad, escalationTitleBad, modelType, typeErr, landingBad, writeTierBad, must: exp.must.length, never: exp.never.length, pred: Object.keys(exp.predicates).length, rec: Object.keys(exp.records).length, errs, ownFail, policyDiff, modelFiles, policyFiles, pathUndefined, actionConflict, unknownAction, permOrphan, permUnobservable, titleDrifts, pathBad, skillBad, triggerBad, dimensionBad, actionBad, unknownOp, unknownKey, noCase, outputTextHandwritten, writeScopeBad, outputUnwritable, cardRuleLeak }
 }
 
 const INFO_FIELDS = new Set(['name', 'tier', 'must', 'never', 'pred', 'rec', 'modelType', 'modelFiles', 'policyFiles'])
@@ -578,7 +580,8 @@ const INFO_FIELDS = new Set(['name', 'tier', 'must', 'never', 'pred', 'rec', 'mo
 export function anyError(r: ReportView) {
   return r.errs.length || r.ownFail.length || r.policyDiff || r.pathUndefined.length ||
     r.actionConflict.length || r.unknownAction.length || r.permOrphan.length || r.permUnobservable.length ||
-    r.titleDrifts.length || r.pathBad.length || r.skillBad.length || r.triggerBad.length || r.actionBad.length ||
+    r.titleDrifts.length || r.pathBad.length || r.skillBad.length || r.triggerBad.length || r.dimensionBad.length ||
+    r.actionBad.length ||
     r.unknownOp.length || r.unknownKey.length || r.noCase.length ||
     r.outputTextHandwritten.length || r.typeErr || r.writeScopeBad || r.outputUnwritable.length || r.cardRuleLeak.length ||
     r.tierBad || r.boundaryBad || r.escalationTitleBad || r.landingBad || r.writeTierBad
@@ -591,8 +594,9 @@ export function checks(ctx: VerifyContext) {
   for (const [k, v] of Object.entries(r)) {
     if (INFO_FIELDS.has(k) || k === 'errs') continue
     if (Array.isArray(v) ? v.length : Boolean(v)) {
-      // 未注册算子 / 未登记键是独立失败面（spec §5 码表），不并进泛化 ModelVerify
-      const code = k === 'unknownOp' ? 'UNKNOWN_OPERATOR' : k === 'unknownKey' ? 'UNKNOWN_KEY' : 'ModelVerify'
+      // 未注册算子 / 未登记键是独立失败面（spec §5 码表），不并进泛化 ModelVerify；
+      // 维度越界按词表口径报 VALUE_NOT_IN_VOCAB（见 conclusions.md 该码示例）
+      const code = k === 'unknownOp' ? 'UNKNOWN_OPERATOR' : k === 'unknownKey' ? 'UNKNOWN_KEY' : k === 'dimensionBad' ? 'VALUE_NOT_IN_VOCAB' : 'ModelVerify'
       out.push({ code, message: `${ctx.id}: ${k}=${Array.isArray(v) ? v.join(';') : String(v)}` })
     }
   }

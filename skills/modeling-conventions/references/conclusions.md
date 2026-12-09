@@ -14,7 +14,7 @@
 | `CONTENT_IN_CODE` | 内容句仍写死在代码里 | 迁进数据（模型字段）+ 登记词表 id |
 | `SAME_TEXT_ACROSS_SEATS` | 同一句内容在两席以上重复 | 抽到 `_shared` 或改为引用 |
 | `STRUCT_FIELD_IN_DATA` | 结构字段名（`template` / `separators` / `layout` 等）进了数据 | 结构留给算子，数据只放 id / 枚举 / 数字 / 引用 |
-| `FORM_IMPL_IN_DATA` | 标点 / 模板字面 / 布局枚举进了数据 | 同上；连接词只写语义枚举 `join` |
+| `FORM_IMPL_IN_DATA` | 标点 / 模板字面 / 布局枚举进了数据 | 同上；连接符归算子（数据里不得出现 `join` / `joiner` / `lastJoiner`） |
 | `CONTENT_NOT_ID` | 内容字段写了自由文本 | 换成 id / 枚举 / 数字 / 引用 |
 | `DISPLAY_UNMARKED` | 展示文本未在 `display` 里声明 | 在席模型的 `display` 数组里登记该字段 |
 | `VOCAB_NOT_APPROVED` | 词表入账行缺要素，或 `label` 等于 `id` | 补齐六要素 + `carrier`，标签写中文 |

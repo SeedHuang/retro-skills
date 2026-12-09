@@ -19,7 +19,7 @@
 
 ## 4 归属
 
-- 正例：`duty.action` 只放 `verb` / `objects` / `emit` / `manner` / `join` → 四码全 `0`。
+- 正例：`duty.action` 只放 `verb` / `objects` / `emit` / `manner` → 四码全 `0`。
 - 反例：`duty.action` 加 `template` → `STRUCT_FIELD_IN_DATA : 1`；值写 `spec、或 plan` → `FORM_IMPL_IN_DATA : 1`；写 `scope: '成本与收益视角'` → `CONTENT_NOT_ID : 1`；`display` 去掉 `landingLabel` → `DISPLAY_UNMARKED : 1`。
 
 ## 5 引用

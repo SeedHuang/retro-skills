@@ -2,8 +2,9 @@
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { parseArgs, finish, fail, seatsOf, modelOf, jsonsRel } from './check-cli.mjs'
 
-// 结构字段名：只在 `duty` 前缀下算违规（节点树里的 layout / op 是结构该在的地方，不算）
-const STRUCT_KEYS = new Set(['template', 'separators', 'layout', 'joiner', 'op', 'space', 'none'])
+// 结构字段名：只在 `duty` 前缀下算违规（节点树里的 layout / op 是结构该在的地方，不算）。
+// `join` / `lastJoiner` 是 D 批从契约值域删掉的连接符字段：数据里再出现即结构进了数据。
+const STRUCT_KEYS = new Set(['template', 'separators', 'layout', 'joiner', 'join', 'lastJoiner', 'op', 'space', 'none'])
 // 形态实现：标点 / 模板字面进了字符串值（口径 = PRD `docs/prd/20261208171501-core-rollout/index.md:163`：
 // `；`、`、`、`或`、`{`）。三档分开判，避免把散文与路径模板算成形态：
 // ① `；` 任何字符串都算（分号连接的分句就是形态）；**正则源（键名 `pattern`）除外**——字符类里的 `；`
@@ -77,6 +78,8 @@ export function formImplHits(root, carrier) {
   return hits
 }
 
+// 适用面：`STRUCT_FIELD_IN_DATA` / `CONTENT_NOT_ID` / `DISPLAY_UNMARKED` 只在带 duty / display 的
+// agent 模型上可达；rule 模型没有这两类字段，rule 侧真正生效的是 `FORM_IMPL_IN_DATA`（全树字符串扫描）。
 export function scan(root, carrier) {
   const codes = { STRUCT_FIELD_IN_DATA: 0, FORM_IMPL_IN_DATA: 0, CONTENT_NOT_ID: 0, DISPLAY_UNMARKED: 0 }
   for (const seat of seatsOf(root, carrier)) {

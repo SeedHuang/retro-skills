@@ -41,7 +41,10 @@ const proseByLine = (text) => {
 const refsOfLine = (line) => {
   const links = [...line.matchAll(LINK_RE)].map((m) => m[1]).filter((r) => !r.startsWith('http'))
   const bare = [...line.matchAll(BARE_RE)].map((m) => m[1])
-  return [...new Set([...links, ...bare])].filter((r) => !r.includes('<') && !r.includes('{'))
+  // markdown 链接允许带 `#片段`（行锚 / 小节锚）：片段不参与文件解析，纯锚点（`#x`）不是文件引用。
+  // 先去片段再去重：链接与反引号写法可能指向同一文件，带片段的那份不该再算一条
+  return [...new Set([...links, ...bare].map((r) => r.split('#')[0]))]
+    .filter((r) => r !== '' && !r.includes('<') && !r.includes('{'))
 }
 
 // 三级解析的基准：文件所在目录 → 本文件所属技能根（非任意技能根）→ 仓根
@@ -83,6 +86,7 @@ if (isMainModule(import.meta.url)) {
       required: ['SKILL_REF_BROKEN'],
       report: a.report,
       seatCount: mdFiles(a.root).length,
+      countLabel: 'files_scanned',
       scope: 'skills/{modeling-conventions,agent-modeling,rule-modeling}/**/*.md',
       extra,
     })
