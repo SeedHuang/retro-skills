@@ -210,6 +210,39 @@ test('skip 行：跳过率 = skip 行数 / 总运行数', () => {
   assert.match(runRoot(root).stdout, /跳过：2 个 skip 行 \/ 4 次运行（50%）/)
 })
 
+test('孤儿 end：start 被窗口切在窗外时，点名 orphanEnds 而不是当成干净样本', () => {
+  const d0 = dayOf(0)
+  const old = dayOf(5)
+  const root = makeRoot({
+    [old.name]: shard(old, [start('x', 'L4')]), // 窗口外，start 读不到
+    [d0.name]: shard(d0, [end('x', 'L4', 30)]),
+  })
+  const j = JSON.parse(runRoot(root, ['--json']).stdout)
+  assert.equal(j.runs.total, 1)
+  assert.equal(j.runs.interrupted, 0) // start 不在窗口内，不算中断（它没丢，是被切掉了）
+  assert.equal(j.runs.orphanEnds, 1)
+  assert.match(runRoot(root).stdout, /孤儿 end：1 条（窗口切断了它们的 start）/)
+  // 配对完整的运行不产生孤儿
+  const ok = makeRoot({ [d0.name]: shard(d0, [start('a', 'L3'), end('a', 'L3', 10)]) })
+  assert.equal(JSON.parse(runRoot(ok, ['--json']).stdout).runs.orphanEnds, 0)
+})
+
+test('缺 atMs 的行按「时间未知」保留，默认窗口不吃掉它', () => {
+  const d0 = dayOf(0)
+  const root = makeRoot({
+    [d0.name]: [
+      ...shard(d0, [start('a', 'L3'), end('a', 'L3', 10)]),
+      // 账本兜底最小行：只有 kind / tier / id，没有任何时间字段
+      { v: 1, id: 'm', kind: 'end', tier: 'L3', durMs: 5, exit: 0 },
+    ],
+  })
+  const j = JSON.parse(runRoot(root, ['--json']).stdout)
+  assert.equal(j.runs.total, 2)
+  // 时间未知的行不当窗口端点，首行不能打出 null
+  assert.equal(typeof j.window.from, 'string')
+  assert.equal(typeof j.window.to, 'string')
+})
+
 test('只认分片名精确正则：.bak 与 latest.json 不进统计', () => {
   const d0 = dayOf(0)
   const root = makeRoot({

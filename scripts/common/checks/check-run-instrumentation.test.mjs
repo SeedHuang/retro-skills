@@ -25,3 +25,10 @@ test('check-impact 记入口、影响面与父标记', () => {
   assert.match(impact, /setRunMeta\(\{ changed/)
   assert.match(impact, /CHECK_LOG_PARENT: 'impact'/)
 })
+
+test('check-impact 不用文件数占 testsN，另开 affectedFilesN', () => {
+  // testsN 的语义是用例数（下游拿它跟用例基线比）；受影响测试是文件数，混用会让比对恒红或恒绿
+  assert.match(impact, /testsN: null/)
+  assert.match(impact, /affectedFilesN: affected\.length/)
+  assert.doesNotMatch(impact, /testsN: affected\.length/)
+})

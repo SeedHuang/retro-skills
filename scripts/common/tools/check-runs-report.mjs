@@ -114,8 +114,17 @@ for (const f of files) {
   }
   for (const line of inThisFile) seenLines.add(line)
 }
-// 按时间排序：多文件拼接后不能再靠文件顺序推窗口端点
-const picked = rows.filter((r) => (r.atMs ?? 0) >= fromMs).sort((a, b) => (a.atMs ?? 0) - (b.atMs ?? 0))
+// 时间未知的行（账本兜底的最小行只有 kind/tier/id）按「时间未知」保留：它们没有时间可比，
+// 但按 epoch 丢弃会让这些行在默认窗口下永久不可见（旧实现默认 --since all 时是能读到的）。
+const tsOf = (r) => {
+  if (typeof r.atMs === 'number' && Number.isFinite(r.atMs)) return r.atMs
+  const at = typeof r.at === 'string' ? Date.parse(r.at) : NaN
+  return Number.isFinite(at) ? at : null
+}
+// 按时间排序：多文件拼接后不能再靠文件顺序推窗口端点；时间未知的排最前（不参与端点计算，见下方 timed）
+const picked = rows
+  .filter((r) => { const ts = tsOf(r); return ts === null || ts >= fromMs })
+  .sort((a, b) => (tsOf(a) ?? 0) - (tsOf(b) ?? 0))
 const starts = new Map()
 for (const r of picked) if (r.kind === 'start') starts.set(r.id, r)
 const ends = picked.filter((r) => r.kind === 'end')
@@ -125,6 +134,9 @@ const gates = picked.filter((r) => r.kind === 'gate')
 // skip 行 = 跳过不跑的那一轮（它同样会写 end 行，故不参与 runs；分母用 runs.total）
 const skips = picked.filter((r) => r.kind === 'skip')
 const interrupted = [...starts.values()].filter((s) => !endIds.has(s.id))
+// 孤儿 end：有 end 没 start——窗口把 start 切在窗外（或 start 行丢了）。它与 interrupted 是同一现象的两端，
+// 不点出来就会被读成「这次运行很干净」，而它的 durMs/档位样本其实缺了配对的那一半。
+const orphanEnds = ends.filter((e) => !starts.has(e.id))
 
 const pct = (arr, p) => {
   if (!arr.length) return 0
@@ -170,17 +182,26 @@ const slowGates = [...gateAgg.entries()]
 
 // gate 行只有 atMs 没有 at：窗口端点统一回落 atMs，否则首行会打出「窗口 null ..」
 const atOf = (r) => r?.at ?? (typeof r?.atMs === 'number' ? new Date(r.atMs).toISOString() : null)
+// 端点只取「时间可解析」的行：时间未知的行（最小兜底行）排在前面，拿它当端点会让首行打出 null
+const timed = picked.filter((r) => tsOf(r) !== null)
 const report = {
   file: fileLabel,
   files: files.map((f) => f.path),
   window: {
-    from: atOf(picked[0]),
-    to: atOf(picked.at(-1)),
+    from: atOf(timed[0]),
+    to: atOf(timed.at(-1)),
     // 窗口外还有分片时由这两项自证「统计不完整」，防止把截断读成「那几天没跑过」
     fromDate,
     excludedShards,
   },
-  runs: { total: runs.length, topLevel: top.length, subRuns: runs.length - top.length, interrupted: interrupted.length },
+  runs: {
+    total: runs.length,
+    topLevel: top.length,
+    subRuns: runs.length - top.length,
+    interrupted: interrupted.length,
+    // 有 end 没 start：窗口把 start 切在窗外（或 start 行丢了），与 interrupted 是同一现象的另一端
+    orphanEnds: orphanEnds.length,
+  },
   skip: { rows: skips.length, rate: runs.length ? Number((skips.length / runs.length).toFixed(2)) : 0 },
   byTier: [...byTier.entries()]
     .filter(([, arr]) => arr.length > 0)
@@ -230,6 +251,10 @@ if (asJson) {
   console.log(`输出：合计 ${fmtBytes(report.cost.outBytes)}｜单次中位 ${fmtBytes(report.cost.medOutBytes)}｜顶层墙钟 ${fmtMs(report.cost.wallMs)}`)
   console.log(`命中：${report.findings.runsWithFindings}/${report.runs.topLevel} 次有 finding（${Math.round(report.findings.hitRate * 100)}%），合计 ${report.findings.total} 条`)
   console.log(`跳过：${report.skip.rows} 个 skip 行 / ${report.runs.total} 次运行（${Math.round(report.skip.rate * 100)}%）`)
+  // 有点出才有得查：孤儿 end 的档位样本缺了 start 那一半（parent / 起跑时刻），不写明就会被当成完整样本
+  if (report.runs.orphanEnds > 0) {
+    console.log(`孤儿 end：${report.runs.orphanEnds} 条（窗口切断了它们的 start）`)
+  }
   if (slowGates.length > 0) {
     console.log(`最慢门 Top${slowGates.length}：` + slowGates.map((g) => `${g.gate} ${fmtMs(g.medMs)}×${g.n}${g.bad ? `(红${g.bad})` : ''}`).join('｜'))
   }

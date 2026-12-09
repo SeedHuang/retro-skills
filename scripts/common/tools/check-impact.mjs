@@ -180,9 +180,10 @@ for (const t of tests) {
     if (needles.some((n) => text.includes(n))) affected.push(t)
   }
 }
-// testsN：本档在算完 affected 后只可能知道「将跑的测试文件数」——用例总数要等测试段跑完才有，
-// 而测试段用 stdio:'inherit' 流式透传（不缓冲就没有 TAP 可数）；没有受影响测试时记 null
-setRunMeta({ changed: changed.length, affected: affected.length, tests: tests.length, testsN: affected.length > 0 ? affected.length : null })
+// testsN 是用例数（下游拿它跟用例基线比）：本档不跑测试就数不出用例数，故记 null，不拿文件数顶替；
+// 「将跑几个测试文件」另开 affectedFilesN。用例总数要等测试段跑完才有，而测试段用 stdio:'inherit'
+// 流式透传（不缓冲就没有 TAP 可数），所以本档无法补齐 testsN。
+setRunMeta({ changed: changed.length, affected: affected.length, tests: tests.length, testsN: null, affectedFilesN: affected.length })
 
 const globalHit = changed.filter((f) => classify(f) === 'global')
 if (globalHit.length > 0) runFull(`改动命中全局输入：${globalHit.join(', ')}`)
