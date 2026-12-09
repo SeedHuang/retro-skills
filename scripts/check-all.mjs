@@ -888,6 +888,9 @@ runCheck('check-contracts-rule', 'common/checks/check-contracts.mjs', null, ['--
 runCheck('check-single-source-rule', 'common/checks/check-single-source.mjs', null, ['--carrier', 'rule', '--tier', 'T1'])
 runCheck('check-attribution-rule', 'common/checks/check-attribution.mjs', null, ['--carrier', 'rule'])
 runCheck('check-vocab-rule', 'common/checks/check-vocab.mjs', null, ['--carrier', 'rule'])
+// 外部输入登记门（观察期）：扫出未登记的命令 / 环境变量只打印，不看首行、只认退出码；
+// 脚本恒 exit 0（`--strict` 才判红，本任务不接入），故这里不会因存量未登记项把 check 弄红。
+runCheck('fingerprint-inputs', 'common/checks/check-fingerprint-inputs.mjs', null)
 
 if (failed) {
   console.error('check 未通过')
