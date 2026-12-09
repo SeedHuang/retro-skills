@@ -849,6 +849,13 @@ runCheck('check-attribution', 'common/checks/check-attribution.mjs', null, ['--c
 runCheck('check-vocab', 'common/checks/check-vocab.mjs', null, ['--carrier', 'agent'])
 // 有 `SKILL_REF_WARN : 2`（非阻断存量告警）但 exit 0；`SKILL_REF_BROKEN` 仍是 0
 runCheck('check-skill-refs', 'common/checks/check-skill-refs.mjs', null)
+// rule 侧与 agent 侧对称，V-13b / V-15 / V-20 的载体：此前 rule 载体只在人工 runbook T2 档跑，
+// rule 侧回归（`FORM_IMPL_IN_DATA` / `DISPLAY_UNMARKED` 回潮）不会被 `npm run check` 拦住。
+runCheck('check-slots-rule', 'common/checks/check-slots.mjs', null, ['--carrier', 'rule'])
+runCheck('check-contracts-rule', 'common/checks/check-contracts.mjs', null, ['--carrier', 'rule', '--run'])
+runCheck('check-single-source-rule', 'common/checks/check-single-source.mjs', null, ['--carrier', 'rule', '--tier', 'T1'])
+runCheck('check-attribution-rule', 'common/checks/check-attribution.mjs', null, ['--carrier', 'rule'])
+runCheck('check-vocab-rule', 'common/checks/check-vocab.mjs', null, ['--carrier', 'rule'])
 
 if (failed) {
   console.error('check 未通过')
