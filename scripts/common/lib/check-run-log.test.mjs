@@ -89,4 +89,15 @@ test('单行 ≤1024 字节', () => {
     const argv = JSON.parse(line).argv
     if (argv !== undefined) assert.ok(Array.isArray(argv) && argv.every((a) => typeof a === 'string'))
   }
+
+  // 无 argv 的行（end / 无参数运行）：靠收缩 cmd、最后落最小合法行，同样不得超限
+  const hugeFile = join(dir, 'huge.jsonl')
+  const hugeBody = `
+    import { startCheckRun, setRunMeta } from ${JSON.stringify(new URL('./check-run-log.mjs', import.meta.url).href)}
+    startCheckRun({ tier: 'L4', cmd: 'check' })
+    setRunMeta({ changed: 1, blob: 'b'.repeat(5000) })
+  `
+  const r3 = runWithLog({ CHECK_RUN_LOG_FILE: hugeFile }, hugeBody)
+  assert.equal(r3.status, 0, r3.stderr)
+  for (const line of readFileSync(hugeFile, 'utf8').trim().split('\n')) assert.ok(Buffer.byteLength(line) <= 1024, line.slice(0, 60))
 })

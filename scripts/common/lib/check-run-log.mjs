@@ -5,6 +5,7 @@
 import { closeSync, mkdirSync, openSync, readFileSync, statSync, write, writeSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import { REPO } from './repo-root.mjs'
+import { FINDINGS_REL } from './findings-log.mjs'
 
 export const RUN_LOG_DIR_REL = '.session/log/check'
 export const RUN_LOG_REL = `${RUN_LOG_DIR_REL}/runs.jsonl`
@@ -62,20 +63,29 @@ function ensureFd() {
 }
 
 // 超 1024 字节时逐级收缩 argv，保证每行一定合法且落在上限内：
-// ① 每个 argv 项截到前 200 字符 → ② 仍超限则从尾部丢弃 argv 项 → ③ 仍超限则整段 argv 去掉。
+// ① 每个 argv 项截到前 200 字符 → ② 仍超限则从尾部丢弃 argv 项 → ③ 仍超限则整段 argv 去掉 →
+// ④ 无 argv 或去 argv 后仍超限，收缩 cmd；再不行落最小合法行（宁可丢字段，也不写出超限行）。
 function encode(row) {
   const { argv, ...rest } = row
-  const build = (a) => JSON.stringify(a === undefined ? { v: 1, id, ...rest } : { v: 1, id, ...rest, argv: a })
+  const build = (a, r = rest) => JSON.stringify(a === undefined ? { v: 1, id, ...r } : { v: 1, id, ...r, argv: a })
   const fits = (line) => Buffer.byteLength(line) + 1 <= MAX_LINE_BYTES
   let line = Array.isArray(argv) ? build(argv) : build(undefined)
-  if (fits(line) || !Array.isArray(argv) || argv.length === 0) return line + '\n'
-  let clipped = argv.map((a) => (typeof a === 'string' ? a.slice(0, ARGV_ENTRY_MAX) : a))
-  line = build(clipped)
-  while (!fits(line) && clipped.length > 0) {
-    clipped = clipped.slice(0, -1)
+  if (fits(line)) return line + '\n'
+  if (Array.isArray(argv) && argv.length > 0) {
+    let clipped = argv.map((a) => (typeof a === 'string' ? a.slice(0, ARGV_ENTRY_MAX) : a))
     line = build(clipped)
+    while (!fits(line) && clipped.length > 0) {
+      clipped = clipped.slice(0, -1)
+      line = build(clipped)
+    }
+    if (fits(line)) return line + '\n'
+    line = build(undefined)
+    if (fits(line)) return line + '\n'
   }
-  return (fits(line) ? line : build(undefined)) + '\n'
+  const short = typeof rest.cmd === 'string' ? rest.cmd.slice(0, ARGV_ENTRY_MAX) : rest.cmd
+  line = build(undefined, { ...rest, cmd: short })
+  if (fits(line)) return line + '\n'
+  return JSON.stringify({ v: 1, id, kind: rest.kind, tier: rest.tier }) + '\n'
 }
 
 function appendAsync(row) {
@@ -96,7 +106,7 @@ function appendSync(row) {
 
 // findings 只在「本轮确实重写过」时计数：check-all 开跑前会删该文件，mtime 早于开跑即上一轮残留。
 function findingsCount() {
-  const p = join(REPO, 'output/registry/findings.jsonl')
+  const p = join(REPO, FINDINGS_REL)
   try {
     if (statSync(p).mtimeMs < startedMs) return null
     let n = 0

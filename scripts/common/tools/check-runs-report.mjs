@@ -17,7 +17,12 @@ const argOf = (flag, fallback) => {
   return i >= 0 ? argv[i + 1] : fallback
 }
 const sinceArg = argOf('--since', 'all')
-const topN = Number(argOf('--top', '5'))
+const topRaw = argOf('--top', '5')
+const topN = Number(topRaw)
+if (!Number.isInteger(topN) || topN <= 0) {
+  console.error(`--top 只接受正整数，收到：${topRaw}`)
+  process.exit(2)
+}
 const asJson = argv.includes('--json')
 
 function sinceMs() {
@@ -61,7 +66,8 @@ const fmtBytes = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${(b
 
 // D-1：顶层只算父运行；子进程会写同档 tier 加 parent，只剔 tier==='sub' 会把它算进墙钟
 const top = runs.filter((r) => !r.parent)
-const hits = runs.filter((r) => (r.findings ?? 0) > 0)
+// 「命中」的分子分母都取顶层：findings.total 也只加顶层，同一行里不能两种口径混用
+const hits = top.filter((r) => (r.findings ?? 0) > 0)
 
 const byTier = new Map(TIERS.map((t) => [t, []]))
 for (const r of runs) {
@@ -91,9 +97,11 @@ const slowGates = [...gateAgg.entries()]
   .sort((a, b) => b.totalMs - a.totalMs)
   .slice(0, topN)
 
+// gate 行只有 atMs 没有 at：窗口端点统一回落 atMs，否则首行会打出「窗口 null ..」
+const atOf = (r) => r?.at ?? (typeof r?.atMs === 'number' ? new Date(r.atMs).toISOString() : null)
 const report = {
   file,
-  window: { from: picked[0]?.at ?? null, to: picked.at(-1)?.at ?? null },
+  window: { from: atOf(picked[0]), to: atOf(picked.at(-1)) },
   runs: { total: runs.length, topLevel: top.length, subRuns: runs.length - top.length, interrupted: interrupted.length },
   byTier: [...byTier.entries()]
     .filter(([, arr]) => arr.length > 0)
@@ -113,28 +121,27 @@ const report = {
   },
   findings: {
     runsWithFindings: hits.length,
-    hitRate: runs.length ? Number((hits.length / runs.length).toFixed(2)) : 0,
+    hitRate: top.length ? Number((hits.length / top.length).toFixed(2)) : 0,
     // 升级运行的父 L3 与子 L4 写同一份 findings.jsonl 计数，只加顶层行才不会同一条 finding 记两次
     total: sum(top, (r) => r.findings),
   },
   slowGates,
 }
 
+// 不用 process.exit()：stdout 是管道时会在写完前退出，JSON 被截断（仓内 check-all.mjs 同款约定）
 if (asJson) {
   console.log(JSON.stringify(report, null, 2))
-  process.exit(0)
-}
-if (runs.length === 0) {
+} else if (runs.length === 0) {
   console.log(`check-runs：无记录（${file}）；先跑一次 npm run check 或 npm run check:impact`)
-  process.exit(0)
-}
-console.log(`check-runs 报告｜窗口 ${report.window.from} .. ${report.window.to}｜样本 ${report.runs.total} 次（顶层 ${report.runs.topLevel}，子运行 ${report.runs.subRuns}，中断 ${report.runs.interrupted}）`)
-console.log('档位            次数  中位    p90    最大   合计')
-for (const t of report.byTier) {
-  console.log(`${t.tier.padEnd(16)}${String(t.n).padStart(4)}  ${fmtMs(t.medMs).padStart(6)}  ${fmtMs(t.p90Ms).padStart(6)}  ${fmtMs(t.maxMs).padStart(6)}  ${fmtMs(t.totalMs).padStart(6)}`)
-}
-console.log(`输出：合计 ${fmtBytes(report.cost.outBytes)}｜单次中位 ${fmtBytes(report.cost.medOutBytes)}｜顶层墙钟 ${fmtMs(report.cost.wallMs)}`)
-console.log(`命中：${report.findings.runsWithFindings}/${report.runs.total} 次有 finding（${Math.round(report.findings.hitRate * 100)}%），合计 ${report.findings.total} 条`)
-if (slowGates.length > 0) {
-  console.log(`最慢门 Top${slowGates.length}：` + slowGates.map((g) => `${g.gate} ${fmtMs(g.medMs)}×${g.n}${g.bad ? `(红${g.bad})` : ''}`).join('｜'))
+} else {
+  console.log(`check-runs 报告｜窗口 ${report.window.from} .. ${report.window.to}｜样本 ${report.runs.total} 次（顶层 ${report.runs.topLevel}，子运行 ${report.runs.subRuns}，中断 ${report.runs.interrupted}）`)
+  console.log('档位            次数  中位    p90    最大   合计')
+  for (const t of report.byTier) {
+    console.log(`${t.tier.padEnd(16)}${String(t.n).padStart(4)}  ${fmtMs(t.medMs).padStart(6)}  ${fmtMs(t.p90Ms).padStart(6)}  ${fmtMs(t.maxMs).padStart(6)}  ${fmtMs(t.totalMs).padStart(6)}`)
+  }
+  console.log(`输出：合计 ${fmtBytes(report.cost.outBytes)}｜单次中位 ${fmtBytes(report.cost.medOutBytes)}｜顶层墙钟 ${fmtMs(report.cost.wallMs)}`)
+  console.log(`命中：${report.findings.runsWithFindings}/${report.runs.topLevel} 次有 finding（${Math.round(report.findings.hitRate * 100)}%），合计 ${report.findings.total} 条`)
+  if (slowGates.length > 0) {
+    console.log(`最慢门 Top${slowGates.length}：` + slowGates.map((g) => `${g.gate} ${fmtMs(g.medMs)}×${g.n}${g.bad ? `(红${g.bad})` : ''}`).join('｜'))
+  }
 }

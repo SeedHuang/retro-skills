@@ -63,7 +63,22 @@ test('升级运行的 finding 只在父行计一次', () => {
   ], ['--json'])
   const j = JSON.parse(r.stdout)
   assert.equal(j.findings.total, 1)
+  assert.equal(j.findings.runsWithFindings, 1)
+  assert.equal(j.findings.hitRate, 1)
   assert.equal(j.runs.subRuns, 1)
+})
+
+test('--top 非法 exit 2', () => {
+  const r = run([start('a', 'L3'), end('a', 'L3', 1)], ['--top', 'abc'])
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /--top/)
+})
+
+test('窗口端点回落 atMs：窗口内只有 gate 行也不打 null', () => {
+  const r = run([gate('a', 't', 5)], ['--json'])
+  const j = JSON.parse(r.stdout)
+  assert.equal(typeof j.window.from, 'string')
+  assert.equal(typeof j.window.to, 'string')
 })
 
 test('--since 非法 exit 2 并给枚举', () => {

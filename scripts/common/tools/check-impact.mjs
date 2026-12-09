@@ -1,4 +1,4 @@
-// check-impact.mjs —— L2 档自检：按「改动面」决定跑哪些检查，而不是每次都跑全量。
+// check-impact.mjs —— L3 档自检（--quick 为 L2 档）：按「改动面」决定跑哪些检查，而不是每次都跑全量。
 // 用法：
 //   node scripts/common/tools/check-impact.mjs               # 用 git 改动推断（HEAD 对比 + 未跟踪文件）
 //   node scripts/common/tools/check-impact.mjs --files a b    # 显式指定改动文件
@@ -135,10 +135,8 @@ if (changed.length === 0) {
   process.exit(0)
 }
 
-const globalHit = changed.filter((f) => classify(f) === 'global')
-if (globalHit.length > 0) runFull(`改动命中全局输入：${globalHit.join(', ')}`)
-const unknown = changed.filter((f) => classify(f) === 'unknown')
-if (unknown.length > 0) runFull(`无法归类的改动路径：${unknown.join(', ')}`)
+// 升级判定放到影响面算完之后：全局输入 / 无法归类的路径也要在 end 行留下 changed / affected / tests
+// （先算再升级只多花一次测试遍历，换来账本字段在每条升级路径上都齐）
 
 // 受影响的测试：import 闭包 ∪ 源码文本命中
 // 文本命中词：src/scripts 用文件名，skills 用技能名（SKILL.md 这类通用名不参与，
@@ -172,6 +170,11 @@ for (const t of tests) {
 }
 setRunMeta({ changed: changed.length, affected: affected.length, tests: tests.length })
 
+const globalHit = changed.filter((f) => classify(f) === 'global')
+if (globalHit.length > 0) runFull(`改动命中全局输入：${globalHit.join(', ')}`)
+const unknown = changed.filter((f) => classify(f) === 'unknown')
+if (unknown.length > 0) runFull(`无法归类的改动路径：${unknown.join(', ')}`)
+
 if (codeChanged.length > 0 && affected.length === 0) {
   runFull(`改动了 ${codeChanged.length} 个 src/scripts 文件，但没有任何测试依赖它们（疑似发现面缺口）`)
 }
@@ -189,7 +192,7 @@ if (planOnly) {
 }
 
 if (quick) {
-  console.log('[impact] ── L1（--quick）：跳过非测试段，只查改动文件语法 + 类型 + 受影响测试')
+  console.log('[impact] ── L2（--quick）：跳过非测试段，只查改动文件语法 + 类型 + 受影响测试')
   let syntaxBad = 0
   for (const f of changed.filter((x) => /\.mjs$/.test(x))) {
     const r = spawnSync(process.execPath, ['--check', resolve(REPO, f)], { cwd: REPO, encoding: 'utf8' })
@@ -235,5 +238,5 @@ if (testStatus !== 0) {
   console.error('impact 未通过（受影响测试有失败）')
   process.exit(testStatus)
 }
-const laneName = quick ? 'L1：仅改动文件语法 + 受影响测试' : 'L2：非测试段全跑 + 受影响测试'
+const laneName = quick ? 'L2：仅改动文件语法 + 受影响测试' : 'L3：非测试段全跑 + 受影响测试'
 console.log(`impact 通过（${laneName} ${affected.length} 个测试文件；交付请以 npm run check 全量为准）`)

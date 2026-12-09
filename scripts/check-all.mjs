@@ -222,7 +222,7 @@ const t = skipTests
   ? { stdout: '', status: 0, error: null }
   : spawnSync(process.execPath, ['--test', ...concurrencyArgs, '--test-reporter=tap', '**/*.test.mjs', '**/*.test.ts'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: testEnv })
 // 跳过时不记 gate 行：账本里 exit 0 会被读成「测试通过」，与本段「没跑 ≠ 通过」的既有约定相悖。
-if (!skipTests) logGateRun('tests', Number(process.hrtime.bigint() - t0Tests) / 1e6, t.status ?? null, (t.stdout || '').length)
+if (!skipTests) logGateRun('tests', Number(process.hrtime.bigint() - t0Tests) / 1e6, t.status ?? null, Buffer.byteLength(t.stdout || ''))
 // ② 段输出：默认只打失败块 + 汇总（全量 TAP 上千行会刷屏）；CHECK_VERBOSE=1 打全量。
 // 解析（# tests / skip / todo 守卫）仍读完整 t.stdout，与是否打印无关。
 const TAP_SUMMARY = /^\s*#\s*(tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\s+\d/
@@ -776,7 +776,7 @@ if (rqVerdict.failed) {
 const runCheck = (label, script, okRe, checkArgs = []) => {
   const t0Gate = process.hrtime.bigint()
   const r = spawnSync(process.execPath, [join(root, 'scripts', script), ...checkArgs], { cwd: root, encoding: 'utf8' })
-  logGateRun(label, Number(process.hrtime.bigint() - t0Gate) / 1e6, r.status ?? null, (r.stdout || '').length)
+  logGateRun(label, Number(process.hrtime.bigint() - t0Gate) / 1e6, r.status ?? null, Buffer.byteLength(r.stdout || ''))
   const lines = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean)
   if (lines[0]) console.log(lines[0])
   if (r.error) {
