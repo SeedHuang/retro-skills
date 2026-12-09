@@ -31,10 +31,15 @@ const CMD_RE = /(?:spawnSync|execFileSync|execSync)\(\s*(['"])([^'"]+)\1/g
 const ENV_DOT_RE = /process\.env\.([A-Za-z_$][A-Za-z0-9_$]*)/g
 const ENV_IDX_RE = /process\.env\[\s*(['"])([^'"]+)\1\s*\]/g
 
-// 扫描面：只这两处是 check 的实现在哪；测试文件不算 check 的输入（里面的临时命令不参与判定）
+// 扫描面：只这两处是 check 的实现在哪；测试不算 check 的输入（里面的临时命令不参与判定）
 const SCAN_DIRS = ['scripts', 'src']
 const SOURCE_RE = /\.(?:mjs|ts)$/
-const TEST_RE = /\.test\.(?:mjs|ts)$/
+const TEST_FILE_RE = /\.test\.(?:mjs|ts)$/
+// 「排除测试」要两条判据，缺一条就出假阳：
+// ① 文件名后缀 `.test.*`；② 路径任一段是 `test` 目录 —— 夹具放在 `src/…/test/support/` 下，
+//    文件名不带 `.test` 却是测试专用（`card-fixtures.ts` 里的 tar 曾被算成 check 的外部输入）。
+const TEST_DIR_SEG = 'test'
+const isTestPath = (rel) => TEST_FILE_RE.test(rel) || rel.split('/').includes(TEST_DIR_SEG)
 
 const cmpText = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
 
@@ -54,18 +59,18 @@ function lineOf(text, index) {
  *   files 是实际扫到的源文件（相对 root 的 '/'-路径）：为 0 说明扫描面失配，结果不可信
  */
 export function scanSources({ root = REPO } = {}) {
-  const absFiles = []
+  const scanned = []
   for (const dir of SCAN_DIRS) {
     const base = join(root, dir)
     if (!existsSync(base)) continue
     for (const abs of walkFiles(base, { include: SOURCE_RE })) {
-      if (TEST_RE.test(abs.split(/[\\/]/).pop())) continue
-      absFiles.push(abs)
+      const rel = toPosix(relative(root, abs))
+      if (isTestPath(rel)) continue
+      scanned.push({ abs, rel })
     }
   }
   const entries = []
-  for (const abs of absFiles) {
-    const rel = toPosix(relative(root, abs))
+  for (const { abs, rel } of scanned) {
     const text = readTextFile(abs)
     const collect = (type, re, nameOf) => {
       re.lastIndex = 0
@@ -76,7 +81,7 @@ export function scanSources({ root = REPO } = {}) {
     collect('env', ENV_DOT_RE, (m) => m[1])
     collect('env', ENV_IDX_RE, (m) => m[2])
   }
-  return { files: absFiles.map((abs) => toPosix(relative(root, abs))), entries }
+  return { files: scanned.map((s) => s.rel), entries }
 }
 
 /**
@@ -140,10 +145,11 @@ export function run(argv = process.argv.slice(2)) {
   const root = resolve(valueOf(argv, '--root') ?? REPO)
   const registry = loadRegistry(resolve(valueOf(argv, '--registry') ?? join(root, REGISTRY_REL)))
   const { files, entries } = scanSources({ root })
-  // 扫描面失配时不打 ok：那会把「没扫到」包装成「已登记」——闸门最该防的假干净
+  // 扫描面失配时不打 ok：那会把「没扫到」包装成「已登记」——闸门最该防的假干净。
+  // 转正后（--strict）「没扫到」也必须是红的：否则删空扫描目录就能让这道门永久 pass。
   if (files.length === 0) {
     console.log(`[fingerprint-inputs] 跳过判定：扫描文件为 0（${SCAN_DIRS.join('、')} 下没有源文件，扫描面失配）`)
-    return 0
+    return strict ? 1 : 0
   }
   const { groups, unregisteredCount } = diffInputs({ scanned: entries, registry })
   if (unregisteredCount === 0) {

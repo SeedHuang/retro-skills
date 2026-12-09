@@ -73,6 +73,19 @@ test('④ 测试文件里的未登记命令不计入（*.test.mjs / *.test.ts �
   })
 })
 
+test('④b 路径任一段是 test 目录的文件不计入；名字只是含 test 的普通目录照计', () => {
+  withRoot({
+    'scripts/x/test/support/f.mjs': "spawnSync('ripx', [])\n",
+    'src/x/test/support/f.ts': 'const x = process.env.TEST_ONLY\n',
+    'src/contest/g.ts': "spawnSync('ripx', [])\n",
+  }, (root) => {
+    assert.deepEqual(scanSources({ root }).files, ['src/contest/g.ts'])
+    const { unregisteredCount, groups } = unregistered(root)
+    assert.equal(unregisteredCount, 1)
+    assert.deepEqual(groups[0].items[0].locations, [{ file: 'src/contest/g.ts', line: 1 }])
+  })
+})
+
 test('⑤ 全部已登记时输出含 ok，exit 0', () => {
   withRoot({
     'data/fingerprint-inputs.json': JSON.stringify(REGISTRY),
@@ -93,6 +106,18 @@ test('⑥ --strict + 未登记 → exit 1；不带 --strict 时同一样本 exit
     assert.equal(lenient.status, 0, lenient.stderr)
     assert.match(lenient.stdout, /未登记的外部输入 1 项（观察期，不判红）/)
     assert.match(lenient.stdout, /command: ripx（scripts\/g\.mjs:1）/)
+
+    const strict = spawnSync(process.execPath, [SCRIPT, '--root', root, '--strict'], { encoding: 'utf8' })
+    assert.equal(strict.status, 1)
+  })
+})
+
+test('⑦ 扫描文件为 0（扫描面失配）：观察期 exit 0，--strict 时 exit 1', () => {
+  withRoot({ 'data/fingerprint-inputs.json': JSON.stringify(REGISTRY) }, (root) => {
+    const lenient = spawnSync(process.execPath, [SCRIPT, '--root', root], { encoding: 'utf8' })
+    assert.equal(lenient.status, 0, lenient.stderr)
+    assert.match(lenient.stdout, /跳过判定：扫描文件为 0/)
+    assert.doesNotMatch(lenient.stdout, /ok（外部输入均已登记）/) // 「没扫到」不得被打成「已登记」
 
     const strict = spawnSync(process.execPath, [SCRIPT, '--root', root, '--strict'], { encoding: 'utf8' })
     assert.equal(strict.status, 1)

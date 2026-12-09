@@ -1,4 +1,4 @@
 {
-  "commands": ["scs", "git", "node", "powershell"],
-  "envs": ["DOCGEN_CHECK_ACTIVE", "CHECK_TEST_CONCURRENCY", "CHECK_RUN_LOG_MAX_BYTES", "CHECK_RUN_LOG_KEEP_DAYS"]
+  "commands": ["scs", "git", "node"],
+  "envs": []
 }
