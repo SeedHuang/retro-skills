@@ -73,7 +73,7 @@ PRD 载体不得出现执行性指令行（取数方式列 / 批次出口与验�
 命令档 ≥ 应有档 = max(路径映射档, 节点下限)；高于应有档（高配）须同段写理由，否则 P1；低于应有档（含低于路径映射档）判 P1；低于节点下限归 C3。
 路径映射档为「不跑」时按纯节点下限定档。
 L4 另受 C2c 约束：L4 不适用本条「高配须写理由」的口子，只在送审 / 交付且带全量理由时成立。
-例外：diff 碰到全局输入（`package.json` / `scripts/check-all.mjs` / `scripts/common/lib/**` / `data/**`）且节点为提交 / 批出口时，路径映射档 L4 按 L3 记账（commit message 写「路径映射升级全量、按 L3 记账」），不算低档；送审 / 交付仍为 L4 并写全量理由。
+例外：diff 命中全局输入（判定源 = `scripts/common/tools/check-impact.mjs` 的 `GLOBAL_FILES` / `GLOBAL_PREFIXES`；如 `package.json`、`scripts/check-all.mjs`、`scripts/common/lib/**`、`data/**`）且节点为提交 / 批出口时，路径映射档的 L4 按 L3 记（commit message 写「路径映射升级全量、按 L3 记账」），不判低配；送审 / 交付仍为 L4 并写全量理由。
 
 ### C2c 全量闸
 
