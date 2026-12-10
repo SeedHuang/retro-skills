@@ -879,6 +879,8 @@ runCheck('legacy-paths-shim', 'common/checks/check-legacy-paths.mjs', /^check-le
 // 切换某器到默认阻断的唯一条件见 spec（覆盖 ≥3 次真实改动且误报 = 0），本段不预设。
 // ─────────────────────────────────────────────────────────────────────────────
 runCheck('check-slots', 'common/checks/check-slots.mjs', null, ['--carrier', 'agent'])
+// 语义类型（spec B0）：首行是 `CODE : n` 码行，判据在器内，本段只看退出码
+runCheck('check-semantic-types', 'common/checks/check-semantic-types.mjs', null)
 runCheck('check-contracts', 'common/checks/check-contracts.mjs', null, ['--carrier', 'agent', '--run'])
 runCheck('check-single-source', 'common/checks/check-single-source.mjs', null, ['--carrier', 'agent', '--tier', 'T1'])
 // 真件 exit 0：D 批把连接符移出数据后 `FORM_IMPL_IN_DATA` 已归零（`baselineOf` 恒 0），新增一处即红

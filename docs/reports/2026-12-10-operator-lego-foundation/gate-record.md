@@ -7,7 +7,7 @@
 | 批次 | 命令 | 期望 | 实际 | 结论 | 证据路径 |
 |---|---|---|---|---|---|
 | ① 前置 | `Test-Path docs/prd/20261209094559-operator-lego-foundation/index.md` | `True` | 待回填 | 待回填 | 待回填 |
-| B0 语义类型面 | `node scripts/common/checks/check-semantic-types.mjs` | 首行 `TYPE_MISSING : 0`，exit 0 | 待回填 | 待回填 | 待回填 |
+| B0 语义类型面 | `node scripts/common/checks/check-semantic-types.mjs` | 首行 `TYPE_MISSING : 0`，exit 0 | 首行 `TYPE_MISSING : 0`；四码全 `: 0`；exit 0 | 过 | `scripts/common/checks/check-semantic-types.test.mjs`（8 条全 ok）+ `scripts/common/checks/check-semantic-types-gate.test.mjs`（2 条全 ok）；`npm run check:impact` 末行 `check 全部通过` |
 | B1 列表节点身份 | `(rg -l '"op": "objectList"' data/docgen/models/agents/jsons --glob index.json).Count` | `11` | 待回填 | 待回填 | 待回填 |
 | B2 歧义被证明 | `(rg -n "过程标准核对、轮际对账或交付审计" output/agents/reviewer-audit.md).Count` | `2` | 待回填 | 待回填 | 待回填 |
 | B3 段形态统一 | `(rg -n "BLOCK_SECTIONS" src).Count` | `0` | 待回填 | 待回填 | 待回填 |
