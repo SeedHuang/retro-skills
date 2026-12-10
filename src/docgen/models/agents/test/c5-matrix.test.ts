@@ -146,7 +146,7 @@ test('C5 render/index：段装配顺序', () => {
   const order = ['## 职责', '## 一定会', '## 禁止', '## 冲突裁决', '## 本席清单', '## 权限', '## 禁止事项', '## 越界处置']
   const idx = order.map((x) => text.indexOf(x))
   assert.ok(idx.every((i) => i >= 0), `缺段：${order.filter((x, i) => idx[i] < 0).join(',')}`)
-  assert.deepEqual(idx, [...idx].sort((a, b) => a - b), '段顺序必须按 TYPE_SECTIONS')
+  assert.deepEqual(idx, [...idx].sort((a, b) => a - b), '段顺序必须按骨架 sections 顺序')
 })
 
 // verify 失败码矩阵：每条至少构造一个反例

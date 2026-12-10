@@ -12,7 +12,7 @@
     { "id": "outputFormat", "when": [{ "path": "outputFormat", "exists": true }] },
     { "id": "outputs", "when": [{ "path": "outputs.items", "exists": true }] },
     { "id": "permissions", "when": [{ "path": "permissions", "exists": true }] },
-    { "id": "ban", "when": [{ "key": "writes" }, { "path": "ban", "exists": true }] },
-    { "id": "escalation", "when": [{ "key": "writes" }, { "path": "escalation", "exists": true }] }
+    { "id": "ban", "when": [{ "key": "writes" }, { "path": "sections.ban", "exists": true }] },
+    { "id": "escalation", "when": [{ "key": "writes" }, { "path": "sections.escalation", "exists": true }] }
   ]
 }

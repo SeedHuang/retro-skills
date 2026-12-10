@@ -2,8 +2,10 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ReviewerModel, AuditorModel, RespondentModel } from './types/derived.ts'
-import { makeHelpers, sections as rawSections } from './render/sections.ts'
-import { TYPE_SECTIONS } from './render/index.ts'
+import { makeHelpers } from './render/sections.ts'
+import { SECTION_OPS } from './render/section-ops.ts'
+import { resolveSkeleton, whenOk } from './render/parse-skeleton.ts'
+import type { ModelView, SharedView, Helpers } from './render/section-types.ts'
 import { expandOwn } from './verify/expand.ts'
 import { checks } from './verify/checks.ts'
 import { loadShared, readJson } from '../../infra/load.ts'
@@ -19,12 +21,6 @@ type SeatModel = Parameters<typeof expandOwn>[0]
 type SharedModel = NonNullable<Parameters<typeof expandOwn>[1]>
 /** 共享层的读取面：`loadShared` 返回松散 JSON，与展开所需的段面在此接合 */
 type SharedJson = ValueRecord
-/** 段函数的模型视图：与 `sections` 的入参同形（取首段签名） */
-type ModelView = Parameters<typeof rawSections.frontmatter>[0]
-/** 段函数的共享层视图：同上 */
-type SharedView = Parameters<typeof rawSections.frontmatter>[1]
-/** 渲染辅助：`makeHelpers` 的产出 */
-type Helpers = ReturnType<typeof makeHelpers>
 /** 类型类 `matches` 的入参（可选，故去掉 `undefined`） */
 type MatchesView = Parameters<typeof ReviewerModel.matches>[0]
 /** 段函数的返回面：11 段统一为 `Block[]`（B3 后不再有行数组垫片） */
@@ -36,20 +32,27 @@ interface KindError extends Error { code: string; exitCode: number }
 /** 基线快照入参：与 `infra/baseline` 组好传下来的上下文对齐（本文件只读这两项） */
 interface SnapshotInput { kind: Parameters<typeof loadShared>[0]; modelPath: string }
 
-// 索引视图：键在数据侧是类型名字面量，运行期按模型声明的类型名（字符串）取用
-const TYPE_TABLE: Record<string, string[]> = TYPE_SECTIONS
+// 节序唯一来源是骨架 `sections` 数组顺序（spec §3.3 装配规则①）：代码不再持段序。
+const SKELETON_CACHE = new Map<string, ReturnType<typeof resolveSkeleton>>()
+const skeletonOf = (type: string) => {
+  let s = SKELETON_CACHE.get(type)
+  if (!s) { s = resolveSkeleton('agent', type); SKELETON_CACHE.set(type, s) }
+  return s
+}
 
-// 段表 = `SECTION_OPS` 之前的形态：11 段已是同一返回面（Block[]），不再有 BLOCK_SECTIONS 垫片
-const sections: Record<string, SectionCall> = rawSections
+// 段表：`SECTION_OPS` 的 11 项按骨架 `when` 门控（可选节条件不满足 → 静默返回 []，同装配器「空段跳过」）
+const sections: Record<string, SectionCall> = Object.fromEntries(
+  Object.entries(SECTION_OPS).map(([id, spec]) => [
+    id,
+    ((M: ModelView, shared: SharedView, h: Helpers) => {
+      const node = skeletonOf(String((M as { modelType?: string }).modelType ?? '')).sections.find((s) => s.id === id)
+      return whenOk(node?.when, M as never) ? spec.blocks(M, shared, h) : []
+    }) as SectionCall,
+  ]),
+)
 
 function layout(type: string) {
-  if (!TYPE_TABLE[type]) {
-    const e = new Error(`MissingComponentData: ${type}`) as KindError
-    e.code = 'MissingComponentData'
-    e.exitCode = 2
-    throw e
-  }
-  return TYPE_TABLE[type]
+  return skeletonOf(type).sections.map((x) => x.id)
 }
 
 // 类型特征沿用三类的 matches；结构校验体在 checks/领域侧，旧 verify 从未在此处跑 validate，
