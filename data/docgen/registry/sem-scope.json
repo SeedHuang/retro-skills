@@ -1,0 +1,1 @@
+{ "version": 1, "ops": ["allOf", "anyOf", "oneOf", "not", "capabilityAction", "sdetBrief", "readingBrief", "occasionBrief"] }
