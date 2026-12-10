@@ -20,10 +20,10 @@ test('package.json：agent / rule 的通用子命令脚本镜像', () => {
   assert.equal(typeof s['rules:score'], 'string')
 })
 
-test('gate：三行计数（agents 14/14 + rules 5/5 + baseline 19/19）', () => {
+test('gate：三行计数（agents 14/14 + rules 1/1 + baseline 15/15）', () => {
   const r = run(['gate'])
   assert.equal(r.status, 0, r.stdout + r.stderr)
-  assert.equal(r.stdout.trim(), 'agents 14/14\nrules 5/5\nbaseline 19/19')
+  assert.equal(r.stdout.trim(), 'agents 14/14\nrules 1/1\nbaseline 15/15')
 })
 
 test('未知旗标 / 缺值 → InvalidArgs exit 2', () => {
@@ -41,13 +41,13 @@ test('check-agents 别名 = gate --kind agent 的检查面', () => {
   assert.match(r.stdout, /^OK：14 个 agent 已检查（全部由模型渲染）$/m)
 })
 
-test('gate --json：ids 全量、cases 39、exit 0', () => {
+test('gate --json：ids 全量、cases 18、exit 0', () => {
   const r = run(['gate', '--json'])
   assert.equal(r.status, 0, r.stderr)
   const j = JSON.parse(r.stdout)
   assert.deepEqual(j.kinds.agent.ids.length, 14)
-  assert.deepEqual(j.kinds.rule.ids, ['evidence-before-conclusion', 'import-guard', 'no-git-write', 'no-unverified-number', 'observable-criteria'])
-  assert.equal(j.kinds.rule.cases.length, 39)
+  assert.deepEqual(j.kinds.rule.ids, ['evidence-before-conclusion'])
+  assert.equal(j.kinds.rule.cases.length, 18)
   assert.equal(j.exit, 0)
 })
 
@@ -75,6 +75,6 @@ test('baseline --write / --check 往返（DOCGEN_BASELINE_PATH 重定向）', ()
     assert.equal(existsSync(target), true)
     const c = run(['baseline', '--check'], { DOCGEN_BASELINE_PATH: target })
     assert.equal(c.status, 0, c.stderr)
-    assert.match(c.stdout, /baseline\.json 一致（19 条）/)
+    assert.match(c.stdout, /baseline\.json 一致（15 条）/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

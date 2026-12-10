@@ -24,6 +24,6 @@
 | `docs-convention` | **已承接（2026-11-08）** → `docs-placement`（目录 / 命名 / `.session`）+ `carrier-conventions/references/rule-content.md`（rule 里放什么） |
 | 原 gate 技能（绑定检查） | **已并入（2026-12-08）** → `skills/designing-testcase-first/references/binding-check.md` |
 | `dev-workflow-mainline` / `landing-sweep` | **已承接（2026-11-08）** → `skills/dev-workflow/`（该技能于 2026-12-08 整体归档到 `D:\Seed\bak_markdown\skills\dev-workflow`；出口签字门已从 `npm run check` 摘除，当前无消费者） |
-| `import-guard` / `import-path-choice` / `styled-component-file` / `list-empty-state` / `ts-expect-error` / `vitest-queued-alternative` / `no-git-write` / `poll-deferred-at-start` | 删除（平台机制已覆盖 / 工具链专属 / 按需触发） |
+| `import-guard` / `import-path-choice` / `styled-component-file` / `list-empty-state` / `ts-expect-error` / `vitest-queued-alternative` / `no-git-write` / `no-unverified-number` / `poll-deferred-at-start` | 删除（平台机制已覆盖 / 工具链专属 / 按需触发） |
 
 逐条字符数与处置依据见 PRD `docs/prd/20261105182104-rule-refactor/prd/stage-1-rules-exit.md` §3。

@@ -20,7 +20,7 @@ test('renderBlocks 不自动加尾换行', () => {
   assert.equal(renderBlocks([para('x')]), 'x')
 })
 
-const IDS = ['evidence-before-conclusion', 'observable-criteria', 'import-guard', 'no-git-write', 'no-unverified-number']
+const IDS = ['evidence-before-conclusion']
 const projectionOf = (id: string) => {
   const registered = join('output', 'rules', `${id}.md`)
   return existsSync(registered) ? registered : join('data', 'docgen', 'models', 'rules', 'golden', `${id}.md`)

@@ -338,7 +338,7 @@ export type WhenClause =
 
 **取舍**：解决三件事——段序双源（代码 + 三份相同的 `TYPE_SECTIONS`）、section 无身份、骨架不可校验；代价是 11 段搬家与装配改造，但每步等价、产物 0 diff 可验。
 
-### 3.4 判定序列（建模侧，四步）
+### 3.4 判定序列（x-modeling 侧，四步）
 
 1. **归位**：这句话属于触发 / 动作 / 能力 / 边界 / 产出。
 2. **该不该拆**：换席测试（换一个席还成立吗）+ 删除测试（删了会丢判定吗）。
@@ -381,6 +381,21 @@ export type WhenClause =
 **术语避让**：仓库已有 9 张契约卡（`data/docgen/models/contracts/<carrier>/<slot>.md`，六栏，`check-contracts.mjs:18` 的对象），本文旧稿把 `BaseModel.fields` 也叫「契约卡」——已全文改称「字段表」，不再混用。
 
 **脚本处置**：动 4 个——`check-model-prose`（补禁键）、`prose-scan`（`SECTION_PROSE` 口径与目标）、`check-expressiveness`（跟改）、`check-operator-system`（扩门 15）；`check-contracts` 与六器（slots / single-source / attribution / vocab / skill-refs）不动。
+
+### 3.6 流水线与三方职责
+
+**乐高引擎 = 两半**：`modeling-conventions` 的方法（解构 + 拼装）与 `check-operator-system` 的判据。缺一半只剩「有检查没打法」或「有打法没检查」。
+
+| 模块 | 做什么 | 输入 | 输出 | 不做什么 |
+|---|---|---|---|---|
+| x-modeling（`agent-modeling` / `rule-modeling`） | 写草稿；选骨架；提派生；按骨架二次改 | 需求文档 / PRD；本载体骨架清单 | `data/docgen/models/<kind>/jsons/<id>/index.json`；骨架类型引用；派生文件（如有） | 不做拆装手法；不跑判据 |
+| `modeling-conventions` | 解构（人话 → 可判槽）；拼装（槽 → 产物）；维护载体槽表 | 草稿 + 骨架 | 「句子 → 槽」对照；拼装结果；`references/carriers.md` 的载体差异 | 不选骨架；不判对错 |
+| `check-operator-system` | 判：语义四码、骨架十码、散文码 | 模型 + 骨架 + 算子表 | findings / exit code | 不产出文案；修法在 `conclusions.md` |
+| `docgen` | 出句与出产物 | 模型 + 骨架 + 算子 | `output/**` | 不做判定 |
+
+**AI / 脚本分工**：AI 做草稿、选骨架、提派生、二次改与解构判断；脚本做拼装、出句、判据与回滚验收。AI 不直接改产物、不参与校验与出句（与 §2 非目标一致）。
+
+**二次改的入口**：产物不符时只走三条回流——四码红回「可判落槽」（AI 重拆）、sha 不符回「sections 组装」（脚本重出句）、冷读不足回「归位」（人澄清），口径见 §4「迭代与收敛」。
 
 ## 4 落地顺序
 
@@ -486,6 +501,9 @@ export type WhenClause =
 8. 骨架 `when` 与字段表的对齐只到顶层键：`BaseModel.fields` 登记的是顶层字段（`src/docgen/models/agents/types/base.ts:97`），`sections` 的类型是 `object`、没有子结构，所以 `SKELETON_PATH_UNKNOWN` 只校首段；深层（如 `sections.duty`）存在性由运行期 `when` 求值兜底（不满足即跳过，不红）。要全路径可判，先把字段表扩成路径表。
 9. `rule` / `skill` 的骨架本期不做：本 PRD 只落 `skeletons/agent/base.json`；rule 侧待 agent 基类骨架跑通一个版本后按同一 schema 建自己的 base，skill 侧等 `skill-modeling` 出现再建。每个大类一个 base，派生只在真有类型差异时创建。
 10. `carriesWhat` 的 31 处中文短语按「有 id 承载的显示名」判为允许（背后是 `judgedBy` / `nounSource` 的 id），本期不动；若将来要求显示名由 id 派生、不再手写，另开一批（届时门 8 的 `TEXT_CARRIES_REQUIRED` 要同步改判）。
+11. 派生准入门槛未定：什么差异允许建派生、而不是直接改 base。候选判据是「跨 ≥1 个节的结构差异，且合并后仍过十条」；文案差异一律不进派生。待 agent base 跑通一版后再裁。
+12. x-modeling 的输入物未定：需求文档、PRD、现有卡面三者谁为准；本期不预设，待第一轮实跑后确认。
+13. 新载体接入清单未定：`skill-modeling` 出现时要做什么（建 base、写槽表、注册 section 算子族、挂判据），本期只给方向（遗留 9）。
 
 ## 附录 A 预先设计的 demo 代码与模板（参考）
 

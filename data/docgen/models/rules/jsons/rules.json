@@ -1,9 +1,5 @@
 {
   "rules": [
-    "evidence-before-conclusion",
-    "import-guard",
-    "no-git-write",
-    "no-unverified-number",
-    "observable-criteria"
+    "evidence-before-conclusion"
   ]
 }

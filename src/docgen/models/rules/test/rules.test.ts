@@ -19,13 +19,13 @@ const projectionOf = (id: string) => {
   throw new Error(`no projection ${id}`)
 }
 
-test('5/5 渲染与迁移前投影逐字节相等', () => {
+test('1/1 渲染与迁移前投影逐字节相等', () => {
   for (const id of listIds(kind)) {
     assert.equal(renderText(kind, id), readFileSync(projectionOf(id), 'utf8'), `DIFF ${id}`)
   }
 })
 
-test('编号义务 = assert.length，合计 15', () => {
+test('编号义务 = assert.length，合计 7', () => {
   let total = 0
   for (const id of listIds(kind)) {
     // 模型顶层 `assert`：数据侧是义务数组，`loadModel` 的视图按记录给出，故按数组视图取用
@@ -34,18 +34,18 @@ test('编号义务 = assert.length，合计 15', () => {
     assert.equal(n, m.assert?.length ?? 0, id)
     total += m.assert?.length ?? 0
   }
-  assert.equal(total, 15)
+  assert.equal(total, 7)
 })
 
-test('39 条 testcase 判定与冻结一致', () => {
+test('18 条 testcase 判定与冻结一致', () => {
   const counts = listIds(kind).map((id) => casesOf(kind, id).length)
-  assert.deepEqual(counts, [18, 7, 7, 4, 3])
+  assert.deepEqual(counts, [18])
   for (const id of listIds(kind)) {
     for (const c of casesOf(kind, id)) assert.equal(c.got, c.expect, `${id}[${c.index}]`)
   }
 })
 
-test('verifyModel：5 条无 findings（基线已建，registered 过 A9）', () => {
+test('verifyModel：1 条无 findings（基线已建，registered 过 A9）', () => {
   for (const id of listIds(kind)) assert.deepEqual(verifyModel(kind, id).findings, [], id)
 })
 

@@ -1,8 +1,0 @@
-{
-  "rule": "observable-criteria",
-  "cases": [
-    { "input": { "checkObservableExit": 0 }, "expect": "pass" },
-    { "input": { "checkObservableExit": 1 }, "expect": "fail" },
-    { "input": { "checkObservableExit": "0" }, "expect": "fail" }
-  ]
-}

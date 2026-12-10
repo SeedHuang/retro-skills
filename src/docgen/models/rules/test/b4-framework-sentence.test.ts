@@ -20,9 +20,9 @@ test('V-20-2 定义句 ≤ 1 处（独立命令口径）', () => {
   assert.ok(count('定义（读判据前先看）') <= 1, String(count('定义（读判据前先看）')))
 })
 
-test('V-15-1 output/rules 5 份产物', () => {
+test('V-15-1 output/rules 1 份产物', () => {
   const files = readdirSync(join(REPO, 'output/rules')).filter((f) => f.endsWith('.md'))
-  assert.equal(files.length, 5)
+  assert.equal(files.length, 1)
 })
 
 test('V-20-3 clauses 形态：分号连接符由 renderGloss 补（模型只装分句）', () => {

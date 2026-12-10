@@ -49,7 +49,7 @@ test('批量 --kind rule --preview：写出正式投影的预览件', () => {
 })
 
 test('dormant rule --check：与 golden 投影逐字节一致 → exit 0', () => {
-  const r = runCli(['generate', '--kind', 'rule', '--name', 'import-guard', '--check'])
+  const r = runCli(['generate', '--kind', 'rule', '--name', 'evidence-before-conclusion', '--check'])
   assert.equal(r.code, 0, r.out)
   assert.doesNotMatch(r.out, /Mismatch/)
 })
