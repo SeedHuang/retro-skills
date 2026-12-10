@@ -16,7 +16,9 @@ test('TC-023 11 段不再以空串收尾', () => {
 test('TC-022 旧 ban 签名消失（补了 h 第三参）', () => {
   const t = readFileSync(SRC, 'utf8')
   assert.equal(t.includes('ban(M: ModelView, shared: SharedView) {'), false)
-  assert.match(t, /ban\(M: ModelView, shared: SharedView, h: Helpers\)/)
+  // B4：段实现迁到 `section-ops.ts`，签名统一为对象表条目 `(M, shared, h)`
+  const ops = readFileSync(join(REPO, 'src/docgen/models/agents/render/section-ops.ts'), 'utf8')
+  assert.match(ops, /ban: \{\n\s+id: 'ban',\n\s+blocks: \(M, shared, h\) => \{/)
 })
 
 test('TC-026 每份产物：无连续空行、文末恰好一个换行', () => {

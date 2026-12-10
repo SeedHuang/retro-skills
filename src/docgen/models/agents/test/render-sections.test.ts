@@ -69,8 +69,8 @@ test('render/sections：escalation 按写落点分型（无写落点 + null → 
     seat: { id: 'reviewer-audit', artifacts: ['round-check.md'] },
   }), shared, NO_HELPERS)
   const first = out[0]
-  assert.ok(first && 'kind' in first && first.kind === 'raw', '第一块应是 raw')
-  assert.equal(first.lines[0], '## 越界处置')
+  assert.ok(first && 'kind' in first && first.kind === 'h2', '第一块应是 h2 标题')
+  assert.equal(first.text, '越界处置')
 })
 
 test('render/sections：本席清单表头逐字含模型声明的三态取值', () => {
