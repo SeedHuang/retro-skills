@@ -134,6 +134,7 @@ export function run(root = REPO, mode = 'report') {
   // 散文七码：唯一实现在 `prose-scan.mjs` 的 `scan()`；本处是唯一合并点（TC-015：两入口计数逐一相等）。
   // T5 起并入 `findings`：`--check` 有 red 即阻断（`check-all` 以 `--check` 调用本脚本）。
   const prose = scanProse({ root })
+  if (!prose.scannedSections) throw new Error('expressiveness: 段方法扫描 0 段（判据失能，PROSE_SCAN_EMPTY）')
   const proseFindings = prose.findings.map(proseFindingLine)
   findings.push(...proseFindings)
   const n = (k) => findings.filter((f) => f.startsWith(`${k}:`)).length

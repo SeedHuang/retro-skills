@@ -5,7 +5,7 @@
 //   TEXT_PASSTHROUGH  透传句：①模型 `sections` 树里有 `TEXT_OPS` 算子带 `args.text`；②归属表整句只由 `TEXT_OPS` 承载
 //   NO_CARRIER        归属表整句只由带 `fallback:true` 的 `layout:text` 兜底（无 `fallback` 的是合法排版句，不判红）
 //   DERIVABLE_FIELD   模型 `boundary.kind` 存在但 ≠ `writesOf(model)` 派生值（不以 `tier` 判）
-//   SECTION_PROSE     `sections.ts` 五段方法体内的 CJK 字符串字面量（注释豁免；迁移前 warn）
+//   SECTION_PROSE     段算子表方法体内的整句字符串字面量（注释豁免；迁移前 warn）
 //   LEGACY_SECTION    有产出（rendered）但该段没有节点树
 //   DEAD_SECTION_TREE 段树存在但该格永不渲染（恒 warn）
 //
@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
+import { isSentenceLiteral } from '../../../src/docgen/models/shared/sem.ts'
 import { kind as agentKind } from '../../../src/docgen/models/agents/kind.ts'
 import { loadModel } from '../../../src/docgen/infra/load.ts'
 import { listSeats } from '../../../src/docgen/models/agents/source.ts'
@@ -42,10 +43,17 @@ export const FROZEN_TEXT_OPS = [
   'statementTextGlobalRule', 'statementTextPermissionTier', 'statementTextBan', 'statementTextRuleTrigger',
 ]
 
-// 五段（spec A10：SECTION_PROSE 只扫这五段）
-export const PROSE_SECTIONS = ['duty', 'must', 'conflict', 'permissions', 'ban']
+// 11 段（spec §3.1 ⑤）：与 `SECTION_OPS` 键同集；口径从字符集判定改为 `isSentenceLiteral`（C10）
+export const PROSE_SECTIONS = [
+  'frontmatter', 'duty', 'must', 'never', 'conflict', 'checklist',
+  'outputFormat', 'outputs', 'permissions', 'ban', 'escalation',
+]
 
-const SECTION_SRC = 'src/docgen/models/agents/render/sections.ts'
+// 树范围六段：**维持现值**，改为 6 个字面量写死，不再由 `PROSE_SECTIONS` 派生（两集合自此不共享数组）
+const TREE_SCOPE_SECTIONS = ['duty', 'must', 'conflict', 'permissions', 'ban', 'escalation']
+
+// 段方法定位面切到 section 算子表（对象表条目键行 = `\n  <id>: {`）
+const SECTION_SRC = 'src/docgen/models/agents/render/section-ops.ts'
 const POLICY_DEF_DIR = 'src/docgen/builders/agents/policy/definitions'
 
 /** 政策事实归一视图（唯一来源 `policy/facts.ts`；`--facts` 整份替换它） */
@@ -187,7 +195,7 @@ export function scanDerivableField(models) {
 
 /**
  * 剥注释、保留字符串与模板串（行号不变）：`SECTION_PROSE` 专用。
- * 不复用 `stripNonCode`（它连字符串一起剥，扫 CJK 字面量会恒 0）。
+ * 不复用 `stripNonCode`（它连字符串一起剥，扫字面量会恒 0）。
  */
 export function stripComments(src) {
   return lex(src, true)
@@ -231,9 +239,9 @@ function lex(src, keepStrings) {
   return out.join('')
 }
 
-/** 方法体范围：`\n  <name>(` 起，到配对的 `}` 前一位（`masked` 已抹掉注释与字符串） */
+/** 方法体范围：`\n  <name>: {` 起（对象表条目），到配对的 `}` 前一位（`masked` 已抹掉注释与字符串） */
 export function methodRange(masked, name) {
-  const re = new RegExp(`\\n  ${name}\\(`)
+  const re = new RegExp(`\\n  ${name}: \\{`)
   const m = re.exec(masked)
   if (!m) return null
   const open = masked.indexOf('{', m.index)
@@ -275,7 +283,7 @@ export function collectLiterals(masked) {
 
 const lineAt = (src, offset) => src.slice(0, offset).split('\n').length
 
-/** 五段方法体内的 CJK 字符串字面量：注释豁免，标题 / 连接词同算（spec A10） */
+/** 段条目内的整句字符串字面量：注释豁免，标题 / 连接词同算（spec A10 / C10） */
 export function scanSectionProse(src, names = PROSE_SECTIONS) {
   const withStrings = stripComments(src)
   const masked = stripCommentsAndStrings(src)
@@ -286,7 +294,7 @@ export function scanSectionProse(src, names = PROSE_SECTIONS) {
     if (!range) continue
     for (const lit of literals) {
       if (lit.start < range.start || lit.end > range.end) continue
-      if (!/[\u3400-\u9fff]/.test(lit.text)) continue
+      if (!isSentenceLiteral(lit.text)) continue
       const line = lineAt(src, lit.start)
       findings.push({
         code: 'SECTION_PROSE', level: 'red',
@@ -301,9 +309,8 @@ export function scanSectionProse(src, names = PROSE_SECTIONS) {
  * 覆盖矩阵口径（与 `coverage-matrix.mjs` 同源，不另建第二套统计）。
  * T5 起五段只剩树分支：`rendered && mode === 'legacy'` 永不成立（缺树时函数直接返回空），
  * 故判据改为「**该席该段有数据却没树**」——与旧 legacy 分支的入口条件同源，缺树即红。
- * 范围仍收窄到五段 + `escalation`（spec §11.4 第 4 条「删 9 棵 `sections.escalation`」，基线 9）。
+ * 范围仍收窄到六段（`TREE_SCOPE_SECTIONS`，spec §11.4 第 4 条「删 9 棵 `sections.escalation`」，基线 9）。
  */
-export const TREE_SCOPE_SECTIONS = [...PROSE_SECTIONS, 'escalation']
 
 /** 段「应有树」判据：谁能出这段内容（旧 legacy 分支的入口条件），谁就必须有树 */
 function shouldHaveTree(section, model) {
@@ -403,7 +410,9 @@ export function scan(opts = {}) {
   const renderFindings = scanRenderPassthrough(table, textOps)
   const noCarrier = scanNoCarrier(table)
   const derivable = scanDerivableField(models)
-  const sectionProse = scanSectionProse(readFileSync(repoSource(root, SECTION_SRC), 'utf8'))
+  const sectionSrc = readFileSync(repoSource(root, SECTION_SRC), 'utf8')
+  const sectionProse = scanSectionProse(sectionSrc)
+  const scannedSections = PROSE_SECTIONS.filter((s) => methodRange(stripCommentsAndStrings(sectionSrc), s) !== null).length
   const coverage = scanCoverage(buildMatrix(), models)
 
   const findings = [
@@ -425,6 +434,7 @@ export function scan(opts = {}) {
   return {
     findings,
     counts,
+    scannedSections,
     stats: {
       root,
       factsSource: opts.facts ? `--facts:${opts.facts}` : 'policy/definitions',

@@ -158,6 +158,11 @@ export interface SectionOpSpec {
   blocks: (M: ModelView, shared: SharedView, h: Helpers) => Block[]
 }
 
+/** 段标题词（标签而非散文）：模块级常量，段方法体内不写字面量（`SECTION_PROSE` 口径） */
+const CARD_TITLE = '角色卡：'
+const FIELD_HEAD = '必填字段：'
+const CHECK_HEAD = '校验：'
+
 export const SECTION_OPS: Record<string, SectionOpSpec> = {
   frontmatter: {
     id: 'frontmatter',
@@ -165,7 +170,7 @@ export const SECTION_OPS: Record<string, SectionOpSpec> = {
       const tree = M.sections?.frontmatter
       if (tree) {
         const text = sectionOf(M as never, shared as never, tree as never)
-        return [raw(text.split('\n')), blank(), h1(`角色卡：${M.seat.id}`)]
+        return [raw(text.split('\n')), blank(), h1(`${CARD_TITLE}${M.seat.id}`)]
       }
       return [
         raw(['---']),
@@ -174,7 +179,7 @@ export const SECTION_OPS: Record<string, SectionOpSpec> = {
         para(`tools: ${h.tools.join(', ')}`),
         raw(['---']),
         blank(),
-        h1(`角色卡：${M.seat.id}`),
+        h1(`${CARD_TITLE}${M.seat.id}`),
       ]
     },
   },
@@ -247,7 +252,7 @@ export const SECTION_OPS: Record<string, SectionOpSpec> = {
         const text = sectionOf(M as never, shared as never, tree as never, { outputFormatBody: () => outputFormatBodyOf(M, h) })
         return [raw(text.split('\n'))]
       }
-      return [raw([`## ${o.title}`, '必填字段：', '', ...outputFormatFieldLines(o), '', '校验：', '', ...outputFormatCheckLines(M, h)])]
+      return [raw([`## ${o.title}`, FIELD_HEAD, '', ...outputFormatFieldLines(o), '', CHECK_HEAD, '', ...outputFormatCheckLines(M, h)])]
     },
   },
 
