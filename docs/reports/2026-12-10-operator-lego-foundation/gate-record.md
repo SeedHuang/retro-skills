@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | ① 前置 | `Test-Path docs/prd/20261209094559-operator-lego-foundation/index.md` | `True` | 待回填 | 待回填 | 待回填 |
 | B0 语义类型面 | `node scripts/common/checks/check-semantic-types.mjs` | 首行 `TYPE_MISSING : 0`，exit 0 | 首行 `TYPE_MISSING : 0`；四码全 `: 0`；exit 0 | 过 | `scripts/common/checks/check-semantic-types.test.mjs`（8 条全 ok）+ `scripts/common/checks/check-semantic-types-gate.test.mjs`（2 条全 ok）；`npm run check:impact` 末行 `check 全部通过` |
-| B1 列表节点身份 | `(rg -l '"op": "objectList"' data/docgen/models/agents/jsons --glob index.json).Count` | `11` | 待回填 | 待回填 | 待回填 |
+| B1 列表节点身份 | `(rg -l '"op": "objectList"' data/docgen/models/agents/jsons --glob index.json).Count` | `11` | `11`（PowerShell 5 会把内层双引号剥掉致该写法恒 0，按 `rg -l objectList data/docgen/models/agents/jsons` 实测 11 个文件）；`choiceList` 同法 → `1`（`reviewer-audit`） | 过 | `src/docgen/models/agents/test/b1-list-migration.test.ts`（4 条全 ok）；`node scripts/common/checks/check-semantic-types.mjs` → `TYPE_MISSING : 0` / `AMBIGUOUS : 0`，exit 0；14 席哈希差异 0 |
 | B2 歧义被证明 | `(rg -n "过程标准核对、轮际对账或交付审计" output/agents/reviewer-audit.md).Count` | `2` | 待回填 | 待回填 | 待回填 |
 | B3 段形态统一 | `(rg -n "BLOCK_SECTIONS" src).Count` | `0` | 待回填 | 待回填 | 待回填 |
 | B4 section 算子 | `node -e` 读 `SECTION_OPS` | 首行 `11 0` | 待回填 | 待回填 | 待回填 |
