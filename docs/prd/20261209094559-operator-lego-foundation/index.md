@@ -3,9 +3,9 @@
 > **状态**：草案（待评审）
 > **创建**：2026-12-09 09:45:59
 > **来源**：用户原话「从语义理解 可扩展性 我指的是像乐高那样使用算子 以表达正确意义上来讲 哪个方向更好」「按这个方案来，先执行 A 清理，再规划 B 的乐高地基」；上游裁定 `docs/superpowers/specs/2026-12-08-core-rollout-design.md` 的 D-15（连接语义由结构承载）
-> **适用范围**：仓库 `d:\Seed\retro-skills`、分支 `master`（HEAD `afd6cbed`）下的 `src/docgen/models/shared/**`、`data/docgen/models/**`、`scripts/common/checks/**`；不覆盖 `skills/` 与 `docs/`
+> **适用范围**：仓库 `d:\Seed\retro-skills`、分支 `master`（HEAD `afd6cbed`）下的 `src/docgen/models/shared/**`、`data/docgen/models/**`、`scripts/common/checks/**`、`skills/modeling-conventions/**`；不覆盖 `skills/` 下其它技能的判据与 `docs/`（V-7 冷读记录除外）
 > **回答目标**：要不要给渲染算子加「组合能力 + 语义类型系统」，让句框与列举可拼装？现状为什么不够、乐高化的收益与代价各是什么、按什么批次落地？
-> **不适用**：不覆盖 agent 席位内容与 rule 卡文案本身的设计；不覆盖 `output/` 产物排版；不覆盖 `skills/` 下技能判据；不覆盖 `join` 删除（D 批已完成）
+> **不适用**：不覆盖 agent 席位内容与 rule 卡文案本身的设计；不覆盖 `output/` 产物排版；不覆盖 `skills/modeling-conventions` 之外技能的判据；不覆盖 `join` 删除（D 批已完成）
 
 ---
 
@@ -102,7 +102,7 @@
 
 **目标**
 
-1. **每个渲染算子声明输入 / 输出语义类型**：注册表里每个算子带 `in` / `out`（如 `文本` / `AND 列表` / `OR 列表` / `判定值` / `对象集合`），缺声明的算子在生成前判红。
+1. **B0 声明集合内每个渲染算子声明输入 / 输出语义类型**：集合清单是 `data/docgen/registry/sem-scope.json`；集合内算子带 `in` / `out`（如 `文本` / `AND 列表` / `OR 列表` / `判定值` / `对象集合`），缺声明在生成前判红；集合外算子记 `TYPE_PENDING`（观察码，不阻断）。
 2. **组合错配在生成前判红**：往「只吃文本」的位置塞一个「产出判定值」的算子，构建期非 0 退出，且首行给出错配路径。
 3. **三个句式算子拆成零件**：`sdetBrief` / `readingBrief` / `occasionBrief` 各自拆成「句框」与「列举」两类零件；拆完后 14 席产物逐席 sha 相等（相对 B1 前基线，即本批允许 0 席变化）。
 4. **列举逻辑单一来源**：「前段顿号 + 末位或」的切片逻辑从 2 处降为 1 处（`rg -c "slice\(0, -1\)\.join\('、'\)"` 从 `2` 变 `1`）。
@@ -122,7 +122,7 @@
 - 不删除零使用算子 `triggerPhrases`：处置留 §7 遗留，由用户单独裁。假设：删除属独立清理，混进本批会让产物 diff 归因变复杂。
 - 不改 14 席卡面文案：除 D 批已批准的 2 席变化外，本 PRD 要求产物零 diff。假设：句式拆零件只改实现路径，不改渲染结果。
 - 不做可视化编排 / 自定义 DSL：假设：当前需求只到「零件可组合 + 类型可判」，配置层不在本期。
-- 不覆盖 `skills/` 与 `docs/`：这不是本 PRD 的对象（头部「不适用」已声明）。
+- 不覆盖 `skills/modeling-conventions` 之外的技能与 `docs/`：本 PRD 只动 `skills/modeling-conventions/**`；`docs/` 仅 V-7 冷读记录落盘。
 - 不管语用层：语气、强调、修辞、省略不在本期范围。假设：本期目标是「语义可判、可核」，语用属另一类需求，混进来会让判据不可机判。
 - 不把 section 算子并入 `OPERATORS`：`render` 返回类型不同（`Block[]` vs `string`），并入会让门 1–9 的分母失真。假设：`SECTION_OPS` 单独可寻址即可满足骨架校验。
 - AI 不直接改产物：AI 只产出结构（`jsons/<seat>/index.json`），产物文字只由算子生成；改文字只能改数据或改算子。假设：AI 能改 `output/` 就等于绕过算子模板，可复现性失效。
@@ -148,12 +148,12 @@ export interface SemSpec {
 
 - `operators.ts` 给相关算子补 `argsIn` / `out`：`capabilityAction.argsIn.objects = 'andList'`、`occasionBrief.argsIn.path = 'orList'`、`allOf.out = 'andList'`、`anyOf.out = 'orList'`。
 - `args.ts` 的 `checkArgs` 取子节点 `out` 与父参数 `argsIn` 比对：精确匹配通过；`text` 接受列表（列表可退化为文本）；反向不成立。
-- 新增 `check-semantic-types.mjs`：扫全部算子，缺 `out` 报 `TYPE_MISSING`；组合处不匹配报 `TYPE_MISMATCH`。
+- 新增 `check-semantic-types.mjs`，两个扫描面：① **算子表**按 `sem-scope.json` 白名单扫，集合内缺 `out` 报 `TYPE_MISSING`，集合外记 `TYPE_PENDING`（不阻断）；② **模型组合点**（`sections.*` 节点树的父子边）按父参数 `argsIn` 与子节点 `out` 比对，不匹配报 `TYPE_MISMATCH`，同一节点存在两种合法读法且父参数未声明类型时报 `AMBIGUOUS`。
 - 契约卡 `contracts/agent/duty.md` 加「语义类型」栏，与代码同源。
 
-**改动面**：新增 `sem.ts`、`operators.ts` 的 **B0 声明集合**（`COMPOSE_TABLE` 4 个 + `sdetBrief` / `readingBrief` / `occasionBrief` + 它们引用的子节点算子，共约 10 个；不要求 101 个算子全部声明，未覆盖项记 §7 遗留 6）、`args.ts` 匹配函数、1 个检查器 + 测试、1 行契约。
+**改动面**：新增 `sem.ts`、`data/docgen/registry/sem-scope.json`、`operators.ts` 的 **B0 声明集合**（`COMPOSE_TABLE` 4 个 + `sdetBrief` / `readingBrief` / `occasionBrief` + 它们引用的子节点算子，共约 10 个；集合外 101 − 约 10 个不要求声明，记 `TYPE_PENDING` 与 §7 遗留 6）、`args.ts` 匹配函数、1 个检查器 + 测试、1 行契约。
 
-**取舍**：不动 14 席数据，产物零 diff。但 `TYPE_MISMATCH` 判别力有限（现有显式组合只 4 个文件），`reviewer-audit` 那处歧义抓不到。
+**取舍**：不动 14 席数据，产物零 diff。但 A 只判声明与组合，`reviewer-audit` 那处歧义要等 B1 把 `seat.triggers` 声明为 `choiceList` 后才能判为 `orList`（`AMBIGUOUS` 检出随 B1 上线）。
 
 ### 3.2 方案 B：A + 列表节点化 + 三算子拆零件
 
@@ -225,7 +225,7 @@ section 算子只管一件事：**这一节长什么样**（标题、项目符�
     { "id": "outputs",      "when": [{ "path": "outputs.items", "exists": true }] },
     { "id": "permissions",  "when": [{ "path": "sections.permissions", "exists": true }] },
     { "id": "ban",          "when": [{ "key": "writes" }, { "path": "sections.ban", "exists": true }] },
-    { "id": "escalation",   "when": [{ "key": "writes" }, { "path": "sections.escalation", "exists": true }] }
+    { "id": "escalation",   "when": [{ "key": "writes" }] }
   ]
 }
 ```
@@ -244,10 +244,10 @@ section 算子只管一件事：**这一节长什么样**（标题、项目符�
 | outputs | `:579` `if (!M.outputs.items.length) return []` | `outputs.items` 非空 |
 | permissions | `:594` `if (!tree) return []` | `sections.permissions` 存在 |
 | ban | `:603` `if (!writesOf(M)) return []`；`:605` `if (!tree) return []` | `writes` 为真 + 存在 |
-| escalation | `:614` `if (!writesOf(M)) return []`；`:616` `const tree = M.sections?.escalation` | `writes` 为真 + 存在 |
+| escalation | `:614` `if (!writesOf(M)) return []`（唯一早退；无树走 `:628` 兜底 `const out = ['## 越界处置']`） | `writes` 为真 |
 | checklist / frontmatter | 无早退（两节恒出） | 无 `when` |
 
-合计 9 节带 `when`、12 条条件；`frontmatter` 是唯一 `required: true`。
+合计 9 节带 `when`、11 条条件；`frontmatter` 是唯一 `required: true`。
 
 派生骨架只写差异：
 
@@ -357,7 +357,7 @@ export type WhenClause =
 |---|---|---|
 | `SKILL.md:17` | 「具体拆解流程归各建模技能，本技能不复述」 | 与「解构归本技能」正相反 |
 | `model-contract.md:73` | agent 段清单 6 个 | 代码 11 个段函数；B5 后由骨架给，留下即第二源 |
-| `prose-scan.mjs:8` | `SECTION_PROSE` = 方法体 CJK 字面量 | 字形（`## 本席清单`）不算散文；且它扫的 `sections.ts` 在 B4 后不存在 |
+| `prose-scan.mjs:8` | `SECTION_PROSE` = 方法体 CJK 字面量 | 字形（`## 本席清单`）不算散文，按旧口径会把合法字形判红；扫描目标 `SECTION_SRC`（`prose-scan.mjs:48`）在 B4 后只剩转发，须同批切到 `section-ops.ts`，否则 0 命中假绿或 ENOENT 红 |
 | `conclusions.md:25` | 叫法「新四码」 | 与本文语义四码同名不同义 |
 
 **改（事实或术语已错）**
@@ -380,7 +380,7 @@ export type WhenClause =
 
 **术语避让**：仓库已有 9 张契约卡（`data/docgen/models/contracts/<carrier>/<slot>.md`，六栏，`check-contracts.mjs:18` 的对象），本文旧稿把 `BaseModel.fields` 也叫「契约卡」——已全文改称「字段表」，不再混用。
 
-**脚本处置**：动 4 个——`check-model-prose`（补禁键）、`prose-scan`（`SECTION_PROSE` 口径与目标）、`check-expressiveness`（跟改）、`check-operator-system`（扩门 15）；`check-contracts` 与六器（slots / single-source / attribution / vocab / skill-refs）不动。
+**脚本处置**：动 4 个——`check-model-prose`（补禁键，B8）、`prose-scan`（`SECTION_PROSE` 口径与目标，**前移到 B4**，否则 B4 之后 `npm run check` 直接红）、`check-expressiveness`（跟改，B4）、`check-operator-system`（扩门 15，B6）；`check-contracts` 与六器（slots / single-source / attribution / vocab / skill-refs）不动。
 
 ### 3.6 流水线与三方职责
 
@@ -402,14 +402,14 @@ export type WhenClause =
 | 批次 | 内容 | 出口判据 | 回滚 |
 |---|---|---|---|
 | B0 | 方案 A：B0 声明集合的类型声明 + 组合匹配 + `check-semantic-types` | `TYPE_MISSING : 0`；`npm run check` exit 0；14 席产物 sha 全等 | 单 commit 回滚，不动数据 |
-| B1 | 方案 B：11 席多元素 `objects` 迁 `objectList` + 1 席 `triggers` 迁 `choiceList` + 三算子拆零件 | `objectList` 11 席、`choiceList` 1 席；14 席 sha 全等（相对 B0 后）；`AMBIGUOUS : 0`（**仅限本项目已迁移面**：11 席 objects + 1 席 triggers；rules 侧未类型化，见 §7 遗留 7） | 回滚 B1，B0 保留 |
+| B1 | 方案 B：11 席多元素 `objects` 迁 `objectList` + 1 席 `triggers` 迁 `choiceList` + 三算子拆零件 + `AMBIGUOUS` 检出上线 | `objectList` 11 席、`choiceList` 1 席；14 席 sha 全等（相对 B0 后）；`AMBIGUOUS : 0`（**仅限本项目已迁移面**：11 席 objects + 1 席 triggers；rules 侧未类型化，见 §7 遗留 7） | 回滚 B1，B0 保留 |
 | B2 | 歧义样本转正 + 冷读抽检 | `reviewer-audit` 的 `seat.triggers` 被类型判据判为 `orList`（证明，不改字形）；冷读 ≥ 7/8 作为观测项，不作阻断门 | 回滚 B2 |
 | B3 | 方案 C 步 1：11 段形态统一（全返回 `Block[]`）、`ban` 补 `h`、删 `BLOCK_SECTIONS` 与 `kind.ts:47` 三元、删 11 段尾随空行（改由装配器切节） | 14 席 sha 全等；`rg -n "BLOCK_SECTIONS" src/` 0 命中 | 单 commit 回滚，等价变换 |
-| B4 | 方案 C 步 2：建 `SECTION_OPS` 11 项，`sections.ts` 改为转发 | 14 席 sha 全等；`SECTION_OPS` 11 项，每项只含 `id` / `blocks` | 回滚 B4，B3 保留 |
-| B5 | 方案 C 步 3：建 `skeletons/agent/base.json`（11 节 / 9 节带 `when`），`kind.ts` 读骨架，删 `TYPE_SECTIONS`，段内早退上移为 `when` | 14 席 sha 全等；`rg -n "TYPE_SECTIONS" src/` 0 命中；base 骨架 11 节；`rg -l "extends" data/docgen/models/skeletons/` → 0（本期零派生）；`rg -n "if \(!M\." src/docgen/models/agents/render/` → 0 命中 | 回滚 B5，B4 保留 |
-| B6 | 门 15：骨架十条 + 两条注入负例 | `check-operator-system` 门 15 → `SKELETON_*` 全 0；注入未知节 `id` → `SKELETON_OP_UNKNOWN : 1`；给 `frontmatter` 加 `when` → `SKELETON_WHEN_ON_REQUIRED : 1`；均 exit 1 | 回滚 B6 |
+| B4 | 方案 C 步 2：建 `SECTION_OPS` 11 项（辅助函数如 `escalationStepsOf` 留在 `sections.ts`，`section-ops.ts` 只放 11 个段方法）；`sections.ts` 改为转发；`prose-scan` 的 `SECTION_SRC` 同批切到 `section-ops.ts`（`PROSE_SECTIONS` 5 → 11，口径从「CJK 字面量」改为「成句」；`TREE_SCOPE_SECTIONS` 维持现值，不与 `PROSE_SECTIONS` 合并） | 14 席 sha 全等；`SECTION_OPS` 11 项，每项只含 `id` / `blocks`；`npm run check` exit 0，且 `SECTION_PROSE` 扫描分母非空 | 回滚 B4，B3 保留 |
+| B5 | 方案 C 步 3：建 `skeletons/agent/base.json`（11 节 / 9 节带 `when`），`kind.ts` 读骨架，删 `TYPE_SECTIONS`，段内早退上移为 `when` | 14 席 sha 全等；`rg -n "TYPE_SECTIONS" src/` 0 命中；base 骨架 11 节；`rg -l "extends" data/docgen/models/skeletons/` → 0（本期零派生）；`rg -n "return \[\]" src/docgen/models/agents/render/section-ops.ts` → 0 命中（空节由骨架 `when` 决定）；`npm run check` exit 0 | 回滚 B5，B4 保留 |
+| B6 | 门 15：骨架十条 + 两条注入负例 | `check-operator-system` 门 15 → `SKELETON_*` 全 0；注入未知节 `id` → `SKELETON_OP_UNKNOWN : 1`；给 `frontmatter` 加 `when` → `SKELETON_WHEN_ON_REQUIRED : 1`；均 exit 1；`npm run check` exit 0 | 回滚 B6 |
 | B7 | 去散文：`reason` 12 处改文档指针（字段改 `spec`，值只允许 `docs/...:§x`）、加骨架键白名单负例 | `rg -n "reason: '" src/docgen/models/shared/operators.ts` → 0 命中；`rg -c "spec: '"` → 12；14 席 sha 全等；`npm run check` exit 0 | 单 commit 回滚（只动元数据） |
-| B8 | 方案 D：`modeling-conventions` 改造（删 4 / 改 5 / 增 3，见 §3.5） | `rg -n "具体拆解流程归各建模技能" skills/modeling-conventions` → 0；`rg -n "新四码" skills/modeling-conventions` → 0；`rg -n "60 条" skills/modeling-conventions/references/model-contract.md` → 0；三份新 references 存在；`npm run check` exit 0 | 单 commit 回滚（只动技能正文与散文扫描口径） |
+| B8 | 方案 D：`modeling-conventions` 改造（删 4 / 改 5 / 增 3，见 §3.5；`prose-scan` 已前移 B4，不在本批） | `rg -n "具体拆解流程归各建模技能" skills/modeling-conventions` → 0；`rg -n "新四码" skills/modeling-conventions` → 0；`rg -n "60 条" skills/modeling-conventions/references/model-contract.md` → 0；三份新 references 存在；`npm run check` exit 0 | 单 commit 回滚（只动技能正文） |
 
 **迭代与收敛**（三种回流）：
 
@@ -427,7 +427,7 @@ export type WhenClause =
 
 | # | 功能 | 验收项 | 批次 |
 |---|---|---|---|
-| 1 | 每个算子声明输入 / 输出语义类型 | V-1 | B0 |
+| 1 | B0 声明集合内算子声明输入 / 输出语义类型 | V-1 | B0 |
 | 2 | 组合处类型不匹配即红 | V-2 | B0 |
 | 3 | 缺声明即红 | V-3 | B0 |
 | 4 | 列表类型由节点身份表达 | V-4 | B1 |
@@ -442,7 +442,20 @@ export type WhenClause =
 | 13 | 注册表无无主散文 | V-13 | B7 |
 | 14 | modeling-conventions 承担解构 + 拼装 | V-14 | B8 |
 
-### 5.2 验收判据
+### 5.2 语义四码与验收判据
+
+**语义四码**（`check-semantic-types` 与建模评审共同使用；码名与含义一经发布不改）：
+
+| 码 | 触发 | 正例 | 反例 | 输出方 | 批次 |
+|---|---|---|---|---|---|
+| `TYPE_MISSING` | 声明集合内算子缺 `out` | `occasionBrief.out = 'orList'` | 删掉 `allOf.out` → 1 条 | `check-semantic-types` ① 算子表 | B0 |
+| `TYPE_MISMATCH` | 组合点父参数 `argsIn` 与子节点 `out` 不符 | `capabilityAction.argsIn.objects = 'andList'` 收 `objectList` | 往 `text` 位置塞 `judge` 算子 → 1 条 | `check-semantic-types` ② 模型组合点 | B0 |
+| `AMBIGUOUS` | 同一节点有两种合法读法（AND / OR）且父参数未声明类型 | `reviewer-audit` 的 `seat.triggers` 声明为 `choiceList` 后读法唯一 | 迁移前同一句可读「三选一」或「前两项并列 + 可选」→ 1 条 | `check-semantic-types` ② 模型组合点 | B1 |
+| `NO_OPERATOR` | §3.4 第 4 步承载匹配找不到算子 | 并列句匹配到 `objectList` | 「成本与收益视角」既无算子也无字段 → 记 1 条 | 人工评审，记入该批清单（不设自动器） | 每批建模 |
+
+`TYPE_PENDING` 是观察码，不属四码，不计入任何断门。
+
+**验收判据**
 
 | 编号 | 判据 | 机判方式 |
 |---|---|---|

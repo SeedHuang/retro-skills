@@ -54,6 +54,8 @@ test('dormant rule --check：手改 golden 投影 → stderr Mismatch + exit 1',
       const d = JSON.parse(readFileSync(join(rules, 'jsons', NAME, 'index.json'), 'utf8'))
       writeFileSync(join(rules, 'jsons', 'tmp-dormant', 'index.json'), JSON.stringify({ ...d, id: 'tmp-dormant' }, null, 2) + '\n', 'utf8')
       // 渲染文本与 `id` 无关：同模型体换 id 后仍与 NAME 的产物逐字节相等，直接拿来当 golden 基准
+      // golden/ 可能为空目录（规则删减后不存在于 cold 仓），先建目录再写
+      mkdirSync(join(rules, 'golden'), { recursive: true })
       writeFileSync(join(rules, 'golden', 'tmp-dormant.md'), readFileSync(join(c, REL), 'utf8'), 'utf8')
       appendFileSync(join(rules, 'golden', 'tmp-dormant.md'), '手改一行\n')
     },
