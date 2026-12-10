@@ -1390,6 +1390,26 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     render: (_o, c) => (c as PilotCtx).escalationAftermath?.() ?? '',
   },
   // ── 席描述（P4 收尾段）：把 16 席的 `parts` 模板迁到节点树，句框在算子、填槽取模型字段 ──
+  // 列表节点身份（B1）：类型写进身份（`out`），不写参数——这是「两种合法读法」的收敛点
+  objectList: {
+    id: 'objectList', kind: 'text', domain: 'record', form: 'objectList', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '并列列举', judgedBy: ['trigger:id'],
+    args: { path: { type: 'path', required: true } },
+    out: 'andList',
+    textReason: 'logic-carrier',
+    render: (o, c) => listTextsOf(o, c as PilotCtx).join('、'),
+  },
+  choiceList: {
+    id: 'choiceList', kind: 'text', domain: 'record', form: 'choiceList', context: 'record',
+    family: 'agent',
+    group: 'render', carries: 'logic', carriesWhat: '择一列举', judgedBy: ['trigger:id'],
+    args: { path: { type: 'path', required: true } },
+    out: 'orList',
+    textReason: 'logic-carrier',
+    // 「前段顿号 + 末位或」的唯一实现入口（切片本体在 `orJoin`）
+    render: (o, c) => orJoin(listTextsOf(o, c as PilotCtx)),
+  },
   // 具名式触发的短语表：`trigger.id` → `shared.triggerPhrases`（缺表项时退回 id）
   triggerPhrases: {
     id: 'triggerPhrases', kind: 'text', domain: 'record', form: 'triggerPhrases', context: 'record',
@@ -1399,14 +1419,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       path: { type: 'path', required: true },
     },
     textReason: 'logic-carrier',
-    render: (o, c) => {
-      const ctx = c as PilotCtx
-      const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
-      const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
-      return phrases.length > 1
-        ? phrases.slice(0, -1).join('、') + '或' + phrases.at(-1)
-        : String(phrases[0] ?? '')
-    },
+    render: (o, c) => orJoin(listTextsOf(o, c as PilotCtx)),
   },
   // 取证通读席：句式取 `triggerPhrases` 的 `full-read`，括号内为本席触发短语
   readingBrief: {
@@ -1424,26 +1437,16 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       return `${sentence}（${phrases.join('、')}）`
     },
   },
-  // 评议席：`当议会评审需要{触发短语}`
+  // 评议席：句框唯一承载整句，列举来自子节点（`choiceList` 或 `objectList`），整句字形不变
   occasionBrief: {
-    id: 'occasionBrief', kind: 'text', domain: 'record', form: 'occasionBrief', context: 'record',
+    id: 'occasionBrief', kind: 'text', domain: 'record', form: 'occasionBrief', context: 'flow',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '评议触发', judgedBy: ['trigger:id'],
-    argsIn: { path: 'orList' }, out: 'text',
-    args: {
-      path: { type: 'path', required: true },
-    },
+    args: { of: { type: 'opNode', required: true } },
+    argsIn: { of: 'orList' },
+    out: 'text',
     textReason: 'logic-carrier',
-    render: (o, c) => {
-      const ctx = c as PilotCtx
-      const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
-      const phrases = ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
-      // 语义固定为「择一列表」：前段顿号、末位「或」，不接受任何连接符参数
-      const joined = phrases.length > 1
-        ? phrases.slice(0, -1).join('、') + '或' + phrases.at(-1)
-        : String(phrases[0] ?? '')
-      return `当议会评审需要${joined}`
-    },
+    render: (_o, c) => `当议会评审需要${kidTexts(c as RenderCtx).join('')}`,
   },
   // 测试设计席：`{触发短语}` + 不用于范围（边界话由 `duty.notFor` 出，触发短语仍取数据）
   sdetBrief: {
@@ -1513,6 +1516,16 @@ const kidsOf = (ctx: RenderCtx): Kid[] => ctx.kids ?? []
 const kidTexts = (ctx: RenderCtx): string[] => kidsOf(ctx).map((k) => k.text).filter((t) => t !== '')
 /** 子文本按连接词相连；空子文本不参与（避免「且 且」这类幽灵连接） */
 const joinKids = (ctx: RenderCtx, sep: string): string => kidTexts(ctx).join(sep)
+
+/** 列表节点取词（唯一实现）：`path` 指向的触发表 → 文本；`text` 缺省时退回词表标签 */
+const listTextsOf = (o: OpArg, ctx: PilotCtx): string[] => {
+  const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
+  return ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
+}
+
+/** 「前段顿号 + 末位或」唯一实现：`triggerPhrases` 与 `choiceList` 共用，切片只此一处 */
+const orJoin = (phrases: string[]): string =>
+  phrases.length > 1 ? `${phrases.slice(0, -1).join('、')}或${phrases.at(-1)}` : String(phrases[0] ?? '')
 
 const composeOp = (
   id: string,
