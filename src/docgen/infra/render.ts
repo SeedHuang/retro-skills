@@ -2,7 +2,7 @@
 // 不补尾换行（D5）；段返回非数组直接 InvalidArgs，未知类型直接失败（不兜底）。
 import { loadModel, loadShared, readJson, expandModel } from './load.ts'
 import { detect } from './types.ts'
-import { renderBlocks, type Block } from '@seedhuang/retro-skills-utils/markdown'
+import { renderBlocks, blank, type Block } from '@seedhuang/retro-skills-utils/markdown'
 import { walk, visit } from '../models/shared/walk.ts'
 import { opText } from '../models/shared/op-text.ts'
 import {
@@ -55,10 +55,12 @@ function assemble<MV extends object, SV extends object, HV>(
     if (!section) throw fail('MissingComponentData', `${kind.name}: layout 指向未注册段 ${name}`, 2)
     const out = section(M, shared, h)
     if (!Array.isArray(out)) throw fail('InvalidArgs', `${kind.name}: 段 ${name} 必须返回 Block[]`, 2)
-    // 未迁段的行数组在 kind 侧已包成 `raw` 块（见 `agents/kind.ts` 的段适配），此处只按块收
+    if (out.length === 0) continue                       // 空段静默跳过（可选节 when 不满足同此路）
+    if (blocks.length > 0) blocks.push(blank())          // 节间恰好一个空行：归装配器
     blocks.push(...(out as Block[]))
   }
-  const text = renderBlocks(blocks)
+  const body = renderBlocks(blocks)
+  const text = body.endsWith('\n') ? body : `${body}\n`  // 文末恰好一个换行：归装配器
   return { type, text, lines: text.split('\n').length }
 }
 

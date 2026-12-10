@@ -68,14 +68,19 @@ test('render/sections：escalation 按写落点分型（无写落点 + null → 
     escalation: null,
     seat: { id: 'reviewer-audit', artifacts: ['round-check.md'] },
   }), shared, NO_HELPERS)
-  assert.equal(out[0], '## 越界处置')
+  const first = out[0]
+  assert.ok(first && 'kind' in first && first.kind === 'raw', '第一块应是 raw')
+  assert.equal(first.lines[0], '## 越界处置')
 })
 
 test('render/sections：本席清单表头逐字含模型声明的三态取值', () => {
   for (const seat of listSeats()) {
     const M = modelWithShared(seat)
     const h = makeHelpers(M, shared)
-    const lines = sections.checklist(M, shared, h)
+    const blocks = sections.checklist(M, shared, h)
+    const lines = blocks.flatMap((b) => (b.kind === 'raw' ? b.lines
+      : b.kind === 'h1' || b.kind === 'h2' || b.kind === 'h3' || b.kind === 'para' || b.kind === 'notes' ? [b.text]
+        : []))
     const head = lines.find((l) => l.trim().startsWith('|'))
     const enumText = M.verdicts.enum.map((x: { id: string; label: string }) => `${x.id}（${x.label}）`).join('、')
     assert.ok(head!.includes(`判定取值：${enumText}`), `${seat}: 表头缺判定取值`)

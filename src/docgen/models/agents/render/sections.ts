@@ -497,7 +497,7 @@ export const sections = {
     const tree = M.sections?.frontmatter
     if (tree) {
       const text = sectionOf(M as never, shared as never, tree as never)
-      return [raw(text.split('\n')), blank(), h1(`角色卡：${M.seat.id}`), blank()]
+      return [raw(text.split('\n')), blank(), h1(`角色卡：${M.seat.id}`)]
     }
     return [
       raw(['---']),
@@ -507,7 +507,6 @@ export const sections = {
       raw(['---']),
       blank(),
       h1(`角色卡：${M.seat.id}`),
-      blank(),
     ]
   },
 
@@ -518,7 +517,7 @@ export const sections = {
       dutyView: () => dutyViewOf(M, shared, h),
     })
     // `duty` 属 BLOCK_SECTIONS：树分支返回 Block[]（与 never 同形）
-    return [raw(text.split('\n')), blank()]
+    return [raw(text.split('\n'))]
   },
 
   must(M: ModelView, shared: SharedView, h: Helpers) {
@@ -528,7 +527,7 @@ export const sections = {
     const text = sectionOf(M as never, shared as never, tree as never, {
       mustView: () => mustViewOf(M, h),
     })
-    return [raw(text.split('\n')), blank()]
+    return [raw(text.split('\n'))]
   },
 
   never(M: ModelView, shared: SharedView, h: Helpers) {
@@ -537,9 +536,9 @@ export const sections = {
     if (tree) {
       const text = sectionOf(M as never, shared as never, tree as never, { neverItems: () => neverItemsOf(M, h) })
       // `never` 属 BLOCK_SECTIONS：必须返回 Block[]
-      return [raw(text.split('\n')), blank()]
+      return [raw(text.split('\n'))]
     }
-    return [h2('禁止'), bullets(neverItemsOf(M, h)), blank()]
+    return [h2('禁止'), bullets(neverItemsOf(M, h))]
   },
 
   conflict(M: ModelView, shared: SharedView, h: Helpers) {
@@ -548,9 +547,8 @@ export const sections = {
     const text = sectionOf(M as never, shared as never, tree as never, {
       conflictView: () => conflictViewOf(M, h),
     })
-    // 不在 BLOCK_SECTIONS：返回行数组，由适配层包 raw
-    return [...text.split('\n'), '']
-  },
+    // 节内字形归本段；节间空行与文末换行归装配器（`infra/render.ts` 的 assemble）
+    return [raw(text.split('\n'))]  },
 
   checklist(M: ModelView, shared: SharedView, h: Helpers) {
     // P4 第二段：结构（标题 + 表格头）在数据里，行内容仍由本段派生
@@ -559,10 +557,9 @@ export const sections = {
       const text = sectionOf(M as never, shared as never, tree as never, {
         checklistTable: () => tableLines(checklistTableOf(M, h)).join('\n'),
       })
-      // 段契约与旧段一致：返回行数组（raw 垫片），不混用 Block[]
-      return [...text.split('\n'), '']
+      return [raw(text.split('\n'))]
     }
-    return ['## 本席清单', ...tableLines(checklistTableOf(M, h)), '']
+    return [raw(['## 本席清单', ...tableLines(checklistTableOf(M, h))])]
   },
 
   outputFormat(M: ModelView, shared: SharedView, h: Helpers) {
@@ -571,21 +568,20 @@ export const sections = {
     const tree = M.sections?.outputFormat
     if (tree) {
       const text = sectionOf(M as never, shared as never, tree as never, { outputFormatBody: () => outputFormatBodyOf(M, h) })
-      return [...text.split('\n'), '']
+      return [raw(text.split('\n'))]
     }
-    return [`## ${o.title}`, '必填字段：', '', ...outputFormatFieldLines(o), '', '校验：', '', ...outputFormatCheckLines(M, h), '']
+    return [raw([`## ${o.title}`, '必填字段：', '', ...outputFormatFieldLines(o), '', '校验：', '', ...outputFormatCheckLines(M, h)])]
   },
   outputs(M: ModelView, shared: SharedView, h: Helpers) {
     if (!M.outputs.items.length) return []
     const tree = M.sections?.outputs
     if (tree) {
       const text = sectionOf(M as never, shared as never, tree as never, { outputsItems: () => outputsItemsOf(M, h) })
-      return [...text.split('\n'), '']
+      return [raw(text.split('\n'))]
     }
     const out = ['## 产出']
     for (const line of outputsItemsOf(M, h)) out.push(`- ${line}`)
-    out.push('')
-    return out
+    return [raw(out)]
   },
 
   permissions(M: ModelView, shared: SharedView, h: Helpers) {
@@ -595,10 +591,10 @@ export const sections = {
     const text = sectionOf(M as never, shared as never, tree as never, {
       permissionView: () => permissionViewOf(M as never, h.F),
     })
-    return [...text.split('\n'), '']
+    return [raw(text.split('\n'))]
   },
 
-  ban(M: ModelView, shared: SharedView) {
+  ban(M: ModelView, shared: SharedView, h: Helpers) {
     // T5：分型由写落点四条件派生（`boundary.kind` 已删）
     if (!writesOf(M)) return []
     const tree = M.sections?.ban
@@ -606,7 +602,9 @@ export const sections = {
     const text = sectionOf(M as never, shared as never, tree as never, {
       banView: () => banViewOf(M as never),
     })
-    return [...text.split('\n'), '']
+    // `h` 本段暂未用；签名与另 10 段对齐（原来只有两参，形态不统一）
+    void h
+    return [raw(text.split('\n'))]
   },
 
   escalation(M: ModelView, shared: SharedView, h: Helpers) {
@@ -623,14 +621,14 @@ export const sections = {
           modes: ['可复原', '不可复原'],
         }),
       })
-      return [...text.split('\n'), '']
+      return [raw(text.split('\n'))]
     }
     const out = ['## 越界处置']
     for (const [i, line] of escalationStepsOf(M, h).entries()) out.push(`${i + 1}. ${line}`)
     out.push(opText('statementTextEscalation', {
       text: renderAftermath(M.seat.id, M),
       modes: ['可复原', '不可复原'],
-    }), '')
-    return out
+    }))
+    return [raw(out)]
   },
 }

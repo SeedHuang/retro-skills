@@ -3,11 +3,11 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ReviewerModel, AuditorModel, RespondentModel } from './types/derived.ts'
 import { makeHelpers, sections as rawSections } from './render/sections.ts'
-import { TYPE_SECTIONS, BLOCK_SECTIONS } from './render/index.ts'
+import { TYPE_SECTIONS } from './render/index.ts'
 import { expandOwn } from './verify/expand.ts'
 import { checks } from './verify/checks.ts'
 import { loadShared, readJson } from '../../infra/load.ts'
-import { raw, type Block } from '@seedhuang/retro-skills-utils/markdown'
+import type { Block } from '@seedhuang/retro-skills-utils/markdown'
 import type { ValueRecord } from '../shared/operators.ts'
 
 const dir = dirname(fileURLToPath(import.meta.url))
@@ -27,9 +27,9 @@ type SharedView = Parameters<typeof rawSections.frontmatter>[1]
 type Helpers = ReturnType<typeof makeHelpers>
 /** 类型类 `matches` 的入参（可选，故去掉 `undefined`） */
 type MatchesView = Parameters<typeof ReviewerModel.matches>[0]
-/** 段函数的返回面：已迁段给 Block[]，未迁段给行数组 */
-type SectionReturn = Block[] | string[]
-/** 段函数的调用面：入参三段固定，返回交给 `raw` 收（未迁段仍产行数组） */
+/** 段函数的返回面：11 段统一为 `Block[]`（B3 后不再有行数组垫片） */
+type SectionReturn = Block[]
+/** 段函数的调用面：入参三段固定，返回 `Block[]` 交给装配器 */
 type SectionCall = (M: ModelView, shared: SharedView, h: Helpers) => SectionReturn
 /** 带码错误：`code` 决定归属，`exitCode` 由本文件给定 */
 interface KindError extends Error { code: string; exitCode: number }
@@ -38,14 +38,9 @@ interface SnapshotInput { kind: Parameters<typeof loadShared>[0]; modelPath: str
 
 // 索引视图：键在数据侧是类型名字面量，运行期按模型声明的类型名（字符串）取用
 const TYPE_TABLE: Record<string, string[]> = TYPE_SECTIONS
-/** 段函数表的索引视图：键在数据侧是段名字面量，运行期按段名取用 */
-const SECTION_TABLE: Record<string, SectionCall> = rawSections
 
-// 段适配：已迁 Block[] 的段原样返回；未迁的段仍产行数组，这里包成 raw 块
-const sections: Record<string, SectionCall> = {}
-for (const [name, fn] of Object.entries(SECTION_TABLE)) {
-  sections[name] = BLOCK_SECTIONS.has(name) ? fn : (M: ModelView, share: SharedView, h: Helpers) => [raw(fn(M, share, h))]
-}
+// 段表 = `SECTION_OPS` 之前的形态：11 段已是同一返回面（Block[]），不再有 BLOCK_SECTIONS 垫片
+const sections: Record<string, SectionCall> = rawSections
 
 function layout(type: string) {
   if (!TYPE_TABLE[type]) {
