@@ -150,6 +150,15 @@ L4: affected = 全部（本层不缩小集合）
 
 **阶段划分**：`#1`、`#2` 与 `#7` 的字段写入属**阶段 A（只埋点，不改行为）**；`#3`、`#4` 的复用分支与 `#7` 的 `latest.json` 读取属**阶段 B（按 §7.1 的 10% 门槛决定是否启用）**。
 
+**其余项的归属**（避免被读成欠交付）：
+
+| 项 | 归属 |
+|---|---|
+| `#5` `data/test-groups.json`、守卫兜底 | 阶段 B（与 `#4` 同批） |
+| `#6` fact-check 批量会话（G-4） | **独立收益项**，属 §3.4，不受 10% 门槛约束，也不计入阶段 A 欠交付 |
+| `#8` 的 A 类字段校验、复用命中栏 | 随阶段 A 交付（只读账本，不改行为） |
+| §6.4 的 7 条变异测试 | 条目 #1/#2/#3 已由 `fingerprint.test.mjs` 覆盖、#7 由 `check-fingerprint-inputs.test.mjs` 覆盖；#4/#5 依赖阶段 B，#6 依赖 `test-groups`，三项随阶段 B |
+
 **不做**：新建 `*Async` 系列（避免同步/异步双份判据）；改并发默认值；按失败率排序；指纹短路整个 `check-all`。
 
 ## 5 验收（每行可执行、含负例）
@@ -164,7 +173,7 @@ L4: affected = 全部（本层不缩小集合）
 | G-3 正例 | 制造一个必红测试 → 跑两次 `check:impact` | 第二次不 spawn 测试进程，输出上次失败门名 |
 | G-2 | 改 1 个 `docs/guide/skills/README.md` 跑 `check:impact` | 段 2 只跑 6 个守卫；`gate=test-seg` 行 `durMs ≤ 3000`（实测 1,639 ms，A-10） |
 | G-6 | 连续两天运行 | 生成两个 `runs-YYYY-MM-DD.jsonl`；单个文件 < 20 MB | 
-| G-7 | 观察账本行 | 绿复用 skip 行含 `fps`/`reusedFrom`/`reusedTests` 且无 `failedGate`；红复用 skip 行含 `fps`/`reusedFrom`/`failedGate` |
+| G-7 | 观察账本行 | 绿复用 skip 行含 `fps`/`reusedFrom`/`reusedTests` 且无 `failedGate`；红复用 skip 行含 `fps`/`reusedFrom`/`failedGate`。**L3 的测试段是流式透传、数不出用例数，`reusedTests` 允许为 null；G-5 的用例数校验只适用于 `npm run check`** |
 | G-6 负例 | 设 `CHECK_RUN_LOG_MAX_BYTES=1024` 跑两次 | 生成 `runs-YYYY-MM-DD-01.jsonl`，且 `findRun` 仍取 `at` 最新一行 |
 | G-7 负例 | 手工向当日分片注入一条缺 `fps` 的 skip 行 | `check:runs` 报告非 0，指出缺字段 |
 | G-4 | `node -e "import('./scripts/rule-eval/eval/rule-report-support.mjs').then(m=>{const r=m.fullFixture();const t=Date.now();const x=m.runReport(r,'--model',m.REAL_MODEL);console.log('dur='+(Date.now()-t)+'ms status='+x.status)})"`（改前 3300–3400 ms 为基线） | 生成墙钟 ≤ 1200 ms；`FACT_STATS=1` 输出显示批量条数 = PowerShell 形态条数、其余为单跑；报告除 `generatedAt` 外与改前一致 |
@@ -200,6 +209,7 @@ L4: affected = 全部（本层不缩小集合）
 - 新建 `scripts/common/checks/check-fingerprint-inputs.mjs`：静态扫 `scripts/**/*.mjs` 与 `src/**/*.ts`，提取 `spawnSync('<name>'` 的命令名与 `process.env.<NAME>`，与登记表比对。
 - **第一版只打印、不判红**（观察期）：存量已有至少 15 个未登记的环境变量与 `rg`、`tar` 两个命令（成本席取证：`spawnSync('rg'` 在 `seat-retire.test.ts:32`、`spawnSync('tar'` 在 `card-fixtures.ts:70`、`CHECK_BYPASS` 在 `check-all.mjs:68`、`CHECK_RUN_LOG_FILE` 在 `check-run-log.mjs:23`）。一上来判红会让 `npm run check` 首次即红，交付不可用。
 - 转正条件：存量清单清零后加 `--strict`，另开任务；转正前该门只输出 `[fingerprint-inputs] 未登记 N 项（观察期，不判红）`，**观察期内不设任何红判据**（含 6.4 的变异用例 #7 与 PRD 的外部输入负例，都按「输出含未登记项」判，不按退出码判）。
+- **例外**：登记表文件缺失、JSON 不可解析、`commands`/`envs` 不是数组时，门仍判红（exit 2）。这不是「未登记项」判红，而是守卫自身失能，必须 fail-closed。
 - 接入 `check-all` 的 `runCheck` 列表，与其余门同构。
 
 **效果**：以后新增一个 check 项，若它调了新的 CLI（例如 `curl`、`gh`），这个门会把它打出来；转正后不登记就过不去。
