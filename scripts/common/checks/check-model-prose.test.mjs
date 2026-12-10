@@ -52,3 +52,23 @@ test('skill 模型 root 也被扫描', () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('TC-056 禁键集含 reason', async () => {
+  const { FORBIDDEN_KEYS } = await import('./check-model-prose.mjs')
+  assert.equal(FORBIDDEN_KEYS.has('reason'), true)
+})
+
+test('TC-056 reason 散文红、机器枚举码不误判', () => {
+  const root = mkdtempSync(join(tmpdir(), 'model-prose-reason-'))
+  try {
+    const dir = join(root, 'data/docgen/models/agents/jsons/x')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'index.json'), JSON.stringify({
+      a: { reason: '这条是散文' },
+      b: { objective: { reason: 'SCHEMA_UNFROZEN' } },
+    }))
+    assert.deepEqual(scanModelProse({ repoRoot: root }).map((f) => f.key), ['a.reason'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

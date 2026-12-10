@@ -9,8 +9,8 @@ import { join, relative } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO as REPO_IMPORT } from '../lib/repo-root.mjs'
 export const REPO = REPO_IMPORT
-// 说明键：出现即违规（原始问题就是 `definitions[].meaning`）
-export const FORBIDDEN_KEYS = new Set(['meaning', 'explain', 'rationale', 'why', 'remark', 'remarks'])
+// 说明键：出现即违规（原始问题就是 `definitions[].meaning`；B7 起 `reason` 也归此——散文只走 `spec` 指针）
+export const FORBIDDEN_KEYS = new Set(['meaning', 'explain', 'rationale', 'why', 'remark', 'remarks', 'reason'])
 // 允许的说明字段：仍不许夹带判据算子
 export const PROSE_KEYS = new Set(['description', 'summary', 'note', 'notes', 'comment'])
 // 判据算子/状态词：出现在说明字段里 = 该语义应落字段
@@ -24,7 +24,11 @@ function walk(node, path, file, out) {
   for (const [k, v] of Object.entries(node)) {
     const keyPath = path ? `${path}.${k}` : k
     if (FORBIDDEN_KEYS.has(k)) {
-      out.push({ code: 'ForbiddenProseKey', file, key: keyPath, value: String(v).slice(0, 60) })
+      // `reason` 兼作机器枚举位（`residual.objective.reason = 'SCHEMA_UNFROZEN'`）：全大写码不算散文，其余照红；
+      // `positive/negative.input` 子树是夹具取值（字段名本身可叫 `reason`），不作模型散文判
+      const machineCode = k === 'reason' && /^[A-Z][A-Z_]*$/.test(String(v))
+      const inFixture = keyPath.includes('.input.')
+      if (!machineCode && !inFixture) out.push({ code: 'ForbiddenProseKey', file, key: keyPath, value: String(v).slice(0, 60) })
     }
     if (PROSE_KEYS.has(k) && typeof v === 'string' && OPERATOR_RE.test(v)) {
       out.push({ code: 'ProseCarriesOperator', file, key: keyPath, hit: v.match(OPERATOR_RE)[0], value: v.slice(0, 80) })

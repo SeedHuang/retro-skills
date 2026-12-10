@@ -122,8 +122,8 @@ type OpGroup = 'value' | 'judge' | 'compose' | 'process' | 'render'
 type PrimitiveType = 'compare' | 'range' | 'set' | 'exist' | 'count' | 'enum' | 'order' | 'scope'
 /** `kind:'text'` 的理由枚举（无 judge 时必须给，见 spec §8.3 判据 4；四值口径见本 spec §4.1） */
 type TextReason = 'no-input' | 'no-truth-source' | 'noun-only' | 'logic-carrier'
-/** 已声明的重复：指向保留的那一份 + 理由 + 冻结集 id（spec §8.3 判据 2） */
-interface OpEquivalence { id: string; reason: string; cases: string }
+/** 已声明的重复：指向保留的那一份 + 文档指针 + 冻结集 id（spec §8.3 判据 2） */
+interface OpEquivalence { id: string; spec: string; cases: string }
 
 /** 体系维度（spec §4.1）：每条登记项必带，扫描器由 `OPERATORS` 推导，不由人工写产物 */
 interface OpSystemMeta {
@@ -141,8 +141,8 @@ interface OpSystemMeta {
   judgedBy?: string[]
   /** 陈述路径：该判定被说成话时所用的算子 id（门 5 用） */
   sayBy?: string
-  /** 参数 > 3 时的拆分声明：子算子必须存在且自身参数 ≤ 3 */
-  jobSplit?: { reason: string; subOps: string[] }
+  /** 参数 > 3 时的拆分声明：子算子必须存在且自身参数 ≤ 3；`spec` 是指向文档节的指针 */
+  jobSplit?: { spec: string; subOps: string[] }
   /** 入参基类声明（仅 L1 48 条必填；text / compose 不声明） */
   accepts?: Accepts
   /** 语义类型：参数位 → 期望类型（组合位才给；缺省 = 不判） */
@@ -244,7 +244,7 @@ const RULE_TABLE: Record<string, OpSpec> = {
     group: 'judge', primitive: 'set',
     args: { values: { type: 'string[]', required: true } },
     // 否定语义应由组合层的 `not` 表达，agent 侧暂无 `not`（spec §8.4 行 2）
-    equivalentTo: { id: 'containsAny', reason: 'agent/rule 组合层尚未覆盖旧渲染文案', cases: 'notContains' },
+    equivalentTo: { id: 'containsAny', spec: 'docs/prd/20261209094559-operator-lego-foundation/index.md:§5.2', cases: 'notContains' },
   }, (a) => `不含任一：${a.values!.join(' / ')}`, (v, a) => !a.values!.some((x) => String(v ?? '').includes(x))),
   startsWithAny: ruleOp('startsWithAny', {
     kind: 'judge', domain: 'array', form: 'startsWithAny', context: 'value',
@@ -283,7 +283,7 @@ const RULE_TABLE: Record<string, OpSpec> = {
     kind: 'judge', domain: 'command', form: 'notForbiddenCommand', context: 'value',
     group: 'judge', primitive: 'scope',
     jobSplit: {
-      reason: '解析允许/禁止清单、判冲突、给默认值三段（六参数，PRD P-5 E2）',
+      spec: 'docs/prd/20261209094559-operator-lego-foundation/index.md:§3.2',
       subOps: ['startsWithAny', 'includesAll', 'nonEmpty'],
     },
     args: {
@@ -417,7 +417,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     kind: 'judge', domain: 'record', form: 'fieldEmpty', context: 'record', args: withField(),
     group: 'judge', primitive: 'exist', entry: 'of',
     // 否定语义靠组合层 `not`（agent 侧暂无），保留一份实现 + 冻结集证据（spec §8.4 行 3）
-    equivalentTo: { id: 'fieldNonEmpty', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldEmpty' },
+    equivalentTo: { id: 'fieldNonEmpty', spec: 'docs/superpowers/specs/2026-12-10-operator-lego-foundation-design.md:§3.1', cases: 'fieldEmpty' },
     // 否定文案由组合层 `not` 调用（spec §4.5）；agent 侧暂无 not 组合的旧渲染入口
     judge: (v) => EMPTY(v),
     renderNeg: (o, c) => `${fieldOf(c, o.of)}非空`,
@@ -462,14 +462,14 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   setSubset: agentOp('setSubset', {
     kind: 'judge', domain: 'array', form: 'setSubset', context: 'record',
     group: 'judge', primitive: 'set', entry: 'of',
-    jobSplit: { reason: '取值集合 + 允许集合 + 参照记录，四参数拆为取集与判子集两步', subOps: ['coversAll', 'fieldValue'] },
+    jobSplit: { spec: 'docs/prd/20261209094559-operator-lego-foundation/index.md:§3.2', subOps: ['coversAll', 'fieldValue'] },
     args: withField({
       values: { type: 'string[]', required: true },
       // 允许集合来自另一条记录：`within` 是 `record.<id>` 引用，字段名仍由 `withinField` 给
       within: { type: 'ref', namespace: 'record' },
       withinField: { type: 'string' },
     }),
-    equivalentTo: { id: 'coversAll', reason: '方向可互换，保留一份', cases: 'setSubset' },
+    equivalentTo: { id: 'coversAll', spec: 'docs/prd/20261209094559-operator-lego-foundation/index.md:§5.2', cases: 'setSubset' },
     judge: (v, a) => (v as string[]).every((x) => ((a.values as string[]) ?? []).includes(x)),
   }, (o, c) => `${fieldOf(c, o.of)}全部在本轮清单`),
   lineExists: agentOp('lineExists', {
@@ -481,13 +481,13 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
   lineAbsent: agentOp('lineAbsent', {
     kind: 'judge', domain: 'record', form: 'lineAbsent', context: 'record', args: withField(),
     group: 'judge', primitive: 'exist', entry: 'of',
-    equivalentTo: { id: 'lineExists', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'lineAbsent' },
+    equivalentTo: { id: 'lineExists', spec: 'docs/superpowers/specs/2026-12-10-operator-lego-foundation-design.md:§3.1', cases: 'lineAbsent' },
     judge: (v) => !(typeof v === 'string' && v.trim() !== ''),
   }, (o, c) => cn(recOf(c, o.of), '无声明行')),
   quoteInLine: agentOp('quoteInLine', {
     kind: 'judge', domain: 'record', form: 'quoteInLine', context: 'record',
     group: 'judge', primitive: 'exist', entry: 'of',
-    jobSplit: { reason: '摘句存在性 + 路径行号 + 摘句文本，四参数拆为存在性判定与取值', subOps: ['lineExists', 'fieldNonEmpty'] },
+    jobSplit: { spec: 'docs/prd/20261209094559-operator-lego-foundation/index.md:§3.2', subOps: ['lineExists', 'fieldNonEmpty'] },
     args: withField({ path: { type: 'string' }, line: { type: 'string' }, quote: { type: 'string' } }),
     judge: (v) => {
       const o = (v ?? {}) as ValueRecord
@@ -538,7 +538,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     kind: 'judge', domain: 'record', form: 'fieldNeq', context: 'record',
     group: 'judge', primitive: 'compare', entry: 'of',
     args: { ...OF_REF, left: { type: 'string', required: true }, right: { type: 'string', required: true } },
-    equivalentTo: { id: 'fieldsEq', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldNeq' },
+    equivalentTo: { id: 'fieldsEq', spec: 'docs/superpowers/specs/2026-12-10-operator-lego-foundation-design.md:§3.1', cases: 'fieldNeq' },
     judge: (_v, a, input) => {
       const rec = (input?.[recId(a.of)] ?? {}) as ValueRecord
       return rec[String(a.left)] !== rec[String(a.right)]
@@ -553,7 +553,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     kind: 'judge', domain: 'record', form: 'fieldNotIn', context: 'record',
     group: 'judge', primitive: 'enum', entry: 'of',
     args: withField({ values: { type: 'string[]', required: true } }),
-    equivalentTo: { id: 'fieldEnumIn', reason: '否定语义靠 not 组合层，agent 暂无', cases: 'fieldNotIn' },
+    equivalentTo: { id: 'fieldEnumIn', spec: 'docs/superpowers/specs/2026-12-10-operator-lego-foundation-design.md:§3.1', cases: 'fieldNotIn' },
     judge: (v, a) => !((a.values ?? []) as string[]).includes(String(v)),
   }, (o, c) => `${fieldOf(c, o.of)}取值越界`),
   textMatches: agentOp('textMatches', {
@@ -565,7 +565,7 @@ const AGENT_TABLE: Record<string, AgentOpSpec> = {
     kind: 'judge', domain: 'record', form: 'refExists', context: 'record', args: withField(),
     group: 'judge', primitive: 'exist', entry: 'of',
     // 与 `lineExists` 判定实现逐字相同（spec §8.3 判据 6 命中）：保留渲染文案差异，声明等价
-    equivalentTo: { id: 'lineExists', reason: '判定实现与 lineExists 相同，仅渲染文案不同', cases: 'refExists' },
+    equivalentTo: { id: 'lineExists', spec: 'docs/superpowers/specs/2026-12-10-operator-lego-foundation-design.md:§2', cases: 'refExists' },
     judge: (v) => typeof v === 'string' && v.trim() !== '',
   }, (o, c) => `${fieldOf(c, o.of)}存在`),
 }
@@ -736,7 +736,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'dispatchReview', kind: 'text', domain: 'record', form: 'dispatchReview', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '调度评审对象与视角', judgedBy: ['trigger:objects', 'seat:dimension'],
-    jobSplit: { reason: '调度方 + 对象 + 视角，三参数拆为调度与取值两步', subOps: ['dispatch', 'fieldValue'] },
+    jobSplit: { spec: 'docs/prd/20261209094559-operator-lego-foundation/index.md:§3.2', subOps: ['dispatch', 'fieldValue'] },
     args: {
       by: { type: 'ref', namespace: 'shared', required: true },
       objects: { type: 'path', required: true }, // trigger.objects
@@ -758,7 +758,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     // 比较类形状 = 取值入口（豁免）+ 阈值：把「工作类型」当作被比较的枚举值
     args: { value: { type: 'enum', of: ['code-edit', 'write-spec', 'readonly'], required: true } },
     // 与 `eq` 判定实现逐字相同（正交门判据 6）：保留「工作类型」的句面，按设计登记等价
-    equivalentTo: { id: 'eq', reason: '判定实现与 eq 相同，仅渲染文案不同', cases: 'workKind' },
+    equivalentTo: { id: 'eq', spec: 'docs/superpowers/specs/2026-12-10-operator-lego-foundation-design.md:§2', cases: 'workKind' },
     judge: (v, a) => v === a.value,
     render: () => '工作类型',
   },
