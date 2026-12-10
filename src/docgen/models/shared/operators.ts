@@ -8,8 +8,10 @@
 // · rule 侧：`fn` 仍是唯一判定实现，`judge` 与 `render` 分别与 `fn` / `label` 同引用（不复制函数体）。
 // · agent 侧：条目是「带字段的渲染函数」——仍可直接 `AGENT_OPS[id](o, ctx)`（渲染入口零改动），
 //   同时可读 `id` / `kind` / `args` / `judge` / `render` 等字段（门与冻结集用）。
+// B0：语义类型面（`argsIn` / `out`）挂在本表条目上，由 `sem.ts` 单向读取（运行期不成环）。
 import { createHash } from 'node:crypto'
 import type { ArgSchema } from './args.ts'
+import type { SemType } from './sem.ts'
 import { verifyCases, type CaseTable } from './operator-cases.ts'
 
 type OpKind = 'judge' | 'text'
@@ -143,6 +145,10 @@ interface OpSystemMeta {
   jobSplit?: { reason: string; subOps: string[] }
   /** 入参基类声明（仅 L1 48 条必填；text / compose 不声明） */
   accepts?: Accepts
+  /** 语义类型：参数位 → 期望类型（组合位才给；缺省 = 不判） */
+  argsIn?: Record<string, SemType>
+  /** 语义类型：本算子产出的类型（B0 白名单内必填） */
+  out?: SemType
 }
 
 
@@ -730,6 +736,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
       objects: { type: 'path', required: true }, // trigger.objects
       dimension: { type: 'path', required: true }, // seat.dimension
     },
+    argsIn: { objects: 'andList', dimension: 'text', by: 'text' },
     textReason: 'logic-carrier',
     render: (o, c) => {
       const ctx = c as PilotCtx
@@ -1075,6 +1082,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     family: 'agent',
     group: 'judge', primitive: 'scope',
     args: {},
+    out: 'judge',
     // 判「陈述句是否以动作标记开头」
     judge: (v) => String(v).startsWith('动作：'),
     render: (_o, ctx) => {
@@ -1309,6 +1317,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'fieldValue', kind: 'text', domain: 'record', form: 'fieldValue', context: 'record',
     family: 'agent',
     group: 'value', carries: 'noun', carriesWhat: '字段值', nounSource: 'args.path',
+    argsIn: { path: 'text', field: 'text' },
     args: { path: { type: 'path', required: true } },
     textReason: 'noun-only',
     render: (o, c) => String((c as PilotCtx).resolve(String(o.path)) ?? ''),
@@ -1404,6 +1413,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'readingBrief', kind: 'text', domain: 'record', form: 'readingBrief', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '取证通读触发', judgedBy: ['trigger:id'],
+    argsIn: { path: 'andList' }, out: 'text',
     args: { path: { type: 'path', required: true } },
     textReason: 'logic-carrier',
     render: (o, c) => {
@@ -1419,6 +1429,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'occasionBrief', kind: 'text', domain: 'record', form: 'occasionBrief', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '评议触发', judgedBy: ['trigger:id'],
+    argsIn: { path: 'orList' }, out: 'text',
     args: {
       path: { type: 'path', required: true },
     },
@@ -1439,6 +1450,7 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'sdetBrief', kind: 'text', domain: 'record', form: 'sdetBrief', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '测试设计触发与不用于范围', judgedBy: ['trigger:id', 'duty:notFor'],
+    argsIn: { path: 'andList' }, out: 'text',
     args: { path: { type: 'path', required: true } },
     textReason: 'logic-carrier',
     render: (o, c) => {
@@ -1508,7 +1520,7 @@ const composeOp = (
   args: ArgSchema,
   render: (a: OpArg, ctx: RenderCtx) => string,
   judge: (v: JudgeInput) => boolean,
-): OpSpec => ({ id, kind: 'judge', domain: 'array', context: 'flow', form: id, args, family: 'both', group: 'compose', primitive: undefined, compose, label: () => '', fn: judge, judge, render })
+): OpSpec => ({ id, kind: 'judge', domain: 'array', context: 'flow', form: id, args, family: 'both', group: 'compose', primitive: undefined, compose, label: () => '', fn: judge, judge, render, argsIn: { of: 'judge' }, out: 'judge' })
 
 // 四个聚合实现各自独立：判据 6 用 `judge.toString()` 做指纹，共用一个闭包会被判成重复实现。
 // 形参按 `JudgeInput` 收（组合层的实参恒为 `walk` 的 `kids.map(verdict)`）；非数组即不成立。
