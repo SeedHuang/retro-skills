@@ -19,6 +19,8 @@
 | Q-4 | 迁移范围 | **已裁（A）**：只迁 `sdetBrief` / `readingBrief` / `occasionBrief` 三个句式算子 | 三算子各 1 席使用（1.3 表） |
 | Q-5 | 新旧算子兼容策略 | **已裁（A）**：新旧并存一个版本，产物 sha 逐席相等后才删旧 | 需 14 席 sha 清单作出口 |
 | Q-6 | 校验失败时的行为 | **已裁（A）**：构建期判红（非 0 退出），不做运行期降级 | 与六器「默认阻断」一致 |
+| Q-7 | 骨架组织 | 同一大类一个基类骨架，同大类下可按类型建派生；派生只写差异 | 已落 §3.3 |
+| Q-8 | 禁止散文 | 算子与 schema 里不出现散文；散文只允许在产物、模型数据值、设计文档、注释，以及有 id 承载的显示名与字形 | 已落 §2 目标 11、§3.3 键白名单、B7 |
 
 一句话结论：要做。组合能力已经存在，缺的是语义类型与句式零件化；按 Q-1…Q-6 的 A 方案推进。
 
@@ -107,9 +109,10 @@
 5. **不新增连接符参数**：延续 D 批 D-5，算子 args 里不出现 `join` / `joiner` / `lastJoiner` / `sep` / `separator` / `glue`。
 6. **判据对全部载体通用**：类型声明与四码挂在 `OPERATORS` 上，agent、rule 与将来的 skill 共用同一套校验，不各写一份。
 7. **语义正确性分三级且有独立判据**：算子级（单测锁输入输出）、组合级（类型匹配）、原意级（黄金样本 + 冷读抽检），三级不互相替代。
-8. **段序从代码搬到骨架**：11 节的顺序、必填、出句算子写进 `data/docgen/models/skeletons/agent.json`；`sections.ts` 与 `TYPE_SECTIONS` 不再各自持有段序。
+8. **段序从代码搬到骨架**：11 节的顺序、必填、出句算子写进 `data/docgen/models/skeletons/agent/base.json`；`sections.ts` 与 `TYPE_SECTIONS` 不再各自持有段序。
 9. **section 有身份且形态统一**：11 个段统一返回 `Block[]`，注册为 `SECTION_OPS` 的 11 项；不靠 `BLOCK_SECTIONS` 垫片区分形态。
 10. **通用判据单一来源**：归位、换席 / 删除测试、八类部件只保留一份（上移到 `skills/modeling-conventions`），`agent-modeling` / `rule-modeling` 引用它，只写各自载体的槽表与硬约束；将来的 `skill-modeling` 同样只写差异。
+11. **算子与 schema 里零散文沉淀**：骨架只接受结构键，`description` / `note` 这类字段在解析期就写不进去；算子注册表不出现无 id 承载的说明文字；调用点不得内联散文实参。允许的只有字形、有 id 承载的显示名、以及流过的数据文本。
 
 **非目标**
 
@@ -124,6 +127,7 @@
 - 不把 section 算子并入 `OPERATORS`：`render` 返回类型不同（`Block[]` vs `string`），并入会让门 1–9 的分母失真。假设：`SECTION_OPS` 单独可寻址即可满足骨架校验。
 - AI 不直接改产物：AI 只产出结构（`jsons/<seat>/index.json`），产物文字只由算子生成；改文字只能改数据或改算子。假设：AI 能改 `output/` 就等于绕过算子模板，可复现性失效。
 - AI 不参与校验与出句：校验（`check-operator-system` 等）与出句（`docgen`）全由脚本执行，AI 只出现在拆解与冷读两处。假设：把校验交给 AI 会让判据不可复现。
+- 不用 NLP 判散文：只机判三种结构形态（骨架键白名单、注册表 `reason` 指针化、调用点字面量），不做文本风格检测。假设：风格检测不可复现，误报会让门失去可信度。
 
 ## 3 技术方案
 
@@ -172,7 +176,7 @@ export interface SemSpec {
 
 **取舍**：判别力完整，能把 `reviewer-audit` 的歧义句从「碰巧对」变成「被类型证明」（字形不变，产物 0 席变化）；代价是 11 + 1 席数据迁移与逐席 sha 比对。注意：本批目标是「证明」而非「消除」歧义，改字形会改语义。
 
-**推荐**：A → B → C 顺序落地。A 单独就有价值（缺声明判红、零件有类型）；B 把「文字靠碰巧」变成「文字由类型决定」；C 把段序从代码搬到骨架，并让 section 有身份。C 排在最后，因为骨架的 `slots` 要引用 A 定义的类型，且 B 的节点化让 `slots` 有真实可指的对象。
+**推荐**：A → B → C 顺序落地。A 单独就有价值（缺声明判红、零件有类型）；B 把「文字靠碰巧」变成「文字由类型决定」；C 把段序从代码搬到骨架，并让 section 有身份。C 排在最后，因为它要按 A / B 落定后的真实数据判「这一节该不该出」（骨架 `when` 引用的 `sections.<id>` / `outputs.items` 都是数据侧对象）。
 
 **外部设计文档指针**
 
@@ -188,72 +192,147 @@ export interface SemSpec {
 
 **做法**：把段序从代码搬到数据，把 11 个段函数注册成 section 算子。分三步，每步都是等价变换。
 
-**第一步：形态统一**。11 段统一返回 `Block[]`；`ban` 补 `h` 参数；删 `BLOCK_SECTIONS` 与 `kind.ts:47` 的三元判断。未迁的 7 段现在已被装配层包成 `[raw(fn(...))]`，把这个包装移进函数自身，是等价变换，产物必 0 diff。
+**第一步：形态统一**。11 段统一返回 `Block[]`；`ban` 补 `h` 参数；删 `BLOCK_SECTIONS` 与 `kind.ts:47` 的三元判断。未迁的 7 段现在已被装配层包成 `[raw(fn(...))]`，把这个包装移进函数自身。同时删掉 11 段尾随的空行元素（如 `sections.ts:565` 末尾的 `''`），改由装配器切节（见本节「装配规则」第 3 条）。两处都是等价变换，产物必 0 diff。
 
 **第二步：section 算子化**。新建 `SECTION_OPS`（独立表，不并入 `OPERATORS`）：
 
 ```ts
-export interface SlotSpec {
-  path: string
-  sem: 'text' | 'andList' | 'orList' | 'judge' | 'refList'
-  required: boolean
-}
-
 export interface SectionOpSpec {
   id: string
-  required: boolean
-  when?: { path: string; exists?: boolean; equals?: string }
-  repeat?: boolean
-  slots: SlotSpec[]
   blocks: (M: ModelView, shared: SharedView, h: Helpers) => Block[]
 }
 ```
 
 `blocks` 而不是 `render`，刻意与句子算子区分：一个返回 `Block[]`，一个返回 `string`。
 
-**第三步：骨架 JSON**。新建 `data/docgen/models/skeletons/agent.json`，把三份相同的 `TYPE_SECTIONS` 合并成一份 11 节的骨架；`kind.ts` 改为读骨架，删 `TYPE_SECTIONS`。
+section 算子只管一件事：**这一节长什么样**（标题、项目符号、段内空行、句框）。它不声明自己何时出现、是否必填、排第几——那三件事全在骨架里。切分依据是 README「设计准则：可判层」：形态归算子，顺序归骨架。**声明了却不由该层驱动的字段一律不留**：早期草案的 `slots`（`{ path, sem, required }`）就属此类——算子直接读 `M` 取值，`slots` 驱动不了取值，只能与实现漂移；`repeat` 同理，本期 0 处使用（没有「按列表逐项成节」的节），留着就是死字段。两者都已删。将来真出现重复节，先定义「每项怎么传给算子」，再进骨架。
+
+**第三步：骨架 JSON**。按「一个大类一个基类，派生只在有差异时建」组织：新建 `data/docgen/models/skeletons/agent/base.json`（11 节全量），`kind.ts` 改为读骨架，删 `TYPE_SECTIONS`。
 
 ```jsonc
+// data/docgen/models/skeletons/agent/base.json
 {
   "version": 1,
   "carrier": "agent",
   "sections": [
-    { "id": "frontmatter", "op": "frontmatter", "required": true },
-    { "id": "duty",        "op": "duty",        "required": true },
-    { "id": "must",        "op": "must",        "required": false, "when": { "path": "must", "exists": true } },
-    { "id": "never",       "op": "never",       "required": false },
-    { "id": "conflict",    "op": "conflict",    "required": false },
-    { "id": "checklist",   "op": "checklist",   "required": false },
-    { "id": "outputFormat","op": "outputFormat","required": false },
-    { "id": "outputs",     "op": "outputs",     "required": false },
-    { "id": "permissions", "op": "permissions", "required": false },
-    { "id": "ban",         "op": "ban",         "required": false },
-    { "id": "escalation",  "op": "escalation",  "required": false }
+    { "id": "frontmatter", "required": true },
+    { "id": "duty",         "when": [{ "path": "sections.duty", "exists": true }] },
+    { "id": "must",         "when": [{ "path": "must", "exists": true }, { "path": "sections.must", "exists": true }] },
+    { "id": "never",        "when": [{ "path": "never", "exists": true }] },
+    { "id": "conflict",     "when": [{ "path": "sections.conflict", "exists": true }] },
+    { "id": "checklist" },
+    { "id": "outputFormat", "when": [{ "path": "outputFormat", "exists": true }] },
+    { "id": "outputs",      "when": [{ "path": "outputs.items", "exists": true }] },
+    { "id": "permissions",  "when": [{ "path": "sections.permissions", "exists": true }] },
+    { "id": "ban",          "when": [{ "key": "writes" }, { "path": "sections.ban", "exists": true }] },
+    { "id": "escalation",   "when": [{ "key": "writes" }, { "path": "sections.escalation", "exists": true }] }
   ]
 }
 ```
+
+节的 `id` 直接就是 `SECTION_OPS` 的键：本期一对一，不再设 `op` 字段——两个名字指同一件事就是双源。
+
+每条 `when` 都对应现状里的一处早退，所以 B5 把判断从算子搬到骨架时不改产物：
+
+| 节 | 现状早退（原文） | 骨架 `when` |
+|---|---|---|
+| duty | `sections.ts:516` `if (!tree) return []` | `sections.duty` 存在 |
+| must | `:525` `if (!M.must?.length) return []`；`:527` `if (!tree) return []` | 两条 AND |
+| never | `:535` `if (!M.never?.length) return []` | `never` 非空 |
+| conflict | `:547` `if (!tree) return []` | `sections.conflict` 存在 |
+| outputFormat | `:570` `if (!o) return []` | `outputFormat` 存在 |
+| outputs | `:579` `if (!M.outputs.items.length) return []` | `outputs.items` 非空 |
+| permissions | `:594` `if (!tree) return []` | `sections.permissions` 存在 |
+| ban | `:603` `if (!writesOf(M)) return []`；`:605` `if (!tree) return []` | `writes` 为真 + 存在 |
+| escalation | `:614` `if (!writesOf(M)) return []`；`:616` `const tree = M.sections?.escalation` | `writes` 为真 + 存在 |
+| checklist / frontmatter | 无早退（两节恒出） | 无 `when` |
+
+合计 9 节带 `when`、12 条条件；`frontmatter` 是唯一 `required: true`。
+
+派生骨架只写差异：
+
+```jsonc
+// data/docgen/models/skeletons/agent/auditor.json（示例，本期不建）
+{
+  "carrier": "agent",
+  "type": "AuditorModel",
+  "extends": "base",
+  "sections": [
+    { "id": "checklist", "remove": true }
+  ]
+}
+```
+
+合并规则按 `id` 匹配：同 `id` 覆盖写了的字段；同 `id` 加 `"remove": true` 删除该节；新 `id` 追加到末尾（可用 `after` 指定位置）。合并后再跑一次十条，防止派生删光必填节。
+
+**本期零派生**：实测三个类型段序完全相同，`TYPE_TABLE` 的三个 key 全指向 `base`。不为对称先建三个空派生，那等于把三份重复换成三份空壳。等某个类型真出现差异，再建那一个派生文件。
+
+**骨架解析**：`resolveSkeleton(carrier, type)` 读 `skeletons/<carrier>/base.json`，再扫同目录其余 `*.json`，按 `type` 字段匹配当前类型后合并上去；本期目录只有 base，等价于直接读 base，第一个派生落地时不需要再改解析代码。
+
+**装配规则四条**（`infra/render.ts` 的 `assemble()` 行为契约）：
+
+| # | 规则 | 归属层 | 做法 |
+|---|---|---|---|
+| 1 | 节序 | 顺序 | 骨架 `sections` 数组顺序是唯一来源；`layout(type)` 返回合并后的节 id 列表，`TYPE_SECTIONS` / `TYPE_TABLE` 删除；派生插位只认 `after` |
+| 2 | 节内顺序 | 结构 + 形态 | 骨架**不**表达节内顺序。一节里有几句话、谁在前，由模型 `sections.<id>` 的节点数组顺序（结构）与算子模板（形态）决定。骨架只到节粒度：同一节各席句数不同，写进骨架就与模型数组顺序构成第二源，必然漂移 |
+| 3 | 标题与空行 | 形态 + 顺序 | 节内字形（`## 标题`、项目符号、段内空行）归该节算子；**节间恰好一个空行、文末恰好一个换行**归装配器。section 算子不再自带收尾空行——`sections.ts:565` `return ['## 本席清单', ...tableLines(checklistTableOf(M, h)), '']` 就是「标题属算子、末位空行属装配器」混在一处的现状 |
+| 4 | `when` 不满足 | 正确性 | 可选节静默跳过（产物少一节）；**必填节不得带 `when`**，门 15 报 `SKELETON_WHEN_ON_REQUIRED`——否则「必填」会被数据静默绕过 |
+
+`when` 只有两种原子，刻意不做表达式求值：
+
+```ts
+export type WhenClause =
+  | { path: string; exists: true }   // 数据位：数组 / 字符串按非空判，其余按非 null 判
+  | { key: 'writes' }                // 派生位：闭集，实现即 writesOf（verify/writes.ts:30）
+```
+
+数组即「全部满足」。要 `key` 是因为 `ban` / `escalation` 的早退条件是 `writesOf(M)` 的四条件派生（`verify/writes.ts:16`），不是某个路径的存在性；硬塞成 `path` 会写出一个不存在的路径。做成闭集而不是可注册函数表，是为了让门 15 能静态判「这个 key 不存在」。
 
 **借鉴 Formily 的设计思想**（不是字段对应）：
 
 | 思想 | 我们的落点 | 与 Formily 的差异 |
 |---|---|---|
-| schema 是数据，不是代码 | 段序写进 `skeletons/agent.json`，`kind.ts` 读它 | 我们是「节级」骨架，Formily 是「字段级」表单树 |
-| schema 可被解释器消费 | `walk` 按 `op` 调 section 算子，按 `slots` 取值 | 解释器是本仓的 `walk`，不引入 Formily 运行时 |
-| 必填与校验属于 schema | `required` + 五码（`SKELETON_*`） | 校验在构建期跑，不在交互期 |
-| 渲染方式与数据解耦 | `op` 决定该节由哪个算子出句 | 借「组件映射」的思想，但映射目标是算子，不是 React 组件 |
-| 联动用声明式表达 | `when: { path, exists, equals }` 三种条件 | **刻意不做表达式求值**：表达式会让判据无法静态检查，与「可判」冲突 |
+| schema 是数据，不是代码 | 段序写进 `skeletons/agent/base.json`，`kind.ts` 读它 | 我们是「节级」骨架，Formily 是「字段级」表单树 |
+| schema 可被解释器消费 | 装配器按节 `id` 调 section 算子，按 `when` 判是否出节 | 解释器是本仓的 `assemble()`，不引入 Formily 运行时 |
+| 必填与校验属于 schema | `required` + 十条（`SKELETON_*`） | 校验在构建期跑，不在交互期 |
+| 渲染方式与数据解耦 | 节 `id` 决定该节由哪个算子出句 | 借「组件映射」的思想，但映射目标是算子，不是 React 组件 |
+| 联动用声明式表达 | `when: [{ path, exists }]` + 闭集 `{ key }` | **刻意不做表达式求值**：表达式会让判据无法静态检查，与「可判」冲突 |
 
-**骨架五码**（门 15 的输出，校验骨架自身而非模型）：
+**骨架校验十条**（门 15 的输出，校验骨架自身而非模型）。分两段：合并前逐文件六条，合并后四条。
+
+**合并前（单文件）**
 
 | 码 | 触发 |
 |---|---|
 | `SKELETON_VERSION` | `version` 不在引擎支持列表 |
-| `SKELETON_OP_UNKNOWN` | `op` 不在 `SECTION_OPS` |
-| `SKELETON_SEM_INVALID` | `sem` 不是枚举值 |
-| `SKELETON_PATH_UNKNOWN` | `path` 在契约卡里不存在 |
+| `SKELETON_OP_UNKNOWN` | 节 `id` 不在 `SECTION_OPS` |
+| `SKELETON_WHEN_ON_REQUIRED` | `required: true` 的节带了 `when` |
+| `SKELETON_PATH_UNKNOWN` | `when.path` 首段不在字段表 `BaseModel.fields` 里，或 `when.key` 不在闭集 |
 | `SKELETON_DUP_ID` | 同一骨架里 `id` 重复 |
+| `SKELETON_EXTENDS_UNKNOWN` | 派生骨架的 `extends` 指向不存在的基类 |
 
-**改动面**：`sections.ts` 11 段搬家 + `render/index.ts` 删 `BLOCK_SECTIONS` 与 `TYPE_SECTIONS` + `agents/kind.ts:47` 改装配 + 新增 `section-ops.ts` 与 `skeletons/agent.json` + 门 15 五码。
+**合并算法（五步）**
+
+1. 读 base，得到有序 `sections`。
+2. 读派生，`extends` 递归解析基类，并检测环。
+3. 逐项应用派生：`remove: true` 从数组删掉同 `id` 项；同 `id` 存在则字段级覆盖（只覆盖派生写了的键）；同 `id` 不存在则插入（有 `after` 插到其后，否则追加末尾）。
+4. 对合并结果再跑一遍合并前六条。
+5. 跑合并后四条。
+
+**合并后**
+
+| 码 | 判定 | 为什么红 |
+|---|---|---|
+| `SKELETON_REQUIRED_REMOVED` | base 里 `required: true` 的 `id`，在合并结果里不存在，或 `required` 被改成 `false` | 必填节丢了，产物会缺一整节；删节与放宽都算丢失，不区分 |
+| `SKELETON_REMOVE_UNKNOWN` | 派生写了 `remove: true`，但合并结果里没有该 `id` | 派生基于过期基类写的，静默忽略会掩盖漂移 |
+| `SKELETON_AFTER_UNKNOWN` | 派生写了 `after: "x"`，但合并结果里没有 `x` | 同上 |
+| `SKELETON_CYCLE` | `extends` 链出现环 | 无限递归 |
+
+**校验时机**：`kind.ts` 装配前与门 15 各调一次，但实现只有一份 `parseSkeleton`；失败一律构建期红，不降级。`SKELETON_EMPTY` 不单设码——只要有必填节，删光必然先触发 `SKELETON_REQUIRED_REMOVED`。
+
+**键白名单（禁止散文的结构形态）**：骨架只接受 `version` / `carrier` / `type` / `extends` / `sections` / `id` / `required` / `when` / `after` / `remove`，其余键在 `parseSkeleton` 阶段硬失败（`SKELETON_UNKNOWN_FIELD`，exit 2）——`description` / `note` 这类散文字段在结构上就写不进去。这是解析期错误，进不了门 15，故仍计十条。
+
+**改动面**：`sections.ts` 11 段搬家（删尾随空行）+ `render/index.ts` 删 `BLOCK_SECTIONS` 与 `TYPE_SECTIONS` + `agents/kind.ts:47` 改装配 + `infra/render.ts` 接「节间空行 / 文末换行」+ 新增 `section-ops.ts`、`parse-skeleton.ts` 与 `skeletons/agent/base.json` + 门 15 十条。
 
 **两条边界**：① 骨架管「有哪些节、什么顺序、每节由谁出句」，模型只管「这个节里的值」，两者不重叠；② 骨架只给落点，不决定该不该拆——拆不拆仍由 §3.4 的换席 / 删除测试判。
 
@@ -268,6 +347,41 @@ export interface SectionOpSpec {
 
 依据：research `:22`（换席 / 删除测试）、`:25`（建模四步）、`:33`（客观性测试）、`:35`（归属三种）。
 
+### 3.5 建模侧：`modeling-conventions` 的改造
+
+职责从「六条通用自查」扩为 **解构 + 拼装**：解构 = 把一句人话拆成可判槽；拼装 = 按骨架把槽还原成产物。骨架选择与派生仍归 x-modeling（`agent-modeling` / `rule-modeling`），本技能只引用。
+
+**删（与新设计冲突，留着会教错）**
+
+| 位置 | 现状 | 为什么删 |
+|---|---|---|
+| `SKILL.md:17` | 「具体拆解流程归各建模技能，本技能不复述」 | 与「解构归本技能」正相反 |
+| `model-contract.md:73` | agent 段清单 6 个 | 代码 11 个段函数；B5 后由骨架给，留下即第二源 |
+| `prose-scan.mjs:8` | `SECTION_PROSE` = 方法体 CJK 字面量 | 字形（`## 本席清单`）不算散文；且它扫的 `sections.ts` 在 B4 后不存在 |
+| `conclusions.md:25` | 叫法「新四码」 | 与本文语义四码同名不同义 |
+
+**改（事实或术语已错）**
+
+| 位置 | 问题 | 改法 |
+|---|---|---|
+| `model-contract.md:17` | 「`OPERATORS` 60 条」 | 实测 101；同时补 `SECTION_OPS` 与骨架一节 |
+| `SKILL.md:22` | 「落不下就回退改文案或交人」 | 出口改为 `NO_OPERATOR` / `NO_CARRIER`；新增算子走评审 |
+| `check-model-prose.mjs:13` | 禁键缺 `reason` | 补 `reason`（模型里 0 处使用，加了不破存量） |
+| `conclusions.md` | 只有归置类码 | 补语义四码 + 骨架十码 + 「码 → 器 → 命令」索引 |
+| `examples.md` | 5 条判例无骨架 / 解构 / 拼装 | 各补一条正反例 |
+
+**新增**
+
+| 文件 | 内容 |
+|---|---|
+| `references/decomposition.md` | 解构四步 + 换席 / 删除 / 可判三测试 + 散文三问 + 「句子 → 槽」对照 |
+| `references/assembly.md` | 拼装四条 + 骨架选择只引用不决定 + `when` 三种写法 + 骨架禁描述键 |
+| `references/carriers.md` | agent / rule / skill 三张槽表与各自 `base` 引用 |
+
+**术语避让**：仓库已有 9 张契约卡（`data/docgen/models/contracts/<carrier>/<slot>.md`，六栏，`check-contracts.mjs:18` 的对象），本文旧稿把 `BaseModel.fields` 也叫「契约卡」——已全文改称「字段表」，不再混用。
+
+**脚本处置**：动 4 个——`check-model-prose`（补禁键）、`prose-scan`（`SECTION_PROSE` 口径与目标）、`check-expressiveness`（跟改）、`check-operator-system`（扩门 15）；`check-contracts` 与六器（slots / single-source / attribution / vocab / skill-refs）不动。
+
 ## 4 落地顺序
 
 | 批次 | 内容 | 出口判据 | 回滚 |
@@ -275,10 +389,12 @@ export interface SectionOpSpec {
 | B0 | 方案 A：B0 声明集合的类型声明 + 组合匹配 + `check-semantic-types` | `TYPE_MISSING : 0`；`npm run check` exit 0；14 席产物 sha 全等 | 单 commit 回滚，不动数据 |
 | B1 | 方案 B：11 席多元素 `objects` 迁 `objectList` + 1 席 `triggers` 迁 `choiceList` + 三算子拆零件 | `objectList` 11 席、`choiceList` 1 席；14 席 sha 全等（相对 B0 后）；`AMBIGUOUS : 0`（**仅限本项目已迁移面**：11 席 objects + 1 席 triggers；rules 侧未类型化，见 §7 遗留 7） | 回滚 B1，B0 保留 |
 | B2 | 歧义样本转正 + 冷读抽检 | `reviewer-audit` 的 `seat.triggers` 被类型判据判为 `orList`（证明，不改字形）；冷读 ≥ 7/8 作为观测项，不作阻断门 | 回滚 B2 |
-| B3 | 方案 C 步 1：11 段形态统一（全返回 `Block[]`）、`ban` 补 `h`、删 `BLOCK_SECTIONS` 与 `kind.ts:47` 三元 | 14 席 sha 全等；`rg -n "BLOCK_SECTIONS" src/` 0 命中 | 单 commit 回滚，等价变换 |
-| B4 | 方案 C 步 2：建 `SECTION_OPS` 11 项，`sections.ts` 改为转发 | 14 席 sha 全等；`SECTION_OPS` 11 项，每项有 `id` / `required` / `slots` / `blocks` | 回滚 B4，B3 保留 |
-| B5 | 方案 C 步 3：建 `skeletons/agent.json`（11 节），`kind.ts` 读骨架，删 `TYPE_SECTIONS` | 14 席 sha 全等；`rg -n "TYPE_SECTIONS" src/` 0 命中；骨架 11 节 | 回滚 B5，B4 保留 |
-| B6 | 门 15：骨架五码 + 注入未知 `op` 负例 | `check-operator-system` 门 15 → `SKELETON_*` 全 0；注入 1 处 → `SKELETON_OP_UNKNOWN : 1` | 回滚 B6 |
+| B3 | 方案 C 步 1：11 段形态统一（全返回 `Block[]`）、`ban` 补 `h`、删 `BLOCK_SECTIONS` 与 `kind.ts:47` 三元、删 11 段尾随空行（改由装配器切节） | 14 席 sha 全等；`rg -n "BLOCK_SECTIONS" src/` 0 命中 | 单 commit 回滚，等价变换 |
+| B4 | 方案 C 步 2：建 `SECTION_OPS` 11 项，`sections.ts` 改为转发 | 14 席 sha 全等；`SECTION_OPS` 11 项，每项只含 `id` / `blocks` | 回滚 B4，B3 保留 |
+| B5 | 方案 C 步 3：建 `skeletons/agent/base.json`（11 节 / 9 节带 `when`），`kind.ts` 读骨架，删 `TYPE_SECTIONS`，段内早退上移为 `when` | 14 席 sha 全等；`rg -n "TYPE_SECTIONS" src/` 0 命中；base 骨架 11 节；`rg -l "extends" data/docgen/models/skeletons/` → 0（本期零派生）；`rg -n "if \(!M\." src/docgen/models/agents/render/` → 0 命中 | 回滚 B5，B4 保留 |
+| B6 | 门 15：骨架十条 + 两条注入负例 | `check-operator-system` 门 15 → `SKELETON_*` 全 0；注入未知节 `id` → `SKELETON_OP_UNKNOWN : 1`；给 `frontmatter` 加 `when` → `SKELETON_WHEN_ON_REQUIRED : 1`；均 exit 1 | 回滚 B6 |
+| B7 | 去散文：`reason` 12 处改文档指针（字段改 `spec`，值只允许 `docs/...:§x`）、加骨架键白名单负例 | `rg -n "reason: '" src/docgen/models/shared/operators.ts` → 0 命中；`rg -c "spec: '"` → 12；14 席 sha 全等；`npm run check` exit 0 | 单 commit 回滚（只动元数据） |
+| B8 | 方案 D：`modeling-conventions` 改造（删 4 / 改 5 / 增 3，见 §3.5） | `rg -n "具体拆解流程归各建模技能" skills/modeling-conventions` → 0；`rg -n "新四码" skills/modeling-conventions` → 0；`rg -n "60 条" skills/modeling-conventions/references/model-contract.md` → 0；三份新 references 存在；`npm run check` exit 0 | 单 commit 回滚（只动技能正文与散文扫描口径） |
 
 **迭代与收敛**（三种回流）：
 
@@ -306,7 +422,10 @@ export interface SectionOpSpec {
 | 8 | 11 段形态统一返回 `Block[]` | V-8 | B3 |
 | 9 | section 有身份，独立注册 11 项 | V-9 | B4 |
 | 10 | 段序由骨架驱动，三份重复消失 | V-10 | B5 |
-| 11 | 骨架五码可判 | V-11 | B6 |
+| 11 | 骨架十条可判 | V-11 | B6 |
+| 12 | schema 里写不进散文 | V-12 | B5 |
+| 13 | 注册表无无主散文 | V-13 | B7 |
+| 14 | modeling-conventions 承担解构 + 拼装 | V-14 | B8 |
 
 ### 5.2 验收判据
 
@@ -320,9 +439,12 @@ export interface SectionOpSpec {
 | V-6 | 三算子零件化产物不变 | 前 / 后 sha 清单：14 席全等（相对 B0 后基线）；若有差异，逐席给 `git diff --no-index --word-diff=plain` 并说明原因 |
 | V-7 | 冷读 ≥ 7/8（抽检项，不阻断交付） | 独立 agent 只读卡面答 8 问，记录在 `docs/reports/` |
 | V-8 | 11 段形态统一 | `rg -n "BLOCK_SECTIONS" src/` → 0 命中；`rg -n "ban\(M: ModelView, shared: SharedView\)"` → 0；14 席 sha 全等 |
-| V-9 | section 算子表 11 项 | `node -e` 读 `SECTION_OPS` → 11 个 key；每项含 `id` / `required` / `slots` / `blocks` |
-| V-10 | 骨架驱动段序 | `rg -c '"op":' data/docgen/models/skeletons/agent.json` → 11；`rg -n "TYPE_SECTIONS" src/` → 0 命中；14 席 sha 全等 |
-| V-11 | 骨架五码可判 | 门 15 输出 `SKELETON_*` 全 0；副本注入未知 `op` → `SKELETON_OP_UNKNOWN : 1`，exit 1 |
+| V-9 | section 算子表 11 项 | `node -e` 读 `SECTION_OPS` → 11 个 key；每项只含 `id` / `blocks`（`required` / `when` / `slots` 均不在算子侧） |
+| V-10 | 骨架驱动段序 | `node -e` 读合并后骨架 → 11 节、9 节带 `when`、`frontmatter` 为唯一 `required`；`rg -n "TYPE_SECTIONS" src/` → 0 命中；`rg -l "extends" data/docgen/models/skeletons/` → 0（本期零派生）；14 席 sha 全等 |
+| V-11 | 骨架十条可判 | 门 15 输出 `SKELETON_*` 全 0；副本注入未知节 `id` → `SKELETON_OP_UNKNOWN : 1`；`frontmatter` 加 `when` → `SKELETON_WHEN_ON_REQUIRED : 1`，exit 1 |
+| V-12 | 骨架键白名单 | 副本给 `frontmatter` 加 `"description": "…"` → `SKELETON_UNKNOWN_FIELD`，exit 2；原骨架 exit 0 |
+| V-13 | 注册表无无主散文 | `rg -n "reason: '" src/docgen/models/shared/operators.ts` → 0 命中；`rg -c "spec: '" src/docgen/models/shared/operators.ts` → 12；`rg -n "jobSplit\|equivalentTo" scripts/common/checks/check-operator-system.mjs` → 0 命中（改字段不影响门） |
+| V-14 | 技能职责与判据对齐 | `decomposition.md` / `assembly.md` / `carriers.md` 三份存在；`rg -n "具体拆解流程归各建模技能" skills/modeling-conventions` → 0 命中；`rg -n "新四码" skills/modeling-conventions` → 0；`rg -n "60 条" skills/modeling-conventions/references/model-contract.md` → 0；`npm run check` exit 0 |
 
 ## 6 风险与对策
 
@@ -349,6 +471,8 @@ export interface SectionOpSpec {
 | Q-4 | 只迁 `sdetBrief` / `readingBrief` / `occasionBrief` |
 | Q-5 | 新旧算子并存一个版本，产物 sha 相等后删旧 |
 | Q-6 | 校验失败构建期判红，不做运行期降级 |
+| Q-7 | 骨架组织：同一大类一个基类骨架（`base`），同大类下可按类型建派生；派生只写差异，基类只一个 |
+| Q-8 | 禁止散文：算子与 schema 里不出现散文。允许的只有字形（句框模板 / 连接词）、有 id 承载的显示名、流过的数据文本，以及产物 / 模型数据值 / 设计文档 / 代码注释 |
 
 **遗留待确认**
 
@@ -359,8 +483,9 @@ export interface SectionOpSpec {
 5. `senior-sdet.md:10` 的层级混用（顿号在对象层、「或」在动作层）——当前判为不算歧义，但若 `AMBIGUOUS` 码上线后误报，需在此登记为例外。
 6. 未纳入 B0 声明集合的其余算子（101 − 约 10）暂不要求 `out`，待 B1 后按需补；届时 V-1 的扫描面再扩。
 7. rules 侧 `cnJoin`（`src/docgen/models/rules/types/schema.ts:130`）未类型化，其产出的 `output/rules/evidence-before-conclusion.md:16`「仓库、分支或目录」仍轻微可两读；不属 B1 迁移面，故 B1 的 `AMBIGUOUS : 0` 只覆盖本项目已迁移面，规则侧待后续批。
-8. 骨架落地后，`SECTION_OPS` 的 `slots[].path` 需与契约卡逐项机器对齐（现在契约卡是字段表、骨架是取值路径，两者尚未互相校验）；对齐后并入门 15 的 `SKELETON_PATH_UNKNOWN`。
-9. `rule` / `skill` 的骨架本期不做：本 PRD 只落 `skeletons/agent.json`；rule 侧骨架待 agent 骨架跑通一个版本后按同一 schema 复制，skill 侧等 `skill-modeling` 出现再建。
+8. 骨架 `when` 与字段表的对齐只到顶层键：`BaseModel.fields` 登记的是顶层字段（`src/docgen/models/agents/types/base.ts:97`），`sections` 的类型是 `object`、没有子结构，所以 `SKELETON_PATH_UNKNOWN` 只校首段；深层（如 `sections.duty`）存在性由运行期 `when` 求值兜底（不满足即跳过，不红）。要全路径可判，先把字段表扩成路径表。
+9. `rule` / `skill` 的骨架本期不做：本 PRD 只落 `skeletons/agent/base.json`；rule 侧待 agent 基类骨架跑通一个版本后按同一 schema 建自己的 base，skill 侧等 `skill-modeling` 出现再建。每个大类一个 base，派生只在真有类型差异时创建。
+10. `carriesWhat` 的 31 处中文短语按「有 id 承载的显示名」判为允许（背后是 `judgedBy` / `nounSource` 的 id），本期不动；若将来要求显示名由 id 派生、不再手写，另开一批（届时门 8 的 `TEXT_CARRIES_REQUIRED` 要同步改判）。
 
 ## 附录 A 预先设计的 demo 代码与模板（参考）
 
