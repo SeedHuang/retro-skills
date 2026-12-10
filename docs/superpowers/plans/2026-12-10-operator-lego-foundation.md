@@ -59,7 +59,7 @@ $after = (Get-ChildItem output/agents -Filter *.md | Get-FileHash).Hash | Sort-O
 - Consumes: 无（本批只登记）。
 - Produces: `current.json` 的 `plans[0] = { id: 'operator-lego-foundation', status: '进行中' }`；`gate-record.md` 的六列表头 `| 批次 | 命令 | 期望 | 实际 | 结论 | 证据路径 |` 与 11 条「待回填」行；`tmp/tc-lego/pre-b0.{sha,commit}`。
 
-- [ ] **Step 1: 在 `current.json` 的 `plans` 数组首位插入登记条目，并把 `updatedAt` 改为 `2026-12-10`**
+- [x] **Step 1: 在 `current.json` 的 `plans` 数组首位插入登记条目，并把 `updatedAt` 改为 `2026-12-10`**
 
 ```json
 {
@@ -72,7 +72,7 @@ $after = (Get-ChildItem output/agents -Filter *.md | Get-FileHash).Hash | Sort-O
 }
 ```
 
-- [ ] **Step 2: 建 `docs/reports/2026-12-10-operator-lego-foundation/gate-record.md`，六列表头固定，全行「待回填」**
+- [x] **Step 2: 建 `docs/reports/2026-12-10-operator-lego-foundation/gate-record.md`，六列表头固定，全行「待回填」**
 
 ```markdown
 # gate-record：算子乐高地基（operator-lego-foundation）
@@ -98,7 +98,7 @@ $after = (Get-ChildItem output/agents -Filter *.md | Get-FileHash).Hash | Sort-O
 > 全量理由：本批改了门禁自身 scripts/check-all.mjs 与 src/docgen 多域。
 ```
 
-- [ ] **Step 3: 建 `tmp/tc-lego/` 与 B0 批前快照**
+- [x] **Step 3: 建 `tmp/tc-lego/` 与 B0 批前快照**
 
 ```powershell
 New-Item -ItemType Directory -Force tmp/tc-lego | Out-Null
@@ -109,7 +109,7 @@ git rev-parse HEAD | Set-Content tmp/tc-lego/pre-b0.commit
 
 期望：`14`（14 席各一行哈希）。
 
-- [ ] **Step 4: 跑登记门与 markdown 机械门**
+- [x] **Step 4: 跑登记门与 markdown 机械门**
 
 Run: `node -e "const j=require('./docs/superpowers/plans/current.json');const e=j.plans[0];console.log(j.updatedAt, e.id, e.status, Boolean(e.plan&&e.spec&&e.testcase))"`
 Expected: `2026-12-10 operator-lego-foundation 进行中 true`
@@ -117,7 +117,7 @@ Expected: `2026-12-10 operator-lego-foundation 进行中 true`
 Run: `npm run check:impact`（节点：批出口）
 Expected: exit 0；末行 `check 部分通过（测试段已跳过：本次未执行任何用例）`
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add docs/superpowers/plans/current.json docs/superpowers/plans/2026-12-10-operator-lego-foundation.md docs/reports/2026-12-10-operator-lego-foundation/gate-record.md
@@ -143,7 +143,7 @@ git commit -m "chore(plan): register operator-lego-foundation"
   - `export function isSentenceLiteral(s: string): boolean`
   - `OpSystemMeta` 增 `argsIn?: Record<string, SemType>` 与 `out?: SemType`（`import type { SemType } from './sem.ts'`，纯类型导入，运行期不成环）
 
-- [ ] **Step 1: 写失败测试 `src/docgen/models/shared/test/sem.test.ts`**
+- [x] **Step 1: 写失败测试 `src/docgen/models/shared/test/sem.test.ts`**
 
 ```ts
 // B0（TC-001 / TC-005 / TC-011）：语义类型面三档匹配 + 「成句」定义（C10）。
@@ -184,12 +184,12 @@ test('C10 成句定义：含句读或 CJK 字数 > 12 才算整句', () => {
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL（模块不存在）**
+- [x] **Step 2: 跑，期望 FAIL（模块不存在）**
 
 Run: `node --test src/docgen/models/shared/test/sem.test.ts`
 Expected: 失败块含 `Cannot find module` 或 `ERR_MODULE_NOT_FOUND`，指向 `src/docgen/models/shared/sem.ts`；`# fail 4`。
 
-- [ ] **Step 3: 最小实现 `src/docgen/models/shared/sem.ts`**
+- [x] **Step 3: 最小实现 `src/docgen/models/shared/sem.ts`**
 
 ```ts
 // 语义类型面（spec §3.1 ①）：只从 `OPERATORS` 读字段，不新增第二份类型表。
@@ -234,7 +234,7 @@ export function isSentenceLiteral(s: string): boolean {
 }
 ```
 
-- [ ] **Step 4: 跑，期望 PASS；然后补 `operators.ts` 的类型面与八条声明，再跑一次 PASS**
+- [x] **Step 4: 跑，期望 PASS；然后补 `operators.ts` 的类型面与八条声明，再跑一次 PASS**
 
 在 `src/docgen/models/shared/operators.ts` 的 import 区补一行（纯类型，编译期擦除）：
 
@@ -289,7 +289,7 @@ Expected: `# fail 0`，四条用例全 `ok`。
 Run: `npm run typecheck`
 Expected: exit 0。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/docgen/models/shared/sem.ts src/docgen/models/shared/test/sem.test.ts src/docgen/models/shared/operators.ts
@@ -314,7 +314,7 @@ git commit -m "feat(sem): add SemType/semOf/accepts and declare out for B0 scope
   - 退出码：`0` 绿（`--report` 下红只记账）/ `1` 有断门红或分母为 0 / `2` 用法错、`--root` 非法、`sem-scope.json` 缺失或非法、白名单含未知算子 id
   - `export function parseArgs(argv, repo)` / `loadScope(root)` / `loadSem(root)` / `scanOperators(scope, sem, ops)` / `scanModel(root, carrier, sem, ops)` / `run(argv, repo)`
 
-- [ ] **Step 1: 写失败测试 `scripts/common/checks/check-semantic-types.test.mjs`**
+- [x] **Step 1: 写失败测试 `scripts/common/checks/check-semantic-types.test.mjs`**
 
 ```js
 // B0（TC-001…TC-005）：类型面三档 + 首行路径 + 集合外只记观察码。
@@ -438,12 +438,12 @@ test('用法错三档：--root 含 .. / 非目录 / --carrier 越界 → exit 2'
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL（脚本不存在）**
+- [x] **Step 2: 跑，期望 FAIL（脚本不存在）**
 
 Run: `node --test scripts/common/checks/check-semantic-types.test.mjs`
 Expected: 全部用例失败，stderr 含 `Cannot find module`（指向 `check-semantic-types.mjs`）或 `EEXIST`（`sem-scope.json` 不存在）。
 
-- [ ] **Step 3: 最小实现 `data/docgen/registry/sem-scope.json`**
+- [x] **Step 3: 最小实现 `data/docgen/registry/sem-scope.json`**
 
 ```jsonc
 { "version": 1, "ops": ["allOf", "anyOf", "oneOf", "not", "capabilityAction", "sdetBrief", "readingBrief", "occasionBrief"] }
@@ -451,7 +451,7 @@ Expected: 全部用例失败，stderr 含 `Cannot find module`（指向 `check-s
 
 > `ops` 条目必须在 `OPERATORS` 里存在，否则 exit 2——故 B1 前写不进 `objectList` / `choiceList`，本期 8 个是 B0 的全部声明面。
 
-- [ ] **Step 4: 最小实现 `scripts/common/checks/check-semantic-types.mjs`**
+- [x] **Step 4: 最小实现 `scripts/common/checks/check-semantic-types.mjs`**
 
 ```js
 // 语义类型检查器（spec §3.1 ②）：两个扫描面 + 三档退出码。
@@ -610,7 +610,7 @@ if (isMainModule(import.meta.url)) {
 }
 ```
 
-- [ ] **Step 5: 跑，期望 PASS；然后提交**
+- [x] **Step 5: 跑，期望 PASS；然后提交**
 
 Run: `node --test scripts/common/checks/check-semantic-types.test.mjs`
 Expected: `# fail 0`（8 条全 `ok`）。
@@ -637,7 +637,7 @@ git commit -m "feat(check): add check-semantic-types with two scan faces and sem
 - Consumes: Task 1 的 `sem.ts`、Task 2 的检查器与 `sem-scope.json`。
 - Produces: `check-contracts --carrier agent` exit 0；`npm run check:impact` 的 ⑫ 段含 `check-semantic-types` 一次调用；B0 出口三件（`TYPE_MISSING : 0`、`npm run check:impact` exit 0、哈希差异 0）。
 
-- [ ] **Step 1: 写失败测试 `scripts/common/checks/check-semantic-types-gate.test.mjs`**
+- [x] **Step 1: 写失败测试 `scripts/common/checks/check-semantic-types-gate.test.mjs`**
 
 ```js
 // B0 出口（TC-007 / TC-008）：契约卡一行指向单源 + 总门禁已接入语义类型器。
@@ -661,12 +661,12 @@ test('TC-008 总门禁接入：check-all.mjs 的 ⑫ 段含 check-semantic-types
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test scripts/common/checks/check-semantic-types-gate.test.mjs`
 Expected: 两条用例失败——契约卡行不含 `sem.ts`；`check-all.mjs` 无 `check-semantic-types` 调用。
 
-- [ ] **Step 3: 最小实现**
+- [x] **Step 3: 最小实现**
 
 `data/docgen/models/contracts/agent/duty.md:14` 整行替换（**不加栏**：`scripts/common/checks/check-contracts.mjs:7` 的 `COLUMNS` 固定 6 栏，加栏直接打红契约门）：
 
@@ -681,7 +681,7 @@ Expected: 两条用例失败——契约卡行不含 `sem.ts`；`check-all.mjs` 
 runCheck('check-semantic-types', 'common/checks/check-semantic-types.mjs', null)
 ```
 
-- [ ] **Step 4: 跑，期望 PASS；并跑 B0 出口三件**
+- [x] **Step 4: 跑，期望 PASS；并跑 B0 出口三件**
 
 Run: `node --test scripts/common/checks/check-semantic-types-gate.test.mjs`
 Expected: `# fail 0`。
@@ -697,7 +697,7 @@ Expected: exit 0，末行 `check 全部通过`。
 
 哈希比对（Global Constraints 的三条命令，`<batch>` = `b0`）：`(Compare-Object $before $after).Count` 期望 `0`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add data/docgen/models/contracts/agent/duty.md scripts/check-all.mjs scripts/common/checks/check-semantic-types-gate.test.mjs docs/reports/2026-12-10-operator-lego-foundation/gate-record.md
@@ -722,7 +722,7 @@ git commit -m "feat(contract): point duty semantic-type row to sem.ts and wire c
   - `listTextsOf(o: OpArg, ctx: PilotCtx): string[]`（模块内唯一「列表取词」实现）
   - `slice(0, -1).join('、')` 全仓只剩 `triggerPhrases` 一处（`rg -c` → `1`）
 
-- [ ] **Step 1: 写失败测试 `src/docgen/models/shared/test/list-nodes.test.ts`**
+- [x] **Step 1: 写失败测试 `src/docgen/models/shared/test/list-nodes.test.ts`**
 
 ```ts
 // B1（TC-011 / TC-014 / TC-015 / TC-019）：列表身份写进 out；列举只作句框子节点；切片逻辑只剩 1 处。
@@ -763,12 +763,12 @@ test('TC-015 切片逻辑 1 处：只剩 triggerPhrases', () => {
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test src/docgen/models/shared/test/list-nodes.test.ts`
 Expected: `TC-011` 断言 `undefined !== 'andList'`；`objectList` 渲染取到 `undefined` 报 `renderOf(...) is not a function`；`TC-015` 期望 `1` 实得 `2`。
 
-- [ ] **Step 3: 最小实现**
+- [x] **Step 3: 最小实现**
 
 在 `operators.ts:1500` 附近（`kidTexts` / `joinKids` 旁）新增列表取词单源：
 
@@ -826,7 +826,7 @@ const listTextsOf = (o: OpArg, ctx: PilotCtx): string[] => {
 
 `readingBrief` / `sdetBrief` 的 `argsIn.path` 已在 Task 1 声明为 `andList`（这两个句式算子的列举读法不引入第二份实现，`path` 直取），本条只补 `out: 'text'`（Task 1 已补）——本 Task 不改它们的方法体。
 
-- [ ] **Step 4: 跑，期望 PASS；并跑 D-5 连接符回归**
+- [x] **Step 4: 跑，期望 PASS；并跑 D-5 连接符回归**
 
 Run: `node --test src/docgen/models/shared/test/list-nodes.test.ts`
 Expected: `# fail 0`（4 条全 `ok`）。
@@ -837,7 +837,7 @@ Expected: exit 0（6 个禁词不因新增两算子回潮）。
 Run: `(rg -n "\bjoiner\b\|lastJoiner\|\bseparator\b\|\bglue\b" src/docgen/models/shared/operators.ts).Count`
 Expected: `0`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/docgen/models/shared/operators.ts src/docgen/models/shared/test/list-nodes.test.ts
@@ -871,7 +871,7 @@ git commit -m "feat(operators): add objectList/choiceList identities and split o
   - `evidence-reader` / `reviewer-actuary` / `reviewer-security` 的 `objects` 保持数组（1 元素）
   - `sem-scope.json` 的 `ops` 10 个；`check-semantic-types` 首行仍 `TYPE_MISSING : 0`、`AMBIGUOUS : 0`
 
-- [ ] **Step 1: 写失败测试 `src/docgen/models/agents/test/b1-list-migration.test.ts`**
+- [x] **Step 1: 写失败测试 `src/docgen/models/agents/test/b1-list-migration.test.ts`**
 
 ```ts
 // B1（TC-010 / TC-012 / TC-013 / TC-014）：迁移面逐席点名，产物零 diff 由哈希门兜。
@@ -931,12 +931,12 @@ test('TC-014 14 席根算子全是句框算子，不出现列举算子', () => {
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test src/docgen/models/agents/test/b1-list-migration.test.ts`
 Expected: `TC-012` 首条断言 `undefined !== 'objectList'`（`reviewer-ai` 未迁）；`TC-010` `node.args.of` 为 `undefined`。
 
-- [ ] **Step 3: 最小实现（脚本化改写 + 缩进自证）**
+- [x] **Step 3: 最小实现（脚本化改写 + 缩进自证）**
 
 先跑「改写前缩进自证」：若下列命令输出 `true`，说明原文件与 `JSON.stringify(m, null, 2) + '\n'` 同形，可放心用脚本改写；输出 `false` 时改用字符串定点替换（把 `"objects": [` 段落替换成节点形态），并在 commit 信息里写明。
 
@@ -981,7 +981,7 @@ const objectsOf = (v: unknown): (string | { text: string; examples: string[] })[
 { "version": 1, "ops": ["allOf", "anyOf", "oneOf", "not", "capabilityAction", "sdetBrief", "readingBrief", "occasionBrief", "objectList", "choiceList"] }
 ```
 
-- [ ] **Step 4: 跑，期望 PASS；并跑 B1 出口**
+- [x] **Step 4: 跑，期望 PASS；并跑 B1 出口**
 
 Run: `node --test src/docgen/models/agents/test/b1-list-migration.test.ts`
 Expected: `# fail 0`。
@@ -995,7 +995,7 @@ Expected: `(Compare-Object $before $after).Count` → `0`（14 席逐席字节�
 Run: `node scripts/common/checks/check-single-source.mjs --carrier agent --tier T1`
 Expected: exit 0（产物未被手改）。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add data/docgen/models/agents/jsons data/docgen/registry/sem-scope.json src/docgen/models/shared/operators.ts src/docgen/models/agents/test/b1-list-migration.test.ts
@@ -1015,7 +1015,7 @@ git commit -m "feat(models): move list semantics into node identity (11 objects 
 - Consumes: Task 5 的迁移后面与 `check-semantic-types` 的 `AMBIGUOUS : 0`。
 - Produces: `no-operator.md` 三列齐、≥1 条记录；`iteration-log.md` 表头六列 + B1 行；门 15 的 `skeleton-derived 0` 行（B6 追加，本期先留表头）。
 
-- [ ] **Step 1: 建 `no-operator.md`（模板 + 本批实测条目）**
+- [x] **Step 1: 建 `no-operator.md`（模板 + 本批实测条目）**
 
 ```markdown
 # NO_OPERATOR 清单（B1 批，人工评审）
@@ -1028,7 +1028,7 @@ git commit -m "feat(models): move list semantics into node identity (11 objects 
 | 本轮结论作废，报议会。 | 无（`escalation.steps[].kind = 'voidRound'` 直接出句，未过算子） | 保留现状：该句属过程话术，PRD §7 遗留 6 未覆盖，B4 起由 section 算子承载，不进本期四码 |
 ```
 
-- [ ] **Step 2: 建 `iteration-log.md`（六列表头 + B1 行）**
+- [x] **Step 2: 建 `iteration-log.md`（六列表头 + B1 行）**
 
 ```markdown
 # iteration-log：算子乐高地基（operator-lego-foundation）
@@ -1041,7 +1041,7 @@ git commit -m "feat(models): move list semantics into node identity (11 objects 
 | B1 | 1 | 0 | 0 | 否 | `AMBIGUOUS : 0`；哈希差异 0；slice 计数 2 → 1 |
 ```
 
-- [ ] **Step 3: 跑 B1 出口四件**
+- [x] **Step 3: 跑 B1 出口四件**
 
 Run: `node scripts/common/checks/check-semantic-types.mjs`
 Expected: 首行 `TYPE_MISSING : 0`，`AMBIGUOUS : 0`。
@@ -1055,11 +1055,11 @@ Expected: `1`。
 Run: `node --test src/docgen/models/agents/test/d-join-structure.test.ts`
 Expected: exit 0。
 
-- [ ] **Step 4: 回填 gate-record 的 B1 行（命令 + 输出首行 + 退出码）**
+- [x] **Step 4: 回填 gate-record 的 B1 行（命令 + 输出首行 + 退出码）**
 
 逐字照抄 Step 3 的实际输出首行；「实际」列不得写「已核」「通过」，必须是首行原文与退出码。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add docs/reports/2026-12-10-operator-lego-foundation/no-operator.md docs/reports/2026-12-10-operator-lego-foundation/iteration-log.md docs/reports/2026-12-10-operator-lego-foundation/gate-record.md
@@ -1080,7 +1080,7 @@ git commit -m "docs(report): record B1 no-operator list and iteration log"
 - Consumes: Task 5 的 `choiceList` 身份；`check-semantic-types` 的 `AMBIGUOUS` 面。
 - Produces: `AMBIGUOUS : 0` 且 `reviewer-audit` 的 `seat.triggers` 判为 `orList`；产物原句 2 处（字形未改）；`cold-read.md` 含 `Q1`–`Q8` 八行且得分 ≥ 7/8（观测项，不进断门）。
 
-- [ ] **Step 1: 写失败测试 `src/docgen/models/agents/test/b2-ambiguity-proof.test.ts`**
+- [x] **Step 1: 写失败测试 `src/docgen/models/agents/test/b2-ambiguity-proof.test.ts`**
 
 ```ts
 // B2（TC-009 / TC-010 / TC-019）：歧义从「碰巧对」变成「被证明对」，且字形不动。
@@ -1112,7 +1112,7 @@ test('TC-009 负例可判：把 triggers 退回裸 path 形态后 AMBIGUOUS 面�
 })
 ```
 
-- [ ] **Step 2: 跑，期望 PASS（B1 已落地）；负例另跑副本**
+- [x] **Step 2: 跑，期望 PASS（B1 已落地）；负例另跑副本**
 
 Run: `node --test src/docgen/models/agents/test/b2-ambiguity-proof.test.ts`
 Expected: `# fail 0`。
@@ -1129,7 +1129,7 @@ node scripts/common/checks/check-semantic-types.mjs --root tmp/tc-lego/tc009
 
 Expected: 首行 `AMBIGUOUS : 1  @ reviewer-audit/sections...`，exit `1`；不带 `--root` → `AMBIGUOUS : 0`、exit `0`。
 
-- [ ] **Step 3: 建 `cold-read.md`（独立 agent 只读卡面答 8 问）**
+- [x] **Step 3: 建 `cold-read.md`（独立 agent 只读卡面答 8 问）**
 
 ```markdown
 # 冷读抽检（B2，观测项不进断门）
@@ -1149,7 +1149,7 @@ Q8 冲突时谁优先？（1）
 得分：8/8
 ```
 
-- [ ] **Step 4: 跑 B2 出口并追加账本行**
+- [x] **Step 4: 跑 B2 出口并追加账本行**
 
 Run: `(rg -n "过程标准核对、轮际对账或交付审计" output/agents/reviewer-audit.md).Count`
 Expected: `2`。
@@ -1159,7 +1159,7 @@ Expected: `(Compare-Object $before $after).Count` → `0`。
 
 在 `iteration-log.md` 追加：`| B2 | 1 | 0 | 0（迁移面） | 否 | 冷读 8/8（观测项）；哈希差异 0 |`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/docgen/models/agents/test/b2-ambiguity-proof.test.ts docs/reports/2026-12-10-operator-lego-foundation/cold-read.md docs/reports/2026-12-10-operator-lego-foundation/iteration-log.md
@@ -1185,7 +1185,7 @@ git commit -m "test(b2): prove reviewer-audit trigger list is orList without cha
   - `kind.ts` 的 `sections` 表 = `rawSections` 原表（无适配层）
   - `assemble()` 契约：空段跳过；节间插 `blank()`；文末补且只补一个 `\n`
 
-- [ ] **Step 1: 写失败测试 `src/docgen/models/agents/test/section-blocks.test.ts`**
+- [x] **Step 1: 写失败测试 `src/docgen/models/agents/test/section-blocks.test.ts`**
 
 ```ts
 // B3（TC-022 / TC-023 / TC-026）：形态统一是等价变换——空行与文末换行归装配器。
@@ -1221,12 +1221,12 @@ test('TC-026 每份产物：无连续空行、文末恰好一个换行', () => {
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test src/docgen/models/agents/test/section-blocks.test.ts`
 Expected: `TC-023` 期望 `0` 实得 `> 0`（当前 `sections.ts` 仍有 `, '']` 收尾）；`TC-022` 旧 `ban` 签名仍在。
 
-- [ ] **Step 3: 最小实现**
+- [x] **Step 3: 最小实现**
 
 `sections.ts` 的形态统一（逐段改，方法体逻辑一字不动）：
 
@@ -1301,7 +1301,7 @@ export const TYPE_SECTIONS = { ...原样... }
 
 `blank` 需在 `render.ts` 的 import 里补：`import { renderBlocks, blank, type Block } from '@seedhuang/retro-skills-utils/markdown'`。
 
-- [ ] **Step 4: 跑，期望 PASS；并跑 B3 出口（哈希差异必须 0）**
+- [x] **Step 4: 跑，期望 PASS；并跑 B3 出口（哈希差异必须 0）**
 
 Run: `node --test src/docgen/models/agents/test/section-blocks.test.ts`
 Expected: `# fail 0`。
@@ -1312,7 +1312,7 @@ Expected: `(Compare-Object $before $after).Count` → `0`。**不为 0 一律判
 Run: `node --test src/docgen/models/agents/test/render-sections.test.ts`
 Expected: exit 0（18 席全出卡、两次渲染同字节）。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/docgen/models/agents/render/sections.ts src/docgen/models/agents/render/index.ts src/docgen/models/agents/kind.ts src/docgen/infra/render.ts src/docgen/models/agents/test/section-blocks.test.ts
@@ -1338,7 +1338,7 @@ git commit -m "refactor(sections): unify 11 sections on Block[] and move blank l
   - `SECTION_OPS` 键集与 `OPERATORS` 键集交集为空
   - `sections.ts` 的 `sections` 表 = `SECTION_OPS` 的 `blocks` 投影（单向依赖：`sections.ts → section-ops.ts`，**禁止反向 import**，否则 ESM 成环）
 
-- [ ] **Step 1: 写失败测试 `src/docgen/models/agents/render/test/section-ops.test.ts`**
+- [x] **Step 1: 写失败测试 `src/docgen/models/agents/render/test/section-ops.test.ts`**
 
 ```ts
 // B4（TC-028 / TC-033 / TC-027）：section 有身份、每项只 id/blocks、与 OPERATORS 正交。
@@ -1370,12 +1370,12 @@ test('TC-027 OPERATORS 不出现 kind: section', () => {
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test src/docgen/models/agents/render/test/section-ops.test.ts`
 Expected: 失败块含 `Cannot find module`（`section-ops.ts` 不存在）。
 
-- [ ] **Step 3: 最小实现 `section-ops.ts`（11 项；方法体逐字来自 Task 8 后的 `sections.ts`）**
+- [x] **Step 3: 最小实现 `section-ops.ts`（11 项；方法体逐字来自 Task 8 后的 `sections.ts`）**
 
 ```ts
 // section 算子表（spec §3.1 ④）：11 段各一个算子，键 = 节 id。
@@ -1577,7 +1577,7 @@ export const sections = Object.fromEntries(
 
 >`kind.ts:5` 的 `import { makeHelpers, sections as rawSections } from './render/sections.ts'` 保持不变（转发后同形）。
 
-- [ ] **Step 4: 跑，期望 PASS；并跑 B4 出口（哈希差异 0）**
+- [x] **Step 4: 跑，期望 PASS；并跑 B4 出口（哈希差异 0）**
 
 Run: `node --test src/docgen/models/agents/render/test/section-ops.test.ts`
 Expected: `# fail 0`（4 条全 `ok`）。
@@ -1588,7 +1588,7 @@ Expected: 首行 `11 0`。
 Run: `node src/docgen/builders/cli.ts generate --kind agent` 后哈希比对（`<batch>` = `b4`）
 Expected: `(Compare-Object $before $after).Count` → `0`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/docgen/models/agents/render/section-ops.ts src/docgen/models/agents/render/section-types.ts src/docgen/models/agents/render/sections.ts src/docgen/models/agents/render/test/section-ops.test.ts
@@ -1613,7 +1613,7 @@ git commit -m "feat(sections): register SECTION_OPS with 11 entries keyed by sec
   - `SECTION_PROSE` 判定口径从「CJK 字面量」改为 `isSentenceLiteral`
   - `methodRange(file, id)`：定位式从「对象方法 `\n  <id>(`」改为「对象表条目 `\n  <id>: {` 起、到下一处 `\n  },` 止」（`SECTION_OPS` 是对象表不是方法表，定位式必须同批改；改错就 0 命中 → 判据失能红）
 
-- [ ] **Step 1: 写失败测试 `scripts/common/checks/sem-prose-scan.test.mjs`**
+- [x] **Step 1: 写失败测试 `scripts/common/checks/sem-prose-scan.test.mjs`**
 
 ```js
 // B4（TC-030 / TC-031 / TC-060）：切源后分母非 0，且两集合不再共享数组。
@@ -1647,12 +1647,12 @@ test('TC-031 分母非 0：真件 scan() 能扫到段方法', () => {
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test scripts/common/checks/sem-prose-scan.test.mjs`
 Expected: `TC-030` `PROSE_SECTIONS.length` 为 `5`；`SECTION_SRC` 仍指向 `sections.ts`；`TC-060` 含 `CJK`。
 
-- [ ] **Step 3: 最小实现**
+- [x] **Step 3: 最小实现**
 
 `prose-scan.mjs:45-48` 两个常量整段替换：
 
@@ -1700,7 +1700,7 @@ function methodRange(rel, id) {
 
 `check-expressiveness.mjs` 的合并处补一条：`scannedSections === 0` → 记 `PROSE_SCAN_EMPTY` 并 exit 1（与 `prose-scan.mjs:386` 同口径）。
 
-- [ ] **Step 4: 跑，期望 PASS；并跑 B4 出口**
+- [x] **Step 4: 跑，期望 PASS；并跑 B4 出口**
 
 Run: `node --test scripts/common/checks/sem-prose-scan.test.mjs`
 Expected: `# fail 0`。
@@ -1711,7 +1711,7 @@ Expected: exit 0，且命中行数与切换前对照记进 `iteration-log.md`（
 Run: `node scripts/common/checks/check-expressiveness.mjs --check`
 Expected: exit 0。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add scripts/common/checks/prose-scan.mjs scripts/common/checks/check-expressiveness.mjs scripts/common/checks/sem-prose-scan.test.mjs docs/reports/2026-12-10-operator-lego-foundation/iteration-log.md
@@ -1733,7 +1733,7 @@ git commit -m "refactor(prose-scan): switch section source to section-ops and wi
   - 11 节、9 节带 `when`、`when` 条件共 11 条、`frontmatter` 唯一 `required: true`
   - 零派生：目录下只有 `base.json`，无 `extends`
 
-- [ ] **Step 1: 写失败测试 `src/docgen/models/agents/test/base-skeleton.test.ts`**
+- [x] **Step 1: 写失败测试 `src/docgen/models/agents/test/base-skeleton.test.ts`**
 
 ```ts
 // B5（TC-034 / TC-035 / TC-038 / TC-075）：骨架四项计数 + 零派生 + 只有 agent/base.json。
@@ -1786,12 +1786,12 @@ test('TC-075 骨架目录只有 agent/base.json（rule / skill 本期不做）',
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test src/docgen/models/agents/test/base-skeleton.test.ts`
 Expected: `ENOENT`（`skeletons/agent/base.json` 不存在）。
 
-- [ ] **Step 3: 最小实现 `base.json`**
+- [x] **Step 3: 最小实现 `base.json`**
 
 `when` 落点按「该段是否产块」取证（`ban` / `escalation` 只在 `writesOf(M)` 非空时出，`outputs` 只在有 `items` 时出，其余段按其数据位现形）；条件总数必须 11。
 
@@ -1816,7 +1816,7 @@ Expected: `ENOENT`（`skeletons/agent/base.json` 不存在）。
 }
 ```
 
-- [ ] **Step 4: 跑，期望 PASS；并核零派生取数**
+- [x] **Step 4: 跑，期望 PASS；并核零派生取数**
 
 Run: `node --test src/docgen/models/agents/test/base-skeleton.test.ts`
 Expected: `# fail 0`。
@@ -1827,7 +1827,7 @@ Expected: 首行 `11 9 11 1`。
 Run: `(rg -l "extends" data/docgen/models/skeletons/).Count`
 Expected: `0`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add data/docgen/models/skeletons/agent/base.json src/docgen/models/agents/test/base-skeleton.test.ts
@@ -1853,7 +1853,7 @@ git commit -m "feat(skeleton): add agent/base.json with 11 sections, 9 when-guar
   - `export function resolveSkeleton(carrier: string, type: string): Skeleton`（读 base + 合并派生 + 合并后四条，错误 `exitCode: 1`）
   - `export function whenOk(when: WhenClause[] | undefined, model: Record<string, unknown>): boolean`（数组即全部满足）
 
-- [ ] **Step 1: 写失败测试 `src/docgen/models/agents/render/test/parse-skeleton.test.ts`**
+- [x] **Step 1: 写失败测试 `src/docgen/models/agents/render/test/parse-skeleton.test.ts`**
 
 ```ts
 // B5（TC-038 / TC-039 / TC-041 / TC-043…TC-053 的解析面）：白名单硬失败 exit 2、合并后四码 exit 1、环不挂死。
@@ -1939,12 +1939,12 @@ test('when 两种原子：数组即全部满足', () => {
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test src/docgen/models/agents/render/test/parse-skeleton.test.ts`
 Expected: 失败块含 `Cannot find module`（`parse-skeleton.ts` 不存在）。
 
-- [ ] **Step 3: 最小实现 `parse-skeleton.ts`**
+- [x] **Step 3: 最小实现 `parse-skeleton.ts`**
 
 ```ts
 // 骨架解析（spec §3.1 ③）：键白名单 + 合并前六条 + 合并后四条。全仓唯一实现（C9）。
@@ -2101,7 +2101,7 @@ export function whenOk(when: WhenClause[] | undefined, model: Record<string, unk
 }
 ```
 
-- [ ] **Step 4: 跑，期望 PASS；并核「只有一份 parseSkeleton」**
+- [x] **Step 4: 跑，期望 PASS；并核「只有一份 parseSkeleton」**
 
 Run: `node --test src/docgen/models/agents/render/test/parse-skeleton.test.ts`
 Expected: `# fail 0`（10 条全 `ok`）。
@@ -2112,7 +2112,7 @@ Expected: `1`（C9）。
 Run: `node -e "import('./src/docgen/models/agents/render/parse-skeleton.ts').then(m=>console.log(['ReviewerModel','AuditorModel','RespondentModel'].map(t=>m.resolveSkeleton('agent',t).sections.length).join(' ')))"`
 Expected: 首行 `11 11 11`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/docgen/models/agents/render/parse-skeleton.ts src/docgen/models/agents/render/test/parse-skeleton.test.ts
@@ -2137,7 +2137,7 @@ git commit -m "feat(skeleton): add parseSkeleton/resolveSkeleton with whitelist 
   - `kind.sections[name]`：`(M, shared, h) => whenOk(node.when, M) ? SECTION_OPS[name].blocks(M, shared, h) : []`
   - `TYPE_SECTIONS` / `TYPE_TABLE` 全仓 0 命中
 
-- [ ] **Step 1: 写失败测试 `src/docgen/models/agents/test/layout-from-skeleton.test.ts`**
+- [x] **Step 1: 写失败测试 `src/docgen/models/agents/test/layout-from-skeleton.test.ts`**
 
 ```ts
 // B5（TC-024 / TC-036 / TC-037）：节序唯一来源是骨架；kind.ts 只从 resolveSkeleton 取。
@@ -2172,12 +2172,12 @@ test('TC-036 全仓 TYPE_SECTIONS 0 命中', () => {
 
 > 头部取根与 `spawnSync` 的 import 照抄 `src/docgen/models/agents/test/c5-matrix.test.ts` 的既有写法（`import { spawnSync } from 'node:child_process'`），不新造工具函数。
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test src/docgen/models/agents/test/layout-from-skeleton.test.ts`
 Expected: `TC-024` 断言 layout 仍返回 `TYPE_SECTIONS` 的表（与骨架顺序当前同值，但 `TYPE_TABLE` 字符串仍在 → `TC-024` 第二条失败）。
 
-- [ ] **Step 3: 最小实现**
+- [x] **Step 3: 最小实现**
 
 `kind.ts` 的 `:40-58` 整段替换：
 
@@ -2216,7 +2216,7 @@ import { resolveSkeleton, whenOk } from './render/parse-skeleton.ts'
 
 删文件 `src/docgen/models/agents/render/index.ts`（`TYPE_SECTIONS` 与 `BLOCK_SECTIONS` 都已无消费方）。
 
-- [ ] **Step 4: 跑，期望 PASS；并跑 B5 出口（哈希差异 0）**
+- [x] **Step 4: 跑，期望 PASS；并跑 B5 出口（哈希差异 0）**
 
 Run: `node --test src/docgen/models/agents/test/layout-from-skeleton.test.ts`
 Expected: `# fail 0`。
@@ -2230,7 +2230,7 @@ Expected: `(Compare-Object $before $after).Count` → `0`。**`when` 门控与�
 Run: `(rg -l "extends" data/docgen/models/skeletons/).Count`
 Expected: `0`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/docgen/models/agents/kind.ts src/docgen/models/agents/render/index.ts src/docgen/models/agents/test/layout-from-skeleton.test.ts src/docgen/models/agents/test/c5-matrix.test.ts
@@ -2254,7 +2254,7 @@ git commit -m "refactor(kind): drive section order from skeleton and drop TYPE_S
   - `main()` 的 `catch` 改 `return e.exitCode ?? 1`（否则解析期 `SKELETON_UNKNOWN_FIELD` 的 exit 2 被吞成 1）
   - 合并后四码本期分母 0 → 记 `n/a`，不判失能红
 
-- [ ] **Step 1: 写失败测试（追加到 `scripts/common/checks/check-operator-system.test.mjs`）**
+- [x] **Step 1: 写失败测试（追加到 `scripts/common/checks/check-operator-system.test.mjs`）**
 
 ```js
 // 门 15（TC-037 / TC-042 / TC-044 / TC-053）：十码计数行 + 分母不写死 + 解析期 exit 2 不被吞。
@@ -2292,12 +2292,12 @@ test('TC-053 副本给 frontmatter 加 description → exit 2（解析期不被�
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test scripts/common/checks/check-operator-system.test.mjs`
 Expected: 门 15 三条用例失败（`gates.length` 为 `12`；输出无 `SKELETON_*` 行；`--root` 副本 exit 1 而非 2）。
 
-- [ ] **Step 3: 最小实现（`check-operator-system.mjs`）**
+- [x] **Step 3: 最小实现（`check-operator-system.mjs`）**
 
 头注 `:5` 改为：
 
@@ -2375,7 +2375,7 @@ function main() {
 
 import 补：`import { readdirSync } from 'node:fs'`（原已 import `existsSync, readFileSync`）、`import { parseSkeleton, resolveSkeleton } from '../../../src/docgen/models/agents/render/parse-skeleton.ts'`。
 
-- [ ] **Step 4: 跑，期望 PASS；并跑 B6 出口六件**
+- [x] **Step 4: 跑，期望 PASS；并跑 B6 出口六件**
 
 Run: `node --test scripts/common/checks/check-operator-system.test.mjs`
 Expected: `# fail 0`。
@@ -2397,7 +2397,7 @@ Expected: `1`。
 
 在 `iteration-log.md` 追加：`| B6 | 1 | 0 | 0 | 否 | skeleton-derived 0；gates 13/13；哈希差异 0 |`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add scripts/common/checks/check-operator-system.mjs scripts/common/checks/check-operator-system.test.mjs docs/reports/2026-12-10-operator-lego-foundation/iteration-log.md
@@ -2422,7 +2422,7 @@ git commit -m "feat(gate): add gate 15 with ten SKELETON_* codes and dynamic gat
   - `(rg -n "reason: '" src/docgen/models/shared/operators.ts).Count` → `0`；`(rg -c "spec: '" …)` → `12`
   - `check-model-prose` 的禁键集含 `reason`
 
-- [ ] **Step 1: 写失败测试（追加到 `src/docgen/models/shared/test/sem.test.ts` 末尾 + `scripts/common/checks/check-model-prose.test.mjs`）**
+- [x] **Step 1: 写失败测试（追加到 `src/docgen/models/shared/test/sem.test.ts` 末尾 + `scripts/common/checks/check-model-prose.test.mjs`）**
 
 ```ts
 // B7（TC-054 / TC-055）：注册表无无主散文——值只允许 `docs/...:§x` 形态。
@@ -2451,12 +2451,12 @@ test('TC-056 禁键集含 reason', async () => {
 })
 ```
 
-- [ ] **Step 2: 跑，期望 FAIL**
+- [x] **Step 2: 跑，期望 FAIL**
 
 Run: `node --test src/docgen/models/shared/test/sem.test.ts scripts/common/checks/check-model-prose.test.mjs`
 Expected: `reason: '` 计数 `12 ≠ 0`；`spec` 计数 `0 ≠ 12`；`FORBIDDEN_KEYS.has('reason')` 为 `false`。
 
-- [ ] **Step 3: 最小实现**
+- [x] **Step 3: 最小实现**
 
 类型面（`operators.ts:124`、`:143`）：
 
@@ -2494,7 +2494,7 @@ interface OpEquivalence { id: string; spec: string; cases: string }
 export const FORBIDDEN_KEYS = new Set(['meaning', 'explain', 'rationale', 'why', 'remark', 'remarks', 'reason'])
 ```
 
-- [ ] **Step 4: 跑，期望 PASS；并跑 B7 出口四件**
+- [x] **Step 4: 跑，期望 PASS；并跑 B7 出口四件**
 
 Run: `node --test src/docgen/models/shared/test/sem.test.ts scripts/common/checks/check-model-prose.test.mjs`
 Expected: `# fail 0`。
@@ -2517,7 +2517,7 @@ Expected: `(Compare-Object $before $after).Count` → `0`。
 Run: `npm run check:impact`（节点：批出口）
 Expected: exit 0。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/docgen/models/shared/operators.ts scripts/common/checks/check-model-prose.mjs scripts/common/checks/check-model-prose.test.mjs src/docgen/models/shared/test/sem.test.ts docs/reports/2026-12-10-operator-lego-foundation/spec-map.md
@@ -2542,7 +2542,7 @@ git commit -m "refactor(operators): replace 12 reason literals with docs spec po
 - Consumes: Task 2 / 9 / 12 / 14 的码表（语义四码 + 骨架十码）与命令面。
 - Produces: 三份新 references 齐；三条 `rg` 计数 0（`具体拆解流程归各建模技能` / `新四码` / `60 条`）；两建模技能不再各写「换席测试」；`npm run check:impact` exit 0。
 
-- [ ] **Step 1: 跑 B8 出口原命令，记录改前值（红）**
+- [x] **Step 1: 跑 B8 出口原命令，记录改前值（红）**
 
 Run: `Test-Path skills/modeling-conventions/references/decomposition.md`
 Expected: `False`。
@@ -2556,7 +2556,7 @@ Expected: `≥2`（改前）。
 Run: `(rg -n "60 条" skills/modeling-conventions/references/model-contract.md).Count`
 Expected: `≥1`（改前）。
 
-- [ ] **Step 2: 建三份新 references**
+- [x] **Step 2: 建三份新 references**
 
 `decomposition.md`（解构侧，四步 + 三测试 + 散文三问 + 句子→槽对照，五块齐）：
 
@@ -2635,7 +2635,7 @@ Expected: `≥1`（改前）。
 各自只引用自己的 `base`；`resolveSkeleton(carrier, type)` 的 `carrier` 取上表第一列。
 ```
 
-- [ ] **Step 3: 改五份既有件（逐条按 PRD 原文口径）**
+- [x] **Step 3: 改五份既有件（逐条按 PRD 原文口径）**
 
 `skills/modeling-conventions/SKILL.md:17` 删「具体拆解流程归各建模技能，本技能不复述」，换成：
 
@@ -2681,7 +2681,7 @@ node -e "import('./src/docgen/models/shared/operators.ts').then(m=>console.log(O
 
 `skills/agent-modeling/SKILL.md` 与 `skills/rule-modeling/SKILL.md`：删各自「换席测试」段，改为一行 `通用判据见 skills/modeling-conventions/references/decomposition.md`；两文件各保留本载体槽表与硬约束。
 
-- [ ] **Step 4: 跑 B8 出口与收口**
+- [x] **Step 4: 跑 B8 出口与收口**
 
 Run: `Test-Path skills/modeling-conventions/references/decomposition.md`、`.../assembly.md`、`.../carriers.md`
 Expected: 三条全 `True`。
@@ -2707,7 +2707,7 @@ Expected: exit 0。
 Run: `npm run check`（节点：交付｜全量理由：本批改了门禁自身 scripts/check-all.mjs 与 src/docgen 多域）
 Expected: exit 0，末行 `check 全部通过`。
 
-- [ ] **Step 5: 回填 gate-record 全行 + 跑附录 A 认领闭合 + 提交**
+- [x] **Step 5: 回填 gate-record 全行 + 跑附录 A 认领闭合 + 提交**
 
 ```powershell
 node -e "const fs=require('fs');const tc=fs.readFileSync('docs/superpowers/specs/2026-12-10-operator-lego-foundation-design-testcase.md','utf8');const pl=fs.readFileSync('docs/superpowers/plans/2026-12-10-operator-lego-foundation.md','utf8');const row=[...pl.matchAll(/^\| (TC-\d{3}) \|/gm)].map(m=>m[1]);const a=new Set([...tc.matchAll(/TC-\d{3}/g)].map(m=>m[0]));const miss=[...a].filter(x=>!row.includes(x));const dup=row.filter((x,i)=>row.indexOf(x)!==i);console.log('cases',a.size,'rows',row.length,'missing',miss.length,'dup',dup.length)"

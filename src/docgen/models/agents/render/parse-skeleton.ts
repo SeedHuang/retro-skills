@@ -9,7 +9,8 @@ import { SECTION_OPS } from './section-ops.ts'
 import { writesOf } from '../verify/writes.ts'
 import type { ValueRecord } from '../../shared/operators.ts'
 
-const SKELETON_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../data/docgen/models/skeletons')
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..')
+const SKELETON_REL = 'data/docgen/models/skeletons'
 const SKELETON_KEYS = new Set(['version', 'carrier', 'type', 'extends', 'sections', 'id', 'required', 'when', 'after', 'remove'])
 const WHEN_KEYS = new Set(['path', 'key', 'exists'])
 const SUPPORTED_VERSIONS = [1]
@@ -80,8 +81,8 @@ export function parseSkeleton(path: string): Skeleton {
 }
 
 /** 派生合并：`extends` 递归合并（显式访问集判环，不靠递归深度兜底——否则 TC-052 会挂死） */
-function mergeOf(carrier: string, type: string): Skeleton {
-  const dir = join(SKELETON_DIR, carrier)
+function mergeOf(carrier: string, type: string, root: string): Skeleton {
+  const dir = join(root, SKELETON_REL, carrier)
   const base = join(dir, 'base.json')
   if (!existsSync(base)) throw fail('SKELETON_EXTENDS_UNKNOWN', `缺 base：${base}`, 1)
   const index = new Map<string, string>()
@@ -136,8 +137,13 @@ function mergeOf(carrier: string, type: string): Skeleton {
   return { ...merged, sections: out }
 }
 
-export function resolveSkeleton(carrier: string, type: string): Skeleton {
-  return mergeOf(String(carrier), String(type))
+/**
+ * 解析并合并某载体的骨架。
+ * `root` 缺省仓根：门 15 在 `--root` 副本上复跑合并后四码时必须把根传进来，
+ * 否则副本里的派生文件永远不会被读到（`SKELETON_EXTENDS_UNKNOWN` 等四码恒 0）。
+ */
+export function resolveSkeleton(carrier: string, type: string, { root = REPO_ROOT } = {}): Skeleton {
+  return mergeOf(String(carrier), String(type), root)
 }
 
 /** `when` 求值：两种原子，数组即全部满足（不做表达式求值） */

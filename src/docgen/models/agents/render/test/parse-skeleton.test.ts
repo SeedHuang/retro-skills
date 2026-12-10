@@ -1,7 +1,7 @@
 // B5（TC-038 / TC-039 / TC-041 / TC-043…TC-053 的解析面）：白名单硬失败 exit 2、合并后四码 exit 1、环不挂死。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { parseSkeleton, resolveSkeleton, whenOk } from '../parse-skeleton.ts'
@@ -78,4 +78,57 @@ test('when 两种原子：数组即全部满足', () => {
   assert.equal(whenOk([{ path: 'must', exists: true }], { must: [1] }), true)
   assert.equal(whenOk([{ key: 'writes' }], { seat: {}, duty: { action: { objects: [] } } }), false)
   assert.equal(whenOk(undefined, {}), true)
+})
+
+// ── 合并后四码 + after 排序（TC-048…TC-052）：必须能把 root 指到副本，否则这些码在副本上恒 0 ──
+const BE = { version: 1, carrier: 'agent', type: 'X', sections: [] as object[] }
+function skeletonRoot(tag: string, files: Record<string, object>) {
+  const dir = mkdtempSync(join(tmpdir(), `skel-root-${tag}-`))
+  const skel = join(dir, 'data/docgen/models/skeletons/agent')
+  mkdirSync(skel, { recursive: true })
+  writeFileSync(join(skel, 'base.json'), readFileSync(BASE, 'utf8'))
+  for (const [name, body] of Object.entries(files)) writeFileSync(join(skel, name), JSON.stringify(body, null, 2) + '\n')
+  return dir
+}
+const resolveIn = (dir: string, type = 'X') => resolveSkeleton('agent', type, { root: dir })
+
+test('TC-048 extends 指向不存在 → SKELETON_EXTENDS_UNKNOWN（exit 1）', () => {
+  const dir = skeletonRoot('tc048', { 'x.json': { ...BE, extends: 'NoSuch' } })
+  try { assert.deepEqual(codeOf(() => resolveIn(dir)), { code: 'SKELETON_EXTENDS_UNKNOWN', exit: 1 }) }
+  finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('TC-049 必填节被放宽 → SKELETON_REQUIRED_REMOVED（exit 1）', () => {
+  const dir = skeletonRoot('tc049', { 'x.json': { ...BE, sections: [{ id: 'frontmatter', required: false }] } })
+  try { assert.deepEqual(codeOf(() => resolveIn(dir)), { code: 'SKELETON_REQUIRED_REMOVED', exit: 1 }) }
+  finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('TC-050 删不存在的节 → SKELETON_REMOVE_UNKNOWN（exit 1）', () => {
+  const dir = skeletonRoot('tc050', {
+    'y.json': { ...BE, type: 'Y', sections: [{ id: 'duty', remove: true }] },
+    'x.json': { ...BE, type: 'X', extends: 'Y', sections: [{ id: 'duty', remove: true }] },
+  })
+  try { assert.deepEqual(codeOf(() => resolveIn(dir)), { code: 'SKELETON_REMOVE_UNKNOWN', exit: 1 }) }
+  finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('TC-051 after 指向不存在的节 → SKELETON_AFTER_UNKNOWN（exit 1）', () => {
+  const dir = skeletonRoot('tc051', { 'x.json': { ...BE, sections: [{ id: 'duty', after: 'ghost' }] } })
+  try { assert.deepEqual(codeOf(() => resolveIn(dir)), { code: 'SKELETON_AFTER_UNKNOWN', exit: 1 }) }
+  finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('TC-052 extends 成环 → SKELETON_CYCLE（exit 1，不挂死）', () => {
+  const dir = skeletonRoot('tc052', { 'x.json': { ...BE, extends: 'X' } })
+  try { assert.deepEqual(codeOf(() => resolveIn(dir)), { code: 'SKELETON_CYCLE', exit: 1 }) }
+  finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('after 排序：目标在被移动节之后时插到目标之后（j>i 回归）', () => {
+  const dir = skeletonRoot('after-order', { 'x.json': { ...BE, sections: [{ id: 'frontmatter', after: 'must' }] } })
+  try {
+    const ids = resolveIn(dir).sections.map((s) => s.id)
+    assert.deepEqual(ids.slice(0, 4), ['duty', 'must', 'frontmatter', 'never'])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })

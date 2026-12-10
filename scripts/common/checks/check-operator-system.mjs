@@ -171,7 +171,7 @@ export function gate15(root = REPO) {
   // 合并后四条：分母 = 派生骨架数；本期 0 → n/a（不判失能红，只记一行 skeleton-derived 0）
   for (const [f, s] of parsed) {
     if (f === base) continue
-    if (s.type) { derived += 1; try { resolveSkeleton('agent', String(s.type)) } catch (e) { if (codes[e.code] !== undefined) codes[e.code] += 1 } }
+    if (s.type) { derived += 1; try { resolveSkeleton('agent', String(s.type), { root }) } catch (e) { if (codes[e.code] !== undefined) codes[e.code] += 1 } }
   }
   const red = Object.values(codes).reduce((n, v) => n + v, 0)
   const lines = Object.entries(codes).map(([c, n]) => `${c} : ${n}`)

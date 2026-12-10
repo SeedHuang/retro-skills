@@ -100,3 +100,13 @@ npm run check
 |---|---|
 | `fingerprint.mjs` 重命名只判 `code[0]`，可能漏 ` R` | 本机实测 `git status --porcelain -z` 对未暂存重命名输出 ` D` + `??`，不产生 ` R`；暂存重命名为 `R `（`code[0]` 已覆盖） |
 | `check-runs-report` 的 `skip.rate` 与 `reuseHits.rate` 公式相同 | 表达冗余，非缺陷；两个字段名分别服务「跳过」与「复用命中」两种读法 |
+
+## 6 复核补记（计划完成度复核时新增）
+
+主评审第一轮只覆盖了 `parseSkeleton` 的解析面，漏了**合并面在副本上不可达**：
+
+- 现象：附录 A 的 TC-048–052 用 `--root tmp/tc-lego/derived-*` 期望四码各 `: 1`；实测五个副本全部 `SKELETON_* : 0`（`skeleton-derived 1`，exit 1 由其他门造成）。
+- 根因：`resolveSkeleton(carrier, type)` 的骨架目录由模块位置硬算（`SKELETON_DIR`），不读 `--root`；门 15 对副本里的派生文件调用时仍去读**真件** `data/docgen/models/skeletons/agent`，副本派生文件永远不会被合并。
+- 修复：`resolveSkeleton` 增可选 `{ root }`（缺省仓根，`kind.ts` 调用面不变），`mergeOf` 按 `root` 定位；门 15 传 `{ root }`。
+- 回归：新增 6 条用例（TC-048–052 五码 + `after` 排序 `j>i` 回归），`node --test src/docgen/models/agents/render/test/parse-skeleton.test.ts scripts/common/checks/check-operator-system.test.mjs` → `ℹ pass 34` / `ℹ fail 0`；副本复跑五码各 `: 1`、exit 1、成环不挂死（详见 `docs/reports/2026-12-10-operator-lego-foundation/gate-record.md` 的「附录 A 补充复跑」）。
+- 另记：附录 TC-072 的「`-` 行数 0」与 B0/B1/B7 对 `operators.ts` 的改动自相矛盾（复跑为 `42`），录为计划缺陷，不据此判代码红。

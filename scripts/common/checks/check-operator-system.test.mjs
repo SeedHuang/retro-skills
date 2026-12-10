@@ -148,3 +148,17 @@ test('门 15 派生骨架含十码内错误 → 计数行 + exit 1（不因二�
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+test('门 15 合并后四码在副本上可判：extends 指向不存在 → SKELETON_EXTENDS_UNKNOWN : 1', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'derived-extends-'))
+  try {
+    const skel = join(dir, 'data/docgen/models/skeletons/agent')
+    mkdirSync(skel, { recursive: true })
+    const base = JSON.parse(readFileSync(join(REPO, 'data/docgen/models/skeletons/agent/base.json'), 'utf8'))
+    writeFileSync(join(skel, 'base.json'), JSON.stringify(base, null, 2) + '\n', 'utf8')
+    writeFileSync(join(skel, 'x.json'), JSON.stringify({ ...base, type: 'X', extends: 'NoSuch', sections: [] }, null, 2) + '\n', 'utf8')
+    const r = runCli(['--root', dir])
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stdout, /^SKELETON_EXTENDS_UNKNOWN : 1$/m)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
