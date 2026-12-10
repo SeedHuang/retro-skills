@@ -1,6 +1,7 @@
 # 研究稿：从一句话到可判结构——建模方法与算子搭配
 
 > **状态**：结论定稿（2026-12-06，含当日追加 2 条结论 / 1 条坑）；落地由 PRD `docs/prd/20261209094559-operator-lego-foundation/` 承接（进行中）
+> **定稿**：2026-12-10（用户确认，designing-testcase-first 代签；作为 PRD 的补充输入）
 > **创建**：2026-12-06 12:27:47
 > **来源**：本 session 用户七次教学原话（整句当字段 / 只解场景不解一类 / 翻译不是抄录 / 算子怎么组合 / 共性双向与场景 / 语法与客观性 / 介词按角色拆）+ 对 `docs/prd/20261205205804-agent-trigger-capability-model/index.md` 的复核与冷读实测
 > **落点**：`docs/research/20261206122747-json-schema-modeling-and-operators/index.md`

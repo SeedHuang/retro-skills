@@ -1,6 +1,7 @@
 # 算子乐高地基（PRD）
 
-> **状态**：草案（待评审）
+> **状态**：已定稿
+> **定稿**：2026-12-10（用户确认，designing-testcase-first 代签）
 > **创建**：2026-12-09 09:45:59
 > **来源**：用户原话「从语义理解 可扩展性 我指的是像乐高那样使用算子 以表达正确意义上来讲 哪个方向更好」「按这个方案来，先执行 A 清理，再规划 B 的乐高地基」；上游裁定 `docs/superpowers/specs/2026-12-08-core-rollout-design.md` 的 D-15（连接语义由结构承载）
 > **适用范围**：仓库 `d:\Seed\retro-skills`、分支 `master`（HEAD `afd6cbed`）下的 `src/docgen/models/shared/**`、`data/docgen/models/**`、`scripts/common/checks/**`、`skills/modeling-conventions/**`；不覆盖 `skills/` 下其它技能的判据与 `docs/`（V-7 冷读记录除外）
@@ -375,7 +376,7 @@ export type WhenClause =
 | 文件 | 内容 |
 |---|---|
 | `references/decomposition.md` | 解构四步 + 换席 / 删除 / 可判三测试 + 散文三问 + 「句子 → 槽」对照 |
-| `references/assembly.md` | 拼装四条 + 骨架选择只引用不决定 + `when` 三种写法 + 骨架禁描述键 |
+| `references/assembly.md` | 拼装四条 + 骨架选择只引用不决定 + `when` 两种原子（`{path,exists}` / `{key}`）+ 数组即全部满足 + 骨架禁描述键 |
 | `references/carriers.md` | agent / rule / skill 三张槽表与各自 `base` 引用 |
 
 **术语避让**：仓库已有 9 张契约卡（`data/docgen/models/contracts/<carrier>/<slot>.md`，六栏，`check-contracts.mjs:18` 的对象），本文旧稿把 `BaseModel.fields` 也叫「契约卡」——已全文改称「字段表」，不再混用。
