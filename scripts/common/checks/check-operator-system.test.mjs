@@ -1,10 +1,18 @@
 // 十二条门的反向夹具（spec §6.1 / §9 A-4）：每个门名至少一条「能红」用例，测试名含门名与「→ 红」。
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { OPERATORS } from '../../../src/docgen/models/shared/operators.ts'
+import { REPO } from '../lib/repo-root.mjs'
 import {
-  gate1, gate2, gate3, gate4, gate5, gate6, gate7, gate8, gate9, gate10, gate11, gate12,
+  gate1, gate2, gate3, gate4, gate5, gate6, gate7, gate8, gate9, gate10, gate11, gate12, runGates,
 } from './check-operator-system.mjs'
+
+const SCRIPT = join(REPO, 'scripts/common/checks/check-operator-system.mjs')
+const runCli = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd: REPO, encoding: 'utf8' })
 
 const only = (id) => ({ [id]: OPERATORS[id] })
 
@@ -96,3 +104,33 @@ test('GROUP_VALID：group 非法 → 红，且门 6 不得判绿', () => {
   assert.equal(g6.ok, true)
   assert.equal((g.ok ? g6.ok : false), false)
 })
+
+test('TC-042 干净树：十码全 : 0，末行 gates 13/13，exit 0', () => {
+  const r = runCli([])
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  for (const c of ['SKELETON_VERSION', 'SKELETON_OP_UNKNOWN', 'SKELETON_WHEN_ON_REQUIRED', 'SKELETON_PATH_UNKNOWN',
+    'SKELETON_DUP_ID', 'SKELETON_EXTENDS_UNKNOWN', 'SKELETON_REQUIRED_REMOVED', 'SKELETON_REMOVE_UNKNOWN',
+    'SKELETON_AFTER_UNKNOWN', 'SKELETON_CYCLE']) {
+    assert.match(r.stdout, new RegExp(`^${c} : 0$`, 'm'))
+  }
+  assert.match(r.stdout, /^gates 13\/13$/m)
+})
+
+test('门 15 分母取 gates.length，不写死 12', () => {
+  const { gates } = runGates(REPO)
+  assert.equal(gates.length, 13)
+})
+
+test('TC-053 副本给 frontmatter 加 description → exit 2（解析期不被吞成 1）', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tc053-'))
+  try {
+    mkdirSync(join(dir, 'data/docgen/models/skeletons/agent'), { recursive: true })
+    const s = JSON.parse(readFileSync(join(REPO, 'data/docgen/models/skeletons/agent/base.json'), 'utf8'))
+    s.sections[0].description = '散文写不进来'
+    writeFileSync(join(dir, 'data/docgen/models/skeletons/agent/base.json'), JSON.stringify(s, null, 2) + '\n', 'utf8')
+    const r = runCli(['--root', dir])
+    assert.equal(r.status, 2, r.stdout + r.stderr)
+    assert.match(r.stdout + r.stderr, /SKELETON_UNKNOWN_FIELD/)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
