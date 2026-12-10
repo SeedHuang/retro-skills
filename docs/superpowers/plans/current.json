@@ -5,7 +5,7 @@
     {
       "id": "operator-lego-foundation",
       "title": "算子乐高地基（语义类型 + 列表节点 + 骨架 + 门 15 + 去散文 + 建模侧）",
-      "status": "进行中",
+      "status": "已完成",
       "plan": "docs/superpowers/plans/2026-12-10-operator-lego-foundation.md",
       "spec": "docs/superpowers/specs/2026-12-10-operator-lego-foundation-design.md",
       "testcase": "docs/superpowers/specs/2026-12-10-operator-lego-foundation-design-testcase.md"

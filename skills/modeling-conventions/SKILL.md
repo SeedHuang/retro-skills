@@ -14,18 +14,22 @@ description: Use when 建立或修改 rule / agent / skill 的模型（需求文
 - 失败码含义与修法 → [conclusions.md](references/conclusions.md)
 - 判例（一正一反） → [examples.md](references/examples.md)
 
-只做一件事：给出 `agent-modeling` / `rule-modeling`（以及后续 skill 建模）共用的六条自查。具体拆解流程归各建模技能，本技能不复述。
+只做一件事：给出 `agent-modeling` / `rule-modeling`（以及后续 skill 建模）共用的六条自查。解构与拼装的通用判据见 [decomposition.md](references/decomposition.md) 与 [assembly.md](references/assembly.md)，各载体差异见 [carriers.md](references/carriers.md)。
 
 ## 六条（缺一条不合格）
 
 1. **模型是唯一源**：产物（`output/agents/*.md`、`output/rules/*.md`）只由渲染器生成，手写产物 = 不合格。
-2. **语义必须落字段**：每个约束落到 `field` / `op` / `probe`（agent 为 `observable[]`）；落不下就回退改文案或交人，不许留自由字符串。呈现结构（标题、列表前缀、表格竖线）不写进模型，交给布局节点；模型的正文一律是布局节点 + 逻辑节点的节点树。
+2. **语义必须落字段**：每个约束落到 `field` / `op` / `probe`（agent 为 `observable[]`）；落不下就记 `NO_OPERATOR`，不许留自由字符串。呈现结构（标题、列表前缀、表格竖线）不写进模型，交给布局节点；模型的正文一律是布局节点 + 逻辑节点的节点树。
 3. **不改引擎**：渲染 / 校验逻辑只有一份；要改先改引擎，再回本流程。
 4. **同域只留一份模型**：同一判据不得在第二个数组或技能里重复定义；要解释就挂在原判据上。
 5. **判例必须一正一反**：至少一条 `expect: pass`、一条 `expect: fail`（agent 为负例必失败）。
 6. **改完必跑三件**：生成 / 一致性检查、门禁、`npm run check:impact`（提交节点）；三者 exit 0 才算完（出处：MAP3 §3 映射表）。
 
 「写前三问」、每条的核对动作与检查命令：按 `references/modeling.md` 执行。读完必须产出「句子 → 字段」对照与三条命令输出，二者缺一不合格。
+
+## 出口
+
+出口：`NO_OPERATOR`（匹配不到算子）与 `NO_CARRIER`（句子没有承载物）；新增算子或新增码一律先走评审，不就地改。
 
 ## 跨技能引用
 

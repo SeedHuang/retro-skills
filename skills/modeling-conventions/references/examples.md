@@ -26,3 +26,18 @@
 
 - 正例：`SKILL.md` 里 `[结论](references/conclusions.md)` 目标存在 → `SKILL_REF_BROKEN : 0`。
 - 反例：指向 `references/<不存在的文件>.md` → `SKILL_REF_BROKEN : 1`。
+
+## 6 骨架
+
+- 正例：`data/docgen/models/skeletons/agent/base.json` 只含白名单 10 键 → `parseSkeleton` 通过（`expect: pass`）。
+- 反例：同一文件给 `frontmatter` 加 `description` → `SKELETON_UNKNOWN_FIELD`（exit 2，`expect: fail`）。
+
+## 7 解构
+
+- 正例：句子「对 spec、plan 做评审」的列举落到 `duty.action.objects` 的 `objectList` 子节点（`expect: pass`）。
+- 反例：同一句解释写进注册表 `reason` → 已改 `spec` 指针，`reason` 出现即 `ForbiddenProseKey`（`expect: fail`）。
+
+## 8 拼装
+
+- 正例：`when` 只用 `{ path, exists: true }` 与 `{ key: "writes" }` 两种原子（`expect: pass`）。
+- 反例：`when` 写成第三种形态（如 `{ op: "eq" }`）→ `SKELETON_UNKNOWN_FIELD`（exit 2，`expect: fail`）。

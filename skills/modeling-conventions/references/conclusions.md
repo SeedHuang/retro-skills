@@ -1,6 +1,6 @@
 # 结论与失败码：含义与修法（唯一源）
 
-> 本文件是**检查器失败码**含义与修法的唯一定义处；检查器内只引用码名，不复制含义。**值域门 9 条 finding 码**（`INPUT_TYPE_MISMATCH` 等）的规范句口径按 `model-contract.md` 的「值域契约」对照表，其含义不在本文件重复。别名表见文末。
+> 本文件是**检查器失败码**含义与修法的唯一定义处；检查器内只引用码名，不复制含义。**值域门 9 条 finding 码**（`INPUT_TYPE_MISMATCH` 等）的规范句口径按 `model-contract.md` 的「值域契约」对照表，其含义不在本文件重复。码 → 器 → 命令见文末。
 
 | 码 | 含义 | 修法 |
 |---|---|---|
@@ -22,13 +22,12 @@
 | `SKILL_REF_BROKEN` | required 级引用解析不到（`conclusions.md` / `examples.md` 等） | 建文件或改路径 |
 | `SKILL_REF_WARN` | warning 级引用解析不到（`agent-modeling` / `rule-modeling` 的 `examples.md`） | 建文件或改路径，不阻断 |
 
-## 别名表（新四码 ↔ 旧六码）
+## 码 → 器 → 命令
 
-| 新四码 | 旧六码里的近义项 |
-|---|---|
-| `STRUCT_FIELD_IN_DATA` | `CONTENT_IN_CODE`（结构侧） |
-| `FORM_IMPL_IN_DATA` | `CONTENT_IN_CODE`（形态侧） |
-| `CONTENT_NOT_ID` | `VALUE_NOT_IN_VOCAB` |
-| `DISPLAY_UNMARKED` | `SOURCE_NOT_WHITELISTED`（展示侧） |
-
-> 两套码并存，含义各按上表；查一个码能查到两套命名即可，不做一对一带换。
+| 码 | 器 | 命令 |
+|---|---|---|
+| `TYPE_MISSING` / `TYPE_MISMATCH` / `AMBIGUOUS` | `scripts/common/checks/check-semantic-types.mjs` | `node scripts/common/checks/check-semantic-types.mjs` |
+| `TYPE_PENDING`（观察码） | 同上 | 同上（不参与退出码） |
+| `SKELETON_VERSION` … `SKELETON_CYCLE`（十码） | `src/docgen/models/agents/render/parse-skeleton.ts` + 门 15 | `node scripts/common/checks/check-operator-system.mjs` |
+| `SKELETON_UNKNOWN_FIELD` | `parseSkeleton`（解析期 exit 2） | 同上（exit 2） |
+| `NO_OPERATOR` | 人工评审清单 | 本批报告目录的 `no-operator.md`（人工评审，无自动器） |

@@ -11,3 +11,5 @@
 | B4 | 1 | 0 | 0 | 否 | `SECTION_PROSE = 0`（5 段 → 11 段）；哈希差异 0 |
 | B5 | 1 | 0 | 0 | 否 | 段序改由 `base.json` 驱动（`11 9 11 1`）；哈希差异 0 |
 | B6 | 1 | 0 | 0 | 否 | skeleton-derived 0；gates 13/13；哈希差异 0 |
+| B7 | 1 | 0 | 0 | 否 | `reason` 计数 0 / `spec` 计数 12；哈希差异 0；`check:impact` exit 0 |
+| B8 | 1 | 0 | 0 | 否 | 三份 references 落盘；`SKILL_REF_BROKEN : 0`；`npm run check` exit 0 |

@@ -14,7 +14,7 @@
 
 ## 算子注册表
 
-- 单一表 `OPERATORS` 60 条：rule 14 + agent 22 + 试点 5（3 条 `kind:'text'`、2 条 `kind:'judge'`）+ 段级 14（frontmatter 3 / 表格 1 / 列表 3 / escalation 2 / rule 卡面 5）+ 席描述 5（`triggerPhrases` / `respondentBrief` / `readingBrief` / `occasionBrief` / `sdetBrief`）；`eq` 标 `family: 'both'`
+- 单一表 `OPERATORS` 103 条（实测取数：`node -e "import('./src/docgen/models/shared/operators.ts').then(m=>console.log(Object.keys(m.OPERATORS).length))"`）：分项按 `operators.ts` 的 `group` / `family` 字段读，本文件不复述分项清单；`eq` 标 `family: 'both'`
 - 布局注册表 `LAYOUTS` 16 条（`src/docgen/models/shared/layouts.ts`）：`doc` / `section` / `title` / `quote` / `para` / `list` / `bullets` / `steps` / `table` / `row` / `cell` / `frontmatter` / `term` / `sentence` / `bold` / `not-for`；Markdown 前缀（`# ` / `> ` / `- ` / `N. ` / 表格竖线 / `**` 加粗）只由布局产出
 - 派生视图 `RULE_OPS`（14）与 `AGENT_OPS`（22）是同一批对象的子集，不另存 id
 - 每条登记 `kind`（judge/text）/ `domain` / `form` / `context` / `args`（参数 schema）/ `judge` 或 `textReason`；重复由 `assertOrthogonal` 判（`OP_DUPLICATE` / `BAD_ARG:*.form` / `BAD_ARG:*.equivalentTo`）
@@ -70,7 +70,21 @@
 - 单一引擎：`schemaVersion` 一律 `2`，`description` 是节点树（`layout` / `props` / `children` / `op` / `args`）；`1` 的 `parts` 模板已随 P4 收口删除，缺该键（按 1 处理）即 `UNKNOWN_VERSION`
 - 分流点唯一：`src/docgen/infra/render.ts` 的 `descriptionOf`；其余模块不得按版本选渲染路径
 - 同席同时有 `parts` 与节点树 → `DUAL_SOURCE`；席模型缺 `schemaVersion` 或不为 `2` → `UNKNOWN_VERSION`（都 exit 1）
-- 段树 `sections.<段名>`：agent 为 `frontmatter` / `checklist` / `never` / `outputFormat` / `outputs` / `escalation`，rule 为 `body`；**存在即走 `walk`**（布局 + 算子），缺省走旧段函数——分流只看段键有无，不看版本
+- 段的清单与顺序见 `data/docgen/models/skeletons/agent/base.json` 的 `sections` 数组（本文件不复述）
+
+## SECTION_OPS
+
+- `src/docgen/models/agents/render/section-ops.ts`：11 项，键 = 节 id，每项只含 `id` / `blocks`；`blocks` 返回 `Block[]`（刻意区别于句子算子的 `render`）
+- 不并入 `OPERATORS`，也不出现 `kind: 'section'`；与 `OPERATORS` 键集交集为空（正交门判一面）
+- 段内字形归该节算子；节间空行与文末换行归装配器（`src/docgen/infra/render.ts` 的 `assemble`）
+
+## 骨架
+
+- 位置：`data/docgen/models/skeletons/<carrier>/<type>.json`（本期只有 `agent/base.json`，零派生）
+- 键白名单 10 个：`version` / `carrier` / `type` / `extends` / `sections` / `id` / `required` / `when` / `after` / `remove`；`when` 元素键只 `path` / `key` / `exists`
+- 解析期（`parseSkeleton`，exit 2）：`SKELETON_VERSION` / `SKELETON_OP_UNKNOWN` / `SKELETON_WHEN_ON_REQUIRED` / `SKELETON_PATH_UNKNOWN` / `SKELETON_DUP_ID` / `SKELETON_EXTENDS_UNKNOWN` / `SKELETON_UNKNOWN_FIELD`
+- 合并后（exit 1）：`SKELETON_REQUIRED_REMOVED` / `SKELETON_REMOVE_UNKNOWN` / `SKELETON_AFTER_UNKNOWN` / `SKELETON_CYCLE`
+- 十条码在门 15 逐条计数（`node scripts/common/checks/check-operator-system.mjs`）；`SKELETON_UNKNOWN_FIELD` 为解析期硬失败，直通 exit 2
 
 ## 未知项、产物差集与豁免
 
