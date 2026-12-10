@@ -14,7 +14,7 @@ test('空插件夹具：五个函数全跑通', () => {
   assert.equal(loadModel(kind, 'demo').id, 'demo')
   const r = renderModel(kind, 'demo')
   assert.equal(r.type, 'DemoModel')
-  assert.equal(r.text, '# demo\ndemo')
+  assert.equal(r.text, '# demo\ndemo\n')
   assert.deepEqual(verifyModel(kind, 'demo').findings, [])
   assert.deepEqual(validateModel(kind, 'demo'), verifyModel(kind, 'demo').findings)
   assert.deepEqual(baselineCheck(kind, 'demo'), [])

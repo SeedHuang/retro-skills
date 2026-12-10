@@ -122,22 +122,27 @@ test('stripComments：注释剥掉、字符串与模板串保留（行号不变�
   assert.equal(out.split('\n').length, src.split('\n').length)
 })
 
-test('SECTION_PROSE：注释豁免、五段内句面命中、段外不算', () => {
+test('SECTION_PROSE：注释豁免、11 段内句面命中、段外不算', () => {
   const src = [
-    'export const sections = {',
-    '  duty(M: ModelView, shared: SharedView, h: Helpers) {',
-    '    // 注释里的中文不算',
-    "    return [h2('职责'), raw(body)]",
+    'export const SECTION_OPS = {',
+    '  duty: {',
+    "    id: 'duty',",
+    '    blocks: (M, shared, h) => {',
+    '      // 注释里的中文不算',
+    "      return [h2('职责：本席核对。'), raw(body)]",
+    '    },',
     '  },',
-    '  helper(M: ModelView, shared: SharedView, h: Helpers) {',
-    "    return ['段外中文']",
+    '  helper: {',
+    '    blocks: () => {',
+    "      return ['段外中文']",
+    '    },',
     '  },',
     '}',
   ].join('\n')
   const findings = scanSectionProse(src)
   assert.equal(findings.length, 1)
-  assert.equal(findings[0].sentence, '职责')
-  assert.equal(findings[0].detail, 'section:duty:4')
+  assert.equal(findings[0].sentence, '职责：本席核对。')
+  assert.equal(findings[0].detail, 'section:duty:6')
   assert.equal(findings[0].level, 'red')
 })
 

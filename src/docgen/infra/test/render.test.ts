@@ -48,14 +48,14 @@ function fixture(model: ModelView, over: Partial<KindShape> = {}): { dir: string
   }
 }
 
-test('渲染：段返回 Block[] → 文本，不补尾换行', () => {
+test('渲染：段返回 Block[] → 文本，文末恰好一个换行', () => {
   const f = fixture({ kind: 'd' })
   try {
     const r = renderModel(f.kind, 'a')
     assert.equal(r.type, 'D')
-    assert.equal(r.text, '# 标题\n正文')
-    assert.equal(r.lines, 2)
-    assert.equal(renderText(f.kind, 'a'), '# 标题\n正文')
+    assert.equal(r.text, '# 标题\n正文\n')
+    assert.equal(r.lines, 3)
+    assert.equal(renderText(f.kind, 'a'), '# 标题\n正文\n')
   } finally { f.done() }
 })
 
@@ -107,6 +107,6 @@ test('shared 与 makeHelpers 传入段函数', () => {
       artifacts: { dir: 'out', ext: '.md', register: null },
       entry: { prefer: 'nested', fallback: 'flat' },
     }
-    assert.equal(renderText(kind, 'a'), 'S:d')
+    assert.equal(renderText(kind, 'a'), 'S:d\n')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

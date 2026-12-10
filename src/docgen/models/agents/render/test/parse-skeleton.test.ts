@@ -16,7 +16,7 @@ function copyBase(tag: string, mutate: (s: any) => void) {
   writeFileSync(p, JSON.stringify(s, null, 2) + '\n', 'utf8')
   return { dir, p }
 }
-const codeOf = (fn: () => unknown) => {
+const codeOf = (fn: () => void) => {
   try { fn() } catch (e) { return { code: (e as { code?: string }).code, exit: (e as { exitCode?: number }).exitCode } }
   return { code: 'none', exit: 0 }
 }

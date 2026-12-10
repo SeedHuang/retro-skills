@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { inventory, publishedIds, compare, unregistered, writeArtifact } from '../artifacts.ts'
+import { renderModel } from '../render.ts'
 
 // 带码错误（`artifacts.ts` 的 fail 产物）：`code` 决定退出码归属
 interface CodedError { code?: string; exitCode?: number }
@@ -67,7 +68,7 @@ test('unregistered：清单外手写件', () => {
 test('writeArtifact：写盘后 compare 通过', () => {
   const f = fixture({ register: ['a'] })
   try {
-    writeArtifact(f.kind, 'a', 'a')
+    writeArtifact(f.kind, 'a', renderModel(f.kind as never, 'a').text)
     assert.deepEqual(compare(f.kind), [])
   } finally { f.done() }
 })

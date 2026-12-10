@@ -12,8 +12,8 @@ const load = () => JSON.parse(readFileSync(P, 'utf8'))
 test('TC-034 11 节 / 9 节带 when / 11 条条件 / 1 个 required', () => {
   const s = load()
   assert.equal(s.sections.length, 11)
-  assert.equal(s.sections.filter((x: { when?: unknown[] }) => x.when).length, 9)
-  assert.equal(s.sections.reduce((n: number, x: { when?: unknown[] }) => n + (x.when?.length ?? 0), 0), 11)
+  assert.equal(s.sections.filter((x: { when?: object[] }) => x.when).length, 9)
+  assert.equal(s.sections.reduce((n: number, x: { when?: object[] }) => n + (x.when?.length ?? 0), 0), 11)
   assert.deepEqual(s.sections.filter((x: { required?: boolean }) => x.required).map((x: { id: string }) => x.id), ['frontmatter'])
 })
 

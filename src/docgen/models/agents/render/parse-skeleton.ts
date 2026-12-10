@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SECTION_OPS } from './section-ops.ts'
 import { writesOf } from '../verify/writes.ts'
+import type { ValueRecord } from '../../shared/operators.ts'
 
 const SKELETON_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../data/docgen/models/skeletons')
 const SKELETON_KEYS = new Set(['version', 'carrier', 'type', 'extends', 'sections', 'id', 'required', 'when', 'after', 'remove'])
@@ -24,6 +25,9 @@ export interface WhenClause { path?: string; key?: 'writes'; exists?: true }
 export interface SectionNode { id: string; required?: boolean; when?: WhenClause[]; after?: string; remove?: true }
 export interface Skeleton { version: number; carrier: 'agent'; type?: string; extends?: string; sections: SectionNode[] }
 
+/** `when` 路径求值可落的值域（`ValueRecord` 的键值并上记录本身） */
+type WhenValue = ValueRecord | string | number | boolean | string[] | number[] | ValueRecord[] | null | undefined
+
 interface SkeletonError extends Error { code: string; exitCode: number }
 const fail = (code: string, detail: string, exitCode: number): SkeletonError => {
   const e = new Error(`${code}: ${detail}`) as SkeletonError
@@ -32,7 +36,7 @@ const fail = (code: string, detail: string, exitCode: number): SkeletonError => 
   return e
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const isObj = (v: object | null | undefined): v is ValueRecord => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** 解析期：键白名单 + 白名单外硬失败（散文在结构上写不进去） */
 function assertKeys(s: Skeleton) {
@@ -135,7 +139,7 @@ export function resolveSkeleton(carrier: string, type: string): Skeleton {
 }
 
 /** `when` 求值：两种原子，数组即全部满足（不做表达式求值） */
-export function whenOk(when: WhenClause[] | undefined, model: Record<string, unknown>): boolean {
+export function whenOk(when: WhenClause[] | undefined, model: ValueRecord): boolean {
   if (!when || when.length === 0) return true
   for (const w of when) {
     if (w.key === 'writes') {
@@ -143,10 +147,12 @@ export function whenOk(when: WhenClause[] | undefined, model: Record<string, unk
       continue
     }
     const [ns, ...rest] = String(w.path ?? '').split('.')
-    const root = ns === 'trigger'
-      ? ((model.seat as { triggers?: unknown[] } | undefined)?.triggers ?? [])[0]
+    const root: WhenValue = ns === 'trigger'
+      ? ((model.seat as { triggers?: ValueRecord[] } | undefined)?.triggers ?? [])[0]
       : ns === 'seat' ? model.seat : model[ns]
-    const v = rest.reduce<unknown>((o, k) => (isObj(o) ? o[k] : undefined), root)
+    const v = rest.reduce<WhenValue>((o, k) => (
+      o && typeof o === 'object' && !Array.isArray(o) ? (o as ValueRecord)[k] as WhenValue : undefined
+    ), root)
     // 数组 / 字符串按非空判，其余按非 null 判
     if (Array.isArray(v) ? v.length === 0 : typeof v === 'string' ? v === '' : v === null || v === undefined) return false
   }

@@ -2,7 +2,7 @@
 // 每项只含 `id` / `blocks`：`required` / `when` / `after` 属骨架，`slots` / `repeat` 已删不留。
 // `blocks` 而不是 `render`：一个返回 `Block[]`、一个返回 `string`，刻意与句子算子区分。
 // 本表**不并入** `OPERATORS`，也不出现 `kind: 'section'`（TC-027 / TC-033）。
-import { h1, h2, para, raw, blank, tableLines, type Block } from '@seedhuang/retro-skills-utils/markdown'
+import { h1, h2, para, bullets, raw, blank, tableLines, type Block } from '@seedhuang/retro-skills-utils/markdown'
 import { sectionOf } from '../../../infra/render.ts'
 import { renderAftermath } from '../../../builders/agents/components/renderBoundary.ts'
 import { permissionViewOf, banViewOf } from '../../../builders/agents/policy/boundaryInterpreter.ts'
@@ -214,7 +214,7 @@ export const SECTION_OPS: Record<string, SectionOpSpec> = {
         const text = sectionOf(M as never, shared as never, tree as never, { neverItems: () => neverItemsOf(M, h) })
         return [raw(text.split('\n'))]
       }
-      return [h2('禁止'), ...neverItemsOf(M, h).map((l) => para(`- ${l}`))]
+      return [h2('禁止'), bullets(neverItemsOf(M, h))]
     },
   },
 
@@ -252,7 +252,13 @@ export const SECTION_OPS: Record<string, SectionOpSpec> = {
         const text = sectionOf(M as never, shared as never, tree as never, { outputFormatBody: () => outputFormatBodyOf(M, h) })
         return [raw(text.split('\n'))]
       }
-      return [raw([`## ${o.title}`, FIELD_HEAD, '', ...outputFormatFieldLines(o), '', CHECK_HEAD, '', ...outputFormatCheckLines(M, h)])]
+      return [
+        h2(o.title),
+        para(FIELD_HEAD), blank(),
+        ...outputFormatFieldLines(o).map((l) => para(l)),
+        blank(), para(CHECK_HEAD), blank(),
+        ...outputFormatCheckLines(M, h).map((l) => para(l)),
+      ]
     },
   },
 
@@ -265,7 +271,7 @@ export const SECTION_OPS: Record<string, SectionOpSpec> = {
         const text = sectionOf(M as never, shared as never, tree as never, { outputsItems: () => outputsItemsOf(M, h) })
         return [raw(text.split('\n'))]
       }
-      return [h2('产出'), ...outputsItemsOf(M, h).map((l) => para(`- ${l}`))]
+      return [h2('产出'), bullets(outputsItemsOf(M, h))]
     },
   },
 

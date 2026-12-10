@@ -42,6 +42,8 @@ export const ALLOWLIST = [
   // sections.ts 的豁免：表格已由 tableLines 组件替换，剩下的只有 bullet 列表与标题模板
   { file: 'src/docgen/models/agents/render/sections.ts', rule: 'bullet-splice', reason: '冲突 case / 校验 / 产出三处 bullet 项，非表格（表格已迁 tableLines）' },
   { file: 'src/docgen/models/agents/render/sections.ts', rule: 'heading-splice', reason: 'outputFormat 标题模板，非表格' },
+  // section-ops.ts：B4 从 sections.ts 原样迁入的校验项 bullet 前缀（同规则同理由）
+  { file: 'src/docgen/models/agents/render/section-ops.ts', rule: 'bullet-splice', reason: '校验项 bullet 前缀（由 sections.ts 迁入，非表格）' },
   // operators.ts：`gt` / `gte` 的渲染标签是比较符（`>` / `>=`），非 Markdown 引用
   { file: 'src/docgen/models/shared/operators.ts', rule: 'quote-splice', reason: '判据标签里的比较符（`>` / `>=`），非 Markdown 引用' },
   // layouts.ts：布局注册表就是 Markdown 结构的唯一生成处（spec §7.2「怎么摆」），
