@@ -36,8 +36,15 @@ const RAW = [
   JSON.stringify({ v: 1, id: 'g', kind: 'gate', atMs: day(2).getTime(), gate: 'tests', durMs: 5, exit: 0 }),
 ]
 
-test('--dry-run 只打印计划，不落盘也不改名', () => {
+test('--root 缺值 → exit 2（不静默回落真账本）', () => {
   const { root, dir } = setup(RAW)
+  const r = spawnSync(process.execPath, [CLI, '--root'], { encoding: 'utf8', cwd: root })
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /--root 缺值/)
+  assert.ok(existsSync(join(dir, 'runs.jsonl')), '不得对任何账本动手')
+})
+
+test('--dry-run 只打印计划，不落盘也不改名', () => {  const { root, dir } = setup(RAW)
   const r = run(root, ['--dry-run'])
   assert.equal(r.status, 0)
   assert.match(r.stdout, /\[dry-run\]/)

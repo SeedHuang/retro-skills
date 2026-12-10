@@ -134,3 +134,17 @@ test('TC-053 副本给 frontmatter 加 description → exit 2（解析期不被�
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+test('门 15 派生骨架含十码内错误 → 计数行 + exit 1（不因二次解析抛成 exit 2）', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'derived-bad-'))
+  try {
+    const skel = join(dir, 'data/docgen/models/skeletons/agent')
+    mkdirSync(skel, { recursive: true })
+    const base = JSON.parse(readFileSync(join(REPO, 'data/docgen/models/skeletons/agent/base.json'), 'utf8'))
+    writeFileSync(join(skel, 'base.json'), JSON.stringify(base, null, 2) + '\n', 'utf8')
+    writeFileSync(join(skel, 'bad.json'), JSON.stringify({ ...base, type: 'BadModel', version: 99 }, null, 2) + '\n', 'utf8')
+    const r = runCli(['--root', dir])
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+    assert.match(r.stdout, /^SKELETON_VERSION : 1$/m)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+

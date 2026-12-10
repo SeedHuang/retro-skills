@@ -11,9 +11,13 @@ import { RUN_LOG_DIR_REL, RUN_LOG_REL, dayFileName } from '../lib/check-run-log.
 
 const argv = process.argv.slice(2)
 const dryRun = argv.includes('--dry-run')
-// --root：把「搬哪本账」指到临时目录（测试用），缺省仓根
+// --root：把「搬哪本账」指到临时目录（测试用），缺省仓根；显式给了但缺值必须报错，不得静默回落真账本
 const rootIdx = argv.indexOf('--root')
-const root = rootIdx >= 0 && argv[rootIdx + 1] ? resolve(argv[rootIdx + 1]) : REPO
+if (rootIdx >= 0 && (!argv[rootIdx + 1] || argv[rootIdx + 1].startsWith('--'))) {
+  console.error('--root 缺值：请给出账本根目录')
+  process.exit(2)
+}
+const root = rootIdx >= 0 ? resolve(argv[rootIdx + 1]) : REPO
 
 const dirPath = join(root, RUN_LOG_DIR_REL)
 const srcPath = join(root, RUN_LOG_REL)

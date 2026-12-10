@@ -156,7 +156,12 @@ export async function run(argv = process.argv.slice(2), repo = REPO) {
   for (const c of [...CODES, PENDING]) process.stdout.write(`${c} : ${counts[c]}\n`)
   for (const f of findings) process.stderr.write(`${f.code}\t${f.carrier}\t${f.seat}\t${f.path}\t${f.pair}\n`)
   // 分母失能：面 ① 的白名单为空、面 ② 一份模型都没扫到，都当判据失能（不得报绿）
-  const seats = opt.carrier === 'agent' ? readdirSync(join(opt.root, 'data/docgen/models/agents/jsons')).length : 1
+  // 分母只数「带 index.json 的席位目录」：jsons 下的 `_shared.json` 不是模型，计入会让删空席位仍报绿
+  const seatsDir = join(opt.root, 'data/docgen/models/agents/jsons')
+  const seats = opt.carrier === 'agent'
+    ? readdirSync(seatsDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && existsSync(join(seatsDir, e.name, 'index.json'))).length
+    : 1
   if (scope.length === 0 || seats === 0) return 1
   const red = CODES.some((c) => counts[c] > 0)
   return red && !opt.report ? 1 : 0

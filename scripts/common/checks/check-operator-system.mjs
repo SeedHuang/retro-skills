@@ -157,9 +157,11 @@ export function gate15(root = REPO) {
   if (!existsSync(base)) return { name: 'SKELETON', red: 1, denominator: 0, ok: false, codes: [] }
   const files = [base, ...readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'base.json').map((f) => join(dir, f))]
   let derived = 0
+  // 解析成功的结果留用：第二轮不再重解析（十码内错误已在第一轮计数，重解析会二次抛出 exit 2）
+  const parsed = new Map()
   for (const f of files) {
     try {
-      parseSkeleton(f)
+      parsed.set(f, parseSkeleton(f))
     } catch (e) {
       // 十码之外的解析错误（如 SKELETON_UNKNOWN_FIELD）直通：exit 2 不得被吞成 1
       if (codes[e.code] === undefined) throw e
@@ -167,8 +169,8 @@ export function gate15(root = REPO) {
     }
   }
   // 合并后四条：分母 = 派生骨架数；本期 0 → n/a（不判失能红，只记一行 skeleton-derived 0）
-  for (const f of files.slice(1)) {
-    const s = parseSkeleton(f)
+  for (const [f, s] of parsed) {
+    if (f === base) continue
     if (s.type) { derived += 1; try { resolveSkeleton('agent', String(s.type)) } catch (e) { if (codes[e.code] !== undefined) codes[e.code] += 1 } }
   }
   const red = Object.values(codes).reduce((n, v) => n + v, 0)

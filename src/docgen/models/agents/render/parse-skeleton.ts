@@ -122,7 +122,9 @@ function mergeOf(carrier: string, type: string): Skeleton {
           const j = out.findIndex((x) => x.id === sec.after)
           if (j < 0) throw fail('SKELETON_AFTER_UNKNOWN', `${sec.id} after=${sec.after}`, 1)
           const [moved] = out.splice(i, 1)
-          out.splice(j + 1, 0, moved)
+          // 删除被移动节后，位于其后的目标节下标左移一位（j > i 时必须先减一再插）
+          const target = j > i ? j - 1 : j
+          out.splice(target + 1, 0, moved)
         }
       } else {
         if (sec.after !== undefined && !out.some((x) => x.id === sec.after)) throw fail('SKELETON_AFTER_UNKNOWN', `${sec.id} after=${sec.after}`, 1)

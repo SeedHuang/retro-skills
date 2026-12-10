@@ -1,7 +1,7 @@
 // B0（TC-001…TC-005）：类型面三档 + 首行路径 + 集合外只记观察码。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -116,4 +116,16 @@ test('用法错三档：--root 含 .. / 非目录 / --carrier 越界 → exit 2'
   assert.equal(run(['--root', 'tmp/../src']).status, 2)
   assert.equal(run(['--root', 'no-such-dir-xyz']).status, 2)
   assert.equal(run(['--carrier', 'skill']).status, 2)
+})
+
+test('分母失能：jsons 下只剩 _shared.json（无席位目录）→ exit 1，不得报绿', () => {
+  const dir = copyRoot('tc-empty')
+  try {
+    const jsons = join(dir, 'data/docgen/models/agents/jsons')
+    for (const name of readdirSync(jsons)) if (name !== '_shared.json') rmSync(join(jsons, name), { recursive: true, force: true })
+    const r = run(['--root', dir])
+    assert.equal(r.status, 1, r.stdout + r.stderr)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
