@@ -3,7 +3,7 @@
 > **状态**：草案（待评审）
 > **创建**：2026-12-09 09:45:59
 > **来源**：用户原话「从语义理解 可扩展性 我指的是像乐高那样使用算子 以表达正确意义上来讲 哪个方向更好」「按这个方案来，先执行 A 清理，再规划 B 的乐高地基」；上游裁定 `docs/superpowers/specs/2026-12-08-core-rollout-design.md` 的 D-15（连接语义由结构承载）
-> **适用范围**：仓库 `d:\Seed\retro-skills`、分支 `feat/core-rollout`（HEAD `69402e37`）下的 `src/docgen/models/shared/**`、`data/docgen/models/**`、`scripts/common/checks/**`；不覆盖 `skills/` 与 `docs/`
+> **适用范围**：仓库 `d:\Seed\retro-skills`、分支 `master`（HEAD `afd6cbed`）下的 `src/docgen/models/shared/**`、`data/docgen/models/**`、`scripts/common/checks/**`；不覆盖 `skills/` 与 `docs/`
 > **回答目标**：要不要给渲染算子加「组合能力 + 语义类型系统」，让句框与列举可拼装？现状为什么不够、乐高化的收益与代价各是什么、按什么批次落地？
 > **不适用**：不覆盖 agent 席位内容与 rule 卡文案本身的设计；不覆盖 `output/` 产物排版；不覆盖 `skills/` 下技能判据；不覆盖 `join` 删除（D 批已完成）
 
@@ -31,8 +31,8 @@
 | 参数类型已含算子引用 | `opNode` / `opNodeList` | `src/docgen/models/shared/args.ts:12` 原文 `| 'literal' | 'opNode' | 'opNodeList'` |
 | 递归求值已实现 | args 里的算子节点与旧式 children 走同一条递归 | `src/docgen/models/shared/walk.ts:145` 原文 `// 子节点：\`args\` 里的 opNode / opNodeList 与旧式 \`children\` 走同一条递归，各带自己的 origin` |
 | 深度上限 | 32，越限报 `DEPTH_EXCEEDED` | `args.ts:40` 原文 `export const MAX_DEPTH = 32`；`args.ts:78` 原文 `if (depth > MAX_DEPTH) return [\`DEPTH_EXCEEDED:${path}\`]` |
-| 组合算子 4 个 | `allOf` / `anyOf` / `oneOf` / `not` | `src/docgen/models/shared/operators.ts:1541` 起 `const COMPOSE_TABLE`；`:1542` 原文 `allOf: composeOp('allOf', 'all', { of: { type: 'opNodeList', required: true } }, (_a, ctx) => joinKids(ctx, '且'), allJudge),` |
-| 连接符固定（写死在算子里） | `且` / `或` | `operators.ts:1524` 原文 `const joinKids = (ctx: RenderCtx, sep: string): string => kidTexts(ctx).join(sep)`；调用点 `:1542`（`且`）/`:1543`（`或`） |
+| 组合算子 4 个 | `allOf` / `anyOf` / `oneOf` / `not` | `src/docgen/models/shared/operators.ts:1520` 起 `const COMPOSE_TABLE`；`:1521` 原文 `allOf: composeOp('allOf', 'all', { of: { type: 'opNodeList', required: true } }, (_a, ctx) => joinKids(ctx, '且'), allJudge),`；`:1522` `anyOf`、`:1523` `oneOf`、`:1528` `not` |
+| 连接符固定（写死在算子里） | `且` / `或` | `operators.ts:1503` 原文 `const joinKids = (ctx: RenderCtx, sep: string): string => kidTexts(ctx).join(sep)`；调用点 `:1521`（`且`）/`:1522`（`或`） |
 | 组合已被真实使用 | 5 个数据文件 | `rg -l '"(allOf|anyOf|oneOf)"' data/ --glob "*.json"` → `data/docgen/registry/operator-cases.json`、`data/docgen/models/skills/designing-testcase-first.json`、`data/docgen/models/agents/jsons/_shared.json`、`data/docgen/models/rules/jsons/evidence-before-conclusion/index.json`、`…/understanding/leaves.json` |
 
 ### 1.2 现状：缺的是语义类型，不是组合能力
@@ -65,6 +65,7 @@
 - 与产物 PRD `20261208171501-core-rollout/index.md:76`（模型只含 `path` / `join` / `tailKind` / `refs` / `routeTo`）一致：Q-3 裁定模型不表达组合。
 - 与 core-rollout V-13a 的关系：D 批已归零，本 PRD 不重开。
 - 冲突项：`triggerPhrases` 是零使用算子，与「单源」目标相悖；已落 §7 遗留（处置待定，不在本 PRD 删除）。
+- 系统升级核对（2026-12-10）：`master` 的检查器账本 / 指纹升级只新增 `data/fingerprint-inputs.json`（`{commands:["scs","git","node"], envs:[]}`），未改 `src/docgen` 与 `data/docgen`；本 PRD 的事实基线仅 `operators.ts` 行号漂移（`COMPOSE_TABLE` 1541→1520、`allOf` 1542→1521、`joinKids` 1524→1503、`OPERATORS` 1563→1542），已按实测更新，结论不变。`writing-prd` 技能同期只改了「定稿前一次」的措辞，流程骨架未变。
 
 ## 2 目标与非目标
 
