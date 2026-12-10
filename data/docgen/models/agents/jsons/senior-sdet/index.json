@@ -33,11 +33,16 @@
     },
     "action": {
       "verb": "测试设计",
-      "objects": [
-        "PRD",
-        "spec",
-        "rule 理解度题"
-      ],
+      "objects": {
+        "op": "objectList",
+        "args": {
+          "of": [
+            "PRD",
+            "spec",
+            "rule 理解度题"
+          ]
+        }
+      },
       "emit": [
         "覆盖",
         "判据"

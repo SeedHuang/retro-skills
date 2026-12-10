@@ -129,6 +129,9 @@ export function scanModel(root, carrier, sem, ops) {
           const value = typeof kid === 'string' ? resolvePath(model, kid) : kid
           if (!Array.isArray(value) || value.length < 2) continue
           if (parent?.argsIn?.[arg] !== undefined) continue
+          // 父节点自身是列表身份（`objectList` / `choiceList`）：列举读法已由节点身份决定，不再歧义
+          const parentOut = sem.semOf(node.op)?.out
+          if (parentOut === 'andList' || parentOut === 'orList' || parentOut === 'refList') continue
           findings.push({ code: 'AMBIGUOUS', carrier, seat, path: `${at}.args.${arg}`, pair: 'andList/orList' })
         }
       }

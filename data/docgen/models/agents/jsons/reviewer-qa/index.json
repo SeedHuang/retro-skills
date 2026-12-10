@@ -41,11 +41,16 @@
     },
     "action": {
       "verb": "评审",
-      "objects": [
-        "spec",
-        "plan",
-        "技术方案"
-      ],
+      "objects": {
+        "op": "objectList",
+        "args": {
+          "of": [
+            "spec",
+            "plan",
+            "技术方案"
+          ]
+        }
+      },
       "emit": [
         "判定",
         "理由"

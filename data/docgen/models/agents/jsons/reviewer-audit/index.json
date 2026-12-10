@@ -26,7 +26,12 @@
         {
           "op": "occasionBrief",
           "args": {
-            "path": "seat.triggers"
+            "of": {
+              "op": "choiceList",
+              "args": {
+                "path": "seat.triggers"
+              }
+            }
           }
         }
       ]
@@ -43,10 +48,15 @@
     },
     "action": {
       "verb": "核对",
-      "objects": [
-        "评审过程",
-        "交付物"
-      ],
+      "objects": {
+        "op": "objectList",
+        "args": {
+          "of": [
+            "评审过程",
+            "交付物"
+          ]
+        }
+      },
       "emit": [
         "判定",
         "理由"

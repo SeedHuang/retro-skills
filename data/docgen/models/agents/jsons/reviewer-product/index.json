@@ -41,11 +41,16 @@
     },
     "action": {
       "verb": "评审",
-      "objects": [
-        "PRD",
-        "spec",
-        "plan"
-      ],
+      "objects": {
+        "op": "objectList",
+        "args": {
+          "of": [
+            "PRD",
+            "spec",
+            "plan"
+          ]
+        }
+      },
       "emit": [
         "判定",
         "理由"

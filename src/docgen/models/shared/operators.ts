@@ -702,6 +702,12 @@ const denySourcesText = (b: BanView | null): string => (b
   ? `\`pathGroups\` 与 spec / plan 的写法项${b.deny.exclusions.length ? `（本席按写作用域排除${b.deny.exclusions.map((t) => `「${t}」`).join('、')}）` : ''}`
   : '')
 
+/** 动作对象单项：字符串，或「主词 + 括号内举例」 */
+type ObjectItem = string | { text: string; examples: string[] }
+/** `duty.action.objects` 两种合法形态（节点身份 / 单元素数组）取回原数组：迁移不改字形 */
+const objectsOf = (v: ObjectItem[] | { op?: string; args?: { of?: ObjectItem[] } }): ObjectItem[] =>
+  Array.isArray(v) ? v : v?.op === 'objectList' && Array.isArray(v.args?.of) ? v.args.of : []
+
 const PILOT_TABLE: Record<string, TextOpSpec> = {
   timingPhrase: {
     id: 'timingPhrase', kind: 'text', domain: 'record', form: 'timing', context: 'record',
@@ -1087,14 +1093,16 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     judge: (v) => String(v).startsWith('动作：'),
     render: (_o, ctx) => {
       const v = ctx?.dutyView?.() ?? null
-      if (!v || v.action.objects.length === 0) return ''
+      if (!v) return ''
       const a = v.action
+      const objsRaw = objectsOf(a.objects)
+      if (objsRaw.length === 0) return ''
       const land = a.landing
       const manner = String(ctx?.label('mannerPhrases', a.manner.kind) ?? '')
       const landing = land.kind === 'outputs'
         ? (land.items ?? []).map((i) => `${i.text}（${i.phase}）`).join(land.joiner || '与 ')
         : land.kind === 'ledger' ? `${land.text ?? ''}${String(ctx?.label('landingNotes', 'ledger') ?? '')}` : String(land.text ?? '')
-      const objs = a.objects
+      const objs = objsRaw
         .map((o) => (typeof o === 'string' ? o : `${o.text}（${o.examples.join('、')}）`))
         .join('、')
       return `动作：对${objs}做${a.scope}${a.verb}${manner}给出${a.emit.join('与')}，${a.subject}${String(ctx?.label('landingVerbs', land.kind) ?? '')}${landing}。`
@@ -1395,7 +1403,8 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'objectList', kind: 'text', domain: 'record', form: 'objectList', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '并列列举', judgedBy: ['trigger:id'],
-    args: { path: { type: 'path', required: true } },
+    // 两种来源形态：`path` 指向触发表；`of` 收裸字符串列举（B1 迁移的 `duty.action.objects`）
+    args: { path: { type: 'path' }, of: { type: 'string[]' } },
     out: 'andList',
     textReason: 'logic-carrier',
     render: (o, c) => listTextsOf(o, c as PilotCtx).join('、'),
@@ -1404,7 +1413,8 @@ const PILOT_TABLE: Record<string, TextOpSpec> = {
     id: 'choiceList', kind: 'text', domain: 'record', form: 'choiceList', context: 'record',
     family: 'agent',
     group: 'render', carries: 'logic', carriesWhat: '择一列举', judgedBy: ['trigger:id'],
-    args: { path: { type: 'path', required: true } },
+    // 两种来源形态：`path` 指向触发表；`of` 收裸字符串列举（与 `objectList` 同口径）
+    args: { path: { type: 'path' }, of: { type: 'string[]' } },
     out: 'orList',
     textReason: 'logic-carrier',
     // 「前段顿号 + 末位或」的唯一实现入口（切片本体在 `orJoin`）
@@ -1517,8 +1527,9 @@ const kidTexts = (ctx: RenderCtx): string[] => kidsOf(ctx).map((k) => k.text).fi
 /** 子文本按连接词相连；空子文本不参与（避免「且 且」这类幽灵连接） */
 const joinKids = (ctx: RenderCtx, sep: string): string => kidTexts(ctx).join(sep)
 
-/** 列表节点取词（唯一实现）：`path` 指向的触发表 → 文本；`text` 缺省时退回词表标签 */
+/** 列表节点取词（唯一实现）：`of` 裸列举直取；`path` 指向的触发表 → 文本，`text` 缺省时退回词表标签 */
 const listTextsOf = (o: OpArg, ctx: PilotCtx): string[] => {
+  if (Array.isArray(o.of)) return o.of.map(String)
   const ts = (ctx.resolve(String(o.path)) as { id: string; text?: string }[] | undefined) ?? []
   return ts.map((x) => String(x.text || ctx.label('triggerPhrases', String(x.id))))
 }

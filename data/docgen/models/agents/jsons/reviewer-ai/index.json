@@ -43,12 +43,17 @@
     },
     "action": {
       "verb": "评审",
-      "objects": [
-        "rule",
-        "skill",
-        "agents",
-        "含 AI 指令的文档"
-      ],
+      "objects": {
+        "op": "objectList",
+        "args": {
+          "of": [
+            "rule",
+            "skill",
+            "agents",
+            "含 AI 指令的文档"
+          ]
+        }
+      },
       "emit": [
         "判定",
         "理由"
