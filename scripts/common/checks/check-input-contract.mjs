@@ -121,7 +121,7 @@ export function scanInputContract(root = REPO) {
   const shared = existsSync(sharedPath) ? readJson(sharedPath) : {}
   for (const f of agentFiles) {
     const isSnapshot = f.endsWith(`${sep}${AGENT_SNAPSHOT}`)
-    const hits = collectKey(readJson(f), 'of')
+    const hits = collectKey(readJson(f), 'of').filter((h) => typeof h.value === 'string')
     if (hits.length === 0) continue
     const rel = toPosix(relative(root, f))
     if (isSnapshot) {

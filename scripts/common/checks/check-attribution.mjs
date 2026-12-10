@@ -87,7 +87,10 @@ export function scan(root, carrier) {
     const declared = new Set(Array.isArray(m.display) ? m.display : [])
     walkModel(m, {
       onEntry: (k, x, p) => {
-        if (STRUCT_KEYS.has(k) && p.startsWith('duty')) codes.STRUCT_FIELD_IN_DATA += 1
+        // B1：`duty.action.objects` 已是算子节点（`{op:'objectList',args:{of:[...]}}`）；
+        // 节点里的 `op` 是结构该在的地方，与节点树同口径豁免
+        const inObjectsNode = k === 'op' && p === 'duty.action.objects.op'
+        if (STRUCT_KEYS.has(k) && p.startsWith('duty') && !inObjectsNode) codes.STRUCT_FIELD_IN_DATA += 1
         if (DISPLAY_FIELDS.includes(k) && typeof x === 'string' && !declared.has(k)) codes.DISPLAY_UNMARKED += 1
         if (k === 'scope' && p.startsWith('duty.action') && typeof x === 'string' && x.length > 0) codes.CONTENT_NOT_ID += 1
       },
