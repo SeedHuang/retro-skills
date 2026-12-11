@@ -6,6 +6,7 @@
 //
 // 判据（宁可多跑，不可少跑）：
 //   ① 全局输入（package.json / tsconfig* / data/** / scripts/common/lib/** 等）→ 升级全量
+//      其中 package.json 只差 scripts 键（增删改一条 npm script）时不算全局输入，按 diff 内容判定（isGlobalInput）
 //   ② 无法归类的路径 → 升级全量
 //   ③ 改了 src/ 或 scripts/ 下的文件，却找不到任何测试依赖它 → 升级全量（疑似发现面缺口）
 //   ④ 其余：跑「非测试段」（check-all --skip-tests）+ 受影响的测试文件
@@ -25,6 +26,8 @@ import { testConcurrencyArgs } from '../lib/test-concurrency.mjs'
 import { startCheckRun, setRunMeta, archive } from '../lib/check-run-log.mjs'
 // 输入指纹（单源在 common/lib/fingerprint.mjs）：算不出就传 fps:null，让本轮不参与复用判定
 import { computeFps } from '../lib/fingerprint.mjs'
+// package.json 是否只差 scripts 键（判定单源在 common/lib/package-json-diff）
+import { isScriptsOnlyChange } from '../lib/package-json-diff.mjs'
 
 const toPosix = (p) => String(p).split(sep).join('/')
 const relToRepo = (abs) => toPosix(relative(REPO, abs))
@@ -85,6 +88,18 @@ function classify(file) {
   if (GLOBAL_PREFIXES.some((p) => file.startsWith(p))) return 'global'
   if (KNOWN_PREFIXES.some((p) => file.startsWith(p))) return 'scoped'
   return 'unknown'
+}
+
+// package.json 只差 scripts 键时不升级全量：HEAD 版取不到（git 失败、尚无提交）或工作区文件读不到，
+// 一律按全局输入处理（宁可多跑）
+function isGlobalInput(file) {
+  if (file !== 'package.json') return classify(file) === 'global'
+  const head = git(['show', 'HEAD:package.json'])
+  let work = null
+  try {
+    work = readFileSync(join(REPO, 'package.json'), 'utf8')
+  } catch { /* 工作区没有 package.json：按全局输入处理 */ }
+  return !isScriptsOnlyChange({ head: head.error || head.status !== 0 ? null : head.stdout, work })
 }
 
 // ── 测试发现面与依赖闭包 ────────────────────────────────────────────────────
@@ -167,6 +182,8 @@ const codeChanged = changed.filter((f) => f.startsWith('src/') || f.startsWith('
 const skillChanged = changed.filter((f) => f.startsWith('skills/'))
 const tokens = new Set()
 for (const f of codeChanged) tokens.add(f.split('/').pop())
+// package.json 不再只因改动就升级全量：直接读它的测试（npm script 入口镜像等）仍要按文本命中跑到
+if (changed.includes('package.json')) tokens.add('package.json')
 for (const f of skillChanged) {
   const m = f.match(/^skills\/([^/]+)\//)
   if (m) tokens.add(m[1])
@@ -193,7 +210,7 @@ for (const t of tests) {
 // 流式透传（不缓冲就没有 TAP 可数），所以本档无法补齐 testsN。
 setRunMeta({ changed: changed.length, affected: affected.length, tests: tests.length, testsN: null, affectedFilesN: affected.length })
 
-const globalHit = changed.filter((f) => classify(f) === 'global')
+const globalHit = changed.filter(isGlobalInput)
 if (globalHit.length > 0) runFull(`改动命中全局输入：${globalHit.join(', ')}`)
 const unknown = changed.filter((f) => classify(f) === 'unknown')
 if (unknown.length > 0) runFull(`无法归类的改动路径：${unknown.join(', ')}`)
