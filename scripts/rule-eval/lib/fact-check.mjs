@@ -41,35 +41,100 @@ export function runCommand(command, { root, timeout = 20000 } = {}) {
 }
 
 // ── 批量会话 ────────────────────────────────────────────────────────────────
-// 逐条 spawn 的开销主要在进程空启动，不在命令本身：PowerShell 形态的命令并进一个会话执行，
-// 按每条命令末尾的标记把输出切回逐条结果；其余形态（powershell / node / git / scs 开头）仍各自走 runCommand。
+// 逐条 spawn 的开销主要在进程空启动，不在命令本身：确认只读的 PowerShell 形态命令并进一个会话执行，
+// 按每条命令末尾的标记把输出切回逐条结果；其余命令仍各自走 runCommand。
 const BATCH_TIMEOUT = 60000
 /** 标记的固定前缀。完整标记 = 前缀 + 每次会话随机生成的后缀 + 序号，命令自身的输出里撞不上 */
 export const BATCH_MARK_PREFIX = 'FACTCMD'
 
+// ── 只读判定（白名单）────────────────────────────────────────────────────────
+// 同一会话里的命令共用工作目录、环境变量、函数、别名和变量，一条命令改了它们，后面的命令的结果就会变
+// （例如由失败变通过）；单跑时每条命令都从干净状态开始。所以默认单跑，只有整条命令确认只读时才并进会话。
+// 黑名单列不全（同义写法总有漏），这里改成正向判定：去掉注释和字符串字面量后，剩下的必须恰好是一条
+// 「只读 cmdlet 用管道连起来」的命令。认不出来的一律不算只读，包括：
+// 没列进集合的 cmdlet、别名与函数调用、赋值、多语句、脚本块里的括号/赋值/作用域、[类型]:: 静态调用、
+// & 与 . 调用运算符、Env:/Variable:/Function:/Alias: 盘路径、重定向、-Scope。
 /**
- * 会改动会话状态的命令形态：命中任一形态的命令不进批量会话，改走单跑。
- * 同一会话里，工作目录、环境变量、全局函数/别名/变量、PSDrive、控制台与进程级设置会从一条命令延续到后面的命令；
- * 单跑时每条命令都从干净状态开始。把这类命令并进会话，后面的命令可能由失败变通过。
- * 这是按常见写法列的黑名单（命令只来自本仓已签署的答案数据），不是对任意脚本的隔离。
+ * 只读 cmdlet 集合：取自本仓已签署答案里实际用到的命令（命令锚与取数命令），没有用到的不要加。
+ * 往里加之前先确认该 cmdlet 没有写文件、写变量、按参数名调用方法这一类参数。
  */
-const SESSION_STATE_RE = new RegExp([
-  // 工作目录：Set-Location 及其别名，Push-Location / Pop-Location 及其别名
-  'Set-Location|Push-Location|Pop-Location|\\b(?:cd|chdir|sl|pushd|popd)\\b',
-  // 环境变量：$env:X 与 Env: 路径两种写法
-  '\\benv:',
-  // 带作用域的变量：$global: / $script:、显式指定作用域、就地修改的全局默认参数表
-  '\\$global:|\\$script:|-Scope\\s+(?:Global|Script)|\\$PSDefaultParameterValues',
-  // 带作用域的函数与别名
-  'function\\s+(?:global|script):|Set-Alias|New-Alias|\\b(?:sal|nal)\\b',
-  // PSDrive
-  'New-PSDrive',
-  // 进程级设置，以及装进会话的代码：控制台、Environment、模块、类型
-  '\\[(?:System\\.)?(?:Console|Environment)\\]::|Import-Module|\\bipmo\\b|Add-Type',
-].join('|'), 'i')
+const READONLY_CMDLETS = ['Get-ChildItem', 'Measure-Object', 'Select-Object', 'Where-Object']
+/** cmdlet 名整体匹配：后面不能再接字母、数字、下划线或连字符 */
+const CMDLET_NAME = `(?:${READONLY_CMDLETS.join('|')})(?![\\p{L}\\p{N}_-])`
+/** 一条参数：字母、数字、下划线，以及路径与通配符会用到的字符。$、=、&、( )、[ ]、{ }、< > 都不在其中 */
+const ARGUMENT = String.raw`[\p{L}\p{N}_.,*?\\/:-]+`
+/** 去掉脚本块后的正文：只读 cmdlet 的调用用管道连接，每个调用的参数只能是字面量 */
+const READONLY_PIPELINE_RE = new RegExp(
+  String.raw`^[ \t]*${CMDLET_NAME}(?:[ \t]+${ARGUMENT})*(?:[ \t]*\|[ \t]*${CMDLET_NAME}(?:[ \t]+${ARGUMENT})*)*[ \t]*$`,
+  'iu',
+)
+/** 脚本块（Where-Object { … } 这类）里允许出现的词：当前对象 $_ 及其属性、$true / $false / $null、运算符、字面量 */
+const BLOCK_TOKEN_RE = /^(?:\$_(?:\.[\p{L}\p{N}_]+)*|\$(?:true|false|null)|-[\p{L}\p{N}]+|[\p{L}\p{N}_.,*?\\/:]+)$/iu
+/** 「动词-名词」形态的词 */
+const VERB_NOUN_RE = /\b[A-Za-z]+-[A-Za-z]+\b/g
+const SCOPE_RE = /-scope(?![\p{L}\p{N}])/iu
+const PS_DRIVE_RE = /(?<![\p{L}\p{N}_])(?:env|variable|function|alias):/iu
+const BLOCK_RE = /\{[^{}]*\}/g
 
-/** 命令文本是否命中会改动会话状态的形态 */
-export const mutatesSession = (command) => SESSION_STATE_RE.test(command)
+/**
+ * 去掉命令里的注释与字符串字面量（字面量换成空格），只留下会执行的部分。
+ * 认不出来返回 null：字符串没闭合；字符串外出现 # 或反引号；双引号字符串里带 $(…)（里面会执行代码）。
+ */
+function stripLiterals(command) {
+  let code = ''
+  let i = 0
+  while (i < command.length) {
+    const c = command[i]
+    if (c === '#' || c === '`') return null
+    if (c !== "'" && c !== '"') {
+      code += c
+      i += 1
+      continue
+    }
+    let j = i + 1
+    while (j < command.length) {
+      // 同种引号连写两次是字符串里的一个引号；双引号字符串里反引号是转义
+      if (command[j] === '`' && c === '"') j += 1
+      else if (command[j] === c) {
+        if (command[j + 1] === c) j += 1
+        else break
+      }
+      j += 1
+    }
+    if (j >= command.length) return null
+    if (c === '"' && command.slice(i + 1, j).includes('$(')) return null
+    code += ' '
+    i = j + 1
+  }
+  return code
+}
+
+/** 脚本块是否只读：整块是一个由 $_ 或常量开头的比较表达式。块内读不到别的变量，没有括号和赋值，也不换行 */
+function isReadOnlyBlock(block) {
+  const body = block.slice(1, -1)
+  if (/[\r\n]/.test(body)) return false
+  const tokens = body.trim().split(/\s+/).filter(Boolean)
+  return tokens.length > 0 && tokens[0].startsWith('$') && tokens.every((t) => BLOCK_TOKEN_RE.test(t))
+}
+
+/**
+ * 命令是否确认只读（可以并进批量会话）。
+ * 公共参数里 -OutVariable / -PipelineVariable / -ErrorVariable 这类会往变量里写：写的是当前作用域，会话里每条命令
+ * 在各自的子作用域里执行，脚本块里又只允许读 $_ 和三个常量，所以后面的命令读不到这些变量。
+ */
+export function isReadOnlyCommand(command) {
+  const code = stripLiterals(String(command))
+  if (code === null) return false
+  // 脚本块逐个核对，通过的换成空格；换完还有花括号，说明括号不配对或有嵌套
+  if ((code.match(BLOCK_RE) ?? []).some((b) => !isReadOnlyBlock(b))) return false
+  const pipeline = code.replace(BLOCK_RE, ' ')
+  if (/[{}]/.test(pipeline) || !READONLY_PIPELINE_RE.test(pipeline)) return false
+  // 参数里不出现「动词-名词」形态的词：没加引号的脚本名（如 check-impact.mjs）也是这种形态
+  for (const token of pipeline.match(VERB_NOUN_RE) ?? []) {
+    if (!READONLY_CMDLETS.some((name) => name.toLowerCase() === token.toLowerCase())) return false
+  }
+  return !SCOPE_RE.test(pipeline) && !PS_DRIVE_RE.test(pipeline)
+}
 
 function sessionScript(sentinel, commands) {
   const block = (command, i) => [
@@ -106,14 +171,13 @@ function splitByMarks(text, markRe) {
 
 /**
  * 批量执行命令，返回「命令 → 结果」表，结果形状同 runCommand。
- * 只有不改动会话状态的 PowerShell 形态命令才并进会话；其余形态与改动会话状态的命令各自走 runCommand。
+ * 默认单跑：只有 PowerShell 形态且确认只读的命令才并进会话，其余命令各自走 runCommand。
  * 一条命令算通过，必须「try 正常结束」且「$LASTEXITCODE 为空或 0」。
  * 会话起不来、整体超时、或某条命令在输出里找不到标记时，该命令改用 runCommand 单独跑一次：没跑成不算通过。
  */
 export function runCommandsBatch(commands, { root, timeout = 20000 } = {}) {
   const unique = [...new Set(commands)]
-  // 改动会话状态的命令不进会话：它留下的状态会被会话里后面的命令沿用，单跑时后面的命令看不到这些状态
-  const psCommands = unique.filter((command) => isPowerShellForm(command) && !mutatesSession(command))
+  const psCommands = unique.filter((command) => isPowerShellForm(command) && isReadOnlyCommand(command))
   const sessionCommands = new Set(psCommands)
   const runs = new Map()
   const lanes = new Map()
@@ -148,7 +212,7 @@ export function runCommandsBatch(commands, { root, timeout = 20000 } = {}) {
   for (const command of unique) {
     if (runs.has(command)) continue
     runs.set(command, runCommand(command, { root, timeout }))
-    lanes.set(command, !isPowerShellForm(command) ? '单跑' : sessionCommands.has(command) ? '回退单跑' : '单跑（改动会话状态）')
+    lanes.set(command, !isPowerShellForm(command) ? '单跑' : sessionCommands.has(command) ? '回退单跑' : '单跑（非只读）')
   }
   if (process.env.FACT_STATS === '1') {
     console.error(`[FACT_STATS] 批量会话 ${psCommands.length > 0 ? 1 : 0} 次、单独执行 ${unique.length - batched} 次`)
