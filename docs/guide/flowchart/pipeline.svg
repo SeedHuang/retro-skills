@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 880" width="100%" height="auto" role="img" aria-label="rule/agent 生产线：六条泳道，乐高地基含方法与判据两半">
+  <defs>
+    <marker id="arw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M1 1 L7 4 L1 7 Z" class="arwHead"/>
+    </marker>
+    <marker id="arwR" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M1 1 L7 4 L1 7 Z" class="arwHeadRet"/>
+    </marker>
+    <style>
+      .bg { fill: #F7F7F8; }
+      .lane { fill: none; stroke: rgba(23,23,23,0.18); stroke-dasharray: 2 6; }
+      .laneLabel { fill: #52525B; font: 500 12px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; letter-spacing: .06em; }
+      .card { fill: #FFFFFF; stroke: rgba(23,23,23,0.16); }
+      .cardBrand { fill: #E5FFF2; stroke: #0FDC78; }
+      .cardMuted { fill: #EFEFF2; stroke: rgba(23,23,23,0.16); }
+      .cardDashed { fill: #FFFFFF; stroke: rgba(23,23,23,0.38); stroke-dasharray: 5 4; }
+      .lego { fill: none; stroke: #0FDC78; stroke-width: 1.25; }
+      .t { fill: #171717; font: 500 14px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+      .s { fill: #52525B; font: 400 12px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+      .m { fill: #52525B; font: 400 12px ui-monospace, Consolas, monospace; }
+      .h { fill: #171717; font: 500 16px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+      .bt { fill: #004D26; font: 500 14px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+      .bs { fill: #004D26; font: 400 12px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+      .seg { fill: #004D26; font: 500 12px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+      .arw { fill: none; stroke: #52525B; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      .ret { fill: none; stroke: #A1A1AA; stroke-width: 1.25; stroke-dasharray: 5 4; stroke-linecap: round; stroke-linejoin: round; }
+      .arwHead { fill: #52525B; }
+      .arwHeadRet { fill: #A1A1AA; }
+      @media (prefers-color-scheme: dark) {
+        .bg { fill: #171717; }
+        .lane { stroke: rgba(229,229,229,0.22); }
+        .laneLabel { fill: #A1A1AA; }
+        .card { fill: #1F1F1F; stroke: rgba(229,229,229,0.18); }
+        .cardBrand { fill: #0B2E1C; stroke: #32F08C; }
+        .cardMuted { fill: #262626; stroke: rgba(229,229,229,0.18); }
+        .cardDashed { fill: #1F1F1F; stroke: rgba(229,229,229,0.4); }
+        .lego { stroke: #32F08C; }
+        .t, .h { fill: #E5E5E5; }
+        .s, .m, .laneLabel { fill: #A1A1AA; }
+        .bt, .seg { fill: #E5FFF2; }
+        .bs { fill: #D6F5E4; }
+        .arw { stroke: #A1A1AA; }
+        .ret { stroke: #6B6B73; }
+        .arwHead { fill: #A1A1AA; }
+        .arwHeadRet { fill: #6B6B73; }
+      }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1000" height="880" rx="12"/>
+  <text class="h" x="24" y="38">rule / agent 生产线：六泳道 + 乐高地基两半</text>
+  <text class="s" x="24" y="60">对照 master 75c98378 · 实线 = 主链，虚线 = 回流 · 完整版见 index.md 的 mermaid</text>
+
+  <rect class="lane" x="120" y="100" width="840" height="90" rx="10"/>
+  <text class="laneLabel" x="28" y="149">人</text>
+
+  <rect class="lane" x="120" y="200" width="840" height="90" rx="10"/>
+  <text class="laneLabel" x="28" y="249">x-modeling</text>
+
+  <rect class="lane" x="120" y="300" width="840" height="210" rx="10"/>
+  <text class="laneLabel" x="28" y="409">乐高地基</text>
+
+  <rect class="lane" x="120" y="520" width="840" height="90" rx="10"/>
+  <text class="laneLabel" x="28" y="569">外围判据</text>
+
+  <rect class="lane" x="120" y="620" width="840" height="90" rx="10"/>
+  <text class="laneLabel" x="28" y="669">data</text>
+
+  <rect class="lane" x="120" y="730" width="840" height="90" rx="10"/>
+  <text class="laneLabel" x="28" y="779">docgen</text>
+
+  <rect class="lego" x="140" y="330" width="520" height="166" rx="8"/>
+  <text class="seg" x="148" y="346">半 A · 方法 · modeling-conventions（skills/）</text>
+  <rect class="lego" x="676" y="330" width="276" height="166" rx="8"/>
+  <text class="seg" x="684" y="346">半 B · 判据 · check-operator-system（scripts/）</text>
+
+  <rect class="card" x="140" y="118" width="190" height="54" rx="8"/>
+  <text class="t" x="154" y="141">0 需求</text>
+  <text class="s" x="154" y="160">人：PRD / 一句话</text>
+
+  <rect class="cardDashed" x="740" y="118" width="190" height="50" rx="8"/>
+  <text class="t" x="754" y="139">裁定</text>
+  <text class="s" x="754" y="157">原文 text + top3</text>
+
+  <rect class="card" x="140" y="218" width="190" height="54" rx="8"/>
+  <text class="t" x="154" y="241">1 定 carrier</text>
+  <text class="s" x="154" y="260">agent / rule / skill（暂无）</text>
+
+  <rect class="card" x="370" y="218" width="190" height="54" rx="8"/>
+  <text class="t" x="384" y="241">2 起草稿</text>
+  <text class="s" x="384" y="260">x-modeling 技能</text>
+
+  <rect class="card" x="600" y="218" width="190" height="54" rx="8"/>
+  <text class="t" x="614" y="241">3 选骨架</text>
+  <text class="s" x="614" y="260">读骨架库交给半 A</text>
+
+  <rect class="cardBrand" x="156" y="360" width="150" height="54" rx="8"/>
+  <text class="bt" x="168" y="383">4 按术拆解</text>
+  <text class="bs" x="168" y="402">归位 · 切点 · 承载</text>
+
+  <rect class="cardBrand" x="326" y="360" width="150" height="54" rx="8"/>
+  <text class="bt" x="338" y="383">合道？</text>
+  <text class="bs" x="338" y="402">不符回 4</text>
+
+  <rect class="cardBrand" x="496" y="360" width="150" height="54" rx="8"/>
+  <text class="bt" x="508" y="383">拆不动</text>
+  <text class="bs" x="508" y="402">读道三问再拆</text>
+
+  <rect class="cardBrand" x="256" y="430" width="190" height="54" rx="8"/>
+  <text class="bt" x="270" y="453">5 选算子 + 回填</text>
+  <text class="bs" x="270" y="472">槽 + 算子 → 模型 JSON</text>
+
+  <rect class="cardBrand" x="692" y="360" width="244" height="80" rx="8"/>
+  <text class="bt" x="706" y="383">13 门</text>
+  <text class="bs" x="706" y="402">注册表 6 · 归属 2</text>
+  <text class="bs" x="706" y="420">文本 3 · 台账 1 · 骨架 10</text>
+  <text class="s" x="692" y="466">脚本不属该 skill，只被调用</text>
+
+  <rect class="cardMuted" x="140" y="532" width="420" height="68" rx="8"/>
+  <text class="t" x="154" y="556">外围判据（不属两半）</text>
+  <text class="s" x="154" y="574">四码 · check-semantic-types；散文禁键 · check-model-prose</text>
+  <text class="s" x="154" y="592">契约 · 槽 · 单源 · 归属 · 词表</text>
+
+  <rect class="cardMuted" x="140" y="646" width="175" height="54" rx="8"/>
+  <text class="t" x="152" y="669">testcase.json</text>
+  <text class="s" x="152" y="688">rule 输入件</text>
+
+  <rect class="cardMuted" x="335" y="646" width="175" height="54" rx="8"/>
+  <text class="t" x="347" y="669">骨架 JSON</text>
+  <text class="m" x="347" y="688">skeletons/agent/</text>
+
+  <rect class="cardMuted" x="530" y="646" width="175" height="54" rx="8"/>
+  <text class="t" x="542" y="669">模型 JSON</text>
+  <text class="m" x="542" y="688">jsons/&lt;id&gt;/</text>
+
+  <rect class="cardMuted" x="725" y="646" width="175" height="54" rx="8"/>
+  <text class="t" x="737" y="669">基线 / 登记</text>
+  <text class="m" x="737" y="688">_baseline · rules</text>
+
+  <rect class="card" x="140" y="745" width="190" height="54" rx="8"/>
+  <text class="t" x="154" y="768">6a generate 写盘</text>
+  <text class="m" x="154" y="787">cli.ts:226-232</text>
+
+  <rect class="card" x="380" y="745" width="190" height="54" rx="8"/>
+  <text class="t" x="394" y="768">7 产物</text>
+  <text class="m" x="394" y="787">output/agents · rules</text>
+
+  <rect class="card" x="620" y="745" width="190" height="54" rx="8"/>
+  <text class="t" x="634" y="768">6b gate 只读</text>
+  <text class="s" x="634" y="787">渲染 vs 盘上 + 漂移</text>
+
+  <path class="arw" d="M235 172 L235 216" marker-end="url(#arw)"/>
+  <path class="arw" d="M330 245 L368 245" marker-end="url(#arw)"/>
+  <path class="arw" d="M560 245 L598 245" marker-end="url(#arw)"/>
+  <path class="arw" d="M695 272 L695 320 L231 320 L231 358" marker-end="url(#arw)"/>
+
+  <path class="arw" d="M306 387 L324 387" marker-end="url(#arw)"/>
+  <path class="arw" d="M476 387 L494 387" marker-end="url(#arw)"/>
+  <path class="arw" d="M366 414 L366 428" marker-end="url(#arw)"/>
+  <path class="arw" d="M446 457 L688 457" marker-end="url(#arw)"/>
+  <path class="arw" d="M351 484 L351 530" marker-end="url(#arw)"/>
+
+  <path class="ret" d="M401 414 L401 420 L231 420 L231 416" marker-end="url(#arwR)"/>
+  <path class="ret" d="M571 360 L571 348 L231 348 L231 358" marker-end="url(#arwR)"/>
+  <path class="ret" d="M366 360 L366 306 L580 306 L580 143 L738 143" marker-end="url(#arwR)"/>
+  <path class="ret" d="M740 143 L700 143 L700 90 L235 90 L235 116" marker-end="url(#arwR)"/>
+
+  <path class="arw" d="M560 566 L600 566 L600 640 L617 640 L617 644" marker-end="url(#arw)"/>
+  <path class="arw" d="M936 430 L950 430 L950 632 L660 632 L660 644" marker-end="url(#arw)"/>
+
+  <path class="arw" d="M617 700 L617 722 L235 722 L235 743" marker-end="url(#arw)"/>
+  <path class="arw" d="M570 772 L600 772 L600 706 L812 706 L812 702" marker-end="url(#arw)"/>
+  <path class="arw" d="M810 758 L940 758 L940 698 L902 698" marker-end="url(#arw)"/>
+  <path class="ret" d="M227 700 L227 716 L812 716 L812 702" marker-end="url(#arwR)"/>
+  <path class="arw" d="M900 673 L968 673 L968 245 L792 245" marker-end="url(#arw)"/>
+  <path class="ret" d="M715 799 L715 840 L100 840 L100 457 L154 457" marker-end="url(#arwR)"/>
+
+  <text class="s" x="24" y="866">注：rule 无 shared（展开为空操作）；entry 有 nested / flat 两态；豁免、冷读、check:impact 属治理旁路，见 index.md 图注表。</text>
+</svg>

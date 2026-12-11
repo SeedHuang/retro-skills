@@ -49,6 +49,7 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 
 - **技能**（清单见 `skilldependencies/manifest.json`；各自的作用与使用时机见指南）→ [`docs/guide/skills/`](docs/guide/skills/README.md)
 - **全局规则**（清单见 `rules/`；各自的作用与适用范围见指南）→ [`docs/guide/rules/`](docs/guide/rules/README.md)
+- **生产线工作流程**（需求 → 模型 → 判据 → 产物，含失败回流）→ [`docs/guide/flowchart/`](docs/guide/flowchart/index.md)
 
 ## 一个完整例子（真实闭环：2026-09-29 回显污染事故）
 
