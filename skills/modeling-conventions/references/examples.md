@@ -24,7 +24,7 @@
 
 ## 5 引用
 
-- 正例：`SKILL.md` 里 `[结论](references/conclusions.md)` 目标存在 → `SKILL_REF_BROKEN : 0`。
+- 正例：`SKILL.md` 里 `[结论](conclusions.md)` 目标存在 → `SKILL_REF_BROKEN : 0`。
 - 反例：指向 `references/<不存在的文件>.md` → `SKILL_REF_BROKEN : 1`。
 
 ## 6 骨架
