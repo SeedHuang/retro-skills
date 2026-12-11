@@ -53,3 +53,12 @@ test('work 缺失 → false', () => {
   // head 缺失同理
   assert.equal(isScriptsOnlyChange({ work: pkg() }), false)
 })
+
+test('入参非法或读取时抛异常 → false，不抛错', () => {
+  // 传入 null 时解构参数会抛 TypeError
+  assert.equal(isScriptsOnlyChange(null), false)
+  for (const bad of [0, false, [], 'text']) assert.equal(isScriptsOnlyChange(bad), false, `入参=${JSON.stringify(bad)}`)
+  // 读取属性时抛错同理
+  const throwing = { get head() { throw new Error('读不到 HEAD 版') }, work: pkg() }
+  assert.equal(isScriptsOnlyChange(throwing), false)
+})

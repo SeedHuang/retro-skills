@@ -47,6 +47,30 @@ const BATCH_TIMEOUT = 60000
 /** 标记的固定前缀。完整标记 = 前缀 + 每次会话随机生成的后缀 + 序号，命令自身的输出里撞不上 */
 export const BATCH_MARK_PREFIX = 'FACTCMD'
 
+/**
+ * 会改动会话状态的命令形态：命中任一形态的命令不进批量会话，改走单跑。
+ * 同一会话里，工作目录、环境变量、全局函数/别名/变量、PSDrive、控制台与进程级设置会从一条命令延续到后面的命令；
+ * 单跑时每条命令都从干净状态开始。把这类命令并进会话，后面的命令可能由失败变通过。
+ * 这是按常见写法列的黑名单（命令只来自本仓已签署的答案数据），不是对任意脚本的隔离。
+ */
+const SESSION_STATE_RE = new RegExp([
+  // 工作目录：Set-Location 及其别名，Push-Location / Pop-Location 及其别名
+  'Set-Location|Push-Location|Pop-Location|\\b(?:cd|chdir|sl|pushd|popd)\\b',
+  // 环境变量：$env:X 与 Env: 路径两种写法
+  '\\benv:',
+  // 带作用域的变量：$global: / $script:、显式指定作用域、就地修改的全局默认参数表
+  '\\$global:|\\$script:|-Scope\\s+(?:Global|Script)|\\$PSDefaultParameterValues',
+  // 带作用域的函数与别名
+  'function\\s+(?:global|script):|Set-Alias|New-Alias|\\b(?:sal|nal)\\b',
+  // PSDrive
+  'New-PSDrive',
+  // 进程级设置，以及装进会话的代码：控制台、Environment、模块、类型
+  '\\[(?:System\\.)?(?:Console|Environment)\\]::|Import-Module|\\bipmo\\b|Add-Type',
+].join('|'), 'i')
+
+/** 命令文本是否命中会改动会话状态的形态 */
+export const mutatesSession = (command) => SESSION_STATE_RE.test(command)
+
 function sessionScript(sentinel, commands) {
   const block = (command, i) => [
     '& {',
@@ -82,12 +106,15 @@ function splitByMarks(text, markRe) {
 
 /**
  * 批量执行命令，返回「命令 → 结果」表，结果形状同 runCommand。
+ * 只有不改动会话状态的 PowerShell 形态命令才并进会话；其余形态与改动会话状态的命令各自走 runCommand。
  * 一条命令算通过，必须「try 正常结束」且「$LASTEXITCODE 为空或 0」。
  * 会话起不来、整体超时、或某条命令在输出里找不到标记时，该命令改用 runCommand 单独跑一次：没跑成不算通过。
  */
 export function runCommandsBatch(commands, { root, timeout = 20000 } = {}) {
   const unique = [...new Set(commands)]
-  const psCommands = unique.filter(isPowerShellForm)
+  // 改动会话状态的命令不进会话：它留下的状态会被会话里后面的命令沿用，单跑时后面的命令看不到这些状态
+  const psCommands = unique.filter((command) => isPowerShellForm(command) && !mutatesSession(command))
+  const sessionCommands = new Set(psCommands)
   const runs = new Map()
   const lanes = new Map()
   let batched = 0
@@ -108,6 +135,9 @@ export function runCommandsBatch(commands, { root, timeout = 20000 } = {}) {
       const first = ok ? firstLine(seg.body) : ''
       // 通过但没有标准输出时，判定会去读 text（stdout + stderr）：会话有 stderr 就分不出归属，回退单跑
       if (ok && first === '' && hasStderr) return
+      // 批量结果的 text 只含这条命令的标准输出：会话的 stderr 分不出属于哪条命令，不并入；
+      // 单跑的 text 是标准输出 + stderr（见 runCommand）。text 只在「通过但没有标准输出」时才会被读取，
+      // 而那种情况已在上面回退单跑，所以目前没有判断受这个差异影响。
       runs.set(command, ok
         ? { ok: true, status: 0, first, text: seg.body }
         : { ok: false, status: seg.exit ?? 1, first: '', text: '' })
@@ -118,7 +148,7 @@ export function runCommandsBatch(commands, { root, timeout = 20000 } = {}) {
   for (const command of unique) {
     if (runs.has(command)) continue
     runs.set(command, runCommand(command, { root, timeout }))
-    lanes.set(command, psCommands.includes(command) ? '回退单跑' : '单跑')
+    lanes.set(command, !isPowerShellForm(command) ? '单跑' : sessionCommands.has(command) ? '回退单跑' : '单跑（改动会话状态）')
   }
   if (process.env.FACT_STATS === '1') {
     console.error(`[FACT_STATS] 批量会话 ${psCommands.length > 0 ? 1 : 0} 次、单独执行 ${unique.length - batched} 次`)

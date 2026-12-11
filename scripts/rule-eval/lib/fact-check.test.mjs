@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { parseCommandAnchor, outputMatches, outputHasNumber, readAnchorText, runCommand, runCommandsBatch, factCommands, verifyFact, extractClaimNumber, BATCH_MARK_PREFIX } from './fact-check.mjs'
+import { parseCommandAnchor, outputMatches, outputHasNumber, readAnchorText, runCommand, runCommandsBatch, factCommands, mutatesSession, verifyFact, extractClaimNumber, BATCH_MARK_PREFIX } from './fact-check.mjs'
 
 test('parseCommandAnchor：拆出命令与声明输出', () => {
   assert.deepEqual(parseCommandAnchor('命令：node -e "console.log(18)"；输出首行：18'), {
@@ -263,12 +263,14 @@ test('verifyFact：引用行必须含 anchorQuote', () => {
 
 // ── 批量会话（PowerShell 形态的命令并进一个 powershell 进程，按标记切回逐条结果）──
 
-/** 夹具：一份 UTF-8 中文文件；每条命令先把自己的进程号写进 pid-<序号>.txt，再输出正文 */
+/** 夹具：一份 UTF-8 中文文件；每条命令先把自己的进程标识写进 pid-<序号>.txt，再输出正文。
+ *  进程标识 = 进程号 + 进程启动时刻：批量会话退出后，单跑的进程可能拿到同一个进程号，只比进程号会误判 */
 function batchFixture() {
   const root = mkdtempSync(join(tmpdir(), 'fact-'))
   const zh = join(root, 'zh.txt')
   writeFileSync(zh, '中文输出首行\n第二行\n', 'utf8')
-  const withPid = (n, command) => `$PID | Set-Content -Path 'pid-${n}.txt'; ${command}`
+  // 进程标识文件用绝对路径：被测命令改了会话的工作目录时，文件仍然落在夹具根目录
+  const withPid = (n, command) => `$PID.ToString() + '@' + (Get-Process -Id $PID).StartTime.Ticks | Set-Content -LiteralPath '${join(root, `pid-${n}.txt`)}'; ${command}`
   const pids = (n) => Array.from({ length: n }, (_, i) => readFileSync(join(root, `pid-${i}.txt`), 'utf8').trim())
   return { root, zh, withPid, pids }
 }
@@ -341,6 +343,76 @@ test('批量会话：命令输出里含标记的固定前缀时切分不串行',
     assert.equal(runs.get(commands[0]).first, `${BATCH_MARK_PREFIX}_1:0:0`)
     assert.equal(runs.get(commands[1]).first, `${BATCH_MARK_PREFIX}_0:1:7`)
     assert.equal(runs.get(commands[2]).first, 'tail')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('mutatesSession：命中会改动会话状态的写法，普通查询命令不命中', () => {
+  const hit = [
+    'Set-Location -Path sub', 'set-location sub', 'cd sub', 'CD sub', 'sl sub', 'chdir sub', 'Push-Location sub', 'popd',
+    "$env:FACTX = 'leak'", '$ENV:FACTX', "Set-Item Env:FACTX 'leak'", "Remove-Item Env:FACTX",
+    '$global:ErrorActionPreference = 1', '$script:fx', 'New-Variable -Name fx -Scope Script', 'Set-Variable -Name fx -Scope Global',
+    "$PSDefaultParameterValues['Get-ChildItem:Force'] = $true",
+    'function global:Get-Foo { }', 'function script:Get-Foo { }',
+    'Set-Alias -Name gcz -Value Get-ChildItem', 'sal a b', 'New-Alias -Name gcz -Value Get-ChildItem', 'nal a b',
+    'New-PSDrive -Name ZZ -PSProvider FileSystem -Root C:\\',
+    '[Console]::OutputEncoding = 1', '[System.Console]::Title = 1', "[Environment]::SetEnvironmentVariable('FACTX','leak')",
+    'Import-Module ./m.psm1', 'ipmo ./m.psm1', 'Add-Type -AssemblyName x',
+    // 只读不写的环境变量命令也会命中：多跑一次进程，不影响结果
+    'Get-ChildItem Env:',
+  ]
+  for (const command of hit) assert.equal(mutatesSession(command), true, command)
+  const miss = [
+    'Get-ChildItem -Path agents -Filter *.md -File -Recurse | Measure-Object | Select-Object -ExpandProperty Count',
+    'Get-ChildItem -Directory skills | Measure-Object | Select-Object -ExpandProperty Count',
+    "Get-ChildItem -Path rules -Recurse -File | Where-Object { $_.BaseName -like '*foo-rule*' } | Measure-Object | Select-Object -ExpandProperty Count",
+    'Get-ChildItem -Path rules -Filter *.md -File -Recurse -Name',
+    "Get-Content -Encoding UTF8 -Path 'zh.txt'",
+    'Set-Content -Path a.txt -Value 1; Get-Content -Path a.txt',
+    'New-Variable -Name fx -Value 1; $fx',
+  ]
+  for (const command of miss) assert.equal(mutatesSession(command), false, command)
+})
+
+test('批量会话：改动会话状态的命令各自单跑，后面的命令不沿用它留下的状态', { skip: process.platform !== 'win32' }, () => {
+  const { root, withPid, pids } = batchFixture()
+  try {
+    mkdirSync(join(root, 'sub'))
+    const nul = 'Get-Date | Out-Null'
+    // [改动会话状态的命令, 紧跟其后、依赖该状态的命令, 后者单跑时的结果应满足的断言]
+    const pairs = [
+      ['Set-Location -Path sub; (Get-Location).Path', '(Get-Location).Path', (r) => assert.notEqual(r.first, join(root, 'sub'))],
+      [`$env:FACTX = 'leak'; ${nul}`, `if (Test-Path Env:FACTX) { 'env=leak' } else { 'absent' }; ${nul}`, (r) => assert.equal(r.first, 'absent')],
+      ["function global:Get-Foo { 'foo' }; 'x'", 'Get-Foo | Select-Object -First 1', (r) => assert.equal(r.ok, false)],
+      [`Set-Alias -Name gcz -Value Get-ChildItem -Scope Global; ${nul}`, 'gcz -Name | Select-Object -First 1', (r) => assert.equal(r.ok, false)],
+      [`$global:ErrorActionPreference = 'Continue'; ${nul}`, 'Write-Output x; Get-Content -Path 不存在的文件-xyz.md', (r) => assert.equal(r.ok, false)],
+    ]
+    // 首尾各放一条普通命令：它们留在同一个批量会话里（有标准输出，不会被 stderr 规则回退成单跑）
+    const plain = "Write-Output 'plain'"
+    const commands = [withPid(0, plain)]
+    const wrapped = []
+    pairs.forEach(([mutate, probe, check], i) => {
+      const mutateCommand = withPid(1 + i * 2, mutate)
+      const probeCommand = withPid(2 + i * 2, probe)
+      commands.push(mutateCommand, probeCommand)
+      wrapped.push({ mutateCommand, probeCommand, check })
+    })
+    commands.push(withPid(1 + pairs.length * 2, plain))
+    const runs = runCommandsBatch(commands, { root })
+    // 先读进程标识，下面的单跑会覆盖这些文件
+    const marks = pids(commands.length)
+    const session = marks[0]
+    assert.equal(marks[marks.length - 1], session)
+    wrapped.forEach(({ mutateCommand, probeCommand, check }, i) => {
+      const mutateMark = marks[1 + i * 2]
+      assert.notEqual(mutateMark, session, '改动会话状态的命令不在批量会话里')
+      wrapped.slice(0, i).forEach((_, j) => assert.notEqual(mutateMark, marks[1 + j * 2], '各改动会话状态的命令互不同进程'))
+      const got = runs.get(probeCommand)
+      check(got)
+      assert.deepEqual(got, runCommand(probeCommand, { root }))
+      assert.deepEqual(runs.get(mutateCommand), runCommand(mutateCommand, { root }))
+    })
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

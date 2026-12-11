@@ -6,11 +6,20 @@ import { isDeepStrictEqual } from 'node:util'
 /**
  * 两份 package.json 文本是否「只差 scripts 键」。
  * 两边都能解析成对象、且去掉 scripts 键后完全相等才返回 true；
- * 其余情况（任一解析失败、不是对象、其它键有差异）一律 false。
+ * 其余情况（任一解析失败、不是对象、其它键有差异、任何异常）一律 false。
  * @param {{ head?: string | null, work?: string | null }} texts head 是 HEAD 版文本，work 是工作区文本
  * @returns {boolean}
  */
-export function isScriptsOnlyChange({ head, work } = {}) {
+export function isScriptsOnlyChange(texts) {
+  try {
+    return isScriptsOnlyChangeOf(texts)
+  } catch {
+    // 传入 null 等非法入参时解构会抛错：判定不了就返回 false，调用方按全局输入处理
+    return false
+  }
+}
+
+function isScriptsOnlyChangeOf({ head, work } = {}) {
   const strip = (text) => {
     if (typeof text !== 'string') return null
     let obj
