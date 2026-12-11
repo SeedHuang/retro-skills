@@ -15,6 +15,7 @@
 ## 2 R → testcase 承接表
 
 <!-- 每条需求 R 都必须有落点；落不到 testcase 的 R = 没有验收 -->
+<!-- 门 2 不要求本表加 V 列：需求点 → R 的映射只登记在 testcase 的 V 覆盖表（判据见 references/prd-point-binding.md） -->
 
 | R 编号 | 需求一句话 | 承接的 testcase 用例 | 技术落点 |
 |---|---|---|---|

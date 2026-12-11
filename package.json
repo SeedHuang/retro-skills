@@ -33,6 +33,7 @@
     "check:observable": "node scripts/common/tools/check-l1.mjs --cmd check:observable -- scs check observable --check --terms data/docgen/models/rules/vocab/observable-terms.json --exempt data/docgen/models/rules/vocab/observable-exempt.json",
     "check:skill-criteria": "node scripts/common/tools/check-l1.mjs --cmd check:skill-criteria --targets scripts/common/checks/check-skill-criteria.mjs",
     "check:signature": "node scripts/common/tools/check-l1.mjs --cmd check:signature --targets scripts/common/checks/check-signature.mjs",
+    "check:r-binding": "node scripts/common/checks/check-r-binding.mjs",
     "agents:verify": "node src/docgen/builders/cli.ts gate",
     "agents:check": "node src/docgen/builders/cli.ts generate --kind agent --check",
     "agents:preview": "node src/docgen/builders/cli.ts generate --kind agent --preview",
