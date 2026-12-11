@@ -4,7 +4,7 @@
 
 ## 默认不跑 check
 
-没有被用户要求时，**不主动跑任何 check**，包括 `check:impact` 和 `npm run check`。
+没有被用户要求时，**不主动跑任何 check**，包括 `check:impact` 和 `npm run check`。这一档在技能里叫 **L0（定向验证）**：不跑 check、不写账本，用定向命令验证。
 
 改完先做定向验证：跑受影响的测试文件、`node --check`、或对应单门。验证完写清验了什么，不要用「check 通过」代替。
 
@@ -13,10 +13,10 @@
 | 情况 | 跑什么 |
 |---|---|
 | 用户明确要求 | 按用户说的跑 |
-| 提交 / 批出口，用户没要求 | 不跑 |
+| 提交 / 批出口，用户没要求 | 不跑（L0） |
 | 交付 / 送审 | `npm run check`，末行 `check 全部通过` 才放行 |
 
-## 各改动面的定向验证
+## 各改动面的定向验证（即 L0）
 
 | 改动面 | 定向验证 |
 |---|---|
@@ -29,13 +29,15 @@
 
 | 节点 | 什么时候 | 该跑的档 |
 |---|---|---|
-| 提交 | `git commit` 前 | 不跑，或 L3 |
-| 批出口 | 一批任务做完 | L3（用户要求时） |
+| 提交 | `git commit` 前 | L0–L3（默认 L0） |
+| 批出口 | 一批任务做完 | L0–L3（默认 L0） |
 | 送审 | 交评审前 | L4，同段写全量理由 |
 | 交付 | 合并 / 发布前 | L4，同段写全量理由 |
+
+档位含义：L0 定向验证（不跑 check）；L1 单域门；L2 `check:quick`；L3 `check:impact`；L4 全量。详见 [检查体系](docs/guide/checks/architecture.md)。
 
 ## 其他
 
 - 生成物（`output/**`）不进 git，不要手改；改模型后重新生成。
-- 四档怎么选、42 个门、`check-impact` 的输出怎么读：见 [检查体系](docs/guide/checks/architecture.md)。
+- 42 个门、`check-impact` 的输出怎么读：见 [检查体系](docs/guide/checks/architecture.md)。
 - 技能与规则见 [skills](docs/guide/skills/README.md)、[rules](docs/guide/rules/README.md)。

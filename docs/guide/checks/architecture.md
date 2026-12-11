@@ -4,14 +4,17 @@
 > 回答目标：三个 check 入口怎么选路、一次全量按什么顺序执行、测试与账本怎么组织、哪些机制防止误判
 > 不在本文：某个具体门的判据（看各门文件头）、某个技能的审核规则（看对应 SKILL.md）
 
-## 1 三个入口与四档
+## 1 入口与五档
 
 | 档 | 入口 | 跑什么 | 典型耗时 |
 |---|---|---|---|
+| L0 | 不跑 check | `npx scs search` 查引用面、跑受影响的测试文件、单个域门、或直接跑目标 script；不写账本 | 秒级 |
 | L1 | `npm run check:<域>` | 单个域门，经 `scripts/common/tools/check-l1.mjs` 记账后执行 | 毫秒级 |
 | L2 | `npm run check:quick` | `tsc` + 受影响测试 | 改动干净时数秒；命中全局输入会升级全量 |
 | L3 | `npm run check:impact` | 非测试段全跑 + 受影响测试 | 中位 11 秒 |
-| L4 | `npm run check` | `scripts/check-all.mjs` 全量 | 中位 77 秒（2026-12-11 前） |
+| L4 | `npm run check` | `scripts/check-all.mjs` 全量 | 中位 77 秒（批量会话改造后 72 秒） |
+
+L0 不是 check 入口，是「这次不跑 check」的档：改动面能列出覆盖它的定向命令时用它（文档正文、单个技能文档、一条 npm script、或跑受影响的测试文件）。L0 不产生账本行，`byTier` 里看不到它。
 
 L2 与 L3 是同一个脚本的两个分支：`scripts/common/tools/check-impact.mjs`，由 `--quick` 区分。
 
