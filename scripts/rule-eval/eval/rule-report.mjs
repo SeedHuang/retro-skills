@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { verifyFact } from '../lib/fact-check.mjs'
+import { verifyFact, factCommands, runCommandsBatch } from '../lib/fact-check.mjs'
 // 执行度五项（spec §1）：单源在 rule-exec；老 manifest 无 executionScore 时就地派生
 import { EXEC_ITEMS, buildReplayInput, checklistChars, scoreExecution } from './rule-exec.mjs'
 // 理解度叶子计分：单源在 rule-run；老 manifest 无 understandingScore 时就地派生
@@ -731,16 +731,16 @@ export function semanticGate(root, rule) {
   }
   return { ok: bad.length === 0, total: q.cases.length, bad }
 }
-/** 事实为真（义务 7）：逐条写作用例复跑命令、核对引用内容 */
+/** 事实为真（义务 7）：逐条写作用例复跑命令、核对引用内容。命令先收集去重并批量执行，再逐条查表判定 */
 export function factGate(root, cases, answers) {
-  const rows = cases
-    .filter((c) => c.require)
-    .map((c) => {
-      const a = answers.get(c.id)
-      if (!a) return { id: c.id, ok: false, reasons: ['缺答案'], items: {} }
-      const f = verifyFact(a, { root })
-      return { id: c.id, ok: f.ok, reasons: f.reasons, items: f.items }
-    })
+  const required = cases.filter((c) => c.require)
+  const runs = runCommandsBatch(required.flatMap((c) => factCommands(answers.get(c.id))), { root })
+  const rows = required.map((c) => {
+    const a = answers.get(c.id)
+    if (!a) return { id: c.id, ok: false, reasons: ['缺答案'], items: {} }
+    const f = verifyFact(a, { root, runs })
+    return { id: c.id, ok: f.ok, reasons: f.reasons, items: f.items }
+  })
   const bad = rows.filter((r) => !r.ok)
   return { ok: bad.length === 0, total: rows.length, bad, rows }
 }

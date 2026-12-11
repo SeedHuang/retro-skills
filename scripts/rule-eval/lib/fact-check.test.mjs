@@ -1,10 +1,10 @@
 // 事实核验：命令复跑、引用内容、数字一致性
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { parseCommandAnchor, outputMatches, outputHasNumber, readAnchorText, runCommand, verifyFact, extractClaimNumber } from './fact-check.mjs'
+import { parseCommandAnchor, outputMatches, outputHasNumber, readAnchorText, runCommand, runCommandsBatch, factCommands, verifyFact, extractClaimNumber, BATCH_MARK_PREFIX } from './fact-check.mjs'
 
 test('parseCommandAnchor：拆出命令与声明输出', () => {
   assert.deepEqual(parseCommandAnchor('命令：node -e "console.log(18)"；输出首行：18'), {
@@ -256,6 +256,119 @@ test('verifyFact：引用行必须含 anchorQuote', () => {
     const bad = verifyFact({ anchor: 'r.md:1', anchorQuote: '发布脚本', conclusion: '第 5 行是 check 脚本', hasNumbers: false, claimSubject: '第 5 行', claimValue: 'check 脚本' }, { root })
     assert.equal(bad.ok, false)
     assert.equal(bad.items.factQuoteMatches, false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+// ── 批量会话（PowerShell 形态的命令并进一个 powershell 进程，按标记切回逐条结果）──
+
+/** 夹具：一份 UTF-8 中文文件；每条命令先把自己的进程号写进 pid-<序号>.txt，再输出正文 */
+function batchFixture() {
+  const root = mkdtempSync(join(tmpdir(), 'fact-'))
+  const zh = join(root, 'zh.txt')
+  writeFileSync(zh, '中文输出首行\n第二行\n', 'utf8')
+  const withPid = (n, command) => `$PID | Set-Content -Path 'pid-${n}.txt'; ${command}`
+  const pids = (n) => Array.from({ length: n }, (_, i) => readFileSync(join(root, `pid-${i}.txt`), 'utf8').trim())
+  return { root, zh, withPid, pids }
+}
+
+test('runCommandsBatch：两条 PowerShell 形态命令并进一个会话，结果与逐条 runCommand 相同', { skip: process.platform !== 'win32' }, () => {
+  const { root, zh, withPid, pids } = batchFixture()
+  try {
+    writeFileSync(join(root, 'a.md'), '# a\n')
+    writeFileSync(join(root, 'b.md'), '# b\n')
+    const commands = [
+      withPid(0, `Get-Content -Encoding UTF8 -Path '${zh}'`),
+      withPid(1, 'Get-ChildItem -Path . -Filter *.md | Measure-Object | Select-Object -ExpandProperty Count'),
+      // 输出是对象（表格）而非标量：会话内列宽会被别的命令带偏，这一条不采信批量结果、回退单跑
+      withPid(2, 'Get-ChildItem -Path . -Filter *.md | Select-Object Name, Length'),
+    ]
+    const runs = runCommandsBatch(commands, { root })
+    // 先读进程号，下面的单跑会覆盖进程号文件
+    const pid = pids(3)
+    // 前两条同号 = 同一个 powershell 进程（逐条 runCommand 会各起一个进程）；第三条回退成单独进程
+    assert.equal(pid[0], pid[1])
+    assert.notEqual(pid[2], pid[0])
+    for (const command of commands) {
+      assert.equal(runs.get(command).ok, true)
+      assert.deepEqual(runs.get(command), runCommand(command, { root }))
+    }
+    assert.equal(runs.get(commands[0]).first, '中文输出首行')
+    assert.equal(runs.get(commands[1]).first, '2')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('批量会话：必然失败的 cmdlet 判未通过且 reasons 指向该条，原生程序的非零退出码不漏成通过', { skip: process.platform !== 'win32' }, () => {
+  const { root, zh } = batchFixture()
+  try {
+    const bad = 'Get-Content -Path 不存在的文件-xyz.md'
+    const first = `Get-Content -Encoding UTF8 -Path '${zh}'`
+    const nativeFail = 'Get-Date | Out-Null; node -e "process.exit(3)"'
+    const after = `Get-Content -Encoding UTF8 -Path '${zh}' | Select-Object -Last 1`
+    const commands = [first, bad, nativeFail, after]
+    const runs = runCommandsBatch(commands, { root })
+    assert.equal(runs.get(first).ok, true)
+    assert.deepEqual(runs.get(bad), runCommand(bad, { root }))
+    // try 正常结束，但 $LASTEXITCODE = 3：不算通过
+    assert.deepEqual(runs.get(nativeFail), { ok: false, status: 3, first: '', text: '' })
+    // 上一条留下的 $LASTEXITCODE = 3 不得记到下一条 cmdlet 头上
+    assert.deepEqual(runs.get(after), runCommand(after, { root }))
+
+    const got = verifyFact({ anchor: `命令：${bad}；输出首行：x`, conclusion: '文件存在', hasNumbers: false, claimSubject: 'x', claimValue: 'x' }, { root, runs })
+    assert.equal(got.ok, false)
+    assert.equal(got.items.factQuoteMatches, false)
+    assert.match(got.reasons.join('；'), new RegExp(`命令未跑通（exit 1）：${bad}`))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('批量会话：命令输出里含标记的固定前缀时切分不串行', { skip: process.platform !== 'win32' }, () => {
+  const { root, withPid, pids } = batchFixture()
+  try {
+    const commands = [
+      withPid(0, `Write-Output '${BATCH_MARK_PREFIX}_1:0:0'`),
+      withPid(1, `Write-Output '${BATCH_MARK_PREFIX}_0:1:7'`),
+      withPid(2, "Write-Output 'tail'"),
+    ]
+    const runs = runCommandsBatch(commands, { root })
+    // 三条同号 = 都在会话里执行；标记若被输出里的同前缀字面量带偏，断号之后的命令会回退成各起一个进程
+    assert.equal(new Set(pids(3)).size, 1)
+    // 输出逐条归位：没有被同前缀字面量截断，也没有串到相邻命令
+    assert.equal(runs.get(commands[0]).first, `${BATCH_MARK_PREFIX}_1:0:0`)
+    assert.equal(runs.get(commands[1]).first, `${BATCH_MARK_PREFIX}_0:1:7`)
+    assert.equal(runs.get(commands[2]).first, 'tail')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('verifyFact：不传 runs 时仍单独执行命令，行为与传 runs 查表一致', { skip: process.platform !== 'win32' }, () => {
+  const { root, zh } = batchFixture()
+  try {
+    const cmd = `Get-Content -Encoding UTF8 -Path '${zh}'`
+    const answer = { anchor: `命令：${cmd}；输出首行：中文输出首行`, conclusion: '首行是中文输出首行', hasNumbers: false, claimSubject: '中文输出首行', claimValue: '中文输出首行' }
+    const direct = verifyFact(answer, { root })
+    assert.equal(direct.ok, true, direct.reasons.join('；'))
+    assert.deepEqual(factCommands(answer), [cmd])
+    assert.deepEqual(verifyFact(answer, { root, runs: runCommandsBatch(factCommands(answer), { root }) }), direct)
+    // runs 里没有这条命令：仍单独执行，查不到不等于通过
+    assert.deepEqual(verifyFact(answer, { root, runs: new Map() }), direct)
+    const bad = { ...answer, anchor: `命令：Get-Content -Path 不存在的文件-xyz.md；输出首行：中文输出首行` }
+    assert.equal(verifyFact(bad, { root, runs: new Map() }).ok, false)
+
+    // 取数命令只在结论带统计数字时才收；命令锚与取数是同一条时收到两条（去重在 runCommandsBatch 里做）
+    const count = 'Get-ChildItem -Path . -Filter *.txt | Measure-Object | Select-Object -ExpandProperty Count'
+    assert.deepEqual(factCommands({ ...answer, hasNumbers: true, numbersCommand: count }), [cmd, count])
+    assert.deepEqual(factCommands({ ...answer, hasNumbers: true, numbersCommand: cmd }), [cmd, cmd])
+    assert.deepEqual(factCommands({ ...answer, hasNumbers: false, numbersCommand: count }), [cmd])
+    assert.deepEqual(factCommands({ ...answer, hasNumbers: true }), [cmd])
+    assert.deepEqual(factCommands({ anchor: 'r.md:1', hasNumbers: true, numbersCommand: count }), [count])
+    assert.deepEqual(factCommands({ anchor: 'r.md:1', hasNumbers: false, numbersCommand: count }), [])
+    assert.deepEqual(factCommands(undefined), [])
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

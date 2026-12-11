@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { OPS, evalCond } from '../../../src/docgen/models/rules/types/schema.ts'
 
 const CMD_RE = /^命令\s*[:：]\s*([\s\S]+?)[；;]\s*输出首行\s*[:：]\s*([\s\S]+)$/
@@ -21,11 +22,13 @@ export function firstLine(text) {
   return lines[0] ?? ''
 }
 
-/** Windows 下 cmd.exe 不认识 PowerShell cmdlet；按命令形态切到 powershell */
+/** Windows 下 cmd.exe 不认识 PowerShell cmdlet；按命令形态切到 powershell。runCommand 与批量会话共用这一份判据 */
 const PS_CMD = /\b(?:Get|Set|Test|Where|Select|Measure|ForEach|New|Remove|Copy|Move|Sort|Group)-[A-Za-z]+/
 
+const isPowerShellForm = (command) => !/^\s*(?:powershell|pwsh|node|npm|npx|git|scs)\b/i.test(command) && PS_CMD.test(command)
+
 export function runCommand(command, { root, timeout = 20000 } = {}) {
-  const isPowerShell = !/^\s*(?:powershell|pwsh|node|npm|npx|git|scs)\b/i.test(command) && PS_CMD.test(command)
+  const isPowerShell = isPowerShellForm(command)
   // PowerShell 管道输出的默认编码是控制台代码页（中文 Windows = GBK），声明侧是 UTF-8；
   // 不显式切 UTF-8，中文标签会在「输出首行」比对时乱码假失败（2026-11-17 T01 factMatch 假红实证）。
   const r = isPowerShell
@@ -35,6 +38,93 @@ export function runCommand(command, { root, timeout = 20000 } = {}) {
   if (r.error || r.status !== 0) return { ok: false, status: r.status, first: '', text: '' }
   const text = `${r.stdout ?? ''}${r.stderr ?? ''}`
   return { ok: true, status: r.status, first: firstLine(r.stdout), text }
+}
+
+// ── 批量会话 ────────────────────────────────────────────────────────────────
+// 逐条 spawn 的开销主要在进程空启动，不在命令本身：PowerShell 形态的命令并进一个会话执行，
+// 按每条命令末尾的标记把输出切回逐条结果；其余形态（powershell / node / git / scs 开头）仍各自走 runCommand。
+const BATCH_TIMEOUT = 60000
+/** 标记的固定前缀。完整标记 = 前缀 + 每次会话随机生成的后缀 + 序号，命令自身的输出里撞不上 */
+export const BATCH_MARK_PREFIX = 'FACTCMD'
+
+function sessionScript(sentinel, commands) {
+  const block = (command, i) => [
+    '& {',
+    '$script:factObj = $false',
+    'try {',
+    // 每条命令执行前清空：原生程序的退出码会留到下一条，不清会把上一条的旧值记到这一条头上
+    '$global:LASTEXITCODE = $null',
+    // 输出里出现非标量对象（表格、列表）就不采信批量结果：格式化器按批排布列宽，会话内会受其它命令的输出影响
+    `& {\n${command}\n} | ForEach-Object { if ($_ -isnot [string] -and $_ -isnot [ValueType]) { $script:factObj = $true }; $_ }`,
+    `$factMark = '${sentinel}_${i}:0:' + $global:LASTEXITCODE`,
+    '} catch {',
+    `$factMark = '${sentinel}_${i}:1:' + $global:LASTEXITCODE`,
+    '}',
+    `if ($script:factObj) { $factMark = '${sentinel}_${i}:2:' + $global:LASTEXITCODE }`,
+    // 标记走管道输出，不直接写 [Console]::Out：格式化器会延后输出表格，直接写会让标记排到命令输出前面
+    '$factMark',
+    '}',
+  ].join('\n')
+  return ["[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $ErrorActionPreference = 'Stop';", ...commands.map(block)].join('\n')
+}
+
+/** 把一路输出按标记切回逐条：标记必须从 0 起按序号逐个出现，断号处即停（之后的输出已分不清归属） */
+function splitByMarks(text, markRe) {
+  const segs = []
+  let end = 0
+  for (let m = markRe.exec(text); m !== null; m = markRe.exec(text)) {
+    if (Number(m[1]) !== segs.length) break
+    segs.push({ body: text.slice(end, m.index), state: m[2], exit: m[3] === undefined ? null : Number(m[3]) })
+    end = m.index + m[0].length
+  }
+  return segs
+}
+
+/**
+ * 批量执行命令，返回「命令 → 结果」表，结果形状同 runCommand。
+ * 一条命令算通过，必须「try 正常结束」且「$LASTEXITCODE 为空或 0」。
+ * 会话起不来、整体超时、或某条命令在输出里找不到标记时，该命令改用 runCommand 单独跑一次：没跑成不算通过。
+ */
+export function runCommandsBatch(commands, { root, timeout = 20000 } = {}) {
+  const unique = [...new Set(commands)]
+  const psCommands = unique.filter(isPowerShellForm)
+  const runs = new Map()
+  const lanes = new Map()
+  let batched = 0
+  if (psCommands.length > 0) {
+    const sentinel = `${BATCH_MARK_PREFIX}${randomBytes(8).toString('hex')}`
+    const r = spawnSync('powershell', ['-NoProfile', '-Command', sessionScript(sentinel, psCommands)], {
+      cwd: root, encoding: 'utf8', timeout: BATCH_TIMEOUT, windowsHide: true,
+      // 输出上限按「逐条单跑时的总量」给：合并本身不该让命令更早被截断
+      maxBuffer: 1024 * 1024 * psCommands.length,
+    })
+    const markRe = new RegExp(`${sentinel}_(\\d+):([012]):(-?\\d+)?\\r?\\n`, 'g')
+    const outs = splitByMarks(r.stdout ?? '', markRe)
+    const hasStderr = (r.stderr ?? '').trim() !== ''
+    psCommands.forEach((command, i) => {
+      const seg = outs[i]
+      if (!seg || seg.state === '2') return
+      const ok = seg.state === '0' && (seg.exit === null || seg.exit === 0)
+      const first = ok ? firstLine(seg.body) : ''
+      // 通过但没有标准输出时，判定会去读 text（stdout + stderr）：会话有 stderr 就分不出归属，回退单跑
+      if (ok && first === '' && hasStderr) return
+      runs.set(command, ok
+        ? { ok: true, status: 0, first, text: seg.body }
+        : { ok: false, status: seg.exit ?? 1, first: '', text: '' })
+      lanes.set(command, '批量会话')
+      batched += 1
+    })
+  }
+  for (const command of unique) {
+    if (runs.has(command)) continue
+    runs.set(command, runCommand(command, { root, timeout }))
+    lanes.set(command, psCommands.includes(command) ? '回退单跑' : '单跑')
+  }
+  if (process.env.FACT_STATS === '1') {
+    console.error(`[FACT_STATS] 批量会话 ${psCommands.length > 0 ? 1 : 0} 次、单独执行 ${unique.length - batched} 次`)
+    for (const command of unique) console.error(`[FACT_STATS]   ${lanes.get(command)}：${command}`)
+  }
+  return runs
 }
 
 export function outputMatches(declared, actual) {
@@ -102,15 +192,31 @@ function claimMatches(a, claimText, anchorHay, citedText) {
   return { ok: true, reason: '' }
 }
 
+/** 结论是否带统计数字：verifyFact 的取数分支与 factCommands 的命令收集共用这一判据 */
+const claimsNumber = (a) => a.hasNumbers === true || Number.isFinite(extractClaimNumber(a.conclusion))
+
+/** 一条答案在 verifyFact 里会执行的命令：命令锚的命令，以及带统计数字时的取数命令（供 factGate 先收集、再批量执行） */
+export function factCommands(answer) {
+  const a = answer ?? {}
+  const numberCommand = String(a.numbersCommand ?? a.numberCommand ?? '').trim()
+  const cmd = parseCommandAnchor(String(a.anchor ?? '').trim())
+  return [
+    ...(cmd ? [cmd.command] : []),
+    ...(numberCommand && claimsNumber(a) ? [numberCommand] : []),
+  ]
+}
+
 /**
  * 核验一条答案的事实为真。
  * @param {object} answer 执行者答案
- * @param {{ root?: string, timeout?: number, claims?: object[] }} [opts]
+ * @param {{ root?: string, timeout?: number, claims?: object[], runs?: Map<string, object> }} [opts]
  *   claims 是规则模型里作用于作答事实字段（如 claimSubject）的判据叶子，逐条用 schema 的 evalCond 复核。
+ *   runs 是 factGate 批量执行得到的「命令 → 结果」表：传了就查表，查不到或没传的命令再单独执行。
  * @returns {{ ok: boolean, items: { factNumberMatches: boolean, factQuoteMatches: boolean, claimSubjectMatches: boolean }, reasons: string[] }}
  */
-export function verifyFact(answer, { root, timeout, claims = [] } = {}) {
+export function verifyFact(answer, { root, timeout, claims = [], runs } = {}) {
   const a = answer ?? {}
+  const exec = (command) => runs?.get(command) ?? runCommand(command, { root, timeout })
   const items = { factNumberMatches: false, factQuoteMatches: false, claimSubjectMatches: true }
   const reasons = []
   const anchor = String(a.anchor ?? '').trim()
@@ -127,12 +233,12 @@ export function verifyFact(answer, { root, timeout, claims = [] } = {}) {
   }
   const cmd = parseCommandAnchor(anchor)
   const claimNumber = extractClaimNumber(a.conclusion)
-  const numberClaim = a.hasNumbers === true || Number.isFinite(claimNumber)
+  const numberClaim = claimsNumber(a)
   let expectedNumber = Number.isFinite(Number(a.numberValue)) ? Number(a.numberValue) : claimNumber
   if (!Number.isFinite(expectedNumber) && cmd) expectedNumber = extractNumber(cmd.declared)
 
   if (cmd) {
-    const run = runCommand(cmd.command, { root, timeout })
+    const run = exec(cmd.command)
     if (!run.ok) {
       reasons.push(`命令未跑通${run.status === null || run.status === undefined ? '' : `（exit ${run.status}）`}：${cmd.command}`)
       items.factQuoteMatches = false
@@ -142,7 +248,7 @@ export function verifyFact(answer, { root, timeout, claims = [] } = {}) {
     }
     if (numberClaim) {
       const numberCommand = String(a.numbersCommand ?? a.numberCommand ?? '').trim()
-      const numRun = numberCommand ? runCommand(numberCommand, { root, timeout }) : run
+      const numRun = numberCommand ? exec(numberCommand) : run
       items.factNumberMatches = Number.isFinite(expectedNumber) && numRun.ok && outputHasNumber(numRun.first || numRun.text, expectedNumber)
       if (!items.factNumberMatches) {
         reasons.push(`数字不一致：结论 ${Number.isFinite(expectedNumber) ? expectedNumber : '缺'}，取数命令${numRun.ok ? '输出无此数' : '未跑通'}`)
@@ -168,7 +274,7 @@ export function verifyFact(answer, { root, timeout, claims = [] } = {}) {
 
   if (numberClaim) {
     const command = String(a.numbersCommand ?? a.numberCommand ?? '').trim()
-    const run = command ? runCommand(command, { root, timeout }) : { ok: false, first: '', text: '' }
+    const run = command ? exec(command) : { ok: false, first: '', text: '' }
     items.factNumberMatches = command !== '' && run.ok && outputHasNumber(run.first || run.text, expectedNumber)
     if (!items.factNumberMatches) {
       reasons.push(command ? `数字未复跑一致：结论 ${Number.isFinite(expectedNumber) ? expectedNumber : '缺'}，取数命令${run.ok ? '输出无此数' : '未跑通'}` : '结论含统计数字但未给取数命令')
