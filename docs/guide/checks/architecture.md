@@ -83,6 +83,24 @@ flowchart TD
 | 受影响测试 | `check-impact.mjs:179-210` | import 闭包 ∪ 文本命中；`affected=0` 且改了代码时升级，防发现面缺口 |
 | L1/L2 记账 | `check-l1.mjs` | 只写账本，不改判定 |
 
+### 3.1 输出怎么读
+
+| 输出 | 含义 | 处置 |
+|---|---|---|
+| `[impact] 受影响测试 N / T 个文件` + `impact 通过（L3：…）` | 只跑了受影响测试 | 可提交；不等于交付放行，末行自述「交付请以 npm run check 全量为准」 |
+| `[impact] 升级全量：改动命中全局输入：<文件>` | 它自己转去跑全量，退出码就是全量的结果 | 不用再补一次全量 |
+| `impact 未执行（没有检测到改动文件）` | 什么都没跑 | 不能当成通过 |
+
+成本：
+
+| 情形 | 耗时 |
+|---|---|
+| 正常选路（中位，54 次样本） | 11,135 ms |
+| 只改 `package.json` 的 `scripts` | 18,003 ms（段 1 + 9 个测试） |
+| 升级全量时 | 约 72 秒（批量会话改造后） |
+
+`check:quick` 只比 impact 少跑段 1，但命中全局输入时同样升级全量。日常自检用 impact，不用 quick。
+
 ## 4 `package.json` 的全局判定
 
 ```mermaid
@@ -184,7 +202,103 @@ flowchart TD
 | 新增一条答案命令 | 答案数据的 `anchor` / `numberCommand` | 不在只读白名单的会单跑，慢但不松 |
 | 新增一种外部命令依赖 | `data/fingerprint-inputs.json` 登记 | 观察期只打印，转正后不登记判红 |
 
-## 10 已知边界
+## 10 与旧设计对比
+
+### 10.1 一次全量的时序：改前
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as check-all
+    participant L as 账本
+    participant T as 测试段
+    participant F as fact-check
+
+    C->>L: start（无指纹）
+    C->>T: node --test（并发 8）
+    T->>F: 每条命令各起一次 powershell
+    Note over F: 11 条命令 = 11 次进程启动<br/>每次空启动 440–500 ms
+    F-->>T: 逐条结果
+    C->>L: end（无指纹、无用例数）
+```
+
+### 10.2 一次全量的时序：改后
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as check-all
+    participant P as fingerprint
+    participant L as 账本
+    participant T as 测试段
+    participant B as 批量会话
+
+    C->>P: computeFps
+    P-->>C: fps / fpsDate
+    C->>L: start（带 fps / mode）
+    C->>L: archive 归档超期分片
+    C->>T: node --test（并发 8，未变）
+    T->>B: 只读命令合并进一个会话
+    B-->>T: 按随机标记切回逐条
+    Note over B: 非只读命令仍各自单跑<br/>会话失败或找不到标记也回退单跑
+    C->>L: end（fps / testsN / durMs）
+```
+
+### 10.3 `check:impact` 的选路：改前
+
+```mermaid
+flowchart TD
+    A["改动文件"] --> B["classify() 只看文件名"]
+    B --> C{"package.json？"}
+    C -- 是 --> Z["升级全量<br/>约 134 秒"]
+    C -- 否 --> D["按 import 闭包 ∪ 文本命中选测试"]
+```
+
+### 10.4 `check:impact` 的选路：改后
+
+```mermaid
+flowchart TD
+    A["改动文件"] --> B{"package.json？"}
+    B -- 是 --> C["比对 HEAD 与工作区<br/>去掉 scripts 后深度相等？"]
+    C -- 是 --> D["不升级<br/>跑 9 个读它的测试<br/>整轮约 18 秒"]
+    C -- 否 --> Z["升级全量"]
+    B -- 否 --> E["按 import 闭包 ∪ 文本命中选测试"]
+```
+
+### 10.5 收益
+
+| 维度 | 改前 | 改后 | 变化 |
+|---|---|---|---|
+| 全量一次 | 134,098 ms | 71,863 ms | -46% |
+| 测试段 | 124,754 ms | 62,335 ms | -50% |
+| 23 个 rule-report 分片 | 91,804 ms | 25,198 ms | -73% |
+| `check:impact`：只改 `package.json` 的 scripts | 升级全量 134,098 ms | **18,003 ms**（段 1 + 9 个测试，其中测试段 8,028 ms） | **-87%** |
+| `check:impact` 整体中位 | 11,135 ms（54 次，其中 12 次升级） | 无样本（改动刚上线） | — |
+| 每次报告生成的进程启动 | 11 次 | 1 次 + 非只读条数 | 约 -90% |
+| 用例数 | 1769 | 1783 | +14（检查更严） |
+| 测试并发 | 8 | 8 | **不变** |
+| 内存 | 1.9 GB | 1.9 GB | **不变** |
+
+`check:impact` 的两行要分开看：
+
+- 第一行是「只改一条 npm script」这个具体场景，改前会升级成全量，改后走正常选路。这是两次投诉的直接成本，实测 18,003 ms，exit 0，输出 `[impact] 受影响测试 9 / 218 个文件`。
+- 第二行是 impact 的整体中位。改前 54 次里 22% 升级，中位 11,135 ms；改后还没有足够的真实改动样本，不给数。它的收益只发生在「命中 `package.json` 且只差 scripts」这一类改动上，其余改动照旧。
+
+### 10.6 好在哪
+
+1. **去掉的是等待，不是检查。** 省下的 80.9 秒是 PowerShell 进程启动，不是断言。用例数反而多了 14 条，判定规则一个字没改。
+2. **收益不靠加资源。** 并发仍是默认 8，内存没动。16 并发实测也能到 92 秒，但那是换机器换来的，没有采用。
+3. **触发时机收窄。** 只改 `package.json` 的 `scripts` 不再升级全量（134,098 → 18,003 ms）；改文档、改单个技能文档有技能层禁令，不用全量兜底。
+
+### 10.7 付出的代价
+
+| 代价 | 说明 |
+|---|---|
+| 非白名单命令回退单跑 | 以后答案里出现新的只读命令，会多起一次进程；慢，但不会变松 |
+| 批量只验证过 PowerShell 5.1 | pwsh 7 未测 |
+| 多了一个指纹模块 | 每次运行多约 0.2 秒（含一次 `scs --version`） |
+
+## 11 已知边界
 
 | 边界 | 说明 |
 |---|---|
