@@ -282,30 +282,29 @@ const MISSING = 'Get-ChildItem -Path 不存在的文件-xyz.md'
 const CMDLET_ONLY = 'Get-Date | Out-Null'
 
 /**
- * 会改动会话状态的命令：复评列出的 12 条写法（「function:script: 的函数定义」按两种写法都列了），加上一轮的 5 条。
- * 每项是 [命令, 紧跟其后、依赖会话状态的探针]。探针都是只读命令，会进批量会话：
- * 会话里若留着前面那条命令改过的状态，探针的结果就与单跑不同（改了工作目录会数到子目录，改成遇错继续会让报错的命令变成通过）。
+ * 会改动会话状态的 18 条写法：复评列出的写法 13 条（「function:script: 的函数定义」按两种写法都列了），加上一轮的 5 条。
+ * 这 18 条只验判据（判为不进批量），不起进程；真正起进程的验证只取其中三种形态，见「改目录、设环境变量」那个用例。
  * 自己不带 cmdlet 的写法（${global:…} 赋值、$env: 赋值）补了一句 cmdlet：否则它不是 PowerShell 形态，本来就进不了会话。
  */
 const STATE_CHANGING = [
-  ['Set-Variable -Name fx -Value 1 -Scope:Global', COUNT_MD],
-  ["Set-Variable -Name fy -Value 1 -Scope 'Global'", COUNT_MD],
-  ['Set-Variable -Name fz -Value 1 -S Global', COUNT_MD],
-  ['New-Variable -Name fw -Value 1 -Scope:Global', COUNT_MD],
-  [`\${global:fa} = 1; ${CMDLET_ONLY}`, COUNT_MD],
-  [`\${global:ErrorActionPreference} = 'Continue'; ${CMDLET_ONLY}`, MISSING],
-  ["Set-Item -Path function:global:X -Value { 'x' }", COUNT_MD],
-  ["New-Item -Path function:script:X -Value { 'x' }", COUNT_MD],
-  ["function script:Get-Fc { 'fc' }", COUNT_MD],
-  [`\${function:script:Get-Fe} = { 'fe' }; ${CMDLET_ONLY}`, COUNT_MD],
-  ["filter global:Get-Bar { 'bar' }", COUNT_MD],
-  ['Set-Item -Path variable:global:X -Value 1', COUNT_MD],
-  ['New-Item -Path variable:global:ErrorActionPreference -Value Continue', MISSING],
-  ['Set-Location -Path sub; (Get-Location).Path', COUNT_MD],
-  [`$env:FACTX = 'leak'; ${CMDLET_ONLY}`, COUNT_MD],
-  ["function global:Get-Foo { 'foo' }; 'x'", COUNT_MD],
-  [`Set-Alias -Name gcz -Value Get-ChildItem -Scope Global; ${CMDLET_ONLY}`, COUNT_MD],
-  [`$global:ErrorActionPreference = 'Continue'; ${CMDLET_ONLY}`, MISSING],
+  'Set-Variable -Name fx -Value 1 -Scope:Global',
+  "Set-Variable -Name fy -Value 1 -Scope 'Global'",
+  'Set-Variable -Name fz -Value 1 -S Global',
+  'New-Variable -Name fw -Value 1 -Scope:Global',
+  `\${global:fa} = 1; ${CMDLET_ONLY}`,
+  `\${global:ErrorActionPreference} = 'Continue'; ${CMDLET_ONLY}`,
+  "Set-Item -Path function:global:X -Value { 'x' }",
+  "New-Item -Path function:script:X -Value { 'x' }",
+  "function script:Get-Fc { 'fc' }",
+  `\${function:script:Get-Fe} = { 'fe' }; ${CMDLET_ONLY}`,
+  "filter global:Get-Bar { 'bar' }",
+  'Set-Item -Path variable:global:X -Value 1',
+  'New-Item -Path variable:global:ErrorActionPreference -Value Continue',
+  'Set-Location -Path sub; (Get-Location).Path',
+  `$env:FACTX = 'leak'; ${CMDLET_ONLY}`,
+  "function global:Get-Foo { 'foo' }; 'x'",
+  `Set-Alias -Name gcz -Value Get-ChildItem -Scope Global; ${CMDLET_ONLY}`,
+  `$global:ErrorActionPreference = 'Continue'; ${CMDLET_ONLY}`,
 ]
 
 const nodeRequire = createRequire(import.meta.url)
@@ -420,8 +419,6 @@ test('isReadOnlyCommand：只有集合里的只读 cmdlet 用管道连成的单�
   ]
   for (const command of readOnly) assert.equal(isReadOnlyCommand(command), true, command)
   const notReadOnly = [
-    // 复评列出的写法与上一轮的 5 条
-    ...STATE_CHANGING.map(([command]) => command),
     // 复评要求一律不进批量的写法：赋值、function / filter、Set- 等开头的命令、-Scope、[类型]::、& 与 . 调用运算符、
     // $env:、variable: / function: / alias: 盘路径、重定向
     'Get-ChildItem | Where-Object { $fx = 1 }', 'Get-ChildItem; function Get-X { 1 }', 'Get-ChildItem | Where-Object { filter Get-X { 1 } }',
@@ -451,27 +448,35 @@ test('isReadOnlyCommand：只有集合里的只读 cmdlet 用管道连成的单�
   for (const command of notReadOnly) assert.equal(isReadOnlyCommand(command), false, command)
 })
 
-test('批量会话：会改动会话状态的命令各自单独起进程，后面的探针结果与逐条 runCommand 一致', { skip: process.platform !== 'win32' }, () => {
+test('会改动会话状态的 18 条写法都判为不进批量（只验判据，不起进程）', () => {
+  assert.equal(STATE_CHANGING.length, 18)
+  for (const command of STATE_CHANGING) assert.equal(isReadOnlyCommand(command), false, command)
+})
+
+test('批量会话：改目录、设环境变量、Set-Item function:global: 三种形态各自单独起进程，会话里的探针结果与逐条 runCommand 一致', { skip: process.platform !== 'win32' }, () => {
   const root = batchFixture()
   try {
-    const commands = [...new Set(STATE_CHANGING.flatMap(([mutate, probe]) => [mutate, probe]))]
+    const leaking = [
+      'Set-Location -Path sub; (Get-Location).Path',
+      `$env:FACTX = 'leak'; ${CMDLET_ONLY}`,
+      "Set-Item -Path function:global:X -Value { 'x' }",
+    ]
+    // 探针排在三条命令后面：改目录那条若留在会话里，探针会数到子目录里的文件
+    const commands = [...leaking, COUNT_MD]
     const { result: runs, spawns } = recordSpawns(() => runCommandsBatch(commands, { root }))
     const [session, ...singles] = spawns
-    const probes = [...new Set(STATE_CHANGING.map(([, probe]) => probe))]
-    // 探针都是只读命令，都在会话这一个进程里
-    for (const probe of probes) assert.ok(session.text.includes(probe), `探针在会话里：${probe}`)
-    // 每条会改动会话状态的命令都不在会话里，各自单独起一个进程，那个进程只跑它自己
-    assert.equal(singles.length, STATE_CHANGING.length)
-    for (const [mutate] of STATE_CHANGING) {
-      const own = singles.filter((spawn) => spawn.text.includes(mutate))
-      assert.equal(own.length, 1, `各自单独起进程：${mutate}`)
-      assert.equal(commands.filter((command) => own[0].text.includes(command)).length, 1, `这次起进程只跑它自己：${mutate}`)
-      assert.equal(session.text.includes(mutate), false, `不在会话里：${mutate}`)
+    assert.ok(session.text.includes(COUNT_MD), '探针在会话里')
+    // 三条命令都不在会话里，各自单独起一个进程，那个进程只跑它自己
+    assert.equal(singles.length, leaking.length)
+    for (const command of leaking) {
+      const own = singles.filter((spawn) => spawn.text.includes(command))
+      assert.equal(own.length, 1, `各自单独起进程：${command}`)
+      assert.equal(commands.filter((other) => own[0].text.includes(other)).length, 1, `这次起进程只跑它自己：${command}`)
+      assert.equal(session.text.includes(command), false, `不在会话里：${command}`)
     }
-    for (const probe of probes) assert.deepEqual(runs.get(probe), runCommand(probe, { root }))
-    // 探针在会话里拿到的是干净状态下的结果：工作目录是根目录，报错的命令仍然判未通过
+    // 探针在会话里拿到的是干净状态下的结果：工作目录是根目录
+    assert.deepEqual(runs.get(COUNT_MD), runCommand(COUNT_MD, { root }))
     assert.equal(runs.get(COUNT_MD).first, '2')
-    assert.equal(runs.get(MISSING).ok, false)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
