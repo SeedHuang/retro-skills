@@ -57,6 +57,10 @@ startCheckRun({ tier: skipTests ? 'sub' : 'L4',
   fps: fps.error ? null : fps.fps,
   fpsDate: fps.fpsDate })
 
+// 成本提示（只提示、不阻断）：账本里 L4 次数占多数，主因是「改完就习惯性跑全量」。
+// 每次开跑把成本和替代命令打出来，让误跑在发生的那一刻被看见；--skip-tests 是 check:impact 的内部子跑，不提示。
+if (!skipTests) console.log('[check] 全量门：整轮约 1 到 2 分钟，大头在测试段。日常改动自检用 npm run check:impact（按改动面选跑，约 11 秒）；全量只在送审 / 交付节点跑。')
+
 // 账本保留期收口：超过 CHECK_RUN_LOG_KEEP_DAYS（默认 90 天）的日分片按月打包成 gz（archive 只删已成功打包的）。
 // 失败只打一行警告：账本整理是旁路，不能因为它读不到目录 / 写不进归档就把 check 弄红或中断。
 try {

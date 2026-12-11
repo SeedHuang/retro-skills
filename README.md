@@ -50,6 +50,7 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 - **技能**（清单见 `skilldependencies/manifest.json`；各自的作用与使用时机见指南）→ [`docs/guide/skills/`](docs/guide/skills/README.md)
 - **全局规则**（清单见 `rules/`；各自的作用与适用范围见指南）→ [`docs/guide/rules/`](docs/guide/rules/README.md)
 - **生产线工作流程**（需求 → 模型 → 判据 → 产物，含失败回流）→ [`docs/guide/flowchart/`](docs/guide/flowchart/index.md)
+- **检查体系**（三档入口、42 个门、输入指纹与运行账本）→ [`docs/guide/checks/`](docs/guide/checks/architecture.md)
 
 ## 一个完整例子（真实闭环：2026-09-29 回显污染事故）
 
@@ -107,7 +108,7 @@ npx skills add SeedHuang/retro-skills --agent trae-cn -g
 
 - `skills/<技能名>/` —— 技能源（`SKILL.md` + `references/` + `assets/`；**改源即生效**，运行时是只读链接）
 - `rules/` —— 全局规则源（纯 markdown；**改源即生效**，运行时是只读链接）
-- `docs/guide/` —— 技能与规则的分部指南（README 只留速查，详情在这）
+- `docs/guide/` —— 技能、规则与检查体系的分部指南（README 只留速查，详情在这）
 - `docs/architecture.md` —— 体系总图（现役架构现状；历史架构与执行顺序见 `docs/architecture-history.md`）
 - `docs/superpowers/` —— spec / plan（**已定稿**的设计 / **已排期**的执行）
 - `docs/handoffs/` —— 跨 session 交接词（每个 session 收口的交接事实；**一次性快照，定格不改**）
