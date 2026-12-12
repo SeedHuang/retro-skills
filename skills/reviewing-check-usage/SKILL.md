@@ -30,7 +30,7 @@ npx scs search "npm run check|npm run check:quick|npm run check:impact|check-all
 # 2 只数：只要文件清单与 total，不拉正文（--files-only 须与 --json 同用）
 npx scs search "npm run check" --root . --json --files-only --limit 1
 # 3 落盘：明细写仓外 NDJSON，终端只留摘要
-npx scs search "npm run check|check-all\.mjs" --root . --exclude $EX --out $env:TEMP\check-hits.ndjson
+npx scs search "npm run check|check-all\.mjs" --root . --exclude $EX --out ../check-hits.ndjson
 # 4 单载体：把根收到一个文件或一个目录
 npx scs search "npm run check" --path skills/reviewing-check-usage/SKILL.md --json --limit 20
 # 5 分页：total 大于 shown 时按 next_offset 用 --offset 续页
