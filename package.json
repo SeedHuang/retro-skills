@@ -58,7 +58,7 @@
     "reproduce:agent-model-four-dim": "node src/eval-repro/agent-model-four-dim/reproduce.ts"
   },
   "dependencies": {
-    "@seedhuang/retro-skills-utils": "~0.1.0"
+    "@seedhuang/retro-skills-utils": "^0.1.2"
   },
   "engines": {
     "node": ">=22.18"
