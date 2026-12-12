@@ -1,16 +1,31 @@
 // list-files.mjs —— 只读工具：列文件 / 数文件 / 按扩展名或基名过滤（M1，PRD §4.2–4.3）。
 // 边界：只管文件系统，不读 JSON、不做业务判断；新用途新增第三个工具，不在这里加 --json / --field。
 // 遍历复用 common/lib/scan.mjs 的 walkFiles（全仓「枚举文件」单源），不新写递归。
+// 遍历边界（两分支靠 walkFiles 分界，此处写明以免误读为同一口径）：
+//   - 文件分支（默认 / --recurse）继承 walkFiles 默认边界：跳过 .git / .superpowers / .session / node_modules / tmp 等目录与符号链接；
+//   - --dirs 直接 readdirSync 列直接子目录，不递归、不套上述跳过集（对应 Get-ChildItem -Directory 的语义）。
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { isMainModule } from '@seedhuang/retro-skills-utils/cli/args'
 import { REPO } from '../lib/repo-root.mjs'
 import { walkFiles } from '../lib/scan.mjs'
 
-const USAGE = 'usage: node scripts/common/tools/list-files.mjs <dir> [--ext .md] [--recurse] [--dirs] [--count] [--name] [--basename-like <pattern>]'
+const USAGE = [
+  'usage: node scripts/common/tools/list-files.mjs <dir> [--ext .md] [--recurse] [--dirs] [--count] [--name] [--basename-like <pattern>]',
+  '  --recurse：递归列文件；跳过 .git / .superpowers / .session / node_modules / tmp 等目录与符号链接（沿用 walkFiles 默认边界）',
+  '  --dirs：只列 <dir> 下的直接子目录，不递归、不套上述跳过集；不可与 --ext / --basename-like / --name / --recurse 组合',
+].join('\n')
 
 const BOOL_FLAGS = { '--recurse': 'recurse', '--dirs': 'dirs', '--count': 'count', '--name': 'name' }
 const VALUE_FLAGS = { '--ext': 'ext', '--basename-like': 'basenameLike' }
+
+// --dirs 只列目录，不做文件过滤：与下面任一个同时出现就按用法错误退出，避免静默丢参数给出「看着对的错数」
+const FILE_ONLY_FLAGS = [
+  ['ext', '--ext'],
+  ['basenameLike', '--basename-like'],
+  ['name', '--name'],
+  ['recurse', '--recurse'],
+]
 
 const usageError = (message) => {
   const e = new Error(`${message}\n${USAGE}`)
@@ -39,6 +54,10 @@ function parseArgs(argv) {
     out.dir = a
   }
   if (!out.dir) throw usageError('缺目录参数')
+  if (out.dirs) {
+    const clash = FILE_ONLY_FLAGS.filter(([key]) => out[key]).map(([, flag]) => flag)
+    if (clash.length) throw usageError(`--dirs 不支持与 ${clash.join('、')} 组合（--dirs 只列目录，不做文件过滤与递归）`)
+  }
   return out
 }
 

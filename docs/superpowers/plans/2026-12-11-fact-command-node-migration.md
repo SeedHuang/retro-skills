@@ -763,7 +763,7 @@ Expected: `cases 71 rows 71 missing 0 extra 0 dup 0`
 | 批次 | 命令 | 期望 | 实际 | 结论 | 证据路径 |
 |---|---|---|---|---|---|
 | ① 前置 | `git rev-parse HEAD` | 40 位 sha（迁移前基线） | 待回填 | 待回填 | 待回填 |
-| T1 M1 工具 | `node scripts/common/tools/list-files.mjs skills --dirs --count` | 首行 `16`，exit 0 | 待回填 | 待回填 | 待回填 |
+| T1 M1 工具 | `node scripts/common/tools/list-files.mjs skills --dirs --count` | 首行 `16`，exit 0 | 首行 `16`；exit 0 | 过 | `scripts/common/tools/list-files.mjs` |
 | T2 M2 工具 | `node scripts/common/tools/model-query.mjs --seats --count` | 首行 `14`，exit 0 | 待回填 | 待回填 | 待回填 |
 | T3 M3 执行器 | `npx scs search "spawnSync\('powershell'" --path scripts --json --limit 20` | `data.total` = 1 且行号在 `executeCommand` 区间 | 待回填 | 待回填 | 待回填 |
 | T4 M4 换形态 | `node -e`（TC-043 的数据层扫描） | 末行 `powershell-form total = 0` | 待回填 | 待回填 | 待回填 |
