@@ -215,10 +215,13 @@ export function findFact(questions, factId) {
   }
   return null
 }
+// 事实命令的超时上限：executeCommand 默认 20 s，而迁移前的旧实现根本没有超时（无限等）；
+// 这里显式放宽到 60 s，理由是不能把慢机 / 冷启动 / 首次读盘误判成「事实不成立」——取数命令都是只读计数，正常 3 s 内返回
+const FACT_TIMEOUT = 60000
 /** 执行取数命令，actual 取输出首个非空行（spec §3.3 fact）；cwd 固定仓库根，与 --rule 解析同一基准 */
 export function executeFact(command, { cwd = REPO } = {}) {
   // 不再按平台分 powershell / sh -c：三处执行器合并成一份 executeCommand
-  const { status, stdout, stderr } = executeCommand(command, { root: cwd })
+  const { status, stdout, stderr } = executeCommand(command, { root: cwd, timeout: FACT_TIMEOUT })
   return { actual: firstLine(stdout), exitCode: status, stderr: firstLine(stderr) }
 }
 /** 跑一条事实分支并写 understanding/runs/fact-<id>.json */

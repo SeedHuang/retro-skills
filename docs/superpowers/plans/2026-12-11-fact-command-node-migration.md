@@ -762,7 +762,7 @@ Expected: `cases 71 rows 71 missing 0 extra 0 dup 0`
 
 | 批次 | 命令 | 期望 | 实际 | 结论 | 证据路径 |
 |---|---|---|---|---|---|
-| ① 前置 | `git rev-parse HEAD` | 40 位 sha（迁移前基线） | 待回填 | 待回填 | 待回填 |
+| ① 前置 | `git rev-parse HEAD`（另核 `output/` 已生成） | 40 位 sha（迁移前基线）+ `output/` 已生成 | 首行 `f75d3310ce4d3198ab07f89612ffe9f40133e1ae`；exit 0（分支 `master`，即 T1–T8 与两次 follow-up 全部提交后的 HEAD；`output/agents` 14 个 `.md`、`output/rules` 1 个 `.md` 已由 `agents:generate` / `rules:generate` 产出） | 过 | `.superpowers/sdd/2026-12-11-fact-command-node-migration/final-fix-report.md` |
 | T1 M1 工具 | `node scripts/common/tools/list-files.mjs skills --dirs --count` | 首行 `16`，exit 0 | 首行 `16`；exit 0 | 过 | `scripts/common/tools/list-files.mjs` |
 | T2 M2 工具 | `node scripts/common/tools/model-query.mjs --seats --count` | 首行 `14`，exit 0 | 首行 `14`；exit 0 | 过 | `scripts/common/tools/model-query.mjs` |
 | T3 M3 执行器 | `npx scs search "spawnSync\('powershell'" --path scripts --json --limit 20` | `data.total` = 1 且行号在 `executeCommand` 区间 | 首行 `{`；exit 0（`data.total` 1，命中行 83 ∈ `executeCommand` 72–93） | 过 | `scripts/rule-eval/lib/fact-check.mjs` |

@@ -79,7 +79,8 @@ function listDirs(dir) {
 }
 
 function listFiles(dir, { ext, recurse, name, basenameLike }) {
-  const include = ext ? new RegExp(`${escapeRe(ext.startsWith('.') ? ext : `.${ext}`)}$`) : undefined
+  // 扩展名按大小写不敏感匹配：旧命令 `Get-ChildItem -Filter *.md` 在 Windows 上不区分大小写
+  const include = ext ? new RegExp(`${escapeRe(ext.startsWith('.') ? ext : `.${ext}`)}$`, 'i') : undefined
   let files = walkFiles(dir, { include, relativePaths: name, maxDepth: recurse ? Infinity : 0 })
   if (basenameLike) {
     const re = likeToRegExp(basenameLike)
