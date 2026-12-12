@@ -319,8 +319,11 @@ function recordSpawns(run) {
   const spawns = []
   childProcess.spawnSync = (...args) => {
     const result = realSpawnSync(...args)
-    // PowerShell 形态：参数是 ['powershell', ['-NoProfile', '-Command', 脚本], 选项]；其余形态：第一个参数就是命令文本
-    spawns.push({ text: Array.isArray(args[1]) ? args[1][2] : args[0] })
+    // PowerShell 形态：['powershell', ['-NoProfile', '-Command', 脚本], 选项]；
+    // node 形态：[execPath, argv, 选项]（argv 已由 splitArgv 去掉引号）；其余形态：第一个参数就是命令文本
+    const [file, argv] = args
+    const text = !Array.isArray(argv) ? file : file === process.execPath ? `node ${argv.join(' ')}` : argv[2]
+    spawns.push({ text })
     return result
   }
   // fact-check.mjs 用 ES 模块的具名导入拿 spawnSync：同步之后，它拿到的就是上面这个包装
@@ -482,21 +485,36 @@ test('批量会话：改目录、设环境变量、Set-Item function:global: 三
   }
 })
 
-test('真实答案里的 PowerShell 形态命令都是只读的，仍然并进同一个批量会话', { skip: process.platform !== 'win32' }, () => {
+test('真实答案里的命令按形态分流：PowerShell 形态只读并进同一个批量会话，node 形态单跑', { skip: process.platform !== 'win32' }, () => {
   // PowerShell 形态的口径与只读判定无关：不是显式解释器开头，又带 cmdlet
   const psForm = (command) => !/^\s*(?:powershell|pwsh|node|npm|npx|git|scs)\b/i.test(command) && /\b(?:Get|Set|Test|Where|Select|Measure|ForEach|New|Remove|Copy|Move|Sort|Group)-[A-Za-z]+/.test(command)
-  const batchable = signedCommands().filter(psForm)
-  assert.ok(batchable.length >= 2, '真实命令里应当有多条 PowerShell 形态命令')
-  for (const command of batchable) assert.equal(isReadOnlyCommand(command), true, `真实命令不在只读集合里：${command}`)
+  const commands = signedCommands()
+  assert.ok(commands.length > 0, '真实答案里应当有命令')
+  // M4 之后真实命令全换成 node 形态：PowerShell 形态的条数归 0 是迁移结果，不能再拿「至少 2 条」当前件
+  const batchable = commands.filter(psForm)
+  const nodeForm = commands.filter((command) => /^\s*node\s+/.test(command))
+  assert.deepEqual(
+    commands.filter((command) => !psForm(command) && !/^\s*node\s+/.test(command)),
+    [],
+    '非 PowerShell 形态的真实命令只应是 node 形态',
+  )
 
-  const { result: runs, spawns } = recordSpawns(() => runCommandsBatch(batchable, { root: REPO }))
-  // 只起了一个进程，会话脚本里有全部真实命令
-  assert.equal(spawns.length, 1)
-  for (const command of batchable) assert.ok(spawns[0].text.includes(command))
-  // 批量结果与逐条单跑相同：取第一条，再取一条带脚本块的
-  for (const command of [batchable[0], ...batchable.filter((command) => command.includes('Where-Object')).slice(0, 1)]) {
-    assert.deepEqual(runs.get(command), runCommand(command, { root: REPO }))
+  // 一支：PowerShell 形态仍须确认只读、仍须并进同一个批量会话（迁移后这支为空，非空时按原判据验）
+  for (const command of batchable) assert.equal(isReadOnlyCommand(command), true, `真实命令不在只读集合里：${command}`)
+  if (batchable.length > 0) {
+    const { result: runs, spawns } = recordSpawns(() => runCommandsBatch(batchable, { root: REPO }))
+    // 只起了一个进程，会话脚本里有全部真实命令
+    assert.equal(spawns.length, 1)
+    for (const command of batchable) assert.ok(spawns[0].text.includes(command))
+    // 批量结果与逐条单跑相同
+    for (const command of batchable) assert.deepEqual(runs.get(command), runCommand(command, { root: REPO }))
   }
+
+  // 另一支：node 形态按 PRD §6.3 的决策走单跑——不并进会话，一条命令一个进程（进程数 = 命令数）
+  const { result: nodeRuns, spawns: nodeSpawns } = recordSpawns(() => runCommandsBatch(nodeForm, { root: REPO }))
+  assert.equal(nodeSpawns.length, nodeForm.length, 'node 形态各自单跑')
+  for (const spawn of nodeSpawns) assert.match(spawn.text, /^node /, `node 形态不并进会话：${spawn.text}`)
+  assert.equal(nodeRuns.size, nodeForm.length)
 })
 
 test('verifyFact：不传 runs 时仍单独执行命令，行为与传 runs 查表一致', { skip: process.platform !== 'win32' }, () => {
@@ -525,4 +543,25 @@ test('verifyFact：不传 runs 时仍单独执行命令，行为与传 runs 查�
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+// ── 事实为真（义务 7）：对真实数据跑一遍事实门，堵住「跑了不判」──
+
+test('事实为真：真实答案跑 factGate，两个数据集都通过', async (t) => {
+  // 事实门的命令从仓根跑 node 形态、读 output/：生成物不在就先跳过，不制造环境相关的红
+  const missing = ['output/agents', 'output/rules'].filter((rel) => !existsSync(join(REPO, rel)))
+  if (missing.length > 0) {
+    t.skip(`先跑 npm run agents:generate 与 npm run rules:generate（缺 ${missing.join('、')}）`)
+    return
+  }
+  // 与 GATE 同一入口：同一份规则的数据集、同一个 factGate
+  const { locateConfig, loadInputs, factGate } = await import('../eval/rule-report.mjs')
+  const { cases, answers } = loadInputs(locateConfig(REPO, 'evidence-before-conclusion'))
+  const got = factGate(REPO, cases, answers)
+  // 逐条 reasons 一起打出来：红了能直接看出是哪条义务（引用 / 数字 / 命令）没成立
+  const bad = got.bad.map((row) => `${row.id}: ${row.reasons.join(' / ')}`).sort()
+  assert.deepEqual(bad, [], `事实门未过：${bad.join('；')}`)
+  assert.equal(got.ok, true)
+  // 没有需要核验的用例时 ok 恒真，这条断言守住「真的核验过」这个前件
+  assert.ok(got.total > 0, '真实数据里应当有需要核验事实的用例')
 })
