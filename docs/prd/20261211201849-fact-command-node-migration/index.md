@@ -1,6 +1,7 @@
 # 事实核验命令从 PowerShell 迁移到 Node（PRD）
 
-> **状态**：草案（待评审）
+> **状态**：已定稿
+> **定稿**：2026-12-11（用户确认，designing-testcase-first 代签）
 > **创建**：2026-12-11 20:18:49
 > **来源**：用户原话「这些系统上都没有安装 powershell，都是他们机器自己的 terminal」「这次主要是将 psl 方案替换成 nodejs 的通用方案，并保证性能不降，功能不错」
 > **适用范围**：仓库 `d:\Seed\retro-skills`、分支 `master`，对象是 9 条事实核验命令、三处执行器、`output/` 下的计数口径与三个测试夹具
@@ -187,9 +188,9 @@ Windows 上同样 8 条锚：**绿 1 / 红 7**。直接调 `factGate`：
 | M1 | `list-files.mjs` | 无 | 纯增量 | V-1 | 删文件，零影响 |
 | M2 | `model-query.mjs` | 无 | 纯增量 | V-1 | 删文件，零影响 |
 | M3 | 执行器合并 | M1、M2 | 迁移 | V-10、V-11 | 还原两个执行器文件 |
-| M4 | 命令数据换形态 | M1、M2、M3 | 迁移 | V-2、V-7、V-3（部分）、V-4、V-5 | 还原三个 JSON |
+| M4 | 命令数据换形态 | M1、M2、M3 | 迁移 | V-2、V-7、V-3（部分）、V-4 | 还原三个 JSON |
 | M5 | 锚校准到产品 | M4 | 语义变更 | V-3（全量）、V-13、V-14 | 还原三个 JSON 与夹具 |
-| M6 | 测试与夹具 | M5 | 迁移 | V-6、V-7、V-8 | 还原测试文件 |
+| M6 | 测试与夹具 | M5 | 迁移 | V-5、V-6、V-7、V-8 | 还原测试文件 |
 | M7 | 三处文档 | M4 | 收尾 | V-12 | 还原三个 md |
 | M8 | 时点记录 | M5 | 收尾 | V-9 | 还原 `runs/fact-c06.json` |
 
@@ -339,7 +340,7 @@ executeCommand(command, { root, timeout, session, maxBuffer }) -> { ok, status, 
 | V-11 | 三次检索（`spawnSync('powershell'`、`'-NoProfile',\s*'-Command'`、`'sh',\s*args:\s*\['-c'`）的命中行号集合 ⊆ `executeCommand` 定义行区间；`rule-questions.mjs` 内 `process.platform` 命中 0 |
 | V-10 | 带引号的探针命令能跑，首行正常 |
 
-**性能验收不在本模块**：M3 阶段数据仍是 PowerShell 形态，`factCheck` 必然进批量，测不到迁移后的形态。V-4 / V-5 移到 M4 出口（§7.5）。
+**性能验收不在本模块**：M3 阶段数据仍是 PowerShell 形态，`factCheck` 必然进批量，测不到迁移后的形态。V-4 移到 M4 出口（§7.5）；V-5 移到 M6 出口——M4 阶段 `fact-check.test.mjs:489` 仍断言「真实答案里 ≥2 条 PowerShell 形态命令」，命令全换成 node 后该断言必红，全量 `check` 拿不到 `exit=0`。
 
 ### 6.6 回滚
 
@@ -393,8 +394,7 @@ executeCommand(command, { root, timeout, session, maxBuffer }) -> { ok, status, 
 | V-2 | 遍历三个文件的 `anchor` 与 `numberCommand`（数据实名，不是 `numbersCommand`）、`fact.command`，PowerShell 形态条数 = 0（迁移前 9 条） |
 | V-7 | 迁移前后各跑一次 `factGate`，取 `bad.map(b => b.id).sort()` 逐项做差，新增项必须为空。基线 id 清单见 §12.2 V-7 |
 | V-3（部分） | 只对 `skills` 计数一条：首行 = `16`。M4 阶段 10 条命令里 9 条仍红，红名单固定为：W2、W6、W9、W11、W5、W7、W8、W8 的 numberCommand、C06——与 §7.1「刻意保持红」一致 |
-| V-4 | 23 个分片 ≤ 27,718 ms（连跑 3 次取中位）。这是迁移后形态的第一次性能测量，从 M3 移来（§6.5） |
-| V-5 | 全量 ≤ 79,049 ms 且 `exit=0`（连跑 3 次取中位） |
+| V-4 | 23 个分片 ≤ 27,718 ms（连跑 3 次取中位）。这是迁移后形态的第一次性能测量，从 M3 移来（§6.5）。全量 V-5 不在本模块，见 §9.4 |
 
 ### 7.6 回滚
 
@@ -472,9 +472,10 @@ executeCommand(command, { root, timeout, session, maxBuffer }) -> { ok, status, 
 | 项 | 判据 |
 |---|---|
 | V-6 | Windows 跑 `node --test "scripts/rule-eval/lib/*.test.mjs"`：`exit=0`；7 条 `win32` 用例必须执行、不得 SKIP；`pass` 按迁移前基线重取（现 112 条声明） |
-| V-6b | macOS 侧：同一命令 `exit=0`、skip 恰为那 7 条，结果回填 §13 |
+| V-15 | macOS 侧：同一命令 `exit=0`、skip 恰为那 7 条，结果回填 §13 |
 | V-7 | 红集合不扩大（与 M4 同口径再核一次） |
 | V-8 | 用例数 ≥ 1783（账本 `testsN`；为 null 判失败） |
+| V-5 | 全量 ≤ 79,049 ms 且 `exit=0`（连跑 3 次取中位）。从 M4 移来：M4 阶段 `fact-check.test.mjs:489` 的「≥2 条 PowerShell 形态」断言未改，全量必红 |
 
 ### 9.5 回滚
 
@@ -543,7 +544,7 @@ V-9：`runs/fact-c06.json` 的 `command` 等于 `questions.json` 的当前命令
 | 2 | 取模型席位计数工具 | V-1 | M2 |
 | 3 | 执行器只剩一份，node 形态不走 shell | V-11 | M3 |
 | 4 | 分片性能不退回 | V-4 | M4 |
-| 5 | 全量性能不退回 | V-5 | M4 |
+| 5 | 全量性能不退回 | V-5 | M6 |
 | 6 | 带引号命令能解析 | V-10 | M3 |
 | 7 | 数据层无 PowerShell 命令 | V-2 | M4 |
 | 8 | 判定不变松（红集合不扩大） | V-7 | M4、M6 |
@@ -552,7 +553,7 @@ V-9：`runs/fact-c06.json` 的 `command` 等于 `questions.json` 的当前命令
 | 11 | 10 条命令首行全部一致 | V-3（全量） | M5 |
 | 12 | 生成前置可跑 | V-14 | M5 |
 | 13 | 用例数不减 | V-8 | M6 |
-| 14 | Windows 机判 + macOS 机判 | V-6 / V-6b | M6 |
+| 14 | Windows 机判 + macOS 机判 | V-6 / V-15 | M6 |
 | 15 | 事实门在测试里有断言 | V-7 | M6 |
 | 16 | 三处围栏标签不再是 PowerShell | V-12 | M7 |
 | 17 | 时点记录与新命令一致 | V-9 | M8 |
@@ -567,7 +568,7 @@ V-9：`runs/fact-c06.json` 的 `command` 等于 `questions.json` 的当前命令
 | V-4 | 23 个分片 ≤ 27,718 ms（迁移前同机中位 25,198 × 1.10） | 先断言分片数 = 23；按默认并发连跑 3 次取中位；先按不批处理测 |
 | V-5 | 全量 ≤ 79,049 ms（迁移前同机中位 71,863 × 1.10）且 `exit=0` | 连跑 3 次取中位，取 `tier=L4`、`parent` 为空、`exit=0` 的 end 行 |
 | V-6 | Windows 机判通过 | Windows 跑 `node --test "scripts/rule-eval/lib/*.test.mjs"`：`exit=0`；7 条 `win32` 用例必须执行、不得 SKIP（它们的条件是 `process.platform !== 'win32'`）；`pass` 按迁移前基线重取（现 112 条 test 声明） |
-| V-6b | macOS 机判 | macOS 跑同一命令：`exit=0`；skip 恰为那 7 条，超出即失败；结果回填 §13 |
+| V-15 | macOS 机判 | macOS 跑同一命令：`exit=0`；skip 恰为那 7 条，超出即失败；结果回填 §13 |
 | V-7 | 判定不变松 | 各模块前后跑 `factGate`（两个数据集），取 `bad.map(b => b.id).sort()` 逐项做差，新增项必须为空。基线 id 清单：`evals/common` = W2、W6、W9、W10、W11（5 条）；`jsons/.../eval` = W1、W4、W5、W7、W8、W12（6 条）。取数方式：临时脚本调 `factGate(REPO, cases, answers)`，只读两数据集的 `bad` id，脚本不落库 |
 | V-8 | 用例数 ≥ 1783 | 账本 `testsN`；为 null 判失败，不许用 `# tests N` 回退 |
 | V-9 | 时点记录与新命令一致 | `runs/fact-c06.json` 的 `command`、`actual`、`match` 与新命令一致；`questions.json` 里 C06 case 的 `keySignature.signedAt` 仍是 `2026-11-17`、`signer` 仍是 `user`（该字段不在 runs 文件里，判据要指对文件） |
