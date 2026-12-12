@@ -773,6 +773,6 @@ Expected: `cases 71 rows 71 missing 0 extra 0 dup 0`
 | T6 M6 测试 | `node --test scripts/rule-eval/lib/fact-check.test.mjs` | exit 0，`fail 0` | 首行 `✔ parseCommandAnchor：拆出命令与声明输出 (1.3985ms)`；exit 0（`tests 24`、`pass 24`、`fail 0`、`skipped 0`） | 过 | `.superpowers/sdd/2026-12-11-fact-command-node-migration/task-6-report.md` |
 | T6 M6 用例数 | LEDGER | `testsN` ≥ `1783` 且非 null | 待回填 | 待回填 | 待回填 |
 | T6 M6 全量 | 连跑 3 次 `npm run check` + LEDGER | 三次 exit 0，`durMs` 中位 ≤ `79,049` ms | 待回填 | 待回填 | 待回填 |
-| T7 M7 围栏 | FENCES | 末行 `powershell fences = 0` | 待回填 | 待回填 | 待回填 |
+| T7 M7 围栏 | FENCES | 末行 `powershell fences = 0` | 首行 `skills/agent-modeling/SKILL.md 0`；exit 0（三行各 `0`，末行 `powershell fences = 0`；迁移前 3） | 过 | `.superpowers/sdd/2026-12-11-fact-command-node-migration/task-7-report.md` |
 | T8 M8 时点 | `node -e`（TC-032 的一致性打印） | `true 1 true 2026-11-17 user` | 待回填 | 待回填 | 待回填 |
 | 收口 | `npm run check`（L4，全量理由：本批改了 10 条被执行命令、两个执行器、三份 `data/docgen/models` 数据与三处 `skills/`、`docs/guide/` 载体） | exit 0，末行 `check 全部通过` | 待回填 | 待回填 | 待回填 |

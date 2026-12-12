@@ -41,7 +41,7 @@ description: 把 agent 需求文档（新席）或现有卡面（存量席）拆
 
 引擎在 `data/docgen/models/agents/`（本 skill 只调用，不复制实现）。
 
-```powershell
+```text
 # 以下命令在仓库根（含 package.json 的那一层）执行
 node scripts/agent-modeling/lib/verify.mjs <model.json>
 node scripts/agent-modeling/lib/render.mjs <model.json>

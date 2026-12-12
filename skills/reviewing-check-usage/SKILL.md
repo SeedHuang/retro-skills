@@ -24,7 +24,7 @@ description: Use when 要审 check 使用点（命令存在、档位合理、节
 
 五条命令覆盖五种取数：清单 / 只数 / 落盘 / 单载体 / 分页。`$EX` 指被排除的目录（本批次 PRD 目录自身等），不排除就会把它的命令行算进基线。
 
-```powershell
+```text
 # 1 清单（基线来源）：逐行列命中并给 total / files，基线取这里的 total
 npx scs search "npm run check|npm run check:quick|npm run check:impact|check-all\.mjs" --path skills docs/prd docs/guide README.md skilldependencies src/docgen/models --json --limit 1
 # 2 只数：只要文件清单与 total，不拉正文（--files-only 须与 --json 同用）
