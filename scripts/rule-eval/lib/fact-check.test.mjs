@@ -321,9 +321,10 @@ function recordSpawns(run) {
     const result = realSpawnSync(...args)
     // PowerShell 形态：['powershell', ['-NoProfile', '-Command', 脚本], 选项]；
     // node 形态：[execPath, argv, 选项]（argv 已由 splitArgv 去掉引号）；其余形态：第一个参数就是命令文本
-    const [file, argv] = args
+    const [file, argv, options] = args
     const text = !Array.isArray(argv) ? file : file === process.execPath ? `node ${argv.join(' ')}` : argv[2]
-    spawns.push({ text })
+    // file / shell 是实参原文：判断「直连 execPath」还是「经 shell」只能看这两个，不能看上面拼出来的 text
+    spawns.push({ text, file, shell: options?.shell === true })
     return result
   }
   // fact-check.mjs 用 ES 模块的具名导入拿 spawnSync：同步之后，它拿到的就是上面这个包装
@@ -513,7 +514,11 @@ test('真实答案里的命令按形态分流：PowerShell 形态只读并进同
   // 另一支：node 形态按 PRD §6.3 的决策走单跑——不并进会话，一条命令一个进程（进程数 = 命令数）
   const { result: nodeRuns, spawns: nodeSpawns } = recordSpawns(() => runCommandsBatch(nodeForm, { root: REPO }))
   assert.equal(nodeSpawns.length, nodeForm.length, 'node 形态各自单跑')
-  for (const spawn of nodeSpawns) assert.match(spawn.text, /^node /, `node 形态不并进会话：${spawn.text}`)
+  // 不带 shell：直连 process.execPath。只看实参 file / shell，不看 recordSpawns 自己拼的 text
+  for (const spawn of nodeSpawns) {
+    assert.equal(spawn.file, process.execPath, `node 形态应直连 execPath：${spawn.text}`)
+    assert.equal(spawn.shell, false, `node 形态不应经 shell：${spawn.text}`)
+  }
   assert.equal(nodeRuns.size, nodeForm.length)
 })
 
@@ -562,6 +567,8 @@ test('事实为真：真实答案跑 factGate，两个数据集都通过', async
   const bad = got.bad.map((row) => `${row.id}: ${row.reasons.join(' / ')}`).sort()
   assert.deepEqual(bad, [], `事实门未过：${bad.join('；')}`)
   assert.equal(got.ok, true)
-  // 没有需要核验的用例时 ok 恒真，这条断言守住「真的核验过」这个前件
-  assert.ok(got.total > 0, '真实数据里应当有需要核验事实的用例')
+  // 没有需要核验的用例时 ok 恒真：钉住前件，别让「require 被删到只剩 1 条」继续绿。
+  // 13 = common 5 条 + specific 8 条（附录 A 的 TC-024 / TC-025 同一口径）。取相等不取 >= 是故意的：
+  // 少一条就说明有 require 被摘掉，必须回来同改本行；多一条也要回来确认新用例确实进了事实门
+  assert.equal(got.total, 13, '真实数据里需要核验事实的用例共 13 条（common 5 + specific 8）')
 })
