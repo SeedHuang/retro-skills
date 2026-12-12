@@ -435,7 +435,7 @@ Expected: exit 0（`output/rules` 出来 1 个 `.md`）。
 
 - [ ] **Step 4: 夹具补复制 `output/agents`**
 
-`scripts/rule-eval/eval/rule-report-support.mjs` 的 `fullFixture()` 目前只复制 `output/rules`（`:159`），补一份 `output/agents`；否则测试临时目录里没有产品目录，锚仍红。**这个文件只归本 Task 改，Task 6 不许碰。**
+`scripts/rule-eval/eval/rule-report-support.mjs` 的 `fullFixture()` 目前只复制 `output/rules`（`:159`），补一份 `output/agents`：这行只让夹具里「数产品目录」的文件系统命令有目录可数，**不改变事实门的红集合**（实测 `factGate(fullFixture())` 在含与不含这行时 `bad` 完全相同：`["W1","W11","W13","W2","W3","W4","W5","W6","W7","W8","W9"]`）。夹具里没有 `package.json`、没有 `jsons/rules.json`、也没有 `scripts/common/tools/list-files.mjs`，锚类与计数类命令在夹具里都跑不通——**夹具不构成事实门环境**；M6 的事实门断言直接对 `REPO` 跑（`REPO` 上 `bad = []`），不对 `fullFixture` 跑。**这个文件只归本 Task 改，Task 6 不许碰。**
 
 - [ ] **Step 5: 锚校准与转绿验收**
 
@@ -457,7 +457,7 @@ Run: `npx scs search "output', 'agents" --path scripts/rule-eval/eval/rule-repor
 Expected: `data.total` ≥ 1。
 
 Run: `node --test scripts/rule-eval/eval/rule-report-part02.test.mjs`
-Expected: exit 0（夹具补复制后，`fullFixture` 路径下事实门不再是环境性红）。
+Expected: exit 0（夹具只补产品目录，事实门红绿以 `REPO` 为准，不看 `fullFixture`）。
 
 Run: GATE
 Expected: `common bad = []`、`specific bad = []`、`ok=true`（V-13 / TC-024）。
