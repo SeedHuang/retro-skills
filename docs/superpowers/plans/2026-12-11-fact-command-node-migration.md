@@ -765,7 +765,7 @@ Expected: `cases 71 rows 71 missing 0 extra 0 dup 0`
 | ① 前置 | `git rev-parse HEAD` | 40 位 sha（迁移前基线） | 待回填 | 待回填 | 待回填 |
 | T1 M1 工具 | `node scripts/common/tools/list-files.mjs skills --dirs --count` | 首行 `16`，exit 0 | 首行 `16`；exit 0 | 过 | `scripts/common/tools/list-files.mjs` |
 | T2 M2 工具 | `node scripts/common/tools/model-query.mjs --seats --count` | 首行 `14`，exit 0 | 首行 `14`；exit 0 | 过 | `scripts/common/tools/model-query.mjs` |
-| T3 M3 执行器 | `npx scs search "spawnSync\('powershell'" --path scripts --json --limit 20` | `data.total` = 1 且行号在 `executeCommand` 区间 | 待回填 | 待回填 | 待回填 |
+| T3 M3 执行器 | `npx scs search "spawnSync\('powershell'" --path scripts --json --limit 20` | `data.total` = 1 且行号在 `executeCommand` 区间 | 首行 `{`；exit 0（`data.total` 1，命中行 83 ∈ `executeCommand` 72–93） | 过 | `scripts/rule-eval/lib/fact-check.mjs` |
 | T4 M4 换形态 | `node -e`（TC-043 的数据层扫描） | 末行 `powershell-form total = 0` | 待回填 | 待回填 | 待回填 |
 | T4 M4 性能 | 连跑 3 次 `node --test "scripts/rule-eval/eval/rule-report-part*.test.mjs"` | 三次 exit 0，`elapsed` 中位 ≤ `27,718` ms | 待回填 | 待回填 | 待回填 |
 | T5 M5 锚校准 | GATE | `common bad = []`、`specific bad = []`、`ok=true` | 待回填 | 待回填 | 待回填 |

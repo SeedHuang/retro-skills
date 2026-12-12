@@ -8,11 +8,12 @@ if (maybePrintHelp(SPECS['rule-questions'], import.meta.url)) process.exit(0);
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { spawnSync } from 'node:child_process'
 import { buildLeavesDocument } from '../../../src/docgen/models/rules/verify/predicates.ts'
 import { checkQuestions } from '../../../src/docgen/models/rules/verify/question-check.ts'
 import { checkGates } from '../../../src/docgen/models/rules/verify/gate-check.ts'
 import { stampStart } from '../lib/timing.mjs'
+// 执行器只有一份：取数命令与 factCheck 的复跑走同一条判定链
+import { executeCommand, firstLine } from '../lib/fact-check.mjs'
 // 交接件单源：理解度任务书与 answers.json 骨架由 handoff 生成，入口不另抄模板
 import { writeHandoff } from '../lib/handoff.mjs'
 import { h1, h2, h3, para, notes, bullets, blank, raw, renderDocument, tableLines } from '@seedhuang/retro-skills-utils/markdown'
@@ -216,10 +217,9 @@ export function findFact(questions, factId) {
 }
 /** 执行取数命令，actual 取输出首个非空行（spec §3.3 fact）；cwd 固定仓库根，与 --rule 解析同一基准 */
 export function executeFact(command, { cwd = REPO } = {}) {
-  const runner = process.platform === 'win32' ? { file: 'powershell', args: ['-NoProfile', '-Command', command] } : { file: 'sh', args: ['-c', command] }
-  const r = spawnSync(runner.file, runner.args, { encoding: 'utf8', cwd })
-  const firstLine = (text) => (text ?? '').split(/\r?\n/).map((x) => x.trim()).find(Boolean) ?? ''
-  return { actual: firstLine(r.stdout), exitCode: r.status, stderr: firstLine(r.stderr) }
+  // 不再按平台分 powershell / sh -c：三处执行器合并成一份 executeCommand
+  const { status, stdout, stderr } = executeCommand(command, { root: cwd })
+  return { actual: firstLine(stdout), exitCode: status, stderr: firstLine(stderr) }
 }
 /** 跑一条事实分支并写 understanding/runs/fact-<id>.json */
 export function recordFact(ruleId, factId, { outDir = join(ruleDir(ruleId), 'understanding', 'runs'), questions, producedBy = 'rule-questions.fact' } = {}) {

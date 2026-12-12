@@ -22,22 +22,80 @@ export function firstLine(text) {
   return lines[0] ?? ''
 }
 
-/** Windows 下 cmd.exe 不认识 PowerShell cmdlet；按命令形态切到 powershell。runCommand 与批量会话共用这一份判据 */
+/** Windows 下 cmd.exe 不认识 PowerShell cmdlet；按命令形态切到 powershell。executeCommand 的 PowerShell 分支与批量会话共用这一份判据 */
 const PS_CMD = /\b(?:Get|Set|Test|Where|Select|Measure|ForEach|New|Remove|Copy|Move|Sort|Group)-[A-Za-z]+/
 
 const isPowerShellForm = (command) => !/^\s*(?:powershell|pwsh|node|npm|npx|git|scs)\b/i.test(command) && PS_CMD.test(command)
 
-export function runCommand(command, { root, timeout = 20000 } = {}) {
-  const isPowerShell = isPowerShellForm(command)
-  // PowerShell 管道输出的默认编码是控制台代码页（中文 Windows = GBK），声明侧是 UTF-8；
-  // 不显式切 UTF-8，中文标签会在「输出首行」比对时乱码假失败（2026-11-17 T01 factMatch 假红实证）。
-  const r = isPowerShell
-    ? spawnSync('powershell', ['-NoProfile', '-Command', `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; ${command}`], { cwd: root, encoding: 'utf8', timeout, windowsHide: true })
-    : spawnSync(command, { cwd: root, shell: true, encoding: 'utf8', timeout, windowsHide: true })
+/** node 形态：命令以 node 开头，交给 process.execPath 直跑，不经 shell */
+const NODE_FORM = /^\s*node\s+/
+
+/**
+ * 把 node 形态命令按空白切成 argv：遇到成对引号（" 或 '）时，把引号内的内容（含空白）收为同一参数并去掉引号。
+ * 不处理反斜杠转义（命令数据里不出现转义）。
+ */
+export function splitArgv(text) {
+  const argv = []
+  let arg = ''
+  let started = false
+  let quote = null
+  for (const c of String(text ?? '')) {
+    if (quote !== null) {
+      if (c === quote) quote = null
+      else arg += c
+      continue
+    }
+    if (c === '"' || c === "'") {
+      quote = c
+      started = true
+      continue
+    }
+    if (/\s/.test(c)) {
+      if (started) argv.push(arg)
+      arg = ''
+      started = false
+      continue
+    }
+    arg += c
+    started = true
+  }
+  if (started) argv.push(arg)
+  return argv
+}
+
+/**
+ * 执行一条命令的唯一入口：单跑、批量会话启动、出题 CLI 的取数命令都走这一份判定链。
+ * stdout 与 stderr 分开返回：批量会话靠 stdout 切标记、靠 stderr 判「通过但无标准输出」时回退单跑，
+ * 只返回合并后的 text 会让标记切串。
+ * @returns {{ ok: boolean, status: number|null, first: string, stdout: string, stderr: string }}
+ */
+export function executeCommand(command, { root, timeout = 20000, session = false, maxBuffer } = {}) {
+  const options = { cwd: root, encoding: 'utf8', timeout, maxBuffer, windowsHide: true }
+  let r
+  if (NODE_FORM.test(command)) {
+    // 不经 shell：彻底避开 cmd.exe 与 /bin/sh 两套引号规则
+    r = spawnSync(process.execPath, splitArgv(String(command).replace(NODE_FORM, '')), options)
+  } else if (session === true || isPowerShellForm(command)) {
+    // PowerShell 管道输出的默认编码是控制台代码页（中文 Windows = GBK），声明侧是 UTF-8；
+    // 不显式切 UTF-8，中文标签会在「输出首行」比对时乱码假失败（2026-11-17 T01 factMatch 假红实证）。
+    // 批量会话脚本自带这句（见 sessionScript），不重复加。
+    const script = session === true ? command : `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; ${command}`
+    r = spawnSync('powershell', ['-NoProfile', '-Command', script], options)
+  } else {
+    // 其余形态与今天一致：交给 shell
+    r = spawnSync(command, { ...options, shell: true })
+  }
+  const stdout = r.stdout ?? ''
+  const stderr = r.stderr ?? ''
   // 非零退出码也判失败：失败命令的 stderr 报错不应参与「输出首行」比对
-  if (r.error || r.status !== 0) return { ok: false, status: r.status, first: '', text: '' }
-  const text = `${r.stdout ?? ''}${r.stderr ?? ''}`
-  return { ok: true, status: r.status, first: firstLine(r.stdout), text }
+  const ok = !r.error && r.status === 0
+  return { ok, status: r.status, first: ok ? firstLine(stdout) : '', stdout, stderr }
+}
+
+export function runCommand(command, { root, timeout = 20000 } = {}) {
+  const { ok, status, first, stdout, stderr } = executeCommand(command, { root, timeout })
+  // text 只在「通过但没有标准输出」时才会被读到；失败命令不参与比对，保持空串
+  return { ok, status, first, text: ok ? `${stdout}${stderr}` : '' }
 }
 
 // ── 批量会话 ────────────────────────────────────────────────────────────────
@@ -184,14 +242,15 @@ export function runCommandsBatch(commands, { root, timeout = 20000 } = {}) {
   let batched = 0
   if (psCommands.length > 0) {
     const sentinel = `${BATCH_MARK_PREFIX}${randomBytes(8).toString('hex')}`
-    const r = spawnSync('powershell', ['-NoProfile', '-Command', sessionScript(sentinel, psCommands)], {
-      cwd: root, encoding: 'utf8', timeout: BATCH_TIMEOUT, windowsHide: true,
+    // 会话启动与单跑同一个执行器（session 分支只差脚本自带的编码声明），不再另写一处 spawnSync
+    const r = executeCommand(sessionScript(sentinel, psCommands), {
+      root, session: true, timeout: BATCH_TIMEOUT,
       // 输出上限按「逐条单跑时的总量」给：合并本身不该让命令更早被截断
       maxBuffer: 1024 * 1024 * psCommands.length,
     })
     const markRe = new RegExp(`${sentinel}_(\\d+):([012]):(-?\\d+)?\\r?\\n`, 'g')
-    const outs = splitByMarks(r.stdout ?? '', markRe)
-    const hasStderr = (r.stderr ?? '').trim() !== ''
+    const outs = splitByMarks(r.stdout, markRe)
+    const hasStderr = r.stderr.trim() !== ''
     psCommands.forEach((command, i) => {
       const seg = outs[i]
       if (!seg || seg.state === '2') return
