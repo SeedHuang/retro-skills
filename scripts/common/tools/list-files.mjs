@@ -14,6 +14,7 @@ const USAGE = [
   'usage: node scripts/common/tools/list-files.mjs <dir> [--ext .md] [--recurse] [--dirs] [--count] [--name] [--basename-like <pattern>]',
   '  --recurse：递归列文件；跳过 .git / .superpowers / .session / node_modules / tmp 等目录与符号链接（沿用 walkFiles 默认边界）',
   '  --dirs：只列 <dir> 下的直接子目录，不递归、不套上述跳过集；不可与 --ext / --basename-like / --name / --recurse 组合',
+  '  --basename-like：对文件名去掉扩展名后的部分（PowerShell 的 BaseName）做通配匹配，* / ? 有效、大小写不敏感',
 ].join('\n')
 
 const BOOL_FLAGS = { '--recurse': 'recurse', '--dirs': 'dirs', '--count': 'count', '--name': 'name' }
@@ -69,6 +70,13 @@ function likeToRegExp(pattern) {
   return new RegExp(`^${body}$`, 'i')
 }
 
+/** 与 PowerShell 的 `BaseName` 对齐：去掉最后一个扩展名；`.gitignore` 这类以点开头的名字原样保留 */
+function baseName(p) {
+  const name = p.split(/[\\/]/).pop()
+  const i = name.lastIndexOf('.')
+  return i > 0 ? name.slice(0, i) : name
+}
+
 const byPath = (x, y) => x.toLowerCase().localeCompare(y.toLowerCase())
 
 function listDirs(dir) {
@@ -84,7 +92,7 @@ function listFiles(dir, { ext, recurse, name, basenameLike }) {
   let files = walkFiles(dir, { include, relativePaths: name, maxDepth: recurse ? Infinity : 0 })
   if (basenameLike) {
     const re = likeToRegExp(basenameLike)
-    files = files.filter((p) => re.test(p.split(/[\\/]/).pop()))
+    files = files.filter((p) => re.test(baseName(p)))
   }
   return files.sort(byPath)
 }
