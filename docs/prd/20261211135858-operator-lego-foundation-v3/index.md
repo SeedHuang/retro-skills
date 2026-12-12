@@ -2,8 +2,8 @@
 
 > **整理自**：`docs/prd/20261210165928-operator-lego-foundation-v2/index.md`（下称 V2）；V2 为对照源，本次不改动
 > **整理范围**：按执行顺序与功能模块排序、已落终稿的待裁条目收进处置记录、同句去重；**不改任何裁定结论、验收判据与批次内容**
-> **补全**：补齐 §2 目标第 26 条、§5.1 功能映射 35–46 行、§5.3 命令索引 C24–C34、§6 风险 7 条，并把 §7 与 §0 的重复裁定表合并为指向 §0
-> **状态**：草案（待评审；待裁 1 条：遗留 12）
+> **补全**：补齐 §2 目标第 26 条、§5.1 功能映射 35–46 行、§5.3 命令索引 C24–C35、§6 风险 7 条，并把 §7 与 §0 的重复裁定表合并为指向 §0；2026-12-12 落定 Q-27（x-modeling 输入物），待裁清零
+> **状态**：草案（待评审；待裁 0 条）
 > **创建**：2026-12-10 16:59:28
 > **来源**：用户原话「prd记得，还有漏的的吗？」「你重新编写新的prd，把这些要做的，要补的作为需求不进去，不要偷懒，本来写了什么，prd里面就要些什么，写详细了，不要漏」；上游 v1 PRD `docs/prd/20261209094559-operator-lego-foundation/index.md`（已定稿）；本轮全量对账实测（命令见 §5.3）
 > **适用范围**：仓库 `d:\Seed\retro-skills`、分支 `master`（HEAD `75c98378`）下的 `src/docgen/models/**`、`data/docgen/models/**`、`scripts/common/checks/**`、`scripts/common/tools/**`（B17a / B17b 新建）、`skills/modeling-conventions/**`、`skills/agent-modeling/**`、`skills/rule-modeling/**`、`skills/writing-agent/**` 与 `skills/writing-rule/**`（后两者由 B17b / B17c 新建，属项目级写作辅助技能，不是 skill 载体）、`README.md`；不覆盖 `skills/` 下其它技能的判据、`output/` 产物排版与语用、v1 已完成的 A/B 清理本身
@@ -12,7 +12,7 @@
 
 ---
 
-## 0 结论摘要（已裁 / 待裁）
+## 0 结论摘要（全部已裁）
 
 | 编号 | 议题 | 裁定 | 前置 / 备注 |
 |---|---|---|---|
@@ -42,6 +42,7 @@
 | Q-24 | 路径引用错误的校验时机 | **已裁（加载期，依据类型表）**：校验不依赖 TS 编译（模型是 JSON，`JSON.parse` 得 `any`），而是依赖仓库自有的运行期类型表 `BaseModel.fields`（`base.ts:97`）逐段校验。当前表未到叶子（`outputFormat: ['object']`、`sections: ['object']`），故深路径校不了；**B23 的重点是把表补到叶子**，不是另建路径表。补完后 load 期遍历三类路径引用（`when.path` / `args.path` / `nounSource`），缺失即抛 `PATH_UNRESOLVED`，报错含「模型 id / 引用位置 / 路径 / 缺失段」四要素；`judgedBy` 的值是判定 id、不是路径，改由「判定 id 已登记在判据表」独立断言，不进本项。 | 用户 2026-12-11「开发期就该验证」；落地 B23 / V-45，收编遗留 8 |
 | Q-25 | 文档引用检查的覆盖范围 | **已裁（扩面）**：`check-skill-refs` 的扫描面从 `skills/**` 扩到 `README.md` + `docs/guide/**` + `docs/prd/**`；历史归档按 `doc-placement.json` 的 `skipRefPaths` 排除；PRD 内 16 条省略前缀的短路径一并补全 | 用户 2026-12-11 同意；落地 B24 / V-46 |
 | Q-26 | 骨架继承的原则 | **已裁**：父类有的，子类一定有；派生只能新增节或覆盖节内配置，**不得删除父类的节**。需要「某类型不要这节」时，在父类该节上写 `when` 条件，而不是让子类删。现有 `remove` 键（`parse-skeleton.ts:14`、`:26`、`:111`）零使用且违反此原则，本期删除 | 用户 2026-12-11「子类要删父类字段，说明父类设计有问题」；落地 B9，并关闭遗留 11 |
+| Q-27 | x-modeling 的输入物谁为准 | **已裁**：需求源 = 用户需求文档原话 + 现有卡面（仅当该席已存在，作事实基线）；**PRD 只作背景与约束，不作为需求源**。冲突顺序：用户最新裁定 > 需求文档原话 > 现有卡面事实 > PRD 背景。理由：本仓库的 PRD 是地基设计文档，把它当某席的需求源会把设计约束误读成需求 | 用户 2026-12-12 按候选裁；落地 §3.3 输入源与 B12 落文，关闭遗留 12 |
 
 **裁定 → 落点（整理索引）**
 
@@ -61,6 +62,7 @@
 | Q-24 路径校验时机 | B23 |
 | Q-25 文档引用检查 | B24 |
 | Q-26 继承原则 | §3.4 / B9 |
+| Q-27 x-modeling 的输入物 | §3.3 / B12 |
 
 一句话结论：v1 的 A/B/C 主体已落地，但仍有 24 项没做；其中 rule 骨架、两个 x-modeling 流程、`modeling-conventions` 职责是本次重点。补齐后，生产线才能从「能产 markdown」升级为「能产结构承载语义、可拆可装、生成前红」的模型。
 
@@ -399,7 +401,7 @@ flowchart TB
 | 改算子表 | 门 1–9、12 判 `OPERATORS`；新增句式走评审 | 同文件 `:30`、`:42`、`:49`、`:59`、`:74`、`:81`、`:89`、`:99`、`:110`、`:143` |
 | 豁免 | 判据红后的第二出路：登记豁免 | `scripts/check-all.mjs:867` |
 | 冷读 | 抽检 8 问，不阻断交付 | 本文件 `§3.9.2` |
-| 提交前总闸 | `npm run check:impact` | `skills/modeling-conventions/SKILL.md:26` |
+| 提交前总闸（节点：提交） | `npm run check:impact` exit 0，输出不含「本会升级全量」 | 出处：RULE（AGENTS.md「节点定义」：提交 L0–L3）；技能侧对应 `skills/modeling-conventions/SKILL.md:26` |
 
 **与实现的对应**
 
@@ -426,6 +428,8 @@ flowchart TB
 **输出**：目标句清单（每句带出处）+ carrier + 引用件。交给 §3.4.1 起草稿。
 
 ### 3.3 x-modeling：判定序列
+
+**输入源（Q-27）**：以用户需求文档原话 + 现有卡面（仅当该席已存在，作事实基线）为准；PRD 只作背景与约束，不作为需求源。冲突按 **用户最新裁定 > 需求文档原话 > 现有卡面事实 > PRD 背景** 的顺序取。
 
 1. **归位**：这句话属于触发 / 动作 / 能力 / 边界 / 产出。
 2. **该不该拆**：换席测试（换一个席还成立吗）+ 删除测试（删了会丢判定吗）。
@@ -1008,7 +1012,9 @@ flowchart LR
 
 ## 4 落地顺序
 
-> **出口口径**：每批出口只列该批改动面的定向判据，不跑全量门。`npm run check` 只在 B16 收口跑一次（全量门是收口动作，不是每批动作）；B0–B7 出口中的 `npm run check` 是 v1 已完成记录，不再执行。
+> **出口口径**：每批出口只列该批改动面的定向判据，不跑全量门。**批出口 B16** 跑 `npm run check:impact`（L3），exit 0 且输出不含「本会升级全量」；`npm run check`（L4）只在**送审 / 交付**节点跑，末行须为 `check 全部通过`，不接受 `--skip-tests` 打出的 `check 部分通过`。B0–B7 出口中的 `npm run check` 是 v1 已完成记录，不再执行。
+>
+> **前置门**：`npm run check` 开跑前先验 `output/agents`、`output/rules`、`output/registry`、`output/registry/attribution.json` 四件齐不齐，缺任一直接打 `check 未通过` 并 exit 1。干净环境须先按序跑 `npm run agents:generate`、`npm run rules:generate`、`npm run index:write`、`npm run attribution:write`；这四条缺失属环境未初始化，不是代码红。
 >
 > **编号口径**：B17 拆为 B17a / B17b / B17c / B17d 四个子批，故本表实有 28 行、连续编号仍为 B0–B24 共 24 个。按编号计数会漏 4 行，§5.1 的批次列按子批写。
 >
@@ -1028,7 +1034,7 @@ flowchart LR
 | **B9** | **合并算法第 4 步 + carrier 泛化**：`checkBeforeMerge(merged)`；`SUPPORTED_CARRIERS`；`Skeleton.carrier` 联合类型；rule 字段表；**删 `remove` 键（Q-26：子类不得删父类节）** | 三条注入负例在第 4 步红；未知 carrier → `SKELETON_PATH_UNKNOWN`（exit 2）；`rg -n "remove" src/docgen/models/agents/render/parse-skeleton.ts` → 0；agent 14 席 sha 全等 | 回滚 B9，B8 保留 |
 | **B10** | **rule 骨架**：`skeletons/rule/base.json` 3 节；`RULE_SECTION_OPS`；`rules/kind.ts` 读骨架；`renderBody` 拆 3 段 | **骨架拆分本身**产物逐字节不变（Q-17 修正：B18 节点化会改文本，差异由 B18 逐行核算）；`resolveSkeleton('rule', 'evidence-before-conclusion')` 返回 3 节（C15）；`npm run rules:check` exit 0；`extends` 0 | 回滚 B10，rule 回到 1 节 body |
 | **B11** | **门 15 与扫描面双 carrier**：门 15 遍历 carrier；prose-scan 双文件；`check-semantic-types` 扫 rule（收窄口径见 §3.6.2） | rule 侧 `SKELETON_*` 全 0；`--carrier rule` exit 0 且分母按实件数；`TYPE_PENDING` 带 `pendingReason` 或 0；**不要求**注入 `TYPE_MISMATCH`（B18 前；B18 后归 B18 出口） | 回滚 B11 |
-| **B12** | **x-modeling 三动作 + `modeling-conventions` 职责**：两个 SKILL.md 加表；SKILL.md:17 与 description 改；carriers.md 补 rule；examples 补 6 条；抽 `references/dao-shu.md`（Q-16），`decomposition.md` §5–§8 改指针 | 三关键词在 agent-modeling / rule-modeling 各 ≥3 命中（与 V-22 / C17 同值）；SKILL.md:17 不再写「只做一件事」；6 条判例命令 exit 符合；V-32 / V-33 按新锚复跑 | 单 commit 回滚（只动技能正文） |
+| **B12** | **x-modeling 三动作 + `modeling-conventions` 职责**：两个 SKILL.md 加表；SKILL.md:17 与 description 改；carriers.md 补 rule；examples 补 6 条；抽 `references/dao-shu.md`（Q-16），`decomposition.md` §5–§8 改指针；输入源口径落文（Q-27） | 三关键词在 agent-modeling / rule-modeling 各 ≥3 命中（与 V-22 / C17 同值）；SKILL.md:17 不再写「只做一件事」；两份 SKILL.md 的输入节含「需求文档 / 卡面 / PRD 背景」三源与冲突顺序；6 条判例命令 exit 符合；V-32 / V-33 按新锚复跑 | 单 commit 回滚（只动技能正文） |
 | **B13** | **去散文（道术尺子驱动）**：先用 `dao-shu.md` §7 六步逐条产出「句子 → 判定点 → 承载」对照；句子算子成句改词表 / 槽；`landingLine` 用 `landing.kind` 短名 + 句框（不再拼整句）；新增 `TEXT_NO_SENTENCE` 检查器（码名与 V-25 同一）；`_shared` 裁决落文 | 成句清单 0；`TEXT_NO_SENTENCE` 负例 1 条红；`git diff -U0 -- output/agents` 的变更行全部命中 landing 白名单（`判定只记入`），白名单外 0 行，命中行逐条落 B13 记录；`npm run baseline:update` + `npm run baseline:check` exit 0 | 单 commit 回滚（只动算子与词表） |
 | **B14** | **词表与 README**：`landingVerbs` 收成 default + overrides；README 18→14；Q-12 裁定落文；L153 加命令指针；`triggerPhrases` 词表完整性校验（V-41） | `rg -c '"写回 "'` → 1；README 18 相关 0；14 相关命中；`triggerPhrases` 被引用 id 集 ⊆ `_shared.json` 键集 | 单 commit 回滚 |
 | **B15** | **端到端演练 + 全量 L1**：agent 与 rule 各一份「描述 + 骨架 → 模型 → 产物」记录；另跑 `data/archive/originoutput/` 的 15 件（14 席 + 1 rule）L1：sha / 节序 / 义务条数 / 触发与落点行 | 两份记录齐全；15 行 L1 表除 landing 行（B13）与 writeForbid 行（B19）外全绿；`git diff -U0 -- output/agents output/rules` 的变更行全部命中 landing / writeForbid 白名单，白名单外 0 行；rule 行差异以 B18 的逐行核算记录为准，不重复核算；四码与门 15 全 0 | 不涉及代码回滚，记录留档 |
@@ -1147,7 +1153,7 @@ flowchart LR
 | V-21 | rule 进扫描面（收窄口径，B18 前） | `node scripts/common/checks/check-semantic-types.mjs --carrier rule` exit 0；分母 = `data/docgen/models/rules/jsons/*/index.json` 实件数（当前 1）；`TYPE_PENDING` 逐条带 `pendingReason` 或 0；**B18 之前**不要求 rule 侧注入 `TYPE_MISMATCH`（B18 前 rule 模型非节点树，理由见 §3.6.2 第 2 条）；B18 之后的注入负例归 V-39 |
 | V-22 | x-modeling 三动作 | `rg -n "选骨架|提派生|二次改" skills/agent-modeling skills/rule-modeling` → 两目录各 ≥3 命中 |
 | V-23 | 职责改为解构 + 拼装 | `rg -n "只做一件事" skills/modeling-conventions` → 0；`description` 含「解构」与「拼装」 |
-| V-24 | 判例可执行 | `examples.md` §1–§8 八条各有码名或 rg 锚与期望；逐条用 `npm run check` 或对应器复跑，`pass` 类 exit 0、`fail` 类非 0（解析期码为 exit 2，见 §6 / §8）；§9 六类为散文判据，不计入本项 |
+| V-24 | 判例可执行（节点：批出口） | `examples.md` §1–§8 八条各有码名或 rg 锚与期望；逐条用**对应器**复跑，`pass` 类 exit 0、`fail` 类非 0（解析期码为 exit 2，见 §6 / §8）；全量门不在本条跑（L4 归送审 / 交付，见 §4 出口口径）；§9 六类为散文判据，不计入本项 |
 | V-25 | 算子内零成句 | 码名单一：`TEXT_NO_SENTENCE`（§5.2 码表补触发条件与正反例）；`rg -c "TEXT_NO_SENTENCE" scripts/common/checks/check-operator-system.mjs` ≥1；原件 0，注入 1 处成句 → `TEXT_NO_SENTENCE : 1` exit 1；成句清单落 `docs/reports/` 且逐条带 `file:line`，不用「B13 自产清单 0 条」自证 |
 | V-26 | 调用点内联散文 | `TEXT_NO_SENTENCE` 对原模型 0 条；注入一句完整句 → `TEXT_NO_SENTENCE : 1`，exit 1（码名与 V-25 同一，不另设 `INLINE_PROSE`） |
 | V-27 | 词表单源 | C22 → `"写回 "` 1 处（B14 后）；C12 的 5 处为迁移前基线，两者不可混用；14 席 sha 全等 |
@@ -1240,7 +1246,7 @@ flowchart LR
 
 ## 7 已裁结论与遗留
 
-**已裁结论**：全部裁定（Q-1～Q-26）连同前置与依据统一登记在 §0 裁定表，本节不复列，避免两处口径漂移。其中 2026-12-09 / 12-10 拍板的 12 条（Q-1～Q-11、Q-14）在 §0 里带更完整的前置与出处，以 §0 为准。本节只保留两块：移出目标完整版本（表）、遗留处置记录（清单）。
+**已裁结论**：全部裁定（Q-1～Q-27）连同前置与依据统一登记在 §0 裁定表，本节不复列，避免两处口径漂移。其中 2026-12-09 / 12-10 拍板的 12 条（Q-1～Q-11、Q-14）在 §0 里带更完整的前置与出处，以 §0 为准。本节只保留两块：移出目标完整版本（表）、遗留处置记录（清单）。
 
 **移出目标完整版本（用户 2026-12-10 确认；不是「下次再做」，是判定不进本版，逐项给可核理由）**
 
@@ -1253,7 +1259,7 @@ flowchart LR
 | — | rule 模型节点化 | **已收回本期**（Q-17）：见 B18 与 V-39；原移出理由（代价与收益不相称）因用户要求做完整而作废 |
 | 遗留 19 | `section-ops.ts` 模板句（`:113`、`:126`、`:144`、`:145`） | 它**本身就是段算子**：`neverItemsOf`（`:107`）由 `SECTION_OPS.never`（`:208-217`）调用，中文外壳已在算子内，不存在「待归位」；B13 的「零成句」只针对句子算子（`operators.ts`），**不扫 `SECTION_OPS`**（两套算子，边界写死防误改）；`TEXT_NO_LITERAL` 已覆盖 text 算子侧 |
 
-**遗留处置记录（20 条；待裁 1 条：第 12 条；其余均已落正文或有明确出口）**
+**遗留处置记录（20 条；已全部裁定，均落正文或有明确出口）**
 
 1. `triggerPhrases`：**不是遗留债，原「数据侧 0 引用」结论不实**——它是词表命名空间，在 `_shared.json:1729`（如 `:1736` 的 `full-read`），代码 4 处经 `ctx.label('triggerPhrases', id)` 取字形（`operators.ts:1445`、`:1446`、`:1472`、`:1534`）。按道 1 属「有 id 承载的显示名」，保留原位；缺的是校验：**被引用的每个 id 都必须在词表里有短语**，缺失时 `ctx.label` 会退化成返回 id，渲染出垃圾字且不报错。
 2. 语义类型枚举的完整清单——**已裁（Q-23）**：不扩清单，只保留 B18 需要的 OR 列表定义；「判定值」「引用」不加、不检查。理由：标签是检查器的位置契约，不是帮助理解的手段；含义由「算子 + 数据」表达，错配的根因是算子没拆对，靠加标签治不了。
@@ -1266,7 +1272,7 @@ flowchart LR
 9. `rule` / `skill` 的骨架：rule 已裁做（Q-9）；skill **移出本版**（无 producer + 无 consumer，收益 0，见 §7 移出表）。
 10. `carriesWhat`：**已收回本期（Q-19）**——统一改为必填 `$$comment`，只作注释、任何使用方不得读取；`carriesWhat` 删除不并存。原「不参与判定所以可留」的判定作废（0 消费者 + TS 可写注释 → 留而无用）。
 11. 派生准入门槛——**已裁（Q-26）**：派生只能新增节或覆盖节内配置，**不得删除父类的节**；「某类型不要这节」在父类该节写 `when` 表达；文案差异不进派生。原 `remove` 键随 B9 删除。
-12. x-modeling 的输入物未定：需求文档、PRD、现有卡面三者谁为准。v2 的候选：需求文档 + 现有卡面为准，PRD 只作背景，冲突以用户最新裁定为准；B12 落文。
+12. x-modeling 的输入物——**已裁（Q-27）**：需求源 = 用户需求文档原话 + 现有卡面（仅当该席已存在，作事实基线）；PRD 只作背景与约束，不作为需求源。冲突顺序：用户最新裁定 > 需求文档原话 > 现有卡面事实 > PRD 背景。落地 §3.3 输入源段与 B12 落文（B12 出口已加「输入节含三源与冲突顺序」）。
 13. 新载体接入：**已裁（保持现状，本期不建 skill 载体）**。`skill-modeling` 的定位与 `agent-modeling` / `rule-modeling` 相同：需求 → 乐高地基（骨架 + 模子 + 算子 + 判据）→ skill 产物，产物须满足道；它是第三个建模技能，不是第四个载体。它落地时才需要载体实现（base 骨架、槽表、section 算子族、判据），届时按 B9 的 carrier 泛化照做。
 14. 数据词表整句的裁决（Q-12）：**已裁**。按 `README.md:148` 判：模型里的整句说明按散文处理，判定点必须有 `field` / `op` / `probe` 承载；显示名进词表，句子由算子拼；`display` / `from` 砍掉。
 15. rule 骨架节粒度（Q-13）：**已裁（3 节）**。按道 1「顺序写在骨架里」，3 节才把节序搬进骨架；1 节只是壳。B10 按 3 节执行，产物 0 diff 是硬出口。
