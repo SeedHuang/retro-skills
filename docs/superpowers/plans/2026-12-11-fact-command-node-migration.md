@@ -768,8 +768,8 @@ Expected: `cases 71 rows 71 missing 0 extra 0 dup 0`
 | T3 M3 执行器 | `npx scs search "spawnSync\('powershell'" --path scripts --json --limit 20` | `data.total` = 1 且行号在 `executeCommand` 区间 | 首行 `{`；exit 0（`data.total` 1，命中行 83 ∈ `executeCommand` 72–93） | 过 | `scripts/rule-eval/lib/fact-check.mjs` |
 | T4 M4 换形态 | `node -e`（TC-043 的数据层扫描） | 末行 `powershell-form total = 0` | 末行 `powershell-form total = 0`；exit 0（迁移前同命令为 14） | 过 | `data/docgen/models/rules/evals/common/answers.json` |
 | T4 M4 性能 | 连跑 3 次 `node --test "scripts/rule-eval/eval/rule-report-part*.test.mjs"` | 三次 exit 0，`elapsed` 中位 ≤ `27,718` ms | 首行 `run 1 exit 0 elapsed 8664`；exit 0（三次 8664 / 8343 / 8441，中位 8441） | 过 | `.superpowers/sdd/2026-12-11-fact-command-node-migration/task-4-report.md` |
-| T5 M5 锚校准 | GATE | `common bad = []`、`specific bad = []`、`ok=true` | 待回填 | 待回填 | 待回填 |
-| T5 M5 首行 | 逐条跑 10 条命令（TC-025） | 首行 `14 14 14 0 14 1 evidence-before-conclusion.md 16 1 1` | 待回填 | 待回填 | 待回填 |
+| T5 M5 锚校准 | GATE | `common bad = []`、`specific bad = []`、`ok=true` | 首行 `common bad = []`；exit 0（`specific bad = []`、末行 `ok=true`） | 过 | `.superpowers/sdd/2026-12-11-fact-command-node-migration/task-5-report.md` |
+| T5 M5 首行 | 逐条跑 10 条命令（TC-025） | 首行 `14 14 14 0 14 1 evidence-before-conclusion.md 16 1 1` | 首行 `14 14 14 0 14 1 evidence-before-conclusion.md 16 1 1`；exit 0（十条均 exit 0） | 过 | `.superpowers/sdd/2026-12-11-fact-command-node-migration/task-5-report.md` |
 | T6 M6 测试 | `node --test scripts/rule-eval/lib/fact-check.test.mjs` | exit 0，`fail 0` | 待回填 | 待回填 | 待回填 |
 | T6 M6 用例数 | LEDGER | `testsN` ≥ `1783` 且非 null | 待回填 | 待回填 | 待回填 |
 | T6 M6 全量 | 连跑 3 次 `npm run check` + LEDGER | 三次 exit 0，`durMs` 中位 ≤ `79,049` ms | 待回填 | 待回填 | 待回填 |

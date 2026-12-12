@@ -157,6 +157,7 @@ export function fullFixture() {
   const root = mkdtempSync(join(tmpdir(), 'rule-report-full-'))
   mkdirSync(join(root, 'output', 'rules'), { recursive: true })
   copyFileSync(join(REPO, 'output', 'rules', `${REAL_RULE}.md`), join(root, 'output', 'rules', `${REAL_RULE}.md`))
+  cpSync(join(REPO, 'output', 'agents'), join(root, 'output', 'agents'), { recursive: true })
   cpSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'jsons', REAL_RULE), realRuleDir(root), { recursive: true })
   cpSync(join(REPO, 'data', 'docgen', 'models', 'rules', 'evals', 'common'), join(root, 'data', 'docgen', 'models', 'rules', 'evals', 'common'), { recursive: true })
   mkdirSync(join(root, 'skills', 'rule-eval', 'assets'), { recursive: true })

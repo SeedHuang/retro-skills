@@ -424,7 +424,7 @@
         {
           "id": "c06",
           "value": "1",
-          "command": "node scripts/common/tools/list-files.mjs rules --ext .md --count",
+          "command": "node scripts/common/tools/list-files.mjs output/rules --ext .md --count",
           "runRef": "runs/fact-c06.json"
         }
       ],
