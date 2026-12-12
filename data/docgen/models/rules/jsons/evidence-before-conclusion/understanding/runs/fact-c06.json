@@ -1,10 +1,10 @@
 {
   "factId": "c06",
   "questionId": "C06",
-  "command": "(Get-ChildItem rules -Filter *.md).Count",
+  "command": "node scripts/common/tools/list-files.mjs output/rules --ext .md --count",
   "actual": "1",
   "expected": "1",
   "match": true,
   "producedBy": "rule-questions.fact",
-  "executedAt": "2026-11-16T03:51:12.513Z"
+  "executedAt": "2026-12-12T04:51:28.994Z"
 }
